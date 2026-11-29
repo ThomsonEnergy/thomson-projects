@@ -4,7 +4,7 @@ Newest first. One line per decision, scope change, idea or finished task, with w
 
 ## 29 Nov 2026
 
-- Owner's target 29 Nov 2026 (planning chat, no code): **hold revenue steady at just under $3M a year for the next few years, at about 12% net profit**, aiming for $300,000 spare in the bank, **growing local work for now** (the stage 4 branches wait). His formula: 45% markup on all materials, at least 11,000 hours charged a year (about 1,600 a person) at the rate card, STCs on top of the customer's per watt price. Sums and the number to watch (hours charged and the rate they go out at) are in `docs/GROWTH_PLAN.md` under "The target".
+- Owner's target 29 Nov 2026 (planning chat, no code): **hold revenue steady at just under $3M a year for the next few years, at about 12% net profit**, aiming for $300,000 spare in the bank, **growing local work for now** (the stage 4 branches wait). His formula: 45% markup on all materials, at least 11,000 hours charged a year (about 1,600 a person) at the rate card, STCs on top of the customer's per watt price. Sums and the number to watch (hours charged and the rate they go out at) are in `docs/GROWTH_PLAN.md` under "The target", with the headline numbers of his FY27 forecast ($2.8M income, $568,000 net) and WIP sheet (about $117,000 of work done and not yet invoiced).
 
 ## 26 Nov 2026
 
