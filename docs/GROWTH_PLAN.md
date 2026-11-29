@@ -12,9 +12,15 @@ Hold revenue steady at just under $3M a year for the next few years, at about 12
 
 - $2.9M at 12% is about $348,000 a year before tax, about $260,000 kept after 25% company tax.
 - Where we start (TEops, November 2026, the first month of invoices in TEops): about $185,000 invoiced in the month (about $2.2M a year), wages about $790,000 a year with on-costs for 10 people, company costs not yet entered on the Overheads page. Roughly break-even.
-- The two rules that make 12% work at $2.9M: the same team size does the extra work (about $290,000 of revenue per person), and materials stay at 55% of the sale or under. That leaves about $957,000 a year for wages and company costs.
-- Timing if both hold: about 2 years to $300,000 spare if the float is already there, about 2.5 if it has to be built first.
-- Still needed from Xero to firm this up: bank balance, net profit for the last 12 months, operating expenses excluding wages. Company costs and expected yearly profit also want entering on the Overheads page so TEops shows net profit by month.
+- **Local work first (owner, 29 Nov 2026): the plan for now is to grow local work.** The stage 4 branches wait.
+- The owner's formula (29 Nov 2026): 45% markup on all materials, at least 11,000 hours charged a year (about 1,600 a person) at the rate card ($72.73 to $145.45 an hour ex GST, Settings), and the per watt price is what the customer pays, with the STCs coming to us on top.
+- On that formula $2.9M works with room to spare: 11,000 hours at an average of about $95 is about $1.05M of labour, the other $1.85M is materials and STCs carrying about $575,000 of markup, so about $1.62M to cover wages ($790,000) and company costs. 12% needs only about 6,500 to 7,500 of those hours charged at card rates.
+- The number to watch is hours charged and what they are charged at. November 2026 in TEops: 630 hours logged on jobs (11,000 a year is about 917 a month) and $43,000 of labour invoiced (about $68 an hour, against a card average of about $95). One month of data, and invoices trail the hours, so treat it as a first reading.
+- Timing: about 2 years to $300,000 spare at 12% (2.5 if the float has to be built first), under 18 months if the 11,000 hours are charged at card rates.
+- **The owner's FY27 forecast (spreadsheet shared 29 Nov 2026, built from the Xero P&L for Nov 2025 to Jun 2026):** service income $2.8M, materials bought $1.2M, gross profit $1.6M, operating expenses $1.03M (wages $690,000, super $82,800), net profit $568,000 (20%). Seasonal: Nov, Dec, May and Jun carry 1.4 times an average month, Jul, Aug, Jan and Feb 0.6 and run at about break-even. Its wages match the Overheads page. The 12% target is the forecast with a buffer of about $230,000.
+- Lines the forecast looks light on or leaves out (to check with the owner, none confirmed): workers compensation, insurance at $8,400 a year, vehicle registration and insurance at $4,300 a year, rent or the Kenwick warehouse, vehicle finance, interest and depreciation, company tax. It is a profit forecast, not a cash one.
+- The WIP sheet in the same file (ServiceM8 work orders): $906,000 contracted, $345,000 invoiced, $450,000 of cost already spent, $542,000 of work done, so about $117,000 of finished work not yet invoiced and about $105,000 more spent than billed. Invoicing to match work done is the fastest cash in the plan.
+- Still needed from Xero to firm this up: bank balance, and the actual P&L for July to November 2026 to set against the forecast. Company costs and expected yearly profit also want entering on the Overheads page so TEops shows net profit by month.
 
 ## Where we start from
 
