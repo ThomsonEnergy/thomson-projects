@@ -2,6 +2,10 @@
 
 Newest first. One line per decision, scope change, idea or finished task, with where the detail lives. Every chat (cloud, laptop, planning) adds its lines before it ends; see "Keep every chat in the loop" in `CLAUDE.md`. Read this first to catch up. This file keeps the last month; older months roll into `docs/archive/DECISIONS_<yyyy-mm>.md` (October 2026 is there).
 
+## 29 Nov 2026
+
+- Owner's target 29 Nov 2026 (planning chat, no code): **hold revenue steady at just under $3M a year for the next few years, at about 12% net profit**, aiming for $300,000 spare in the bank. Sums and the two rules it sets (same team size, materials at 55% of the sale or under) are in `docs/GROWTH_PLAN.md` under "The target". Open question for the owner: this reads as holding off the stage 4 branches until the $300,000 is there.
+
 ## 26 Nov 2026
 
 - LIVE 26 Nov 2026 (owner: "It's a bug so straight to main", then "Yes" to the SQL; PR 661, production migration applied by hand and recorded, backup `backup_20261126.leave_requests`): **item 118, leave by the hour.** An Hours box on Timesheets > Request leave and Add leave for someone (blank is the whole day; one weekday only, under 8h); Push timesheets sends a part day to Xero with its hours stated, cut back so hours worked plus leave is 8 at most, once the day is over. Schedule, My Day and the week show "2h leave" without blocking the day. Migration `20261224000000_leave_hours.sql` on staging and production. Not clicked through in a browser; Xero accepting the stated hours is proven by the first real push. Detail: `docs/PROJECT_SPEC.md` (Leave by the hour) and `docs/archive/IDEAS_BACKLOG_BUILT.md` item 118.

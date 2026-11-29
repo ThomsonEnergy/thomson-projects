@@ -1,10 +1,20 @@
 # Growth Plan
 
-Last updated 13 Nov 2026. The order of attack for growing Thomson Energy Australia, set by the owner on 13 Nov 2026: cash flow first, then something to stand on, then the products that scale, then remote and national (a branch in each of WA, QLD and NSW, maybe NT). Owner adds a dated line under "What was tried" when an idea is tried, kept or dropped. Business facts the ideas rely on are in `docs/BUSINESS_FACTS.md`.
+Last updated 29 Nov 2026. The order of attack for growing Thomson Energy Australia, set by the owner on 13 Nov 2026: cash flow first, then something to stand on, then the products that scale, then remote and national (a branch in each of WA, QLD and NSW, maybe NT). Owner adds a dated line under "What was tried" when an idea is tried, kept or dropped. Business facts the ideas rely on are in `docs/BUSINESS_FACTS.md`.
 
 ## The rule
 
 Nothing in stage 3 or 4 is paid for until stage 1 is bringing the cash in. A branch opens off booked work, never off hope.
+
+## The target (owner, 29 Nov 2026)
+
+Hold revenue steady at just under $3M a year for the next few years, at about 12% net profit, until there is $300,000 spare in the bank (on top of the float for wages, BAS and super).
+
+- $2.9M at 12% is about $348,000 a year before tax, about $260,000 kept after 25% company tax.
+- Where we start (TEops, November 2026, the first month of invoices in TEops): about $185,000 invoiced in the month (about $2.2M a year), wages about $790,000 a year with on-costs for 10 people, company costs not yet entered on the Overheads page. Roughly break-even.
+- The two rules that make 12% work at $2.9M: the same team size does the extra work (about $290,000 of revenue per person), and materials stay at 55% of the sale or under. That leaves about $957,000 a year for wages and company costs.
+- Timing if both hold: about 2 years to $300,000 spare if the float is already there, about 2.5 if it has to be built first.
+- Still needed from Xero to firm this up: bank balance, net profit for the last 12 months, operating expenses excluding wages. Company costs and expected yearly profit also want entering on the Overheads page so TEops shows net profit by month.
 
 ## Where we start from
 
