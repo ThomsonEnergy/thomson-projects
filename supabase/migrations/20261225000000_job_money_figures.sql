@@ -9,7 +9,8 @@
 --    sets it from now on (sm8-import-jobs.js); this fills the jobs already here: the first stage of
 --    a ServiceM8 job, when its markup is not 0 (a markup of 0 is how the import marks "no costs in
 --    ServiceM8, the sell price was carried as the cost").
-alter table public.cost_centres add column if not exists sm8_material_cost numeric(12,2);
+--    A cost figure, so it is not granted to the browser: pricing roles read it through job_material_costs.
+alter table public.cost_centres add column if not exists sm8_material_cost numeric(12,2); -- no grant
 
 update public.cost_centres c
    set sm8_material_cost = c.estimated_material_cost

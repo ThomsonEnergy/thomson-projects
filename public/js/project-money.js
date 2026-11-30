@@ -39,7 +39,8 @@ function jobApplyMaterialCosts(project, rows) {
 function jobMoney(project, rates) {
   const centres = (project.cost_centres || []).slice().sort((a, b) => a.sort_order - b.sort_order);
   const total = (pick) => centres.reduce((s, c) => s + (Number(pick(c)) || 0), 0);
-  const markup = Number(rates && rates.labourMarkup);
+  // no rates (a role not shown costs, or the labour figures could not be read): the usual 45%
+  const markup = rates && rates.labourMarkup != null ? Number(rates.labourMarkup) : NaN;
   const labourFactor = 1 + (Number.isFinite(markup) && markup > -100 ? markup : 45) / 100;
   const indirectRate = Number(rates && rates.indirectRate) || 0;
 
