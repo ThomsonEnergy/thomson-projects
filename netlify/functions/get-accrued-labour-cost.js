@@ -8,14 +8,16 @@
 //
 // Labour cost returned is wages plus direct overhead (see
 // compute-labour-cost.js). Pricing roles also get the company average
-// direct/indirect overhead rates per hour, for the estimate side.
+// direct/indirect overhead rates per hour and the labour markup (a quote's
+// labour is estimated at sell price / (1 + labourMarkup%), item 120), for
+// the estimate side.
 //
 // Returns only aggregate $/hours per stage and per project - never an
 // individual employee's rate or which employee worked how many hours at
 // what rate. That stays admin/finance-only, in Settings > Users & Roles.
 
 const { requireActiveUser } = require('./_shared/require-active-user');
-const { computeAccruedLabourCost, loadOverheadRates } = require('./_shared/compute-labour-cost');
+const { computeAccruedLabourCost, loadOverheadRates, loadLabourMarkup } = require('./_shared/compute-labour-cost');
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -34,8 +36,8 @@ exports.handler = async (event) => {
       return { statusCode: 400, body: JSON.stringify({ error: 'projectIds (a non-empty array) is required' }) };
     }
 
-    const rates = await loadOverheadRates(supabaseAdmin);
-    const byProject = await computeAccruedLabourCost(supabaseAdmin, projectIds, { rates });
+    const [rates, labourMarkup] = await Promise.all([loadOverheadRates(supabaseAdmin), loadLabourMarkup(supabaseAdmin)]);
+    const byProject = await computeAccruedLabourCost(supabaseAdmin, projectIds, { rates, labourMarkup });
     const isPricing = ['admin', 'finance', 'sales'].includes(role);
     // Other roles get hours and the budget % only: no $ (on a job one person worked alone,
     // cost / hours would give away their pay rate).
@@ -45,7 +47,7 @@ exports.handler = async (event) => {
         Object.values(p.byCentre || {}).forEach((c) => { delete c.actualLabourCost; delete c.actualWages; delete c.actualIndirectOverhead; });
       });
     }
-    const overheadRates = isPricing ? { directRate: rates.directRate, indirectRate: rates.indirectRate } : null;
+    const overheadRates = isPricing ? { directRate: rates.directRate, indirectRate: rates.indirectRate, labourMarkup } : null;
     return { statusCode: 200, body: JSON.stringify({ ok: true, byProject, overheadRates }) };
   } catch (err) {
     console.error('get-accrued-labour-cost error:', err.message);

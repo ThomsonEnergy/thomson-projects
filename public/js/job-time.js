@@ -1,7 +1,7 @@
 // The job page's Time tab and its accrued cost pop-up (backlog item 42, docs/PROJECT_SPEC.md A13d).
 // Downloaded the first time either is opened (withJobTime in project.html). The Time tab: every clocked shift on the job,
-// grouped by day, with start, finish, break, paid hours, stage, a ServiceM8 badge and an SI badge when an
-// invoice line already bills it. Totals per person on top. Cost per shift for Admin and Finance only
+// grouped by day, with start, finish, break, paid hours, stage, a ServiceM8 badge, a "Long shift" badge on
+// anything over 12 hours, and an SI badge when an invoice line already bills it. Totals per person on top. Cost per shift for Admin and Finance only
 // (from get-itemised-labour-cost). Admin can fix a shift's stage or category, fix or delete a ServiceM8
 // shift, and move one or more shifts to another job; every write goes through
 // /.netlify/functions/admin-update-time-entry (requireAdmin, server checks in _shared/time-entry-moves.js).
@@ -17,6 +17,9 @@
   const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-AU', { timeZone: SYD, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-AU', { timeZone: SYD, hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
   const hoursOf = (e) => (e.clock_out ? Math.round(entryHours(e) * 100) / 100 : null);
+  // A shift longer than this gets a "check the finish" badge (item 120: ServiceM8 check-ins that were never
+  // checked out came across as shifts of up to 79 hours and counted as real time in the job's cost).
+  const LONG_SHIFT_HOURS = 12;
   const isAdmin = () => S.role === 'admin';
   const seesCost = () => S.role === 'admin' || S.role === 'finance';
   const jobRef = (p) => (p.job_number ? `J${p.job_number}` : p.quote_number ? `Q${p.quote_number}` : '') + (p.name ? ` - ${p.name}` : '');
@@ -128,6 +131,7 @@
             <div class="meta">${fmtTime(e.clock_in)} to ${e.clock_out ? fmtTime(e.clock_out) : 'still clocked in'}${Number(e.break_minutes) ? ` &middot; ${Number(e.break_minutes)} min break` : ''} &middot; ${esc(stageLabel(e))}</div>
             <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;">
               ${e.sm8_activity_uuid ? '<span class="badge draft">ServiceM8, already paid</span>' : ''}
+              ${h !== null && h > LONG_SHIFT_HOURS ? `<span class="badge amber" title="Over ${LONG_SHIFT_HOURS} hours in one shift: check the finish time (a clock-out that was missed counts as real time in the job's cost)">Long shift, check the finish</span>` : ''}
               ${billed ? `<span class="badge approved" title="Billed on an invoice: it stays on this job">billed on ${esc(billed)}</span>` : ''}
             </div>
             <div class="jt-edit" data-edit-for="${esc(e.id)}"></div>
