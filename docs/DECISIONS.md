@@ -2,6 +2,10 @@
 
 Newest first. One line per decision, scope change, idea or finished task, with where the detail lives. Every chat (cloud, laptop, planning) adds its lines before it ends; see "Keep every chat in the loop" in `CLAUDE.md`. Read this first to catch up. This file keeps the last month; older months roll into `docs/archive/DECISIONS_<yyyy-mm>.md` (October 2026 is there).
 
+## 30 Nov 2026
+
+- Audited and planned 30 Nov 2026, waiting on yes (owner: "Once jobs are invoiced they don't show profit anymore", then "go over all the jobs and check that all the data is showing right"): **item 120, job money figures.** All 108 live jobs checked read only on production. Right: invoiced totals, labour by stage, materials from POs and stock, quote totals. Wrong, worst first: do and charge jobs show no profit (81 jobs); 12 ServiceM8 check-ins of 17 to 79 hours add about $21,690 of labour cost that never happened; materials missing from cost (ServiceM8 gear bought before the import, J7088's solar gear, one-off invoice items, 9 stock items with no cost price); ServiceM8 do and charge jobs invoiced in ServiceM8 show Invoiced $0 (J7077, J7031); the labour cost estimate is about double the real cost on every quoted job; charts that mean nothing on do and charge jobs. Part 1 (Profit tile, one-off items counted, Jobs list Profit column, charts tidied) is a bug fix waiting on yes; part 2 waits on the owner's answers. Nothing built. Detail and Touches: `docs/IDEAS_BACKLOG.md` item 120.
+
 ## 29 Nov 2026
 
 - Planned 29 Nov 2026, waiting on yes (owner: "Can't you pull Xero figures from TEops?"): **item 119, Xero actuals against the forecast.** TEops saves the Xero Profit and Loss by month and the bank balance each night; a Finance-only Forecast page shows actual against the owner's FY27 forecast, hours charged against 11,000 a year and spare cash against $300,000. Needs the `accounting.reports.read` scope on the Xero connection (same owner step as item 100). Detail and Touches: `docs/IDEAS_BACKLOG.md` item 119.
