@@ -286,15 +286,15 @@ async function computeAccruedLabourCost(supabaseAdmin, projectIds, { rates: prel
   const pct = (actual, quoted) => (quoted > 0 ? Math.round((actual / quoted) * 100) : 0);
   Object.values(byProject).forEach(proj => {
     proj.totalActualHours = Math.round(proj.totalActualHours * 100) / 100;
-    let stageActual = 0, stageQuoted = 0;
+    let stageQuoted = 0;
     Object.entries(proj.byCentre).forEach(([cid, c]) => {
       c.actualHours = Math.round(c.actualHours * 100) / 100;
       const quoted = quotedByCentre[cid] || 0;
       c.labourBudgetPercent = pct(c.actualLabourCost, quoted);
-      stageActual += c.actualLabourCost;
       stageQuoted += quoted;
     });
-    proj.labourBudgetPercent = pct(stageActual, stageQuoted);
+    // the job's own labour total: a shift on no stage is in it and in no stage's figure
+    proj.labourBudgetPercent = pct(proj.totalActualLabourCost, stageQuoted);
   });
 
   return byProject;

@@ -39,9 +39,13 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // their date: imported_claims rows with source servicem8_invoice and covers_to (a Sydney day).
 const sm8Covering = (c) => (Array.isArray(c.imported_claims) ? c.imported_claims : [])
   .filter(ic => ic && ic.source === 'servicem8_invoice' && /^\d{4}-\d{2}-\d{2}$/.test(String(ic.covers_to || '')));
-// What they add up to on a stage: kept out of the stage's lump, because the work they billed is
-// already marked as billed line by line (below), and the same invoice must not come off twice.
-const sm8CoveredInvoiced = (c) => sm8Covering(c).reduce((t, ic) => t + (Number(ic.amount) || 0), 0);
+// What stays out of a stage's lump once such an invoice covers the job up to coverDate: that
+// invoice, and every ServiceM8 claim or deposit on the stage dated up to then (or undated: the
+// import brought it before). They all paid for work that is now marked billed line by line
+// (below), so netting them off the work done since would take the same money off twice.
+const sm8CoveredInvoiced = (c, coverDate) => (!coverDate ? 0 : (Array.isArray(c.imported_claims) ? c.imported_claims : [])
+  .filter(ic => ic && String(ic.source || '').startsWith('servicem8') && (!ic.date || String(ic.date).slice(0, 10) <= coverDate))
+  .reduce((t, ic) => t + (Number(ic.amount) || 0), 0));
 
 // The three lookups every job shares (the default markup, the public holidays, the rate tiers).
 async function loadActualsShared(supabaseAdmin) {
@@ -212,10 +216,9 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
       materialCost: r2(b.materialCost),
       materialSell: r2(b.materialCost * (1 + markupPercent / 100)),
       // Invoiced against what's accrued here - builder-added items (labour lines included) excluded (see above).
-      // So is a ServiceM8 invoice typed onto the job that covers the work up to its date (item 120):
-      // that work is marked billed line by line above, so netting the amount off the stage's other
-      // work as well would take the same invoice off twice.
-      invoicedAmount: r2(Math.max(0, (Number(c.invoiced_amount) || 0) - b.itemInvoiced - sm8CoveredInvoiced(c))),
+      // So are a ServiceM8 invoice typed onto the job that covers the work up to its date (item 120)
+      // and the ServiceM8 claims before it: that work is marked billed line by line above.
+      invoicedAmount: r2(Math.max(0, (Number(c.invoiced_amount) || 0) - b.itemInvoiced - sm8CoveredInvoiced(c, sm8Cover && sm8Cover.covers_to))),
       labourLines: b.labourLines,
       materialLines: b.materialLines.map(m => ({ ...m, unitPrice: r2(m.unitCost * (1 + markupPercent / 100)) })),
       serviceItems: priceList ? (service.byCentre[c.id] || []).filter(s => includeBilled || !s.invoiced) : [],

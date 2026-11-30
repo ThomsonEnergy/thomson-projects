@@ -75,6 +75,8 @@ function jobMoney(project, rates) {
     estimatedProfit: quoted - estimate,
     quotedHours, quotedIndirect: quotedHours * indirectRate,
     labour, hours, indirect, materials, warranty, actual,
+    // the materials or the labour could not be read: cost and profit show "-", never a low figure
+    unread: !!materials.failed || !!project.labour_unread,
     actualProfit: quoted - actual,
     budgetPercent, overBudget: budgetPercent > 100,
     // do and charge: made with "+ New job (no quote)" or switched to it (js/job-type.js)
@@ -86,13 +88,13 @@ function jobMoney(project, rates) {
 const jobMoneyNote = (text) => `<div class="subtitle" style="margin:2px 0 0; font-size:12px;">${text}</div>`;
 const jobInclOverheads = (amount) => jobMoneyNote(`incl. overheads ${money(amount)}`);
 const jobSigned = (n) => (n >= 0 ? 'positive' : 'negative');
-// A cost or a profit: "-" when the materials could not be read.
-const jobCostMoney = (m, n) => (m.materials.failed ? '-' : money(n));
+// A cost or a profit: "-" when the materials or the labour could not be read.
+const jobCostMoney = (m, n) => (m.unread ? '-' : money(n));
 
 // Shown under Actual profit when the quote has materials and none are costed to the job though
 // work has started: the profit above it is reading high.
 function jobMaterialsWarning(m) {
-  if (m.quoteFree || !m.isJob || m.materials.failed) return '';
+  if (m.quoteFree || !m.isJob || m.unread) return '';
   if (!(m.materialEstimate > 0) || m.materials.total > 0) return '';
   if (!(m.hours > 0) && !(m.quoted > 0 && m.invoiced >= m.quoted - 0.01)) return '';
   return `<div class="subtitle" style="margin:2px 0 0; font-size:12px; color:var(--amber, #d97706);">Materials costed ${money(0)} of ${money(m.materialEstimate)} quoted, profit reads high</div>`;
@@ -104,7 +106,7 @@ function jobMoneyStripHtml(m) {
   const stat = (label, value, { cls = '', attrs = '', extra = '' } = {}) =>
     `<div class="stat"${attrs}><div class="label">${label}</div><div class="value ${cls}">${value}</div>${extra}</div>`;
   // (left off an actual cost tile whose materials could not be read: the note would add overheads to a low figure)
-  const oh = (cost, ohIndirect, price, profit, more = '') => (more.includes('data-oh-actual') && m.materials.failed ? ''
+  const oh = (cost, ohIndirect, price, profit, more = '') => (more.includes('data-oh-actual') && m.unread ? ''
     : ` data-oh-cost="${cost}" data-oh-indirect="${ohIndirect}" data-oh-price="${price}" data-oh-profit="${profit}"${more}`);
   if (m.quoteFree) {
     return `<div class="job-money">
@@ -122,7 +124,7 @@ function jobMoneyStripHtml(m) {
     ${stat('Invoiced', money(m.invoiced))}
     ${stat('Left to invoice', money(m.remaining))}
     ${stat('Actual cost', jobCostMoney(m, m.actual), { attrs: oh(m.actual, m.indirect, m.quoted, m.actualProfit, ' data-oh-actual="1"') })}
-    ${stat('Actual profit', jobCostMoney(m, m.actualProfit), { cls: m.materials.failed ? '' : jobSigned(m.actualProfit), extra: jobMaterialsWarning(m) })}` : ''}
+    ${stat('Actual profit', jobCostMoney(m, m.actualProfit), { cls: m.unread ? '' : jobSigned(m.actualProfit), extra: jobMaterialsWarning(m) })}` : ''}
   </div>`;
 }
 
@@ -146,7 +148,7 @@ function jobCostBarsHtml(m) {
         <span class="subtitle">Accrued (real)</span>
         <span id="cost-allocated-value" style="font-weight:600; cursor:pointer; text-decoration:underline dotted; text-underline-offset:4px; color:${colour};" title="Click to see the timesheets behind this figure">${jobCostMoney(m, m.actual)}</span>
       </div>
-      ${bar(m.materials.failed ? 0 : (m.actual / max) * 100, colour)}
+      ${bar(m.unread ? 0 : (m.actual / max) * 100, colour)}
       <p class="subtitle" style="margin-top:8px;">Estimated = the quote's labour at sell price / ${m.labourFactor.toFixed(2)} + its materials at cost. Accrued = labour from timesheets (each shift at that person's own cost, once it is clocked out) + purchase order lines received to the job + stock used on it + one-off items on its invoices${m.materials.sm8 > 0 ? ' + costs from ServiceM8 (Purchase Orders tab)' : ''}. Click the accrued figure to see the timesheets behind it.</p>
     </div>`;
 }
@@ -193,7 +195,7 @@ function jobSplitCardsHtml(m) {
     { label: 'Labour', amount: m.labourEstimate, colour: 'var(--green)', note: jobInclOverheads(m.labourEstimate + m.quotedIndirect) },
     { label: 'Profit', amount: m.estimatedProfit, colour: 'var(--muted)' },
   ], m.quoted, m.quoted > 0 ? `Cost (${money(m.estimate)}) has passed the quoted total (${money(m.quoted)}) - no split to show.` : 'Add quoted amounts to a stage to see the split.');
-  const jobRing = m.materials.failed ? '<p class="subtitle">The materials cost could not be read. Reload the page.</p>'
+  const jobRing = m.unread ? '<p class="subtitle">The job\'s costs could not be read. Reload the page.</p>'
     : jobSplitRingHtml(m, m.quoted, m.quoted > 0 ? `Accrued cost (${money(m.actual)}) has passed the quoted total (${money(m.quoted)}) - no split to show.` : 'Add quoted amounts to a stage to see the split.');
   return `
     <div class="grid ${m.isJob ? 'cols-2' : ''}">
@@ -238,7 +240,7 @@ function jobStageMoneyCardHtml(project, c, position, m) {
   const title = `<h2 style="margin-bottom:2px;">${costCentreNumber(project.job_number, position)} ${escapeHtml(c.name)} - cost &amp; margin</h2>`;
   const actualText = jobCostMoney(m, actual);
   if (!(quoted > 0)) {
-    const profit = invoiced > 0 && !m.materials.failed ? invoiced - actual : null;
+    const profit = invoiced > 0 && !m.unread ? invoiced - actual : null;
     return `
       <div class="card">${title}
         <p class="subtitle" style="margin-bottom:14px;">No quoted amount on this stage: what it is invoiced for against real spend so far.</p>
@@ -253,7 +255,7 @@ function jobStageMoneyCardHtml(project, c, position, m) {
   }
   const labourEstimate = labourSell / m.labourFactor;
   const materialEstimate = Number(c.estimated_material_cost) || 0;
-  const gp = m.materials.failed ? null : Math.round(((quoted - actual) / quoted) * 100);
+  const gp = m.unread ? null : Math.round(((quoted - actual) / quoted) * 100);
   const labourMargin = labourSell > 0 ? Math.round(((labourSell - labour) / labourSell) * 100) : null;
   return `
     <div class="card">${title}
@@ -294,7 +296,7 @@ function fillJobMoney(project, m) {
     if (!leftEl.isConnected) return;
     const left = answer && answer[project.id] != null ? answer[project.id] : null;
     leftEl.textContent = left === null ? '-' : money(left);
-    const known = left !== null && !m.materials.failed;
+    const known = left !== null && !m.unread;
     const price = known ? m.invoiced + left : 0;
     const profitEl = document.getElementById('job-profit');
     if (profitEl) {
@@ -313,7 +315,7 @@ function fillJobMoney(project, m) {
     }
     const ringEl = document.getElementById('job-split-ring');
     if (ringEl) {
-      ringEl.innerHTML = !known ? `<p class="subtitle">${m.materials.failed ? 'The materials cost' : 'Left to invoice'} could not be read. Reload the page.</p>`
+      ringEl.innerHTML = !known ? `<p class="subtitle">${m.unread ? 'The job\'s costs' : 'Left to invoice'} could not be read. Reload the page.</p>`
         : jobSplitRingHtml(m, price, price > 0 ? `Cost so far (${money(m.actual)}) has passed what the job is invoiced for (${money(price)}) - no split to show.` : 'Nothing invoiced or left to invoice yet.');
     }
   });

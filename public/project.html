@@ -168,6 +168,7 @@
       // ordinary_rate/rate_1_5x/rate_2x to whoever's browser loaded this
       // page. See get-accrued-labour-cost.js.
       let accruedByCentre = {};
+      project.labour_unread = !!accrued.err; // cost and profit then show "-" (js/project-money.js), never a figure with no labour in it
       if (accrued.err) console.error('Accrued labour cost fetch failed:', accrued.err.message);
       else {
         accruedByCentre = accrued.byProject[projectId]?.byCentre || {};

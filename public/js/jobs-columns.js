@@ -118,6 +118,7 @@ async function jobsUiPrefs(userId) {
 // never inherited. A column in JOBS_COLUMNS_ADDED the person has not been offered yet is put into
 // their saved list. null only when nobody is logged in.
 let jobsColumnsUser = null;
+let jobsColumnsOffered = false; // the profile answered, so the added columns were offered (or were already known)
 async function loadJobsColumns() {
   let userId;
   try { userId = await jobsColumnsSession(); } catch (err) { return null; }
@@ -127,6 +128,7 @@ async function loadJobsColumns() {
   let prefs = {}, profileRead = true;
   try { prefs = await jobsUiPrefs(userId); } catch (err) { profileRead = false; console.error('Jobs columns not read from the profile:', err.message); }
   // a change made in the panel while the profile was being read is newer than its answer
+  jobsColumnsOffered = profileRead;
   const now = jobsColumnsDevice();
   const unsaved = now && now.u === userId && now.d ? jobsColumnsClean(now.k) : null;
   const chosen = unsaved || jobsColumnsClean(prefs.jobs_columns) || mine;
@@ -154,7 +156,9 @@ function saveJobsColumns(keys, onSaved) {
     try {
       const userId = await jobsColumnsSession();
       const prefs = await jobsUiPrefs(userId);
-      const { error } = await supabaseClient.from('profiles').update({ ui_prefs: { ...prefs, jobs_columns: keys, jobs_columns_known: JOBS_COLUMNS_ADDED } }).eq('id', userId);
+      // (a save made while the profile could not be read on load must not mark the added columns as offered)
+      const known = jobsColumnsOffered ? JOBS_COLUMNS_ADDED : (Array.isArray(prefs.jobs_columns_known) ? prefs.jobs_columns_known : []);
+      const { error } = await supabaseClient.from('profiles').update({ ui_prefs: { ...prefs, jobs_columns: keys, jobs_columns_known: known } }).eq('id', userId);
       if (error) throw error;
       jobsColumnsCache(userId, keys, false);
     } catch (err) {
