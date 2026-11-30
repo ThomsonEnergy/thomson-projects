@@ -9,7 +9,8 @@
 --    sets it from now on (sm8-import-jobs.js); this fills the jobs already here: the first stage of
 --    a ServiceM8 job, when its markup is not 0 (a markup of 0 is how the import marks "no costs in
 --    ServiceM8, the sell price was carried as the cost").
---    A cost figure, so it is not granted to the browser: pricing roles read it through job_material_costs.
+--    cost_centres is granted to logged-in staff as a whole table (like the stage's other cost
+--    columns), so the column needs no grant of its own; the pages read it through job_material_costs.
 alter table public.cost_centres add column if not exists sm8_material_cost numeric(12,2); -- no grant
 
 update public.cost_centres c
@@ -161,10 +162,13 @@ grant execute on function public.jobs_list_facts(uuid[]) to authenticated;
 --    ServiceM8 claim: a row in the first stage's imported_claims, and the stage's invoiced to date
 --    moves up by the same amount, in one step. Its source is 'servicem8_invoice', never
 --    'servicem8', so the deposit sync (sync-sm8-deposits-to-xero.js) leaves it alone: ServiceM8
---    already put that invoice in Xero. With p_covers_all the job's ServiceM8 check-ins are marked
---    not to be billed again and the claim is flagged covers_time, so Left to invoice stops counting
---    those check-ins and does not also net the amount off the stage's other work. Without it the
---    amount nets off whatever is still open on the stage, like any claim the import brought.
+--    already put that invoice in Xero.
+--    With p_covers_all the claim carries covers_to (the invoice's date): Left to invoice
+--    (_shared/job-actuals.js) then counts every shift and every costed material up to that day as
+--    billed on it, and leaves the amount out of what it nets off the stage's other work. It is a
+--    rule read from the claim, not a change to the shifts, so a check-in copied across from
+--    ServiceM8 later is covered too and removing the claim undoes all of it. Without it the amount
+--    nets off whatever is still open on the stage, like any claim the import brought.
 create or replace function public.sm8_invoiced_add(
   p_project_id uuid,
   p_amount numeric,
@@ -184,7 +188,6 @@ declare
   v_number text;
   v_amount numeric := round(coalesce(p_amount, 0), 2);
   v_claim jsonb;
-  v_shifts integer := 0;
   v_earlier text;
 begin
   if auth.uid() is null or not is_finance_role() then raise exception 'Only Admin or Finance can add a ServiceM8 invoice.'; end if;
@@ -196,10 +199,14 @@ begin
   if p_paid is not null and (p_paid > sydney_today() or p_paid < p_date) then raise exception 'The paid date must be on or after the invoice date, and not in the future.'; end if;
   -- The client's invoice page (get_invoice_by_token_v3) lists every imported claim as claimed before
   -- each TEops invoice on the job, so one dated after a TEops invoice would rewrite that invoice's
-  -- "claimed so far". Refused until that page looks at dates.
+  -- "claimed so far". Refused until that page looks at dates. An older invoice may carry its stage
+  -- and no job; an interest invoice is not a claim.
   select i.invoice_number into v_earlier
     from invoices i
-   where i.project_id = p.id and (coalesce(i.sent_at, i.created_at) at time zone 'Australia/Sydney')::date < p_date
+    left join cost_centres ic on ic.id = i.cost_centre_id
+   where coalesce(i.project_id, ic.project_id) = p.id
+     and i.interest_of_invoice_id is null
+     and (coalesce(i.sent_at, i.created_at) at time zone 'Australia/Sydney')::date < p_date
    order by coalesce(i.sent_at, i.created_at) limit 1;
   if found then
     raise exception 'J% already has TEops invoice % from before that date. A ServiceM8 invoice dated after a TEops invoice cannot be added here.', p.job_number, coalesce(v_earlier, '');
@@ -220,32 +227,23 @@ begin
     'number', v_number, 'amount', v_amount, 'date', p_date, 'source', 'servicem8_invoice',
     'added_by', auth.uid(), 'added_at', now());
   if p_paid is not null then v_claim := v_claim || jsonb_build_object('paid', p_paid, 'method', 'ServiceM8'); end if;
-  -- covers_time: this invoice billed the job's ServiceM8 check-ins, which are marked below so they are
-  -- not offered again. Left to invoice (_shared/job-actuals.js) then leaves this amount out of what it
-  -- nets off the stage's other work, or the same invoice would come off twice.
-  if p_covers_all then v_claim := v_claim || jsonb_build_object('covers_time', true); end if;
+  if p_covers_all then v_claim := v_claim || jsonb_build_object('covers_to', p_date); end if;
 
   update cost_centres
      set imported_claims = coalesce(imported_claims, '[]'::jsonb) || jsonb_build_array(v_claim),
          invoiced_amount = round(coalesce(invoiced_amount, 0) + v_amount, 2)
    where id = st.id;
 
-  if p_covers_all then
-    update time_entries set billable = false
-     where project_id = p.id and sm8_activity_uuid is not null and billable is distinct from false;
-    get diagnostics v_shifts = row_count;
-  end if;
-
-  return jsonb_build_object('number', v_number, 'amount', v_amount, 'stage_id', st.id, 'shifts_marked', v_shifts);
+  return jsonb_build_object('number', v_number, 'amount', v_amount, 'stage_id', st.id, 'covers_to', case when p_covers_all then p_date end);
 end;
 $$;
 
 revoke execute on function public.sm8_invoiced_add(uuid, numeric, date, text, date, boolean) from public, anon;
 grant execute on function public.sm8_invoiced_add(uuid, numeric, date, text, date, boolean) to authenticated;
 
--- Takes one back (typed wrong): only a row this function's partner added, never a claim or a
--- deposit the import brought. Invoiced to date comes down by the same amount. The check-ins it
--- marked stay marked; they are ticked back on in the invoice panel if they are to be billed.
+-- Takes one back (typed wrong): only a row sm8_invoiced_add put there, never a claim or a deposit
+-- the import brought. Invoiced to date comes down by the same amount, and the work it covered is
+-- open again (the cover is read from the claim, so there is nothing else to undo).
 create or replace function public.sm8_invoiced_remove(p_project_id uuid, p_number text)
 returns jsonb
 language plpgsql

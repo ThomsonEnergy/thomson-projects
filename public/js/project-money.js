@@ -55,9 +55,13 @@ function jobMoney(project, rates) {
   const materialEstimate = total((c) => c.estimated_material_cost);
   const estimate = labourEstimate + materialEstimate;
   const quotedHours = total((c) => c.quoted_hours);
-  const labour = total((c) => c.actual_labour_cost);
-  const hours = total((c) => c.actual_hours);
-  const indirect = total((c) => c.actual_indirect_overhead);
+  // The job's own labour totals where the server sent them (a shift on no stage is in the job's
+  // total and in no stage's, and the Jobs list reads the same totals); the stages added up if not.
+  const t = project.labour_totals || {};
+  const own = (key, pick) => (t[key] != null ? Number(t[key]) || 0 : total(pick));
+  const labour = own('totalActualLabourCost', (c) => c.actual_labour_cost);
+  const hours = own('totalActualHours', (c) => c.actual_hours);
+  const indirect = own('totalIndirectOverhead', (c) => c.actual_indirect_overhead);
   const materials = project.material_costs || { costed: 0, oneOff: 0, sm8: 0, total: 0, failed: false };
   const warranty = Number(project.net_warranty_cost) || 0;
   const actual = labour + materials.total + warranty;
@@ -309,7 +313,7 @@ function fillJobMoney(project, m) {
     }
     const ringEl = document.getElementById('job-split-ring');
     if (ringEl) {
-      ringEl.innerHTML = !known ? '<p class="subtitle">Left to invoice could not be read. Reload the page.</p>'
+      ringEl.innerHTML = !known ? `<p class="subtitle">${m.materials.failed ? 'The materials cost' : 'Left to invoice'} could not be read. Reload the page.</p>`
         : jobSplitRingHtml(m, price, price > 0 ? `Cost so far (${money(m.actual)}) has passed what the job is invoiced for (${money(price)}) - no split to show.` : 'Nothing invoiced or left to invoice yet.');
     }
   });

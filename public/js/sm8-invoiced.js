@@ -3,6 +3,8 @@
 // invoiced $0 with all their hours left to invoice). TEops cannot see ServiceM8's invoices, so Admin
 // or Finance types the amount here: it is kept on the job's first stage like a claim the import
 // brought, invoiced to date moves up by it, and it is never sent to Xero (ServiceM8 did that).
+// Ticked "It covers all the work on this job up to that date" (the default), Left to invoice counts
+// every shift and costed material up to that day as billed on it.
 // Loaded on demand by project.html when the Invoices tab opens; drawn above the ServiceM8 invoice
 // copies. Writes only through sm8_invoiced_add and sm8_invoiced_remove (migration 20261225000000,
 // which check the caller and do the whole change in one step), then draws the job again
@@ -34,7 +36,7 @@ async function renderSm8Invoiced(project) {
         <tr>
           <td data-label="ServiceM8 invoice">${escapeHtml(ic.number || '')}</td>
           <td class="num" data-label="Amount ex GST">${money(Number(ic.amount) || 0)}</td>
-          <td data-label="Date">${escapeHtml(day(ic.date))}${ic.paid ? ` <span class="subtitle" style="font-size:11px;">paid ${escapeHtml(day(ic.paid))}</span>` : ''}</td>
+          <td data-label="Date">${escapeHtml(day(ic.date))}${ic.paid ? ` <span class="subtitle" style="font-size:11px;">paid ${escapeHtml(day(ic.paid))}</span>` : ''}${ic.covers_to ? ' <span class="subtitle" style="font-size:11px;">covers the work up to then</span>' : ''}</td>
           <td><button type="button" class="secondary sm8i-remove" data-number="${escapeHtml(ic.number || '')}" style="font-size:12px; padding:4px 10px;">Remove</button></td>
         </tr>`).join('')}
       </tbody>
@@ -47,7 +49,7 @@ async function renderSm8Invoiced(project) {
         <div><label style="margin-top:0;">ServiceM8 invoice number</label><input type="text" id="sm8i-number" value="${escapeHtml(project.sm8_job_number || '')}" autocomplete="off" /></div>
         <div><label style="margin-top:0;">Paid on (leave empty if not paid)</label><input type="date" id="sm8i-paid" max="${today}" /></div>
       </div>
-      <label style="display:flex; align-items:center; gap:8px; margin:10px 0 0; font-weight:400;"><input type="checkbox" id="sm8i-all" style="width:auto;" checked /> It covers all the ServiceM8 time on this job (those check-ins are not offered for billing again)</label>
+      <label style="display:flex; align-items:center; gap:8px; margin:10px 0 0; font-weight:400;"><input type="checkbox" id="sm8i-all" style="width:auto;" checked /> It covers all the work on this job up to that date (time and materials up to then are not offered for billing again)</label>
       <div style="display:flex; gap:8px; margin-top:10px;">
         <button type="button" id="sm8i-save">Save</button>
         <button type="button" class="secondary" id="sm8i-cancel">Cancel</button>

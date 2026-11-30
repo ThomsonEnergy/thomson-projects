@@ -28,17 +28,20 @@
 //   portal's Work so far (portal-data.js) and Left to invoice on the Jobs list and the job page
 //   (jobs-left-to-invoice.js). No reads.
 
-const { entryHours, entryCentreIds } = require('./compute-labour-cost');
+const { entryHours, entryCentreIds, localDateKey } = require('./compute-labour-cost');
 const { shiftBands, RULES } = require('./labour-bands');
 const { rateCardFor, rateAt } = require('./rate-cards');
 const { serviceActuals } = require('./service-jobs');
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
-// What ServiceM8 invoices typed onto a stage (item 120) billed for its ServiceM8 check-ins.
-const sm8TimeInvoiced = (c) => (Array.isArray(c.imported_claims) ? c.imported_claims : [])
-  .filter(ic => ic && ic.source === 'servicem8_invoice' && ic.covers_time)
-  .reduce((t, ic) => t + (Number(ic.amount) || 0), 0);
+// ServiceM8 invoices typed onto a job (item 120, sm8_invoiced_add) that billed everything done up to
+// their date: imported_claims rows with source servicem8_invoice and covers_to (a Sydney day).
+const sm8Covering = (c) => (Array.isArray(c.imported_claims) ? c.imported_claims : [])
+  .filter(ic => ic && ic.source === 'servicem8_invoice' && /^\d{4}-\d{2}-\d{2}$/.test(String(ic.covers_to || '')));
+// What they add up to on a stage: kept out of the stage's lump, because the work they billed is
+// already marked as billed line by line (below), and the same invoice must not come off twice.
+const sm8CoveredInvoiced = (c) => sm8Covering(c).reduce((t, ic) => t + (Number(ic.amount) || 0), 0);
 
 // The three lookups every job shares (the default markup, the public holidays, the rate tiers).
 async function loadActualsShared(supabaseAdmin) {
@@ -114,6 +117,18 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
   otherItems.forEach(i => (i.time_entry_ids || []).forEach(id => invoiceOfEntry.set(id, i.invoices?.invoice_number || '')));
   const invoiceOfUsage = new Map();
   otherItems.forEach(i => { if (i.job_material_usage_id) invoiceOfUsage.set(i.job_material_usage_id, i.invoices?.invoice_number || ''); });
+  // A ServiceM8 invoice that covers the work up to its date (see sm8Covering): every shift and every
+  // costed material up to that Sydney day counts as billed on it, the same as work on a TEops
+  // invoice, whenever the row reached TEops (a check-in copied across later is covered too).
+  // Anything already on a TEops invoice, the one being edited included, keeps that invoice.
+  const sm8Cover = centres.flatMap(sm8Covering).sort((x, y) => String(y.covers_to).localeCompare(String(x.covers_to)))[0] || null;
+  if (sm8Cover) {
+    const onAnInvoice = new Set((invItems || []).flatMap(i => i.time_entry_ids || []));
+    const usageOnAnInvoice = new Set((invItems || []).map(i => i.job_material_usage_id).filter(Boolean));
+    const label = `ServiceM8 ${sm8Cover.number || ''}`.trim();
+    (entries || []).forEach(e => { if (!onAnInvoice.has(e.id) && localDateKey(e.clock_in) <= sm8Cover.covers_to) invoiceOfEntry.set(e.id, label); });
+    (usage || []).forEach(u => { if (!usageOnAnInvoice.has(u.id) && u.created_at && localDateKey(u.created_at) <= sm8Cover.covers_to) invoiceOfUsage.set(u.id, label); });
+  }
 
   const byCentre = Object.fromEntries(centres.map(c => [c.id, { hours: 0, labourSell: 0, materialCost: 0, itemInvoiced: 0, labourLines: [], materialLines: [] }]));
   (entries || []).forEach(e => {
@@ -197,10 +212,10 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
       materialCost: r2(b.materialCost),
       materialSell: r2(b.materialCost * (1 + markupPercent / 100)),
       // Invoiced against what's accrued here - builder-added items (labour lines included) excluded (see above).
-      // So is a ServiceM8 invoice typed onto the job that billed its ServiceM8 check-ins (item 120,
-      // sm8_invoiced_add with covers_time): those check-ins are already marked not to bill, so netting
-      // the amount off the stage's other work as well would take the same invoice off twice.
-      invoicedAmount: r2(Math.max(0, (Number(c.invoiced_amount) || 0) - b.itemInvoiced - sm8TimeInvoiced(c))),
+      // So is a ServiceM8 invoice typed onto the job that covers the work up to its date (item 120):
+      // that work is marked billed line by line above, so netting the amount off the stage's other
+      // work as well would take the same invoice off twice.
+      invoicedAmount: r2(Math.max(0, (Number(c.invoiced_amount) || 0) - b.itemInvoiced - sm8CoveredInvoiced(c))),
       labourLines: b.labourLines,
       materialLines: b.materialLines.map(m => ({ ...m, unitPrice: r2(m.unitCost * (1 + markupPercent / 100)) })),
       serviceItems: priceList ? (service.byCentre[c.id] || []).filter(s => includeBilled || !s.invoiced) : [],

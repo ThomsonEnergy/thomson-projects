@@ -172,6 +172,7 @@
       else {
         accruedByCentre = accrued.byProject[projectId]?.byCentre || {};
         project.labour_budget_percent = accrued.byProject[projectId]?.labourBudgetPercent;
+        project.labour_totals = accrued.byProject[projectId] || null; // the job's own totals: a shift on no stage is in these, not in any stage's
       }
       for (const centre of project.cost_centres || []) {
         centre.actual_hours = accruedByCentre[centre.id]?.actualHours || 0;
