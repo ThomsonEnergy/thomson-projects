@@ -41,7 +41,7 @@ const JOBS_COLUMNS = [
   { key: 'invoiced', label: 'Partial invoiced', on: true, num: true, cell: (p) => money(p.invoiced) },
   { key: 'left', label: 'Left to invoice', on: true, num: true, cell: (p, s) => (p.leftToInvoice != null ? money(p.leftToInvoice) : (s.leftLoaded ? JC_DASH : JC_WAIT)) },
   // Profit (item 120): a quoted job is what was signed less cost so far; a do and charge job is invoiced plus left to invoice, less cost.
-  { key: 'profit', label: 'Profit', on: true, num: true, cell: (p, s) => (p.profit != null ? `<span style="color:var(--${p.profit >= 0 ? 'green' : 'red'});">${money(p.profit)}</span>` : (s.costsLoaded && (!p.isDnc || s.leftLoaded) ? JC_DASH : JC_WAIT)) },
+  { key: 'profit', label: 'Profit', on: true, num: true, cell: (p, s) => (p.profit != null ? `<span title="${p.isDnc ? 'Invoiced plus left to invoice' : 'Signed'}, less cost so far. Warranty jobs against a job are their own rows, not in this figure." style="color:var(--${p.profit >= 0 ? 'green' : 'red'});">${money(p.profit)}</span>` : (s.costsLoaded && (!p.isDnc || s.leftLoaded) ? JC_DASH : JC_WAIT)) },
   { key: 'quote', label: 'Quote', cell: (p) => (p.quoteNumber ? `Q${escapeHtml(String(p.quoteNumber))}` : JC_DASH) },
   { key: 'phone', label: 'Client phone', nowrap: true, cell: (p) => (p.client_phone ? `<a class="link-quiet" href="tel:${escapeHtml(String(p.client_phone).replace(/[^\d+]/g, ''))}">${escapeHtml(p.client_phone)}</a>` : JC_DASH) },
   { key: 'email', label: 'Client email', cell: (p) => (p.client_email ? `<a class="link-quiet" href="mailto:${escapeHtml(p.client_email)}">${escapeHtml(p.client_email)}</a>` : JC_DASH) },
@@ -124,8 +124,8 @@ async function loadJobsColumns() {
   jobsColumnsUser = userId;
   const dev = jobsColumnsDevice();
   const mine = dev && dev.u === userId ? jobsColumnsClean(dev.k) : null;
-  let prefs = {};
-  try { prefs = await jobsUiPrefs(userId); } catch (err) { console.error('Jobs columns not read from the profile:', err.message); }
+  let prefs = {}, profileRead = true;
+  try { prefs = await jobsUiPrefs(userId); } catch (err) { profileRead = false; console.error('Jobs columns not read from the profile:', err.message); }
   // a change made in the panel while the profile was being read is newer than its answer
   const now = jobsColumnsDevice();
   const unsaved = now && now.u === userId && now.d ? jobsColumnsClean(now.k) : null;
@@ -136,7 +136,8 @@ async function loadJobsColumns() {
     return keys;
   }
   const known = Array.isArray(prefs.jobs_columns_known) ? prefs.jobs_columns_known : [];
-  const fresh = JOBS_COLUMNS_ADDED.filter((k) => !known.includes(k) && !chosen.includes(k));
+  // (only when the profile answered: without it nobody can tell whether the column was already offered and unticked)
+  const fresh = profileRead ? JOBS_COLUMNS_ADDED.filter((k) => !known.includes(k) && !chosen.includes(k)) : [];
   const keys = fresh.length ? jobsColumnsWith(chosen, fresh) : chosen;
   if (unsaved || fresh.length) saveJobsColumns(keys); else jobsColumnsCache(userId, keys, false);
   return keys;

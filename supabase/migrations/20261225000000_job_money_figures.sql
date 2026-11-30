@@ -29,8 +29,13 @@ update public.cost_centres c
 --      one_off   one-off items typed onto an invoice (invoice_line_items kind custom, cost each
 --                times quantity): bought for the job, never in Stock, so in no usage row
 --      sm8       cost_centres.sm8_material_cost
---      materials the bigger of costed + one_off and sm8, so nothing is counted twice as purchase
---                orders arrive on a job that came across part way through
+--      materials what counts in the job's cost. Across the whole job it is the bigger of everything
+--                costed here (costed + one_off, on any stage or none) and ServiceM8's figure, so
+--                nothing is counted twice as purchase orders arrive on a job that came across part
+--                way through. Stage by stage it is costed + one_off, and the part of ServiceM8's
+--                figure not yet covered by what is costed on the job sits on the stage that holds it.
+--                The rule is across the job, not per stage, because most PO lines received to a job
+--                carry no stage (cost_centre_id null).
 --    Rows with no stage (cost_centre_id null) are materials costed to the job as a whole.
 --    Pricing roles only: anyone else gets no rows. Read only.
 create or replace function public.job_material_costs(p_project_ids uuid[])
@@ -71,17 +76,30 @@ as $$
     select u.project_id, u.cost_centre_id from used u
     union
     select t.project_id, t.cost_centre_id from typed t
+  ),
+  figures as (
+    select k.project_id,
+           k.cost_centre_id,
+           coalesce(u.amount, 0) as costed,
+           coalesce(t.amount, 0) as one_off,
+           coalesce(s.amount, 0) as sm8
+      from keys k
+      left join stages s on s.project_id = k.project_id and s.cost_centre_id is not distinct from k.cost_centre_id
+      left join used u on u.project_id = k.project_id and u.cost_centre_id is not distinct from k.cost_centre_id
+      left join typed t on t.project_id = k.project_id and t.cost_centre_id is not distinct from k.cost_centre_id
   )
-  select k.project_id,
-         k.cost_centre_id,
-         coalesce(u.amount, 0),
-         coalesce(t.amount, 0),
-         coalesce(s.amount, 0),
-         greatest(coalesce(u.amount, 0) + coalesce(t.amount, 0), coalesce(s.amount, 0))
-    from keys k
-    left join stages s on s.project_id = k.project_id and s.cost_centre_id is not distinct from k.cost_centre_id
-    left join used u on u.project_id = k.project_id and u.cost_centre_id is not distinct from k.cost_centre_id
-    left join typed t on t.project_id = k.project_id and t.cost_centre_id is not distinct from k.cost_centre_id
+  select f.project_id,
+         f.cost_centre_id,
+         f.costed,
+         f.one_off,
+         f.sm8,
+         f.costed + f.one_off
+           + case when f.sm8 > 0
+                   and row_number() over (partition by f.project_id order by (f.sm8 > 0) desc, f.cost_centre_id) = 1
+                  then greatest(0, sum(f.sm8) over (partition by f.project_id)
+                                   - sum(f.costed + f.one_off) over (partition by f.project_id))
+                  else 0 end
+    from figures f
    where (select is_pricing_role());
 $$;
 
@@ -144,7 +162,9 @@ grant execute on function public.jobs_list_facts(uuid[]) to authenticated;
 --    moves up by the same amount, in one step. Its source is 'servicem8_invoice', never
 --    'servicem8', so the deposit sync (sync-sm8-deposits-to-xero.js) leaves it alone: ServiceM8
 --    already put that invoice in Xero. With p_covers_all the job's ServiceM8 check-ins are marked
---    not to be billed again, so Left to invoice stops counting them.
+--    not to be billed again and the claim is flagged covers_time, so Left to invoice stops counting
+--    those check-ins and does not also net the amount off the stage's other work. Without it the
+--    amount nets off whatever is still open on the stage, like any claim the import brought.
 create or replace function public.sm8_invoiced_add(
   p_project_id uuid,
   p_amount numeric,
@@ -165,6 +185,7 @@ declare
   v_amount numeric := round(coalesce(p_amount, 0), 2);
   v_claim jsonb;
   v_shifts integer := 0;
+  v_earlier text;
 begin
   if auth.uid() is null or not is_finance_role() then raise exception 'Only Admin or Finance can add a ServiceM8 invoice.'; end if;
   select * into p from projects where id = p_project_id;
@@ -173,6 +194,16 @@ begin
   if v_amount <= 0 or v_amount > 5000000 then raise exception 'The amount (ex GST) must be more than $0.'; end if;
   if p_date is null or p_date > sydney_today() then raise exception 'Give the date the invoice went out (today or earlier).'; end if;
   if p_paid is not null and (p_paid > sydney_today() or p_paid < p_date) then raise exception 'The paid date must be on or after the invoice date, and not in the future.'; end if;
+  -- The client's invoice page (get_invoice_by_token_v3) lists every imported claim as claimed before
+  -- each TEops invoice on the job, so one dated after a TEops invoice would rewrite that invoice's
+  -- "claimed so far". Refused until that page looks at dates.
+  select i.invoice_number into v_earlier
+    from invoices i
+   where i.project_id = p.id and (coalesce(i.sent_at, i.created_at) at time zone 'Australia/Sydney')::date < p_date
+   order by coalesce(i.sent_at, i.created_at) limit 1;
+  if found then
+    raise exception 'J% already has TEops invoice % from before that date. A ServiceM8 invoice dated after a TEops invoice cannot be added here.', p.job_number, coalesce(v_earlier, '');
+  end if;
 
   select * into st from cost_centres where project_id = p.id order by sort_order, id limit 1 for update;
   if not found then raise exception 'J% has no stage to put the invoice on.', p.job_number; end if;
@@ -189,6 +220,10 @@ begin
     'number', v_number, 'amount', v_amount, 'date', p_date, 'source', 'servicem8_invoice',
     'added_by', auth.uid(), 'added_at', now());
   if p_paid is not null then v_claim := v_claim || jsonb_build_object('paid', p_paid, 'method', 'ServiceM8'); end if;
+  -- covers_time: this invoice billed the job's ServiceM8 check-ins, which are marked below so they are
+  -- not offered again. Left to invoice (_shared/job-actuals.js) then leaves this amount out of what it
+  -- nets off the stage's other work, or the same invoice would come off twice.
+  if p_covers_all then v_claim := v_claim || jsonb_build_object('covers_time', true); end if;
 
   update cost_centres
      set imported_claims = coalesce(imported_claims, '[]'::jsonb) || jsonb_build_array(v_claim),

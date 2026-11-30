@@ -1465,6 +1465,7 @@ What does not, worst first:
 - No: the Create PO panels (job, Purchase orders, Stock, van), + Add an item and Edit the lines on a PO, Scan the invoice or receipt, Save bill on Emailed bills, the one-off item on an invoice, "+ Other item (not in Stock)" on a variation, quote and Edit stages lines (the picker copies the name and cost only), supplier quote (RFQ) lines, prebuild components.
 
 **Plan (one build, waiting on yes):**
+- A one-off item typed onto a variation ("+ Other item (not in Stock)") counts in the job's cost the way a one-off invoice item now does (left over from item 120: `job_material_costs` does not read `job_variation_materials` yet).
 - One rule for every price: a supplier's price lands on the item, with its part number, from a bill line (through the PO line when that is the Stock item, and when the item is added to Stock after the bill), a price list line, and a cost we type on a PO line or a one-off invoice item (typed costs treated like a list price: a $0 item or a move under 20% now, 20% or more waits under Changes made). The 7 missed lines are backfilled.
 - Bill and list lines for parts not in Stock are remembered per supplier by part number, so an item added to Stock later has every supplier's price beside it from the start.
 - The old Upload pricelist goes through the same reader and rule as an emailed list; its own code is deleted.

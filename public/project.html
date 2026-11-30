@@ -202,11 +202,11 @@
         const warrantyIds = warrantyJobs.map(w => w.id);
         const [accruedLabourByProject, warrantyUsage] = await Promise.all([
           fetchAccruedLabourCost(warrantyIds).catch(err => { console.error('Warranty accrued labour fetch failed:', err.message); return {}; }),
-          rows(supabaseClient.from('job_material_usage').select('project_id, quantity, unit_cost').in('project_id', warrantyIds)),
+          rows(supabaseClient.rpc('job_material_costs', { p_project_ids: warrantyIds })),
         ]);
         const materialByProject = {};
         (warrantyUsage || []).forEach(u => {
-          materialByProject[u.project_id] = (materialByProject[u.project_id] || 0) + Number(u.quantity) * Number(u.unit_cost);
+          materialByProject[u.project_id] = (materialByProject[u.project_id] || 0) + (Number(u.materials) || 0);
         });
 
         project.warranty_jobs = warrantyJobs.map(w => {
@@ -4036,7 +4036,7 @@
                             <td data-label="Invoice">${escapeHtml(inv.invoice_number || '')} <span class="subtitle" style="font-size:11px;">ServiceM8</span></td>
                             <td class="num" data-label="Amount">${money(Number(inv.labour_amount) + Number(inv.material_amount))}</td>
                             <td data-label="Sent">${inv.sent_at ? new Date(inv.sent_at).toLocaleDateString('en-AU') : ''}</td>
-                            <td data-label="">${inv.paid_at ? `<span class="badge accepted" style="margin-right:6px;">Paid</span><span class="subtitle" style="font-size:11px;">Paid in ServiceM8 ${new Date(inv.paid_at).toLocaleDateString('en-AU')}${inv.paid_method ? ', ' + escapeHtml(inv.paid_method) : ''}${inv.xero_invoice_number ? `, in Xero as ${escapeHtml(inv.xero_invoice_number)}` : ''}</span>${inv.xero_error ? `<div class="subtitle" style="font-size:11px; color:var(--red);">Xero: ${escapeHtml(inv.xero_error)}</div>` : ''}` : `<span class="subtitle" style="font-size:11px;">Invoiced in ServiceM8 before the move</span>`}</td>
+                            <td data-label="">${inv.paid_at ? `<span class="badge accepted" style="margin-right:6px;">Paid</span><span class="subtitle" style="font-size:11px;">Paid in ServiceM8 ${new Date(inv.paid_at).toLocaleDateString('en-AU')}${inv.paid_method ? ', ' + escapeHtml(inv.paid_method) : ''}${inv.xero_invoice_number ? `, in Xero as ${escapeHtml(inv.xero_invoice_number)}` : ''}</span>${inv.xero_error ? `<div class="subtitle" style="font-size:11px; color:var(--red);">Xero: ${escapeHtml(inv.xero_error)}</div>` : ''}` : `<span class="subtitle" style="font-size:11px;">Invoiced in ServiceM8${inv.source === 'servicem8_invoice' ? '' : ' before the move'}</span>`}</td>
                           </tr>` : inv.isCredit ? `
                           <tr>
                             <td data-label="Invoice">Credit note</td>

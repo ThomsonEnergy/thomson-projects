@@ -35,6 +35,11 @@ const { serviceActuals } = require('./service-jobs');
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+// What ServiceM8 invoices typed onto a stage (item 120) billed for its ServiceM8 check-ins.
+const sm8TimeInvoiced = (c) => (Array.isArray(c.imported_claims) ? c.imported_claims : [])
+  .filter(ic => ic && ic.source === 'servicem8_invoice' && ic.covers_time)
+  .reduce((t, ic) => t + (Number(ic.amount) || 0), 0);
+
 // The three lookups every job shares (the default markup, the public holidays, the rate tiers).
 async function loadActualsShared(supabaseAdmin) {
   const reads = await Promise.all([
@@ -65,7 +70,7 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
 
   const centresRead = await supabaseAdmin
     .from('cost_centres')
-    .select('id, name, markup_percent, invoiced_amount, sort_order, bill_group')
+    .select('id, name, markup_percent, invoiced_amount, sort_order, bill_group, imported_claims')
     .eq('project_id', projectId)
     .order('sort_order');
   failOnReadError([centresRead]);
@@ -192,7 +197,10 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
       materialCost: r2(b.materialCost),
       materialSell: r2(b.materialCost * (1 + markupPercent / 100)),
       // Invoiced against what's accrued here - builder-added items (labour lines included) excluded (see above).
-      invoicedAmount: r2(Math.max(0, (Number(c.invoiced_amount) || 0) - b.itemInvoiced)),
+      // So is a ServiceM8 invoice typed onto the job that billed its ServiceM8 check-ins (item 120,
+      // sm8_invoiced_add with covers_time): those check-ins are already marked not to bill, so netting
+      // the amount off the stage's other work as well would take the same invoice off twice.
+      invoicedAmount: r2(Math.max(0, (Number(c.invoiced_amount) || 0) - b.itemInvoiced - sm8TimeInvoiced(c))),
       labourLines: b.labourLines,
       materialLines: b.materialLines.map(m => ({ ...m, unitPrice: r2(m.unitCost * (1 + markupPercent / 100)) })),
       serviceItems: priceList ? (service.byCentre[c.id] || []).filter(s => includeBilled || !s.invoiced) : [],

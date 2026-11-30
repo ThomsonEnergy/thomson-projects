@@ -31,7 +31,11 @@ function jobApplyMaterialCosts(project, rows) {
     if (r.cost_centre_id) byStage[r.cost_centre_id] = Number(r.materials) || 0;
   });
   project.material_costs = sum;
-  (project.cost_centres || []).forEach((c) => { c.actual_material_cost = byStage[c.id] || 0; });
+  const stages = project.cost_centres || [];
+  stages.forEach((c) => { c.actual_material_cost = byStage[c.id] || 0; });
+  // Most PO lines received to a job carry no stage. On a job with one stage they can only be that
+  // stage's, so its card shows the job's whole figure; with more stages they stay with the job.
+  if (stages.length === 1) stages[0].actual_material_cost = sum.total;
 }
 
 // Every figure the job page shows, from the job as loadProject leaves it. rates is
@@ -95,8 +99,9 @@ function jobMaterialsWarning(m) {
 function jobMoneyStripHtml(m) {
   const stat = (label, value, { cls = '', attrs = '', extra = '' } = {}) =>
     `<div class="stat"${attrs}><div class="label">${label}</div><div class="value ${cls}">${value}</div>${extra}</div>`;
-  const oh = (cost, ohIndirect, price, profit, more = '') =>
-    ` data-oh-cost="${cost}" data-oh-indirect="${ohIndirect}" data-oh-price="${price}" data-oh-profit="${profit}"${more}`;
+  // (left off an actual cost tile whose materials could not be read: the note would add overheads to a low figure)
+  const oh = (cost, ohIndirect, price, profit, more = '') => (more.includes('data-oh-actual') && m.materials.failed ? ''
+    : ` data-oh-cost="${cost}" data-oh-indirect="${ohIndirect}" data-oh-price="${price}" data-oh-profit="${profit}"${more}`);
   if (m.quoteFree) {
     return `<div class="job-money">
       ${stat('Actual cost so far', jobCostMoney(m, m.actual), { attrs: oh(m.actual, m.indirect, m.invoiced, m.invoiced - m.actual, ' data-oh-actual="1"') })}
@@ -137,7 +142,7 @@ function jobCostBarsHtml(m) {
         <span class="subtitle">Accrued (real)</span>
         <span id="cost-allocated-value" style="font-weight:600; cursor:pointer; text-decoration:underline dotted; text-underline-offset:4px; color:${colour};" title="Click to see the timesheets behind this figure">${jobCostMoney(m, m.actual)}</span>
       </div>
-      ${bar((m.actual / max) * 100, colour)}
+      ${bar(m.materials.failed ? 0 : (m.actual / max) * 100, colour)}
       <p class="subtitle" style="margin-top:8px;">Estimated = the quote's labour at sell price / ${m.labourFactor.toFixed(2)} + its materials at cost. Accrued = labour from timesheets (each shift at that person's own cost, once it is clocked out) + purchase order lines received to the job + stock used on it + one-off items on its invoices${m.materials.sm8 > 0 ? ' + costs from ServiceM8 (Purchase Orders tab)' : ''}. Click the accrued figure to see the timesheets behind it.</p>
     </div>`;
 }
@@ -294,6 +299,14 @@ function fillJobMoney(project, m) {
     }
     const noteEl = document.getElementById('job-profit-note');
     if (noteEl) noteEl.innerHTML = known && left > 0 ? jobMoneyNote(`incl. ${money(left)} still to invoice`) : '';
+    // the "incl. overheads" note (project.html, applyOverheadsToCosts) works company overhead out
+    // from the tile's price and profit: give it the same ones the Profit tile uses
+    const costTile = document.querySelector('.job-money [data-oh-actual]');
+    if (costTile && known) {
+      costTile.dataset.ohPrice = price;
+      costTile.dataset.ohProfit = price - m.actual;
+      if (typeof applyOverheadsToCosts === 'function') applyOverheadsToCosts(project);
+    }
     const ringEl = document.getElementById('job-split-ring');
     if (ringEl) {
       ringEl.innerHTML = !known ? '<p class="subtitle">Left to invoice could not be read. Reload the page.</p>'
