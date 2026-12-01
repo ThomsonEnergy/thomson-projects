@@ -1604,7 +1604,7 @@ Test on staging: a staff login asks for 2 hours, admin@staging.test approves on 
 Simpler: nobody takes a whole day for a two hour appointment or fixes the hours in Xero by hand, and leave can never push a day into overtime; adds one optional box, blank is the old behaviour.
 Best model: Fable 5.1, effort xhigh, because it is a migration plus payroll hours into Xero in one go.
 
-## 120. Job money figures: profit on do and charge jobs, and the 30 Nov 2026 audit of every job (built 30 Nov 2026, bug fix into `main`, migration 20261225000000)
+## 120. Job money figures: profit on do and charge jobs, and the 30 Nov 2026 audit of every job (built 30 Nov 2026, LIVE 1 Dec 2026, PR 678 into `main`, migration 20261225000000)
 
 **Built (owner, 30 Nov 2026: "Yes build all"). What it does now is in `docs/PROJECT_SPEC.md`, "Job money figures".** In short: a Profit tile and Job split on do and charge jobs, a Profit column on the Jobs list, one-off invoice items and ServiceM8's material costs counted in a job's cost (one database function, `job_material_costs`, read by both pages), "Costs from ServiceM8" on the Purchase Orders tab, "Invoiced in ServiceM8" on the Invoices tab of a ServiceM8 job, the labour estimate at sell price divided by 1.45 with the labour budget bar measured against it, the charts that meant nothing taken off do and charge jobs, a "Materials costed $0 of $X quoted" line, and a "Long shift" badge on the Time tab. All the page's money code moved out of `project.html` into `js/project-money.js` (the page is 18 KB smaller).
 
