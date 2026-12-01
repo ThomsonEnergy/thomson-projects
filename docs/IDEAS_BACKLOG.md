@@ -39,6 +39,8 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 116 | Network applications and CCEWs follow themselves: TEops reads the Essential Connections and BCNSW eCert emails it already holds, so the job's network application (reference, status, approval PDF) and its CCEW file themselves; then a ready to lodge sheet for the Essential Connections form | Part A planned 24 Nov 2026, waiting on yes; part B waiting on the portal's form questions | Y | None for part A |
 | 119 | Xero actuals against the forecast: TEops saves the Xero Profit and Loss by month and the bank balance each night, and a Forecast page shows actual against the owner's FY27 forecast, hours charged against 11,000 a year, and progress to $300,000 spare | Planned 29 Nov 2026, waiting on yes | N | Xero custom connection needs `accounting.reports.read` (same owner step as item 100) |
 | 121 | Stock prices follow every supplier bill, price list and typed cost, each supplier's price and the stock on hand show wherever an item is picked, and any item typed onto a PO, bill, invoice, variation or quote can be added to Stock from that screen by anyone | Checked 30 Nov 2026 on production, planned, waiting on yes | Y (a part number column on PO lines, four functions, a small backfill) | Overlaps items 84, 87 and 120 |
+| 122 | The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window | Idea 2 Dec 2026 (owner, after the walkthrough with Cooper), needs its own plan session | Likely | None |
+| 123 | Walkthrough fixes (B1 to B8): pipeline moves by the database (item 62), the invoice follows the quote's payment schedule, call requests and unanswered Priority emails stay in front of people, Schedule page clocked-in line, Open PO the default, the Formbay task before the job, Polish Undo stays | Planned 2 Dec 2026, waiting on yes | Y (item 62's, PR B only) | None |
 
 ## Owner to-dos left over from shipped items
 
@@ -851,6 +853,14 @@ Owner's ask (18 Nov 2026): "Go over the overheads calc and make it clear and eas
 
 Touches: `public/project.html` (the estimate sum, the "incl. overheads" notes, `applyOverheadsToCosts` removed), `public/overheads.html` (rebuilt), `public/projects.html`, `public/js/jobs-columns.js`, `netlify/functions/_shared/compute-labour-cost.js`, `netlify/functions/_shared/overheads-xero.js`, `netlify/functions/get-accrued-labour-cost.js`, `netlify/functions/get-itemised-labour-cost.js`, `netlify/functions/sync-overheads.js`, `netlify/functions/get-overhead-xero-accounts.js`, one migration (20261216000000 if item 74b part 2 has not taken it: `overhead_people_calc`, `compute_overhead_rates`, `get_monthly_net_summary` rewritten, `get_project_overheads` dropped, `overhead_xero_map.bucket` values, unused `overhead_settings` and `overhead_people` columns dropped).
 
+**Checked again 2 Dec 2026 (production, read only; owner: "see if we are showing an accurate hourly cost per person").** Not accurate, and low. Nothing has changed since 18 Nov:
+- What a job is charged per hour today (pay + direct, timesheets mode): Jasper $88.09, Nathan $87.76, Cooper $66.20, Guy $55.78, Sean $45.11, Casey $41.39, Jayse $36.83, Dempsey $33.34. "incl. overheads" adds $16.90 an hour.
+- That $16.90 is $170,726 of office wages and non-job time over 10,104 assumed job hours. Vehicles, fuel, insurance, tools, rent and software are not in it at all (`overhead_lines` is empty, Xero never synced). On the hours really worked on jobs (about 5,600 a year, 18 Nov) the same $170,726 alone is about $30 an hour before any running cost.
+- Direct is not "that worker only" yet: it is divided by the person's hours after their own admin time, so Jasper's direct is $33.09 and Guy's $15.78 on the same entitlements, and Nathan's quoting time lands on Nathan's rate instead of being shared.
+- Owner's rule restated 2 Dec 2026: direct is the cost of that worker only and goes on that worker only; indirect is the business's cost, shared over every billable worker, so job costs carry the business's expenses. The plan above already does this. It needs the Xero `accounting.reports.read` step; more weeks of timesheets make the job hours figure steadier.
+- The walkthrough's test edits on the Overheads page saved live (1 Dec, about 9:30 am): two people at 2 non-billable hours a day, Jade at 2 days a week. Owner to say which were meant.
+- Small asks from the walkthrough for this build: alternate light and dark rows in the people table; real timesheet hours used after 120 hours, not 40.
+
 ## 119. Xero actuals against the forecast (planned 29 Nov 2026, waiting on yes)
 
 Owner's ask (29 Nov 2026): "Can't you pull Xero figures from TEops?" No: cloud chats cannot reach Xero or the live site, and TEops keeps no Xero figures (the Overheads sync has never run and reads expense accounts only). The owner's target and FY27 forecast are in `docs/GROWTH_PLAN.md` under "The target".
@@ -1488,3 +1498,38 @@ Size: large (two to three days).
 Test on staging: admin@staging.test for bills, lists and the picker; a staff login for Add to Stock from Create PO and the scan; needs the AI key on staging for the bill and list readers.
 Simpler: nobody has to remember to put a part number on a Stock item, re-key a price from a bill, or go to the Stock page to add something they just typed on a PO; the price and the part number arrive with the paperwork. No toggle added.
 Best model: the top model in CLAUDE.md's list, effort xhigh, because it changes stock and price functions with a migration and a backfill.
+
+**Added 2 Dec 2026 (owner, B9 from the walkthrough): the bill reader looks harder for our PO.** MM Electrical bills carry "Customer PO" and "Customer job number" boxes; the counter staff type "PO2XXX" or the job number (45) instead of the PO number, so the bill matches nothing. The reader (`supplier-invoice-ai.js`) reads one field, `our_order_reference`. Change: it also reads the customer job or site reference and every other place a reference is printed (header boxes, delivery notes, line comments), a placeholder such as "2XXX" counts as no PO number, and `matchPurchaseOrder` (`supplier-bill-intake.js`) uses a J number on the bill: one open PO for that supplier on that job is a sure match, more than one are listed first. Same files as items 84 and 87, so it is built with this item.
+
+---
+
+## 122. The job plan (Gantt) every job goes on (idea 2 Dec 2026, needs its own plan session)
+
+Owner, 2 Dec 2026, after walking the app with Cooper: the Plan on the Schedule page "needs more work and more visibility" (on the day he dragged a job, lost it, and there is no Undo). What he wants:
+- **Every job is on the plan**, so the plan shows how many jobs there are to do and how to fill the Schedule. A job that should not be on it yet carries a ticked reason (waiting on client, or another reason); otherwise it is on.
+- **A window** the job can be done in, and **an order-by date** for the gear.
+- **Click the window:** who is needed (and whether a named person must be there) and how long it takes ("2 guys 2 days"), then **book into the Schedule from there**.
+- **Add to plan** button on the Schedule page and on the quote (and the job). A job not on the plan can be dragged onto it.
+- "Super user friendly." He wondered about the Pipeline page as its home, then settled on the buttons.
+- From the walkthrough, for the same session: a first gap button that leaves time to order gear, Undo on a move, a nudge when another job or site visit is nearby ("book this one while you're there"), and later an AI draft schedule that asks clients and reshuffles (only good on jobs quoted in TEops).
+
+Exists today: `public/js/plan-chart.js`, `public/js/plan-calc.js`, `public/schedule.html` (Plan view), migration 20261207000000 (`job_plan`). Touches (expected): `schedule.html`, `js/plan-chart.js`, `js/plan-calc.js`, `js/job-schedule.js`, `project.html` (wiring only), `quote` steps, a migration. Large; plan it in its own chat.
+
+---
+
+## 123. Walkthrough fixes, B1 to B8 (planned 2 Dec 2026, waiting on yes)
+
+From the owner's walkthrough with Cooper (2 Dec 2026). Causes checked in the code and read only on production.
+
+- **B1 Jobs do not move along the pipeline by themselves.** Item 62 as planned (three browser-only checks become database triggers, the stuck jobs put right). The list of stuck jobs is from 9 Nov and is re-checked at build time.
+- **B2 The Invoice tab asks for a percentage.** The quote's payment schedule is saved (`payment_milestones`: label and percent) but the claim panel in `project.html` never reads it. Fix: the panel lists the schedule, shows which rows are already invoiced (worked out from what has been claimed), and has the next one picked with its amount; one tap raises it. The percentage box stays underneath for anything off the schedule. No migration.
+- **B3 A call request can be missed.** The alerts did fire for the 30 Nov requests (one when each came in, one "not done" at 7 am next day), and the same person had asked twice. They were lost among other notifications. Fix: a "Waiting on us" strip at the top of Home for Admin, Finance and Sales with each open call request (name, time asked for, tap to call, Called), there until it is done; a reminder 15 minutes before the time asked for, not only the next morning; a second request from the same phone joins the first.
+- **B4 A Priority email can sit unanswered.** Production: 222 Priority threads with no reply, 132 of them over 30 days old (back to August), so the box is never empty and a new one (18 Nov) is hidden. Fix: one-off, Priority threads with no reply and nothing new for 30 days go to All (owner's yes, reversible, a list first); from then on a Priority thread a customer is waiting on for a working day shows on the same Home strip and in the 7 am reminder, to whoever it is assigned to, else Admin and Sales.
+- **B5 Schedule page, "Clocked in now" squashes the schedule.** The card sits in the page head, which never scrolls (`schedule.html`); the Plan view hides it. Fix: one line ("4 clocked in: names"), opens on a click.
+- **B6 New POs default to "Lines known now".** `poTypeChoiceHtml` in `supabase-client.js` has `fixed` ticked. Fix: Open PO is the default; a PO made from a supplier quote or a scanned invoice stays fixed (its lines are known).
+- **B7 Tasks in the wrong place.** "Create the Formbay battery job" is a handover task (`template-job-tasks.js`). Fix: it is a before-the-job task on new jobs, and it ticks itself when the form is made from the job's STCs tab (item 101). Jobs already under way are not changed. Other tasks the owner finds unnecessary: he names them.
+- **B8 Polish: Undo vanishes after 8 seconds** (`MSG_MS` in `writing-help.js`). Fix: after Polish, Undo stays until the text is sent or typed over.
+
+Done means: (1) on a job quoted 10/50/40 with the deposit paid, Invoice shows the schedule with 50% picked and its dollar amount, and one tap raises it; (2) a website call request shows on Home for a Sales login until Called is tapped; (3) Home shows a Priority email left a working day, and it goes when someone replies; (4) Schedule on a laptop: the clocked-in line is one row and the day board has the room; (5) Create PO opens with Open PO ticked; (6) press Polish, wait 30 seconds, Undo is still there; (7) item 62's six checks.
+
+Touches: `project.html` (the claim panel moves out to a new `js/invoice-claim.js`, the item 62 calls removed), `js/supabase-client.js` (PO default, clocked-in card, item 62 deletions), `home.html` (a new `js/waiting-on-us.js`), `schedule.html`, `tasks.html`, `my-day.html`, `dashboard.html`, `js/assets.js`, `js/writing-help.js`, `js/formbay-card.js`, `netlify/functions/remind-leads.js`, `send-notifications.js`, `create-invoice.js`, `_shared/template-job-tasks.js`, the website callback intake, one migration (item 62's triggers and job moves).
