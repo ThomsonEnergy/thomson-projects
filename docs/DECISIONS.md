@@ -2,6 +2,10 @@
 
 Newest first. One line per decision, scope change, idea or finished task, with where the detail lives. Every chat (cloud, laptop, planning) adds its lines before it ends; see "Keep every chat in the loop" in `CLAUDE.md`. Read this first to catch up. This file keeps the last month; older months roll into `docs/archive/DECISIONS_<yyyy-mm>.md` (October 2026 is there).
 
+## 1 Dec 2026
+
+- Owner, 1 Dec 2026 (item 121, staff and purchase orders): "So everything except close." Field staff will do every purchase order step, prices included (edit the lines, delete a line, Add to Stock, mark a tool, scan a receipt), except closing a PO, because closing approves its bills for payment. Found while checking: closing has no role check today, so field staff can close a PO now; the build makes closing Admin, Finance and Sales only. Not built yet (item 121 starts when item 120 has merged). Detail: `docs/IDEAS_BACKLOG.md` item 121, "Staff and purchase orders".
+
 ## 30 Nov 2026
 
 - Built 30 Nov 2026 (owner: "Yes build all"), PR 678 into `main`, **waiting on the owner's yes to the SQL** (migration 20261225000000, not on production yet): **item 120, job money figures.** A Profit tile and Job split on do and charge jobs, a Profit column on the Jobs list, one rule for a job's materials read by both pages (`job_material_costs`: PO lines, stock, one-off invoice items, and on a ServiceM8 job the bigger of ServiceM8's cost and what is costed here), "Costs from ServiceM8" on the Purchase Orders tab, "Invoiced in ServiceM8" on a ServiceM8 job's Invoices tab, the labour estimate at sell price divided by 1.45 with the labour budget measured against it, a Long shift badge on the Time tab. The job page's money code moved to `js/project-money.js`. Proved on a scratch database and in a local browser on stand-in jobs (the session cannot open the site). Owner steps left: `docs/IDEAS_BACKLOG.md`, "Owner to-dos". Detail: `docs/PROJECT_SPEC.md` ("Job money figures") and `docs/archive/IDEAS_BACKLOG_BUILT.md` item 120.
