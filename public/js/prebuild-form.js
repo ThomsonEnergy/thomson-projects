@@ -137,9 +137,22 @@ function mountPrebuildForm(root, { onSaved, onCancel } = {}) {
       if (row.querySelector('.pbc-type').value !== 'material' || q.length < 2) { resultsEl.style.display = 'none'; return; }
       const materials = await getMaterials();
       const matches = materials.filter(m => matchesAllWords(m.name, q)).slice(0, 8);
-      if (!matches.length) { resultsEl.style.display = 'none'; return; }
+      // a part that is not in Stock yet can be added from here (item 121): the row then carries its name and cost
+      const addRow = materials.some(m => m.name.trim().toLowerCase() === q) ? '' : `<div class="pbc-add-stock" style="padding:8px 10px; cursor:pointer; font-size:13px; color:var(--accent); font-weight:600;">+ Add "${escapeHtml(descInput.value.trim())}" to Stock</div>`;
       resultsEl.innerHTML = matches.map(m => `<div class="pbc-pick" data-name="${escapeHtml(m.name)}" data-cost="${escapeHtml(m.cost_price)}" style="padding:8px 10px; cursor:pointer; font-size:13px; border-bottom:1px solid var(--border);">${escapeHtml(m.name)} <span class="subtitle">(${money(m.cost_price)})</span></div>`).join('');
+      resultsEl.insertAdjacentHTML('beforeend', addRow);
       resultsEl.style.display = 'block';
+      resultsEl.querySelector('.pbc-add-stock')?.addEventListener('click', async () => {
+        resultsEl.style.display = 'none';
+        try {
+          await loadStockPicker(); // js/stock-picker.js: the Add to Stock panel
+          const made = await openAddToStockPanel({ name: descInput.value.trim(), cost: costInput.value || null, pricingVisible: true, from: 'a prebuild' });
+          if (!made) return;
+          _materialsCache = null;
+          descInput.value = made.name;
+          if (Number(made.cost_price) > 0) { costInput.value = made.cost_price; costGiven(); }
+        } catch (err) { alert(friendlyError(err)); }
+      });
       resultsEl.querySelectorAll('.pbc-pick').forEach(pick => {
         pick.addEventListener('click', () => {
           descInput.value = pick.dataset.name;

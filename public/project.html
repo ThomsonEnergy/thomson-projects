@@ -47,7 +47,7 @@
     .roi-preview .roi-paper:empty { display:none; }
     .roi-preview .roi-fig figcaption { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#1a6be6; margin-bottom:4px; }
   </style>
-  <script src="/js/prebuild-form.js?v=5"></script>
+  <script src="/js/prebuild-form.js?v=6"></script>
   <script src="/js/feed.js?v=11"></script>
   <script src="/js/email-view.js?v=4"></script>
   <script src="/js/email-compose.js?v=15"></script>
@@ -481,7 +481,7 @@
       updateEditTotal();
     }
 
-    // getPrebuilds()/getMaterials()/openStockPicker() are shared - see js/supabase-client.js
+    // getPrebuilds()/getMaterials() are shared (js/supabase-client.js); openStockPicker() is in js/stock-picker.js
 
     // ---------- payment milestones ----------
 
@@ -658,7 +658,7 @@
       div.querySelector('.cc-name').addEventListener('input', (e) => { div.dataset.name = e.target.value.trim(); renderCustomerGets(); });
       div.querySelector('.cc-desc').addEventListener('input', renderCustomerGets);
       div.querySelector('.li-add').addEventListener('click', () => addLineItem(div));
-      div.querySelector('.prebuild-add').addEventListener('click', () => openStockPicker(div));
+      div.querySelector('.prebuild-add').addEventListener('click', () => loadStockPicker().then(() => openStockPicker(div)).catch(err => alert(err.message)));
       div.querySelector('.pg-add').addEventListener('click', () => addPhotoGroup(div));
       div.querySelector('.remove-row').addEventListener('click', () => { div.remove(); updateEditTotal(); renumberEditStages(); renderCustomerGets(); });
       if ((TEMPLATE_INFO[currentTemplate] || {}).singleStage) div.querySelector('.remove-row').style.display = 'none';
@@ -4454,7 +4454,7 @@
 
       if (project.job_number) loadPurchaseOrders(project.id, centres);
       // Supplier quotes (item 81): its own file, loaded when the tab opens
-      if (document.getElementById('supplier-quotes-root')) tabLoaders['supplier-quotes'] = () => loadJsOnce('/js/supplier-quotes.js?v=2', () => typeof mountSupplierQuotes === 'function')
+      if (document.getElementById('supplier-quotes-root')) tabLoaders['supplier-quotes'] = () => loadJsOnce('/js/supplier-quotes.js?v=3', () => typeof mountSupplierQuotes === 'function')
         .then(() => mountSupplierQuotes({ el: document.getElementById('supplier-quotes-root'), project, centres, onPoMade: () => { if (project.job_number) loadPurchaseOrders(project.id, centres); } }))
         .catch(err => { document.getElementById('supplier-quotes-root').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
       if (document.getElementById('job-invoices-list')) tabLoaders.invoices = () => { loadJobInvoices(project); loadSm8Invoices(project.id); if (project.sm8_job_uuid) loadJsOnce('/js/sm8-invoiced.js?v=1', () => typeof renderSm8Invoiced === 'function').then(() => renderSm8Invoiced(project)).catch(err => console.error('sm8 invoiced:', err.message)); };

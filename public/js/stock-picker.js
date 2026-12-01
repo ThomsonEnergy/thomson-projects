@@ -4,13 +4,15 @@
 //     each supplier's last price), read once per page and again after a change.
 //   * openVariationStockPicker: the search over Stock and the prebuild library used by variations on the
 //     job page (project.html, js/variation-fixed-editor.js) and items added to a do-and-charge invoice
-//     (js/project-invoice-actuals.js). A name that is not in Stock can be added from the same panel.
+//     (js/project-invoice-actuals.js), and openStockPicker, the same panel on a stage of a quote. A
+//     name that is not in Stock can be added from the panel.
 //   * the "Add to Stock" tick for a one-off item typed on an invoice or a variation, and
 //     openOneOffItemPrompt, the variation's "+ Other item".
 // Adding always goes through stock_item_from_line (migration 20261226000000): the item that name or
 // part number already is comes back instead of a second one, and with a supplier the typed cost is
 // kept as that supplier's price.
-// Needs supabaseClient, getPrebuilds, matchesAllWords, escapeHtml, money, openModal, friendlyError, poQty (js/supabase-client.js).
+// Needs supabaseClient, getPrebuilds, matchesAllWords, escapeHtml, money, openModal, friendlyError, poQty,
+// addPrebuildToStage (js/supabase-client.js).
 
 // ---------- what the pickers show beside an item: how many are where, each supplier's price ----------
 let stockFactsPromise = null;
@@ -61,30 +63,39 @@ function stockFactsLineHtml(facts, material, { per = 1, showPrices = true } = {}
 
 // Resolves to { kind: 'material' | 'prebuild', id, name, quantity, costPrice } (costPrice for a Stock
 // item), or null if cancelled. Costs and supplier prices only show to pricing roles. priceOnly: the
-// caller only wants a price, so there is no low-stock question.
-async function openVariationStockPicker(pricingVisible, priceOnly) {
+// caller only wants a price, so there is no low-stock question. title: the panel's heading.
+// onNewPrebuild(qty): shows "+ New prebuild" and hands over to the caller when it is pressed.
+async function openVariationStockPicker(pricingVisible, priceOnly, { title = 'Add from Stock', onNewPrebuild = null } = {}) {
   const [{ data: materialsData }, prebuilds, facts] = await Promise.all([
     supabaseClient.from('materials').select('id, name, category, cost_price, quantity_on_hand, part_number').order('name'),
     getPrebuilds(),
     loadStockFacts(),
   ]);
   const materials = materialsData || [];
-  if (!materials.length && !prebuilds.length) { alert('No materials or prebuilds set up yet. Add stock under the Stock tab.'); return null; }
+  if (!materials.length && !prebuilds.length && !onNewPrebuild) { alert('No materials or prebuilds set up yet. Add stock under the Stock tab.'); return null; }
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
     overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:110; padding:16px;';
     overlay.innerHTML = `
       <div class="card" style="max-width:480px; width:100%; max-height:80vh; overflow-y:auto;">
-        <h2>Add from Stock</h2>
+        <h2>${escapeHtml(title)}</h2>
         <label style="margin-top:0">Quantity</label>
         <input id="vsp-qty" type="number" value="1" min="0.01" step="0.01" style="margin-bottom:12px;" />
         <label>Search</label>
         <input id="vsp-search" placeholder="Name, part number, category..." autocomplete="off" />
         <div id="vsp-results" style="margin-top:8px;"></div>
-        <div style="margin-top:16px; text-align:right;"><button type="button" class="secondary" id="vsp-cancel">Cancel</button></div>
+        <div style="margin-top:16px; display:flex; justify-content:${onNewPrebuild ? 'space-between' : 'flex-end'}; gap:8px; flex-wrap:wrap;">
+          ${onNewPrebuild ? '<button type="button" class="secondary" id="vsp-new-prebuild" title="Make a prebuild the library does not have yet, save it to the library and add it here">+ New prebuild</button>' : ''}
+          <button type="button" class="secondary" id="vsp-cancel">Cancel</button>
+        </div>
       </div>`;
     document.body.appendChild(overlay);
     const done = (val) => { overlay.remove(); resolve(val); };
+    overlay.querySelector('#vsp-new-prebuild')?.addEventListener('click', () => {
+      const qty = parseFloat(overlay.querySelector('#vsp-qty').value) || 1;
+      done(null);
+      onNewPrebuild(qty);
+    });
     overlay.querySelector('#vsp-cancel').addEventListener('click', () => done(null));
     overlay.addEventListener('click', (e) => { if (e.target === overlay) done(null); });
     const resultsEl = overlay.querySelector('#vsp-results');
@@ -101,7 +112,7 @@ async function openVariationStockPicker(pricingVisible, priceOnly) {
           <div style="font-weight:600;">${escapeHtml(p.name)} <span class="subtitle" style="font-weight:400;">Prebuild</span></div>
           <div class="subtitle" style="font-size:12px;">${escapeHtml(p.category || '')}${p.subcategory ? ' / ' + escapeHtml(p.subcategory) : ''}</div></div>`),
         ...mts.map(m => `<div class="vsp-row" data-kind="material" data-id="${m.id}" style="padding:10px; cursor:pointer; border-bottom:0.5px solid var(--border);">
-          <div style="font-weight:600;">${escapeHtml(m.name)} <span class="subtitle" style="font-weight:400;">${pricingVisible ? money(m.cost_price) + ' - ' : ''}${qtyOnHand(m)} in stock</span></div>
+          <div style="font-weight:600;">${escapeHtml(m.name)}${pricingVisible ? ` <span class="subtitle" style="font-weight:400;">${money(m.cost_price)}</span>` : ''}</div>
           <div class="subtitle" style="font-size:12px;">${escapeHtml([m.part_number, m.category].filter(Boolean).join(' \u00b7 '))}</div>${stockFactsLineHtml(facts, m, { showPrices: pricingVisible })}</div>`),
         addRow,
       ].join('');
@@ -128,6 +139,23 @@ async function openVariationStockPicker(pricingVisible, priceOnly) {
     overlay.querySelector('#vsp-search').addEventListener('input', render);
     render();
   });
+}
+
+// "Add material or prebuild" on a stage of a quote or Edit stages (project.html): the same picker,
+// price only (a quote takes nothing from Stock). A Stock item becomes one line at its cost price, a
+// prebuild its components as one group. Uses the page's addLineItem and supabase-client.js's
+// addPrebuildToStage; "+ New prebuild" opens the Prebuilds form (js/prebuild-form.js).
+async function openStockPicker(stageRow) {
+  const pick = await openVariationStockPicker(true, true, {
+    title: 'Add material or prebuild',
+    onNewPrebuild: (qty) => {
+      if (typeof openPrebuildForm !== 'function') { alert('The prebuild form did not load. Refresh the page and try again.'); return; }
+      openPrebuildForm({ onSaved: (prebuild) => { _prebuildsCache = null; addPrebuildToStage(stageRow, prebuild, qty); } });
+    },
+  });
+  if (!pick) return;
+  if (pick.kind === 'material') { addLineItem(stageRow, { description: pick.name, item_type: 'material', quantity: pick.quantity, unit_cost: pick.costPrice }); return; }
+  addPrebuildToStage(stageRow, (await getPrebuilds()).find(p => p.id === pick.id), pick.quantity);
 }
 
 // ---------- Add to Stock ----------
