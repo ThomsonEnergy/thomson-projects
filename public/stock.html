@@ -66,7 +66,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=151"></script>
+  <script src="/js/supabase-client.js?v=152"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allMaterials = [];
@@ -501,14 +501,7 @@
           if (poErr) throw poErr;
           await logActivity('purchase_order', newPo.id, 'created', `PO ${newPo.po_number || ''} created for ${supplierName} - Stock`);
 
-          const lines = readMaterialLineRows('csp-items-container').map(l => ({
-            po_id: newPo.id, material_id: l.materialId, description: l.description,
-            quantity: l.quantity, unit_cost: l.unit_cost, added_by: user.id,
-          }));
-          if (lines.length) {
-            const { error: liErr } = await supabaseClient.from('purchase_order_line_items').insert(lines);
-            if (liErr) throw liErr;
-          }
+          await savePoLines({ ...newPo, supplier_id: supplierId }, readMaterialLineRows('csp-items-container'), { userId: user.id });
 
           overlay.remove();
           loadStockPOs();

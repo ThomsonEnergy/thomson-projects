@@ -110,7 +110,7 @@ async function poScanSave(overlay, { prefix, supplierId, po, lines }) {
       po_mode: 'new', po_id: null,
       new_po: { ...po, paid_method: paid.paid_method, paid_reference: paid.paid_reference, paid_on: paid.paid_on },
       file_path: filePath, file_name: scan.fileName,
-      lines: lines.map(l => ({ description: l.description, quantity: l.quantity, unit_cost: l.unit_cost, part_number: l.part_number || null, material_id: l.materialId || null, create_material: false, replace_po_line_id: null })),
+      lines: lines.map(l => ({ description: l.description, quantity: l.quantity, unit_cost: l.unit_cost, part_number: l.part_number || null, material_id: l.materialId || null, create_material: !!l.addToStock, replace_po_line_id: null })),
     } }),
   });
   const data = await res.json().catch(() => ({}));

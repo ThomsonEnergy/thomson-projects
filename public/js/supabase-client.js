@@ -5330,6 +5330,7 @@ function wireSupplierPicker(overlay, suppliers, ids) {
     clearTimeout(searchTimeout);
     selectedSupplierId = null;
     selectedEl.textContent = '';
+    delete selectedEl.dataset.supplierId;
     const q = e.target.value.trim();
     if (!q) { resultsEl.innerHTML = ''; newSection.style.display = 'none'; return; }
     searchTimeout = setTimeout(() => {
@@ -5343,6 +5344,7 @@ function wireSupplierPicker(overlay, suppliers, ids) {
             selectedSupplierId = row.dataset.id;
             searchInput.value = row.dataset.name;
             selectedEl.textContent = `Selected: ${row.dataset.name}`;
+            selectedEl.dataset.supplierId = row.dataset.id; // the item rows fill this supplier's price (js/po-lines.js)
             newSection.style.display = 'none';
             resultsEl.innerHTML = '';
           });
@@ -5374,6 +5376,7 @@ function wireSupplierPicker(overlay, suppliers, ids) {
     selectedSupplierId = id;
     searchInput.value = name;
     selectedEl.textContent = `Selected: ${name}`;
+    selectedEl.dataset.supplierId = id;
     newSection.style.display = 'none';
     resultsEl.innerHTML = '';
   };
@@ -5381,6 +5384,7 @@ function wireSupplierPicker(overlay, suppliers, ids) {
     selectedSupplierId = null;
     searchInput.value = name;
     selectedEl.textContent = '';
+    delete selectedEl.dataset.supplierId;
     resultsEl.innerHTML = '';
     newSection.style.display = 'block';
   };
@@ -6269,63 +6273,6 @@ async function openMoveLineItemPanel(lineItem, po, onComplete) {
   });
 }
 
-// Turns a PO line that isn't in Stock into a Stock item (filled in from the line; sell = cost + default markup).
-async function openAddLineToStockPanel(lineItem, po, onComplete) {
-  const [{ data: suppliers }, { data: cats }, { data: settings }] = await Promise.all([
-    supabaseClient.from('suppliers').select('id, name').order('name'),
-    supabaseClient.from('materials').select('category').not('category', 'is', null),
-    supabaseClient.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle(),
-  ]);
-  const markupSetting = parseFloat(settings?.default_markup_percent);
-  const markup = Number.isFinite(markupSetting) ? markupSetting : 45;
-  const categories = [...new Set((cats || []).map(c => c.category).filter(Boolean))].sort();
-  const cost = Number(lineItem.unit_cost) || 0;
-  const overlay = poOverlay(`
-    <h2>Add to Stock</h2>
-    <p class="subtitle" style="margin-bottom:10px;">From PO ${escapeHtml(po.po_number || '')}. ${lineItem.received && lineItem.destination_type !== 'job' ? `The ${poQty(lineItem.quantity)} already received to ${poPlaceLabel(lineItem.destination_type)} are added to that count.` : 'The line is linked to the new Stock item.'}</p>
-    <label style="margin-top:0">Name</label>
-    <input id="als-name" value="${escapeHtml(lineItem.description)}" />
-    <label>Category (optional)</label>
-    <input id="als-category" list="als-categories" />
-    <datalist id="als-categories">${categories.map(c => `<option value="${escapeHtml(c)}">`).join('')}</datalist>
-    <label>Supplier</label>
-    <select id="als-supplier"><option value="">None</option>${(suppliers || []).map(sp => `<option value="${sp.id}" ${sp.id === po.supplier_id ? 'selected' : ''}>${escapeHtml(sp.name)}</option>`).join('')}</select>
-    <div class="grid cols-3">
-      <div><label>Cost price</label><input id="als-cost" type="number" step="0.01" value="${cost}" /></div>
-      <div><label>Sell price</label><input id="als-sell" type="number" step="0.01" value="${Math.round(cost * (1 + markup / 100) * 100) / 100}" /></div>
-      <div><label>Minimum qty</label><input id="als-min" type="number" step="1" value="0" /></div>
-    </div>
-    <div style="margin-top:14px;">
-      <button id="als-save-btn">Add to Stock</button>
-      <button type="button" class="secondary" id="als-cancel-btn">Cancel</button>
-    </div>
-    <div id="als-msg"></div>`, 480);
-  overlay.querySelector('#als-cost').addEventListener('input', (e) => {
-    overlay.querySelector('#als-sell').value = Math.round((parseFloat(e.target.value) || 0) * (1 + markup / 100) * 100) / 100;
-  });
-  overlay.querySelector('#als-cancel-btn').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#als-save-btn').addEventListener('click', async () => {
-    const btn = overlay.querySelector('#als-save-btn');
-    const label = btn.textContent;
-    const msg = overlay.querySelector('#als-msg');
-    btn.disabled = true; btn.textContent = 'Adding...';
-    try {
-      const { error } = await supabaseClient.rpc('po_line_add_to_stock', {
-        p_line_id: lineItem.id,
-        p_name: overlay.querySelector('#als-name').value.trim(),
-        p_category: overlay.querySelector('#als-category').value.trim() || null,
-        p_supplier_id: overlay.querySelector('#als-supplier').value || null,
-        p_cost: parseFloat(overlay.querySelector('#als-cost').value) || 0,
-        p_sell: parseFloat(overlay.querySelector('#als-sell').value) || 0,
-        p_minimum: parseFloat(overlay.querySelector('#als-min').value) || 0,
-      });
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-      overlay.remove();
-      if (onComplete) await onComplete();
-    } finally { btn.disabled = false; btn.textContent = label; }
-  });
-}
-
 // "Show prices on the PO" tick box for the Create PO panels (off by default).
 function poShowPricesHtml(prefix) {
   return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px;"><input type="checkbox" id="${prefix}-show-prices" style="width:auto;" /> Show prices on the PO sent to the supplier</label>`;
@@ -6335,7 +6282,10 @@ function poShowPricesHtml(prefix) {
 // PO and bill "paid" panels and the scan button live in js/po-scan.js (loaded on demand: a Create PO panel
 // awaits loadPoScan() first; the PO page and the supplier page load it when a paid button is pressed).
 function poPaidLabel(method) { return { card: 'card', cash: 'cash', bank_transfer: 'bank transfer', airwallex: 'Airwallex' }[method] || 'other'; }
-const loadPoScan = () => loadJsOnce('/js/po-scan.js?v=1', () => typeof wirePoScan === 'function');
+// PO lines (js/po-lines.js, item 121): the item row of every Create PO panel, + Add an item, Edit the
+// lines and Add to Stock from a line. A Create PO panel gets it with loadPoScan().
+const loadPoLines = () => loadJsOnce('/js/po-lines.js?v=1', () => typeof buildMaterialSearchRow === 'function');
+const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=2', () => typeof wirePoScan === 'function')]);
 
 // A PO's state, kept by the database from its lines (migration 20261108000000):
 // Ordered (nothing in yet), Part received, All received (close it to approve its bills), Closed (approved).
@@ -6711,7 +6661,6 @@ async function togglePoLineTool(li, po, onComplete) {
 function openPoLineMenu(li, po, role, onComplete, more) {
   const open = !po.closed_at;
   const tool = poLineIsTool(li, po);
-  const pricing = isPricingRole(role);
   const items = [];
   if (!li.received && open) {
     items.push({ label: 'Receive somewhere else', hint: 'The Warehouse, a vehicle, or another job', onPick: () => openReceiveLineItemPanel(li, po, po.project_id ? 'job' : po.vehicle_id ? 'vehicle' : 'warehouse', onComplete) });
@@ -6723,8 +6672,8 @@ function openPoLineMenu(li, po, role, onComplete, more) {
     if (li.destination_type !== 'tools') items.push({ label: 'Move some or all of it', hint: open ? 'To another job, the Warehouse or a vehicle' : 'To another job, the Warehouse or a vehicle. The PO stays closed.', onPick: () => openMoveLineItemPanel(li, po, onComplete) });
     items.push({ label: 'Undo received', hint: po.closed_at ? 'Reopens the PO (Admin or Finance)' : 'Ticked by mistake, or really back ordered', onPick: () => openUndoReceivePanel(li, po, onComplete) });
   }
-  if (pricing && !li.material_id && Number(li.quantity) > 0 && !tool) items.push({ label: 'Add to Stock', hint: 'Make it a Stock item', onPick: () => openAddLineToStockPanel(li, po, onComplete) });
-  if (pricing && !po.stock_source && open && po.po_kind !== 'tools') items.push({ label: li.is_tool ? 'Not a tool' : 'This is a tool', hint: li.is_tool ? 'Back to the job or stock when received' : 'Goes to the Tools register when received', onPick: () => togglePoLineTool(li, po, onComplete) });
+  if (!li.material_id && Number(li.quantity) > 0 && !tool) items.push({ label: 'Add to Stock', hint: 'Make it a Stock item', onPick: () => loadPoLines().then(() => openAddLineToStockPanel(li, po, onComplete)).catch(err => alert(err.message)) });
+  if (!po.stock_source && open && po.po_kind !== 'tools') items.push({ label: li.is_tool ? 'Not a tool' : 'This is a tool', hint: li.is_tool ? 'Back to the job or stock when received' : 'Goes to the Tools register when received', onPick: () => togglePoLineTool(li, po, onComplete) });
   if (more) items.push(...more(li));
   if (!items.length) items.push({ label: 'Nothing to do on this line', onPick: () => {} });
   openActionSheet(li.description.length > 48 ? li.description.slice(0, 46) + '...' : li.description, items);
@@ -6789,8 +6738,9 @@ function wirePoTickLines(container, po, { role, onComplete, bar, selectAll, line
 function openPoMoreMenu(po, role, onComplete, { onShowLog } = {}) {
   const open = !po.closed_at;
   const items = [];
-  if (open && !po.stock_source) items.push({ label: 'Add an item', onPick: () => openAddPoItemPanel(po, onComplete) });
-  if (open && isPricingRole(role) && (po.purchase_order_line_items || []).length) items.push({ label: 'Edit the lines', hint: 'Names, quantities, unit costs', onPick: () => openEditPoLinesPanel(po, onComplete) });
+  const lines = (fn) => loadPoLines().then(fn).catch(err => alert(err.message));
+  if (open && !po.stock_source) items.push({ label: 'Add an item', onPick: () => lines(() => openAddPoItemPanel(po, onComplete)) });
+  if (open && (po.purchase_order_line_items || []).length) items.push({ label: 'Edit the lines', hint: 'Names, part numbers, quantities, unit costs', onPick: () => lines(() => openEditPoLinesPanel(po, onComplete)) });
   if (po.supplier_id && typeof openEmailComposer === 'function') items.push({ label: 'Email the PO to the supplier', onPick: () => emailPurchaseOrder(po, null) });
   if (!po.stock_source) items.push({ label: 'View the PO (PDF)', onPick: () => window.open(`/po.html?token=${po.po_token}`, '_blank') });
   items.push({ label: po.supplier_notes || po.internal_notes ? 'Edit the notes' : 'Add notes', hint: 'For the supplier, or internal', onPick: () => openPoNotesPanel(po, onComplete) });
@@ -6808,7 +6758,8 @@ function openPoMoreMenu(po, role, onComplete, { onShowLog } = {}) {
     if (error) { alert(friendlyError(error)); return; }
     if (onComplete) await onComplete();
   } });
-  if (open) items.push({ label: po.status === 'received' ? 'Close and approve for payment' : 'Close the PO', hint: po.status === 'received' ? '' : 'Every line must be in, back ordered or moved off', onPick: () => closePurchaseOrder(po, onComplete) });
+  // closing approves the PO's bills for payment: Admin, Finance and Sales (item 121; po_set_closed checks the same)
+  if (open && isPricingRole(role)) items.push({ label: po.status === 'received' ? 'Close and approve for payment' : 'Close the PO', hint: po.status === 'received' ? '' : 'Every line must be in, back ordered or moved off', onPick: () => closePurchaseOrder(po, onComplete) });
   if (!open && isFinanceRole(role)) items.push({ label: 'Reopen the PO', hint: 'Admin and Finance, with a note', onPick: async () => {
     const note = prompt(`Why is PO ${po.po_number || ''} being reopened?`);
     if (note === null) return;
@@ -7068,94 +7019,6 @@ async function maybeAskUsedStock(entry, project) {
   if (yes) { await loadUsedStock(); await openUsedStockPanel({ projectId: entry.project_id, jobLabel: label }); }
 }
 
-async function openAddPoItemPanel(po, onComplete) {
-  const { data: materials } = await supabaseClient.from('materials').select('id, name, cost_price').order('name');
-  const overlay = poOverlay(`
-    <h2>Add to PO ${escapeHtml(po.po_number || '')}</h2>
-    <div id="api-items"></div>
-    <button type="button" class="secondary btn-sm" id="api-add-line">+ Add another</button>
-    <div style="margin-top:14px;">
-      <button id="api-save-btn">Add</button>
-      <button type="button" class="secondary" id="api-cancel-btn">Cancel</button>
-    </div>
-    <div id="api-msg"></div>`, 560);
-  buildMaterialSearchRow(materials || [], 'api-items');
-  overlay.querySelector('#api-add-line').addEventListener('click', () => buildMaterialSearchRow(materials || [], 'api-items'));
-  overlay.querySelector('#api-cancel-btn').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#api-save-btn').addEventListener('click', async () => {
-    const btn = overlay.querySelector('#api-save-btn');
-    const label = btn.textContent;
-    const msg = overlay.querySelector('#api-msg');
-    const lineProblem = materialLineRowsProblem('api-items');
-    if (lineProblem) { msg.innerHTML = `<div class="error-box">${escapeHtml(lineProblem)}</div>`; return; }
-    const lines = readMaterialLineRows('api-items');
-    if (!lines.length) { msg.innerHTML = `<div class="error-box">Add an item with a quantity.</div>`; return; }
-    btn.disabled = true; btn.textContent = 'Adding...';
-    try {
-      const { data: { user } } = await supabaseClient.auth.getUser();
-      const { error } = await supabaseClient.from('purchase_order_line_items').insert(lines.map(l => ({
-        po_id: po.id, material_id: l.materialId, description: l.description, quantity: l.quantity, unit_cost: l.unit_cost, added_by: user.id,
-      })));
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-      const text = `PO ${po.po_number || ''}: added ${lines.map(l => `${l.description} x${l.quantity} at ${money(l.unit_cost)}`).join(', ')}`;
-      await logActivity('purchase_order', po.id, 'po_item_added', text);
-      if (po.project_id) await logActivity('project', po.project_id, 'po_item_added', text);
-      overlay.remove();
-      if (onComplete) await onComplete();
-    } finally { btn.disabled = false; btn.textContent = label; }
-  });
-}
-
-// Pricing roles fix a line's name, qty or price while the PO is Open (e.g. the real invoice came in different).
-function openEditPoLinesPanel(po, onComplete) {
-  const items = po.purchase_order_line_items || [];
-  const overlay = poOverlay(`
-    <h2>Edit PO ${escapeHtml(po.po_number || '')}</h2>
-    <p class="subtitle" style="margin-bottom:10px;">Name, quantity and unit cost of each line.</p>
-    ${items.map(li => `
-      <div class="ov-line" data-id="${li.id}" style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:6px; margin-bottom:6px;">
-        <input class="ov-desc" value="${escapeHtml(li.description)}" style="font-size:13px;" />
-        <input class="ov-qty" type="number" step="0.01" value="${li.quantity}" style="font-size:13px;" ${li.received ? 'disabled' : ''} />
-        <input class="ov-cost" type="number" step="0.01" value="${li.unit_cost}" style="font-size:13px;" ${li.received ? 'disabled' : ''} />
-        ${li.received ? '<div style="grid-column:1 / -1; font-size:11px; color:var(--muted);">Received. Undo received first to change the quantity or cost.</div>' : ''}
-      </div>`).join('')}
-    <div style="margin-top:14px;">
-      <button id="ov-save-btn">Save changes</button>
-      <button type="button" class="secondary" id="ov-cancel-btn">Cancel</button>
-    </div>
-    <div id="ov-msg"></div>`, 520);
-  overlay.querySelector('#ov-cancel-btn').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#ov-save-btn').addEventListener('click', async () => {
-    const msg = overlay.querySelector('#ov-msg');
-    try {
-      for (const row of overlay.querySelectorAll('.ov-line')) {
-        const next = {
-          description: row.querySelector('.ov-desc').value.trim(),
-          quantity: parseFloat(row.querySelector('.ov-qty').value) || 0,
-          unit_cost: parseFloat(row.querySelector('.ov-cost').value) || 0,
-        };
-        const was = items.find(li => li.id === row.dataset.id) || {};
-        // received lines: qty and cost are locked (stock and job cost were set when it landed)
-        if (was.received) { next.quantity = Number(was.quantity); next.unit_cost = Number(was.unit_cost); }
-        const changes = [];
-        if ((was.description || '') !== next.description) changes.push(`name "${was.description || ''}" to "${next.description}"`);
-        if (Number(was.quantity) !== next.quantity) changes.push(`qty ${Number(was.quantity)} to ${next.quantity}`);
-        if (Math.abs(Number(was.unit_cost) - next.unit_cost) >= 0.01) changes.push(`cost ${money(Number(was.unit_cost))} to ${money(next.unit_cost)}`);
-        if (!changes.length) continue;
-        const { error } = await supabaseClient.from('purchase_order_line_items').update(next).eq('id', row.dataset.id);
-        if (error) throw error;
-        const text = `PO ${po.po_number || ''}: ${next.description} ${changes.join(', ')}`;
-        await logActivity('purchase_order', po.id, 'po_item_edited', text);
-        if (po.project_id) await logActivity('project', po.project_id, 'po_item_edited', text);
-      }
-      overlay.remove();
-      if (onComplete) await onComplete();
-    } catch (err) {
-      msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
-    }
-  });
-}
-
 // Makes the PO PDF (po.html) and opens the email window to the supplier with it attached.
 async function emailPurchaseOrder(po, btn) {
   if (typeof openEmailComposer !== 'function') { alert('Email is not available on this page.'); return; }
@@ -7401,114 +7264,6 @@ async function uploadInvoiceForPo(po) {
     }
   };
   input.click();
-}
-
-// Shared searchable material picker for PO line items - replaces a plain
-// dropdown (unworkable with a large materials list) with type-ahead
-// search, while still allowing a free-text item that isn't in Stock at
-// all yet (e.g. a one-off "10A power point") rather than forcing a full
-// Stock record to be created just to order something. Also matches
-// against the Prebuild library (e.g. searching "90mm downlight" surfaces
-// both the material and the prebuild package) - picking a prebuild result
-// doesn't fill this one row (a prebuild is several materials, not one), it
-// removes this row and adds one new row per material component instead,
-// so a whole prebuild's worth of stock can be ordered in one click.
-function buildMaterialSearchRow(materials, containerId) {
-  const row = document.createElement('div');
-  row.className = 'po-material-line';
-  row.style.cssText = 'display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:6px; margin-bottom:6px; position:relative;';
-  row.innerHTML = `
-    <span class="pml-lbl pml-lbl-item">Item</span>
-    <div class="pml-item" style="position:relative;">
-      <input class="po-line-search" placeholder="Search Stock or type a new item..." autocomplete="off" />
-      <input type="hidden" class="po-line-material-id" />
-      <input type="hidden" class="po-line-part" />
-      <div class="po-line-results" style="position:absolute; top:100%; left:0; right:0; z-index:10; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; display:none;"></div>
-    </div>
-    <span class="pml-lbl pml-lbl-qty">Qty</span>
-    <input class="po-line-qty" type="number" inputmode="decimal" min="0" step="1" value="1" placeholder="Qty" />
-    <span class="pml-lbl pml-lbl-cost">Unit cost</span>
-    <input class="po-line-cost" type="number" inputmode="decimal" min="0" step="0.01" value="" placeholder="Unit cost" />
-    <button type="button" class="secondary po-remove-line" aria-label="Remove line" style="padding:6px 10px; font-size:12px;">&times;</button>`;
-  document.getElementById(containerId).appendChild(row);
-
-  const searchInput = row.querySelector('.po-line-search');
-  const resultsEl = row.querySelector('.po-line-results');
-  const materialIdInput = row.querySelector('.po-line-material-id');
-  // filled in from a scanned invoice (js/po-scan.js)
-  row._fill = ({ description, quantity, unit_cost, materialId, partNumber }) => {
-    searchInput.value = description || '';
-    row.querySelector('.po-line-qty').value = quantity == null ? 1 : quantity;
-    row.querySelector('.po-line-cost').value = unit_cost == null ? '' : unit_cost;
-    materialIdInput.value = materialId || '';
-    row.querySelector('.po-line-part').value = partNumber || '';
-  };
-
-  searchInput.addEventListener('input', async (e) => {
-    materialIdInput.value = ''; // typing again means whatever was selected no longer applies
-    const q = e.target.value.trim().toLowerCase();
-    if (q.length < 2) { resultsEl.style.display = 'none'; return; }
-    const prebuilds = await getPrebuilds();
-    const prebuildMatches = prebuilds.filter(p => matchesAllWords(`${p.name} ${p.category}`, q)).slice(0, 5);
-    const materialMatches = materials.filter(m => matchesAllWords(m.name, q)).slice(0, 8);
-    if (!prebuildMatches.length && !materialMatches.length) { resultsEl.style.display = 'none'; return; }
-    resultsEl.innerHTML = [
-      ...prebuildMatches.map(p => `<div class="po-line-pick" data-kind="prebuild" data-id="${p.id}" style="padding:8px 10px; cursor:pointer; font-size:13px; border-bottom:1px solid var(--border);">${escapeHtml(p.name)} <span class="subtitle">(Prebuild - adds each material)</span></div>`),
-      // cable is priced and counted per metre but bought by the drum: the line is one drum at drum price (item 57)
-      ...materialMatches.map(m => { const drum = m.kind === 'cable' && Number(m.pack_qty) > 0; const cost = drum ? Math.round(Number(m.cost_price) * Number(m.pack_qty) * 100) / 100 : m.cost_price; return `<div class="po-line-pick" data-kind="material" data-id="${m.id}" data-name="${escapeHtml(m.name)}" data-cost="${cost}" style="padding:8px 10px; cursor:pointer; font-size:13px; border-bottom:1px solid var(--border);">${escapeHtml(m.name)} <span class="subtitle">(${drum ? `drum of ${poQty(m.pack_qty)}m, ${money(cost)}` : money(m.cost_price)})</span></div>`; }),
-    ].join('');
-    resultsEl.style.display = 'block';
-    resultsEl.querySelectorAll('.po-line-pick').forEach(pick => {
-      pick.addEventListener('click', () => {
-        if (pick.dataset.kind === 'prebuild') {
-          const prebuild = prebuilds.find(p => p.id === pick.dataset.id);
-          row.remove();
-          (prebuild.prebuild_components || []).filter(c => c.item_type === 'material').forEach(comp => {
-            const newRow = buildMaterialSearchRow(materials, containerId);
-            newRow.querySelector('.po-line-search').value = `${prebuild.name} - ${comp.description}`;
-            newRow.querySelector('.po-line-qty').value = parseFloat(comp.quantity) || 1;
-            newRow.querySelector('.po-line-cost').value = comp.unit_cost;
-          });
-          return;
-        }
-        searchInput.value = pick.dataset.name;
-        materialIdInput.value = pick.dataset.id;
-        row.querySelector('.po-line-cost').value = pick.dataset.cost;
-        resultsEl.style.display = 'none';
-      });
-    });
-  });
-  searchInput.addEventListener('blur', () => setTimeout(() => { resultsEl.style.display = 'none'; }, 200));
-
-  row.querySelector('.po-remove-line').addEventListener('click', () => row.remove());
-  return row;
-}
-
-// Reads every .po-material-line row inside a container into plain line
-// item objects - materialId is null for a free-text item not in Stock.
-function readMaterialLineRows(containerId) {
-  return [...document.querySelectorAll(`#${containerId} .po-material-line`)].map(row => ({
-    materialId: row.querySelector('.po-line-material-id').value || null,
-    description: row.querySelector('.po-line-search').value.trim(),
-    quantity: parseFloat(row.querySelector('.po-line-qty').value) || 0,
-    unit_cost: parseFloat(row.querySelector('.po-line-cost').value) || 0,
-    part_number: (row.querySelector('.po-line-part')?.value || '').trim() || null,
-  })).filter(l => l.description && l.quantity > 0);
-}
-
-// Checked before anything is saved: a named line with no quantity or no unit cost is an error
-// instead of being dropped or ordered at $0. A blank spare row is ignored.
-function materialLineRowsProblem(containerId) {
-  const rows = [...document.querySelectorAll(`#${containerId} .po-material-line`)];
-  for (let i = 0; i < rows.length; i++) {
-    const desc = rows[i].querySelector('.po-line-search').value.trim();
-    if (!desc) continue;
-    const qty = parseFloat(rows[i].querySelector('.po-line-qty').value);
-    const costRaw = rows[i].querySelector('.po-line-cost').value.trim();
-    if (!(qty > 0)) return `Line ${i + 1} (${desc}) has no quantity.`;
-    if (costRaw === '' || isNaN(parseFloat(costRaw))) return `Line ${i + 1} (${desc}) has no unit cost. Enter 0 if it is free.`;
-  }
-  return '';
 }
 
 // Universal activity log - one shared table for every entity type. Call
