@@ -4,7 +4,7 @@
 // Who calls it: project.html's addRow(), once for each stage row it draws (not on single-stage
 // quote types, which only ever have the one stage).
 // Writes: nothing. It only moves the row on the page; the order is saved with the stages
-// (sort_order is each row's place in the list when Save pricing or Save runs).
+// (sort_order is each row's place in the list: a quote's stages save themselves, a job's with Save).
 
 // Adds the two buttons beside Remove stage. onMoved runs after a row has moved (the page
 // renumbers its stages and redraws anything that lists them in order).
