@@ -8,54 +8,8 @@
 // price, with the part number; stock_item_from_line makes the Stock item for a line ticked "Add to
 // Stock", or hands back the one that name or part number already is.
 // Needs from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, poOverlay,
-// getPrebuilds, matchesAllWords, getMyRole, isPricingRole, poQty, poPlaceLabel, logActivity.
-
-// ---------- what the pickers show beside an item: how many are where, each supplier's price ----------
-let stockFactsPromise = null;
-function loadStockFacts() {
-  if (!stockFactsPromise) {
-    stockFactsPromise = (async () => {
-      const [mats, counts, vans, prices] = await Promise.all([
-        supabaseClient.from('materials').select('id, name, cost_price, part_number, kind, pack_qty').order('name'),
-        supabaseClient.from('material_stock_by_location').select('material_id, location_type, vehicle_id, quantity'),
-        supabaseClient.from('fleet_vehicles').select('id, vehicle_name, rego'),
-        supabaseClient.rpc('stock_supplier_prices'),
-      ]);
-      if (mats.error) throw mats.error;
-      const vanName = Object.fromEntries((vans.data || []).map(v => [v.id, v.vehicle_name || v.rego || 'Vehicle']));
-      const where = {}, bySupplier = {};
-      (counts.data || []).forEach(r => {
-        const qty = Number(r.quantity) || 0;
-        if (!qty) return;
-        (where[r.material_id] = where[r.material_id] || []).push({ label: r.location_type === 'vehicle' ? (vanName[r.vehicle_id] || 'Vehicle') : 'Warehouse', qty, shelf: r.location_type !== 'vehicle' });
-      });
-      Object.values(where).forEach(list => list.sort((a, b) => (b.shelf - a.shelf) || a.label.localeCompare(b.label)));
-      (prices.data || []).forEach(p => { (bySupplier[p.material_id] = bySupplier[p.material_id] || []).push({ ...p, last_cost: Number(p.last_cost) || 0 }); });
-      Object.values(bySupplier).forEach(list => list.sort((a, b) => a.last_cost - b.last_cost));
-      return { materials: mats.data || [], where, bySupplier };
-    })().catch((err) => { stockFactsPromise = null; console.error('stock facts:', err); return { materials: [], where: {}, bySupplier: {} }; });
-  }
-  return stockFactsPromise;
-}
-// after something that changes a count or a price, the next picker reads again
-function stockFactsChanged() { stockFactsPromise = null; }
-
-// "Warehouse 4, Van 1 2": where the item is on hand ('' when there is none anywhere)
-function stockWhereText(facts, materialId) {
-  return (facts.where[materialId] || []).map(w => `${w.label} ${poQty(w.qty)}`).join(', ');
-}
-// "Ideal $10.50, MM Electrical $11.00": each supplier's last price, cheapest first. per: what one
-// of the item is multiplied by on this line (a drum's metres on a PO line for cable, else 1).
-function stockSupplierPricesText(facts, materialId, per = 1) {
-  return (facts.bySupplier[materialId] || []).map(p => `${p.supplier_name} ${money(Math.round(p.last_cost * per * 100) / 100)}`).join(', ');
-}
-// One muted line for a picker result: where it is and who sells it for what.
-function stockFactsLineHtml(facts, material, { per = 1, showPrices = true } = {}) {
-  const parts = [stockWhereText(facts, material.id) || 'None on hand'];
-  const prices = showPrices ? stockSupplierPricesText(facts, material.id, per) : '';
-  if (prices) parts.push(prices);
-  return `<div class="subtitle" style="font-size:11px; margin-top:2px;">${escapeHtml(parts.join(' · '))}</div>`;
-}
+// getPrebuilds, matchesAllWords, getMyRole, isPricingRole, poQty, poPlaceLabel, logActivity; and from
+// js/stock-picker.js (loaded with this file): loadStockFacts, stockFactsChanged, stockFactsLineHtml.
 
 // ---------- the item row ----------
 // Shared searchable item row for PO lines: type-ahead over Stock (name or part number) and the

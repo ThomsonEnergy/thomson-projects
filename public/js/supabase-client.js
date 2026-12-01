@@ -6284,7 +6284,7 @@ function poShowPricesHtml(prefix) {
 function poPaidLabel(method) { return { card: 'card', cash: 'cash', bank_transfer: 'bank transfer', airwallex: 'Airwallex' }[method] || 'other'; }
 // PO lines (js/po-lines.js, item 121): the item row of every Create PO panel, + Add an item, Edit the
 // lines and Add to Stock from a line. A Create PO panel gets it with loadPoScan().
-const loadPoLines = () => loadJsOnce('/js/po-lines.js?v=1', () => typeof buildMaterialSearchRow === 'function');
+const loadPoLines = () => Promise.all([loadStockPicker(), loadJsOnce('/js/po-lines.js?v=1', () => typeof buildMaterialSearchRow === 'function')]);
 const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=2', () => typeof wirePoScan === 'function')]);
 
 // A PO's state, kept by the database from its lines (migration 20261108000000):
@@ -6973,9 +6973,10 @@ const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof s
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
 // The invoice panel and its helpers (item 61): the Invoices page, the job's Invoices tab and the Invoice
 // actual costs panel. The three files do not depend on each other at load, so they come down together.
-const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=11', () => typeof openInvoiceActualCostsPanel === 'function');
-// The Stock / prebuild picker (js/stock-picker.js): variations on the job page and items added to an invoice.
-const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=1', () => typeof openVariationStockPicker === 'function');
+const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=12', () => typeof openInvoiceActualCostsPanel === 'function');
+// Picking or adding a Stock item (js/stock-picker.js): the Stock / prebuild picker on variations and
+// invoices, what a picker shows beside an item, and the Add to Stock panel and tick (item 121).
+const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=2', () => typeof openVariationStockPicker === 'function');
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=15', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),

@@ -48,22 +48,20 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   overlay.innerHTML = `<div class="card" style="max-width:440px; width:100%;"><p class="subtitle">${editTarget ? 'Opening the invoice...' : "Working out what's accrued..."}</p></div>`;
   document.body.appendChild(overlay);
 
-  let actuals, prebuilds, materials;
+  let actuals, prebuilds;
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
-    const [res, pbs, { data: mats }] = await Promise.all([
+    const [res, pbs] = await Promise.all([
       fetch('/.netlify/functions/get-invoiceable-actuals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ projectId: project.id, invoiceId: editTarget ? editTarget.id : undefined }),
       }),
       getPrebuilds(),
-      supabaseClient.from('materials').select('id, name, cost_price'),
     ]);
     actuals = await res.json();
     if (!res.ok || !actuals.ok) throw new Error(actuals.error || 'Could not work out accrued costs');
     prebuilds = pbs || [];
-    materials = mats || [];
   } catch (err) {
     overlay.innerHTML = `<div class="card" style="max-width:440px; width:100%;"><div class="error-box">${escapeHtml(friendlyError(err))}</div><button type="button" class="secondary" id="ia-close-btn" style="margin-top:10px; width:100%;">Close</button></div>`;
     overlay.querySelector('#ia-close-btn').addEventListener('click', () => overlay.remove());
@@ -445,7 +443,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
             </table>` : ''}
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
             <button type="button" class="secondary ia-add-item" style="font-size:13px;">+ Add from Stock / prebuild</button>
-            <button type="button" class="secondary ia-add-custom" style="font-size:13px;" title="Something bought for this job that is not in Stock and does not need adding to Stock">+ One-off item</button>
+            <button type="button" class="secondary ia-add-custom" style="font-size:13px;" title="Something bought for this job that is not in Stock (it can be added to Stock from here)">+ One-off item</button>
           </div>
         ` : ''}
       </div>`).join('');
@@ -531,8 +529,8 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         const picked = await openVariationStockPicker(true);
         if (!picked) return;
         if (picked.kind === 'material') {
-          const mat = materials.find(x => x.id === picked.id);
-          c.items.push({ kind: 'material', materialId: picked.id, name: picked.name, quantity: picked.quantity, unitPrice: r2((Number(mat?.cost_price) || 0) * (1 + c.markupPercent / 100)) });
+          // the picker's own cost: an item just added to Stock from the picker is not in this panel's list
+          c.items.push({ kind: 'material', materialId: picked.id, name: picked.name, quantity: picked.quantity, unitPrice: r2((Number(picked.costPrice) || 0) * (1 + c.markupPercent / 100)) });
         } else {
           const p = prebuilds.find(x => x.id === picked.id);
           c.items.push({ kind: 'prebuild', prebuildId: picked.id, name: picked.name, quantity: picked.quantity, unitPrice: p ? prebuildUnitPrice(p, c.markupPercent) : 0 });
@@ -540,7 +538,8 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         renderCentres();
       });
       box.querySelector('.ia-add-custom').addEventListener('click', async () => {
-        const it = await openOneOffItemForm(c.markupPercent);
+        await loadStockPicker(); // the Add to Stock tick (js/stock-picker.js)
+        const it = await openOneOffItemForm(c.markupPercent, `an invoice on ${projectRef(project)}`);
         if (!it) return;
         c.items.push(it);
         renderCentres();
@@ -664,12 +663,14 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
 
 // A one-off item (item 63): description, quantity, price each ex GST and, for the job's margin, what it
 // cost. Resolves to { kind: 'custom', name, quantity, unitPrice, unitCost } or null. The price starts at
-// the cost plus the cost centre's markup once a cost is typed, and can be typed over.
-function openOneOffItemForm(markupPercent) {
+// the cost plus the cost centre's markup once a cost is typed, and can be typed over. Ticked "Add it to
+// Stock too", the item also goes into Stock at that cost (as that supplier's price when one is picked);
+// the invoice line stays a one-off line either way. from: where it was typed, for the item's log.
+function openOneOffItemForm(markupPercent, from) {
   return new Promise((resolve) => {
     const overlay = openModal(`
       <h2>One-off item</h2>
-      <p class="subtitle" style="margin-bottom:10px;">Something bought for this job that is not in Stock and does not need adding to Stock. It prints on the invoice as its own line and posts to Xero under materials.</p>
+      <p class="subtitle" style="margin-bottom:10px;">Something bought for this job that is not in Stock. It prints on the invoice as its own line and posts to Xero under materials.</p>
       <label style="margin-top:0;">Description</label><input id="ooi-desc" placeholder="e.g. Scissor lift hire, 1 day" maxlength="300" />
       <div class="grid cols-2">
         <div><label>Quantity</label><input id="ooi-qty" type="number" value="1" min="0.01" step="0.01" inputmode="decimal" /></div>
@@ -677,6 +678,7 @@ function openOneOffItemForm(markupPercent) {
       </div>
       <label>Price each (ex GST)</label><input id="ooi-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="What the client pays" />
       <p class="subtitle" id="ooi-note" style="font-size:12px; margin:4px 0 0;">${Number(markupPercent) ? `Type a cost and the price fills in at ${Number(markupPercent)}% markup; type over it if you like.` : ''}</p>
+      ${addToStockTickHtml('ooi', true)}
       <div id="ooi-msg"></div>
       <div style="margin-top:12px;"><button type="button" id="ooi-ok">Add</button> <button type="button" class="secondary" id="ooi-cancel">Cancel</button></div>`, { maxWidth: 440, zIndex: 110 });
     const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -686,7 +688,8 @@ function openOneOffItemForm(markupPercent) {
     cost.addEventListener('input', () => { if (!priceTouched && cost.value !== '') price.value = r2(parseFloat(cost.value) * (1 + (Number(markupPercent) || 0) / 100)); });
     const done = (value) => { overlay.remove(); resolve(value); };
     overlay.querySelector('#ooi-cancel').addEventListener('click', () => done(null));
-    overlay.querySelector('#ooi-ok').addEventListener('click', () => {
+    wireAddToStockFields(overlay, 'ooi');
+    overlay.querySelector('#ooi-ok').addEventListener('click', async (e) => {
       const msg = overlay.querySelector('#ooi-msg');
       const name = desc.value.trim();
       const q = parseFloat(qty.value), p = parseFloat(price.value), c = cost.value === '' ? 0 : parseFloat(cost.value);
@@ -694,6 +697,9 @@ function openOneOffItemForm(markupPercent) {
       if (!(q > 0)) { msg.innerHTML = '<div class="error-box">Quantity must be more than 0.</div>'; return; }
       if (!(p >= 0)) { msg.innerHTML = '<div class="error-box">Enter the price each (0 or more).</div>'; return; }
       if (c < 0) { msg.innerHTML = '<div class="error-box">The cost cannot be below zero.</div>'; return; }
+      e.target.disabled = true;
+      try { await addTypedItemToStock(overlay, 'ooi', { name, cost: cost.value === '' ? null : r2(c), quantity: q, from }); }
+      catch (err) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; e.target.disabled = false; return; }
       done({ kind: 'custom', name, quantity: q, unitPrice: r2(p), unitCost: r2(c) });
     });
     desc.focus();

@@ -7162,7 +7162,8 @@
       }));
 
       listEl.querySelectorAll('.var-other-add').forEach(btn => btn.addEventListener('click', async () => {
-        const item = await openVariationOtherItemPrompt();
+        await loadStockPicker(); // js/stock-picker.js: the prompt, with its Add to Stock tick
+        const item = await openOneOffItemPrompt(`a variation on ${projectRef(project)}`);
         if (!item) return;
         const { error: oErr } = await supabaseClient.from('job_variation_materials').insert({
           variation_id: btn.dataset.id, project_id: project.id, kind: 'other',
@@ -7310,30 +7311,6 @@
       if (!entry.pdf_path) onDone();
     }
 
-
-    // Pricing roles only: an item that isn't in Stock (bought in for the job), with
-    // its cost. Resolves to { description, quantity, unitCost } or null.
-    function openVariationOtherItemPrompt() {
-      return new Promise((resolve) => {
-        const overlay = openModal(`
-            <h2>Other item</h2>
-            <p class="subtitle" style="margin-bottom:10px;">Something bought in for this variation that isn't in Stock. Enter what it cost you; the markup is added when it's billed.</p>
-            <label style="margin-top:0;">Description</label><input id="voi-desc" placeholder="e.g. 2m galvanised cable tray" />
-            <div class="grid cols-2"><div><label>Quantity</label><input id="voi-qty" type="number" value="1" min="0.01" step="0.01" /></div>
-            <div><label>Cost each (ex GST)</label><input id="voi-cost" type="number" min="0" step="0.01" /></div></div>
-            <div id="voi-msg"></div>
-            <div style="margin-top:12px;"><button type="button" id="voi-ok">Add</button> <button type="button" class="secondary" id="voi-cancel">Cancel</button></div>`, { maxWidth: 420, zIndex: 110 });
-        const done = (val) => { overlay.remove(); resolve(val); };
-        overlay.querySelector('#voi-cancel').addEventListener('click', () => done(null));
-        overlay.querySelector('#voi-ok').addEventListener('click', () => {
-          const description = overlay.querySelector('#voi-desc').value.trim();
-          const quantity = parseFloat(overlay.querySelector('#voi-qty').value);
-          const unitCost = parseFloat(overlay.querySelector('#voi-cost').value);
-          if (!description || !(quantity > 0) || !(unitCost >= 0)) { overlay.querySelector('#voi-msg').innerHTML = `<div class="error-box">Fill in the description, quantity and cost.</div>`; return; }
-          done({ description, quantity, unitCost });
-        });
-      });
-    }
 
     // Other jobs and quotes for the same client (same-site first), so when
     // there's more than one job on a site it's one tap to jump between them -
