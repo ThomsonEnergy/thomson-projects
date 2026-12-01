@@ -401,9 +401,9 @@
       const el = overlay.querySelector('#mat-prices');
       const { data: links } = await supabaseClient.from('material_supplier_links').select('id, supplier_id, part_number, last_cost, last_cost_at, last_cost_source, suppliers(name)').eq('material_id', material.id);
       const rows = (links || []).sort((a, b) => (a.last_cost ?? Infinity) - (b.last_cost ?? Infinity));
-      if (!rows.length) { el.innerHTML = '<p class="subtitle" style="font-size:12px;">No supplier prices yet: a price list or a bill with this part number adds one.</p>'; return; }
+      if (!rows.length) { el.innerHTML = '<p class="subtitle" style="font-size:12px;">No supplier prices yet: a bill, a price list or a cost typed on a PO adds one.</p>'; return; }
       const cheapest = rows.find(r => r.last_cost != null);
-      const SOURCE = { price_list: 'price list', bill: 'bill' };
+      const SOURCE = { price_list: 'price list', bill: 'bill', typed: 'typed on a PO or invoice' };
       el.innerHTML = `<label style="margin-top:0">Supplier prices</label>` + rows.map(r => `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-top:1px solid var(--border); font-size:13px; flex-wrap:wrap;">
           <span><strong>${escapeHtml(r.suppliers?.name || '')}</strong>${r.supplier_id === material.supplier_id ? ' <span class="badge draft">Buy from</span>' : ''}${cheapest && r.id === cheapest.id && rows.length > 1 ? ' <span class="badge draft" style="color:var(--green);">Cheapest</span>' : ''}
