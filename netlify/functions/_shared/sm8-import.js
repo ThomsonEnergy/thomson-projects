@@ -510,6 +510,9 @@ function stageFromLines(lines) {
     markupPercent: markup,
     estimatedLabour: r2(labourSell),
     estimatedMaterial: r2(costBasis ? materialCost : materialSell),
+    // what the materials cost in ServiceM8, null when it held no costs (item 120: kept on the stage as
+    // cost_centres.sm8_material_cost and counted in the job's cost, shown as "Costs from ServiceM8")
+    sm8MaterialCost: costBasis ? r2(materialCost) : null,
   };
 }
 

@@ -37,7 +37,8 @@
   <script src="/js/solar-roi-staff.js?v=3"></script>
   <script src="/js/solar-sizing.js?v=3"></script>
   <script src="/js/quote-plan-list.js?v=2"></script>
-  <script src="/js/left-to-invoice.js?v=1"></script>
+  <script src="/js/left-to-invoice.js?v=2"></script>
+  <script src="/js/project-money.js?v=1"></script>
   <style>
     /* the estimate's charts on white paper, as they print on the proposal */
     .roi-preview .roi-charts { display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin:8px 0 10px; padding:12px; background:#fff; color:#0a0a0a; border-radius:8px; }
@@ -69,7 +70,7 @@
     function withJobTime(fn) {
       if (window.initJobTime) return fn();
       const s = document.createElement('script');
-      s.src = '/js/job-time.js?v=1';
+      s.src = '/js/job-time.js?v=2';
       s.onload = fn;
       s.onerror = () => showToast('Could not load the Time tab. Check the connection and try again.', { error: true });
       document.head.appendChild(s);
@@ -130,11 +131,10 @@
       const isJob = !!project.job_number;
       const rows = (query) => query.then(({ data }) => data || null);
       // Everything below only needs the job row, so it all runs at once (item 96):
-      // - Real material cost accrued so far, in total and per stage: job_material_usage is the
-      //   record of what was costed to the job, a row for every PO line received to it (whichever
-      //   PO it is on, written the moment it is ticked received, so a PO just placed adds nothing)
-      //   and for every item taken from the warehouse or a van (the moment it is used). The Jobs
-      //   list adds up the same rows (jobs_list_facts), so the two pages agree (item 85).
+      // - What the job's materials have cost so far, in total and per stage: job_material_costs
+      //   (migration 20261225000000) adds up the PO lines received to the job, the stock used on it,
+      //   one-off items typed onto its invoices and, on a job from ServiceM8, the cost ServiceM8 held.
+      //   The Jobs list reads the same function (jobs_list_facts), so the two pages agree (items 85, 120).
       // - A quote never becomes the job in place: approval spins up a separate project row
       //   (create-job-from-quote.js), so an approved quote looks up that job for "Go to job".
       // - A job made from a quote reads that quote by its id (its number and link, for Go to quote,
@@ -144,9 +144,9 @@
       // - A warranty job pulls just enough of the original job (ref + scope of works) for the
       //   reference card on the Summary tab.
       // - A job with warranty jobs against it pulls those, for the net warranty cost below.
-      const [accrued, usageRows, sourceQuote, resultingJob, original, warrantyJobs] = await Promise.all([
+      const [accrued, materialCosts, sourceQuote, resultingJob, original, warrantyJobs] = await Promise.all([
         accruedPromise,
-        isJob ? rows(supabaseClient.from('job_material_usage').select('cost_centre_id, quantity, unit_cost').eq('project_id', projectId)) : null,
+        isJob ? supabaseClient.rpc('job_material_costs', { p_project_ids: [projectId] }).then(({ data, error }) => (error ? { error } : (data || []))) : [],
         project.source_quote_id ? rows(supabaseClient.from('projects').select('id, quote_token, quote_number').eq('id', project.source_quote_id).maybeSingle()) : null,
         !isJob && project.status === 'approved'
           ? rows(supabaseClient.from('projects').select('id, job_number').eq('source_quote_id', project.id).maybeSingle()) : undefined,
@@ -168,10 +168,12 @@
       // ordinary_rate/rate_1_5x/rate_2x to whoever's browser loaded this
       // page. See get-accrued-labour-cost.js.
       let accruedByCentre = {};
+      project.labour_unread = !!accrued.err; // cost and profit then show "-" (js/project-money.js), never a figure with no labour in it
       if (accrued.err) console.error('Accrued labour cost fetch failed:', accrued.err.message);
       else {
         accruedByCentre = accrued.byProject[projectId]?.byCentre || {};
         project.labour_budget_percent = accrued.byProject[projectId]?.labourBudgetPercent;
+        project.labour_totals = accrued.byProject[projectId] || null; // the job's own totals: a shift on no stage is in these, not in any stage's
       }
       for (const centre of project.cost_centres || []) {
         centre.actual_hours = accruedByCentre[centre.id]?.actualHours || 0;
@@ -183,16 +185,7 @@
           .reduce((sum, li) => sum + (Number(li.quantity) || 0), 0);
       }
 
-      project.accrued_material_cost = 0;
-      const materialByCentre = {};
-      for (const row of usageRows || []) {
-        const cost = Number(row.quantity) * Number(row.unit_cost);
-        project.accrued_material_cost += cost;
-        if (row.cost_centre_id) materialByCentre[row.cost_centre_id] = (materialByCentre[row.cost_centre_id] || 0) + cost;
-      }
-      for (const centre of project.cost_centres || []) {
-        centre.actual_material_cost = materialByCentre[centre.id] || 0;
-      }
+      jobApplyMaterialCosts(project, materialCosts);
 
       project.source_quote = sourceQuote || null;
       if (resultingJob !== undefined) project.resulting_job = resultingJob || null;
@@ -211,11 +204,11 @@
         const warrantyIds = warrantyJobs.map(w => w.id);
         const [accruedLabourByProject, warrantyUsage] = await Promise.all([
           fetchAccruedLabourCost(warrantyIds).catch(err => { console.error('Warranty accrued labour fetch failed:', err.message); return {}; }),
-          rows(supabaseClient.from('job_material_usage').select('project_id, quantity, unit_cost').in('project_id', warrantyIds)),
+          rows(supabaseClient.rpc('job_material_costs', { p_project_ids: warrantyIds })),
         ]);
         const materialByProject = {};
         (warrantyUsage || []).forEach(u => {
-          materialByProject[u.project_id] = (materialByProject[u.project_id] || 0) + Number(u.quantity) * Number(u.unit_cost);
+          materialByProject[u.project_id] = (materialByProject[u.project_id] || 0) + (Number(u.materials) || 0);
         });
 
         project.warranty_jobs = warrantyJobs.map(w => {
@@ -3733,54 +3726,14 @@
     }
 
     function render(project, pricingVisible) {
-      const centres = project.cost_centres.sort((a, b) => a.sort_order - b.sort_order);
-      const quoted = centres.reduce((s, c) => s + Number(c.quoted_amount || 0), 0);
-      // estimated_labour_cost is a SELL total (hours x the rate tier's sell
-      // rate - there's no separate cost rate in this app), not a cost. For
-      // the cost/profit breakdown below we need an actual cost, so it's
-      // backed out using the same cost->sell relationship materials use
-      // (sell = cost x (1 + markup%)), per stage since markup% varies.
-      // Labour cost always includes direct overhead (average direct rate x
-      // quoted hours here; each person's own rate on the actual side), and
-      // indirect overhead only ever shows underneath as "incl. overheads".
-      const directRate = Number(overheadRates?.directRate) || 0;
-      const indirectRate = Number(overheadRates?.indirectRate) || 0;
-      const labourSellTotal = centres.reduce((s, c) => s + Number(c.estimated_labour_cost || 0), 0);
-      const labourCostTotal = centres.reduce((s, c) => {
-        const markupFactor = 1 + markupOr45(c.markup_percent) / 100;
-        return s + (Number(c.estimated_labour_cost) || 0) / markupFactor + (Number(c.quoted_hours) || 0) * directRate;
-      }, 0);
-      const materialCostTotal = centres.reduce((s, c) => s + Number(c.estimated_material_cost || 0), 0);
-      const cost = labourCostTotal + materialCostTotal;
-      const invoiced = centres.reduce((s, c) => s + Number(c.invoiced_amount || 0), 0);
-      const profit = quoted - cost;
-      const pctComplete = quoted ? Math.min(100, Math.round((invoiced / quoted) * 100)) : 0;
-      const remaining = Math.max(0, quoted - invoiced);
+      // Every money figure on the page (quote, estimate, invoiced, actual cost, profit, the charts) is
+      // worked out and drawn by js/project-money.js (item 120), so they all come from the same numbers.
+      project.cost_centres.sort((a, b) => a.sort_order - b.sort_order);
+      const m = jobMoney(project, overheadRates);
+      const { centres, quoted, invoiced, remaining } = m;
+      const pctComplete = m.pctInvoiced;
+      const netWarrantyCost = m.warranty;
       const quoteUrl = `${shareOrigin()}/quote.html?token=${project.quote_token}`;
-      const actualLabourTotal = centres.reduce((s, c) => s + Number(c.actual_labour_cost || 0), 0);
-      const quotedHoursTotal = centres.reduce((s, c) => s + Number(c.quoted_hours || 0), 0);
-      const actualHoursTotal = centres.reduce((s, c) => s + Number(c.actual_hours || 0), 0);
-      const actualIndirectTotal = centres.reduce((s, c) => s + Number(c.actual_indirect_overhead || 0), 0);
-      const quotedIndirectTotal = quotedHoursTotal * indirectRate;
-      const inclOverheads = (amt) => `<div class="subtitle" style="margin:2px 0 0; font-size:12px;">incl. overheads ${money(amt)}</div>`;
-
-      // "Cost allocated" and "Profit" on jobs must always reflect real
-      // spend, never the estimate - accrued labour comes from logged
-      // timesheets (actual_labour_cost, per stage), accrued materials
-      // from what was costed to the job (job_material_usage: PO lines received
-      // to it and stock used on it, see loadProject()). Net warranty
-      // cost (any warranty jobs raised against this one, minus whatever
-      // each has itself recovered - see loadProject()) folds in here too,
-      // never into the quoted/estimated side, since warranty work by
-      // definition wasn't part of the original estimate.
-      const accruedMaterialTotal = Number(project.accrued_material_cost) || 0;
-      const netWarrantyCost = Number(project.net_warranty_cost) || 0;
-      const accruedTotal = actualLabourTotal + accruedMaterialTotal + netWarrantyCost;
-      const accruedProfit = quoted - accruedTotal;
-      const costBarMax = Math.max(cost, accruedTotal, 1);
-      const estimatedBarPct = Math.round((cost / costBarMax) * 100);
-      const accruedBarPct = Math.round((accruedTotal / costBarMax) * 100);
-      const accruedOverEstimate = accruedTotal > cost;
       const isAccepted = ['accepted', 'approved', 'in_progress', 'complete'].includes(project.status);
       // A quote that's been approved is a frozen historical record - the
       // job it became is a separate project, edited from there instead.
@@ -3807,35 +3760,6 @@
         project.client_phone ? `<a class="link-quiet" href="tel:${escapeHtml(String(project.client_phone).replace(/[^\d+]/g, ''))}">${escapeHtml(project.client_phone)}</a>` : null,
         project.client_email ? `<a class="link-quiet" href="mailto:${escapeHtml(project.client_email)}">${escapeHtml(project.client_email)}</a>` : null,
       ].filter(Boolean).join(' &middot; ');
-
-      // Quoted-split donut (Materials/Labour/Profit) - only meaningful
-      // when there's a positive quote and cost hasn't blown past it;
-      // otherwise a slice would go negative, which conic-gradient can't
-      // render, so we fall back to a plain text line instead.
-      const donutOk = pricingVisible && quoted > 0 && profit >= 0;
-      let materialsPct = 0, labourPct = 0;
-      if (donutOk) {
-        materialsPct = Math.min(100, Math.round((materialCostTotal / quoted) * 1000) / 10);
-        labourPct = Math.min(100 - materialsPct, Math.round((labourCostTotal / quoted) * 1000) / 10);
-      }
-      const profitPct = donutOk ? Math.max(0, Math.round((100 - materialsPct - labourPct) * 10) / 10) : 0;
-
-      // Job split - the same breakdown, but from real spend instead of the
-      // estimate: accrued materials/labour (see "Estimated vs accrued
-      // cost" above) against the quoted total, so it's directly
-      // comparable to the Quoted split donut next to it.
-      const jobDonutOk = pricingVisible && !!project.job_number && quoted > 0 && accruedProfit >= 0;
-      let actualMaterialsPct = 0, actualLabourPct = 0;
-      if (jobDonutOk) {
-        actualMaterialsPct = Math.min(100, Math.round((accruedMaterialTotal / quoted) * 1000) / 10);
-        actualLabourPct = Math.min(100 - actualMaterialsPct, Math.round((actualLabourTotal / quoted) * 1000) / 10);
-      }
-      const actualProfitPct = jobDonutOk ? Math.max(0, Math.round((100 - actualMaterialsPct - actualLabourPct) * 10) / 10) : 0;
-
-      // Worked out server-side (Staff can't read estimated_labour_cost, so
-      // working it out here gave them 0% used); local sum only as a fallback.
-      const overallBudgetPercent = project.labour_budget_percent ?? (labourSellTotal > 0 ? Math.round((actualLabourTotal / labourSellTotal) * 100) : 0);
-      const overallIsOver = overallBudgetPercent > 100;
 
       // Item 32: one list of job tabs. Field staff (no pricing) get Summary, Site
       // Photos, Documents and Feed first; office order is unchanged.
@@ -3892,20 +3816,7 @@
           <div id="job-search-results"></div>
         </div>` : ''}
         </div></div>
-        ${pricingVisible ? `<div class="job-money">${isQuoteFree ? `
-                  <div class="stat" data-oh-cost="${accruedTotal}" data-oh-indirect="${actualIndirectTotal}" data-oh-actual="1" data-oh-price="${invoiced}" data-oh-profit="${invoiced - accruedTotal}"><div class="label">Actual cost so far</div><div class="value">${money(accruedTotal)}</div></div>
-                  <div class="stat"><div class="label">Invoiced</div><div class="value">${money(invoiced)}</div></div>
-                  <div class="stat" title="Work done and not yet on an invoice, at the price the next invoice would carry"><div class="label">Left to invoice</div><div class="value" id="job-left-to-invoice">...</div></div>
-        ` : `
-                  <div class="stat"><div class="label">Quote total</div><div class="value">${money(quoted)}</div></div>
-                  <div class="stat" data-oh-cost="${cost}" data-oh-indirect="${quotedIndirectTotal}" data-oh-hours="${quotedHoursTotal}" data-oh-price="${quoted}" data-oh-profit="${profit}"><div class="label">Cost estimate</div><div class="value">${money(cost)}</div></div>
-                  <div class="stat"><div class="label">Estimated profit</div><div class="value ${profit >= 0 ? 'positive' : 'negative'}">${money(profit)}</div></div>
-                  ${project.job_number ? `<div class="stat"><div class="label">Invoiced</div><div class="value">${money(invoiced)}</div></div>
-                  <div class="stat"><div class="label">Left to invoice</div><div class="value">${money(remaining)}</div></div>` : ''}
-          ${project.job_number ? `
-                  <div class="stat" data-oh-cost="${accruedTotal}" data-oh-indirect="${actualIndirectTotal}" data-oh-actual="1" data-oh-price="${quoted}" data-oh-profit="${accruedProfit}"><div class="label">Actual cost</div><div class="value">${money(accruedTotal)}</div></div>
-                  <div class="stat"><div class="label">Actual profit</div><div class="value ${accruedProfit >= 0 ? 'positive' : 'negative'}">${money(accruedProfit)}</div></div>` : ''}
-        `}</div>` : ''}
+        ${pricingVisible ? jobMoneyStripHtml(m) : ''}
         <div class="settings-tabs" id="job-tabs" style="flex-direction:row; position:static; border-bottom:1px solid var(--border); margin-bottom:10px; overflow-x:auto;">
           ${tabsInOrder.filter(d => d.show).map(d => `<button class="settings-tab${d.panel === (isStepQuote ? 'quote' : 'summary') ? ' active' : ''}" data-panel="${d.panel}">${d.label}</button>`).join('')}
         </div>
@@ -3957,34 +3868,7 @@
               </div>
               ` : ''}
               ${!editMode ? '<div id="related-jobs-card"></div><div id="plan-schedule-card"></div>' : ''}
-              ${pricingVisible && !isQuoteFree ? `
-                ${project.job_number ? `
-                <div class="card" style="margin-top:20px;">
-                  <h2>Progress</h2>
-                  <div class="progress-track"><div class="progress-fill" style="width:${pctComplete}%"></div></div>
-                  <p class="subtitle" style="margin:8px 0 0;">${pctComplete}% invoiced (${money(invoiced)} of ${money(quoted)})</p>
-                </div>
-
-                <div class="card" style="margin-top:20px;">
-                  <h2 style="margin-bottom:14px;">Estimated vs accrued cost</h2>
-                  <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                    <span class="subtitle">Estimated</span>
-                    <span style="font-weight:600;">${money(cost)}</span>
-                  </div>
-                  <div style="background:var(--surface-2); border-radius:999px; height:10px; overflow:hidden; margin-bottom:14px;">
-                    <div style="background:var(--muted); width:${estimatedBarPct}%; height:100%; border-radius:999px;"></div>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-                    <span class="subtitle">Accrued (real)</span>
-                    <span id="cost-allocated-value" style="font-weight:600; cursor:pointer; text-decoration:underline dotted; text-underline-offset:4px; color:${accruedOverEstimate ? 'var(--red)' : 'var(--green)'};" title="Click to see the timesheets behind this figure">${money(accruedTotal)}</span>
-                  </div>
-                  <div style="background:var(--surface-2); border-radius:999px; height:10px; overflow:hidden;">
-                    <div style="background:${accruedOverEstimate ? 'var(--red)' : 'var(--green)'}; width:${accruedBarPct}%; height:100%; border-radius:999px;"></div>
-                  </div>
-                  <p class="subtitle" style="margin-top:8px;">Accrued = actual labour cost from timesheets (each shift once it is clocked out) + purchase order lines received to the job + stock used on it. Click the accrued figure to see the timesheets behind it.</p>
-                </div>
-                ` : ''}
-              ` : ''}
+              ${pricingVisible && !isQuoteFree && project.job_number ? jobCostBarsHtml(m) : ''}
 
               ${project.warranty_of_project_id && !editMode ? `
               <div class="card" style="border-color:#eab308;">
@@ -4057,58 +3941,9 @@
               </div>
               ` : ''}
 
-              ${pricingVisible ? `
-                <div class="grid ${project.job_number ? 'cols-2' : ''}">
-                  <div class="card">
-                    <h2>Quoted split</h2>
-                    ${donutOk ? `
-                      <div style="display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
-                        <div style="width:120px; height:120px; border-radius:50%; flex-shrink:0; background:conic-gradient(var(--accent) 0% ${materialsPct}%, var(--green) ${materialsPct}% ${materialsPct + labourPct}%, ${profit >= 0 ? 'var(--muted)' : 'var(--red)'} ${materialsPct + labourPct}% 100%);"></div>
-                        <div>
-                          <p style="margin:0 0 6px;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--accent); margin-right:8px;"></span>Materials - ${money(materialCostTotal)} (${materialsPct}%)</p>
-                          <p style="margin:0 0 6px;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--green); margin-right:8px;"></span>Labour - ${money(labourCostTotal)} (${labourPct}%)</p>
-                          <div style="margin:-4px 0 6px 18px;">${inclOverheads(labourCostTotal + quotedIndirectTotal)}</div>
-                          <p style="margin:0;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--muted); margin-right:8px;"></span>Profit - ${money(profit)} (${profitPct}%)</p>
-                        </div>
-                      </div>
-                    ` : `<p class="subtitle">${quoted > 0 ? `Cost (${money(cost)}) has passed the quoted total (${money(quoted)}) - no split to show.` : 'Add quoted amounts to a stage to see the split.'}</p>`}
-                  </div>
+              ${pricingVisible ? jobSplitCardsHtml(m) : ''}
 
-                  ${project.job_number ? `
-                  <div class="card">
-                    <h2>Job split</h2>
-                    <p class="subtitle" style="margin:0 0 12px;">Same breakdown, from real spend so far.</p>
-                    ${jobDonutOk ? `
-                      <div style="display:flex; align-items:center; gap:24px; flex-wrap:wrap;">
-                        <div style="width:120px; height:120px; border-radius:50%; flex-shrink:0; background:conic-gradient(var(--accent) 0% ${actualMaterialsPct}%, var(--green) ${actualMaterialsPct}% ${actualMaterialsPct + actualLabourPct}%, ${accruedProfit >= 0 ? 'var(--muted)' : 'var(--red)'} ${actualMaterialsPct + actualLabourPct}% 100%);"></div>
-                        <div>
-                          <p style="margin:0 0 6px;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--accent); margin-right:8px;"></span>Materials - ${money(accruedMaterialTotal)} (${actualMaterialsPct}%)</p>
-                          <p style="margin:0 0 6px;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--green); margin-right:8px;"></span>Labour - ${money(actualLabourTotal)} (${actualLabourPct}%)</p>
-                          <div style="margin:-4px 0 6px 18px;">${inclOverheads(actualLabourTotal + actualIndirectTotal)}</div>
-                          <p style="margin:0;"><span style="display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--muted); margin-right:8px;"></span>Profit - ${money(accruedProfit)} (${actualProfitPct}%)</p>
-                        </div>
-                      </div>
-                    ` : `<p class="subtitle">${quoted > 0 ? `Accrued cost (${money(accruedTotal)}) has passed the quoted total (${money(quoted)}) - no split to show.` : 'Add quoted amounts to a stage to see the split.'}</p>`}
-                  </div>
-                  ` : ''}
-                </div>
-              ` : ''}
-
-              ${labourSellTotal > 0 || actualHoursTotal > 0 ? `
-                <div class="card">
-                  <h2 style="margin-bottom:2px;">Overall labour budget</h2>
-                  <p class="subtitle" style="margin-bottom:14px;">${actualHoursTotal.toFixed(1)} hrs logged - ${quotedHoursTotal.toFixed(1)} hrs quoted, across every stage.</p>
-                  <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                    <span class="subtitle">Labour budget</span>
-                    <span style="font-weight:600; color:${overallIsOver ? 'var(--red)' : 'var(--green)'};">${overallBudgetPercent}%</span>
-                  </div>
-                  <div style="background:var(--surface-2); border-radius:999px; height:10px; overflow:hidden;">
-                    <div style="background:${overallIsOver ? 'var(--red)' : 'var(--green)'}; width:${Math.min(100, overallBudgetPercent)}%; height:100%; border-radius:999px;"></div>
-                  </div>
-                  <p class="subtitle" style="margin-top:8px; color:${overallIsOver ? 'var(--red)' : 'var(--green)'};">${overallIsOver ? (overallBudgetPercent - 100) + '% over' : (100 - overallBudgetPercent) + '% remaining'}</p>
-                  ${pricingVisible ? `<p style="margin:10px 0 0; font-size:14px;">Labour so far ${money(actualLabourTotal)} <span class="subtitle">(wages + direct overheads)</span></p>${inclOverheads(actualLabourTotal + actualIndirectTotal)}` : ''}
-                </div>
-              ` : ''}
+              ${jobLabourCardHtml(m, pricingVisible)}
             </div>
 
             <div class="settings-panel" id="panel-costcentres">
@@ -4160,50 +3995,7 @@
                 const budgetPercent = c.labour_budget_percent ?? (quotedLabour > 0 ? Math.round((actualLabour / quotedLabour) * 100) : 0);
                 const isOver = budgetPercent > 100;
 
-                if (pricingVisible) {
-                  // estimated_labour_cost is a SELL total (see the project-level
-                  // split above), backed out to cost the same way; estimated_material_cost
-                  // is already stored as a cost, no back-out needed.
-                  const markupFactor = 1 + markupOr45(c.markup_percent) / 100;
-                  const quotedLabourCost = quotedLabour / markupFactor + quotedHours * directRate;
-                  const quotedMaterialCost = Number(c.estimated_material_cost) || 0;
-                  const actualMaterial = Number(c.actual_material_cost) || 0;
-                  const quotedTotalCost = quotedLabourCost + quotedMaterialCost;
-                  const actualTotalCost = actualLabour + actualMaterial;
-                  const marginPercent = quotedLabour > 0 ? Math.round(((quotedLabour - actualLabour) / quotedLabour) * 100) : null;
-                  const centreQuotedAmt = Number(c.quoted_amount) || 0;
-                  const gpPercent = centreQuotedAmt > 0 ? Math.round(((centreQuotedAmt - actualTotalCost) / centreQuotedAmt) * 100) : null;
-                  return `
-                  <div class="card">
-                    <h2 style="margin-bottom:2px;">${costCentreNumber(project.job_number, i + 1)} ${escapeHtml(c.name)} - cost &amp; margin</h2>
-                    <p class="subtitle" style="margin-bottom:14px;">Labour + materials, quoted cost vs real spend so far.</p>
-                    <div class="grid cols-3">
-                      <div>
-                        <p class="subtitle" style="margin:0 0 4px;">Quoted cost</p>
-                        <p style="font-size:20px; font-weight:600; margin:0;">${money(quotedTotalCost)}</p>
-                      </div>
-                      <div>
-                        <p class="subtitle" style="margin:0 0 4px;">Actual cost</p>
-                        <p style="font-size:20px; font-weight:600; margin:0;">${money(actualTotalCost)}</p>
-                      </div>
-                      <div>
-                        <p class="subtitle" style="margin:0 0 4px;">Gross profit</p>
-                        <p style="font-size:20px; font-weight:600; margin:0; color:${gpPercent === null ? 'inherit' : gpPercent >= 0 ? 'var(--green)' : 'var(--red)'};">${gpPercent === null ? '-' : gpPercent + '%'}</p>
-                      </div>
-                    </div>
-                    <div class="grid cols-2" style="margin-top:14px; padding-top:14px; border-top:0.5px solid var(--border);">
-                      <div>
-                        <p class="subtitle" style="margin:0 0 4px;">Labour margin</p>
-                        <p style="font-size:15px; font-weight:600; margin:0; color:${marginPercent === null ? 'inherit' : marginPercent >= 0 ? 'var(--green)' : 'var(--red)'};">${marginPercent === null ? '-' : marginPercent + '%'} <span class="subtitle" style="font-weight:400;">(${money(actualLabour)} of ${money(quotedLabourCost)})</span></p>
-                        ${inclOverheads(actualLabour + (Number(c.actual_indirect_overhead) || 0))}
-                      </div>
-                      <div>
-                        <p class="subtitle" style="margin:0 0 4px;">Materials margin</p>
-                        <p style="font-size:15px; font-weight:600; margin:0;">${money(actualMaterial)} <span class="subtitle" style="font-weight:400;">of ${money(quotedMaterialCost)} quoted</span></p>
-                      </div>
-                    </div>
-                  </div>`;
-                }
+                if (pricingVisible) return jobStageMoneyCardHtml(project, c, i + 1, m);
 
                 // Staff/Sales - hours only, budget-% bar (driven by real cost
                 // internally, never shown as a dollar figure) so two apprentices
@@ -4246,7 +4038,7 @@
                             <td data-label="Invoice">${escapeHtml(inv.invoice_number || '')} <span class="subtitle" style="font-size:11px;">ServiceM8</span></td>
                             <td class="num" data-label="Amount">${money(Number(inv.labour_amount) + Number(inv.material_amount))}</td>
                             <td data-label="Sent">${inv.sent_at ? new Date(inv.sent_at).toLocaleDateString('en-AU') : ''}</td>
-                            <td data-label="">${inv.paid_at ? `<span class="badge accepted" style="margin-right:6px;">Paid</span><span class="subtitle" style="font-size:11px;">Paid in ServiceM8 ${new Date(inv.paid_at).toLocaleDateString('en-AU')}${inv.paid_method ? ', ' + escapeHtml(inv.paid_method) : ''}${inv.xero_invoice_number ? `, in Xero as ${escapeHtml(inv.xero_invoice_number)}` : ''}</span>${inv.xero_error ? `<div class="subtitle" style="font-size:11px; color:var(--red);">Xero: ${escapeHtml(inv.xero_error)}</div>` : ''}` : `<span class="subtitle" style="font-size:11px;">Invoiced in ServiceM8 before the move</span>`}</td>
+                            <td data-label="">${inv.paid_at ? `<span class="badge accepted" style="margin-right:6px;">Paid</span><span class="subtitle" style="font-size:11px;">Paid in ServiceM8 ${new Date(inv.paid_at).toLocaleDateString('en-AU')}${inv.paid_method ? ', ' + escapeHtml(inv.paid_method) : ''}${inv.xero_invoice_number ? `, in Xero as ${escapeHtml(inv.xero_invoice_number)}` : ''}</span>${inv.xero_error ? `<div class="subtitle" style="font-size:11px; color:var(--red);">Xero: ${escapeHtml(inv.xero_error)}</div>` : ''}` : `<span class="subtitle" style="font-size:11px;">Invoiced in ServiceM8${inv.source === 'servicem8_invoice' ? '' : ' before the move'}</span>`}</td>
                           </tr>` : inv.isCredit ? `
                           <tr>
                             <td data-label="Invoice">Credit note</td>
@@ -4281,7 +4073,7 @@
             <div class="settings-panel" id="panel-pos">
               <div class="card">
                 <h2>Purchase orders &amp; supplier invoices</h2>
-                <p class="subtitle" style="margin-bottom:14px;">One line per order. Tap it to open the PO: receive gear, email it, close it.</p>
+                <p class="subtitle" style="margin-bottom:14px;">One line per order. Tap it to open the PO: receive gear, email it, close it.</p>${pricingVisible ? jobSm8CostsHtml(m) : ''}
                 <div id="po-list"></div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:${centres.length ? '16px' : '0'};">
                   <button type="button" id="create-po-btn" class="secondary">+ Create purchase order</button>
@@ -4634,7 +4426,7 @@
       if (document.getElementById('supplier-quotes-root')) tabLoaders['supplier-quotes'] = () => loadJsOnce('/js/supplier-quotes.js?v=2', () => typeof mountSupplierQuotes === 'function')
         .then(() => mountSupplierQuotes({ el: document.getElementById('supplier-quotes-root'), project, centres, onPoMade: () => { if (project.job_number) loadPurchaseOrders(project.id, centres); } }))
         .catch(err => { document.getElementById('supplier-quotes-root').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
-      if (document.getElementById('job-invoices-list')) tabLoaders.invoices = () => { loadJobInvoices(project); loadSm8Invoices(project.id); };
+      if (document.getElementById('job-invoices-list')) tabLoaders.invoices = () => { loadJobInvoices(project); loadSm8Invoices(project.id); if (project.sm8_job_uuid) loadJsOnce('/js/sm8-invoiced.js?v=1', () => typeof renderSm8Invoiced === 'function').then(() => renderSm8Invoiced(project)).catch(err => console.error('sm8 invoiced:', err.message)); };
       if (document.getElementById('variation-records-list')) loadVariations(project.id);
       loadJobTasks(project.id);
       initJobSearch(project, pricingVisible);
@@ -4691,7 +4483,7 @@
       if (document.getElementById('assets-card')) loadAssetsCard(project);
       if (document.getElementById('meetings-card')) loadMeetingsCard(project);
       applyOverheadsToCosts(project);
-      fillJobLeftToInvoice(project.id);
+      fillJobMoney(project, m);
       const feedTab = document.querySelector('#job-tabs .settings-tab[data-panel="feed"]');
       if (feedTab) {
         let feedLoaded = false;

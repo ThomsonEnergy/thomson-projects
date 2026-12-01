@@ -40,6 +40,8 @@ const JOBS_COLUMNS = [
   { key: 'cost', label: 'Cost outlayed', on: true, num: true, cell: (p, s) => (!s.costsLoaded ? JC_WAIT : p.costOutlayed == null ? JC_DASH : `${money(p.costOutlayed)}${p.costInclOverheads > p.costOutlayed ? `<div class="subtitle" style="font-size:11px; margin:0;">incl. overheads ${money(p.costInclOverheads)}</div>` : ''}`) },
   { key: 'invoiced', label: 'Partial invoiced', on: true, num: true, cell: (p) => money(p.invoiced) },
   { key: 'left', label: 'Left to invoice', on: true, num: true, cell: (p, s) => (p.leftToInvoice != null ? money(p.leftToInvoice) : (s.leftLoaded ? JC_DASH : JC_WAIT)) },
+  // Profit (item 120): a quoted job is what was signed less cost so far; a do and charge job is invoiced plus left to invoice, less cost.
+  { key: 'profit', label: 'Profit', on: true, num: true, cell: (p, s) => (p.profit != null ? `<span title="${p.isDnc ? 'Invoiced plus left to invoice' : 'Signed'}, less cost so far. Warranty jobs against a job are their own rows, not in this figure." style="color:var(--${p.profit >= 0 ? 'green' : 'red'});">${money(p.profit)}</span>` : (s.costsLoaded && (!p.isDnc || s.leftLoaded) ? JC_DASH : JC_WAIT)) },
   { key: 'quote', label: 'Quote', cell: (p) => (p.quoteNumber ? `Q${escapeHtml(String(p.quoteNumber))}` : JC_DASH) },
   { key: 'phone', label: 'Client phone', nowrap: true, cell: (p) => (p.client_phone ? `<a class="link-quiet" href="tel:${escapeHtml(String(p.client_phone).replace(/[^\d+]/g, ''))}">${escapeHtml(p.client_phone)}</a>` : JC_DASH) },
   { key: 'email', label: 'Client email', cell: (p) => (p.client_email ? `<a class="link-quiet" href="mailto:${escapeHtml(p.client_email)}">${escapeHtml(p.client_email)}</a>` : JC_DASH) },
@@ -54,6 +56,19 @@ const jobsColumn = (key) => JOBS_COLUMNS.find((c) => c.key === key);
 const jobsColumnsDefault = () => JOBS_COLUMNS.filter((c) => c.on).map((c) => c.key);
 // A saved list with anything this version does not know dropped; null when nothing usable was saved.
 const jobsColumnsClean = (keys) => (Array.isArray(keys) ? [...new Set(keys)].filter(jobsColumn) : null);
+// Columns added to the app after people had already saved their choice. Each joins a saved list
+// once, straight after the column it follows by default; profiles.ui_prefs.jobs_columns_known
+// remembers it was offered, so unticking it afterwards sticks.
+const JOBS_COLUMNS_ADDED = ['profit'];
+function jobsColumnsWith(keys, added) {
+  const order = JOBS_COLUMNS.map((c) => c.key);
+  const out = keys.slice();
+  added.forEach((key) => {
+    const before = order.slice(0, order.indexOf(key)).reverse().find((k) => out.includes(k));
+    out.splice(before ? out.indexOf(before) + 1 : out.length, 0, key);
+  });
+  return out;
+}
 
 // The table for these rows and columns. devMode adds the bulk-delete tick box column.
 function jobsTableHtml(rows, keys, s, devMode) {
@@ -100,22 +115,33 @@ async function jobsUiPrefs(userId) {
 // The person's columns once the profile has answered. The profile wins (another device may have
 // changed them), except over a change made on this device that never reached it (the page was
 // left first, or the save failed): that one is kept and sent again. Someone else's device copy is
-// never inherited. null only when nobody is logged in.
+// never inherited. A column in JOBS_COLUMNS_ADDED the person has not been offered yet is put into
+// their saved list. null only when nobody is logged in.
 let jobsColumnsUser = null;
+let jobsColumnsOffered = false; // the profile answered, so the added columns were offered (or were already known)
 async function loadJobsColumns() {
   let userId;
   try { userId = await jobsColumnsSession(); } catch (err) { return null; }
   jobsColumnsUser = userId;
   const dev = jobsColumnsDevice();
   const mine = dev && dev.u === userId ? jobsColumnsClean(dev.k) : null;
-  if (mine && dev.d) { saveJobsColumns(mine); return mine; }
-  let saved = null;
-  try { saved = jobsColumnsClean((await jobsUiPrefs(userId)).jobs_columns); } catch (err) { console.error('Jobs columns not read from the profile:', err.message); }
+  let prefs = {}, profileRead = true;
+  try { prefs = await jobsUiPrefs(userId); } catch (err) { profileRead = false; console.error('Jobs columns not read from the profile:', err.message); }
   // a change made in the panel while the profile was being read is newer than its answer
+  jobsColumnsOffered = profileRead;
   const now = jobsColumnsDevice();
-  if (now && now.u === userId && now.d) return jobsColumnsClean(now.k);
-  const keys = saved || mine || jobsColumnsDefault();
-  jobsColumnsCache(userId, keys, false);
+  const unsaved = now && now.u === userId && now.d ? jobsColumnsClean(now.k) : null;
+  const chosen = unsaved || jobsColumnsClean(prefs.jobs_columns) || mine;
+  if (!chosen) {
+    const keys = jobsColumnsDefault();
+    jobsColumnsCache(userId, keys, false);
+    return keys;
+  }
+  const known = Array.isArray(prefs.jobs_columns_known) ? prefs.jobs_columns_known : [];
+  // (only when the profile answered: without it nobody can tell whether the column was already offered and unticked)
+  const fresh = profileRead ? JOBS_COLUMNS_ADDED.filter((k) => !known.includes(k) && !chosen.includes(k)) : [];
+  const keys = fresh.length ? jobsColumnsWith(chosen, fresh) : chosen;
+  if (unsaved || fresh.length) saveJobsColumns(keys); else jobsColumnsCache(userId, keys, false);
   return keys;
 }
 // Saves to the device now (marked unsaved) and to the profile half a second after the last change
@@ -130,7 +156,9 @@ function saveJobsColumns(keys, onSaved) {
     try {
       const userId = await jobsColumnsSession();
       const prefs = await jobsUiPrefs(userId);
-      const { error } = await supabaseClient.from('profiles').update({ ui_prefs: { ...prefs, jobs_columns: keys } }).eq('id', userId);
+      // (a save made while the profile could not be read on load must not mark the added columns as offered)
+      const known = jobsColumnsOffered ? JOBS_COLUMNS_ADDED : (Array.isArray(prefs.jobs_columns_known) ? prefs.jobs_columns_known : []);
+      const { error } = await supabaseClient.from('profiles').update({ ui_prefs: { ...prefs, jobs_columns: keys, jobs_columns_known: known } }).eq('id', userId);
       if (error) throw error;
       jobsColumnsCache(userId, keys, false);
     } catch (err) {
