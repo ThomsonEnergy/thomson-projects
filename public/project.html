@@ -56,6 +56,7 @@
   <script src="/js/job-contacts.js?v=6"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
+  <script src="/js/stage-order.js?v=1"></script>
   <script src="/js/assets.js?v=4"></script>
   <script src="/js/electrical-symbols.js?v=4"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -632,6 +633,7 @@
       div.querySelector('.pg-add').addEventListener('click', () => addPhotoGroup(div));
       div.querySelector('.remove-row').addEventListener('click', () => { div.remove(); updateEditTotal(); renumberEditStages(); renderCustomerGets(); });
       if ((TEMPLATE_INFO[currentTemplate] || {}).singleStage) div.querySelector('.remove-row').style.display = 'none';
+      else addStageMoveButtons(div, () => { renumberEditStages(); renderCustomerGets(); });
 
       renderStageLineItems(div, lineItems);
 
@@ -1794,7 +1796,8 @@
         const brief = [document.getElementById('p-brief').value.trim(), notes ? `Internal notes:\n${notes}` : ''].filter(Boolean).join('\n\n');
         const projectName = (document.getElementById('p-name')?.value ?? project.name ?? '').trim();
         const rows = [...document.querySelectorAll('#cc-rows .cc-row')];
-        const stageNames = rows.map(r => r.dataset.name).filter(Boolean);
+        const namedRows = rows.filter(r => r.dataset.name); // the AI is sent, and answers for, these rows only
+        const stageNames = namedRows.map(r => r.dataset.name);
         Object.assign(templateAnswers, readTemplateAnswers(document.getElementById('template-questions')));
         const answersText = templateAnswersText(currentTemplate, templateAnswers);
         const customerGets = customerGetsLines().join('\n');
@@ -1816,7 +1819,7 @@
           const scopeJson = await scopeRes.json();
           if (!scopeJson.ok) throw new Error(scopeJson.error);
 
-          rows.forEach((row, i) => {
+          namedRows.forEach((row, i) => {
             const stage = scopeJson.stages[i];
             if (!stage) return;
             if (stage.name) { row.querySelector('.cc-name').value = stage.name; row.dataset.name = stage.name.trim(); }
@@ -1824,8 +1827,8 @@
           });
           renumberEditStages();
 
-          const updatedStageNames = rows.map(r => r.dataset.name).filter(Boolean);
-          const updatedDescriptions = Object.fromEntries(rows.map(r => [r.dataset.name, r.querySelector('.cc-desc').value]));
+          const updatedStageNames = namedRows.map(r => r.dataset.name);
+          const updatedDescriptions = Object.fromEntries(namedRows.map(r => [r.dataset.name, r.querySelector('.cc-desc').value]));
 
           btn.textContent = 'Writing scope of works...';
           // numbered and structured for a company client (builders), story-flowing for a homeowner
@@ -2135,12 +2138,15 @@
     }
 
     // The stages as typed in the editor (#cc-rows), with their line items and photo groups.
+    // A stage with anything in it is always kept: one left without a name is saved as "Stage N"
+    // (its place in the list), never dropped. Only a row with nothing in it at all is skipped.
     function readStagesPayload() {
       const stageRows = [...document.querySelectorAll('#cc-rows .cc-row')];
       const stagesPayload = stageRows.map((row, i) => ({
         id: row.dataset.id || null,
         rowEl: row, // the editor row, so a new stage's id can be written back to it (never sent to the database)
-        name: row.querySelector('.cc-name').value.trim(),
+        name: row.querySelector('.cc-name').value.trim() || `Stage ${i + 1}`,
+        named: !!row.querySelector('.cc-name').value.trim(),
         description: row.querySelector('.cc-desc').value.trim(),
         markup_percent: parseFloat(row.querySelector('.cc-markup').value) || 0,
         stc_total: parseFloat(row.querySelector('.cc-stc-total').value) || 0,
@@ -2180,7 +2186,8 @@
           photos: JSON.parse(pg.dataset.photos || '[]').map(url => ({ url })),
           sort_order: j,
         })).filter(pg => pg.description || pg.photos.length),
-      })).filter(s => s.name);
+      })).filter(s => s.named || s.description || s.lineItems.length || s.photoGroups.length)
+        .map(({ named, ...stage }) => stage);
       return stagesPayload;
     }
 
