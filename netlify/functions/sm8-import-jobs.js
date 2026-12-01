@@ -239,6 +239,8 @@ async function importRow(supabaseAdmin, userId, row, tierIds) {
       quoted_amount: quoted,
       invoiced_amount: invoiced,
       imported_claims: importedClaims,
+      // a job's materials at ServiceM8's cost (item 120); a quote has bought nothing yet
+      sm8_material_cost: calc && !isQuote ? calc.sm8MaterialCost : null,
       // STCs are the job's credits (projects.stc_total and bstc_total above), not this stage's.
     }).select('id').single();
     if (ccErr) throw ccErr;

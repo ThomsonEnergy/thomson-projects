@@ -205,13 +205,32 @@ function computeEntryOverheads(timeEntries, rates) {
   return byId;
 }
 
+// What a labour sell price is divided by to get its cost estimate. The owner's rule (30 Nov 2026,
+// item 120): a quote's labour is estimated at sell price / 1.45, the company's default markup
+// (company_settings.default_markup_percent), the same on every job whatever a stage's own
+// materials markup is. Returns the markup percent; 45 if it cannot be read.
+async function loadLabourMarkup(supabaseAdmin) {
+  try {
+    const { data } = await supabaseAdmin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle();
+    const n = parseFloat(data && data.default_markup_percent);
+    return Number.isFinite(n) && n > -100 ? n : 45;
+  } catch (err) {
+    console.error('Labour markup load failed:', err.message);
+    return 45;
+  }
+}
+
 // Labour cost here (actualLabourCost / totalActualLabourCost) is wages
 // plus direct overhead. Wages and indirect overhead are returned alongside.
-// labourBudgetPercent (per stage and per project) is worked out here from
-// estimated_labour_cost, because Staff can't read that column and were
-// seeing 0% used. Pass rates (from loadOverheadRates) if already loaded.
-async function computeAccruedLabourCost(supabaseAdmin, projectIds, { rates: preloadedRates } = {}) {
-  const [allTimeEntries, { data: centres }, rates] = await Promise.all([
+// labourBudgetPercent (per stage and per project) is worked out here,
+// because Staff can't read estimated_labour_cost and were seeing 0% used:
+// actual labour cost against the labour estimate (the sell price in
+// estimated_labour_cost divided by 1 + labourMarkup%, see loadLabourMarkup),
+// so the bar goes red when labour costs more than was allowed for it, not
+// only when it costs more than it sells for. Pass rates (from
+// loadOverheadRates) and labourMarkup if already loaded.
+async function computeAccruedLabourCost(supabaseAdmin, projectIds, { rates: preloadedRates, labourMarkup: preloadedMarkup } = {}) {
+  const [allTimeEntries, { data: centres }, rates, labourMarkup] = await Promise.all([
     fetchAllRows(() => supabaseAdmin
       .from('time_entries')
       .select('id, project_id, cost_centre_id, selected_cost_centre_ids, staff_id, clock_in, clock_out, break_minutes')
@@ -220,7 +239,9 @@ async function computeAccruedLabourCost(supabaseAdmin, projectIds, { rates: prel
       .order('id', { ascending: true })),
     supabaseAdmin.from('cost_centres').select('id, project_id, estimated_labour_cost').in('project_id', projectIds),
     preloadedRates || loadOverheadRates(supabaseAdmin),
+    preloadedMarkup != null ? preloadedMarkup : loadLabourMarkup(supabaseAdmin),
   ]);
+  const labourFactor = 1 + labourMarkup / 100;
 
   const costById = await computeEntryLabourCosts(supabaseAdmin, allTimeEntries || []);
   const overheadById = computeEntryOverheads(allTimeEntries || [], rates);
@@ -230,7 +251,7 @@ async function computeAccruedLabourCost(supabaseAdmin, projectIds, { rates: prel
   projectIds.forEach(pid => { byProject[pid] = { totalActualLabourCost: 0, totalActualWages: 0, totalIndirectOverhead: 0, totalActualHours: 0, byCentre: {} }; });
   const quotedByCentre = {};
   (centres || []).forEach(c => {
-    quotedByCentre[c.id] = Number(c.estimated_labour_cost) || 0;
+    quotedByCentre[c.id] = (Number(c.estimated_labour_cost) || 0) / labourFactor;
     if (byProject[c.project_id]) byProject[c.project_id].byCentre[c.id] = emptyCentre();
   });
 
@@ -265,18 +286,18 @@ async function computeAccruedLabourCost(supabaseAdmin, projectIds, { rates: prel
   const pct = (actual, quoted) => (quoted > 0 ? Math.round((actual / quoted) * 100) : 0);
   Object.values(byProject).forEach(proj => {
     proj.totalActualHours = Math.round(proj.totalActualHours * 100) / 100;
-    let stageActual = 0, stageQuoted = 0;
+    let stageQuoted = 0;
     Object.entries(proj.byCentre).forEach(([cid, c]) => {
       c.actualHours = Math.round(c.actualHours * 100) / 100;
       const quoted = quotedByCentre[cid] || 0;
       c.labourBudgetPercent = pct(c.actualLabourCost, quoted);
-      stageActual += c.actualLabourCost;
       stageQuoted += quoted;
     });
-    proj.labourBudgetPercent = pct(stageActual, stageQuoted);
+    // the job's own labour total: a shift on no stage is in it and in no stage's figure
+    proj.labourBudgetPercent = pct(proj.totalActualLabourCost, stageQuoted);
   });
 
   return byProject;
 }
 
-module.exports = { computeAccruedLabourCost, computeEntryLabourCosts, computeEntryOverheads, loadOverheadRates, dayBands, localDateKey, entryHours, entryCentreIds };
+module.exports = { computeAccruedLabourCost, computeEntryLabourCosts, computeEntryOverheads, loadOverheadRates, loadLabourMarkup, dayBands, localDateKey, entryHours, entryCentreIds };

@@ -78,8 +78,8 @@
   </div>
 
   <script src="/js/supabase-client.js?v=151"></script>
-  <script src="/js/jobs-columns.js?v=2"></script>
-  <script src="/js/left-to-invoice.js?v=1"></script>
+  <script src="/js/jobs-columns.js?v=3"></script>
+  <script src="/js/left-to-invoice.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allRows = [];
@@ -165,7 +165,12 @@
         const costOutlayed = labourCost == null && materials == null ? null : (Number(labourCost) || 0) + (Number(materials) || 0);
         const isDnc = p.proposal_template === 'direct_job';
         const leftToInvoice = isDnc ? (left[p.id] != null ? left[p.id] : null) : Math.max(0, signed - invoiced);
-        return { ...p, facts: f, quoteNumber: quoteNumbers[p.source_quote_id] || p.quote_number || null, signed, invoiced, costOutlayed, costInclOverheads: costOutlayed == null ? null : costOutlayed + (labour.indirect[p.id] || 0), hours: labour.hours[p.id], isDnc, leftToInvoice };
+        // Profit (item 120): a quoted job is signed less cost so far; a do and charge job is invoiced plus
+        // left to invoice, less cost. No figure until every part of it has landed.
+        const price = isDnc ? (leftToInvoice == null ? null : invoiced + leftToInvoice) : signed;
+        // (both halves of the cost must have landed for this job: half a cost would read as a high profit)
+        const profit = !costsLoaded || labourCost == null || materials == null || price == null ? null : price - costOutlayed;
+        return { ...p, facts: f, quoteNumber: quoteNumbers[p.source_quote_id] || p.quote_number || null, signed, invoiced, costOutlayed, costInclOverheads: costOutlayed == null ? null : costOutlayed + (labour.indirect[p.id] || 0), hours: labour.hours[p.id], isDnc, leftToInvoice, profit };
       });
       const repaint = () => { if (!live()) return; allRows = buildRows(); renderProjects(); };
 
