@@ -21,6 +21,7 @@
 // panel in per-stage mode with just that one stage checked - the entry
 // point from a single stage's own "Create & send next claim" button.
 function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
+  if (document.getElementById('inv-confirm-btn')) return; // already open (a double tap while the file was loading)
   const credit = quoteCreditSummary(project);
   const centres = (project.cost_centres || []).map(c => ({
     centre: c, ...stageClaimSummary(c),
@@ -88,8 +89,8 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
             <span style="font-size:13px;">${escapeHtml(x.centre.name)}</span>
             <input class="inv-desc" data-id="${x.centre.id}" maxlength="1000" value="${escapeHtml(x.centre.description || '')}" placeholder="Invoice description" aria-label="Invoice description for ${escapeHtml(x.centre.name)}" style="margin:0;" />
           </div>`).join('')}
-        <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px; flex-wrap:wrap;"><input type="checkbox" id="inv-show-lines" style="width:auto;" /> <strong>Show every line</strong> <span class="subtitle" style="font-size:12px;">Ticked, the client also sees each quoted line under the stage.</span></label>
       </div>
+      <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px; flex-wrap:wrap;"><input type="checkbox" id="inv-show-lines" style="width:auto;" /> <strong>Show every line</strong> <span class="subtitle" style="font-size:12px;">Ticked, the client also sees each line under the stage.</span></label>
 
       <div class="grid cols-2" style="margin-top:14px;">
         <div>

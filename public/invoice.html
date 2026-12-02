@@ -160,6 +160,7 @@
         const into = c.bill_group ? claims.find((x) => x.bill_group === c.bill_group) : null;
         if (!into) { claims.push({ ...c, cost_centre_name: c.bill_group || c.cost_centre_name, invoice_items: (c.invoice_items || []).map((it) => ({ ...it })) }); return; }
         ['labour_amount', 'material_amount', 'quoted_amount', 'claimed_before'].forEach((k) => { into[k] = (Number(into[k]) || 0) + (Number(c[k]) || 0); });
+        if (c.description && !String(into.description || '').includes(c.description)) into.description = [into.description, c.description].filter(Boolean).join('. ');
         (c.invoice_items || []).forEach((it) => {
           const same = into.invoice_items.find((x) => x.description === it.description && Number(x.quantity) === Number(it.quantity) && Number(x.unit_price) >= 0 && Number(it.unit_price) >= 0);
           if (!same) { into.invoice_items.push({ ...it }); return; }
@@ -229,7 +230,7 @@
             // Labour lines (item 41) are hours at a rate per hour; a "Less" line (negative rate)
             // shows its amount only, like a lawyer's bill.
             // Show every line off (item 124): the stage is one line, its invoice description (else its name) and the amount
-            const items = inv.show_quote_lines ? (c.invoice_items || []) : [];
+            const items = c.invoice_items || []; // empty from the server unless the lines are showing
             const oneLine = String(c.description || '').trim() || c.cost_centre_name;
             // the stage's quoted lines (item 67): the same lines and prices as the quote, then the claim as the last line
             const quoteLines = inv.show_quote_lines && !items.length ? (c.quote_lines || []) : [];
@@ -248,7 +249,7 @@
             // The claim itself is one line for the client (owner, 4 Nov 2026): the labour / materials
             // split stays on our side (Xero income lines, job costing), never on the invoice.
             const rest = Math.round((lab + mat - itemLab - itemMat) * 100) / 100;
-            if (rest > 0 && !quoteLines.length) rows.push(itemRow(oneLine, rest));
+            if (rest > 0 && !quoteLines.length) rows.push(itemRow(items.length ? c.cost_centre_name : oneLine, rest));
             if (!rows.length) rows.push(itemRow(oneLine, 0));
             // with the lines showing, the description sits under the stage name
             if (quoteLines.length || items.length) note = String(c.description || '').trim();
@@ -325,8 +326,9 @@
       // A job under a commercial agreement (item 48): its line is one of the labour items above; the note
       // says what the line is and when it stands, so the full Schedule of Rates is what is agreed.
       const agreement = inv.commercial_agreement || null;
+      const linesShowing = (data.claims || []).some((c) => (c.invoice_items || []).length); // the server sends an invoice's own lines only when they print (item 124)
       const agreementNote = agreement
-        ? `Labour is charged as per our Schedule of Rates. The commercial agreement line is a conditional reduction under our agreement with you${agreement.sent_at ? ` dated ${dateText(new Date(agreement.sent_at))}` : ''}. It applies when this invoice is paid in full by the due date and is otherwise withdrawn, with the balance payable.`
+        ? `Labour is charged as per our Schedule of Rates. ${linesShowing ? 'The commercial agreement line is' : `This invoice includes ${money(Math.abs(Number(agreement.amount) || 0))} off the labour as`} a conditional reduction under our agreement with you${agreement.sent_at ? ` dated ${dateText(new Date(agreement.sent_at))}` : ''}. It applies when this invoice is paid in full by the due date and is otherwise withdrawn, with the balance payable.`
         : '';
       // interest accruing on an overdue invoice (item 66): shown while it is unpaid; it is invoiced separately
       const interestNote = interestAccrued > 0 && !isPaid

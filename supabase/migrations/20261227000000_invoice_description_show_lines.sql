@@ -8,23 +8,35 @@
 --   1. invoice_claims.description: what this invoice says the stage's claim is for (filled in from the
 --      stage's description on the quote where the invoice is made, and editable there).
 --   2. invoices.show_quote_lines now means "show every line", for every kind of invoice, and is off for
---      new invoices unless ticked. Invoices that already carry their own lines are set to on, so nothing
---      already sent changes what it prints.
+--      new invoices unless ticked. An invoice that already carries its own lines is marked
+--      keep_own_lines, so nothing already sent changes what it prints (its own lines stay, and its
+--      quoted stages stay as they were).
 --   3. get_invoice_by_token_v3: each stage carries its description, and an invoice's own lines are only
 --      sent to the client's page when the tick is on (the page is public by its token, so hidden lines
---      are not in what it receives). Amounts are untouched: this changes what prints, never what is owed.
+--      are not in what it receives). Each line also says what kind it is again (dropped by mistake in
+--      migration 20261124131544), so a labour line prints its hours and a "Less" line its amount only,
+--      as they were built to. Amounts are untouched: this changes what prints, never what is owed.
 
 alter table public.invoice_claims add column if not exists description text;
 
 alter table public.invoices alter column show_quote_lines set default false;
 comment on column public.invoices.show_quote_lines is 'Show every line on the client''s invoice (quoted lines on a claim, the invoice''s own lines on do and charge). Off: each stage prints its name, its description and the amount.';
 
-update public.invoices i
-   set show_quote_lines = true
- where not i.show_quote_lines
-   and exists (select 1 from invoice_line_items li where li.invoice_id = i.id);
+-- An invoice made before today that carries its own lines goes on printing them exactly as it was sent
+-- (keep_own_lines), without its quoted stages changing either. The mark comes off the first time a
+-- person sets Show every line on that invoice, and from then on the tick alone decides. Set once: a
+-- second run of this file leaves every invoice as it is.
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'invoices' and column_name = 'keep_own_lines') then
+    alter table public.invoices add column keep_own_lines boolean not null default false;
+    update public.invoices i set keep_own_lines = true
+     where exists (select 1 from invoice_line_items li where li.invoice_id = i.id);
+  end if;
+end $$;
+comment on column public.invoices.keep_own_lines is 'Set by migration 20261227000000 on invoices that already had their own lines: they print those lines as sent until someone sets Show every line on the invoice.';
 
--- get_invoice_by_token_v3 as in 20261220000000, with the two changes marked "item 124".
+-- get_invoice_by_token_v3 as in 20261220000000, with the changes marked "item 124".
 create or replace function public.get_invoice_by_token_v3(p_token uuid)
 returns jsonb
 language plpgsql
@@ -111,10 +123,10 @@ begin
           from jsonb_array_elements(coalesce(cc.imported_claims, '[]'::jsonb)) ic4
         ) x
       ), 0),
-      -- item 124: an invoice's own lines leave the database only when Show every line is ticked
-      'invoice_items', case when not v_invoice.show_quote_lines then '[]'::jsonb else coalesce((
+      -- item 124: an invoice's own lines leave the database only when they print (Show every line, or an older invoice still printing as it was sent)
+      'invoice_items', case when not (v_invoice.show_quote_lines or v_invoice.keep_own_lines) then '[]'::jsonb else coalesce((
         select jsonb_agg(jsonb_build_object(
-          'description', ili.description, 'quantity', ili.quantity,
+          'kind', ili.kind, 'description', ili.description, 'quantity', ili.quantity,
           'unit_price', ili.unit_price, 'labour_amount', ili.labour_amount, 'material_amount', ili.material_amount
         ) order by ili.sort_order, ili.created_at)
         from invoice_line_items ili where ili.invoice_claim_id = ic.id
