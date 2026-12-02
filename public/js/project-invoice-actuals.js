@@ -271,6 +271,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         <div><label>Invoice date</label><input type="date" id="ia-date" value="${edit && edit.sent_at ? sydneyDateKey(new Date(edit.sent_at)) : new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' })}" /></div>
         <div><label>Due date</label><input type="date" id="ia-due-date" value="${edit && edit.due_date ? escapeHtml(edit.due_date) : ''}" /><p class="subtitle" id="ia-due-note" style="font-size:12px; margin:4px 0 0;"></p></div>
       </div>
+      <label style="display:flex; align-items:center; gap:8px; font-weight:400; flex-wrap:wrap;"><input type="checkbox" id="ia-show-lines" ${edit && (edit.show_quote_lines || edit.keep_own_lines) ? 'checked' : ''} style="width:auto;" /> <strong>Show every line on the client's invoice</strong> <span class="subtitle" style="font-size:12px;">Unticked, the client sees each stage's name, its description and the amount.</span></label>
       <label>Notes on the invoice (Work completed)</label>
       <textarea id="ia-notes" rows="4" maxlength="2000" placeholder="What was done on site. Printed on the client's invoice above the terms.">${edit ? escapeHtml(edit.notes || '') : ''}</textarea>
       <button type="button" class="secondary" id="ia-notes-write-btn" style="margin-top:6px; font-size:13px;">Write from the site notes</button>
@@ -377,6 +378,14 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   function renderCentres() {
     const schedule = rateMode === 'schedule';
     const labourCols = schedule ? 8 : 6;
+    // What the client's invoice says each stage is for (item 124): the invoice's own when editing, else
+    // the stage's description on the job; typed over here for this invoice.
+    centres.forEach((c) => {
+      if (c.description !== undefined) return;
+      const onInvoice = edit ? (edit.invoice_claims || []).find(k => k.cost_centre_id === c.costCentreId) : null;
+      const stage = (project.cost_centres || []).find(k => k.id === c.costCentreId);
+      c.description = (onInvoice ? onInvoice.description : stage && stage.description) || '';
+    });
     centresEl.innerHTML = centres.map((c, i) => `
       <div data-ci="${i}" style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px; ${c.include ? '' : 'opacity:0.6;'}">
         <label style="margin-top:0; display:flex; align-items:center; gap:8px; justify-content:space-between;">
@@ -385,6 +394,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         </label>
         <p class="subtitle" style="margin:4px 0 0; font-size:12px;">${c.unbilledHours} hrs not yet billed (${c.actualHours} logged) &middot; ${money(c.materialCost)} materials at cost (${money(c.materialSell)} with ${c.markupPercent}% markup) &middot; ${money(c.invoicedAmount)} already invoiced</p>
         ${c.include ? `
+        <input class="ia-desc" maxlength="1000" value="${escapeHtml(c.description)}" placeholder="Invoice description: what the client sees for this stage" aria-label="Invoice description" style="margin:8px 0 0;" />
           <p style="margin:10px 0 4px; font-weight:600;">Labour</p>
           <div style="overflow-x:auto;">
             <table style="font-size:13px; min-width:${schedule ? '660px' : '460px'};">
@@ -452,6 +462,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
       const c = centres[Number(box.dataset.ci)];
       box.querySelector('.ia-include').addEventListener('change', (e) => { c.include = e.target.checked; renderCentres(); });
       if (!c.include) return;
+      box.querySelector('.ia-desc').addEventListener('input', (e) => { c.description = e.target.value; });
       box.querySelectorAll('[data-lr]').forEach((tr) => {
         const r = c.labourRows[Number(tr.dataset.lr)];
         const sync = () => { tr.querySelector('.ia-row-total').textContent = money(r2(r.hours * r.rate)); refreshTotals(); };
@@ -576,6 +587,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
 
     const toClaim = (c) => ({
       costCentreId: c.costCentreId, labourAmount: 0, materialAmount: bulkAmount(c), claimPercent: null,
+      description: (c.description || '').trim() || null,
       items: [
         ...billedLabour(c).map(r => ({ kind: 'labour', staffId: r.staffId || null, rateTierId: r.rateTierId || null, timeEntryIds: r.timeEntryIds, quantity: r.hours, unitPrice: r.rate, description: rowDescription(r) })),
         ...(lessAmount(c) < 0 ? [{ kind: 'labour', quantity: 1, unitPrice: lessAmount(c), description: `Less: ${c.less.reason || 'adjustment'}` }] : []),
@@ -598,6 +610,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
       sentAt: overlay.querySelector('#ia-date').value || null,
       dueDate: overlay.querySelector('#ia-due-date').value || null,
       notes: overlay.querySelector('#ia-notes').value.trim() || null,
+      showLines: overlay.querySelector('#ia-show-lines').checked,
     };
 
     confirmBtn.disabled = true;

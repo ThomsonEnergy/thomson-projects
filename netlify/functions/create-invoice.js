@@ -48,7 +48,7 @@ exports.handler = async (event) => {
 
   const undo = { supabaseAdmin: null, invoiceId: null, usageIds: [], stock: [], added: [] };
   try {
-    const { projectId, claims, sentAt, dueDate: overrideDueDate, billToClientId, variationEntryIds, billable, notBillable, notes } = JSON.parse(event.body || '{}');
+    const { projectId, claims, sentAt, dueDate: overrideDueDate, billToClientId, variationEntryIds, billable, notBillable, notes, showLines } = JSON.parse(event.body || '{}');
 
     if (!projectId || !Array.isArray(claims) || !claims.length) {
       return { statusCode: 400, body: JSON.stringify({ error: 'projectId and at least one claim are required' }) };
@@ -115,6 +115,7 @@ exports.handler = async (event) => {
         stc_amount: Number(c.stcAmount) || 0,
         bstc_amount: Number(c.bstcAmount) || 0, // battery credit, kept apart from the solar one
         claim_percent: c.claimPercent != null ? Number(c.claimPercent) : null,
+        description: String(c.description || '').trim().slice(0, 1000) || null, // what the client's invoice says this stage's claim is for (item 124)
         _items: priced.rows,
       }))
       .filter(c => c.cost_centre_id && (c.labour_amount + c.material_amount + c.stc_amount + c.bstc_amount) > 0);
@@ -295,6 +296,7 @@ exports.handler = async (event) => {
         bill_to_client_id: billToClientId || null,
         commercial_agreement: commercialAgreement,
         notes: String(notes || '').trim().slice(0, 2000) || null, // "Work completed" (item 59), printed above the terms
+        show_quote_lines: showLines === true, // Show every line (item 124): off unless ticked, the client sees each stage's name, description and amount
       })
       .select('id')
       .single();

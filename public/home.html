@@ -120,7 +120,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=153"></script>
+  <script src="/js/supabase-client.js?v=155"></script>
   <script src="/js/feed.js?v=11"></script>
   <script src="/js/my-link.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -423,7 +423,7 @@
 
     // The next 7 days of your own schedule, beside the shortcuts (today's
     // bookings used to be a line in Needs attention instead).
-    const SCHEDULE_CATEGORY_LABELS = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', office: 'Admin', other: 'Other' };
+    const SCHEDULE_CATEGORY_LABELS = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', meeting: 'Meeting', office: 'Admin', other: 'Other' };
     async function loadMySchedule() {
       const el = document.getElementById('my-schedule-list');
       const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
