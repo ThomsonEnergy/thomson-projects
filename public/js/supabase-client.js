@@ -6520,7 +6520,7 @@ function renderPoTickLines(po, canEdit) {
       <label class="po-line-tick">${tickable ? `<input type="checkbox" class="po-line-cb" data-line-id="${escapeHtml(li.id)}" aria-label="Arrived: ${escapeHtml(li.description)}" />` : `<span class="po-line-mark">${li.received ? '&#10003;' : ''}</span>`}</label>
       <div class="po-line-body">
         <div class="po-line-desc">${escapeHtml(li.description)}${toolChip}${needsPrice}</div>
-        <div class="po-line-meta">${poLineMoney(li)}${state}</div>
+        <div class="po-line-meta">${poLineMoney(li)}${li.part_number ? ` &middot; ${escapeHtml(li.part_number)}` : ''}${state}</div>
       </div>
       ${canEdit ? `<button type="button" class="secondary btn-sm po-line-more" data-line-id="${escapeHtml(li.id)}" aria-label="More for this line" title="More for this line">&#8943;</button>` : ''}
     </div>`;

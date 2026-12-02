@@ -48,8 +48,16 @@ function buildMaterialSearchRow(materials, containerId) {
   const extra = row.querySelector('.pml-extra');
   // the part number box and the tick only make sense for a named item that is not a Stock item
   const syncExtra = () => { extra.style.display = !materialIdInput.value && searchInput.value.trim().length >= 2 ? 'flex' : 'none'; };
-  // the supplier the PO is going to: the panel's supplier picker, or the open PO it is being added to
-  const supplierId = () => container.dataset.supplierId || row.closest('.te-modal')?.querySelector('[data-supplier-id]')?.dataset.supplierId || null;
+  // the supplier the PO is going to: the open PO it is being added to, or the supplier picked in the
+  // panel this row sits in (wireSupplierPicker marks its "Selected" line with the supplier's id)
+  const supplierId = () => {
+    if (container.dataset.supplierId) return container.dataset.supplierId;
+    for (let el = container.parentElement; el; el = el.parentElement) {
+      const picked = el.querySelector('[id$="supplier-selected"]');
+      if (picked) return picked.dataset.supplierId || null;
+    }
+    return null;
+  };
   // filled in from a scanned invoice (js/po-scan.js)
   row._fill = ({ description, quantity, unit_cost, materialId, partNumber }) => {
     searchInput.value = description || '';
