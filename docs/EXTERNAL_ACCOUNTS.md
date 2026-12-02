@@ -1,6 +1,6 @@
 # External Accounts and Long-Lead Setup
 
-Last updated 25 Nov 2026
+Last updated 3 Dec 2026
 
 Progress on the outside accounts that gate SMS/calls (backlog item 7) and the native iPhone app (item 3), plus decisions made along the way. No secrets here: Auth Tokens and passwords never go in the repo or in chat.
 
@@ -75,3 +75,8 @@ Progress on the outside accounts that gate SMS/calls (backlog item 7) and the na
 - Pro plan, billed in credits. **19 Oct 2026: the credits ran out mid afternoon, so every merge to `main` after 3:09pm (PRs #85 to #104) was skipped and the live site stayed on the old version for about 6 hours.** The owner upgraded to 5,000 credits that night. Netlify does not build the skipped commits by itself: the next merge to `main` (or Deploys > Trigger deploy > Deploy project) builds the latest code.
 - If the site stops picking up merges: open https://app.netlify.com/projects/thomsonprojects/deploys and look at the top rows and any banner. "Skipped" or a credits banner means credits; "Failed" means read the log. Check credits under Team > Billing before anything else.
 - Each deploy uses credits, so docs-only changes are merged in one go where possible rather than one PR per line.
+
+## Google Business Profile API (for item 74b Part B, reading reviews from Google)
+
+- **Status 3 Dec 2026: access request not sent yet (owner step).** Part B (matching Google reviews to staff review links and the $5) cannot start until Google approves it. Google says requests are reviewed within 14 days.
+- How (from Google's prerequisites page, developers.google.com/my-business/content/prereqs): the business profile must show the website; note the **project number** of the Google Cloud project TEops already uses for Gmail (Cloud Console, Project info card); open the GBP API contact form, choose **Application for Basic API Access**, and apply from an email that is an owner or manager of the Thomson Energy profile. After approval a chat turns on the Business Profile APIs in that project and builds the connection.
