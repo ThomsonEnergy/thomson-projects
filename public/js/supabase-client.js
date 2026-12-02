@@ -7594,6 +7594,7 @@ const NONJOB_TIME_CATEGORIES = [
 ];
 function timeCategoryLabel(cat) {
   if (cat === 'office') return 'Admin';
+  if (cat === 'meeting') return 'Meeting'; // a kind of booking on the Schedule only (item 125); the time is clocked as Admin
   if (cat === 'other') return 'Other';
   if (cat === 'job') return 'Job';
   const found = NONJOB_TIME_CATEGORIES.find(c => c.value === cat);

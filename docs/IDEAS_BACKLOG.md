@@ -42,7 +42,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 122 | The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window | Idea 2 Dec 2026 (owner, after the walkthrough with Cooper), needs its own plan session | Likely | None |
 | 123 | Walkthrough fixes (B1 to B8): pipeline moves by the database (item 62), the invoice follows the quote's payment schedule, call requests and unanswered Priority emails stay in front of people, Schedule page clocked-in line, Open PO the default, the Formbay task before the job, Polish Undo stays | Planned 2 Dec 2026, waiting on yes | Y (item 62's, PR B only) | None |
 | 124 | The invoice shows the stage name and an invoice description, with a tick to show every line (all invoice kinds, chosen where the invoice is made) | **Built 2 Dec 2026, on `staging`** (PR @@PR124@@), waiting for release night (migration 20261227000000 on production then) | N | Item 123 B2 works on the same claim panel: build B2 first, then this in the same chat |
-| 125 | Schedule: meetings beside admin, TAFE and training (no job needed, built already), and any of them repeating every week | Yes given 2 Dec 2026, building in `claude/invoiced-jobs-profit-display-v25ng0` after item 124 | N (one migration: a meeting type, a repeat table, a nightly top-up) | Item 123 changes `schedule.html` too: build after it |
+| 125 | Schedule: meetings beside admin, TAFE and training (no job needed, built already), and any of them repeating every week | **Built 2 Dec 2026, on `staging`** (PR @@PR124@@), waiting for release night (migration 20261228000000 on production then) | N | Item 123 changes `schedule.html` too: build after it |
 
 ## Owner to-dos left over from shipped items
 
@@ -1577,7 +1577,7 @@ Best model: Opus 5.5, effort high, because it changes what a client sees on an i
 
 ## 125. Schedule: meetings, and admin, TAFE, training or a meeting repeating every week (planned 2 Dec 2026, yes given 2 Dec 2026)
 
-Building in: `claude/invoiced-jobs-profit-display-v25ng0`, after item 124 (owner, 2 Dec 2026: "Yes to all").
+**Built 2 Dec 2026 (owner: "Yes to all"), PR @@PR124@@ into `staging`.** How it works is in `docs/PROJECT_SPEC.md` ("Meetings and weekly repeats"). Proved: 24 checks on a scratch database (holidays, leave, just this one, this and all after, who may), 11 clicks in a local browser. Differs from the plan in two ways: **a meeting is a Schedule kind only and is clocked as Admin** (no new clock category, so nothing in timesheets, Xero or payroll changed), and **changing the time of a repeat** is done by removing "this and all after" and adding it again at the new time (dragging one booking still moves just that one).
 
 Owner, 2 Dec 2026: "In the schedule, we need to be able to schedule someone to admin without it being a job. Maybe we could include being able to schedule meetings as well as Tafe or training. These need to have the ability to be recurring each week."
 
