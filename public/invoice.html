@@ -129,7 +129,7 @@
     <div id="content"><p class="subtitle">Loading your invoice...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=153"></script>
+  <script src="/js/supabase-client.js?v=154"></script>
   <script>
     const token = new URLSearchParams(window.location.search).get('token');
     const isPrint = new URLSearchParams(window.location.search).get('print') === '1';
@@ -221,13 +221,16 @@
           const pct = quoted > 0 ? Math.round(((lab + mat) / quoted) * 100) : 0;
           const partial = quoted > 0 && pct < 99 && !isDeposit;
           const rows = [];
+          let note = '';
           if (isDeposit) rows.push(itemRow('Deposit', lab + mat)); // a deposit is one line, not a labour / materials split
           else {
             // Stock / prebuilds added while building the invoice (do-and-charge jobs) are
             // listed on their own; Labour / Materials are whatever's left of the claim.
             // Labour lines (item 41) are hours at a rate per hour; a "Less" line (negative rate)
             // shows its amount only, like a lawyer's bill.
-            const items = c.invoice_items || [];
+            // Show every line off (item 124): the stage is one line, its invoice description (else its name) and the amount
+            const items = inv.show_quote_lines ? (c.invoice_items || []) : [];
+            const oneLine = String(c.description || '').trim() || c.cost_centre_name;
             // the stage's quoted lines (item 67): the same lines and prices as the quote, then the claim as the last line
             const quoteLines = inv.show_quote_lines && !items.length ? (c.quote_lines || []) : [];
             quoteLines.forEach((q) => {
@@ -245,10 +248,13 @@
             // The claim itself is one line for the client (owner, 4 Nov 2026): the labour / materials
             // split stays on our side (Xero income lines, job costing), never on the invoice.
             const rest = Math.round((lab + mat - itemLab - itemMat) * 100) / 100;
-            if (rest > 0 && !quoteLines.length) rows.push(itemRow(c.cost_centre_name, rest));
-            if (!rows.length) rows.push(itemRow(c.cost_centre_name, 0));
+            if (rest > 0 && !quoteLines.length) rows.push(itemRow(oneLine, rest));
+            if (!rows.length) rows.push(itemRow(oneLine, 0));
+            // with the lines showing, the description sits under the stage name
+            if (quoteLines.length || items.length) note = String(c.description || '').trim();
           }
-          sections.push({ title: `${c.cost_centre_name}${partial ? ` - progress claim (${pct}% of this stage)` : ''}`, rows });
+          // with the lines showing, the description sits under the stage name
+          sections.push({ title: `${c.cost_centre_name}${partial ? ` - progress claim (${pct}% of this stage)` : ''}`, rows, note });
         });
       }
       // what each stage has been claimed to date, so a progress claim still tells the whole story
@@ -415,7 +421,7 @@
         const head = sec.head || ['Item', 'Quantity', 'Unit Price', 'Total'];
         const hcls = sec.headCls || ['', 'ctr', 'num', 'num'];
         const widths = sec.widths || ['52%', '14%', '17%', '17%'];
-        box.innerHTML = `<h3>${esc(sec.title)}</h3><table><colgroup>${widths.map((w) => `<col style="width:${w}">`).join('')}</colgroup><thead><tr>${head.map((h, i) => `<th class="${hcls[i] || ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+        box.innerHTML = `<h3>${esc(sec.title)}</h3>${sec.note && !continued ? `<p class="inv-sec-note" style="margin:2px 0 6px; font-size:12px; color:#555;">${esc(sec.note)}</p>` : ''}<table><colgroup>${widths.map((w) => `<col style="width:${w}">`).join('')}</colgroup><thead><tr>${head.map((h, i) => `<th class="${hcls[i] || ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
         return box;
       };
       let sheet = addSheet();

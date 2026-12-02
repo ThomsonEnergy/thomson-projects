@@ -41,7 +41,7 @@ exports.handler = async (event) => {
   const { supabaseAdmin, user } = auth;
 
   try {
-    const { invoiceId, claims, billable, notBillable, sentAt, dueDate, notes } = JSON.parse(event.body || '{}');
+    const { invoiceId, claims, billable, notBillable, sentAt, dueDate, notes, showLines } = JSON.parse(event.body || '{}');
     if (!UUID.test(invoiceId || '') || !Array.isArray(claims)) return bad('invoiceId and claims are required');
 
     const { data: invoice, error: invErr } = await supabaseAdmin
@@ -166,6 +166,16 @@ exports.handler = async (event) => {
     };
     const { data: result, error: editErr } = await supabaseAdmin.rpc('edit_invoice_lines', { p_invoice_id: invoiceId, p_payload: payload });
     if (editErr) return bad(editErr.message.replace(/^.*?: /, ''));
+
+    // What the client's invoice prints (item 124): each stage's description and Show every line. Not
+    // amounts, so never a reason to fail the edit (edit_invoice_lines has already saved the money).
+    try {
+      if (typeof showLines === 'boolean') await supabaseAdmin.from('invoices').update({ show_quote_lines: showLines }).eq('id', invoiceId);
+      for (const c of wanted) {
+        if (c.description === undefined) continue;
+        await supabaseAdmin.from('invoice_claims').update({ description: String(c.description || '').trim().slice(0, 1000) || null }).eq('invoice_id', invoiceId).eq('cost_centre_id', c.costCentreId);
+      }
+    } catch (err) { console.error('invoice description did not save:', err.message); }
 
     // The Bill ticks (item 41): the same marks create-invoice.js saves, never a reason to fail the edit.
     try {

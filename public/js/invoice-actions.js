@@ -124,8 +124,9 @@ function openInvoicePanel(invoiceId, { onChange } = {}) {
     const isInterestInvoice = !!inv.interest_of_invoice_id || Number(inv.interest_amount) > 0;
     const canEdit = !inv.xero_invoice_id && !inv.paid_at && !!project && !isInterestInvoice;
     const accrued = Number(inv.interest_accrued) || 0, interestDays = Number(inv.interest_days) || 0, daily = Number(inv.interest_daily) || 0;
-    // a claim against a quoted stage (item 67): the client's invoice can list the stage's quoted lines
-    const isClaimInvoice = !isInterestInvoice && !inv.is_deposit && (inv.invoice_claims || []).length > 0 && !(inv.invoice_line_items || []).length;
+    // any invoice with stages on it (items 67 and 124): the client's invoice can show every line (the
+    // quoted lines on a claim, its own lines on do and charge) or just each stage's name, description and amount
+    const isClaimInvoice = !isInterestInvoice && !inv.is_deposit && (inv.invoice_claims || []).length > 0;
     const clientType = (project && project.clients && project.clients.client_type) || 'individual';
     const why = [];
     const xeroPending = !!inv.xero_invoice_id && !inv.paid_at && invoiceXeroPending(status.events);
@@ -175,8 +176,8 @@ function openInvoicePanel(invoiceId, { onChange } = {}) {
       ${isClaimInvoice ? `
       <label style="display:flex; align-items:center; gap:8px; margin:0 0 12px; font-weight:400; flex-wrap:wrap;">
         <input type="checkbox" id="ip-quote-lines" ${inv.show_quote_lines ? 'checked' : ''} style="width:auto;" />
-        <strong>Quoted lines on the client's invoice</strong>
-        <span class="subtitle" style="font-size:12px;">${inv.show_quote_lines ? 'The client sees each quoted line under the stage, then this claim.' : 'The client sees the stage as one line.'}</span>
+        <strong>Show every line on the client's invoice</strong>
+        <span class="subtitle" style="font-size:12px;">${inv.show_quote_lines ? 'The client sees every line under each stage.' : "The client sees each stage's name, its description and the amount."}</span>
       </label>` : ''}
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         ${!inv.paid_at ? `<button type="button" id="ip-email" style="${INVOICE_BTN}">${status.sentAt ? 'Email again' : 'Email to client'}</button>` : ''}
