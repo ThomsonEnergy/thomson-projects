@@ -13,6 +13,7 @@
 const { getAdminClient } = require('./require-admin');
 
 const AGENTS = {
+  'sweep-schedule-repeats': { label: 'Weekly repeats on the Schedule (nightly)', every: 1440 },
   'supplier-bills': { label: 'Tally: supplier bill reader (invoice@)', every: 60 },
   'price-lists': { label: 'Price list reader (sales@ and invoice@)', every: 60 },
   'statements': { label: 'Bill checks and statement reconciler', every: 60 },

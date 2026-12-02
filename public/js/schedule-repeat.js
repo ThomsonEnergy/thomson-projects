@@ -5,7 +5,7 @@
 // a public holiday or a full day of approved leave is left out, and the person is told once.
 //   scheduleCategoryOptionsHtml(selected)  the no-job kinds for a booking: the clock's own list plus
 //                                          Meeting (a meeting is booked here and clocked as Admin)
-//   scheduleRepeatFieldsHtml(prefix)       "Repeats every week" tick and an optional last date
+//   scheduleRepeatFieldsHtml(prefix, firstDate)  "Repeats every week" tick and an optional last date
 //   wireScheduleRepeatFields(root, prefix) shows the date once ticked
 //   readScheduleRepeat(root, prefix)       { on, until }
 //   makeBookingRepeat(assignmentId, repeat)  turns a saved no-job booking into the first of a repeat
@@ -18,12 +18,13 @@ function scheduleCategoryOptionsHtml(selected) {
   return `${timeCategoryOptionsHtml(selected === 'meeting' ? '' : selected)}<option value="meeting" ${selected === 'meeting' ? 'selected' : ''}>Meeting</option>`;
 }
 
-function scheduleRepeatFieldsHtml(prefix) {
+// firstDate: the day being booked (YYYY-MM-DD); the last date cannot be before it.
+function scheduleRepeatFieldsHtml(prefix, firstDate) {
   return `
     <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px;"><input type="checkbox" id="${prefix}-repeat" style="width:auto;" /> Repeats every week</label>
     <div id="${prefix}-repeat-more" style="display:none;">
       <label>Last date (leave empty to keep going)</label>
-      <input type="date" id="${prefix}-repeat-until" min="${sydneyDateKey(new Date())}" />
+      <input type="date" id="${prefix}-repeat-until" min="${escapeHtml(firstDate || sydneyDateKey(new Date()))}" />
       <p class="subtitle" style="font-size:12px; margin:4px 0 0;">Booked the same day and time each week, 8 weeks ahead and topped up every night. Public holidays and approved leave are skipped.</p>
     </div>`;
 }

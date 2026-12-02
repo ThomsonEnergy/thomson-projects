@@ -16,6 +16,8 @@
 --      schedule_repeat_remove (this one, or this and all after). Admin, Finance and Sales, the same
 --      people who can change the Schedule.
 --   5. The "You are booked" notification is sent once for a repeat, not once a week.
+--   6. A repeat booking deleted or moved to another day by any other road (the assistant, a drag) is
+--      remembered as taken off, so the next fill does not book it again.
 
 -- ---------------------------------------------------------------------------------------------------
 -- 1. Meeting
@@ -73,11 +75,15 @@ declare
   v_added integer := 0;
 begin
   if auth.uid() is not null and not is_pricing_role() then raise exception 'Only Admin, Finance or Sales can change the schedule.'; end if;
+  perform pg_advisory_xact_lock(20261228);  -- one fill at a time, so two runs can never book the same week twice
   perform set_config('teops.repeat_fill', 'on', true);
 
+  -- Only a booking the fill made and nobody has touched: never the first one (a person booked it), and
+  -- never one that has been handed to someone else.
   delete from schedule_assignments a
    using schedule_repeats r2
    where a.repeat_id = r2.id and (p_repeat_id is null or r2.id = p_repeat_id) and a.assignment_date >= v_today
+     and a.assignment_date <> r2.starts_on and a.staff_id = r2.staff_id
      and (exists (select 1 from public_holidays h where h.holiday_date = a.assignment_date)
        or exists (select 1 from leave_requests l where l.staff_id = a.staff_id and l.status = 'approved' and l.hours is null
                    and a.assignment_date between l.start_date and l.end_date));
@@ -103,8 +109,9 @@ begin
   return v_added;
 end;
 $$;
-revoke all on function public.schedule_repeat_fill(uuid, integer) from public, anon;
-grant execute on function public.schedule_repeat_fill(uuid, integer) to authenticated, service_role;
+-- Run by schedule_repeat_add and by the nightly job only.
+revoke all on function public.schedule_repeat_fill(uuid, integer) from public, anon, authenticated;
+grant execute on function public.schedule_repeat_fill(uuid, integer) to service_role;
 
 -- ---------------------------------------------------------------------------------------------------
 -- 4. Making and stopping a repeat
@@ -132,6 +139,8 @@ begin
   returning id into v_id;
   update schedule_assignments set repeat_id = v_id where id = a.id;
   perform schedule_repeat_fill(v_id, 8);
+  -- told once: the "You are booked" for the first booking, sent a moment ago and not read yet, gives way to the repeat's own
+  delete from notifications where user_id = a.staff_id and dedupe_key = 'sched:' || a.id || ':' || a.staff_id and read_at is null;
 
   v_label := coalesce(nullif(a.note, ''), case a.block_type when 'training' then 'Training' when 'meeting' then 'Meeting' when 'tafe' then 'TAFE'
     when 'quoting' then 'Quoting' when 'maintenance' then 'Maintenance' else 'Office / admin' end);
@@ -163,6 +172,7 @@ begin
     delete from schedule_assignments where id = a.id;
     return 1;
   elsif p_scope = 'after' then
+    perform set_config('teops.repeat_fill', 'on', true);  -- the repeat is stopping: no need to remember each date
     update schedule_repeats set until = a.assignment_date - 1 where id = a.repeat_id;
     delete from schedule_assignments where repeat_id = a.repeat_id and assignment_date >= a.assignment_date;
     get diagnostics v_n = row_count;
@@ -173,6 +183,23 @@ end;
 $$;
 revoke all on function public.schedule_repeat_remove(uuid, text) from public, anon;
 grant execute on function public.schedule_repeat_remove(uuid, text) to authenticated;
+
+-- A repeat booking deleted, or moved to another day, by any other road (the assistant, a drag to
+-- another day) would be booked again by the next fill. The date it left is remembered as taken off.
+create or replace function public.schedule_repeat_left_date()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if old.repeat_id is null or coalesce(current_setting('teops.repeat_fill', true), '') = 'on' then return null; end if;
+  if tg_op = 'UPDATE' and new.repeat_id is not distinct from old.repeat_id and new.assignment_date = old.assignment_date then return null; end if;
+  update schedule_repeats set skipped = array_append(skipped, old.assignment_date)
+   where id = old.repeat_id and not (old.assignment_date = any (skipped));
+  return null;
+end;
+$$;
+revoke all on function public.schedule_repeat_left_date() from public, anon, authenticated;
+drop trigger if exists trg_schedule_repeat_left_date on public.schedule_assignments;
+create trigger trg_schedule_repeat_left_date after delete or update of assignment_date, repeat_id on public.schedule_assignments
+  for each row execute function public.schedule_repeat_left_date();
 
 -- ---------------------------------------------------------------------------------------------------
 -- 5. One notification for a repeat
