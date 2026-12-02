@@ -105,7 +105,7 @@
 
     function importHead(i) {
       return `<div class="pl-head"><strong>${esc(supplierName(i.supplier_id) || i.supplier_name_read || i.file_name)}</strong><span class="pl-chip">${esc(STATUS_TEXT[i.status] || i.status)}</span></div>
-        <div class="pl-meta">${esc(i.file_name || '')} · emailed ${dateText(i.received_at || i.created_at)} by ${esc(i.email_from || 'unknown')}${i.pages_total ? ` · ${i.pages_done}/${i.pages_total} pages read` : ''}</div>
+        <div class="pl-meta">${esc(i.file_name || '')} · ${String(i.gmail_message_id || '').startsWith('upload:') ? 'uploaded' : 'emailed'} ${dateText(i.received_at || i.created_at)} by ${esc(i.email_from || 'unknown')}${i.pages_total ? ` · ${i.pages_done}/${i.pages_total} pages read` : ''}</div>
         ${i.summary ? `<div class="pl-meta" style="color:var(--text);">${esc(i.summary)}</div>` : ''}
         ${i.error && i.status !== 'applied' ? `<div class="pl-meta" style="color:var(--red, #c0392b);">${esc(i.error)}</div>` : ''}`;
     }
@@ -194,7 +194,7 @@
     async function load() {
       const since = new Date(Date.now() - 30 * 86400000).toISOString();
       const [imp, ch, ap, sup, mat] = await Promise.all([
-        supabaseClient.from('price_list_imports').select('id, status, supplier_id, supplier_name_read, file_name, mime_type, file_path, email_from, received_at, created_at, pages_total, pages_done, item_count, waiting, summary, error').order('created_at', { ascending: false }).limit(100),
+        supabaseClient.from('price_list_imports').select('id, status, supplier_id, supplier_name_read, file_name, mime_type, file_path, gmail_message_id, email_from, received_at, created_at, pages_total, pages_done, item_count, waiting, summary, error').order('created_at', { ascending: false }).limit(100),
         supabaseClient.from('price_changes').select('*').eq('status', 'waiting').order('created_at').limit(1000),
         supabaseClient.from('price_changes').select('*').in('status', ['applied', 'undone']).gte('resolved_at', since).order('resolved_at', { ascending: false }).limit(300),
         supabaseClient.from('suppliers').select('id, name').order('name'),

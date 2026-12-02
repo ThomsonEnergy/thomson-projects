@@ -27,6 +27,7 @@ const { sharedMailboxId } = require('./mailboxes');
 const { selfBaseUrl } = require('./site-url');
 const { internalHeaders } = require('./require-internal');
 const fetch = require('node-fetch');
+const crypto = require('crypto');
 const { fuzzyMatchScore, matchSupplier } = require('./supplier-bill-intake');
 const ai = require('./price-list-ai');
 
@@ -140,13 +141,37 @@ async function enqueue(admin, { extractAttachments }) {
   return added;
 }
 
+// "Upload pricelist" on the Stock, Suppliers and supplier pages (item 121): the file is queued like a
+// list that was emailed in, so it gets the same reader, the same 20% rule and the same undo. It has
+// no Gmail message: gmail_message_id is 'upload:<id>' and the file is read from where it was stored.
+const UPLOAD_FOLDER = 'price-lists/uploaded/';
+const isUpload = (row) => String(row.gmail_message_id || '').startsWith('upload:');
+async function queueUploadedPriceList(admin, { supplierId = null, filePath, fileName, mimeType, userId }) {
+  if (!String(filePath || '').startsWith(UPLOAD_FOLDER) || String(filePath).includes('..')) throw new Error('That file was not uploaded as a price list.');
+  if (!fileKind(fileName, mimeType)) throw new Error('A price list is a PDF, a spreadsheet (xlsx, xls, csv) or a photo.');
+  const { data: who } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle();
+  const { data, error } = await admin.from('price_list_imports').insert({
+    gmail_message_id: `upload:${crypto.randomUUID()}`, attachment_part_id: '0', file_name: fileName, mime_type: mimeType || null, file_path: filePath,
+    email_from: who?.full_name || 'someone', email_subject: 'Uploaded in TEops', received_at: new Date().toISOString(), supplier_id: supplierId || null,
+  }).select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+async function downloadUploaded(admin, row) {
+  const { data, error } = await admin.storage.from('project-documents').download(row.file_path);
+  if (error) throw new Error('The uploaded file could not be opened.');
+  return Buffer.from(await data.arrayBuffer());
+}
+
 // ---------- reading ----------
 
 // Reads (or carries on reading) one import. Returns 'done' when every page is read,
 // 'more' when time ran out part way, or a final status.
 async function readImport(admin, row, { deadline, usage, suppliers }) {
   const kind = fileKind(row.file_name, row.mime_type);
-  const buffer = await downloadAttachment(row.gmail_message_id, row.attachment_part_id);
+  const buffer = isUpload(row) ? await downloadUploaded(admin, row) : await downloadAttachment(row.gmail_message_id, row.attachment_part_id);
+  // an uploaded photo was squashed in the browser, which can change its type: go by the file itself
+  if (isUpload(row) && kind === 'image') row.mime_type = buffer[0] === 0x89 && buffer[1] === 0x50 ? 'image/png' : buffer[0] === 0xff && buffer[1] === 0xd8 ? 'image/jpeg' : row.mime_type;
 
   // a spreadsheet is only opened when it is small and from a known supplier (see MAX_SHEET_BYTES)
   if (kind === 'sheet') {
@@ -499,5 +524,5 @@ async function processPriceLists({ budgetMs = 12 * 60 * 1000, extractAttachments
 }
 
 module.exports = {
-  processPriceLists, applyPriceList, applyChange, skipChange, undoChange, looksLikePriceListEmail, startPriceListProcessing,
+  processPriceLists, applyPriceList, applyChange, skipChange, undoChange, looksLikePriceListEmail, startPriceListProcessing, queueUploadedPriceList,
   fileKind, itemKey, NAME_HINT, };

@@ -219,8 +219,7 @@
       input.click();
     }
 
-    // resolveSupplierAndHandoff now lives in supabase-client.js, shared
-    // with the Stock page's own "Upload pricelist" button.
+    // resolveSupplierAndHandoff lives in supabase-client.js; "Upload pricelist" is uploadPriceList there (item 121).
 
     document.getElementById('upload-bill-btn').addEventListener('click', () => pickFileAndRun(async (file) => {
       const overlay = openModal(`<p class="subtitle">Reading the invoice...</p>`, { maxWidth: 400 });
@@ -241,17 +240,7 @@
       }
     }));
 
-    document.getElementById('upload-pricelist-btn').addEventListener('click', () => pickFileAndRun(async (file) => {
-      const overlay = openModal(`<p class="subtitle">Reading the price list - this can take a little longer for a long document...</p>`, { maxWidth: 400 });
-      try {
-        const data = await runBackgroundExtraction('pricelist', 'extract-pricelist-background', file, file.type);
-        overlay.remove();
-        await resolveSupplierAndHandoff(data.supplier, 'pricelist', { items: data.items }, file);
-      } catch (err) {
-        overlay.querySelector('.card').innerHTML = `<h2>Couldn't read that price list</h2><div class="error-box">${escapeHtml(err.message)}</div><button type="button" class="secondary" id="up-close">Close</button>`;
-        overlay.querySelector('#up-close').addEventListener('click', () => overlay.remove());
-      }
-    }));
+    document.getElementById('upload-pricelist-btn').addEventListener('click', () => uploadPriceList());
 
     document.getElementById('upload-statement-btn').addEventListener('click', () => pickFileAndRun(async (file) => {
       const overlay = openModal(`<p class="subtitle">Reading the statement...</p>`, { maxWidth: 400 });

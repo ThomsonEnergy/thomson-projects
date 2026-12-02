@@ -630,25 +630,7 @@
       listEl.innerHTML = pos.map(po => renderPoRow(po)).join('') + '<p class="subtitle" style="font-size:13px;">Tap a PO to receive gear into the Warehouse. Closed ones are on the <a href="/purchase-orders.html" class="link-quiet">Purchase Orders</a> page.</p>';
     }
 
-    document.getElementById('upload-pricelist-btn').addEventListener('click', () => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.pdf,.jpg,.jpeg,.png';
-      input.onchange = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const overlay = openModal(`<p class="subtitle">Reading the price list - this can take a little longer for a long document...</p>`, { maxWidth: 400 });
-        try {
-          const data = await runBackgroundExtraction('pricelist', 'extract-pricelist-background', file, file.type);
-          overlay.remove();
-          await resolveSupplierAndHandoff(data.supplier, 'pricelist', { items: data.items }, file);
-        } catch (err) {
-          overlay.querySelector('.card').innerHTML = `<h2>Couldn't read that price list</h2><div class="error-box">${escapeHtml(err.message)}</div><button type="button" class="secondary" id="sp-close">Close</button>`;
-          overlay.querySelector('#sp-close').addEventListener('click', () => overlay.remove());
-        }
-      };
-      input.click();
-    });
+    document.getElementById('upload-pricelist-btn').addEventListener('click', () => uploadPriceList());
 
     (async function () {
       const session = await requireLogin();

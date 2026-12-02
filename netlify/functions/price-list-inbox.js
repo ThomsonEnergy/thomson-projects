@@ -11,9 +11,10 @@
 //   read_all       { id }               a very large file: read every page anyway
 //   not_price_list { id }               put the file aside
 //   retry          { id }               read the file again from the start
+//   upload         { file_path, file_name, mime_type, supplier_id }   a list uploaded in TEops: queue it for the same reader
 
 const { requirePricingRole } = require('./_shared/require-pricing-role');
-const { applyPriceList, applyChange, skipChange, undoChange, startPriceListProcessing } = require('./_shared/price-list-intake');
+const { applyPriceList, applyChange, skipChange, undoChange, startPriceListProcessing, queueUploadedPriceList } = require('./_shared/price-list-intake');
 
 const json = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
 
@@ -24,7 +25,12 @@ exports.handler = async (event) => {
   const { supabaseAdmin: admin, user } = auth;
 
   try {
-    const { action, id, supplier_id: supplierId } = JSON.parse(event.body || '{}');
+    const { action, id, supplier_id: supplierId, file_path: filePath, file_name: fileName, mime_type: mimeType } = JSON.parse(event.body || '{}');
+    if (action === 'upload') {
+      const importId = await queueUploadedPriceList(admin, { supplierId, filePath, fileName, mimeType, userId: user.id });
+      await startPriceListProcessing();
+      return json(200, { ok: true, id: importId });
+    }
     if (!id) return json(400, { ok: false, error: 'id is required' });
     const now = new Date().toISOString();
 

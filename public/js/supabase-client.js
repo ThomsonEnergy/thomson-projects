@@ -5247,7 +5247,7 @@ function pylonSystemSummary(pylonData) {
 }
 
 // Kicks off a background extraction function and polls the resulting job
-// row until it's done. Used for pricelist/statement extraction, which can
+// row until it's done. Used for statement extraction, which can
 // genuinely run past a normal function's ~10s ceiling for a long document.
 async function runBackgroundExtraction(jobType, functionName, file, mediaType) {
   const { data: { user } } = await supabaseClient.auth.getUser();
@@ -5827,8 +5827,8 @@ function wireUploadInvoiceButton(btnEl, msgEl) {
   });
 }
 
-// Shared between the Suppliers page and the Stock page's "Upload
-// pricelist" button - given a document's extracted supplier info, either
+// Shared by the Suppliers page's bill and statement uploads and the Emailed bills page - given a
+// document's extracted supplier info, either
 // confirms a match, lets the person pick manually, or creates a brand
 // new supplier automatically, then hands off to that supplier's own page
 // with the extraction already done (no re-uploading, no re-running AI).
@@ -5836,7 +5836,7 @@ function wireUploadInvoiceButton(btnEl, msgEl) {
 // the Emailed bills page, so saving it there also ticks it off that list.
 async function resolveSupplierAndHandoff(extracted, uploadType, extractedPayload, file, extra = {}) {
   const matchFields = {
-    name: extracted.supplier || extracted, // bills/statements pass the object, pricelist passes just the name string
+    name: extracted.supplier || extracted, // the extracted object, or just the supplier's name
     ourAccountNumber: extracted.our_account_number,
     abn: extracted.abn,
     bsb: extracted.bsb,
@@ -6932,6 +6932,40 @@ async function maybeAskUsedStock(entry, project) {
     o.querySelector('#ask-no').addEventListener('click', () => { o.remove(); resolve(false); });
   });
   if (yes) { await loadUsedStock(); await openUsedStockPanel({ projectId: entry.project_id, jobLabel: label }); }
+}
+
+// "Upload pricelist" on the Stock, Suppliers and supplier pages (item 121): the file is stored and
+// queued for the same reader as a list emailed to the office (price-list-inbox 'upload'), so prices
+// move by the same rule (under 20% by themselves, bigger ones and new matches wait on the Price
+// lists page, every change can be undone). supplierId when the page knows whose list it is.
+function uploadPriceList(supplierId = null) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv';
+  input.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const overlay = openModal(`<p class="subtitle">Uploading the price list...</p>`, { maxWidth: 420 });
+    const close = () => overlay.remove();
+    try {
+      const filePath = await uploadPrivateFile(file, 'price-lists/uploaded');
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      const res = await fetch('/.netlify/functions/price-list-inbox', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: 'upload', supplier_id: supplierId, file_path: filePath, file_name: file.name, mime_type: file.type }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) throw new Error(out.error || 'The price list could not be queued.');
+      overlay.querySelector('.card').innerHTML = `<h2>Price list uploaded</h2>
+        <p class="subtitle">It is being read now (a long one takes a few minutes). A price that moves less than 20% updates by itself. A bigger move, or an item to match, waits on the Price lists page.</p>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" id="upl-open">Open Price lists</button><button type="button" class="secondary" id="upl-close">Close</button></div>`;
+      overlay.querySelector('#upl-open').addEventListener('click', () => { window.location.href = '/price-lists.html'; });
+    } catch (err) {
+      overlay.querySelector('.card').innerHTML = `<h2>Couldn't upload that price list</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div><button type="button" class="secondary" id="upl-close">Close</button>`;
+    }
+    overlay.querySelector('#upl-close').addEventListener('click', close);
+  };
+  input.click();
 }
 
 // Makes the PO PDF (po.html) and opens the email window to the supplier with it attached.
