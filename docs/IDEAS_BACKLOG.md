@@ -18,7 +18,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 84 | Supplier bills with fewer taps: confident bills and credit notes save themselves, Accept all on a bill, no total prompt when the reader got it, uploads through the same path as emails, the Stock match default leaves junk out, Sales get the bills-to-match push | Reviewed 13 Nov 2026, waiting on yes | N | Turn `supplier_bill_auto_save` on with it |
 | 87 | A bill line that is the same item as a hand-typed PO line takes that line over instead of adding another (PO2020 doubled: the bill's five lines were added beside the five typed ones); the reader pairs by quantity and price when wording and part number do not, a Same as... choice for the rest, PO2020 repaired | Found 13 Nov 2026, planned, waiting on yes | Y (one function, one column) | None |
 | 89 | Sparky draws on plans: markup saved as objects that reopen and move, Sparky reads the plan and drafts an aircon, battery or rough-in layout from a one-line brief, people move, delete and add, ask Sparky to add more or clean up, the symbol schedule becomes quote lines | Planned 14 Nov 2026, waiting on yes; from 24 Nov 2026 its parts 1 and 5 are in item 114, its aircon layout in 114 stage 2 and its rough-in layout in item 115, leaving Sparky reading a plan in chat and the battery layout | N | Item 90 first (same files) |
-| 99 | The quote saves itself: every box on the quote steps saves as you type, Undo back to the last save point, the AI scope prompt is kept and can be re-run | PR 1 live. **PR 2 (stages and prices save themselves) built 2 Dec 2026, on `staging`: needs the owner's yes to the SQL, then production and `main`.** Was: PR 1 built 18 Nov 2026, on `staging` (`docs/PROJECT_SPEC.md`, "The quote steps save themselves"); PR 2 (the stage table) waiting on yes to its SQL | N | None |
+| 99 | The quote saves itself: every box on the quote steps saves as you type, Undo back to the last save point, the AI scope prompt is kept and can be re-run | **Live 2 Dec 2026** (PR 1 and PR 2: every box, stages and prices included, saves itself). Was: PR 1 built 18 Nov 2026, on `staging` (`docs/PROJECT_SPEC.md`, "The quote steps save themselves"); PR 2 (the stage table) waiting on yes to its SQL | N | None |
 | 100 | Overheads made plain and accurate: each person's own direct cost on their rate (no averages), indirect as one figure per job hour from the Xero Profit and Loss and real timesheet hours, the % of job profit and its typed-in figure gone | Planned 18 Nov 2026, waiting on yes | N | Xero custom connection needs `accounting.reports.read` |
 | 90 | Sparky changes things from the app: knows the page you are on, one edit tool over a field registry (jobs, quotes, clients, contacts, suppliers, tasks, leads, materials, assets, fleet; never money, stock, status or settings), every change proposed then confirmed, Undo for 24 hours, the same powers for @Sparky in team chat | Planned 14 Nov 2026, waiting on yes | N | None |
 | 91 | Sparky changes the app when told to: an admin's ask becomes an Updates board row and a Claude Code build in GitHub Actions on its own branch, a PR with the check and a preview link, the owner's "merge it" merges it; no migrations, secrets or deletes that way | Planned 14 Nov 2026, waiting on yes | N | Owner: Anthropic key as a GitHub secret, wider GitHub token |
@@ -39,6 +39,10 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 116 | Network applications and CCEWs follow themselves: TEops reads the Essential Connections and BCNSW eCert emails it already holds, so the job's network application (reference, status, approval PDF) and its CCEW file themselves; then a ready to lodge sheet for the Essential Connections form | Part A planned 24 Nov 2026, waiting on yes; part B waiting on the portal's form questions | Y | None for part A |
 | 119 | Xero actuals against the forecast: TEops saves the Xero Profit and Loss by month and the bank balance each night, and a Forecast page shows actual against the owner's FY27 forecast, hours charged against 11,000 a year, and progress to $300,000 spare | Planned 29 Nov 2026, waiting on yes | N | Xero custom connection needs `accounting.reports.read` (same owner step as item 100) |
 | 121 | Stock prices follow every supplier bill, price list and typed cost, each supplier's price and the stock on hand show wherever an item is picked, and any item typed onto a PO, bill, invoice, variation or quote can be added to Stock from that screen by anyone | **Built 2 Dec 2026, PR 686 into `staging` open: waiting on the owner's yes to the SQL** (migration 20261226000000), then staging, then release night | Y (migration with a backfill; backup of `materials`, `material_supplier_links`, `price_changes` and `supplier_price_items` before production) | Items 84 and 87 touch the same bill functions: build them after this merges |
+| 122 | The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window | Idea 2 Dec 2026 (owner, after the walkthrough with Cooper), needs its own plan session | Likely | None |
+| 123 | Walkthrough fixes (B1 to B8): pipeline moves by the database (item 62), the invoice follows the quote's payment schedule, call requests and unanswered Priority emails stay in front of people, Schedule page clocked-in line, Open PO the default, the Formbay task before the job, Polish Undo stays | Planned 2 Dec 2026, waiting on yes | Y (item 62's, PR B only) | None |
+| 124 | The invoice shows the stage name and an invoice description, with a tick to show every line (all invoice kinds, chosen where the invoice is made) | Planned 2 Dec 2026, waiting on yes | N (one migration: a description per stage on an invoice, the client invoice function) | Item 123 B2 works on the same claim panel: build B2 first, then this in the same chat |
+| 125 | Schedule: meetings beside admin, TAFE and training (no job needed, built already), and any of them repeating every week | Planned 2 Dec 2026, waiting on yes | N (one migration: a meeting type, a repeat table, a nightly top-up) | Item 123 changes `schedule.html` too: build after it |
 
 ## Owner to-dos left over from shipped items
 
@@ -802,7 +806,7 @@ Touches: `netlify/functions/_shared/supplier-bill-intake.js` (`matchPoLine`, the
 
 ## 99. The quote saves itself, with Undo and a kept AI prompt (owner's "Yes build", 18 Nov 2026)
 
-Building in: `claude/awesome-ptolemy-rel6dl` (2 Dec 2026; PRs 526 and 536 on the old branch are replaced). **PR 1 is live. PR 2 built 2 Dec 2026 and on `staging`:** the stage table saves itself through `save_quote_stages` (migration 20261216120000, on the staging database, not on production). Waiting on the owner's yes to the SQL; then the function goes to production (after a copy of the quote tables) and the PR into `main`. A sent quote saves as typed (owner, 20 Nov 2026). Touches: `public/project.html`, `public/js/quote-autosave.js`, `public/js/stage-order.js`, `supabase/migrations/20261216120000_save_quote_stages.sql`.
+Building in: `claude/awesome-ptolemy-rel6dl` (2 Dec 2026; PRs 526 and 536 on the old branch are replaced). **PR 1 is live. PR 2 built 2 Dec 2026 and on `staging`:** the stage table saves itself through `save_quote_stages` (migration 20261216120000, on staging and production). **Live 2 Dec 2026:** the function is on production (copy of the stage tables in `backup_20261202`) and the page is on `main`. A sent quote saves as typed (owner, 20 Nov 2026). Touches: `public/project.html`, `public/js/quote-autosave.js`, `public/js/stage-order.js`, `supabase/migrations/20261216120000_save_quote_stages.sql`.
 
 What PR 1 does differently from the plan below: `template-questions.js` did not need a change; Undo opens a short list of save points to pick from (it says where each one goes) rather than one fixed target; Clear on the client does not save until another client is picked or typed; a new proposal type takes effect the moment it is picked (after Save pricing when stage rows are unsaved); Save pricing stops with the reason when another box cannot save. An independent review of the build found 8 problems (the worst: a proposal type change froze the page), all fixed and retested before the merge. Tested in a local browser against a made-up database only (the cloud session cannot reach the staging site): the owner's clicks on staging are the real test.
 
@@ -850,6 +854,14 @@ Owner's ask (18 Nov 2026): "Go over the overheads calc and make it clear and eas
 **Done means:** (1) Overheads page: each person's row reads pay rate + direct = true cost, and the breakdown adds up to the direct figure. (2) Open a job with hours from two people: Labour equals each person's hours x their own true cost, to the cent, against the Overheads page. (3) The same job shows "incl. overheads" with the indirect amount equal to job hours x the indirect figure. (4) Mark one Xero account "Not a running cost": the indirect figure drops by that account's yearly amount over the job hours. (5) A quote with 10 hours on one labour tier shows a labour cost of 10 x that tier's true cost. (6) The Xero check line shows both wage totals and warns when they differ by more than 5%.
 
 Touches: `public/project.html` (the estimate sum, the "incl. overheads" notes, `applyOverheadsToCosts` removed), `public/overheads.html` (rebuilt), `public/projects.html`, `public/js/jobs-columns.js`, `netlify/functions/_shared/compute-labour-cost.js`, `netlify/functions/_shared/overheads-xero.js`, `netlify/functions/get-accrued-labour-cost.js`, `netlify/functions/get-itemised-labour-cost.js`, `netlify/functions/sync-overheads.js`, `netlify/functions/get-overhead-xero-accounts.js`, one migration (20261216000000 if item 74b part 2 has not taken it: `overhead_people_calc`, `compute_overhead_rates`, `get_monthly_net_summary` rewritten, `get_project_overheads` dropped, `overhead_xero_map.bucket` values, unused `overhead_settings` and `overhead_people` columns dropped).
+
+**Checked again 2 Dec 2026 (production, read only; owner: "see if we are showing an accurate hourly cost per person").** Not accurate, and low. Nothing has changed since 18 Nov:
+- What a job is charged per hour today (pay + direct, timesheets mode): Jasper $88.09, Nathan $87.76, Cooper $66.20, Guy $55.78, Sean $45.11, Casey $41.39, Jayse $36.83, Dempsey $33.34. "incl. overheads" adds $16.90 an hour.
+- That $16.90 is $170,726 of office wages and non-job time over 10,104 assumed job hours. Vehicles, fuel, insurance, tools, rent and software are not in it at all (`overhead_lines` is empty, Xero never synced). On the hours really worked on jobs (about 5,600 a year, 18 Nov) the same $170,726 alone is about $30 an hour before any running cost.
+- Direct is not "that worker only" yet: it is divided by the person's hours after their own admin time, so Jasper's direct is $33.09 and Guy's $15.78 on the same entitlements, and Nathan's quoting time lands on Nathan's rate instead of being shared.
+- Owner's rule restated 2 Dec 2026: direct is the cost of that worker only and goes on that worker only; indirect is the business's cost, shared over every billable worker, so job costs carry the business's expenses. The plan above already does this. It needs the Xero `accounting.reports.read` step; more weeks of timesheets make the job hours figure steadier.
+- The walkthrough's test edits on the Overheads page saved live (1 Dec, about 9:30 am): two people at 2 non-billable hours a day, Jade at 2 days a week. Owner to say which were meant.
+- Small asks from the walkthrough for this build: alternate light and dark rows in the people table; real timesheet hours used after 120 hours, not 40.
 
 ## 119. Xero actuals against the forecast (planned 29 Nov 2026, waiting on yes)
 
@@ -1437,7 +1449,7 @@ Best model: Fable 5.1, effort xhigh, because it changes invoiced to date on live
 
 ## 121. Stock prices that keep themselves current, and Add to Stock from every screen (checked 30 Nov 2026, yes given 30 Nov 2026)
 
-**Built 2 Dec 2026 in `claude/invoiced-jobs-profit-display-v25ng0`, PR 686 into `staging`. Not merged: it carries migration 20261226000000, which waits for the owner's yes to the SQL.** How it works is in `docs/PROJECT_SPEC.md` A11b ("Prices from every bill, list and typed cost"). Proved before the PR: 84 checks on a scratch database built from every migration (the migration is safe to run twice), 39 clicks in a local browser on stand-in data, `npm run check` green.
+**Built 2 Dec 2026 in `claude/invoiced-jobs-profit-display-v25ng0`, PR 686 into `staging`. Not merged: it carries migration 20261226000000, which waits for the owner's yes to the SQL.** How it works is in `docs/PROJECT_SPEC.md` A11b ("Prices from every bill, list and typed cost"). Proved: 105 checks on a scratch database built from every migration (the migration is safe to run twice), 41 clicks in a local browser on stand-in data, `npm run check` green. An independent review of the diff found 8 faults, all fixed and each with its own test (wrong item from a supplier's all-digit code, typed steps walking a price, cable divided twice, the office's cost overwritten, a billed variation counted twice, a scanned PO line losing its part number, `supplier_bill_price_lines` callable by a login, field staff unable to read suppliers).
 
 What differs from the plan below, so nobody is surprised:
 - **Add to Stock on a quote is in the "Add material or prebuild" picker** ("+ Add ... to Stock" under the search), not a control on every typed quote line: a quote line has no link to a Stock item, and `project.html` takes no new inline code. The quote, variation and invoice pickers are now one picker (`js/stock-picker.js`).
@@ -1445,7 +1457,9 @@ What differs from the plan below, so nobody is surprised:
 - **Uploading the supplier's invoice against a PO stays with the office** (it is the bill review screen, where bill lines are decided). Staff have the scan on Create PO.
 - **A supplier's own all-digit stock code never becomes the item's own part number** (13350 was how BAT 8.0 took another product's price). It stays on that supplier's link.
 - **All materials on a variation now count in the job's cost**, not only the one-off item: a Stock item taken for a variation wrote no usage row either.
-- **Found and fixed on the way**: the Price lists page counted waiting changes that came from a bill but never drew them; typing the same big price twice would have listed two waiting changes.
+- **Found and fixed on the way**: the Price lists page counted waiting changes that came from a bill but never drew them; typing the same big price twice would have listed two waiting changes; **a field staff login could not pick a supplier on Create PO at all** (the suppliers table is the office's), so supplier POs from staff never worked: they now read supplier names and can name a new one, which is marked for the office to check.
+- **Field staff now see each supplier's last price in the PO picker** (they already read every item's cost price). Say if the picker should show staff only the price of the supplier the PO is going to.
+- **Upload pricelist** asks whose list it is (Stock and Suppliers pages) and takes a spreadsheet. The 1 Dec 2026 uploads failed because the old button could only read a PDF or photo and was given a spreadsheet; the PDF that did read gave 1,899 rows in a panel nobody could use.
 - **The 1 Dec list of 7 missed bill lines is backfilled by the migration** through the same 20% rule (a big move waits under Price lists, To check).
 
 Still the owner's, after release: the 48 emailed bills waiting in To check (item 84 is the fix), and part numbers on the roughly 210 older Stock items, which now fill in by themselves as bills and typed PO lines arrive.
@@ -1501,3 +1515,81 @@ Size: large (two to three days).
 Test on staging: admin@staging.test for bills, lists and the picker; a staff login for Add to Stock from Create PO and the scan; needs the AI key on staging for the bill and list readers.
 Simpler: nobody has to remember to put a part number on a Stock item, re-key a price from a bill, or go to the Stock page to add something they just typed on a PO; the price and the part number arrive with the paperwork. No toggle added.
 Best model: the top model in CLAUDE.md's list, effort xhigh, because it changes stock and price functions with a migration and a backfill.
+
+**Added 2 Dec 2026 (owner, B9 from the walkthrough): the bill reader looks harder for our PO.** MM Electrical bills carry "Customer PO" and "Customer job number" boxes; the counter staff type "PO2XXX" or the job number (45) instead of the PO number, so the bill matches nothing. The reader (`supplier-invoice-ai.js`) reads one field, `our_order_reference`. Change: it also reads the customer job or site reference and every other place a reference is printed (header boxes, delivery notes, line comments), a placeholder such as "2XXX" counts as no PO number, and `matchPurchaseOrder` (`supplier-bill-intake.js`) uses a J number on the bill: one open PO for that supplier on that job is a sure match, more than one are listed first. Same files as items 84 and 87, so it is built with this item.
+
+---
+
+## 122. The job plan (Gantt) every job goes on (idea 2 Dec 2026, needs its own plan session)
+
+Owner, 2 Dec 2026, after walking the app with Cooper: the Plan on the Schedule page "needs more work and more visibility" (on the day he dragged a job, lost it, and there is no Undo). What he wants:
+- **Every job is on the plan**, so the plan shows how many jobs there are to do and how to fill the Schedule. A job that should not be on it yet carries a ticked reason (waiting on client, or another reason); otherwise it is on.
+- **A window** the job can be done in, and **an order-by date** for the gear.
+- **Click the window:** who is needed (and whether a named person must be there) and how long it takes ("2 guys 2 days"), then **book into the Schedule from there**.
+- **Add to plan** button on the Schedule page and on the quote (and the job). A job not on the plan can be dragged onto it.
+- "Super user friendly." He wondered about the Pipeline page as its home, then settled on the buttons.
+- From the walkthrough, for the same session: a first gap button that leaves time to order gear, Undo on a move, a nudge when another job or site visit is nearby ("book this one while you're there"), and later an AI draft schedule that asks clients and reshuffles (only good on jobs quoted in TEops).
+
+Exists today: `public/js/plan-chart.js`, `public/js/plan-calc.js`, `public/schedule.html` (Plan view), migration 20261207000000 (`job_plan`). Touches (expected): `schedule.html`, `js/plan-chart.js`, `js/plan-calc.js`, `js/job-schedule.js`, `project.html` (wiring only), `quote` steps, a migration. Large; plan it in its own chat.
+
+---
+
+## 123. Walkthrough fixes, B1 to B8 (planned 2 Dec 2026, waiting on yes)
+
+From the owner's walkthrough with Cooper (2 Dec 2026). Causes checked in the code and read only on production.
+
+- **B1 Jobs do not move along the pipeline by themselves.** Item 62 as planned (three browser-only checks become database triggers, the stuck jobs put right). The list of stuck jobs is from 9 Nov and is re-checked at build time.
+- **B2 The Invoice tab asks for a percentage.** The quote's payment schedule is saved (`payment_milestones`: label and percent) but the claim panel in `project.html` never reads it. Fix: the panel lists the schedule, shows which rows are already invoiced (worked out from what has been claimed), and has the next one picked with its amount; one tap raises it. The percentage box stays underneath for anything off the schedule. No migration.
+- **B3 A call request can be missed.** The alerts did fire for the 30 Nov requests (one when each came in, one "not done" at 7 am next day), and the same person had asked twice. They were lost among other notifications. Fix: a "Waiting on us" strip at the top of Home for Admin, Finance and Sales with each open call request (name, time asked for, tap to call, Called), there until it is done; a reminder 15 minutes before the time asked for, not only the next morning; a second request from the same phone joins the first.
+- **B4 A Priority email can sit unanswered.** Production: 222 Priority threads with no reply, 132 of them over 30 days old (back to August), so the box is never empty and a new one (18 Nov) is hidden. Fix: one-off, Priority threads with no reply and nothing new for 30 days go to All (owner's yes, reversible, a list first); from then on a Priority thread a customer is waiting on for a working day shows on the same Home strip and in the 7 am reminder, to whoever it is assigned to, else Admin and Sales.
+- **B5 Schedule page, "Clocked in now" squashes the schedule.** The card sits in the page head, which never scrolls (`schedule.html`); the Plan view hides it. Fix: one line ("4 clocked in: names"), opens on a click.
+- **B6 New POs default to "Lines known now".** `poTypeChoiceHtml` in `supabase-client.js` has `fixed` ticked. Fix: Open PO is the default; a PO made from a supplier quote or a scanned invoice stays fixed (its lines are known).
+- **B7 Tasks in the wrong place.** "Create the Formbay battery job" is a handover task (`template-job-tasks.js`). Fix: it is a before-the-job task on new jobs, and it ticks itself when the form is made from the job's STCs tab (item 101). Jobs already under way are not changed. Other tasks the owner finds unnecessary: he names them.
+- **B8 Polish: Undo vanishes after 8 seconds** (`MSG_MS` in `writing-help.js`). Fix: after Polish, Undo stays until the text is sent or typed over.
+
+Done means: (1) on a job quoted 10/50/40 with the deposit paid, Invoice shows the schedule with 50% picked and its dollar amount, and one tap raises it; (2) a website call request shows on Home for a Sales login until Called is tapped; (3) Home shows a Priority email left a working day, and it goes when someone replies; (4) Schedule on a laptop: the clocked-in line is one row and the day board has the room; (5) Create PO opens with Open PO ticked; (6) press Polish, wait 30 seconds, Undo is still there; (7) item 62's six checks.
+
+Touches: `project.html` (the claim panel moves out to a new `js/invoice-claim.js`, the item 62 calls removed), `js/supabase-client.js` (PO default, clocked-in card, item 62 deletions), `home.html` (a new `js/waiting-on-us.js`), `schedule.html`, `tasks.html`, `my-day.html`, `dashboard.html`, `js/assets.js`, `js/writing-help.js`, `js/formbay-card.js`, `netlify/functions/remind-leads.js`, `send-notifications.js`, `create-invoice.js`, `_shared/template-job-tasks.js`, the website callback intake, one migration (item 62's triggers and job moves).
+
+## 124. The invoice shows the stage name and a description; every line only when ticked (planned 2 Dec 2026, waiting on yes)
+
+Owner, 2 Dec 2026: "when we go to invoice I thought we had the options to show line items or hide them on the invoice? Can't see that. I want to be able to show just the cost center name and invoice description. And if we chose to then see all the line items."
+
+**What is there today (read from the code, 2 Dec 2026):** the tick exists, but only after the invoice is made and only for one kind. On an invoice's own panel (tap the invoice on the job's Invoices tab or the Invoices page), "Quoted lines on the client's invoice" (`invoices.show_quote_lines`, item 67, on by default) switches a claim on a quoted job between every quoted line and one line with the stage name. It is not on the panel where the invoice is made, not on deposits, and not on do and charge invoices, which always print every line. There is no description per stage on an invoice: the only free text is "Work completed" (`invoices.notes`).
+
+**Plan:**
+- Where the invoice is made (the claim panel and the do and charge panel) each stage gets an **Invoice description** box, filled in from the stage's description on the quote and editable for this invoice, and one tick for the invoice: **Show every line** (off by default, the owner's ask).
+- Off: the client sees the stage name, the description and the amount. On: the lines under it as now. The same tick stays on the invoice's own panel so it can be switched after sending. Lines are always kept for Xero and for us; this only changes what the client's page and PDF print.
+- Works for every kind: claims on quoted jobs, do and charge invoices, variations. A deposit stays one line.
+
+Done means: making a claim shows the description box and the tick; the client invoice with the tick off shows stage name, description and amount only; ticking it shows every line; a do and charge invoice can hide its lines; the PDF matches the page.
+
+Touches: `project.html` (wiring only; the claim panel is moving to `js/invoice-claim.js` in item 123 B2), `js/invoice-actions.js`, `js/project-invoice-actuals.js`, `invoice.html`, `create-invoice.js`, `update-invoice-lines.js`, one migration (`invoice_claims.description`, `get_invoice_by_token_v3` returns it and the tick covers an invoice's own lines).
+Overlaps: item 123 B2 (the invoice follows the quote's payment schedule) rewrites the same claim panel. Build B2 first, then this in the same chat.
+Kind: feature, into `staging`. Migration: yes. Money, stock, RLS or payroll: no (what the client's invoice prints, not its amounts).
+Size: medium (a morning).
+Test on staging: admin@staging.test: make a claim on a quoted job with the tick off, open the client link; tick it and reload; the same on a do and charge job.
+Simpler: nobody has to open the invoice again to find the tick; the description is already filled in from the quote. One tick stays, because only a person knows whether this client should see the lines.
+Best model: Opus 5.5, effort high, because it changes what a client sees on an invoice but no amounts.
+
+## 125. Schedule: meetings, and admin, TAFE, training or a meeting repeating every week (planned 2 Dec 2026, waiting on yes)
+
+Owner, 2 Dec 2026: "In the schedule, we need to be able to schedule someone to admin without it being a job. Maybe we could include being able to schedule meetings as well as Tafe or training. These need to have the ability to be recurring each week."
+
+**What is there today (read from the code, 2 Dec 2026):** time with no job is built. On the Schedule day board, double-click an empty spot beside the person and pick Admin, TAFE, Training, Quoting, Maintenance or Other with a note; on the phone, + Add and leave Job blank. It shows on the Schedule, My Day and Home. Missing: there is no Meeting type, nothing repeats, and when a past day is opened the board deletes any no-job booking that has no clock-in, which would wipe TAFE days and meetings (TAFE is never clocked).
+
+**Plan:**
+- **Meeting** added as a type (bookings and the clock), with who else is in it as a note.
+- **Repeats every week** on any no-job booking: a tick and an optional last date. A repeat is kept as one row (who, weekday, times, type, note, until) and the app keeps the next 8 weeks booked by itself every night, so a TAFE day set once runs all year. Change or remove asks "this one or all the ones after".
+- A public holiday or approved leave skips that week by itself.
+- The past-day clean-up leaves TAFE, training and meetings alone.
+
+Done means: a meeting can be booked with no job; ticking Repeats every week on a TAFE day shows it on the same weekday for the next 8 weeks and a new week appears each week; removing "all after" clears the rest; opening last week does not delete a TAFE day; a public holiday week has no TAFE booking.
+
+Touches: `schedule.html` (a new `js/schedule-repeat.js` for the tick and the this-or-all question), `my-day.html` and `js/supabase-client.js` (the Meeting clock category), `_shared/ai-actions.js` (Sparky can book a meeting), a new scheduled function for the nightly top-up, one migration (`meeting` in the two type checks, `schedule_repeats`, `schedule_assignments.repeat_id`).
+Overlaps: item 123 changes `schedule.html` (the clocked-in line). Build after it, or in the same chat.
+Kind: feature, into `staging`. Migration: yes. Money, stock, RLS or payroll: payroll only lightly (a Meeting clock category needs its Xero tracking label, the same as Admin unless the owner says otherwise).
+Size: medium (a morning to a day).
+Test on staging: admin@staging.test: book a meeting, tick Repeats every week on a TAFE day, check the next 8 weeks, remove all after.
+Simpler: nobody re-books TAFE or the Monday meeting each week or remembers to. One tick added (Repeats every week), because only a person knows whether a booking is a one-off.
+Best model: Opus 5.5, effort high, because it is a feature build with a small migration and a nightly job.
