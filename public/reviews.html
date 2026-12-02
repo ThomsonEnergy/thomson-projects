@@ -43,14 +43,13 @@
     <div class="page-head">
       <div style="flex:1 1 320px;">
         <h1>Reviews</h1>
-        <p class="subtitle">Reviews clients left through the "Ask for a review" link in job emails. Reviews posted straight on Google are on Google, not here.</p>
+        <p class="subtitle">Customers now review us on Google itself. This page shows who was asked and who went on to Google, and the reviews left here before 3 Dec 2026.</p>
       </div>
-      <div class="grid cols-4" id="rv-stats" style="flex:1 1 560px; max-width:760px;"></div>
+      <div class="grid cols-3" id="rv-stats" style="flex:1 1 560px; max-width:760px;"></div>
       <div class="rv-filters" id="rv-filters" style="margin:0; flex:1 1 100%;">
-        <button type="button" class="secondary active" data-f="answered">Answered</button>
-        <button type="button" class="secondary" data-f="waiting">Waiting for an answer</button>
-        <button type="button" class="secondary" data-f="low">3 stars or less</button>
-        <button type="button" class="secondary" data-f="all">All requests</button>
+        <button type="button" class="secondary active" data-f="all">Asked by email</button>
+        <button type="button" class="secondary" data-f="google">Went on to Google</button>
+        <button type="button" class="secondary" data-f="answered">Star reviews before 3 Dec 2026</button>
       </div>
     </div>
 
@@ -60,42 +59,51 @@
           <div id="rv-list"><p class="subtitle">Loading...</p></div>
         </div>
       </div>
+      <div class="page-col" style="flex: 0 0 380px;">
+        <div class="card">
+          <h2 style="margin-top:0;">Staff review links</h2>
+          <p class="subtitle" style="margin:0 0 6px; font-size:12px;">Each time a customer opened a staff member's review link (Home, My link), newest first.</p>
+          <div id="rv-taps"><p class="subtitle">Loading...</p></div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=151"></script>
+  <script src="/js/supabase-client.js?v=152"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
-    let all = [], filter = 'answered';
+    let all = [], taps = [], filter = 'all';
     const stars = (n) => `<span class="rv-stars">${'&#9733;'.repeat(n)}<span class="off">${'&#9733;'.repeat(5 - n)}</span></span>`;
     const dateText = (iso) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
     // "Bob Jones" -> "Bob J." for putting a review on a website
     const shortName = (n) => { const p = String(n || '').trim().split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : (p[0] || 'A customer'); };
 
     function renderStats() {
-      const answered = all.filter(r => r.submitted_at);
-      const avg = answered.length ? answered.reduce((n, r) => n + r.rating, 0) / answered.length : null;
-      const went = answered.filter(r => r.google_clicked_at).length;
+      const went = all.filter(r => r.google_clicked_at).length + taps.filter(t => t.google_clicked_at).length;
       const card = (label, value, note) => `<div class="stat"><div class="label">${label}</div><div class="value">${value}</div>${note ? `<div class="subtitle" style="margin:2px 0 0; font-size:12px;">${note}</div>` : ''}</div>`;
-      document.getElementById('rv-stats').innerHTML =
-        card('Average rating', avg === null ? '-' : avg.toFixed(1) + ' / 5', answered.length ? `from ${answered.length} review${answered.length === 1 ? '' : 's'}` : 'no reviews yet')
-        + card('Requests sent', all.length, '')
-        + card('Answered', answered.length, all.length ? Math.round(answered.length / all.length * 100) + '% of requests' : '')
-        + card('Went on to Google', went, answered.length ? `${went} of ${answered.length} answered` : '');
+      document.getElementById('rv-stats').innerHTML = card('Asked by email', all.length, '') + card('Staff links opened', taps.length, '') + card('Went on to Google', went, 'pressed Write a Google review');
     }
 
     function visible() {
       if (filter === 'answered') return all.filter(r => r.submitted_at).sort((a, b) => b.submitted_at.localeCompare(a.submitted_at));
-      if (filter === 'waiting') return all.filter(r => !r.submitted_at);
-      if (filter === 'low') return all.filter(r => r.submitted_at && r.rating <= 3).sort((a, b) => b.submitted_at.localeCompare(a.submitted_at));
+      if (filter === 'google') return all.filter(r => r.google_clicked_at);
       return all;
+    }
+
+    // one line per open of a staff member's own review link
+    function renderTaps() {
+      const when = (iso) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
+      document.getElementById('rv-taps').innerHTML = taps.length ? taps.map(t => `<div style="padding:6px 0; border-top:1px solid var(--border); font-size:13px;">
+          <strong>${escapeHtml((t.profiles && t.profiles.full_name) || 'Staff member')}</strong> <span class="subtitle" style="font-size:12px;">${when(t.opened_at)}</span>
+          <div class="subtitle" style="margin:0; font-size:12px;">${t.projects ? `<a class="link-quiet" href="/project.html?id=${t.projects.id}">${escapeHtml(projectRef(t.projects))}</a> &middot; ` : ''}${t.google_clicked_at ? 'went on to Google' : 'opened, has not gone to Google'}</div></div>`).join('')
+        : '<p class="subtitle">No one has opened a staff review link yet.</p>';
     }
 
     function render() {
       const el = document.getElementById('rv-list');
       const rows = visible();
       if (!rows.length) {
-        el.innerHTML = `<p class="subtitle">${all.length ? 'Nothing in this view.' : 'No review requests yet. Open a job, click "Email the client" and tick "Ask for a review".'}</p>`;
+        el.innerHTML = `<p class="subtitle">${all.length ? 'Nothing in this view.' : 'Nobody has been asked by email yet. Open a job, click "Email the client" and tick "Ask for a review".'}</p>`;
         return;
       }
       el.innerHTML = rows.map(r => {
@@ -103,10 +111,10 @@
         return `<div class="rv-item" data-id="${r.id}">
           <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center;">
             <div><strong>${escapeHtml(r.client_name || 'Client')}</strong>${job ? ` <span class="subtitle" style="font-size:12px;">${escapeHtml(job)}</span>` : ''}</div>
-            ${r.submitted_at ? stars(r.rating) : '<span class="subtitle" style="margin:0;">Waiting for their answer</span>'}
+            ${r.submitted_at ? stars(r.rating) : `<span class="subtitle" style="margin:0;">${r.google_clicked_at ? 'Went on to Google' : 'Has not opened Google yet'}</span>`}
           </div>
           ${r.submitted_at && r.comment ? `<p class="rv-quote">${escapeHtml(r.comment)}</p>` : (r.submitted_at ? '<p class="rv-quote subtitle">No comment, stars only.</p>' : '')}
-          <div class="rv-meta">${r.submitted_at ? `Answered ${dateText(r.submitted_at)}${r.google_clicked_at ? ' &middot; went on to the Google review page' : ' &middot; has not gone to Google'}` : `Sent ${dateText(r.created_at)}`}${r.client_email ? ' &middot; ' + escapeHtml(r.client_email) : ''}</div>
+          <div class="rv-meta">${r.submitted_at ? `Answered ${dateText(r.submitted_at)}${r.google_clicked_at ? ' &middot; went on to the Google review page' : ' &middot; has not gone to Google'}` : `Sent ${dateText(r.created_at)}${r.google_clicked_at ? ' &middot; went on to the Google review page ' + dateText(r.google_clicked_at) : ''}`}${r.client_email ? ' &middot; ' + escapeHtml(r.client_email) : ''}</div>
           <div class="rv-actions">
             ${r.submitted_at ? `<button type="button" class="secondary rv-copy">Copy for website / Google reply</button>` : `<button type="button" class="secondary rv-copylink">Copy their review link</button>`}
             ${r.projects ? `<a class="btn secondary" href="/project.html?id=${r.projects.id}&tab=emails">Open job</a>` : ''}
@@ -152,7 +160,11 @@
         .order('created_at', { ascending: false }).limit(500);
       if (error) { document.getElementById('rv-list').innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
       all = data || [];
-      if (!all.some(r => r.submitted_at) && all.length) { filter = 'all'; document.querySelectorAll('#rv-filters button').forEach(x => x.classList.toggle('active', x.dataset.f === 'all')); }
+      const { data: tapRows, error: tapError } = await supabaseClient.from('review_link_taps')
+        .select('id, opened_at, google_clicked_at, profiles(full_name), projects(id, name, job_number, quote_number)')
+        .order('opened_at', { ascending: false }).limit(300);
+      taps = tapRows || [];
+      if (tapError) document.getElementById('rv-taps').innerHTML = `<div class="error-box">${escapeHtml(tapError.message)}</div>`; else renderTaps();
       renderStats(); render();
     })();
   </script>

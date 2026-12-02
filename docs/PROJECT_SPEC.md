@@ -388,7 +388,7 @@ Manual steps only a person can do (the code is live):
 - Website "Book a call" requests: up for grabs on Home; claiming moves it to **Your calls** (Done / Release) with a reminder 5 minutes before.
 
 ### A21. Reviews
-- "Ask for a review" when emailing a client; no-account review page (stars, comment, optional Google link). Reviews page with average, filters, copy for website.
+- Reviews are left on Google, never in TEops (owner, 3 Dec 2026; item 74b point 7 Part A, migration 20261227000000). Two ways to ask: the "Ask for a review" tick when emailing a client (`review.html?t=`), and each staff member's own review link on Home > My link, shown as a QR code or sent (`review.html?s=`, the same token as their lead link). Both open one page: a thank you, "photos of the finished job help too" and one button, Write a Google review, to `company_settings.google_review_url`. Every open of a staff link is a row in `review_link_taps` (whose link, when, the job they were clocked in to, when the Google button was pressed), written only by `get-review-request.js` and `submit-review.js`; an emailed link stamps `review_requests.google_clicked_at` and bells the sender. The Reviews page lists who was asked by email, each staff link open and who went on to Google, plus the star reviews left in TEops before 3 Dec 2026. No bonus is paid from a tap: the $5 waits for Part B (reviews read from Google).
 
 ### A22. Quote and invoice documents
 
