@@ -2,6 +2,10 @@
 
 Newest first. One line per decision, scope change, idea or finished task, with where the detail lives. Every chat (cloud, laptop, planning) adds its lines before it ends; see "Keep every chat in the loop" in `CLAUDE.md`. Read this first to catch up. This file keeps the last month; older months roll into `docs/archive/DECISIONS_<yyyy-mm>.md` (October 2026 is there).
 
+## 3 Dec 2026
+
+- Owner, 3 Dec 2026 (item 74b point 7, not built, waiting on yes): "Photos and reviews in Google not our app but our app needs to confirm the review on Google for the payout." **This settles the review page:** the personal review link (and the emailed Ask for a review link) goes to Google in one tap, the customer writes the stars, the words and adds the photos there, and TEops asks for no stars, comment or photos of its own (the 25 Nov "final shape" with in-app stars and a photo bucket is dropped; Part A as written stands). **The $5 is paid only when TEops has read the review from Google** (Part B: Google Business Profile connected, review matched to the tap), never on the tap alone. Blocker: Google must approve API access to the profile first, an owner step. Detail: `docs/IDEAS_BACKLOG.md` item 74b point 7.
+
 ## 2 Dec 2026
 
 - Owner and Cooper walked the whole app, 2 Dec 2026 (transcript read by this chat): 15 bugs and 23 ideas listed in chat. Owner picked: B1 to B8 fixed asap (planned as **item 123**, waiting on yes), the bill reader to look harder for our PO number (into item 121), a check of the labour cost figures (findings added to item 100), and a new job plan (Gantt) with a window, people, days and an order-by date on every job (**item 122**, idea, needs its own plan session). The ideas (U1 to U23) wait for the owner to read them. Detail: `docs/IDEAS_BACKLOG.md` items 122 and 123.
