@@ -713,7 +713,8 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
     // a Stock item scanned on site carries its part number or barcode: the bill finds it by that
     let byCode = null;
     if (!poLine?.material_id && partNumber && !isFreight(l.description)) {
-      const { data: found, error: codeErr } = await supabaseAdmin.rpc('_material_by_code', { p_barcode: partNumber, p_part_number: partNumber });
+      // this supplier's own code for it, else a maker's number: never another supplier's digits (item 121)
+      const { data: found, error: codeErr } = await supabaseAdmin.rpc('_material_for_part', { p_supplier_id: supplier.id, p_part: partNumber });
       if (codeErr) throw codeErr;
       byCode = found || null;
     }

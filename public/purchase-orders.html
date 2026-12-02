@@ -64,7 +64,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=151"></script>
+  <script src="/js/supabase-client.js?v=153"></script>
   <script src="/js/email-compose.js?v=15"></script>
   <script src="/js/po-bills-match.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -188,7 +188,7 @@
     async function openCreatePoPanel() {
       await loadPoScan(); // the paid tick and the scan button (js/po-scan.js, item 51)
       if (createOverlay && createOverlay.isConnected) return createOverlay;
-      const { data: suppliers } = await supabaseClient.from('suppliers').select('id, name').order('name');
+      const { data: suppliers } = await supabaseClient.rpc('supplier_names'); // every role (item 121): suppliers itself is the office's
       const { data: materials } = await supabaseClient.from('materials').select('id, name, cost_price').order('name');
       const { data: vehicles } = await supabaseClient.from('fleet_vehicles').select('id, vehicle_name, rego').eq('holds_stock', true).order('vehicle_name');
 
@@ -379,15 +379,7 @@
           await logActivity('purchase_order', newPo.id, 'created', `PO ${newPo.po_number || ''} created for ${supplierName || 'Warehouse pull'} - ${destLabel}`);
           if (destType === 'job') await createPoFollowUpTask(selectedJob.id, newPo.po_number, supplierName);
 
-          const lines = readMaterialLineRows('np-items-container').map(l => ({
-            po_id: newPo.id, material_id: destType === 'tools' ? null : l.materialId, description: l.description,
-            quantity: l.quantity, unit_cost: l.unit_cost, added_by: user.id,
-            is_tool: destType === 'tools', tool_kind: destType === 'tools' ? toolsKind : null,
-          }));
-          if (lines.length) {
-            const { error: liErr } = await supabaseClient.from('purchase_order_line_items').insert(lines);
-            if (liErr) throw liErr;
-          }
+          await savePoLines({ ...newPo, supplier_id: supplierId }, readMaterialLineRows('np-items-container'), { userId: user.id, tools: destType === 'tools' ? { kind: toolsKind } : null });
 
           overlay.remove();
           loadAllPOs();

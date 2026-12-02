@@ -51,7 +51,6 @@
     "export resolveStaff in netlify/functions/_shared/ai-actions.js: nothing outside the file uses it",
     "export rulesFor in netlify/functions/_shared/solar-compliance-rules.js: nothing outside the file uses it",
     "export sheetsOf in netlify/functions/_shared/price-list-ai.js: nothing outside the file uses it",
-    "export supplierEmail in netlify/functions/_shared/supplier-email.js: nothing outside the file uses it",
-    "function netlify/functions/extract-pricelist.js: nothing calls, schedules or redirects to it"
+    "export supplierEmail in netlify/functions/_shared/supplier-email.js: nothing outside the file uses it"
   ]
 }

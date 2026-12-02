@@ -31,7 +31,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=151"></script>
+  <script src="/js/supabase-client.js?v=153"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=22"></script>
   <script src="/js/solar-roi-staff.js?v=3"></script>
@@ -47,7 +47,7 @@
     .roi-preview .roi-paper:empty { display:none; }
     .roi-preview .roi-fig figcaption { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#1a6be6; margin-bottom:4px; }
   </style>
-  <script src="/js/prebuild-form.js?v=5"></script>
+  <script src="/js/prebuild-form.js?v=6"></script>
   <script src="/js/feed.js?v=11"></script>
   <script src="/js/email-view.js?v=4"></script>
   <script src="/js/email-compose.js?v=15"></script>
@@ -481,7 +481,7 @@
       updateEditTotal();
     }
 
-    // getPrebuilds()/getMaterials()/openStockPicker() are shared - see js/supabase-client.js
+    // getPrebuilds()/getMaterials() are shared (js/supabase-client.js); openStockPicker() is in js/stock-picker.js
 
     // ---------- payment milestones ----------
 
@@ -658,7 +658,7 @@
       div.querySelector('.cc-name').addEventListener('input', (e) => { div.dataset.name = e.target.value.trim(); renderCustomerGets(); });
       div.querySelector('.cc-desc').addEventListener('input', renderCustomerGets);
       div.querySelector('.li-add').addEventListener('click', () => addLineItem(div));
-      div.querySelector('.prebuild-add').addEventListener('click', () => openStockPicker(div));
+      div.querySelector('.prebuild-add').addEventListener('click', () => loadStockPicker().then(() => openStockPicker(div)).catch(err => alert(err.message)));
       div.querySelector('.pg-add').addEventListener('click', () => addPhotoGroup(div));
       div.querySelector('.remove-row').addEventListener('click', () => { div.remove(); updateEditTotal(); renumberEditStages(); renderCustomerGets(); });
       if ((TEMPLATE_INFO[currentTemplate] || {}).singleStage) div.querySelector('.remove-row').style.display = 'none';
@@ -4454,7 +4454,7 @@
 
       if (project.job_number) loadPurchaseOrders(project.id, centres);
       // Supplier quotes (item 81): its own file, loaded when the tab opens
-      if (document.getElementById('supplier-quotes-root')) tabLoaders['supplier-quotes'] = () => loadJsOnce('/js/supplier-quotes.js?v=2', () => typeof mountSupplierQuotes === 'function')
+      if (document.getElementById('supplier-quotes-root')) tabLoaders['supplier-quotes'] = () => loadJsOnce('/js/supplier-quotes.js?v=3', () => typeof mountSupplierQuotes === 'function')
         .then(() => mountSupplierQuotes({ el: document.getElementById('supplier-quotes-root'), project, centres, onPoMade: () => { if (project.job_number) loadPurchaseOrders(project.id, centres); } }))
         .catch(err => { document.getElementById('supplier-quotes-root').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
       if (document.getElementById('job-invoices-list')) tabLoaders.invoices = () => { loadJobInvoices(project); loadSm8Invoices(project.id); if (project.sm8_job_uuid) loadJsOnce('/js/sm8-invoiced.js?v=1', () => typeof renderSm8Invoiced === 'function').then(() => renderSm8Invoiced(project)).catch(err => console.error('sm8 invoiced:', err.message)); };
@@ -7162,7 +7162,8 @@
       }));
 
       listEl.querySelectorAll('.var-other-add').forEach(btn => btn.addEventListener('click', async () => {
-        const item = await openVariationOtherItemPrompt();
+        await loadStockPicker(); // js/stock-picker.js: the prompt, with its Add to Stock tick
+        const item = await openOneOffItemPrompt(`a variation on ${projectRef(project)}`);
         if (!item) return;
         const { error: oErr } = await supabaseClient.from('job_variation_materials').insert({
           variation_id: btn.dataset.id, project_id: project.id, kind: 'other',
@@ -7310,30 +7311,6 @@
       if (!entry.pdf_path) onDone();
     }
 
-
-    // Pricing roles only: an item that isn't in Stock (bought in for the job), with
-    // its cost. Resolves to { description, quantity, unitCost } or null.
-    function openVariationOtherItemPrompt() {
-      return new Promise((resolve) => {
-        const overlay = openModal(`
-            <h2>Other item</h2>
-            <p class="subtitle" style="margin-bottom:10px;">Something bought in for this variation that isn't in Stock. Enter what it cost you; the markup is added when it's billed.</p>
-            <label style="margin-top:0;">Description</label><input id="voi-desc" placeholder="e.g. 2m galvanised cable tray" />
-            <div class="grid cols-2"><div><label>Quantity</label><input id="voi-qty" type="number" value="1" min="0.01" step="0.01" /></div>
-            <div><label>Cost each (ex GST)</label><input id="voi-cost" type="number" min="0" step="0.01" /></div></div>
-            <div id="voi-msg"></div>
-            <div style="margin-top:12px;"><button type="button" id="voi-ok">Add</button> <button type="button" class="secondary" id="voi-cancel">Cancel</button></div>`, { maxWidth: 420, zIndex: 110 });
-        const done = (val) => { overlay.remove(); resolve(val); };
-        overlay.querySelector('#voi-cancel').addEventListener('click', () => done(null));
-        overlay.querySelector('#voi-ok').addEventListener('click', () => {
-          const description = overlay.querySelector('#voi-desc').value.trim();
-          const quantity = parseFloat(overlay.querySelector('#voi-qty').value);
-          const unitCost = parseFloat(overlay.querySelector('#voi-cost').value);
-          if (!description || !(quantity > 0) || !(unitCost >= 0)) { overlay.querySelector('#voi-msg').innerHTML = `<div class="error-box">Fill in the description, quantity and cost.</div>`; return; }
-          done({ description, quantity, unitCost });
-        });
-      });
-    }
 
     // Other jobs and quotes for the same client (same-site first), so when
     // there's more than one job on a site it's one tap to jump between them -
@@ -8189,7 +8166,7 @@
 
     async function openCreatePoPanel(projectId, centres) {
       await loadPoScan(); // the paid tick and the scan button (js/po-scan.js, item 51)
-      const { data: suppliers } = await supabaseClient.from('suppliers').select('id, name').order('name');
+      const { data: suppliers } = await supabaseClient.rpc('supplier_names'); // every role (item 121): suppliers itself is the office's
       const { data: materials } = await supabaseClient.from('materials').select('id, name, cost_price').order('name');
       const vehicles = await stockVehicles();
       const jobLabel = await poJobLabel(projectId);
@@ -8318,14 +8295,7 @@
           await logActivity('project', projectId, 'po_created', `PO ${newPo.po_number || ''} created for ${supplierName}`);
           await createPoFollowUpTask(projectId, newPo.po_number, supplierName);
 
-          const lines = readMaterialLineRows('cp-fixed-items-container').map(l => ({
-            po_id: newPo.id, material_id: l.materialId, description: l.description,
-            quantity: l.quantity, unit_cost: l.unit_cost, added_by: user.id,
-          }));
-          if (lines.length) {
-            const { error: liErr } = await supabaseClient.from('purchase_order_line_items').insert(lines);
-            if (liErr) throw liErr;
-          }
+          await savePoLines({ ...newPo, supplier_id: supplierId }, readMaterialLineRows('cp-fixed-items-container'), { userId: user.id });
 
           overlay.remove();
           loadPurchaseOrders(projectId, centres);
