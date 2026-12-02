@@ -66,7 +66,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=152"></script>
+  <script src="/js/supabase-client.js?v=153"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allMaterials = [];
@@ -431,7 +431,7 @@
 
     async function openCreateStockPoPanel() {
       await loadPoScan(); // the paid tick and the scan button (js/po-scan.js, item 51)
-      const { data: suppliers } = await supabaseClient.from('suppliers').select('id, name').order('name');
+      const { data: suppliers } = await supabaseClient.rpc('supplier_names'); // every role (item 121): suppliers itself is the office's
       const overlay = document.createElement('div');
       overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:16px;';
       overlay.innerHTML = `

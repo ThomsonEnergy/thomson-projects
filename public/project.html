@@ -31,7 +31,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=152"></script>
+  <script src="/js/supabase-client.js?v=153"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=22"></script>
   <script src="/js/solar-roi-staff.js?v=3"></script>
@@ -8166,7 +8166,7 @@
 
     async function openCreatePoPanel(projectId, centres) {
       await loadPoScan(); // the paid tick and the scan button (js/po-scan.js, item 51)
-      const { data: suppliers } = await supabaseClient.from('suppliers').select('id, name').order('name');
+      const { data: suppliers } = await supabaseClient.rpc('supplier_names'); // every role (item 121): suppliers itself is the office's
       const { data: materials } = await supabaseClient.from('materials').select('id, name, cost_price').order('name');
       const vehicles = await stockVehicles();
       const jobLabel = await poJobLabel(projectId);

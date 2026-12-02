@@ -62,7 +62,8 @@ async function poScanRead(overlay, opts, file) {
       const partNumber = String(l.part_number || '').trim() || null;
       let materialId = null;
       if (partNumber) {
-        const { data } = await supabaseClient.rpc('_material_by_code', { p_barcode: partNumber, p_part_number: partNumber });
+        // the supplier's own code for it, else a maker's number: never another supplier's digits (item 121)
+        const { data } = await supabaseClient.rpc('_material_for_part', { p_supplier_id: overlay.querySelector('[id$="supplier-selected"]')?.dataset.supplierId || null, p_part: partNumber });
         materialId = data || null;
       }
       if (!materialId) {

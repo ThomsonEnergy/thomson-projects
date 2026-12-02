@@ -22,7 +22,8 @@
 --   8. po_line_add_to_stock (any role, part number, no second item of the same name), po_lines_edit
 --   9. po_line_delete, po_line_set_tool: any logged-in staff. po_set_closed: closing is Admin,
 --      Finance and Sales only. supplier_bill_save_review, _po_line_autolink: part numbers.
---  10. stock_supplier_prices: each supplier's price for the pickers
+--  10. stock_supplier_prices: each supplier's price for the pickers; supplier_names and
+--      supplier_add_named: a field staff login can pick or name a supplier on a PO
 --  11. job_material_costs: materials on a variation count in the job's cost
 --  12. backfill: the bill lines missed since 5 Nov, and bill parts not in Stock remembered
 -- Read only for prices already set: nothing here changes a cost price except step 12, which runs the
@@ -52,10 +53,14 @@ create or replace function public._part_is_makers(p text)
 returns boolean language sql immutable set search_path = public as $$
   select coalesce(length(_part_norm(p)) >= 4 and _part_norm(p) ~ '[a-z]', false);
 $$;
-revoke all on function public._part_is_makers(text) from public, anon, authenticated;
+revoke all on function public._part_is_makers(text) from public, anon;
+grant execute on function public._part_is_makers(text) to authenticated, service_role;
 
--- Which Stock item a supplier's part number is: that supplier's own link first (their code for it),
--- else the item's own part number or barcode.
+-- Which Stock item a supplier's part number is, safest match first: that supplier's own link (their
+-- code for it); a maker's number against any item's own part number; a supplier's own all-digit code
+-- against an item's part number only when that supplier is the item's Buy from one; a barcode (8 or
+-- more characters) exactly. So Solar Juice's 13350 never lands on another supplier's 13350.
+-- Read by the scan panel and the bill reader too (granted): it returns an id, nothing else.
 create or replace function public._material_for_part(p_supplier_id uuid, p_part text)
 returns uuid language sql stable set search_path = public as $$
   select coalesce(
@@ -63,9 +68,14 @@ returns uuid language sql stable set search_path = public as $$
       where p_supplier_id is not null and k.supplier_id = p_supplier_id
         and _part_norm(p_part) is not null and _part_norm(k.part_number) = _part_norm(p_part)
       order by k.last_cost_at desc nulls last, k.material_id limit 1),
-    _material_by_code(p_part, p_part));
+    (select m.id from materials m
+      where _part_norm(p_part) is not null
+        and ((_part_norm(m.part_number) = _part_norm(p_part) and (_part_is_makers(p_part) or (p_supplier_id is not null and m.supplier_id = p_supplier_id)))
+          or (length(trim(p_part)) >= 8 and m.barcode = trim(p_part)))
+      order by (m.barcode = trim(p_part)) desc nulls last, m.created_at limit 1));
 $$;
-revoke all on function public._material_for_part(uuid, text) from public, anon, authenticated;
+revoke all on function public._material_for_part(uuid, text) from public, anon;
+grant execute on function public._material_for_part(uuid, text) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------------------------------
 -- 3. One supplier's price for one item
@@ -73,7 +83,8 @@ revoke all on function public._material_for_part(uuid, text) from public, anon, 
 -- Same as migration 20261130000000 plus (item 121):
 --  * source 'typed': a cost we typed on a PO line or a one-off item (p_from says where). Treated like
 --    a price list price: a $0 item takes it, a move under 20% applies, 20% or more waits for a person.
---    The same price we already hold from that supplier changes nothing (its source and date stand);
+--    The same price we already hold from that supplier changes nothing (its source and date stand, and
+--    a cost set by hand is not undone). The 20% is measured from where a run of typed changes began;
 --  * the item takes the part number when it has none and the number is a maker's (see 2);
 --  * one open question per item and supplier: a price already waiting is not listed twice, and a newer
 --    price from the same supplier replaces an older one still waiting;
@@ -103,6 +114,8 @@ declare
   v_per_drum boolean;
   v_cable_unknown boolean := false;
   v_part text := nullif(trim(coalesce(p_part_number, '')), '');
+  v_base numeric;
+  v_walked boolean := false;
   v_result jsonb := jsonb_build_object('applied', false, 'waiting', false);
 begin
   if auth.uid() is not null and not is_pricing_role() and coalesce(current_setting('teops.price_step', true), '') <> 'on' then
@@ -142,10 +155,12 @@ begin
       returning * into v_link;
       v_new_link := true;
     elsif p_source = 'typed' and v_link.last_cost is not null and abs(v_link.last_cost - p_cost) < 0.005 then
-      -- the price we already hold from this supplier (the picker filled it in): only a missing part number is added
+      -- the price we already hold from this supplier (the picker filled it in): only a missing part number
+      -- is added. Our cost is left alone too: a cost set by hand is not undone by ordering at their price.
       if v_part is not null and v_link.part_number is null then
         update material_supplier_links set part_number = v_part, item_key = v_key where id = v_link.id;
       end if;
+      exit pricing;
     else
       update material_supplier_links set
         item_key = case when v_key like 'p:%' then v_key else item_key end,
@@ -177,14 +192,27 @@ begin
     if abs(p_cost - v_old) < 0.005 then exit pricing; end if;
 
     v_pct := case when v_old > 0 then round((p_cost - v_old) / v_old * 100, 1) end;
+    -- typed costs are measured from where the run of typed changes started, so small steps cannot
+    -- walk a price further than one step could (1000, 810, 660 ... each under 20% of the last)
+    if p_source = 'typed' and v_old > 0 then
+      select c.old_cost into v_base from price_changes c
+       where c.material_id = m.id and c.status = 'applied' and c.source = 'typed' and c.old_cost > 0
+         and c.created_at > coalesce((select max(x.created_at) from price_changes x
+                                       where x.material_id = m.id and x.status in ('applied', 'undone') and x.source <> 'typed'), '-infinity')
+       order by c.created_at limit 1;
+      if v_base is not null and abs(p_cost - v_base) / v_base * 100 >= 20 then v_walked := true; end if;
+    end if;
     if v_cable_unknown then
       v_reason := format('Cable: $%s on the %s read as per %s. Check it is per metre before applying', to_char(case when v_per_drum then p_cost * m.pack_qty else p_cost end, 'FM999G999G990D00'), v_from, case when v_per_drum then 'drum' else 'metre' end);
     elsif p_source = 'bill' and p_checked then
       v_apply := true; v_reason := format('What we paid on %s from %s', v_from, s.name);
     elsif v_old = 0 then
       v_apply := true; v_reason := format('First price, from %s''s %s', s.name, v_from);
-    elsif abs(v_pct) < 20 then
+    elsif abs(v_pct) < 20 and not v_walked then
       v_apply := true; v_reason := format('Small change (%s%s%%), applied automatically', case when v_pct > 0 then '+' else '' end, v_pct);
+    elsif v_walked and abs(v_pct) < 20 then
+      v_reason := format('Typed costs have moved this from $%s to $%s in steps (%s%s%% in all), %s, check before applying', to_char(v_base, 'FM999G999G990D00'), to_char(p_cost, 'FM999G999G990D00'),
+        case when p_cost > v_base then '+' else '' end, round((p_cost - v_base) / v_base * 100, 1), v_from);
     else
       v_reason := format('Big change (%s%s%%)%s, check before applying', case when v_pct > 0 then '+' else '' end, v_pct,
         case p_source when 'bill' then ' on ' || v_from || ', saved with nobody looking' when 'typed' then ', ' || v_from else '' end);
@@ -272,8 +300,10 @@ begin
          last_bill_id = excluded.last_bill_id, last_seen_at = excluded.last_seen_at;
 end;
 $$;
-revoke all on function public.supplier_bill_price_lines(uuid, boolean) from public, anon;
-grant execute on function public.supplier_bill_price_lines(uuid, boolean) to authenticated;
+-- Run only by the functions that save a bill and by the bill reader (service role): a login calling it
+-- directly could re-run an old bill's prices.
+revoke all on function public.supplier_bill_price_lines(uuid, boolean) from public, anon, authenticated;
+grant execute on function public.supplier_bill_price_lines(uuid, boolean) to service_role;
 
 -- ---------------------------------------------------------------------------------------------------
 -- 5. A PO line that is, or becomes, a Stock item
@@ -353,6 +383,7 @@ begin
     for r in
       select spi.* from supplier_price_items spi
        where spi.item_key = any (v_keys) and spi.unit_cost > 0
+         and (_part_is_makers(new.part_number) or spi.supplier_id = new.supplier_id)  -- an all-digit code: its own supplier only
          and not exists (select 1 from material_supplier_links k
                           where k.material_id = new.id and k.supplier_id = spi.supplier_id and k.last_cost_at >= spi.last_seen_at)
        order by spi.last_seen_at, spi.id
@@ -396,6 +427,9 @@ declare
   v_existed boolean := false;
   v_markup numeric;
   v_sname text;
+  g jsonb;
+  v_pack numeric;
+  v_each numeric;
 begin
   if auth.uid() is null then raise exception 'Log in first.'; end if;
   if v_name is null then raise exception 'Give the Stock item a name.'; end if;
@@ -417,12 +451,18 @@ begin
     end if;
   else
     select coalesce(default_markup_percent, 45) into v_markup from company_settings where id = 1;
-    insert into materials (name, part_number, supplier_id, supplier, cost_price, sell_price, needs_price, created_by)
-    values (v_name, v_part, v_supplier, v_sname, v_cost, round(v_cost * (1 + coalesce(v_markup, 45) / 100), 2), v_cost <= 0, auth.uid())
-    returning * into m;
-    if m.kind = 'cable' and coalesce(m.pack_qty, 0) > 0 and v_per_drum then
-      update materials set cost_price = round(cost_price / m.pack_qty, 4), sell_price = round(sell_price / m.pack_qty, 4) where id = m.id;
+    -- the kind is worked out before the item is made (as _po_line_autolink does), so a cable's drum
+    -- price is per metre from the start and nothing divides it a second time
+    g := _stock_kind_guess(v_name, null);
+    v_each := v_cost;
+    if g->>'kind' = 'cable' then
+      v_pack := coalesce((g->>'pack_qty')::numeric, 100);
+      if v_per_drum then v_each := round(v_cost / v_pack, 4); end if;
     end if;
+    insert into materials (name, part_number, supplier_id, supplier, cost_price, sell_price, needs_price, kind, pack_qty, pack_label, created_by)
+    values (v_name, v_part, v_supplier, v_sname, v_each, round(v_each * (1 + coalesce(v_markup, 45) / 100), case when g->>'kind' = 'cable' then 4 else 2 end), v_each <= 0,
+            g->>'kind', v_pack, g->>'pack_label', auth.uid())
+    returning * into m;
     perform _po_log('material', m.id, 'created', format('Added to Stock from %s%s%s', coalesce(v_from, 'a typed line'),
       coalesce(' (part ' || v_part || ')', ''), case when v_cost <= 0 then ', needs a price' else '' end));
   end if;
@@ -457,6 +497,9 @@ declare
   v_part text := nullif(trim(coalesce(p_part_number, '')), '');
   v_markup numeric;
   v_made boolean := false;
+  g jsonb;
+  v_per numeric := 1;
+  v_line_cost numeric;
   i integer;
 begin
   if auth.uid() is null then raise exception 'Log in first.'; end if;
@@ -480,20 +523,31 @@ begin
   if v_mat is not null then
     select * into m from materials where id = v_mat for update;
   else
-    insert into materials (name, part_number, category, supplier_id, supplier, cost_price, sell_price, minimum_quantity, needs_price, created_by)
+    -- Made from the line first (its cost, per metre for a cable bought by the drum), so the PO's cost
+    -- goes on the supplier's row as what we paid; the office's own cost and sell price go on after.
+    g := _stock_kind_guess(trim(p_name), p_category);
+    if g->>'kind' = 'cable' then v_per := coalesce((g->>'pack_qty')::numeric, 100); end if;
+    v_line_cost := round(coalesce(li.unit_cost, 0) / v_per, 4);
+    insert into materials (name, part_number, category, supplier_id, supplier, cost_price, sell_price, minimum_quantity, needs_price, kind, pack_qty, pack_label, created_by)
     values (trim(p_name), v_part, nullif(trim(coalesce(p_category, '')), ''), p_supplier_id,
             (select name from suppliers where id = p_supplier_id),
-            p_cost, p_sell, coalesce(p_minimum, 0), p_cost <= 0, auth.uid())
+            v_line_cost, round(v_line_cost * (1 + coalesce(v_markup, 45) / 100), 4), coalesce(p_minimum, 0), v_line_cost <= 0,
+            g->>'kind', case when g->>'kind' = 'cable' then v_per end, g->>'pack_label', auth.uid())
     returning * into m;
     v_mat := m.id;
     v_made := true;
-    if m.kind = 'cable' and coalesce(m.pack_qty, 0) > 0 then
-      -- the PO line is per drum; the item is priced and counted per metre
-      update materials set cost_price = round(p_cost / m.pack_qty, 4), sell_price = round(p_sell / m.pack_qty, 4) where id = v_mat;
-    end if;
   end if;
 
   update purchase_order_line_items set material_id = v_mat, part_number = v_part where id = li.id;
+  if v_made then
+    if po.supplier_id is not null and po.stock_source is null and coalesce(li.unit_cost, 0) > 0
+       and not exists (select 1 from supplier_bill_line_items bl where bl.po_line_item_id = li.id) then
+      perform set_config('teops.price_step', 'on', true);
+      perform material_supplier_price_set(v_mat, po.supplier_id, li.unit_cost, 'typed', v_part, li.description, null, null, null, false, li.quantity, null, po.po_number);
+    end if;
+    update materials set cost_price = round(p_cost / v_per, 4), sell_price = round(p_sell / v_per, 4), needs_price = (p_cost <= 0) where id = v_mat;
+    select * into m from materials where id = v_mat;
+  end if;
   if li.received and li.destination_type in ('warehouse', 'vehicle') then
     if m.kind = 'cable' and coalesce(m.pack_qty, 0) > 0 then
       for i in 1..greatest(1, ceil(li.quantity)::integer) loop
@@ -804,6 +858,7 @@ begin
     v_cost := coalesce((v_line->>'unit_cost')::numeric, 0);
     v_part := nullif(trim(coalesce(v_line->>'part_number', '')), '');
     v_mat := nullif(v_line->>'material_id', '')::uuid;
+    if v_mat is null and not _is_freight(v_desc) then v_mat := _material_for_part(s.id, v_part); end if;  -- item 121
     -- item 121: any role who may save; the item that part number or name already is, before a new one
     if v_mat is null and coalesce((v_line->>'create_material')::boolean, false) and not _is_freight(v_desc) then
       v_mat := coalesce(_material_for_part(s.id, v_part), (select id from materials where lower(trim(name)) = lower(v_desc) order by created_at limit 1));
@@ -819,8 +874,8 @@ begin
     v_flag := null;
     v_added := false;
     if v_mode = 'new' and not _is_freight(v_desc) then
-      insert into purchase_order_line_items (po_id, material_id, description, quantity, unit_cost, added_by, is_tool, tool_kind)
-      values (v_po_id, case when v_po_kind = 'tools' then null else v_mat end, v_desc, v_qty, v_cost, auth.uid(), v_po_kind = 'tools', case when v_po_kind = 'tools' then coalesce(v_tools_kind, 'tool') end)
+      insert into purchase_order_line_items (po_id, material_id, description, quantity, unit_cost, added_by, is_tool, tool_kind, part_number)  -- item 121: part_number
+      values (v_po_id, case when v_po_kind = 'tools' then null else v_mat end, v_desc, v_qty, v_cost, auth.uid(), v_po_kind = 'tools', case when v_po_kind = 'tools' then coalesce(v_tools_kind, 'tool') end, v_part)
       returning id into v_po_line;
     elsif v_po_id is not null then
       if _is_freight(v_desc) then
@@ -856,8 +911,8 @@ begin
               v_flag := format('Charged $%s, PO expected $%s', to_char(v_cost, 'FM999G999G990D00'), to_char(pl.unit_cost, 'FM999G999G990D00'));
             end if;
           elsif v_po_open then
-            insert into purchase_order_line_items (po_id, material_id, description, quantity, unit_cost, added_by)
-            values (v_po_id, v_mat, v_desc, v_qty, v_cost, auth.uid()) returning id into v_po_line;
+            insert into purchase_order_line_items (po_id, material_id, description, quantity, unit_cost, added_by, part_number)  -- item 121: part_number
+            values (v_po_id, v_mat, v_desc, v_qty, v_cost, auth.uid(), v_part) returning id into v_po_line;
             v_added := true;
           else
             v_flag := 'Not on the linked PO';
@@ -901,7 +956,9 @@ begin
   select * into li from purchase_order_line_items where id = p_line;
   if li.material_id is not null then return li.material_id; end if;
   select * into po from purchase_orders where id = li.po_id;
-  v_mat := _material_for_part(po.supplier_id, li.part_number);  -- item 121
+  -- item 121: the item its own bill line is already on, then the one its part number points at
+  select bl.material_id into v_mat from supplier_bill_line_items bl where bl.po_line_item_id = li.id and bl.material_id is not null order by bl.created_at limit 1;
+  if v_mat is null then v_mat := _material_for_part(po.supplier_id, li.part_number); end if;
   if v_mat is null then select id into v_mat from materials where lower(trim(name)) = lower(trim(li.description)) order by created_at limit 1; end if;
   if v_mat is null then
     select coalesce(default_markup_percent, 45) into v_markup from company_settings where id = 1;
@@ -941,14 +998,48 @@ $$;
 revoke all on function public.stock_supplier_prices() from public, anon;
 grant execute on function public.stock_supplier_prices() to authenticated;
 
+-- The Create PO panels are used by everyone, but suppliers is readable by pricing roles only (it holds
+-- bank details), so a field staff login saw no suppliers and could not order from one. These two give
+-- any logged-in user the names to pick from, and a way to name a supplier that is not there yet: the
+-- supplier of that name if there is one, else a new one marked for the office to review.
+create or replace function public.supplier_names()
+returns table (id uuid, name text)
+language sql stable security definer set search_path = public as $$
+  select s.id, s.name from suppliers s where (select auth.uid()) is not null order by s.name;
+$$;
+revoke all on function public.supplier_names() from public, anon;
+grant execute on function public.supplier_names() to authenticated;
+
+create or replace function public.supplier_add_named(p_name text, p_email text default null, p_phone text default null)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_name text := nullif(trim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), '');
+  v_id uuid;
+begin
+  if auth.uid() is null then raise exception 'Log in first.'; end if;
+  if v_name is null then raise exception 'Give the supplier a name.'; end if;
+  if length(v_name) > 200 then raise exception 'That supplier name is too long.'; end if;
+  select s.id into v_id from suppliers s where lower(trim(s.name)) = lower(v_name) order by s.created_at limit 1;
+  if v_id is not null then return v_id; end if;
+  insert into suppliers (name, contact_email, contact_phone, needs_review, created_from)
+  values (v_name, nullif(trim(coalesce(p_email, '')), ''), nullif(trim(coalesce(p_phone, '')), ''), not is_pricing_role(), 'po')
+  returning id into v_id;
+  perform _po_log('supplier', v_id, 'created', format('Supplier %s added from a purchase order%s', v_name, case when is_pricing_role() then '' else ', to be checked by the office' end));
+  return v_id;
+end;
+$$;
+revoke all on function public.supplier_add_named(text, text, text) from public, anon;
+grant execute on function public.supplier_add_named(text, text, text) to authenticated;
+
 -- ---------------------------------------------------------------------------------------------------
 -- 11. Materials on a variation count in the job's cost
 -- ---------------------------------------------------------------------------------------------------
 -- Same as migration 20261225000000 plus the rows on a do-and-charge variation (job_variation_materials),
--- which wrote no usage row and so were in no cost figure: a Stock item at its cost price (it came off
--- the Warehouse count when it was added), a prebuild at its material components' cost, and a one-off
--- item ("+ Other item") at the cost typed. They sit on the variation's own stage. Stock items and
--- prebuilds are in costed, one-off items in one_off. No such rows existed on production on 1 Dec 2026.
+-- which were in no cost figure until the variation was billed: a Stock item at its cost price (it came
+-- off the Warehouse count when it was added; once the variation is billed, bill-variations writes its
+-- usage row and that is what counts, so it is never in twice), a prebuild at its material components'
+-- cost, and a one-off item ("+ Other item") at the cost typed. They sit on the variation's own stage.
+-- Stock items and prebuilds are in costed, one-off items in one_off. No such rows on production, 1 Dec 2026.
 create or replace function public.job_material_costs(p_project_ids uuid[])
 returns table (
   project_id uuid,
@@ -970,7 +1061,7 @@ as $$
   ),
   variation as (
     select vm.project_id, e.cost_centre_id,
-           sum(case when vm.kind = 'material' then vm.quantity * coalesce(m.cost_price, 0)
+           sum(case when vm.kind = 'material' and e.status <> 'billed' then vm.quantity * coalesce(m.cost_price, 0)
                     when vm.kind = 'prebuild' then vm.quantity * coalesce((select sum(pc.quantity * coalesce(pc.unit_cost, 0)) from prebuild_components pc
                                                                              where pc.prebuild_id = vm.prebuild_id and pc.item_type = 'material'), 0)
                     else 0 end) as costed,

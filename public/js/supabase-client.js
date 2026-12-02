@@ -5363,13 +5363,15 @@ function wireSupplierPicker(overlay, suppliers, ids) {
     }
     const typedName = searchInput.value.trim();
     if (!typedName) return { supplierId: null, supplierName: null };
-    const { data: newSupplier, error } = await supabaseClient.from('suppliers').insert({
-      name: typedName,
-      contact_email: (overlay.querySelector(`#${ids.newEmail}`)?.value || '').trim() || null,
-      contact_phone: (overlay.querySelector(`#${ids.newPhone}`)?.value || '').trim() || null,
-    }).select('id').single();
+    // any role (item 121): the supplier of that name if there is one, else a new one (named by field
+    // staff, it is marked for the office to check)
+    const { data: newId, error } = await supabaseClient.rpc('supplier_add_named', {
+      p_name: typedName,
+      p_email: (overlay.querySelector(`#${ids.newEmail}`)?.value || '').trim() || null,
+      p_phone: (overlay.querySelector(`#${ids.newPhone}`)?.value || '').trim() || null,
+    });
     if (error) throw error;
-    return { supplierId: newSupplier.id, supplierName: typedName };
+    return { supplierId: newId, supplierName: typedName };
   }
   // Set from a scanned invoice (js/po-scan.js): a matched supplier, or a name typed in as new.
   resolveSupplier.select = (id, name) => {
@@ -6937,33 +6939,61 @@ async function maybeAskUsedStock(entry, project) {
 // "Upload pricelist" on the Stock, Suppliers and supplier pages (item 121): the file is stored and
 // queued for the same reader as a list emailed to the office (price-list-inbox 'upload'), so prices
 // move by the same rule (under 20% by themselves, bigger ones and new matches wait on the Price
-// lists page, every change can be undone). supplierId when the page knows whose list it is.
+// lists page, every change can be undone). supplierId when the page knows whose list it is;
+// otherwise the person says whose it is before it goes (a spreadsheet has to be told, a PDF or
+// photo can be left for the reader to work out).
 function uploadPriceList(supplierId = null) {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.pdf,.jpg,.jpeg,.png,.xlsx,.xls,.csv';
+  input.accept = '.csv,.xlsx,.xls,.pdf,.jpg,.jpeg,.png';
   input.onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const overlay = openModal(`<p class="subtitle">Uploading the price list...</p>`, { maxWidth: 420 });
-    const close = () => overlay.remove();
+    const isSheet = /\.(csv|xlsx|xls)$/i.test(file.name);
+    const overlay = openModal(`<p class="subtitle">One moment...</p>`, { maxWidth: 440 });
+    const card = overlay.querySelector('.card');
+    const fail = (err) => {
+      card.innerHTML = `<h2>Couldn't upload that price list</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div><button type="button" class="secondary" id="upl-close">Close</button>`;
+      card.querySelector('#upl-close').addEventListener('click', () => overlay.remove());
+    };
+    const send = async (sid) => {
+      card.innerHTML = `<p class="subtitle">Uploading the price list...</p>`;
+      try {
+        const filePath = await uploadPrivateFile(file, 'price-lists/uploaded');
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        const res = await fetch('/.netlify/functions/price-list-inbox', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ action: 'upload', supplier_id: sid || null, file_path: filePath, file_name: file.name, mime_type: file.type }),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out.ok) throw new Error(out.error || 'The price list could not be queued.');
+        card.innerHTML = `<h2>Price list uploaded</h2>
+          <p class="subtitle">It is being read now (a long one takes a few minutes). A price that moves less than 20% updates by itself. A bigger move, or an item to match, waits on the Price lists page.</p>
+          <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" id="upl-open">Open Price lists</button><button type="button" class="secondary" id="upl-close">Close</button></div>`;
+        card.querySelector('#upl-open').addEventListener('click', () => { window.location.href = '/price-lists.html'; });
+        card.querySelector('#upl-close').addEventListener('click', () => overlay.remove());
+      } catch (err) { fail(err); }
+    };
+    if (supplierId) { send(supplierId); return; }
     try {
-      const filePath = await uploadPrivateFile(file, 'price-lists/uploaded');
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      const res = await fetch('/.netlify/functions/price-list-inbox', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ action: 'upload', supplier_id: supplierId, file_path: filePath, file_name: file.name, mime_type: file.type }),
+      const { data: sups, error } = await supabaseClient.rpc('supplier_names');
+      if (error) throw error;
+      card.innerHTML = `<h2>Whose price list is it?</h2>
+        <p class="subtitle" style="margin-bottom:8px;">${escapeHtml(file.name)}</p>
+        <select id="upl-supplier">
+          <option value="">${isSheet ? 'Pick the supplier...' : 'Work it out from the file'}</option>
+          ${(sups || []).map(sp => `<option value="${escapeHtml(sp.id)}">${escapeHtml(sp.name)}</option>`).join('')}
+        </select>
+        <p class="subtitle" style="font-size:12px; margin-top:8px;">Best is a spreadsheet (CSV or Excel) straight from the supplier, with their part numbers: every line is read exactly. A PDF works but is slower. A photo only for a short list.</p>
+        <div id="upl-msg"></div>
+        <div style="margin-top:12px; display:flex; gap:8px;"><button type="button" id="upl-go">Upload</button><button type="button" class="secondary" id="upl-close">Cancel</button></div>`;
+      card.querySelector('#upl-close').addEventListener('click', () => overlay.remove());
+      card.querySelector('#upl-go').addEventListener('click', () => {
+        const sid = card.querySelector('#upl-supplier').value;
+        if (isSheet && !sid) { card.querySelector('#upl-msg').innerHTML = '<div class="error-box">Pick the supplier: a spreadsheet does not say whose it is.</div>'; return; }
+        send(sid);
       });
-      const out = await res.json().catch(() => ({}));
-      if (!res.ok || !out.ok) throw new Error(out.error || 'The price list could not be queued.');
-      overlay.querySelector('.card').innerHTML = `<h2>Price list uploaded</h2>
-        <p class="subtitle">It is being read now (a long one takes a few minutes). A price that moves less than 20% updates by itself. A bigger move, or an item to match, waits on the Price lists page.</p>
-        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" id="upl-open">Open Price lists</button><button type="button" class="secondary" id="upl-close">Close</button></div>`;
-      overlay.querySelector('#upl-open').addEventListener('click', () => { window.location.href = '/price-lists.html'; });
-    } catch (err) {
-      overlay.querySelector('.card').innerHTML = `<h2>Couldn't upload that price list</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div><button type="button" class="secondary" id="upl-close">Close</button>`;
-    }
-    overlay.querySelector('#upl-close').addEventListener('click', close);
+    } catch (err) { fail(err); }
   };
   input.click();
 }
