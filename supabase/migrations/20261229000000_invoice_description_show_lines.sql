@@ -34,7 +34,7 @@ begin
      where exists (select 1 from invoice_line_items li where li.invoice_id = i.id);
   end if;
 end $$;
-comment on column public.invoices.keep_own_lines is 'Set by migration 20261227000000 on invoices that already had their own lines: they print those lines as sent until someone sets Show every line on the invoice.';
+comment on column public.invoices.keep_own_lines is 'Set by migration 20261229000000 on invoices that already had their own lines: they print those lines as sent until someone sets Show every line on the invoice.';
 
 -- get_invoice_by_token_v3 as in 20261220000000, with the changes marked "item 124".
 create or replace function public.get_invoice_by_token_v3(p_token uuid)
