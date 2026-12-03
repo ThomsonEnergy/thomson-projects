@@ -108,11 +108,11 @@ Points 2 and 3 are automatic checks. Owner's yes 27 Oct 2026: they override back
 - Tables and columns nothing reads (from Postgres usage stats), functions with no runs in 30 days.
 - Features nobody uses (from `activity_log`), so the owner can decide keep or remove.
 - Open bug reports older than a week.
-- Writes a worst-first list to `docs/DECISIONS.md`, then fixes in one consolidated delivery after the owner's yes.
+- Writes a worst-first list as a new backlog item (one short line in `docs/DECISIONS.md` points at it), then fixes in one consolidated delivery after the owner's yes.
 
 ## Making it easy for a person to step in
 
-- Every feature in `docs/PROJECT_SPEC.md` lists its files. A file no feature lists is a suspect for the weekly sweep.
+- Every feature in `docs/spec/` lists its files, and `docs/MAP.md` (written from the code by `npm run docs`) lists every page, script and function with what it is for. A file no feature lists is a suspect for the weekly sweep.
 - Small files with a header comment, settings on screens, prompts in their own files: a person can find and change one thing without reading a 700 KB page.
 - Every AI action is logged and undoable (already the rule for tags).
 

@@ -1,0 +1,41 @@
+# 100. Overheads made plain and accurate
+
+**Status:** Planned 18 Nov 2026, waiting on yes.
+
+**Summary:** Overheads made plain and accurate: each person's own direct cost on their rate (no averages), indirect as one figure per job hour from the Xero Profit and Loss and real timesheet hours, the % of job profit and its typed-in figure gone
+
+**High lead time:** N · **Depends on:** Xero custom connection needs `accounting.reports.read`
+
+**Was headed:** Overheads made plain and accurate (planned 18 Nov 2026, waiting on yes)
+
+Owner's ask (18 Nov 2026): "Go over the overheads calc and make it clear and easy to understand also make sure it's calculating accurately. I want employees direct overhead cost to be shown everywhere and then inc overheads just show their indirect cost. Indirect is the cost of running the company. Direct is costs straight to that employee and I want a cost per employee tacked onto their rate rather than any averages." Indirect: vehicles, insurances, fuel, tools (maintenance and repairs). Direct: super, workers comp, sick, public holidays and the like. Xero Profit and Loss if that is more accurate.
+
+**Found (production, read only, 18 Nov 2026):**
+1. The calc assumes 10,320 billable hours a year. Timesheets show 937 job hours for September and October together, about 5,600 a year. Every per-hour overhead is spread over nearly twice the hours really worked on jobs, so it is about half what it should be.
+2. Company running costs are $0: no cost lines, Xero never mapped or synced, expected yearly profit blank so the % is 0. "incl. overheads" today is only non-job wage time ($21.90 an hour).
+3. Averages: quotes and estimates use the company average direct rate ($19.71); anyone not ticked "Bills time" who logs job time gets the average too.
+4. A person's direct rate is divided by their hours after admin time is taken off, so admin time changes it (Jasper $31.60, Guy $16.42 on the same percentages). It is not purely the cost of employing them.
+5. Jade is in at 5 days x 8 hours ($95,680 a year) though her profile says part time.
+6. Leave loading is 0%; super 12%, workers comp 3%, payroll tax 0%. Overtime hours carry the full direct rate though super and leave are not paid on overtime (a small over-cover).
+7. Rough sum with real hours and the pay rates in the app: wages and on-costs about $788,000 a year, about $239,000 of it on job hours, leaving about $549,000 over 5,600 job hours, near $98 a job hour of indirect before vehicles and insurance. Two months of data, and it leans on the pay rates and days entered for Jasper, Nathan, Cooper, Andrew and Jade being what payroll pays.
+
+**Plan.**
+- **Direct, per person.** Super, workers comp, payroll tax, leave loading, annual leave, sick leave, public holidays, TAFE and training days and their own other costs (phone, licences), per year, over the hours they really work in a year (paid hours less leave, public holidays and training). Pay rate + direct = true cost an hour (Casey: $22.00 + $14.54 = $36.54). Every clocked hour, job or not, costs that person's own figure. Overtime hours carry workers comp only.
+- **No averages.** Actual labour uses whoever clocked the hour. A quote uses the people on the quoted labour tier (weighted by the job hours they worked); a tier with nobody on it is flagged on the Overheads page.
+- **Indirect, one figure per job hour.** Everything else it costs to run the company: every expense account on the Xero Profit and Loss (vehicles, fuel, insurance, tools, rent, software) plus office wages and everyone's non-job time at true cost, over the real job hours from timesheets (from 1 Sep 2026, then a rolling 12 months, scaled to a year). This replaces the owner's 14 Oct 2026 choice of company costs as a % of job profit.
+- **Xero.** Every expense account counts as indirect by itself, new ones too. Wage accounts (wages, super, workers comp, payroll tax) are picked out by name for the owner to confirm once, because the people sums already cover them. Any account can be marked "Not a running cost". Direct stays worked out from each person's pay and entitlements (the P&L cannot split it per person). A check line compares Xero's wages and super for the period with the calculator's and warns when they are more than 5% apart.
+- **Where it shows.** Labour cost everywhere is wages plus that person's direct cost, as now. Under it for pricing roles: "incl. overheads $X (indirect $Y)". The company % line for Finance and Admin goes.
+- **Overheads page, rebuilt to read top to bottom.** Three numbers (yearly cost to run the company, job hours a year, indirect per job hour); a people table that reads pay rate + direct = true cost with the breakdown on a click; the indirect list from Xero; month by month with profit after overheads.
+- **Gone:** the % of job profit and the expected yearly profit box, the Bills time tick, non-billable hours a day, the manual or timesheets switch, hand-typed cost lines once Xero is linked. `get_project_overheads` and the page code for the company % are deleted.
+
+**Done means:** (1) Overheads page: each person's row reads pay rate + direct = true cost, and the breakdown adds up to the direct figure. (2) Open a job with hours from two people: Labour equals each person's hours x their own true cost, to the cent, against the Overheads page. (3) The same job shows "incl. overheads" with the indirect amount equal to job hours x the indirect figure. (4) Mark one Xero account "Not a running cost": the indirect figure drops by that account's yearly amount over the job hours. (5) A quote with 10 hours on one labour tier shows a labour cost of 10 x that tier's true cost. (6) The Xero check line shows both wage totals and warns when they differ by more than 5%.
+
+Touches: `public/project.html` (the estimate sum, the "incl. overheads" notes, `applyOverheadsToCosts` removed), `public/overheads.html` (rebuilt), `public/projects.html`, `public/js/jobs-columns.js`, `netlify/functions/_shared/compute-labour-cost.js`, `netlify/functions/_shared/overheads-xero.js`, `netlify/functions/get-accrued-labour-cost.js`, `netlify/functions/get-itemised-labour-cost.js`, `netlify/functions/sync-overheads.js`, `netlify/functions/get-overhead-xero-accounts.js`, one migration (20261216000000 if item 74b part 2 has not taken it: `overhead_people_calc`, `compute_overhead_rates`, `get_monthly_net_summary` rewritten, `get_project_overheads` dropped, `overhead_xero_map.bucket` values, unused `overhead_settings` and `overhead_people` columns dropped).
+
+**Checked again 2 Dec 2026 (production, read only; owner: "see if we are showing an accurate hourly cost per person").** Not accurate, and low. Nothing has changed since 18 Nov:
+- What a job is charged per hour today (pay + direct, timesheets mode): Jasper $88.09, Nathan $87.76, Cooper $66.20, Guy $55.78, Sean $45.11, Casey $41.39, Jayse $36.83, Dempsey $33.34. "incl. overheads" adds $16.90 an hour.
+- That $16.90 is $170,726 of office wages and non-job time over 10,104 assumed job hours. Vehicles, fuel, insurance, tools, rent and software are not in it at all (`overhead_lines` is empty, Xero never synced). On the hours really worked on jobs (about 5,600 a year, 18 Nov) the same $170,726 alone is about $30 an hour before any running cost.
+- Direct is not "that worker only" yet: it is divided by the person's hours after their own admin time, so Jasper's direct is $33.09 and Guy's $15.78 on the same entitlements, and Nathan's quoting time lands on Nathan's rate instead of being shared.
+- Owner's rule restated 2 Dec 2026: direct is the cost of that worker only and goes on that worker only; indirect is the business's cost, shared over every billable worker, so job costs carry the business's expenses. The plan above already does this. It needs the Xero `accounting.reports.read` step; more weeks of timesheets make the job hours figure steadier.
+- The walkthrough's test edits on the Overheads page saved live (1 Dec, about 9:30 am): two people at 2 non-billable hours a day, Jade at 2 days a week. Owner to say which were meant.
+- Small asks from the walkthrough for this build: alternate light and dark rows in the people table; real timesheet hours used after 120 hours, not 40.
