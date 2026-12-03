@@ -1,0 +1,3 @@
+# A11. Supplier invoice upload (AI extraction)
+
+- Supplier, our account number, ABN, contacts, bank/BPAY, order reference and lines. Supplier matching (19 Oct 2026): our account number > ABN > bank details, each only when one supplier has it; a shared one (MMEM: Haymans and Greentech) asks a person to pick by account number. A name is only a suggestion ("Is this X?", never saved automatically) with filler words ignored (Pty, Ltd, Australia, Electrical, Solar...), and only when the bill's ABN or bank details do not belong to someone else. Before this, any "X Pty Ltd" half matched "WINAICO AUSTRALIA PTY LTD". Auto-creates new suppliers. Bills can be approved for payment.
