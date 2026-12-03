@@ -11,6 +11,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 3 Dec 2026
 
 - Address suggestions stopped on 26 Nov 2026: Google refuses both Maps keys (TEops and the website) with BillingNotEnabledMapError. No code fault. Owner turns billing back on in Google Cloud. Steps: `docs/OWNER_TODOS.md`.
+- Found (read only): the 30 Nov timesheet push skipped 6 staff (week 23 to 29 Nov, about 240 h not in Xero) because Xero refused the Ordinary Hours (Office) pay item `10a6124a`. Same code pushed fine 23 Nov, so the item changed in Xero. Owner fixes the item or the mapping, then pushes again.
 - Docs reshaped so chats read less (owner: "Yes build"): decisions are short lines, one file per backlog item (`docs/backlog/`) and spec section (`docs/spec/`), a code map (`docs/MAP.md`), all kept by `npm run docs` and checked by `npm run check`. Detail: `CLAUDE.md` "Docs", built 126.
 - Branches older than 3 Dec 2026 that edit the old `IDEAS_BACKLOG.md`, `PROJECT_SPEC.md` or `DECISIONS.md`: on a clash take `main`'s copy of those three and redo the edit in the item or spec file. Detail: `CLAUDE.md` "Docs", built 126.
 - Item 74b point 7 (not built, waiting on yes): reviews are written on Google, TEops asks for no stars or photos, and the $5 is paid only once TEops has read the review from Google. Blocker: Google API access (owner step). Detail: backlog 74.
