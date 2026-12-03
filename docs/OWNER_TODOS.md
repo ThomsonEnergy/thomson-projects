@@ -6,6 +6,7 @@ Live progress on the outside accounts (D-U-N-S, Apple, Twilio, Telstra, Google W
 
 ## Left over from shipped items
 
+- **Google Maps billing is off (found 3 Dec 2026): address suggestions do not work anywhere.** Since 26 Nov 2026 Google refuses the Maps key in TEops (Settings > Company Details) and the one on thomsonenergy.com.au with "You must enable Billing" (tested in a browser as each site). Nothing in the code changed and the key is saved correctly. Fix: console.cloud.google.com, pick the project the Maps key is in, Billing, link a billing account with a working card (or pay what is owing). Suggestions come back within a few minutes with no deploy. Jobs made since 26 Nov (23 with an address and no map point) fix themselves the next time each is opened by someone who can see prices.
 - **Item 120, job money figures (live 1 Dec 2026).** Still to do by the owner, each one fixes figures the build cannot:
   - On J7077 and J7031 open Invoices, **Invoiced in ServiceM8**, **+ Add a ServiceM8 invoice** and type what ServiceM8 invoiced (ex GST) and the date. Invoiced, Left to invoice and Profit then follow.
   - Check the 17 long ServiceM8 check-ins (amber "Long shift, check the finish" on each job's Time tab): J7002 (13 Oct 2026), J7009 (24 Sep), J7022 (17 Aug), J7031 (3 Dec 2025), J7047 (two on 25 Sep), J7061 (15 and 16 Sep), J7077 (5 Dec 2025, 27 Mar, 31 Mar, 27 May and 4 Sep 2026), J7086 (two on 10 Aug, two on 11 Aug). Tap the shift, fix the finish, Save. The 12 over 16 hours add about $21,690 of labour cost that never happened.
