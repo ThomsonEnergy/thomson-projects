@@ -10,6 +10,8 @@
 //   3. docs/DECISIONS.md holds one short line per decision. Check fails on a line over
 //      LINE_MAX characters or a file over DECISIONS_MAX bytes; --write moves the oldest
 //      days into docs/archive/DECISIONS_<yyyy-mm>.md until it is back under DECISIONS_KEEP.
+//      A log or archive with a heading it cannot read as a day is reported and never
+//      rewritten, so nothing under it can be lost.
 //
 // Why: these three files are read at the start of most chats (CLAUDE.md, "Docs"). On
 // 3 Dec 2026 they had grown to 800 KB between them. Reads and writes docs/ only.
@@ -56,7 +58,7 @@ function touches(text) {
   for (const line of text.split('\n')) {
     const at = line.search(/Touches\b[^:`]{0,40}:/);
     if (at < 0) continue;
-    for (const m of line.slice(at).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|toml|yml))`/g)) {
+    for (const m of line.slice(at).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|json|toml|yml|sh|md))`/g)) {
       const base = m[1].split('/').pop();
       if (!names.includes(base)) names.push(base);
     }
@@ -74,7 +76,7 @@ function backlogItems(dir, strict) {
     const name = f.match(/^(\d{3})([a-z]?)-[a-z0-9-]+\.md$/);
     if (!name) { problem(rel, 'name it <three digit number>-<short-name>.md, for example 074-client-portal.md'); continue; }
     const text = read(path.join(dir, f));
-    const head = text.match(/^# (\d+[a-z]?)\. (.+)\n/);
+    const head = text.match(/^# (\d+[a-z]?)\. (.+)(\n|$)/);
     const num = `${parseInt(name[1], 10)}${name[2]}`;
     if (!head || head[1] !== num) { problem(rel, `the first line must be "# ${num}. <title>"`); continue; }
     const status = (text.match(/^\*\*Status:\*\* (.+)$/m) || [])[1];
@@ -94,6 +96,10 @@ const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
   const byNum = new Map();
   for (const it of open) byNum.set(it.num, [...(byNum.get(it.num) || []), it.f]);
   for (const [num, files] of byNum) if (files.length > 1) problem('docs/backlog', `two open items are numbered ${num} (${files.join(', ')}): give the newer one the next free number`);
+  for (const it of open) {
+    const twin = built.find((b) => b.num === it.num);
+    if (twin) problem(`docs/backlog/${it.f}`, `number ${it.num} is already a built item (docs/archive/backlog/${twin.f}): take the next free number, or if this is that item shipping, move the file instead of copying it`);
+  }
   const next = Math.max(0, ...open.map((i) => i.n), ...built.map((i) => i.n)) + 1;
   const cell = (s) => s.replace(/\|/g, '\\|');
   const rows = open.sort((a, b) => a.n - b.n || a.num.localeCompare(b.num))
@@ -126,26 +132,29 @@ const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
 }
 
 // ---- 3. Decisions ----
-// A file is a header (everything before the first "## " line) and one block per day.
+// A file is a header (everything before the first "## " line) and one block per day,
+// newest first. A "## " line that is not a day ("## 3 Dec 2026") makes the file unreadable
+// here: it is reported, and --write leaves the file exactly as it is.
 function parseDays(text, rel) {
   const lines = text.replace(/\n+$/, '').split('\n');
   const first = lines.findIndex((l) => l.startsWith('## '));
   const header = (first < 0 ? lines : lines.slice(0, first)).join('\n').replace(/\n+$/, '');
   const days = [];
   let day = null;
+  let ok = true;
   for (const l of first < 0 ? [] : lines.slice(first)) {
-    const h = l.match(/^## (\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/);
-    if (h && MONTHS.includes(h[2])) {
+    if (l.startsWith('## ')) {
+      const h = l.trimEnd().match(/^## (\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})$/);
+      if (!h || !MONTHS.includes(h[2])) { ok = false; problem(rel, `"${l.trim()}" is not a day heading: write it as "## 3 Dec 2026" (npm run docs will not touch this file until it is)`); continue; }
       const key = `${h[3]}-${String(MONTHS.indexOf(h[2]) + 1).padStart(2, '0')}-${h[1].padStart(2, '0')}`;
       day = days.find((d) => d.key === key);
-      if (!day) { day = { key, heading: l, lines: [] }; days.push(day); }
+      if (!day) { day = { key, heading: `## ${parseInt(h[1], 10)} ${h[2]} ${h[3]}`, lines: [] }; days.push(day); }
       continue;
     }
-    if (l.startsWith('## ')) { problem(rel, `"${l}" is not a day heading: write "## 3 Dec 2026"`); continue; }
-    if (day && l.trim() && !day.lines.includes(l)) day.lines.push(l);
+    if (day && l.trim()) day.lines.push(l);
   }
   days.sort((a, b) => (a.key < b.key ? 1 : -1));
-  return { header, days };
+  return { header, days, ok };
 }
 const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.heading}\n\n${d.lines.join('\n')}`).join('\n\n')}\n`;
 
@@ -154,7 +163,7 @@ const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.he
   const rel = 'docs/DECISIONS.md';
   const text = read(file);
   const log = parseDays(text, rel);
-  if (write) {
+  if (write && log.ok) {
     // Oldest days go first; if one very busy day is still too big, its oldest lines (the bottom ones) go too.
     const moved = new Map();
     const over = () => Buffer.byteLength(renderDays(log)) > DECISIONS_KEEP;
@@ -166,23 +175,30 @@ const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.he
       while (last.lines.length > 1 && over()) tail.lines.unshift(last.lines.pop());
       if (tail.lines.length) move(tail);
     }
-    for (const [month, days] of moved) {
+    // Read every archive the days are going to before writing anything.
+    const archives = [...moved.keys()].map((month) => {
       const archive = path.join(docs, 'archive', `DECISIONS_${month}.md`);
       const [y, m] = month.split('-');
       const old = fs.existsSync(archive)
         ? parseDays(read(archive), path.relative(root, archive))
-        : { header: `# Decisions and progress log, ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}\n\nRolled out of \`docs/DECISIONS.md\` by \`npm run docs\`. Same format, newest first. Only read when the history matters.`, days: [] };
-      for (const day of days) {
-        const there = old.days.find((d) => d.key === day.key);
-        if (there) there.lines.push(...day.lines.filter((l) => !there.lines.includes(l)));
-        else old.days.push(day);
+        : { ok: true, header: `# Decisions and progress log, ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}\n\nRolled out of \`docs/DECISIONS.md\` by \`npm run docs\`. Same format, newest first. Only read when the history matters.`, days: [] };
+      return { month, archive, old };
+    });
+    if (archives.every((a) => a.old.ok)) {
+      for (const { month, archive, old } of archives) {
+        for (const day of moved.get(month)) {
+          const there = old.days.find((d) => d.key === day.key);
+          // Lines rolling now are newer than the ones already there for that day, so they go on top.
+          if (there) there.lines.unshift(...day.lines.filter((l) => !there.lines.includes(l)));
+          else old.days.push(day);
+        }
+        old.days.sort((a, b) => (a.key < b.key ? 1 : -1));
+        fs.writeFileSync(archive, renderDays(old));
+        console.log(`docs: rolled ${moved.get(month).length} day(s) of decisions into ${path.relative(root, archive)}`);
       }
-      old.days.sort((a, b) => (a.key < b.key ? 1 : -1));
-      fs.writeFileSync(archive, renderDays(old));
-      console.log(`docs: rolled ${days.length} day(s) of decisions into ${path.relative(root, archive)}`);
+      const next = renderDays(log);
+      if (next !== text) fs.writeFileSync(file, next);
     }
-    const next = renderDays(log);
-    if (next !== text) fs.writeFileSync(file, next);
   }
   const now = write ? read(file) : text;
   const size = Buffer.byteLength(now);

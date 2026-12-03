@@ -1,10 +1,12 @@
 # Code map
 
-Written by `npm run docs` (`scripts/code-map.js`) from the code. Never edit it by hand; `npm run check` fails when it is out of date.
+Written by `npm run docs` (`scripts/code-map.js`) from the code. Never edit it by hand; `npm run check` fails when it is out of date. If a merge clashes in this file, take either side and run `npm run docs`.
 
-**Search this file, do not read it top to bottom.** Look up a page, script, function, table or RPC by name: `grep -n "stock_moves" docs/MAP.md`. Each script and function carries the first sentence of its own header comment, so this is also the place to check whether something already exists before writing it.
+**Search this file, do not read it top to bottom.** Look up a page, script, function, table or RPC by name: `grep -n "purchase_orders" docs/MAP.md`. Each script and function carries what its own header comment says it is for, so this is also the place to check whether something already exists before writing it. A description that reads badly is fixed in the file's header comment.
 
-Sections: Pages, Browser scripts, Netlify functions, Shared function code, Tables, RPCs. In Tables, "writes" is worked out from the call after `.from(...)` (insert, update, upsert, delete): a strong hint, not a proof. Database functions that write a table are not shown; search `supabase/migrations/` for those.
+Sections: Pages, Browser scripts, Netlify functions, Shared function code, Tables, RPCs. Names: `fn x` is `netlify/functions/x.js`, `_shared/x` is under it, `js/x.js` is `public/js/x.js`, a bare `x.html` is that page's own inline code.
+
+Two things are worked out from the shape of the code and are strong hints, not proof: "writes" in Tables (the call after `.from(...)`: insert, update, upsert, delete) and a page or browser script calling a function (its address, or its name in quotes). A table whose name is held in a variable is not seen, and database functions that write a table are not shown: search `supabase/migrations/` for those.
 
 ## Pages (`public/*.html`)
 
@@ -124,6 +126,7 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 ### ops.html: Ops manager - Thomson Energy
 
 - Loads: `supabase-client.js`, `theme.js`
+- Calls functions: `ops-digest`, `sync-gmail`
 
 ### overheads.html: Overheads - Thomson Energy
 
@@ -195,6 +198,7 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 
 ### review.html: How did we do? - Thomson Energy
 
+- Calls functions: `get-review-request`, `submit-review`
 
 ### reviews.html: Reviews - Thomson Energy
 
@@ -249,6 +253,7 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 ### stock.html: Stock - Thomson Energy
 
 - Loads: `supabase-client.js`, `theme.js`
+- Calls functions: `extract-pricelist-background`
 
 ### supplier-bills.html: Emailed bills - Thomson Energy
 
@@ -263,12 +268,12 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 ### supplier-detail.html: Supplier - TEops
 
 - Loads: `supabase-client.js`, `supplier-bill-actions.js`, `theme.js`
-- Calls functions: `extract-statement`, `extract-supplier-invoice`, `supplier-bill-inbox`, `supplier-checks`
+- Calls functions: `extract-pricelist-background`, `extract-statement`, `extract-supplier-invoice`, `push-bill-to-xero`, `run-supplier-payments`, `supplier-bill-inbox`, `supplier-checks`
 
 ### suppliers.html: Suppliers - TEops
 
 - Loads: `supabase-client.js`, `theme.js`
-- Calls functions: `extract-supplier-invoice`, `run-supplier-payments`
+- Calls functions: `extract-pricelist-background`, `extract-statement-background`, `extract-supplier-invoice`, `run-supplier-payments`
 
 ### support.html: Tech Support - TEops
 
@@ -299,25 +304,25 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 ## Browser scripts (`public/js/`)
 
 - **abn-search.js**: The ABN register search on the Clients page (moved out of supabase-client.js, 24 Nov 2026, so every other page stops carrying it): wireAbnNameSearch ... Loaded by: clients.html. Calls: `abn-lookup`.
-- **address-box.js**: The one address box for the whole app (item 103). Loaded by: portal.html, refer.html, supabase-client.js.
+- **address-box.js**: The one address box for the whole app (item 103). Any page that takes a street address calls wireAddressBox(input) Google's Australian address ... Loaded by: portal.html, refer.html, supabase-client.js.
 - **assets.js**: Customer assets (customer_assets / asset_reminder_log): what we've installed for whom, with warranty and servicing dates. Loaded by: assets.html, project.html. Calls: `send-gmail`.
-- **chat.js**: Team chat (chat.html). Loaded by: chat.html. Calls: `chat-after-send`.
+- **chat.js**: Team chat (chat.html). Channels and DMs, threads, photos, files, voice messages, @mentions, job tags (type #) and Sparky (@Sparky answers, job tags ... Loaded by: chat.html. Calls: `chat-after-send`.
 - **circuit-background.js**: Faint wiring diagram behind a page, fixed to the viewport at z-index -1 so it sits under all the page content and never takes clicks. Loaded by: home.html, login.html, supabase-client.js.
-- **client-cleanup.js**: The clean-up buttons above the list on the Clients page (backlog item 110): Find ABNs and "ABNs to review (n)" for pricing roles; Find duplicates and ... Loaded by: clients.html.
+- **client-cleanup.js**: The clean-up buttons above the list on the Clients page (backlog item 110): Find ABNs and "ABNs to review (n)" for pricing roles; Find duplicates and ... Loaded by: clients.html. Calls: `client-cleanup`, `client-cleanup-background`.
 - **client-due.js**: Quote step 1, a quote the client asked for in the portal (backlog item 74 point 9): who asked, when they need it, and Extend (Admin, Finance, Sales) ... Loaded by: project.html. Calls: `job-client-message`.
-- **client-merge.js**: Client clean-up panels on the Clients page (backlog item 110), loaded on first use by js/client-cleanup.js: openClientMergePanel(keep, { getClients ... Loaded by: client-cleanup.js.
+- **client-merge.js**: Client clean-up panels on the Clients page (backlog item 110), loaded on first use by js/client-cleanup.js: openClientMergePanel(keep, { getClients ... Loaded by: client-cleanup.js. Calls: `client-cleanup`.
 - **client-statement.js**: A client's statement, from staff pages (owner, 15 and 16 Nov 2026): what the client owes across all their jobs, with Open statement ... Loaded by: clients.html, invoice-actions.js. Calls: `generate-client-document-pdf`.
 - **clients-agreement.js**: The commercial agreement on a client (item 48, spec D1a), under the agreement dropdown on the Clients page: when it was sent or withdrawn, "Send ... Loaded by: clients.html. Calls: `generate-client-document-pdf`.
 - **clients-portal.js**: The client portal card on the Clients page (backlog item 74): who can log in (the client's own email plus every contact with the Portal tick), when ... Loaded by: clients.html, job-contacts.js. Calls: `client-referral`, `lead-reward`, `portal-invite`.
 - **document-signing.js**: Shared "review and sign" panel for onboarding documents, used by onboarding.html and policy-update.html. Loaded by: onboarding.html, policy-update.html. Calls: `generate-signed-document`.
 - **electrical-symbols.js**: Electrical plan symbols, cable types and the symbol/cable schedule for the markup editor (openPhotoMarkup in supabase-client.js). Loaded by: project.html.
-- **email-compose.js**: Sending email from the Sales inbox (sales@) or your own My inbox - used by the Inbox page and by the job page. Loaded by: client-statement.js, clients-agreement.js, inbox.html, new-project.html, project.html, purchase-order.html, purchase-orders.html, supabase-client.js. Calls: `extract-email-job`.
-- **email-job-files.js**: Email and the job's files (backlog item 53). Loaded by: email-compose.js.
+- **email-compose.js**: Sending email from the Sales inbox (sales@) or your own My inbox - used by the Inbox page and by the job page. Loaded by: client-statement.js, clients-agreement.js, inbox.html, new-project.html, project.html, purchase-order.html, purchase-orders.html, supabase-client.js. Calls: `email-actions`, `extract-email-job`, `get-email-attachment`, `send-gmail`.
+- **email-job-files.js**: Email and the job's files (backlog item 53). In: Save to job on the attachments of a conversation tagged to a job (job Emails tab and the Inbox): a ... Loaded by: email-compose.js. Calls: `save-email-attachment`.
 - **email-view.js**: Shows an email from the shared inbox the way it was meant to look: the formatted (HTML) version in a locked-down box, inline pictures filled in ... Loaded by: inbox.html, project.html.
 - **feed-client.js**: The job Feed tab's "Client messages" card (backlog item 74 point 8): the job's thread with the client, apart from the team's own notes. Loaded by: project.html. Calls: `job-client-message`.
 - **feed.js**: The company feed, shared by the Home page (everyone's posts, plus any job post ticked "also show on Home") and each job/quote's Feed tab (just that ... Loaded by: home.html, project.html.
 - **formbay-advice-parser.js**: Reads the text of Formbay's two PDFs for a payment: the "Payment Advice" (Reference No, one line per Formbay job sold) and the fee "TAX INVOICE" ... Loaded by: stcs.html.
-- **formbay-card.js**: The Formbay card on a job's STCs tab (item 101). Loaded by: project.html.
+- **formbay-card.js**: The Formbay card on a job's STCs tab (item 101). Loaded by project.html when the tab opens. Loaded by: project.html. Calls: `formbay-create-form`, `formbay-sync`.
 - **formbay-note.js**: The Formbay accredited installer, shown to whoever books a job (item 101d). Loaded by: supabase-client.js.
 - **global-search.js**: Search box in the top bar that looks across the whole database (jobs, quotes, clients, leads, suppliers, POs, invoices, stock, staff, vehicles ... Loaded by: supabase-client.js.
 - **hr-shared.js**: Shared HR workflow for admin/finance pages (staff.html, incident.html, incidents.html): written warnings and letters of counselling (create, sign and ... Loaded by: incident.html, incidents.html, staff.html.
@@ -325,7 +330,7 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 - **inbox-cleanup.js**: Clean up (Inbox > Tools): scans the whole Gmail inbox by sender and archives, marks read or unsubscribes a sender in one tap. Loaded by: inbox.html.
 - **inbox-connect.js**: My inbox: connect (the Workplace Surveillance Act notice, the Google sign-in) and disconnect. Loaded by: inbox.html. Calls: `google-oauth-start`.
 - **inspection-templates.js**: Settings > Inspection Checklists (settings.html, pricing roles). Loaded by: settings.html.
-- **invoice-actions.js**: The invoice panel and every action on an invoice after it is made (item 61): email to the client, send a reminder, push to Xero, edit amounts (while ... Loaded by: supabase-client.js.
+- **invoice-actions.js**: The invoice panel and every action on an invoice after it is made (item 61): email to the client, send a reminder, push to Xero, edit amounts (while ... Loaded by: supabase-client.js. Calls: `create-credit-note`, `push-credit-note-to-xero`, `push-invoice-to-xero`, `raise-interest-invoice`, `update-invoice-details`.
 - **invoice-notes.js**: Invoice notes (item 59): the "Work completed" note printed on the client's invoice and PDF above the terms (invoices.notes). Loaded by: invoice-actions.js, project-invoice-actuals.js. Calls: `generate-invoice-notes`.
 - **invoice-status.js**: Invoice status in plain words (item 61): the same words on the Invoices page and on the job's Invoices tab, worked out from the invoice row, its ... Loaded by: supabase-client.js.
 - **job-contacts.js**: The job page's Contacts tab (docs/PROJECT_SPEC.md A17, backlog item 33): who to call on a job, in three groups. Loaded by: project.html.
@@ -339,23 +344,23 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 - **jobs-columns-panel.js**: The Jobs list's Columns panel (backlog item 85): tick, untick and reorder the columns. Loaded by: projects.html.
 - **jobs-columns.js**: The Jobs list's columns (backlog item 85): what each column shows, and which ones a person has switched on and in what order. Loaded by: projects.html.
 - **leads-staff.js**: Leads page: who a lead came from, and the link bonuses (backlog item 74b, point 7a). Loaded by: leads.html.
-- **leave-hours.js**: Leave by the hour (item 118): the rules for a part day of leave, in one place. Loaded by: my-day.html, schedule.html, timesheets.html.
+- **leave-hours.js**: Leave by the hour (item 118): the rules for a part day of leave, in one place. Loaded by: fn push-timesheets-to-xero, my-day.html, schedule.html, timesheets.html.
 - **left-to-invoice.js**: Left to invoice on do and charge jobs (backlog item 85): the work done and not yet on an invoice, at the price the next invoice would carry, less ... Loaded by: project.html, projects.html. Calls: `jobs-left-to-invoice`.
 - **licence-share.js**: Zip download for shared licences / insurance (team.html and the public share-licences.html page). Loaded by: incident.html, share-licences.html, team.html.
-- **meeting-recorder.js**: Meeting recording + AI write-up (used by meetings.html). Loaded by: meetings.html.
+- **meeting-recorder.js**: Meeting recording + AI write-up (used by meetings.html). Loaded by: meetings.html. Calls: `analyze-meeting-background`, `transcribe-meeting`.
 - **my-link.js**: Home > My link (backlog item 74b, point 7a): a staff member's personal link to send to people they bring in. Loaded by: home.html.
 - **native.js**: Only runs inside the TEgo iPhone app (Capacitor, see capacitor.config.json and docs/IOS_APP.md). Loaded by: notifications.js.
-- **notifications.js**: Notification bell in the top bar + phone push setup. Loaded by: supabase-client.js. Calls: `notify-test`.
+- **notifications.js**: Notification bell in the top bar + phone push setup. Loaded on every page by renderMainNav() in supabase-client.js. Loaded by: supabase-client.js. Calls: `notify-test`.
 - **photo-compose.js**: The picture editor on step 4 of a quote (backlog item 73c): shows the equipment on the client's own wall. Loaded by: quote-pictures.js. Calls: `cut-out-picture`.
 - **photo-tags.js**: Picture tags in the browser (backlog item 73b): the tags the picture tagger put on a job picture (project_photos.tags: brands, what it shows, models ... Loaded by: project.html, quote-pictures.js.
-- **plan-calc.js**: The job plan's maths (backlog item 92), one copy for the browser and the server: working days, on-site days from labour hours, the crew load per day ... Loaded by: job-window.js, schedule.html.
+- **plan-calc.js**: The job plan's maths (backlog item 92), one copy for the browser and the server: working days, on-site days from labour hours, the crew load per day ... Loaded by: _shared/job-plan, fn remind-client-bookings, job-window.js, schedule.html.
 - **plan-chart.js**: The Plan view on the Schedule page (backlog item 92): a Gantt chart of every job with site work ahead and every sent quote. Loaded by: schedule.html. Calls: `plan-email`.
 - **po-bills-match.js**: Emailed bills waiting to be matched to a PO, shown where the people who know the job are: on the PO page (item 83, owner 13 Nov 2026: sales staff ... Loaded by: project.html, purchase-order.html, purchase-orders.html. Calls: `supplier-bill-inbox`.
 - **po-bills.js**: The Bills fold on the PO page (purchase-order.html only, item 31; moved out of supabase-client.js 13 Nov 2026 to keep every page under its weight ... Loaded by: purchase-order.html.
 - **po-scan.js**: Paid on the spot and the scanned invoice on a Create PO panel (backlog item 51). Loaded by: supabase-client.js. Calls: `extract-supplier-invoice`, `po-from-scan`, `run-supplier-payments`.
-- **portal.js**: The client portal page (backlog item 74): login by email code, then the lists (needs you, jobs, quotes), one job (?job=<id>) and the work so far on a ... Loaded by: portal.html.
+- **portal.js**: The client portal page (backlog item 74): login by email code, then the lists (needs you, jobs, quotes), one job (?job=<id>) and the work so far on a ... Loaded by: portal.html. Calls: `portal-login`, `portal-read`, `portal-write`.
 - **prebuild-form.js**: The prebuild form, shared by the Prebuilds page (inline, with the library below it) and the quote pages (a popup from the stage's "+ Search material ... Loaded by: prebuilds.html, project.html. Calls: `cleanup-text`, `generate-prebuild-description`, `suggest-prebuild-components`.
-- **project-invoice-actuals.js**: "Invoice actual costs" panel on a job with no quote behind it (project.html, Direct Job: dashboard.html's "+ New job (no quote)"). Loaded by: supabase-client.js. Calls: `get-invoiceable-actuals`.
+- **project-invoice-actuals.js**: "Invoice actual costs" panel on a job with no quote behind it (project.html, Direct Job: dashboard.html's "+ New job (no quote)"). Loaded by: supabase-client.js. Calls: `create-invoice`, `get-invoiceable-actuals`, `update-invoice-lines`.
 - **project-money.js**: The job page's money figures (backlog item 120): the sums behind the money strip, the cost bars, the Quoted split and Job split charts, the labour ... Loaded by: project.html.
 - **quote-autosave.js**: The quote steps save themselves (backlog item 99, owner 18 and 20 Nov 2026). Loaded by: project.html.
 - **quote-pictures.js**: Step 4 of a quote: Pictures of your system (backlog item 73a). Loaded by: project.html.
@@ -366,7 +371,7 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 - **referral-chip.js**: Quote step 3, a quote from a referred lead (item 74b): "Referred by ABC Homes: $200 credit to them if won". Loaded by: project.html.
 - **schedule-of-rates.js**: Thomson Energy's Schedule of Rates: the one copy of its wording, shared by the estimate page (quote.html, estimates only) and the standalone document ... Loaded by: documents.html, quote.html, rates.html.
 - **service-prices.js**: The disconnect and reconnect price list, on the Prebuilds page (backlog item 109). Loaded by: prebuilds.html. Calls: `service-job`.
-- **settings-email-rules.js**: Settings > Email Agent > Rules Postie learned (item 81). Loaded by: settings.html.
+- **settings-email-rules.js**: Settings > Email Agent > Rules Postie learned (item 81). One rule per sender and inbox, taught by a person's label corrections in the Inbox: "sender ... Loaded by: settings.html.
 - **settings-photo-tags.js**: Settings > Company Details > Picture tags (backlog item 73b): the picture tagger's switch. Loaded by: settings.html. Calls: `tag-photos`.
 - **settings-product-pictures.js**: Settings > Company Details > Product pictures (backlog item 73c): a picture of each inverter and battery the business quotes, best with a clear ... Loaded by: settings.html.
 - **settings-proposal-pictures.js**: Settings > Company Details > Proposal pictures (backlog item 73a): the front page picture for each proposal type and the one picture beside "About ... Loaded by: settings.html.
@@ -374,189 +379,466 @@ Sections: Pages, Browser scripts, Netlify functions, Shared function code, Table
 - **settings-rewards.js**: Settings > Company Details > Lead rewards (backlog item 74b): what a client earns for a job they send us through their referral link. Loaded by: settings.html.
 - **share-with-client.js**: The "client can see" ticks on a job's Photos and Documents tabs (backlog item 74). Loaded by: project.html.
 - **site-inspection.js**: The site inspection page (site-inspection.html?id=, item 112). Loaded by: site-inspection.html.
-- **site-sun.js**: The site's own sun figures for a quote (backlog item 75). Loaded by: project.html. Calls: `site-sun`.
+- **site-sun.js**: The site's own sun figures for a quote (backlog item 75). The savings estimate normally runs on an area figure (3.9 kWh a day from each kW around ... Loaded by: project.html. Calls: `site-sun`.
 - **sm8-invoiced.js**: "Invoiced in ServiceM8" on a job that came across from ServiceM8 (backlog item 120; owner, 30 Nov 2026: J7077 and J7031 were invoiced in ServiceM8 ... Loaded by: project.html.
 - **solar-roi-staff.js**: The staff-only side of the savings estimate (public/js/solar-roi.js), loaded by project.html after it and never by the client's proposal: the mistake ... Loaded by: project.html.
-- **solar-roi.js**: The savings estimate shown on a proposal. Loaded by: project.html, quote.html, solar-roi-staff.js.
-- **solar-sizing.js**: Suggested solar and battery sizes from an electricity bill and the pre-quote answers: the bill card's "Recommended from the bill" on a quote ... Loaded by: project.html.
+- **solar-roi.js**: The savings estimate shown on a proposal. One file shared by the browser (the quote page's preview, the client's proposal) and the functions, so the ... Loaded by: _shared/energy-plans, _shared/solar-compliance-rules, _shared/sun-climate, fn read-electricity-bill, fn site-sun, project.html, quote.html.
+- **solar-sizing.js**: Suggested solar and battery sizes from an electricity bill and the pre-quote answers: the bill card's "Recommended from the bill" on a quote ... Loaded by: fn read-electricity-bill, project.html.
 - **split-sliders.js**: Waterfall sliders that split time across a few rows: the stages at clock-out (My Day, Home, the job page), the stages inside one Timesheets block ... Loaded by: supabase-client.js, timesheets.html.
 - **staff-editor.js**: The full employee editor (details, photo, licences, rates, allowances, employment terms, sensitive details, onboarding re-issue and the employment ... Loaded by: staff.html. Calls: `push-pay-rates-to-xero`.
 - **stage-order.js**: Move up and Move down on a stage in the stage editor, so the order of a quote's or job's stages can be changed without removing a stage and building ... Loaded by: project.html.
 - **statement-page.js**: The client's statement page (statement.html?token=, owner 15 Nov 2026). Loaded by: statement.html.
 - **stock-kinds.js**: Stock kinds and cable drums (docs/IDEAS_BACKLOG.md item 57, spec A12). Loaded by: supabase-client.js.
-- **stock-panels.js**: Stocktake and Move stock panels (spec A12). Loaded by: supabase-client.js.
+- **stock-panels.js**: Stocktake and Move stock panels (spec A12). Loaded on demand by supabase-client.js (loadStockPanels) from the Stock page (Stocktake (Warehouse)) and ... Loaded by: supabase-client.js.
 - **stock-picker.js**: The Stock / prebuild picker: a search over Stock materials and the prebuild library, used by variations on the job page (project.html ... Loaded by: supabase-client.js.
 - **stock-scan.js**: Scan a part into Stock (docs/IDEAS_BACKLOG.md item 44, spec A12). Loaded by: supabase-client.js. Calls: `read-part-label`.
-- **supabase-client.js**: Fill these in with your own Supabase project values (Settings > API in Supabase). Loaded by: 58 pages and scripts. Calls: `ai-chat`, `ai-chat-status`, `ai-run-action`, `check-solar-compliance`, `extract-credential-doc`, `extract-supplier-invoice`, `generate-client-document-pdf`, `generate-installer-summary`, `generate-solar-tasks`, `service-job`, `suggest-stage-prebuilds`, `supplier-checks`, `tag-photos-background`.
-  - Its top-level functions, in order: goToLogin, checkSessionAlive, requireLogin, policyLaterMarker, deferPolicyUpdate, policyUpdateDeferred, showPolicyUpdateBanner, onboardingLaterMarker, deferOnboarding, onboardingDeferred, showOnboardingBanner, money, uploadPrivateFile, getSignedDocUrl, openSignedDocInNewTab, expiryBadge, licenceNoteHtml, saveLicenceRows, runCredentialExtraction, viewStoredFile, loadPdfJs, loadPdfLib, renderPdfPageToDataUrl, pdfPageMatrix, renderPdfThumbnail, drawShapesOnPdfPage, wirePinchZoom, openPdfViewer, shareOrigin, smallLogoUrl, generateClientPdf, autoGenerateInvoicePdf, autoGenerateQuotePdf, compressImage, uploadPhotosBatch, uploadPhotos, requestPhotoTags, wireSitePhotoInput, isVideoUrl, supaImageVariant, ensureDarkOverlayStyles, openPhotoLightbox, openPhotoMarkup, renderPhotoThumbs, getMyRole, getMyProfile, saveCachedProfile, getCachedProfile, patchMyProfile, isFinanceRole, isPricingRole, costCentreColumns, lineItemColumns, moneyOrHidden, mapsLink, sameAddress, loadClientSites, resolveClientSite, attachSitePicker, isDevModeActive, devModeMinutesRemaining, setDevModeExpiry, clearDevMode, fileToBase64, fuzzyMatchScore, supplierNameScore, findMatchingSupplier, setPageTitle, navItemsForRole, effectiveHomeShortcuts, homeShortcutsFromProfile, getMyHomeShortcuts, setMyHomeShortcuts, toggleHomeShortcut, navOpenGroup, setNavOpenGroup, addPipelineTopbarIcon, markActiveTopbarIcon, renderMainNav, labelTopbarIcons, fitTopbar, watchTopbarFit, loadGlobalSearch, topbarIconLink, loadChatBadge, setTopbarBadge, refreshChatBadge, openMessagesPanel, closeMessagesPanel, msgAgo, renderMessagesPanel, onMessagesPanelClick, loadNotificationBell, keepColumnScroll, escapeHtml, isNetworkError, friendlyError, showToast, initNoSignalBanner, flagRequiredField, clearFieldFlags, _aiChatLoadHistory, _aiChatSaveHistory, aiRobotSvg, aiAssistantName, applyAiName, renderAIChatWidget, aiProposalCardHtml, aiSafeLink, aiPrefillRead, aiPrefillClear, aiMessageForApi, requiredTasksBlockingSchedule, searchProjects, gmailComposeUrl, costCentreNumber, sydneyOffsetMinutesAt, sydneyDateKey, sydneyMidnightUtc, nextWorkingDayKey, dayKeyLabel, splitAtSydneyMidnight, findTimesheetProblems, roundToQuarterHour, insertTimeEntriesOnce, clockOutActiveEntry, openClockOutModal, openJobSwitchModal, fetchActiveClockIns, clockElapsedText, clockSinceText, renderClockedInNowCard, loadClockableCostCentres, openJobClockInModal, openQuickJobPanel, checkAndAdvanceHandover, refreshPipelineTaskGate, findLinkedSiteInspection, openScheduleInspectionPanel, openWarrantyJobPanel, stcDeemingYears, calculateStcQuantity, stcCountForStage, stcFigures, contractHoursFields, contractPayFields, money2, buildRemunerationClause, buildSuperannuationClause, buildTerminationClause, generateContractDraft, pylonSystemSummary, runBackgroundExtraction, supplierPickerHtml, wireSupplierPicker, decorateLineItemRow, matchesAllWords, getPrebuilds, getMaterials, openStockPicker, prebuildOwnStageName, addPrebuildToStage, runComplianceCheck, quoteSendGate, renderPrebuildGroup, markPrebuildGroupAi, suggestStagePrebuilds, renderStageLineItems, wireUploadInvoiceButton, resolveSupplierAndHandoff, poQty, poLineMoney, poPlaceLabel, poLineIsTool, openModal, poOverlay, stockVehicles, wirePanelJobSearch, poJobLabel, openReceiveLineItemPanel, openUndoReceivePanel, openMoveLineItemPanel, openAddLineToStockPanel, poShowPricesHtml, poPaidLabel, poStatusLabel, renderPoBadges, renderPoNotes, poNotesFieldsHtml, readPoNotesFields, openPoNotesPanel, closePurchaseOrder, poShortDay, loadBillsForPos, supplierChecksCall, openSupplierEmail, poTypeChoiceHtml, readPoTypeChoice, poLineCounts, poTotalAmount, poJobRef, poLinePlace, poJobShare, poWhereLabel, poWhereShort, poToolsWhereShort, poWhereHref, poBillNeedsDecision, renderPoRow, renderPoTickLines, poReceiveDestination, openActionSheet, togglePoLineTool, openPoLineMenu, wirePoTickLines, openPoMoreMenu, showPoCreatedPanel, loadPurchaseOrderFull, startGuidedTour, guidedTourSeen, offerGuidedTour, lsGet, lsSet, loadJsOnce, addressColumnsFor, renderStockPlaceButtons, loadPlaceCounts, maybeAskUsedStock, openAddPoItemPanel, openEditPoLinesPanel, emailPurchaseOrder, openStockPullPanel, poSourceOptionsHtml, openBackorderPanel, drawNextPoNumber, uploadInvoiceForPo, buildMaterialSearchRow, readMaterialLineRows, materialLineRowsProblem, logActivity, requestInstallerSummary, logStageChanges, createPoFollowUpTask, activityEntryHtml, renderActivityLog, jobActivityGroupOf, jobActivityTab, poNumberFromLog, groupJobActivity, renderJobActivityLog, checkProjectHasActivity, checkCostCentreHasActivity, deleteProject, setStockCount, timeCategoryLabel, timeCategoryOptionsHtml, createTafeDay, pipelineStageLabel, projectRef, projectNumberOnly, invoiceDueKey, wireInvoiceDueDate, invoiceClaimRows, xeroCategoryGroups, xeroBreakdownHtml, loadSplitSliders, stcStatusLabel, loadPoScan, loadAddressBox, loadFormbayNote, loadUsedStock, loadStockScan, loadStockKinds, loadStockPanels, loadInvoiceActuals, loadStockPicker, loadInvoiceActions
+- **supabase-client.js**: Fill these in with your own Supabase project values (Settings > API in Supabase). Loaded by: 58 pages, scripts and functions. Calls: `ai-chat`, `ai-chat-status`, `ai-run-action`, `check-solar-compliance`, `extract-credential-doc`, `extract-supplier-invoice`, `generate-client-document-pdf`, `generate-installer-summary`, `generate-solar-tasks`, `service-job`, `suggest-stage-prebuilds`, `supplier-checks`, `tag-photos-background`.
+  - Its top-level functions, in order (one a line, so two branches adding one each do not clash):
+    - goToLogin
+    - checkSessionAlive
+    - requireLogin
+    - policyLaterMarker
+    - deferPolicyUpdate
+    - policyUpdateDeferred
+    - showPolicyUpdateBanner
+    - onboardingLaterMarker
+    - deferOnboarding
+    - onboardingDeferred
+    - showOnboardingBanner
+    - money
+    - uploadPrivateFile
+    - getSignedDocUrl
+    - openSignedDocInNewTab
+    - expiryBadge
+    - licenceNoteHtml
+    - saveLicenceRows
+    - runCredentialExtraction
+    - viewStoredFile
+    - loadPdfJs
+    - loadPdfLib
+    - renderPdfPageToDataUrl
+    - pdfPageMatrix
+    - renderPdfThumbnail
+    - drawShapesOnPdfPage
+    - wirePinchZoom
+    - openPdfViewer
+    - shareOrigin
+    - smallLogoUrl
+    - generateClientPdf
+    - autoGenerateInvoicePdf
+    - autoGenerateQuotePdf
+    - compressImage
+    - uploadPhotosBatch
+    - uploadPhotos
+    - requestPhotoTags
+    - wireSitePhotoInput
+    - isVideoUrl
+    - supaImageVariant
+    - ensureDarkOverlayStyles
+    - openPhotoLightbox
+    - openPhotoMarkup
+    - renderPhotoThumbs
+    - getMyRole
+    - getMyProfile
+    - saveCachedProfile
+    - getCachedProfile
+    - patchMyProfile
+    - isFinanceRole
+    - isPricingRole
+    - costCentreColumns
+    - lineItemColumns
+    - moneyOrHidden
+    - mapsLink
+    - sameAddress
+    - loadClientSites
+    - resolveClientSite
+    - attachSitePicker
+    - isDevModeActive
+    - devModeMinutesRemaining
+    - setDevModeExpiry
+    - clearDevMode
+    - fileToBase64
+    - fuzzyMatchScore
+    - supplierNameScore
+    - findMatchingSupplier
+    - setPageTitle
+    - navItemsForRole
+    - effectiveHomeShortcuts
+    - homeShortcutsFromProfile
+    - getMyHomeShortcuts
+    - setMyHomeShortcuts
+    - toggleHomeShortcut
+    - navOpenGroup
+    - setNavOpenGroup
+    - addPipelineTopbarIcon
+    - markActiveTopbarIcon
+    - renderMainNav
+    - labelTopbarIcons
+    - fitTopbar
+    - watchTopbarFit
+    - loadGlobalSearch
+    - topbarIconLink
+    - loadChatBadge
+    - setTopbarBadge
+    - refreshChatBadge
+    - openMessagesPanel
+    - closeMessagesPanel
+    - msgAgo
+    - renderMessagesPanel
+    - onMessagesPanelClick
+    - loadNotificationBell
+    - keepColumnScroll
+    - escapeHtml
+    - isNetworkError
+    - friendlyError
+    - showToast
+    - initNoSignalBanner
+    - flagRequiredField
+    - clearFieldFlags
+    - _aiChatLoadHistory
+    - _aiChatSaveHistory
+    - aiRobotSvg
+    - aiAssistantName
+    - applyAiName
+    - renderAIChatWidget
+    - aiProposalCardHtml
+    - aiSafeLink
+    - aiPrefillRead
+    - aiPrefillClear
+    - aiMessageForApi
+    - requiredTasksBlockingSchedule
+    - searchProjects
+    - gmailComposeUrl
+    - costCentreNumber
+    - sydneyOffsetMinutesAt
+    - sydneyDateKey
+    - sydneyMidnightUtc
+    - nextWorkingDayKey
+    - dayKeyLabel
+    - splitAtSydneyMidnight
+    - findTimesheetProblems
+    - roundToQuarterHour
+    - insertTimeEntriesOnce
+    - clockOutActiveEntry
+    - openClockOutModal
+    - openJobSwitchModal
+    - fetchActiveClockIns
+    - clockElapsedText
+    - clockSinceText
+    - renderClockedInNowCard
+    - loadClockableCostCentres
+    - openJobClockInModal
+    - openQuickJobPanel
+    - checkAndAdvanceHandover
+    - refreshPipelineTaskGate
+    - findLinkedSiteInspection
+    - openScheduleInspectionPanel
+    - openWarrantyJobPanel
+    - stcDeemingYears
+    - calculateStcQuantity
+    - stcCountForStage
+    - stcFigures
+    - contractHoursFields
+    - contractPayFields
+    - money2
+    - buildRemunerationClause
+    - buildSuperannuationClause
+    - buildTerminationClause
+    - generateContractDraft
+    - pylonSystemSummary
+    - runBackgroundExtraction
+    - supplierPickerHtml
+    - wireSupplierPicker
+    - decorateLineItemRow
+    - matchesAllWords
+    - getPrebuilds
+    - getMaterials
+    - openStockPicker
+    - prebuildOwnStageName
+    - addPrebuildToStage
+    - runComplianceCheck
+    - quoteSendGate
+    - renderPrebuildGroup
+    - markPrebuildGroupAi
+    - suggestStagePrebuilds
+    - renderStageLineItems
+    - wireUploadInvoiceButton
+    - resolveSupplierAndHandoff
+    - poQty
+    - poLineMoney
+    - poPlaceLabel
+    - poLineIsTool
+    - openModal
+    - poOverlay
+    - stockVehicles
+    - wirePanelJobSearch
+    - poJobLabel
+    - openReceiveLineItemPanel
+    - openUndoReceivePanel
+    - openMoveLineItemPanel
+    - openAddLineToStockPanel
+    - poShowPricesHtml
+    - poPaidLabel
+    - poStatusLabel
+    - renderPoBadges
+    - renderPoNotes
+    - poNotesFieldsHtml
+    - readPoNotesFields
+    - openPoNotesPanel
+    - closePurchaseOrder
+    - poShortDay
+    - loadBillsForPos
+    - supplierChecksCall
+    - openSupplierEmail
+    - poTypeChoiceHtml
+    - readPoTypeChoice
+    - poLineCounts
+    - poTotalAmount
+    - poJobRef
+    - poLinePlace
+    - poJobShare
+    - poWhereLabel
+    - poWhereShort
+    - poToolsWhereShort
+    - poWhereHref
+    - poBillNeedsDecision
+    - renderPoRow
+    - renderPoTickLines
+    - poReceiveDestination
+    - openActionSheet
+    - togglePoLineTool
+    - openPoLineMenu
+    - wirePoTickLines
+    - openPoMoreMenu
+    - showPoCreatedPanel
+    - loadPurchaseOrderFull
+    - startGuidedTour
+    - guidedTourSeen
+    - offerGuidedTour
+    - lsGet
+    - lsSet
+    - loadJsOnce
+    - addressColumnsFor
+    - renderStockPlaceButtons
+    - loadPlaceCounts
+    - maybeAskUsedStock
+    - openAddPoItemPanel
+    - openEditPoLinesPanel
+    - emailPurchaseOrder
+    - openStockPullPanel
+    - poSourceOptionsHtml
+    - openBackorderPanel
+    - drawNextPoNumber
+    - uploadInvoiceForPo
+    - buildMaterialSearchRow
+    - readMaterialLineRows
+    - materialLineRowsProblem
+    - logActivity
+    - requestInstallerSummary
+    - logStageChanges
+    - createPoFollowUpTask
+    - activityEntryHtml
+    - renderActivityLog
+    - jobActivityGroupOf
+    - jobActivityTab
+    - poNumberFromLog
+    - groupJobActivity
+    - renderJobActivityLog
+    - checkProjectHasActivity
+    - checkCostCentreHasActivity
+    - deleteProject
+    - setStockCount
+    - timeCategoryLabel
+    - timeCategoryOptionsHtml
+    - createTafeDay
+    - pipelineStageLabel
+    - projectRef
+    - projectNumberOnly
+    - invoiceDueKey
+    - wireInvoiceDueDate
+    - invoiceClaimRows
+    - xeroCategoryGroups
+    - xeroBreakdownHtml
+    - loadSplitSliders
+    - stcStatusLabel
+    - loadPoScan
+    - loadAddressBox
+    - loadFormbayNote
+    - loadUsedStock
+    - loadStockScan
+    - loadStockKinds
+    - loadStockPanels
+    - loadInvoiceActuals
+    - loadStockPicker
+    - loadInvoiceActions
 - **supplier-bill-actions.js**: Move to another PO, Remove bill and Refunded on a supplier bill or credit note (items 82 and 83 part B). Loaded by: purchase-order.html, supplier-detail.html. Calls: `run-supplier-payments`, `supplier-bill-inbox`, `supplier-bill-move`, `supplier-checks`.
-- **supplier-quotes.js**: Supplier quotes tab on a quote or a job (backlog item 81). Loaded by: project.html.
-- **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: inspection-templates.js, my-day.html, new-project.html, project.html, refer.html.
-- **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 50 pages and scripts.
+- **supplier-quotes.js**: Supplier quotes tab on a quote or a job (backlog item 81). Loaded by: project.html. Calls: `generate-client-document-pdf`, `read-supplier-quote`.
+- **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 9 pages, scripts and functions.
+- **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 50 pages, scripts and functions.
 - **used-stock.js**: Used stock on a job (Stock from My Day, spec A12; docs/PO_REVIEW.md delivery 3). Loaded by: supabase-client.js.
 - **variation-fixed-editor.js**: The fixed-price variation editor (backlog item 43, docs/PROJECT_SPEC.md "Variations"): pricing roles set up, or rewrite the draft of, a fixed-price ... Loaded by: project.html. Calls: `create-variation`.
 - **writing-help.js**: Spell check and Polish on every multi-line text box (docs/PROJECT_SPEC.md A33). Loaded by: supabase-client.js. Calls: `polish-text`.
 
 ## Netlify functions (`netlify/functions/`)
 
-In square brackets: the caller checks the file names (none listed means it is public by design, a webhook, or scheduled: check before trusting it). In round brackets: its schedule from `netlify.toml`.
+In square brackets: the caller checks the file names (none means it is public by design, a webhook or a scheduled job: check before trusting it). In round brackets: its schedule from `netlify.toml`. "Called by: nothing found" is normal for a webhook, a scheduled job or a link in an email.
 
-- **abn-lookup** [requireActiveUser]: Any active logged-in user. Shared: abr, require-active-user.
-- **accept-quote**: Public - no staff login, called straight from the client-facing quote page. Shared: create-job-from-quote, require-admin, start-finalize-documents.
-- **accept-variation**: Public - no staff login, called from the client-facing variation page. Shared: approve-variation, require-admin.
-- **add-agent-comment**: Not a staff-authenticated endpoint - there's no logged-in user during a scheduled Claude Code check, so this is gated by a shared secret ... Shared: require-admin.
-- **admin-update-time-entry** [requireAdmin]: { entryId, clock_in, clock_out } ServiceM8 entries only: correct the times { entryId, delete: true } ServiceM8 entries only: remove it { action ... Shared: require-admin, time-entry-moves.
-- **ai-chat-background** [requireInternal]: The actual "Ask AI" tool-calling loop, run as a Netlify background function (up to 15 minutes) instead of inline in the request the browser made. Shared: ai-actions, claude-json, get-integration-key, polyfill-websocket, require-internal, sparky-tools.
-- **ai-chat-status**: Polled by the "Ask AI" chat widget after ai-chat.js hands back a job id, until status is 'done' or 'error'. Shared: polyfill-websocket.
-- **ai-chat**: Starts an "Ask AI" chat turn and returns immediately with a job id - the actual tool-calling loop (often several chained Claude calls: search the ... Shared: polyfill-websocket, require-internal, site-url.
-- **ai-run-action**: the person pressed Confirm in the chat. Shared: ai-actions, polyfill-websocket.
-- **airwallex-webhook**: Configured in Airwallex web app > Settings > Developer > Webhooks, subscribed to the single event payment_link.paid. Shared: advance-job-stage, get-integration-key, interest-invoice, invoice-events, regenerate-invoice-pdf, require-admin.
-- **analyze-csv-columns** [requirePricingRole]: Uses the Anthropic API to work out which CSV column is which (name, email, phone, address) - handles arbitrary, oddly-named, or combined columns (e.g. Shared: claude-json, get-integration-key, require-pricing-role.
-- **analyze-meeting-background** [requireActiveUser]: does not wait on it: it sets meetings.ai_status to 'analyzing', and to 'ready' (with the draft in meetings.ai_draft) or 'error' when it is done. Shared: claude-json, get-integration-key, meeting-ai, require-active-user.
-- **approval-actions** [requirePricingRole]: Pricing roles only. Records what the client said outside the app: approve a fixed-price variation approved by email, phone or in person (quotes are ... Shared: approve-variation, require-pricing-role.
-- **archive-completed-jobs** (@daily): Scheduled function (see netlify.toml - runs @daily, no manual trigger or UI step needed, Netlify enables scheduled functions by default). Shared: agent-log, require-admin.
-- **bill-variations** [requirePricingRole]: Pricing roles only. Prices each chosen do-and-charge variation onto its own stage (cost centre, created when the variation was logged - it is what ... Shared: require-pricing-role, variation-lines.
-- **chat-after-send** [requireActiveUser]: (including messages that sat in the offline queue). Shared: polyfill-websocket, push, require-active-user, require-internal, site-url.
-- **chat-ai-background** [requireInternal]: Background (up to 15 minutes). Shared: chat-ai, polyfill-websocket, require-admin, require-internal.
-- **chat-ai-sweep** (*/2 * * * *): Every 2 minutes (netlify.toml): makes sure no chat message is missed by Sparky's job tagging and voice transcripts, for example when a phone sent it ... Shared: require-internal, site-url.
-- **check-api-keys-status** [requireAdmin]: Admin-only. Returns which keys have a value saved, without ever returning the values themselves - the point is that the raw secret never has to reach ... Shared: require-admin.
-- **check-solar-compliance** [requirePricingRole]: Pricing-role gated, same as other quote-adjacent functions. Shared: require-pricing-role, solar-compliance-rules.
-- **cleanup-text** [requireActiveUser]: Shared "clean this up" pass for any AI-generated text a staff member has since hand-edited (added, removed, or reworded parts of an AI draft, or ... Shared: claude-json, get-integration-key, require-active-user.
-- **client-cleanup-background** [requirePricingRole]: Background: the two clean-up scans on the Clients page (backlog item 110), started by a button and left to run while the person carries on (a scan ... Shared: agent-log, client-abns, client-duplicates, require-pricing-role.
-- **client-cleanup** [requirePricingRole]: The review lists behind the Clients page's clean-up buttons (backlog item 110). Shared: client-abns, client-duplicates, require-pricing-role.
-- **client-referral** [requirePricingRole]: The lead reward and referral link on the Clients page: { action: 'set_kind', clientId, kind: 'off'  'credit' } a credit off our work, never a payout ... Shared: portal-mail, require-pricing-role, site-url.
-- **create-credit-note** [requireFinanceRole]: Records a credit note against an already-raised invoice - reduces what's still owed on it (account credit, the default) or, if refund is true, just ... Shared: build-xero-credit-note-payload, invoice-events, lead-rewards, require-finance-role.
-- **create-invoice** [requirePricingRole]: items (do-and-charge invoice builder): Stock materials, prebuilds and labour lines (item 41: hours x $/hr per clocked shift, naming the shifts ... Shared: compute-due-date, invoice-events, invoice-items, lead-rewards, rate-cards, require-pricing-role, service-jobs.
-- **create-user-with-password** [requireAdmin]: Admin-only. Creates the auth user directly with a password the admin sets and gives to them out of band - for when invite emails aren't reliably ... Shared: require-admin.
-- **create-variation** [requireActiveUser]: Any active staff member can log a "do and charge" variation (work done first, billed for what it took). Shared: fixed-variation-lines, job-plan, rate-cards, require-active-user.
-- **cut-out-picture** [requirePricingRole]: Pricing roles (the picture editor on a quote, js/photo-compose.js). Shared: get-integration-key, require-pricing-role.
-- **decline-by-client**: Public, called from the client's own quote or variation page (the "Decline" button). Shared: require-admin.
-- **delete-variation** [requireActiveUser]: Deletes a logged variation along with its stage (cost centre). Shared: require-active-user.
-- **draft-reply-background** [requireInternal]: Background: Draft reply pressed in the Inbox (item 55). Shared: agent-log, email-agent, mailboxes, require-admin, require-internal.
-- **email-actions** [requireActiveUser]: Everything on the Inbox page that also has to change Gmail, or that staff cannot write directly. Shared: get-integration-key, gmail-sync, mailboxes, require-active-user, require-internal, site-url.
-- **extract-credential-doc** [requireActiveUser]: 'image/jpeg', 'image/png' Any active logged-in user - covers both an admin adding a company insurance policy and a staff member uploading their own ... Shared: claude-json, get-integration-key, require-active-user.
-- **extract-email-job** [requireActiveUser]: Reads a shared-inbox conversation and pulls out what is needed to start a quote or a job from it: who the real client is (not always the sender - an ... Shared: claude-json, get-integration-key, mailboxes, require-active-user.
-- **extract-knowledge-content-background** [requireActiveUser]: Reads whatever a staff member added to the Knowledge Base - a pasted website URL, or an uploaded PDF/image/spreadsheet - into plain searchable text. Shared: claude-json, get-integration-key, require-active-user.
-- **extract-pricelist-background** [requirePricingRole]: Netlify Background Functions always return 202 immediately regardless of what the handler does, and can keep running for up to 15 minutes - unlike a ... Shared: price-list-ai, require-pricing-role.
-- **extract-pricelist** [requirePricingRole]: Pricing roles only. A pricelist is structurally different from a bill - no total to pay, no single date, just a (potentially long) list of items and ... Shared: price-list-ai, require-pricing-role.
-- **extract-statement-background** [requirePricingRole]: Same background-job pattern as extract-pricelist-background.js - a multi-page statement can take longer than a normal function allows. Shared: require-pricing-role, statement-ai.
-- **extract-statement** [requirePricingRole]: Pricing roles only. A supplier statement lists their invoices and a running balance - this extracts that list so it can be reconciled against our own ... Shared: require-pricing-role, statement-ai.
-- **extract-supplier-invoice** [requireActiveUser]: 'image/jpeg', 'image/png' Any active user (item 51: the person at the counter scans the receipt into a Create PO panel; before that it was pricing ... Shared: require-active-user, supplier-invoice-ai.
-- **finalize-quote-documents-background** [requireInternal]: Background function (the PDFs take a while). Shared: require-admin, require-internal, site-url.
-- **formbay-create-form** [requirePricingRole]: { action: 'options', projectId } people, brands and the job's details for the panel { action: 'list', list, brand, series } Formbay's own panel ... Shared: formbay, formbay-sync, require-pricing-role.
-- **formbay-poll-background** (*/15 * * * *): Scheduled every 15 minutes (netlify.toml). Shared: formbay, formbay-sync, require-admin.
-- **formbay-sync** [requirePricingRole]: { action: 'find', projectId } Formbay solar and battery forms not on a job yet, this job's address first { action: 'link', projectId, formId ... Shared: formbay, formbay-sync, require-pricing-role.
-- **formbay-webhook**: Configured in Formbay > Settings > Webhooks, subscribed to job.created, job.updated, job.deleted and doc.updated. Shared: get-integration-key, require-admin.
-- **generate-client-document-pdf** [requireActiveUser, requireInternal, requirePricingRole]: Renders the actual client-facing quote.html / invoice.html page (via headless Chromium) into a real PDF. Shared: require-active-user, require-admin, require-internal, require-pricing-role, site-url.
-- **generate-installer-summary** [requireActiveUser]: Cooper's suggestion (Bugs & Updates board, "Installer job card quote summary"): once a quote's scope of works is written, the installer on site ... Shared: claude-json, get-integration-key, require-active-user.
-- **generate-invoice-notes** [requirePricingRole]: Writes the "Work completed" note for an invoice (item 59) from what the installers wrote on the job: site notes saved at clock off ... Shared: claude-json, get-integration-key, require-pricing-role.
-- **generate-lead-summary** [requirePricingRole]: Turns a lead's raw source + details JSON (see WEBSITE_LEAD_CAPTURE.md for the shape each source sends) into a short, plain-English "what does this ... Shared: claude-json, get-integration-key, require-pricing-role.
-- **generate-prebuild-description** [requirePricingRole]: Drafts a prebuild's client-facing description in the house format: an ALL CAPS "SUPPLY AND INSTALL NEW ..." title line, then a short trade- language ... Shared: claude-json, get-integration-key, require-pricing-role.
-- **generate-scope** [requirePricingRole]: Uses your Anthropic API key (set in Settings > API Keys, falls back to the ANTHROPIC_API_KEY environment variable if that hasn't been set yet) to ... Shared: claude-json, get-integration-key, require-pricing-role.
-- **generate-signed-document** [requireActiveUser, requireInternal]: Turns one onboarding_document_signatures row into a real, saved PDF - the plain-text snapshot of what was agreed to, the signer's name and the date ... Shared: pdf-cover-page, require-active-user, require-admin, require-internal.
-- **generate-solar-tasks** [requireActiveUser]: Client-facing wrapper around _shared/word-solar-tasks.js, used from the quote page's compliance checklist panel to turn the missing items from ... Shared: require-active-user, word-solar-tasks.
-- **generate-sow** [requirePricingRole]: Drafts a full scope-of-works document from a brief, the stage names/ descriptions already generated, and optionally the actual content of uploaded ... Shared: claude-json, get-integration-key, require-pricing-role.
-- **get-accrued-labour-cost** [requireActiveUser]: Any active logged-in user (the labour-budget %, shown to every role, is derived from this even though the $ figure itself is only ever displayed to ... Shared: compute-labour-cost, require-active-user.
-- **get-email-attachment** [requireActiveUser]: the Sales inbox or a My inbox as base64, fetched from Gmail on demand. Shared: google-client, mailboxes, require-active-user.
-- **get-invoiceable-actuals** [requirePricingRole]: Pricing roles only - same audience as raising any invoice. Shared: job-actuals, require-pricing-role.
-- **get-itemised-labour-cost** [requireFinanceRole]: Admin/Finance only - narrower than the pricing-role gate used for aggregate cost figures elsewhere. Shared: compute-labour-cost, require-finance-role.
-- **get-licence-share**: Public (no login) - this is what the share-licences.html page calls. Shared: require-admin.
-- **get-or-create-payment-link**: Public - no staff login involved, this is called by the client from the invoice page itself. Shared: airwallex-client, require-admin.
-- **get-overhead-xero-accounts** [requireFinanceRole]: Finance and admin only. Shared: overheads-xero, require-finance-role.
-- **get-review-request**: Public (no login): what review.html calls. Shared: require-admin.
-- **get-time-offer**: What the client's pick-a-time page shows: the job, the site, who would come, each option and whether it is still free, and the offer's state. Shared: require-admin, schedule-emails.
-- **get-xero-chart-of-accounts** [requirePricingRole]: Pricing roles only (same guard as every other Xero-touching function). Shared: require-pricing-role, xero-client.
-- **google-oauth-callback**: The redirect target Google sends the browser back to after the consent screen. Shared: get-integration-key, gmail-sync, google-client, mailboxes, require-admin, site-url.
-- **google-oauth-start** [requireActiveUser, requireAdmin]: GET /.netlify/functions/google-oauth-start?mailbox=mine your own work Gmail (any staff, Inbox > My inbox) Returns the Google consent-screen URL to ... Shared: require-active-user, require-admin, site-url.
-- **invite-user** [requireAdmin]: Admin-only. Sends a Supabase invite email and creates the matching profiles row so the role (and pay rates, if given up front) are set before the ... Shared: require-admin.
-- **job-client-message** [requireActiveUser]: Staff side of the client portal: { action: 'reply', projectId, body, email } a message on the job's thread with the client (the Feed tab's Client ... Shared: portal-mail, require-active-user, schedule-emails, send-recorded-email.
-- **jobs-left-to-invoice** [requirePricingRole]: Pricing roles only (it answers in sell prices). Shared: job-actuals, require-pricing-role.
-- **lead-reward** [requirePricingRole]: The two things a person does to a lead reward, from the Clients page: { action: 'cancel', rewardId, reason } cancel a reward not yet on an invoice ... Shared: lead-rewards, require-pricing-role.
-- **lead-rewards-background** (*/15 * * * *): Scheduled every 15 minutes (netlify.toml): lead rewards that are owed become Xero credit notes, come off the referrer's oldest unpaid invoice and are ... Shared: agent-log, lead-rewards, require-admin.
-- **learn-writing-style** [requireActiveUser]: Any active staff member, for their own My inbox; Admin, Finance or Sales for sales@. Shared: gmail-sync, require-active-user.
-- **link-employee-to-xero** [requireFinanceRole]: Admin/finance-only. Links app staff to their EXISTING Xero Payroll AU employee record. It never creates an employee in Xero. Shared: require-finance-role, xero-client.
-- **list-staff-emails** [requireActiveUser]: Any active logged-in user - the Team page needs everyone's email as a clickable mailto: link, but email only lives in Supabase Auth, not the profiles ... Shared: auth-users, require-active-user.
-- **list-users** [requireAdmin]: Admin-only. Combines Supabase Auth's user list (for email, invite status) with the profiles table (for role, active, full_name), since that split ... Shared: auth-users, require-admin.
-- **lookup-xero-ids** [requireAdmin]: Admin-only. Fetches the two Xero-side IDs the "Xero connection" panel needs - the Job tracking category and the Ordinary Hours earnings rate - since ... Shared: require-admin, xero-client.
-- **mailbox-work-background** [requireInternal]: Background function (up to 15 minutes). Shared: agent-log, email-agent, gmail-sync, google-client, mailbox-cleanup, require-admin, require-internal, supplier-quote-intake, writing-style.
-- **manually-approve-quote** [requirePricingRole]: Pricing roles only. For approvals that didn't happen through the client clicking "Approve" on their own quote page - a phone call, an email, a ... Shared: create-job-from-quote, require-pricing-role.
-- **notify-test** [requireActiveUser]: "Send a test" button in the notifications panel), so they can see phone notifications are working without waiting for something real to happen. Shared: push, require-active-user.
-- **ops-digest** (0 18,19 * * *): Scheduled (netlify.toml): the ops manager's morning digest, 5am Sydney time. Shared: agent-log, require-admin, statement-intake.
-- **pick-time**: { token, date } the client picked an option: books every person for every day of it, all or nothing (book_time_offer in the database), confirms by ... Shared: agent-log, require-admin, schedule-emails, send-recorded-email.
-- **plan-email** [requirePricingRole]: Admin, Finance and Sales only. Shared: job-plan, require-pricing-role, send-recorded-email.
-- **po-from-scan** [requireActiveUser]: The person at the counter scans the receipt into a Create PO panel. Shared: bill-check, require-active-user, require-admin.
-- **polish-text** [requireActiveUser]: { mode: 'spell', text, keep: [words] } fixes spelling and obvious typos only (Claude Haiku 5.5). Shared: claude-json, get-integration-key, require-active-user, writing-style.
-- **portal-invite** [requireActiveUser]: Sends a client their portal login (backlog item 74; the work is _shared/portal-invite.js): makes the portal account with a temporary password if ... Shared: portal-invite, portal-session, require-active-user.
-- **portal-login** [requirePortalSession]: The client portal's login (backlog item 74). Shared: portal-mail, portal-session, require-admin.
-- **portal-read** [requirePortalSession]: _shared/portal-session.js). Shared: portal-data, portal-session, schedule-emails.
-- **portal-write** [requirePortalSession]: _shared/portal-session.js). Shared: portal-data, portal-requests, portal-session, schedule-emails.
-- **preview-email-signature** [requireActiveUser]: Any active staff member. Shared: build-email-signature, require-active-user.
-- **price-list-inbox** [requirePricingRole]: Pricing roles only (Admin, Finance, Sales). Shared: price-list-intake, require-pricing-role.
-- **price-variations** [requirePricingRole]: Pricing roles only. What each logged variation that is still "to bill" is worth right now (labour at each person's sell rate, Stock materials at cost ... Shared: require-pricing-role, variation-lines.
-- **process-price-lists-background** [requireInternal]: Background function: reads supplier price lists emailed to sales@ or invoice@ and keeps material cost prices up to date (_shared/price-list-intake.js). Shared: agent-log, gmail-sync, price-list-intake, require-internal.
-- **process-statements-background** [requireInternal]: Background function: checks new supplier bills against their POs (_shared/bill-check.js) and reads and reconciles supplier statements emailed to ... Shared: agent-log, gmail-sync, require-internal, statement-intake.
-- **process-supplier-bills-background** [requireInternal]: Background function (reading a PDF with Claude takes longer than a normal function gets). Shared: agent-log, gmail-sync, require-internal, supplier-bill-intake.
-- **push-bill-to-xero** [requirePricingRole]: credit note to Xero now, as _shared/push-bill-to-xero.js does for the worker. Shared: push-bill-to-xero, require-pricing-role.
-- **push-bills-to-xero-background** (*/15 * * * *): Scheduled every 15 minutes (netlify.toml): every approved supplier bill or credit note not yet in Xero goes up as a Bill (ACCPAY) or supplier credit ... Shared: agent-log, push-bill-to-xero, require-admin.
-- **push-credit-note-to-xero** [requireFinanceRole]: Finance/Admin only. Two separate Xero calls, both required - Xero's own rule, not ours: (1) create the credit note (Type ACCRECCREDIT, must be Status ... Shared: build-xero-credit-note-payload, invoice-events, require-finance-role, xero-client.
-- **push-emailed-invoice-background** [requireInternal]: An invoice goes to Xero by itself once it is emailed to the client (owner, 20 Nov 2026). Shared: push-invoice-to-xero, require-admin, require-internal.
-- **push-invoice-to-xero** [requirePricingRole]: Pricing roles only. Copies an already-created, already-sent invoice across to Xero as AUTHORISED (Xero's "Approved"), for the bookkeeper's records - ... Shared: push-invoice-to-xero, require-pricing-role.
-- **push-pay-rates-to-xero** [requireFinanceRole]: Admin/finance-only. Pushes each employee's 4 contract pay rates from the app into their EXISTING Xero Payroll AU pay template, so a pay rise is ... Shared: require-finance-role, xero-client.
-- **push-timesheets-to-xero** [requireFinanceRole]: Pushes each staff member's clocked hours in the range as one DRAFT timesheet per employee (the owner approves them in Xero; 26 Oct 2026). Shared: compute-labour-cost, require-finance-role, xero-client, xero-tracking.
-- **push-to-pylon** [requirePricingRole]: "Create job in Pylon" used to just open a blank Pylon tab, meaning staff retyped the client's name/phone/email/site address a second time. Shared: address-parts, get-integration-key, require-pricing-role.
-- **pylon-sync** [requirePricingRole]: Pulls a hardware summary (panel/inverter/battery counts) from Pylon's documented solar_designs API (https://app.getpylon.com/docs/api) so it can be ... Shared: get-integration-key, require-pricing-role.
-- **raise-interest-invoice** [requirePricingRole]: Late payment interest (item 66). Shared: interest-invoice, require-pricing-role.
-- **read-electricity-bill** [requirePricingRole]: Reads every page of the customer's electricity bill filed on the quote (project_documents in the "Electricity bill" folder, private project-documents ... Shared: claude-json, get-integration-key, image-size, require-pricing-role.
-- **read-knowledge-background** [requireActiveUser, requireInternal]: Background function (up to 15 minutes). Shared: knowledge-reader, require-active-user, require-admin, require-internal.
-- **read-knowledge-sweep** (*/2 * * * *): Every 2 minutes (netlify.toml): starts the Knowledge Base reader if a read is queued, or a run died and left a job locked past its time. Shared: agent-log, require-admin, require-internal, site-url.
-- **read-part-label** [requireActiveUser]: Any active logged-in user (the guys scan parts on site). Shared: part-label-ai, require-active-user.
-- **read-supplier-quote** [requirePricingRole]: Pricing roles. Reads a supplier's quote on file (Tally, _shared/supplier-quote-intake.js readSupplierQuote) now: the Supplier quotes tab calls it ... Shared: require-pricing-role, supplier-quote-intake.
-- **refer**: The referral link's server side (backlog item 74b, step 3a). Shared: referrals, require-admin.
-- **remind-client-bookings** (5 20,21 * * *): 7am Sydney, every day (netlify.toml runs it at 20:05 and 21:05 UTC; only the 7am one works): a phone notification about a booking that starts within ... Shared: agent-log, job-plan, require-admin, schedule-emails.
-- **remind-leads** (20 20,21 * * *): 7am Sydney, every day (netlify.toml runs it at 20:20 and 21:20 UTC; only the 7am one works): backlog item 39, so no lead gets lost. Shared: agent-log, require-admin.
-- **run-supplier-payments** [requireFinanceRole]: Supplier payments (docs/PO_REVIEW.md Delivery 1). Shared: require-finance-role.
-- **save-email-attachment** [requireActiveUser]: Saves one attachment of a received email onto a job it is tagged to (backlog item 53): photos -> site-photos/<job id>/<ts>-<name> + a project_photos ... Shared: email-attachment-files, gmail-sync, google-client, mailboxes, require-active-user, require-admin, require-pricing-role, supplier-quote-intake.
-- **schedule-client** [requireActiveUser]: The job Schedule tab's server side. Shared: portal-mail, require-active-user, schedule-emails, send-recorded-email, site-url.
-- **send-gmail** [requireActiveUser]: invoiceEvent: { invoiceId, kind: 'emailed'  'reminder' } records the send in the invoice's history (invoice_events, item 61) once Gmail has taken it ... Shared: build-email-signature, google-client, invoice-events, mailboxes, push-invoice-to-xero, require-active-user, require-pricing-role, send-recorded-email.
-- **send-notifications** (* * * * *): Runs every minute (netlify.toml). Shared: agent-log, push, require-admin.
-- **service-booking**: POST /.netlify/functions/service-booking { token, answers } The roofer's link to the booking questions on a disconnect and reconnect job (backlog ... Shared: require-admin, service-jobs.
-- **service-job** [requireActiveUser]: Price list jobs (disconnect and reconnect, backlog item 109). Shared: require-active-user, service-jobs, site-url.
-- **service-prices**: The disconnect and reconnect price list page (service-prices.html, backlog item 109). Shared: require-admin, service-jobs.
-- **set-user-password** [requireAdmin]: Admin-only. Directly sets a password for an existing user - for when invite/reset emails aren't arriving reliably. The admin gives the new password ... Shared: require-admin.
-- **site-sun** [requirePricingRole]: Pricing roles (the quote page's bill card calls it by itself, js/site-sun.js). Shared: pylon-location, require-pricing-role, sun-climate.
-- **sm8-copy-attachments-background** [requireAdmin]: Admin only. Second step of the ServiceM8 move, after sm8-import-jobs.js (the import screen starts it on its own once jobs are imported). First the ... Shared: get-integration-key, require-admin, sm8-import, sm8-labour.
-- **sm8-import-jobs** [requireAdmin]: Admin only. Writes the rows the admin ticked on the review screen (sm8-import-preview.js + sm8-import-lines.js) as jobs, a few at a time - the page ... Shared: client-sites, require-admin, sm8-import.
-- **sm8-import-lines** [requireAdmin]: Admin only. Second half of the ServiceM8 import dry run: after sm8-import-preview.js lists the open jobs, the review screen sends them here a few at ... Shared: get-integration-key, require-admin, sm8-import.
-- **sm8-import-preview** [requireAdmin]: Admin only. The dry run for the ServiceM8 open-jobs import: reads every active Work Order job (and recent open quotes) from ServiceM8 and shows how ... Shared: require-admin, sm8-import.
-- **sm8-staff** [requireAdmin]: Admin only. Matches each ServiceM8 staff member to a TEops person, so the ServiceM8 import (sm8-copy-attachments-background.js) can put their ... Shared: auth-users, get-integration-key, require-admin, sm8-import.
-- **submit-review**: or { t: token, google_clicked: true } (they pressed "Post it on Google" afterwards). Shared: require-admin.
-- **suggest-prebuild-components** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Shared: claude-json, get-integration-key, require-pricing-role.
-- **suggest-stage-prebuilds** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Shared: claude-json, get-integration-key, require-pricing-role.
-- **supplier-bill-inbox** [requirePricingRole]: Pricing roles only (the same people who can save supplier bills). Shared: bill-check, require-finance-role, require-pricing-role, supplier-bill-intake.
-- **supplier-bill-move** [requirePricingRole]: (js/supplier-bill-actions.js, item 83 part B). Shared: bill-check, require-pricing-role.
-- **supplier-checks** [requirePricingRole]: supplier page. Pricing roles only (Admin, Finance, Sales). See spec A11c. Shared: bill-check, require-pricing-role, statement-intake, supplier-email.
-- **sweep-job-booked** (5 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Shared: agent-log, require-admin.
-- **sweep-licence-expiry** (15 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Shared: agent-log, require-admin.
-- **sweep-quote-expiry** (10 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Shared: agent-log, require-admin.
-- **sync-bugs-to-repo** [requireActiveUser]: Any active logged-in user. Shared: require-active-user.
-- **sync-energy-plans-background** [requireInternal]: Downloads every retailer's current electricity market plans on the NSW and QLD networks from the AER's Consumer Data Right product data into ... Shared: energy-plans, require-admin, require-internal.
-- **sync-energy-plans** (*/15 * * * *): Every 15 minutes (netlify.toml): starts the retail plan download (sync-energy-plans-background.js) when the last good one is over 20 hours old and ... Shared: agent-log, require-admin, require-internal, site-url.
-- **sync-gmail-now** [requireActiveUser]: sync-gmail.js, but callable over HTTP and limited to signed-in staff. Shared: gmail-sync, require-active-user.
-- **sync-gmail** (*/5 * * * *): Scheduled (every 5 minutes, see netlify.toml): pulls new mail for sales@thomsonenergy.com.au into email_threads / emails. Shared: agent-log, gmail-sync.
-- **sync-leave-balances-now** [requireFinanceRole]: sync-leave-balances.js, but callable over HTTP (Netlify does not route HTTP calls to a scheduled function in production, see sync-gmail-now.js) and ... Shared: require-finance-role.
-- **sync-leave-balances** [requireFinanceRole] (30 17 * * *): Scheduled (daily, see netlify.toml) and POST from a finance role: copies each linked employee's leave balances from Xero Payroll AU into ... Shared: agent-log, require-admin, require-finance-role, xero-client.
-- **sync-overheads-nightly** (@daily): Scheduled (see netlify.toml): once a day, refreshes the Xero-sourced overhead lines from the Profit and Loss report so the overhead rates stay live ... Shared: agent-log, overheads-xero, require-admin.
-- **sync-overheads** [requireFinanceRole]: Finance and admin only. Shared: overheads-xero, require-finance-role.
-- **sync-sm8-deposits-to-xero** [requirePricingRole]: Pricing roles only. A deposit taken in ServiceM8 (a paid claim on the job's stage, cost_centres.imported_claims with paid and method, item 71) lands ... Shared: build-xero-invoice-payload, require-pricing-role, xero-client.
-- **tag-photos-background** [requireActiveUser]: Background: tags the pictures just added to a job (backlog item 73b). Shared: agent-log, photo-tagger, require-active-user.
-- **tag-photos** [requireAdmin]: Admin only (Settings > Company Details > Picture tags, js/settings-photo-tags.js). Shared: photo-tagger, require-admin.
-- **toggle-user-active** [requireAdmin]: Admin-only. Deactivating both bans the account (so they truly can't log in, not just a cosmetic flag) and flips profiles.active for the UI. Shared: require-admin.
-- **transcribe-meeting** [requireActiveUser]: Turns a meeting's uploaded recording (meetings.audio_path, in the private meeting-audio bucket) into a speaker-by-speaker transcript using AssemblyAI. Shared: get-integration-key, require-active-user.
-- **update-invoice-details** [requirePricingRole]: Edit details on an invoice that is not paid, whether or not it is in Xero: the invoice date, due date and name, who it is billed to ... Shared: address-parts, invoice-events, lead-rewards, regenerate-invoice-pdf, require-pricing-role, update-invoice-in-xero.
-- **update-invoice-lines** [requirePricingRole]: items: the same shape create-invoice.js takes ({ kind: 'material'  'prebuild'  'labour'  'custom', materialId?, jobMaterialUsageId?, prebuildId? ... Shared: invoice-events, invoice-items, rate-cards, require-pricing-role, service-jobs.
-- **verify-dev-mode** [requireAdmin]: Admin only. Checks the submitted password against the DEV_MODE_PASSWORD environment variable (never shipped to the browser, unlike a hardcoded ... Shared: require-admin.
-- **warm-pdf** (*/4 * * * *): Scheduled every 4 minutes (see netlify.toml): pings the PDF function so it stays loaded and the Chromium it needs is already unpacked. Shared: require-internal, site-url.
-- **xero-webhook**: Configured in the Xero Developer Portal against this URL, subscribed to the "Invoices" topic. Shared: advance-job-stage, get-integration-key, invoice-events, regenerate-invoice-pdf, require-admin, xero-client.
+- **abn-lookup** [requireActiveUser]: Any active logged-in user. Proxies the free ABN Lookup web service (abr.business.gov.au) so the registered GUID stays server-side. Called by: js/abn-search.js. Shared: abr, require-active-user.
+- **accept-quote**: Public - no staff login, called straight from the client-facing quote page. Security comes from the same random token model already used to view the ... Called by: quote.html. Shared: create-job-from-quote, require-admin, start-finalize-documents.
+- **accept-variation**: Public - no staff login, called from the client-facing variation page. Security comes from the random token, the same model as accept-quote.js. Called by: quote.html. Shared: approve-variation, require-admin.
+- **add-agent-comment**: Not a staff-authenticated endpoint - there's no logged-in user during a scheduled Claude Code check, so this is gated by a shared secret ... Called by: nothing found. Shared: require-admin.
+- **admin-update-time-entry** [requireAdmin]: Lets an admin correct which cost centre(s) a logged time_entry is attributed to, or reclassify it as office/training/other time - for ANY staff ... Called by: js/job-time.js. Shared: require-admin, time-entry-moves.
+- **ai-chat-background** [requireInternal]: The actual "Ask AI" tool-calling loop, run as a Netlify background function (up to 15 minutes) instead of inline in the request the browser made. Called by: fn ai-chat. Shared: ai-actions, claude-json, get-integration-key, polyfill-websocket, require-internal, sparky-tools.
+- **ai-chat-status**: Polled by the "Ask AI" chat widget after ai-chat.js hands back a job id, until status is 'done' or 'error'. Called by: js/supabase-client.js. Shared: polyfill-websocket.
+- **ai-chat**: Starts an "Ask AI" chat turn and returns immediately with a job id - the actual tool-calling loop (often several chained Claude calls: search the ... Called by: js/supabase-client.js. Calls: `ai-chat-background`. Shared: polyfill-websocket, require-internal, site-url.
+- **ai-run-action**: carries out ONE change the AI assistant proposed, after the person pressed Confirm in the chat. Called by: js/supabase-client.js. Shared: ai-actions, polyfill-websocket.
+- **airwallex-webhook**: Configured in Airwallex web app > Settings > Developer > Webhooks, subscribed to the single event payment_link.paid. Called by: nothing found. Shared: advance-job-stage, get-integration-key, interest-invoice, invoice-events, regenerate-invoice-pdf, require-admin.
+- **analyze-csv-columns** [requirePricingRole]: Uses the Anthropic API to work out which CSV column is which (name, email, phone, address) - handles arbitrary, oddly-named, or combined columns ... Called by: clients.html. Shared: claude-json, get-integration-key, require-pricing-role.
+- **analyze-meeting-background** [requireActiveUser]: background function (up to 15 minutes), so the page does not wait on it: it sets meetings.ai_status to 'analyzing', and to 'ready' (with the draft in ... Called by: js/meeting-recorder.js. Shared: claude-json, get-integration-key, meeting-ai, require-active-user.
+- **approval-actions** [requirePricingRole]: Pricing roles only. Records what the client said outside the app: approve a fixed-price variation approved by email, phone or in person (quotes are ... Called by: project.html. Shared: approve-variation, require-pricing-role.
+- **archive-completed-jobs** (@daily): Scheduled function (see netlify.toml - runs @daily, no manual trigger or UI step needed, Netlify enables scheduled functions by default). This app's ... Called by: nothing found. Shared: agent-log, require-admin.
+- **bill-variations** [requirePricingRole]: Pricing roles only. Prices each chosen do-and-charge variation onto its own stage (cost centre, created when the variation was logged - it is what ... Called by: project.html. Shared: require-pricing-role, variation-lines.
+- **chat-after-send** [requireActiveUser]: called by chat.html right after it sends 1. Pushes the notifications for those messages straight away, instead of waiting up to a minute for ... Called by: js/chat.js. Calls: `chat-ai-background`. Shared: polyfill-websocket, push, require-active-user, require-internal, site-url.
+- **chat-ai-background** [requireInternal]: Background (up to 15 minutes). Started by chat-after-send.js with the sender's login and their new message ids, or by chat-ai-sweep.js with { sweep ... Called by: fn chat-after-send, fn chat-ai-sweep. Shared: chat-ai, polyfill-websocket, require-admin, require-internal.
+- **chat-ai-sweep** (*/2 * * * *): Every 2 minutes (netlify.toml): makes sure no chat message is missed by Sparky's job tagging and voice transcripts, for example when a phone sent it ... Called by: nothing found. Calls: `chat-ai-background`. Shared: require-internal, site-url.
+- **check-api-keys-status** [requireAdmin]: Admin-only. Returns which keys have a value saved, without ever returning the values themselves - the point is that the raw secret never has to reach ... Called by: settings.html. Shared: require-admin.
+- **check-solar-compliance** [requirePricingRole]: Pricing-role gated, same as other quote-adjacent functions. Runs the project against the deterministic rule set in _shared/solar-compliance-rules.js ... Called by: js/supabase-client.js. Shared: require-pricing-role, solar-compliance-rules.
+- **cleanup-text** [requireActiveUser]: Shared "clean this up" pass for any AI-generated text a staff member has since hand-edited (added, removed, or reworded parts of an AI draft, or ... Called by: js/prebuild-form.js. Shared: claude-json, get-integration-key, require-active-user.
+- **client-cleanup-background** [requirePricingRole]: Background: the two clean-up scans on the Clients page (backlog item 110), started by a button and left to run while the person carries on (a scan ... Called by: js/client-cleanup.js. Shared: agent-log, client-abns, client-duplicates, require-pricing-role.
+- **client-cleanup** [requirePricingRole]: The review lists behind the Clients page's clean-up buttons (backlog item 110). Called by: js/client-cleanup.js, js/client-merge.js. Shared: client-abns, client-duplicates, require-pricing-role.
+- **client-referral** [requirePricingRole]: The lead reward and referral link on the Clients page: { action: 'set_kind', clientId, kind: 'off'  'credit' } a credit off our work, never a payout ... Called by: js/clients-portal.js. Shared: portal-mail, require-pricing-role, site-url.
+- **create-credit-note** [requireFinanceRole]: Records a credit note against an already-raised invoice - reduces what's still owed on it (account credit, the default) or, if refund is true, just ... Called by: js/invoice-actions.js. Shared: build-xero-credit-note-payload, invoice-events, lead-rewards, require-finance-role.
+- **create-invoice** [requirePricingRole]: items (do-and-charge invoice builder): Stock materials, prebuilds and labour lines (item 41: hours x $/hr per clocked shift, naming the shifts ... Called by: js/project-invoice-actuals.js, project.html. Shared: compute-due-date, invoice-events, invoice-items, lead-rewards, rate-cards, require-pricing-role, service-jobs.
+- **create-user-with-password** [requireAdmin]: Admin-only. Creates the auth user directly with a password the admin sets and gives to them out of band - for when invite emails aren't reliably ... Called by: settings.html. Shared: require-admin.
+- **create-variation** [requireActiveUser]: Any active staff member can log a "do and charge" variation (work done first, billed for what it took). It gets its own cost centre straight away so ... Called by: js/variation-fixed-editor.js, project.html. Shared: fixed-variation-lines, job-plan, rate-cards, require-active-user.
+- **cut-out-picture** [requirePricingRole]: Pricing roles (the picture editor on a quote, js/photo-compose.js). Cuts the equipment out of a picture: sends the picture to the cut-out service and ... Called by: js/photo-compose.js. Shared: get-integration-key, require-pricing-role.
+- **decline-by-client**: Public, called from the client's own quote or variation page (the "Decline" button). Security is the random token, the same as accept-quote.js / ... Called by: quote.html. Shared: require-admin.
+- **delete-variation** [requireActiveUser]: Deletes a logged variation along with its stage (cost centre). Called by: project.html. Shared: require-active-user.
+- **draft-reply-background** [requireInternal]: Background: Draft reply pressed in the Inbox (item 55). Postie drafts one conversation the same way it drafts Priority mail, in the mailbox's voice ... Called by: fn email-actions. Shared: agent-log, email-agent, mailboxes, require-admin, require-internal.
+- **email-actions** [requireActiveUser]: Everything on the Inbox page that also has to change Gmail, or that staff cannot write directly. Called by: js/email-compose.js, settings.html. Calls: `draft-reply-background`. Shared: get-integration-key, gmail-sync, mailboxes, require-active-user, require-internal, site-url.
+- **extract-credential-doc** [requireActiveUser]: Any active logged-in user - covers both an admin adding a company insurance policy and a staff member uploading their own licence certificate from ... Called by: js/supabase-client.js. Shared: claude-json, get-integration-key, require-active-user.
+- **extract-email-job** [requireActiveUser]: Reads a shared-inbox conversation and pulls out what is needed to start a quote or a job from it: who the real client is (not always the sender - an ... Called by: js/email-compose.js. Shared: claude-json, get-integration-key, mailboxes, require-active-user.
+- **extract-knowledge-content-background** [requireActiveUser]: Reads whatever a staff member added to the Knowledge Base - a pasted website URL, or an uploaded PDF/image/spreadsheet - into plain searchable text. Called by: knowledge.html. Shared: claude-json, get-integration-key, require-active-user.
+- **extract-pricelist-background** [requirePricingRole]: Netlify Background Functions always return 202 immediately regardless of what the handler does, and can keep running for up to 15 minutes - unlike a ... Called by: stock.html, supplier-detail.html, suppliers.html. Shared: price-list-ai, require-pricing-role.
+- **extract-pricelist** [requirePricingRole]: Pricing roles only. A pricelist is structurally different from a bill - no total to pay, no single date, just a (potentially long) list of items and ... Called by: nothing found. Shared: price-list-ai, require-pricing-role.
+- **extract-statement-background** [requirePricingRole]: Same background-job pattern as extract-pricelist-background.js - a multi-page statement can take longer than a normal function allows. Called by: suppliers.html. Shared: require-pricing-role, statement-ai.
+- **extract-statement** [requirePricingRole]: Pricing roles only. A supplier statement lists their invoices and a running balance - this extracts that list so it can be reconciled against our own ... Called by: supplier-detail.html. Shared: require-pricing-role, statement-ai.
+- **extract-supplier-invoice** [requireActiveUser]: Any active user (item 51: the person at the counter scans the receipt into a Create PO panel; before that it was pricing roles only). Sends the ... Called by: js/po-scan.js, js/supabase-client.js, supplier-detail.html, suppliers.html. Shared: require-active-user, supplier-invoice-ai.
+- **finalize-quote-documents-background** [requireInternal]: Background function (the PDFs take a while). It only does bookkeeping; the PDFs themselves are made by generate-client-document-pdf.js, which it ... Called by: _shared/start-finalize-documents. Calls: `generate-client-document-pdf`. Shared: require-admin, require-internal, site-url.
+- **formbay-create-form** [requirePricingRole]: Create is the only thing in the app that writes to Formbay. It signs and submits nothing: those stay in Formbay's app, as they are the installer's ... Called by: js/formbay-card.js. Shared: formbay, formbay-sync, require-pricing-role.
+- **formbay-poll-background** (*/15 * * * *): Scheduled every 15 minutes (netlify.toml). Keeps every job's Formbay form up to date by itself (item 101): the stage, what it is waiting on, the NMI ... Called by: nothing found. Shared: formbay, formbay-sync, require-admin.
+- **formbay-sync** [requirePricingRole]: Reads from Formbay only. The how is in _shared/formbay-sync.js. Called by: js/formbay-card.js. Shared: formbay, formbay-sync, require-pricing-role.
+- **formbay-webhook**: Configured in Formbay > Settings > Webhooks, subscribed to job.created, job.updated, job.deleted and doc.updated. Formbay sends a webhook.test ping ... Called by: nothing found. Shared: get-integration-key, require-admin.
+- **generate-client-document-pdf** [requireActiveUser, requireInternal, requirePricingRole]: Renders the actual client-facing quote.html / invoice.html page (via headless Chromium) into a real PDF. Called by: _shared/regenerate-invoice-pdf, fn finalize-quote-documents-background, fn warm-pdf, js/client-statement.js, js/clients-agreement.js, js/supabase-client.js, js/supplier-quotes.js, project.html. Shared: require-active-user, require-admin, require-internal, require-pricing-role, site-url.
+- **generate-installer-summary** [requireActiveUser]: Cooper's suggestion (Bugs & Updates board, "Installer job card quote summary"): once a quote's scope of works is written, the installer on site ... Called by: js/supabase-client.js. Shared: claude-json, get-integration-key, require-active-user.
+- **generate-invoice-notes** [requirePricingRole]: Writes the "Work completed" note for an invoice (item 59) from what the installers wrote on the job: site notes saved at clock off ... Called by: js/invoice-notes.js. Shared: claude-json, get-integration-key, require-pricing-role.
+- **generate-lead-summary** [requirePricingRole]: Turns a lead's raw source + details JSON (see WEBSITE_LEAD_CAPTURE.md for the shape each source sends) into a short, plain-English "what does this ... Called by: leads.html. Shared: claude-json, get-integration-key, require-pricing-role.
+- **generate-prebuild-description** [requirePricingRole]: Drafts a prebuild's client-facing description in the house format: an ALL CAPS "SUPPLY AND INSTALL NEW ..." title line, then a short trade- language ... Called by: js/prebuild-form.js. Shared: claude-json, get-integration-key, require-pricing-role.
+- **generate-scope** [requirePricingRole]: Uses your Anthropic API key (set in Settings > API Keys, falls back to the ANTHROPIC_API_KEY environment variable if that hasn't been set yet) to ... Called by: project.html. Shared: claude-json, get-integration-key, require-pricing-role.
+- **generate-signed-document** [requireActiveUser, requireInternal]: Turns one onboarding_document_signatures row into a real, saved PDF - the plain-text snapshot of what was agreed to, the signer's name and the date ... Called by: js/document-signing.js. Shared: pdf-cover-page, require-active-user, require-admin, require-internal.
+- **generate-solar-tasks** [requireActiveUser]: Client-facing wrapper around _shared/word-solar-tasks.js, used from the quote page's compliance checklist panel to turn the missing items from ... Called by: js/supabase-client.js. Shared: require-active-user, word-solar-tasks.
+- **generate-sow** [requirePricingRole]: Drafts a full scope-of-works document from a brief, the stage names/ descriptions already generated, and optionally the actual content of uploaded ... Called by: project.html. Shared: claude-json, get-integration-key, require-pricing-role.
+- **get-accrued-labour-cost** [requireActiveUser]: Any active logged-in user (the labour-budget %, shown to every role, is derived from this even though the $ figure itself is only ever displayed to ... Called by: project.html, projects.html. Shared: compute-labour-cost, require-active-user.
+- **get-email-attachment** [requireActiveUser]: returns one attachment (or inline image) of an email in the Sales inbox or a My inbox as base64, fetched from Gmail on demand. Called by: js/email-compose.js. Shared: google-client, mailboxes, require-active-user.
+- **get-invoiceable-actuals** [requirePricingRole]: Pricing roles only - same audience as raising any invoice. A job with no quote behind it (proposal_template 'direct_job', see dashboard.html's "+ New ... Called by: js/project-invoice-actuals.js, project.html. Shared: job-actuals, require-pricing-role.
+- **get-itemised-labour-cost** [requireFinanceRole]: Admin/Finance only - narrower than the pricing-role gate used for aggregate cost figures elsewhere. Returns cost per individual time_entries row ... Called by: js/job-time.js. Shared: compute-labour-cost, require-finance-role.
+- **get-licence-share**: Public (no login) - this is what the share-licences.html page calls. The secret is the unguessable token in the link. Called by: share-licences.html. Shared: require-admin.
+- **get-or-create-payment-link**: Public - no staff login involved, this is called by the client from the invoice page itself. Security comes from the same random-UUID token model ... Called by: invoice.html. Shared: airwallex-client, require-admin.
+- **get-overhead-xero-accounts** [requireFinanceRole]: Finance and admin only. Lists every expense account on the last N months of the Xero Profit and Loss (N from overhead_settings.xero_months) with its ... Called by: overheads.html. Shared: overheads-xero, require-finance-role.
+- **get-review-request**: Public (no login): what review.html calls. The unguessable token in the emailed link is the only key. Called by: review.html. Shared: require-admin.
+- **get-time-offer**: What the client's pick-a-time page shows: the job, the site, who would come, each option and whether it is still free, and the offer's state. Called by: pick-time.html. Shared: require-admin, schedule-emails.
+- **get-xero-chart-of-accounts** [requirePricingRole]: Pricing roles only (same guard as every other Xero-touching function). Returns the real chart of accounts and tax rates straight from Xero, so ... Called by: settings.html. Shared: require-pricing-role, xero-client.
+- **google-oauth-callback**: The redirect target Google sends the browser back to after the consent screen. Called by: fn google-oauth-start. Shared: get-integration-key, gmail-sync, google-client, mailboxes, require-admin, site-url.
+- **google-oauth-start** [requireActiveUser, requireAdmin]: sales@ (admin only, Settings) your own work Gmail (any staff, Inbox > My inbox) Returns the Google consent-screen URL to send the browser to; the ... Called by: js/inbox-connect.js, settings.html. Calls: `google-oauth-callback`. Shared: require-active-user, require-admin, site-url.
+- **invite-user** [requireAdmin]: Admin-only. Sends a Supabase invite email and creates the matching profiles row so the role (and pay rates, if given up front) are set before the ... Called by: settings.html. Shared: require-admin.
+- **job-client-message** [requireActiveUser]: Staff side of the client portal: { action: 'reply', projectId, body, email } a message on the job's thread with the client (the Feed tab's Client ... Called by: js/client-due.js, js/feed-client.js. Shared: portal-mail, require-active-user, schedule-emails, send-recorded-email.
+- **jobs-left-to-invoice** [requirePricingRole]: Pricing roles only (it answers in sell prices). Called by public/js/left-to-invoice.js for the Jobs list's Left to invoice column and the job page's ... Called by: js/left-to-invoice.js. Shared: job-actuals, require-pricing-role.
+- **lead-reward** [requirePricingRole]: The two things a person does to a lead reward, from the Clients page: { action: 'cancel', rewardId, reason } cancel a reward not yet on an invoice ... Called by: js/clients-portal.js. Shared: lead-rewards, require-pricing-role.
+- **lead-rewards-background** (*/15 * * * *): Scheduled every 15 minutes (netlify.toml): lead rewards that are owed become Xero credit notes, come off the referrer's oldest unpaid invoice and are ... Called by: nothing found. Shared: agent-log, lead-rewards, require-admin.
+- **learn-writing-style** [requireActiveUser]: Any active staff member, for their own My inbox; Admin, Finance or Sales for sales@. { mailbox: 'mine'  'sales', action: 'learn' } asks Postie to ... Called by: settings.html. Shared: gmail-sync, require-active-user.
+- **link-employee-to-xero** [requireFinanceRole]: Admin/finance-only. Links app staff to their EXISTING Xero Payroll AU employee record. Called by: settings.html. Shared: require-finance-role, xero-client.
+- **list-staff-emails** [requireActiveUser]: Any active logged-in user - the Team page needs everyone's email as a clickable mailto: link, but email only lives in Supabase Auth, not the profiles ... Called by: staff.html, team.html. Shared: auth-users, require-active-user.
+- **list-users** [requireAdmin]: Admin-only. Combines Supabase Auth's user list (for email, invite status) with the profiles table (for role, active, full_name), since that split ... Called by: settings.html. Shared: auth-users, require-admin.
+- **lookup-xero-ids** [requireAdmin]: Admin-only. Fetches the two Xero-side IDs the "Xero connection" panel needs - the Job tracking category and the Ordinary Hours earnings rate - since ... Called by: settings.html. Shared: require-admin, xero-client.
+- **mailbox-work-background** [requireInternal]: Background function (up to 15 minutes). Started by the Gmail sync (_shared/gmail-sync.js) when new mail came in or work is waiting, by a new Gmail ... Called by: _shared/gmail-sync. Shared: agent-log, email-agent, gmail-sync, google-client, mailbox-cleanup, require-admin, require-internal, supplier-quote-intake, writing-style.
+- **manually-approve-quote** [requirePricingRole]: Pricing roles only. For approvals that didn't happen through the client clicking "Approve" on their own quote page - a phone call, an email, a ... Called by: project.html. Shared: create-job-from-quote, require-pricing-role.
+- **notify-test** [requireActiveUser]: sends the signed-in person a test notification right now (the "Send a test" button in the notifications panel), so they can see phone notifications ... Called by: js/notifications.js. Shared: push, require-active-user.
+- **ops-digest** (0 18,19 * * *): Scheduled (netlify.toml): the ops manager's morning digest, 5am Sydney time. Called by: ops.html. Shared: agent-log, require-admin, statement-intake.
+- **pick-time**: Replies: { ok: true, booked: [...] }, { ok: true, declined: true }, or { ok: false, error, taken: true } when someone was booked in the meantime (the ... Called by: pick-time.html. Shared: agent-log, require-admin, schedule-emails, send-recorded-email.
+- **plan-email** [requirePricingRole]: Admin, Finance and Sales only. Telling the client a job's dates from the Plan view: { action: 'draft', projectId } the editable email: a first ... Called by: js/plan-chart.js. Shared: job-plan, require-pricing-role, send-recorded-email.
+- **po-from-scan** [requireActiveUser]: The person at the counter scans the receipt into a Create PO panel. Called by: js/po-scan.js. Shared: bill-check, require-active-user, require-admin.
+- **polish-text** [requireActiveUser]: Returns { ok, text, changed }. Called by js/writing-help.js on every multi-line text box. Called by: js/writing-help.js. Shared: claude-json, get-integration-key, require-active-user, writing-style.
+- **portal-invite** [requireActiveUser]: Sends a client their portal login (backlog item 74; the work is _shared/portal-invite.js): makes the portal account with a temporary password if ... Called by: js/clients-portal.js. Shared: portal-invite, portal-session, require-active-user.
+- **portal-login** [requirePortalSession]: The client portal's login (backlog item 74). Body { action, email, password, code, device }: password email and password. Called by: js/portal.js. Shared: portal-mail, portal-session, require-admin.
+- **portal-read** [requirePortalSession]: Everything the client portal reads (backlog item 74), body { action, projectId }: Every call writes its usage row (portal_events) through auth.log ... Called by: js/portal.js. Shared: portal-data, portal-session, schedule-emails.
+- **portal-write** [requirePortalSession]: What a client may change from the portal (backlog item 74): Per login an hour (counted from the usage log, each try once, refused tries too): 5 ... Called by: js/portal.js. Shared: portal-data, portal-requests, portal-session, schedule-emails.
+- **preview-email-signature** [requireActiveUser]: Any active staff member. Returns the HTML of their own signature, built by exactly the same code send-gmail.js uses, so the preview in Settings > My ... Called by: settings.html. Shared: build-email-signature, require-active-user.
+- **price-list-inbox** [requirePricingRole]: Pricing roles only (Admin, Finance, Sales). The work lives in _shared/price-list-intake.js. Called by: price-lists.html. Shared: price-list-intake, require-pricing-role.
+- **price-variations** [requirePricingRole]: Pricing roles only. What each logged variation that is still "to bill" is worth right now (labour at each person's sell rate, Stock materials at cost ... Called by: project.html. Shared: require-pricing-role, variation-lines.
+- **process-price-lists-background** [requireInternal]: Background function: reads supplier price lists emailed to sales@ or invoice@ and keeps material cost prices up to date ... Called by: _shared/price-list-intake. Shared: agent-log, gmail-sync, price-list-intake, require-internal.
+- **process-statements-background** [requireInternal]: Background function: checks new supplier bills against their POs (_shared/bill-check.js) and reads and reconciles supplier statements emailed to ... Called by: _shared/statement-intake. Shared: agent-log, gmail-sync, require-internal, statement-intake.
+- **process-supplier-bills-background** [requireInternal]: Background function (reading a PDF with Claude takes longer than a normal function gets). Started by the Gmail sync (_shared/gmail-sync.js) when an ... Called by: _shared/supplier-bill-intake. Shared: agent-log, gmail-sync, require-internal, supplier-bill-intake.
+- **push-bill-to-xero** [requirePricingRole]: credit note to Xero now, as _shared/push-bill-to-xero.js does for the worker. Called by: supplier-detail.html. Shared: push-bill-to-xero, require-pricing-role.
+- **push-bills-to-xero-background** (*/15 * * * *): Scheduled every 15 minutes (netlify.toml): every approved supplier bill or credit note not yet in Xero goes up as a Bill (ACCPAY) or supplier credit ... Called by: nothing found. Shared: agent-log, push-bill-to-xero, require-admin.
+- **push-credit-note-to-xero** [requireFinanceRole]: Finance/Admin only. Two separate Xero calls, both required - Xero's own rule, not ours: (1) create the credit note (Type ACCRECCREDIT, must be Status ... Called by: js/invoice-actions.js. Shared: build-xero-credit-note-payload, invoice-events, require-finance-role, xero-client.
+- **push-emailed-invoice-background** [requireInternal]: Body: { invoiceId } An invoice goes to Xero by itself once it is emailed to the client (owner, 20 Nov 2026). Called by: _shared/push-invoice-to-xero. Shared: push-invoice-to-xero, require-admin, require-internal.
+- **push-invoice-to-xero** [requirePricingRole]: Pricing roles only. Copies an already-created, already-sent invoice across to Xero as AUTHORISED (Xero's "Approved"), for the bookkeeper's records - ... Called by: js/invoice-actions.js. Shared: push-invoice-to-xero, require-pricing-role.
+- **push-pay-rates-to-xero** [requireFinanceRole]: Admin/finance-only. Pushes each employee's 4 contract pay rates from the app into their EXISTING Xero Payroll AU pay template, so a pay rise is ... Called by: js/staff-editor.js, settings.html. Shared: require-finance-role, xero-client.
+- **push-timesheets-to-xero** [requireFinanceRole]: Pushes each staff member's clocked hours in the range as one DRAFT timesheet per employee (the owner approves them in Xero; 26 Oct 2026). Called by: timesheets.html. Shared: compute-labour-cost, require-finance-role, xero-client, xero-tracking.
+- **push-to-pylon** [requirePricingRole]: "Create job in Pylon" used to just open a blank Pylon tab, meaning staff retyped the client's name/phone/email/site address a second time. Called by: project.html. Shared: address-parts, get-integration-key, require-pricing-role.
+- **pylon-sync** [requirePricingRole]: Pulls a hardware summary (panel/inverter/battery counts) from Pylon's documented solar_designs API (https://app.getpylon.com/docs/api) so it can be ... Called by: project.html. Shared: get-integration-key, require-pricing-role.
+- **raise-interest-invoice** [requirePricingRole]: Late payment interest (item 66). Charges the interest that has accrued on an overdue invoice (its "Charge interest" toggle on) as a separate GST free ... Called by: js/invoice-actions.js. Shared: interest-invoice, require-pricing-role.
+- **read-electricity-bill** [requirePricingRole]: Reads every page of the customer's electricity bill filed on the quote (project_documents in the "Electricity bill" folder, private project-documents ... Called by: project.html. Shared: claude-json, get-integration-key, image-size, require-pricing-role.
+- **read-knowledge-background** [requireActiveUser, requireInternal]: Background function (up to 15 minutes). The queue (knowledge_read_jobs) is the only way in: a job is queued by a logged-in person on the Knowledge ... Called by: _shared/knowledge-reader, fn read-knowledge-sweep, knowledge.html. Shared: knowledge-reader, require-active-user, require-admin, require-internal.
+- **read-knowledge-sweep** (*/2 * * * *): Every 2 minutes (netlify.toml): starts the Knowledge Base reader if a read is queued, or a run died and left a job locked past its time. The reading ... Called by: nothing found. Calls: `read-knowledge-background`. Shared: agent-log, require-admin, require-internal, site-url.
+- **read-part-label** [requireActiveUser]: Any active logged-in user (the guys scan parts on site). Reads the label with _shared/part-label-ai.js and answers { ok, label }. Called by: js/stock-scan.js. Shared: part-label-ai, require-active-user.
+- **read-supplier-quote** [requirePricingRole]: Body: { quote_id } Pricing roles. Reads a supplier's quote on file (Tally, _shared/supplier-quote-intake.js readSupplierQuote) now: the Supplier ... Called by: js/supplier-quotes.js. Shared: require-pricing-role, supplier-quote-intake.
+- **refer**: The referral link's server side (backlog item 74b, step 3a). Body { r: <token>, action }: info -> { client: first word of the company name, rewards ... Called by: js/refer.js. Shared: referrals, require-admin.
+- **remind-client-bookings** (5 20,21 * * *): 7am Sydney, every day (netlify.toml runs it at 20:05 and 21:05 UTC; only the 7am one works): a phone notification about a booking that starts within ... Called by: nothing found. Shared: agent-log, job-plan, require-admin, schedule-emails.
+- **remind-leads** (20 20,21 * * *): 7am Sydney, every day (netlify.toml runs it at 20:20 and 21:20 UTC; only the 7am one works): backlog item 39, so no lead gets lost. Called by: nothing found. Shared: agent-log, require-admin.
+- **run-supplier-payments** [requireFinanceRole]: Supplier payments (docs/PO_REVIEW.md Delivery 1). Admin / Finance only. Called by: js/po-scan.js, js/supplier-bill-actions.js, supplier-detail.html, suppliers.html. Shared: require-finance-role.
+- **save-email-attachment** [requireActiveUser]: Saves one attachment of a received email onto a job it is tagged to (backlog item 53): photos -> site-photos/<job id>/<ts>-<name> + a project_photos ... Called by: js/email-job-files.js. Shared: email-attachment-files, gmail-sync, google-client, mailboxes, require-active-user, require-admin, require-pricing-role, supplier-quote-intake.
+- **schedule-client** [requireActiveUser]: The job Schedule tab's server side. Any active staff member may read; Admin, Finance and Sales (the roles that may book, same as the ... Called by: js/job-schedule.js. Shared: portal-mail, require-active-user, schedule-emails, send-recorded-email, site-url.
+- **send-gmail** [requireActiveUser]: Any active staff member. Sends as sales@thomsonenergy.com.au (or, for a reply in your own My inbox or with your own mailboxId, as your own address) ... Called by: js/assets.js, js/email-compose.js. Shared: build-email-signature, google-client, invoice-events, mailboxes, push-invoice-to-xero, require-active-user, require-pricing-role, send-recorded-email.
+- **send-notifications** (* * * * *): Runs every minute (netlify.toml). Two jobs: 1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time has come becomes a ... Called by: nothing found. Shared: agent-log, push, require-admin.
+- **service-booking**: the booking questions for one job The roofer's link to the booking questions on a disconnect and reconnect job (backlog item 109). Called by: booking-questions.html. Shared: require-admin, service-jobs.
+- **service-job** [requireActiveUser]: Price list jobs (disconnect and reconnect, backlog item 109). Called by: job-sheet.html, js/job-service.js, js/job-type.js, js/service-prices.js, js/supabase-client.js. Shared: require-active-user, service-jobs, site-url.
+- **service-prices**: The disconnect and reconnect price list page (service-prices.html, backlog item 109). Called by: service-prices.html. Shared: require-admin, service-jobs.
+- **set-user-password** [requireAdmin]: Admin-only. Directly sets a password for an existing user - for when invite/reset emails aren't arriving reliably. Called by: settings.html. Shared: require-admin.
+- **site-sun** [requirePricingRole]: Pricing roles (the quote page's bill card calls it by itself, js/site-sun.js). Works out the sun figures for a quote's own site from ten years of ... Called by: js/site-sun.js. Shared: pylon-location, require-pricing-role, sun-climate.
+- **sm8-copy-attachments-background** [requireAdmin]: Admin only. Second step of the ServiceM8 move, after sm8-import-jobs.js (the import screen starts it on its own once jobs are imported). Called by: sm8-import.html. Shared: get-integration-key, require-admin, sm8-import, sm8-labour.
+- **sm8-import-jobs** [requireAdmin]: Admin only. Writes the rows the admin ticked on the review screen (sm8-import-preview.js + sm8-import-lines.js) as jobs, a few at a time - the page ... Called by: sm8-import.html. Shared: client-sites, require-admin, sm8-import.
+- **sm8-import-lines** [requireAdmin]: Admin only. Second half of the ServiceM8 import dry run: after sm8-import-preview.js lists the open jobs, the review screen sends them here a few at ... Called by: sm8-import.html. Shared: get-integration-key, require-admin, sm8-import.
+- **sm8-import-preview** [requireAdmin]: Admin only. The dry run for the ServiceM8 open-jobs import: reads every active Work Order job (and recent open quotes) from ServiceM8 and shows how ... Called by: sm8-import.html. Shared: require-admin, sm8-import.
+- **sm8-staff** [requireAdmin]: Admin only. Matches each ServiceM8 staff member to a TEops person, so the ServiceM8 import (sm8-copy-attachments-background.js) can put their ... Called by: sm8-import.html. Shared: auth-users, get-integration-key, require-admin, sm8-import.
+- **submit-review**: Public (no login). The review can be saved once per link, and can be changed afterwards by the same link. Called by: review.html. Shared: require-admin.
+- **suggest-prebuild-components** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Guesses the labour and material components a prebuild needs from its name and client description ... Called by: js/prebuild-form.js. Shared: claude-json, get-integration-key, require-pricing-role.
+- **suggest-stage-prebuilds** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Reads the scope of works, the pre-quote answers and the stage names, and picks prebuilds from the ... Called by: js/supabase-client.js. Shared: claude-json, get-integration-key, require-pricing-role.
+- **supplier-bill-inbox** [requirePricingRole]: Pricing roles only (the same people who can save supplier bills). Called by: js/po-bills-match.js, js/supplier-bill-actions.js, supplier-bills.html, supplier-detail.html. Shared: bill-check, require-finance-role, require-pricing-role, supplier-bill-intake.
+- **supplier-bill-move** [requirePricingRole]: move { bill_id, po_id, note } move the bill to that PO (po_id null = no PO): supplier_bill_relocate, then the bill check runs again on the bill and ... Called by: js/supplier-bill-actions.js. Shared: bill-check, require-pricing-role.
+- **supplier-checks** [requirePricingRole]: supplier page. Pricing roles only (Admin, Finance, Sales). See spec A11c. Called by: js/supabase-client.js, js/supplier-bill-actions.js, supplier-checks.html, supplier-detail.html. Shared: bill-check, require-pricing-role, statement-intake, supplier-email.
+- **sweep-job-booked** (5 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. A job is only Job Booked while someone is scheduled to it (today or later) or ... Called by: nothing found. Shared: agent-log, require-admin.
+- **sweep-licence-expiry** (15 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Licence expiry agent (migration 20261103000000): 1. Called by: nothing found. Shared: agent-log, require-admin.
+- **sweep-quote-expiry** (10 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Quotes and fixed-price variations are valid until a date set when they are ... Called by: nothing found. Shared: agent-log, require-admin.
+- **sync-bugs-to-repo** [requireActiveUser]: Any active logged-in user. Called after every bug/update-idea submission, approval, status change, or comment on the Bugs & Updates page. Called by: bugs.html. Shared: require-active-user.
+- **sync-energy-plans-background** [requireInternal]: Downloads every retailer's current electricity market plans on the NSW and QLD networks from the AER's Consumer Data Right product data into ... Called by: fn sync-energy-plans. Shared: energy-plans, require-admin, require-internal.
+- **sync-energy-plans** (*/15 * * * *): Every 15 minutes (netlify.toml): starts the retail plan download (sync-energy-plans-background.js) when the last good one is over 20 hours old and ... Called by: nothing found. Calls: `sync-energy-plans-background`. Shared: agent-log, require-admin, require-internal, site-url.
+- **sync-gmail-now** [requireActiveUser]: the "Sync now" button (Settings and Inbox). Same work as the scheduled sync-gmail.js, but callable over HTTP and limited to signed-in staff. Called by: inbox.html, settings.html. Shared: gmail-sync, require-active-user.
+- **sync-gmail** (*/5 * * * *): Scheduled (every 5 minutes, see netlify.toml): pulls new mail for sales@thomsonenergy.com.au into email_threads / emails. The "Sync now" buttons use ... Called by: ops.html. Shared: agent-log, gmail-sync.
+- **sync-leave-balances-now** [requireFinanceRole]: the Staff page's "Refresh from Xero" button. Same work as the daily sync-leave-balances.js, but callable over HTTP (Netlify does not route HTTP calls ... Called by: staff.html, timesheets.html. Shared: require-finance-role.
+- **sync-leave-balances** [requireFinanceRole] (30 17 * * *): Scheduled (daily, see netlify.toml) and POST from a finance role: copies each linked employee's leave balances from Xero Payroll AU into ... Called by: nothing found. Shared: agent-log, require-admin, require-finance-role, xero-client.
+- **sync-overheads-nightly** (@daily): Scheduled (see netlify.toml): once a day, refreshes the Xero-sourced overhead lines from the Profit and Loss report so the overhead rates stay live ... Called by: nothing found. Shared: agent-log, overheads-xero, require-admin.
+- **sync-overheads** [requireFinanceRole]: Finance and admin only. Saves which Xero expense account belongs to which overhead bucket (employee / company / ignore), then rewrites the ... Called by: overheads.html. Shared: overheads-xero, require-finance-role.
+- **sync-sm8-deposits-to-xero** [requirePricingRole]: Pricing roles only. A deposit taken in ServiceM8 (a paid claim on the job's stage, cost_centres.imported_claims with paid and method, item 71) lands ... Called by: project.html, sm8-import.html. Shared: build-xero-invoice-payload, require-pricing-role, xero-client.
+- **tag-photos-background** [requireActiveUser]: Background: tags the pictures just added to a job (backlog item 73b). Called by the browser right after job pictures upload (js/photo-tags.js ... Called by: js/supabase-client.js. Shared: agent-log, photo-tagger, require-active-user.
+- **tag-photos** [requireAdmin]: Admin only (Settings > Company Details > Picture tags, js/settings-photo-tags.js). Reads one job picture with _shared/photo-tagger.js and answers { ... Called by: js/settings-photo-tags.js. Shared: photo-tagger, require-admin.
+- **toggle-user-active** [requireAdmin]: Admin-only. Deactivating both bans the account (so they truly can't log in, not just a cosmetic flag) and flips profiles.active for the UI. Called by: settings.html. Shared: require-admin.
+- **transcribe-meeting** [requireActiveUser]: Turns a meeting's uploaded recording (meetings.audio_path, in the private meeting-audio bucket) into a speaker-by-speaker transcript using AssemblyAI. Called by: js/meeting-recorder.js. Shared: get-integration-key, require-active-user.
+- **update-invoice-details** [requirePricingRole]: Pricing roles. Edit details on an invoice that is not paid, whether or not it is in Xero: the invoice date, due date and name, who it is billed to ... Called by: js/invoice-actions.js. Shared: address-parts, invoice-events, lead-rewards, regenerate-invoice-pdf, require-pricing-role, update-invoice-in-xero.
+- **update-invoice-lines** [requirePricingRole]: Edits a do-and-charge invoice before it reaches Xero (item 64): the Invoice actual costs panel (js/project-invoice-actuals.js) sends the whole new ... Called by: js/project-invoice-actuals.js. Shared: invoice-events, invoice-items, rate-cards, require-pricing-role, service-jobs.
+- **verify-dev-mode** [requireAdmin]: Admin only. Checks the submitted password against the DEV_MODE_PASSWORD environment variable (never shipped to the browser, unlike a hardcoded ... Called by: settings.html. Shared: require-admin.
+- **warm-pdf** (*/4 * * * *): Scheduled every 4 minutes (see netlify.toml): pings the PDF function so it stays loaded and the Chromium it needs is already unpacked. A PDF asked ... Called by: nothing found. Calls: `generate-client-document-pdf`. Shared: require-internal, site-url.
+- **xero-webhook**: Configured in the Xero Developer Portal against this URL, subscribed to the "Invoices" topic. No auth header from Xero - instead every request is ... Called by: nothing found. Shared: advance-job-stage, get-integration-key, invoice-events, regenerate-invoice-pdf, require-admin, xero-client.
 
 ## Shared function code (`netlify/functions/_shared/`)
 
@@ -566,19 +848,19 @@ In square brackets: the caller checks the file names (none listed means it is pu
 - **agent-log**: How workers report to the ops manager (docs/AI_AGENTS_PLAN.md, migration 20261019010000). Used by: 23 files.
 - **ai-actions**: Things the AI assistant can do for staff: create / change tasks and book / move / remove people on the Schedule. Used by: ai-chat-background, ai-run-action.
 - **airwallex-client**: Shared Airwallex API client. Used by: get-or-create-payment-link.
-- **apns**: Apple push (APNs) for the TEgo iPhone app. Used by: _shared/push.
+- **apns**: Apple push (APNs) for the TEgo iPhone app. Web push (push.js) cannot reach the app, so push.js sends to iPhone devices through this instead. Used by: _shared/push.
 - **approve-variation**: Shared by accept-variation.js (the client signs on the variation page) and variation-approval.js (staff record an approval by email, phone or in ... Used by: accept-variation, approval-actions.
 - **auth-users**: Every login in Supabase Auth (email lives only there, not on profiles), paged: listUsers gives 50 a page by default, so past 50 accounts people ... Used by: _shared/portal-session, list-staff-emails, list-users, sm8-staff.
 - **bill-check**: Checks a supplier bill against its PO, line by line (spec A11c, migration 20261019030000). Used by: _shared/statement-intake, _shared/supplier-bill-intake, po-from-scan, supplier-bill-inbox, supplier-bill-move, supplier-checks.
 - **build-email-signature**: Builds the HTML (and plain-text fallback) email signature appended to everything sent from the shared inbox. Used by: _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, preview-email-signature, send-gmail.
-- **build-mime-message**: Builds an RFC 2822 message for Gmail's users.messages.send. Used by: _shared/mailbox-cleanup, _shared/mailboxes, _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, _shared/supplier-email.
+- **build-mime-message**: Builds an RFC 2822 message for Gmail's users.messages.send. With bodyHtml it is multipart/alternative (plain text + HTML, so clients that can't or ... Used by: _shared/mailbox-cleanup, _shared/mailboxes, _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, _shared/supplier-email.
 - **build-xero-credit-note-payload**: Shared by push-credit-note-to-xero.js - builds a Xero CreditNotes (ACCRECCREDIT) payload from a credit_notes row. Used by: create-credit-note, push-credit-note-to-xero.
 - **build-xero-invoice-payload**: Shared by push-invoice-to-xero.js (creates a new Xero DRAFT invoice) and update-invoice-in-xero.js (re-sends the same InvoiceID to update its line ... Used by: _shared/build-xero-credit-note-payload, _shared/lead-rewards, _shared/push-bill-to-xero, _shared/push-invoice-to-xero, _shared/update-invoice-in-xero, sync-sm8-deposits-to-xero.
-- **calc**: A small, safe calculator for the AI assistant. Used by: _shared/sparky-tools.
+- **calc**: A small, safe calculator for the AI assistant. It parses the expression itself (no eval / Function), so all it can ever do is arithmetic. Used by: _shared/sparky-tools.
 - **chat-ai**: Sparky in team chat (docs/AI_AGENTS_PLAN.md "Chat agents"): - Tagger: every new message is matched to a job. Used by: chat-ai-background.
-- **claude-json**: The request body for every Claude call. Used by: 26 files.
+- **claude-json**: The request body for every Claude call. Text cut by character count (clip, slice) can end on half an emoji: JavaScript strings are UTF-16, an emoji ... Used by: 26 files.
 - **client-abns**: The background ABN search for clients (backlog item 110 point 8). Used by: client-cleanup, client-cleanup-background.
-- **client-duplicates**: The client duplicate scan (backlog item 110). Used by: client-cleanup, client-cleanup-background.
+- **client-duplicates**: The client duplicate scan (backlog item 110). Rules first put likely pairs side by side (same ABN, email, phone or name, or one name inside the ... Used by: client-cleanup, client-cleanup-background.
 - **client-sites**: Server-side twin of resolveClientSite() in public/js/supabase-client.js. Used by: sm8-import-jobs.
 - **compute-due-date**: Turns a client's payment_terms ('cod'  'net_7'  'net_14'  'net_30') into a due date, N days after the invoice date - COD (cash/card on delivery) is ... Used by: _shared/create-job-from-quote, _shared/interest-invoice, create-invoice.
 - **compute-labour-cost**: Computes real accrued labour cost per stage (and per project) from time_entries, using each employee's actual pay rates. Used by: 7 files.
@@ -592,18 +874,18 @@ In square brackets: the caller checks the file names (none listed means it is pu
 - **formbay-sync**: Formbay forms (solar PV, battery BSTC, and the two together) and the job they belong to (item 101). Used by: formbay-create-form, formbay-poll-background, formbay-sync.
 - **formbay**: Formbay (STC forms): the one place that talks to Formbay's Server API (trading.formbay.com.au). Used by: _shared/formbay-sync, formbay-create-form, formbay-poll-background, formbay-sync.
 - **get-integration-key**: Fetches a third-party integration key (ServiceM8, Anthropic, Pylon, ...) from the api_keys table instead of a baked-in environment variable, so an ... Used by: 47 files.
-- **gmail-sync**: Gmail -> email_threads / emails sync, shared by sync-gmail.js (the every-5-minutes schedule) and sync-gmail-now.js (the "Sync now" buttons). Used by: 11 files.
+- **gmail-sync**: Gmail -> email_threads / emails sync, shared by sync-gmail.js (the every-5-minutes schedule) and sync-gmail-now.js (the "Sync now" buttons). Used by: 11 files. Calls: `mailbox-work-background`.
 - **google-client**: Gmail API client. sales@thomsonenergy.com.au (the shared Sales inbox) is connected via a normal Google OAuth consent screen (log into sales@ once ... Used by: 17 files.
 - **image-size**: The width and height of a JPEG, PNG or GIF from its bytes, without decoding it. Used by: read-electricity-bill.
-- **interest-invoice**: Late payment interest invoices (items 66 and 68). Used by: airwallex-webhook, raise-interest-invoice.
+- **interest-invoice**: Late payment interest invoices (items 66 and 68). One place that turns the interest accrued on an overdue invoice (its "Charge interest" toggle on) ... Used by: airwallex-webhook, raise-interest-invoice.
 - **invoice-events**: Invoice history (item 61): one line in invoice_events for each thing the server does to an invoice, so the Invoices page can show who did what and ... Used by: 14 files.
 - **invoice-items**: Stock materials and prebuilds added straight onto an invoice while it's being built (do-and-charge jobs, see openInvoiceActualCostsPanel in ... Used by: create-invoice, update-invoice-lines.
 - **job-actuals**: What a job has actually cost and what it should be invoiced for, per cost centre: the hours clocked (at each person's sell rate, split into Schedule ... Used by: _shared/portal-data, get-invoiceable-actuals, jobs-left-to-invoice.
-- **job-plan**: The job plan's server side (backlog item 92). Used by: _shared/approve-variation, _shared/create-job-from-quote, create-variation, plan-email, remind-client-bookings.
-- **knowledge-reader**: Knowledge Base background reader (docs/PROJECT_SPEC.md A26, migration 20261104010000). Used by: read-knowledge-background.
+- **job-plan**: The job plan's server side (backlog item 92). One place for: placeJobWindow a quote was approved: the job goes in the first gap that fits and the ... Used by: _shared/approve-variation, _shared/create-job-from-quote, create-variation, plan-email, remind-client-bookings.
+- **knowledge-reader**: Knowledge Base background reader (docs/PROJECT_SPEC.md A26, migration 20261104010000). Used by: read-knowledge-background. Calls: `read-knowledge-background`.
 - **labour-bands**: Schedule of Rates bands for billing a clocked shift to a client on a no-quote job (not wages: that is compute-labour-cost.js). Used by: _shared/job-actuals, _shared/portal-data.
 - **lead-rewards**: Lead rewards as Xero credit notes (backlog item 74b, step 3b part 2; credits only, owner 20 Nov 2026). Used by: 7 files.
-- **mailbox-cleanup**: Clean up: for a mailbox with years of unread mail. Used by: mailbox-work-background.
+- **mailbox-cleanup**: Clean up: for a mailbox with years of unread mail. Instead of loading and reading every email, the whole inbox is scanned for who sent what (sender ... Used by: mailbox-work-background.
 - **mailboxes**: Mailboxes: sales@ (shared) and each person's own Gmail (personal, private to them). Used by: 16 files.
 - **meeting-ai**: Prompt building and answer checking for the meeting AI pass (analyze-meeting-background.js). Used by: analyze-meeting-background.
 - **ops-actions**: Ops manager actions for the AI assistant (docs/AI_AGENTS_PLAN.md): save an emailed bill against its PO, put one aside, and close a "Needs me" task. Used by: _shared/ai-actions.
@@ -616,17 +898,17 @@ In square brackets: the caller checks the file names (none listed means it is pu
 - **portal-invite**: Sends one email address its client portal login (backlog item 74). Used by: _shared/portal-requests, portal-invite.
 - **portal-mail**: The portal's own emails (backlog item 74): the login code and the welcome with a temporary password. Used by: 7 files.
 - **portal-requests**: Client portal requests and messages (backlog item 74 points 1, 8 and 9). Used by: _shared/portal-data, _shared/referrals, _shared/service-jobs, portal-write.
-- **portal-session**: The client portal's one door (backlog item 74). Used by: 7 files.
+- **portal-session**: The client portal's one door (backlog item 74). Every portal function calls requirePortalSession first: it reads the device's token from the ... Used by: 7 files.
 - **price-list-ai**: Reads supplier price lists with Claude for the emailed price list reader (_shared/price-list-intake.js). Used by: _shared/client-duplicates, _shared/part-label-ai, _shared/photo-tagger, _shared/price-list-intake, extract-pricelist, extract-pricelist-background.
-- **price-list-intake**: Emailed price lists (backlog item 8, spec A11b, migration 20261019020000). Used by: _shared/gmail-sync, price-list-inbox, process-price-lists-background.
-- **push-bill-to-xero**: Supplier bills to Xero (H4, item 83 part C). Used by: push-bill-to-xero, push-bills-to-xero-background.
-- **push-invoice-to-xero**: Pushes one TEops invoice to Xero as an AUTHORISED sales invoice and records the Xero id on it, with a "pushed to Xero" history line. Used by: _shared/interest-invoice, push-emailed-invoice-background, push-invoice-to-xero, send-gmail.
-- **push**: Phone / browser push for the notifications table. Used by: chat-after-send, notify-test, send-notifications.
+- **price-list-intake**: Emailed price lists (backlog item 8, spec A11b, migration 20261019020000). Used by: _shared/gmail-sync, price-list-inbox, process-price-lists-background. Calls: `process-price-lists-background`.
+- **push-bill-to-xero**: Supplier bills to Xero (H4, item 83 part C). Pushes one approved supplier bill as an AUTHORISED Xero Bill (ACCPAY), or a credit note (item 82) as a ... Used by: push-bill-to-xero, push-bills-to-xero-background.
+- **push-invoice-to-xero**: Pushes one TEops invoice to Xero as an AUTHORISED sales invoice and records the Xero id on it, with a "pushed to Xero" history line. Used by: _shared/interest-invoice, push-emailed-invoice-background, push-invoice-to-xero, send-gmail. Calls: `push-emailed-invoice-background`.
+- **push**: Phone / browser push for the notifications table. Used by the scheduled send-notifications function (every minute) and by notify-test (instant). Used by: chat-after-send, notify-test, send-notifications.
 - **pylon-location**: Where a quote's Pylon site is (backlog item 75): Pylon's API has no production or roof pitch figures for a design, but its solar project carries the ... Used by: site-sun.
 - **rate-cards**: Charge rate levels and commercial agreements (items 46 and 48): a quote or job has a level (rate_cards, projects.rate_card_id), a percent of the ... Used by: 7 files.
-- **referrals**: The referral link (backlog item 74b, step 3a: no money). Used by: _shared/portal-data, refer.
-- **regenerate-invoice-pdf**: Asks generate-client-document-pdf to remake an invoice's PDF, so a PDF that was made while the invoice was unpaid gets its PAID stamp as soon as the ... Used by: _shared/lead-rewards, airwallex-webhook, update-invoice-details, xero-webhook.
-- **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. Used by: 36 files.
+- **referrals**: The referral link (backlog item 74b, step 3a: no money). A client's private link refer.html?r=<clients.referral_token> sends us work with no login ... Used by: _shared/portal-data, refer.
+- **regenerate-invoice-pdf**: Asks generate-client-document-pdf to remake an invoice's PDF, so a PDF that was made while the invoice was unpaid gets its PAID stamp as soon as the ... Used by: _shared/lead-rewards, airwallex-webhook, update-invoice-details, xero-webhook. Calls: `generate-client-document-pdf`.
+- **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. running AI extraction on a ... Used by: 36 files.
 - **require-admin**: Shared helper for admin-only Netlify functions. Used by: 72 files.
 - **require-finance-role**: Like requirePricingRole, but narrower - Admin/Finance only, no Sales. Used by: 12 files.
 - **require-internal**: Server-to-server calls between this site's own functions (a sync starting a background worker, the PDF warmer, the chat sweep, the invoice PDF ... Used by: 28 files.
@@ -640,12 +922,12 @@ In square brackets: the caller checks the file names (none listed means it is pu
 - **sm8-labour**: ServiceM8 import, labour and checklists: run by sm8-copy-attachments-background.js before the docs and photos, for every job already imported ... Used by: sm8-copy-attachments-background.
 - **solar-compliance-rules**: The deterministic rule set behind the ready-to-send check and the handover checklist: distilled from docs/SOLAR_QUOTE_COMPLIANCE_REQUIREMENTS.md ... Used by: _shared/create-default-job-tasks, check-solar-compliance.
 - **sparky-tools**: Sparky's read-only lookup tools (database, Knowledge Base, calculator, web search), shared by the Ask AI widget (ai-chat-background.js) and Sparky in ... Used by: _shared/chat-ai, ai-chat-background.
-- **start-finalize-documents**: Starts finalize-quote-documents-background.js (it replies 202 straight away and carries on in the background). Used by: _shared/approve-variation, accept-quote.
+- **start-finalize-documents**: Starts finalize-quote-documents-background.js (it replies 202 straight away and carries on in the background). Used by: _shared/approve-variation, accept-quote. Calls: `finalize-quote-documents-background`.
 - **statement-ai**: Reads a supplier account statement (PDF or photo) with Claude. Used by: _shared/statement-intake, extract-statement, extract-statement-background.
-- **statement-intake**: Supplier statements: emailed or uploaded, read and reconciled (spec A11c, migration 20261019030000). Used by: _shared/gmail-sync, ops-digest, process-statements-background, supplier-checks.
+- **statement-intake**: Supplier statements: emailed or uploaded, read and reconciled (spec A11c, migration 20261019030000). Used by: _shared/gmail-sync, ops-digest, process-statements-background, supplier-checks. Calls: `process-statements-background`.
 - **storage-image**: A picture in the app's own storage, resized by Supabase on the way out (the render endpoint), so a page, a PDF or a model never downloads the original. Used by: _shared/pdf-cover-page, _shared/photo-tagger, _shared/portal-data.
 - **sun-climate**: Long-run sun records for a place (backlog item 75): ten years of daily sun from NASA's POWER service (free, no key, the whole world on a grid of ... Used by: site-sun.
-- **supplier-bill-intake**: invoice@ supplier bill intake (backlog item 8). Used by: 9 files.
+- **supplier-bill-intake**: invoice@ supplier bill intake (backlog item 8). Used by: 9 files. Calls: `process-supplier-bills-background`.
 - **supplier-email**: Emails to suppliers about bills and statements (spec A11c): a query about a bill that does not match its PO, a query about statement issues, a ... Used by: supplier-checks.
 - **supplier-invoice-ai**: Reads a supplier invoice or bill (PDF or photo) with Claude and returns the structured fields. Used by: _shared/supplier-bill-intake, _shared/supplier-quote-intake, extract-supplier-invoice.
 - **supplier-quote-intake**: The quotes suppliers send back to a request for quote (backlog item 81), filed and read by themselves. Used by: mailbox-work-background, read-supplier-quote, save-email-attachment.
@@ -660,8 +942,6 @@ In square brackets: the caller checks the file names (none listed means it is pu
 - **xero-tracking**: Finds (or creates) a Tracking Option under the company's configured Xero tracking category (Settings > Xero connection > Xero Tracking Category ID) ... Used by: push-timesheets-to-xero.
 
 ## Tables
-
-`fn x` is `netlify/functions/x.js`, `_shared/x` is under it, `js/x.js` is `public/js/x.js`, a bare `x.html` is that page's own inline code.
 
 - **activity_log**: writes: _shared/ai-actions, _shared/approve-variation, _shared/client-abns, _shared/create-job-from-quote, _shared/job-plan, _shared/lead-rewards, _shared/portal-invite, _shared/portal-requests, _shared/portal-session, _shared/price-list-intake, _shared/push-bill-to-xero, _shared/referrals, _shared/service-jobs, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/supplier-verify, _shared/time-entry-moves, fn approval-actions, fn client-referral, fn decline-by-client, fn job-client-message, fn pick-time, fn portal-login, fn portal-write, fn price-list-inbox, fn read-electricity-bill, fn run-supplier-payments, fn schedule-client, fn suggest-stage-prebuilds, fn supplier-checks, fn sweep-quote-expiry, fn sync-sm8-deposits-to-xero, js/supabase-client.js; reads: js/client-statement.js, logs.html, project.html, stock.html
 - **agent_heartbeats**: writes: _shared/agent-log; reads: _shared/gmail-sync, fn ops-digest, ops.html

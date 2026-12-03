@@ -23,6 +23,8 @@ Owner, 3 Dec 2026: "Is there anything we are doing that is inefficient ... reall
 
 **Start-up reading, before and after:** decisions 200 KB to 5 KB, backlog 344 KB to 13 KB (index), spec 267 KB to 6 KB (index).
 
+**Reviewed by a fresh reader before merging (3 Dec 2026):** it found that a day heading written the wrong way could lose the lines under it when `npm run docs` rolled the log (fixed: such a file is reported and never rewritten), and that the map missed calls made through the pages' own helpers, server to server calls and browser scripts the functions also load (fixed). Known limits, stated at the top of `docs/MAP.md`: a table named through a variable is not seen, and a function's name in quotes in browser code counts as a call.
+
 **Done means (all met):** `DECISIONS.md` under 20 KB; the backlog index under 20 KB with every open item in its own file; `docs/MAP.md` exists and `check` fails when it is stale; `check` fails when `DECISIONS.md` goes over its limit; no item number lost (46 open and 77 built before and after, every line of the old files found in the new ones by script).
 
 **Not done here:** deleting old branches (333 were not merged into `staging`; the list goes to the owner first). Splitting `project.html` and `supabase-client.js` carries on as they are touched (backlog 77 and the `/code-structure` skill).
