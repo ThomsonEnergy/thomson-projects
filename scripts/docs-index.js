@@ -1,0 +1,200 @@
+// Keeps the read-every-time docs short, run by npm run check (and on its own:
+// node scripts/docs-index.js). With --write (npm run docs) it fixes what it can.
+//
+//   1. docs/IDEAS_BACKLOG.md is an index written from docs/backlog/<number>-<name>.md,
+//      one file per open item. Each item file starts "# <number>. <title>" and has a
+//      "**Status:** ..." line; the Touches column is read from the item's own
+//      "Touches:" lines. Check fails when the index is out of date, a title or status
+//      is too long, or two open items share a number.
+//   2. docs/PROJECT_SPEC.md is an index written from docs/spec/*.md the same way.
+//   3. docs/DECISIONS.md holds one short line per decision. Check fails on a line over
+//      LINE_MAX characters or a file over DECISIONS_MAX bytes; --write moves the oldest
+//      days into docs/archive/DECISIONS_<yyyy-mm>.md until it is back under DECISIONS_KEEP.
+//
+// Why: these three files are read at the start of most chats (CLAUDE.md, "Docs"). On
+// 3 Dec 2026 they had grown to 800 KB between them. Reads and writes docs/ only.
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const docs = path.join(root, 'docs');
+const write = require.main === module && process.argv.includes('--write');
+
+const INDEX_MAX = 20 * 1024;      // each index file
+const DECISIONS_MAX = 20 * 1024;  // docs/DECISIONS.md
+const DECISIONS_KEEP = 14 * 1024; // what --write rolls it back to
+const LINE_MAX = 300;             // one decision line
+const TITLE_MAX = 80;
+const STATUS_MAX = 160;
+const SHARED_FIRST = ['project.html', 'supabase-client.js', 'settings.html', 'style.css'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+const problems = [];
+const problem = (file, msg) => problems.push(`${file}: ${msg}`);
+const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); // the laptop checks files out with Windows line ends
+const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort() : []);
+
+// Replaces the text between <!-- name:start --> and <!-- name:end --> in a file.
+function fillMarkers(file, name, body) {
+  const rel = path.relative(root, file);
+  const text = read(file);
+  const re = new RegExp(`(<!-- ${name}:start[^>]*-->\\n)[\\s\\S]*?(<!-- ${name}:end -->)`);
+  if (!re.test(text)) { problem(rel, `the <!-- ${name}:start --> and <!-- ${name}:end --> markers are missing`); return; }
+  const next = text.replace(re, (m, a, b) => `${a}${body}\n${b}`);
+  if (next !== text) {
+    if (write) fs.writeFileSync(file, next);
+    else problem(rel, 'out of date: run npm run docs and commit the result');
+  }
+  const size = Buffer.byteLength(next);
+  if (size > INDEX_MAX) problem(rel, `${Math.round(size / 1024)} KB, over the ${INDEX_MAX / 1024} KB limit: shorten the titles and statuses, or move finished items to the archive`);
+}
+
+// ---- 1. Backlog ----
+function touches(text) {
+  const names = [];
+  for (const line of text.split('\n')) {
+    const at = line.search(/Touches\b[^:`]{0,40}:/);
+    if (at < 0) continue;
+    for (const m of line.slice(at).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|toml|yml))`/g)) {
+      const base = m[1].split('/').pop();
+      if (!names.includes(base)) names.push(base);
+    }
+  }
+  const ordered = [...SHARED_FIRST.filter((n) => names.includes(n)), ...names.filter((n) => !SHARED_FIRST.includes(n))];
+  if (!ordered.length) return 'not listed';
+  const shown = ordered.slice(0, 6).map((n) => `\`${n}\``).join(', ');
+  return ordered.length > 6 ? `${shown} +${ordered.length - 6} more` : shown;
+}
+
+function backlogItems(dir, strict) {
+  const items = [];
+  for (const f of list(dir)) {
+    const rel = path.relative(root, path.join(dir, f));
+    const name = f.match(/^(\d{3})([a-z]?)-[a-z0-9-]+\.md$/);
+    if (!name) { problem(rel, 'name it <three digit number>-<short-name>.md, for example 074-client-portal.md'); continue; }
+    const text = read(path.join(dir, f));
+    const head = text.match(/^# (\d+[a-z]?)\. (.+)\n/);
+    const num = `${parseInt(name[1], 10)}${name[2]}`;
+    if (!head || head[1] !== num) { problem(rel, `the first line must be "# ${num}. <title>"`); continue; }
+    const status = (text.match(/^\*\*Status:\*\* (.+)$/m) || [])[1];
+    if (strict) {
+      if (head[2].length > TITLE_MAX) problem(rel, `title is ${head[2].length} characters, ${TITLE_MAX} at most`);
+      if (!status) problem(rel, 'needs a "**Status:** ..." line under the title');
+      else if (status.length > STATUS_MAX) problem(rel, `Status line is ${status.length} characters, ${STATUS_MAX} at most (the detail goes in the body)`);
+    }
+    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', touches: strict ? touches(text) : '' });
+  }
+  return items;
+}
+
+const open = backlogItems(path.join(docs, 'backlog'), true);
+const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
+{
+  const byNum = new Map();
+  for (const it of open) byNum.set(it.num, [...(byNum.get(it.num) || []), it.f]);
+  for (const [num, files] of byNum) if (files.length > 1) problem('docs/backlog', `two open items are numbered ${num} (${files.join(', ')}): give the newer one the next free number`);
+  const next = Math.max(0, ...open.map((i) => i.n), ...built.map((i) => i.n)) + 1;
+  const cell = (s) => s.replace(/\|/g, '\\|');
+  const rows = open.sort((a, b) => a.n - b.n || a.num.localeCompare(b.num))
+    .map((i) => `| ${i.num} | [${cell(i.title)}](backlog/${i.f}) | ${cell(i.status)} | ${i.touches} |`);
+  const body = [`${open.length} open items. Next free item number: **${next}**.`, '', '| # | Item | Status | Touches |', '|---|------|--------|---------|', ...rows].join('\n');
+  fillMarkers(path.join(docs, 'IDEAS_BACKLOG.md'), 'index', body);
+}
+
+// ---- 2. Spec ----
+{
+  const dir = path.join(docs, 'spec');
+  const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+  const entries = [];
+  for (const f of list(dir)) {
+    const head = read(path.join(dir, f)).match(/^# (.+)\n/);
+    if (!head) { problem(`docs/spec/${f}`, 'the first line must be "# <title>"'); continue; }
+    entries.push({ f, title: head[1] });
+  }
+  const line = (e) => `- [${e.title}](spec/${e.f})`;
+  const group = (test) => entries.filter((e) => test(e.f)).sort((a, b) => natural(a.f, b.f)).map(line);
+  const isA = (f) => /^A\d/.test(f);
+  const isPart = (f) => f.startsWith('part-');
+  const body = [
+    '### Start here', '', ...group((f) => f === 'overview.md'), '',
+    '### Part A: built and live', '', ...group(isA), '',
+    '### Parts 0 and B to M: priorities and what is still missing', '', ...group(isPart), '',
+    '### Other', '', ...group((f) => !isA(f) && !isPart(f) && f !== 'overview.md'),
+  ].join('\n');
+  fillMarkers(path.join(docs, 'PROJECT_SPEC.md'), 'index', body);
+}
+
+// ---- 3. Decisions ----
+// A file is a header (everything before the first "## " line) and one block per day.
+function parseDays(text, rel) {
+  const lines = text.replace(/\n+$/, '').split('\n');
+  const first = lines.findIndex((l) => l.startsWith('## '));
+  const header = (first < 0 ? lines : lines.slice(0, first)).join('\n').replace(/\n+$/, '');
+  const days = [];
+  let day = null;
+  for (const l of first < 0 ? [] : lines.slice(first)) {
+    const h = l.match(/^## (\d{1,2}) ([A-Z][a-z]{2}) (\d{4})$/);
+    if (h && MONTHS.includes(h[2])) {
+      const key = `${h[3]}-${String(MONTHS.indexOf(h[2]) + 1).padStart(2, '0')}-${h[1].padStart(2, '0')}`;
+      day = days.find((d) => d.key === key);
+      if (!day) { day = { key, heading: l, lines: [] }; days.push(day); }
+      continue;
+    }
+    if (l.startsWith('## ')) { problem(rel, `"${l}" is not a day heading: write "## 3 Dec 2026"`); continue; }
+    if (day && l.trim() && !day.lines.includes(l)) day.lines.push(l);
+  }
+  days.sort((a, b) => (a.key < b.key ? 1 : -1));
+  return { header, days };
+}
+const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.heading}\n\n${d.lines.join('\n')}`).join('\n\n')}\n`;
+
+{
+  const file = path.join(docs, 'DECISIONS.md');
+  const rel = 'docs/DECISIONS.md';
+  const text = read(file);
+  const log = parseDays(text, rel);
+  if (write) {
+    // Oldest days go first; if one very busy day is still too big, its oldest lines (the bottom ones) go too.
+    const moved = new Map();
+    const over = () => Buffer.byteLength(renderDays(log)) > DECISIONS_KEEP;
+    const move = (day) => moved.set(day.key.slice(0, 7), [...(moved.get(day.key.slice(0, 7)) || []), day]);
+    while (log.days.length > 1 && over()) move(log.days.pop());
+    if (over() && log.days.length) {
+      const last = log.days[0];
+      const tail = { key: last.key, heading: last.heading, lines: [] };
+      while (last.lines.length > 1 && over()) tail.lines.unshift(last.lines.pop());
+      if (tail.lines.length) move(tail);
+    }
+    for (const [month, days] of moved) {
+      const archive = path.join(docs, 'archive', `DECISIONS_${month}.md`);
+      const [y, m] = month.split('-');
+      const old = fs.existsSync(archive)
+        ? parseDays(read(archive), path.relative(root, archive))
+        : { header: `# Decisions and progress log, ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}\n\nRolled out of \`docs/DECISIONS.md\` by \`npm run docs\`. Same format, newest first. Only read when the history matters.`, days: [] };
+      for (const day of days) {
+        const there = old.days.find((d) => d.key === day.key);
+        if (there) there.lines.push(...day.lines.filter((l) => !there.lines.includes(l)));
+        else old.days.push(day);
+      }
+      old.days.sort((a, b) => (a.key < b.key ? 1 : -1));
+      fs.writeFileSync(archive, renderDays(old));
+      console.log(`docs: rolled ${days.length} day(s) of decisions into ${path.relative(root, archive)}`);
+    }
+    const next = renderDays(log);
+    if (next !== text) fs.writeFileSync(file, next);
+  }
+  const now = write ? read(file) : text;
+  const size = Buffer.byteLength(now);
+  if (size > DECISIONS_MAX) problem(rel, `${Math.round(size / 1024)} KB, over the ${DECISIONS_MAX / 1024} KB limit: run npm run docs (it moves the oldest days to docs/archive/) and commit the result`);
+  now.split('\n').forEach((l, i) => {
+    if (l.length > LINE_MAX) problem(rel, `line ${i + 1} is ${l.length} characters, ${LINE_MAX} at most: say what changed and where the detail is, and put the detail in the item or spec file`);
+  });
+}
+
+for (const p of problems) console.error(`DOCS ${p}`);
+if (require.main === module) {
+  console.log(`docs: ${open.length} open items, ${built.length} built, ${problems.length} problem(s)${write ? ', indexes written' : ''}`);
+  process.exit(problems.length ? 1 : 0);
+}
+module.exports = { problems };

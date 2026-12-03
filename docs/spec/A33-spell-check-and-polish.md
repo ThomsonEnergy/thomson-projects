@@ -1,0 +1,7 @@
+# A33. Spell check and Polish (every multi-line text box, migration 20261103030000)
+
+- `js/writing-help.js`, loaded by `supabase-client.js` on every page once signed in. Attaches to every `textarea`, including ones added later. Single-line inputs are never touched; boxes whose id, name or class looks like keys, serials, codes or data, anything inside `[data-no-writing-help]` and the API keys panel are skipped. A parent with `data-wh-anchor` gets the bar after it (chat composer).
+- **Spelling** (`polish-text.js`, mode spell, Claude Haiku 5.5): Automatic by default, after a 2.5 second pause and on leaving a box the person typed in. Spelling and obvious typos only, Australian spelling, never names, numbers, part numbers, units or trade words; a result with a different word count is thrown away. "Spelling fixed, Undo" under the box; Undo also stores the changed words (this device, up to 200) and sends them as "leave these alone". Chat fixes before sending, waiting at most 1.5 seconds.
+- **Polish** (mode polish, Claude Sonnet 5.5): button under a box with 5+ words while it has focus. Restructures in the person's voice (their inbox's own style if set to own, else the company voice, A18), keeps every fact, adds nothing. "Polished, Undo".
+- Per person: Settings > Email Agent > Spell check: Automatic / Only when I press Fix spelling / Off (`profiles.spellcheck_mode`).
+- The text only changes in the box (input and change events fire), the page saves it as it always did. `cleanup-text.js` now checks the login too.

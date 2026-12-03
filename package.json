@@ -6,7 +6,8 @@
     "node": "20"
   },
   "scripts": {
-    "check": "node scripts/check.js"
+    "check": "node scripts/check.js",
+    "docs": "node scripts/docs-index.js --write && node scripts/code-map.js --write"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.65",
