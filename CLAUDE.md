@@ -20,13 +20,13 @@ TEops: the live operations app for Thomson Energy Australia (electrical and sola
   - Effort: `high` for feature builds and most plans; `xhigh` or `max` only for migrations, money, stock, RLS or an unknown bug; `medium` (the Opus 5.5 default) for chat, docs and small fixes; `low` for lookups. A level saved on the laptop does not reach cloud sessions; set `CLAUDE_CODE_EFFORT_LEVEL` on the cloud environment for a standing default.
 - **Every plan ends with the same footer** (plan mode, or any "here is the plan, yes?" reply), so the owner can tell which chat to build in and what the release will need:
   - `Touches:` every page, script, function and migration the build will change, by file name, the big shared ones first (`project.html`, `supabase-client.js`, `settings.html`, `style.css`).
-  - `Overlaps:` other work on the same files, or "none". Check three places first: `git fetch origin` then branches not yet merged into `staging` (`git branch -r --no-merged origin/staging`), the open PRs on GitHub, and items in `docs/IDEAS_BACKLOG.md` marked "waiting on yes". If there is an overlap, say "build this in that chat" with the PR number or branch name.
+  - `Overlaps:` other work on the same files, or "none". Check three places first: `git fetch origin` then branches not yet merged into `staging` (`git branch -r --no-merged origin/staging`), the open PRs on GitHub, and open backlog items that name the same files (`grep -l '<file name>' docs/backlog/*.md`). If there is an overlap, say "build this in that chat" with the PR number or branch name.
   - `Kind:` bug fix (straight into `main`) or feature (into `staging`); migration yes or no; money, stock, RLS or payroll yes or no (then a backup before the production migration).
   - `Size:` small (under an hour), medium (a morning) or large (a day or more).
   - `Test on staging:` which login to use and the three or four clicks that show it working; anything that needs a key on the staging site (AI, Xero, Gmail).
   - `Simpler:` what a person no longer has to do, remember or check after this build, and any toggle or manual step the plan still adds, with why it cannot be automatic.
   - `Best model: <name>, effort <level>, because <one reason>` (the line described above).
-  The same `Touches:` line goes in the `docs/IDEAS_BACKLOG.md` item when the plan is written up, so other chats can see the overlap before a branch exists.
+  The same `Touches:` line goes in the item's own file in `docs/backlog/` when the plan is written up, so other chats can see the overlap before a branch exists.
 - After that "yes", carry the whole plan through without asking again: build, push, open the PR. A bug fix then goes all the way (production migration, merge to `main`); a feature merges into `staging` once it is whole and waits there for release night (see "Releases" below). Only stop and ask the owner if there is a real question or a change of direction (new scope, a different migration, deleting data not in the plan, or a failure that changes the plan).
 - One consolidated delivery, not lots of small ones.
 - Talk plainly, one step at a time: say exactly what to click and what they should see, especially in dashboards (Netlify, Supabase, Twilio, Apple, Google). No "see line 6 of seed.sql": test-only staging logins can be stated in chat directly. Real keys and passwords never go in chat.
@@ -46,12 +46,12 @@ The owner switches between Claude Code on the laptop and cloud sessions on the p
 Other chats only know what is on `main`. So in every session, before the final reply:
 
 1. **Write it back.** Anything finished, decided, added as an idea, or changed in scope (including talk-only planning chats with no code) goes in the repo:
-   - one dated line at the top of `docs/DECISIONS.md` saying what changed and where the detail lives;
-   - the detail in the right doc: `docs/PROJECT_SPEC.md` (built or in scope), `docs/IDEAS_BACKLOG.md` (ideas and plans), `docs/AI_AGENTS_PLAN.md` (agents), `docs/EXTERNAL_ACCOUNTS.md` (outside accounts), `docs/BUSINESS_FACTS.md` (business facts).
+   - one dated line at the top of `docs/DECISIONS.md` saying what changed and where the detail lives (one short line, 300 characters at most; the detail never goes in the log);
+   - the detail in the right doc: the section's file in `docs/spec/` (built or in scope), the item's file in `docs/backlog/` (ideas and plans), `docs/OWNER_TODOS.md` (steps only the owner can take), `docs/AI_AGENTS_PLAN.md` (agents), `docs/EXTERNAL_ACCOUNTS.md` (outside accounts), `docs/BUSINESS_FACTS.md` (business facts).
 2. **Get it onto `main`.** Commit, push, open a PR. Docs-only PRs (`docs/`, `CLAUDE.md`, `README.md`) are merged straight away so the next chat sees them. Code and migrations wait for the owner's "yes" on the plan; bug fixes then go all the way to `main` without asking again, features merge into `staging` and wait there for release night (see "Releases").
 3. **Say so.** End the reply with one line naming the docs updated, or "no repo notes needed".
 
-At the start of every session: pull `main` and read `docs/DECISIONS.md` before answering questions about plans or status. If the owner says something that contradicts the docs, ask, then fix the doc.
+At the start of every session: pull `main` and read `docs/DECISIONS.md` before answering questions about plans or status. Then read only what the task needs: the index `docs/IDEAS_BACKLOG.md` and the one item file, the index `docs/PROJECT_SPEC.md` and the one section file, and search `docs/MAP.md` by name to find where code lives. Never read `docs/backlog/`, `docs/spec/`, `docs/MAP.md` or `docs/archive/` whole. If the owner says something that contradicts the docs, ask, then fix the doc.
 
 Chats that cannot write to GitHub (for example Claude Projects): end with a short "Notes for the repo" list for the owner to paste into a Claude Code session.
 
@@ -80,7 +80,7 @@ Every plan now includes a **Done means** list (3 to 6 checks as clicks a person 
 
 ## Delivery standards
 
-- `npm run check` before finishing: syntax checks every JS file, every inline HTML script block, every SQL migration, the policy pairs below, dead code (new findings against `scripts/deadcode-baseline.json`) and page weight budgets (`scripts/page-budgets.json`).
+- `npm run check` before finishing: syntax checks every JS file, every inline HTML script block, every SQL migration, the policy pairs below, dead code (new findings against `scripts/deadcode-baseline.json`), page weight budgets (`scripts/page-budgets.json`), and the docs limits and code map under "Docs" (`npm run docs` fixes those two).
 - Every `create policy` has a matching `drop policy if exists` right before it.
 - New tables: fast RLS (`(select auth.uid())`, one policy per action), and an index on every FK. Policies are `to authenticated` unless the row is meant for the public (client pages read through token functions, never table policies).
 - Every new or changed database function: `set search_path = public`; `security definer` ones check the caller (`auth.uid()`, `is_admin()`, `is_pricing_role()` or a token) and end with `revoke execute ... from public, anon` plus a `grant` only to who needs it (`authenticated`, or nobody when only the server calls it). No new `security definer` views: use `security_invoker` or a function.
@@ -116,11 +116,22 @@ Every plan now includes a **Done means** list (3 to 6 checks as clicks a person 
 4. Apply to staging: merging the feature PR into `staging` runs it on the staging database by itself (or `supabase db push` linked to staging to test earlier on the PR preview). Test there.
 5. At release time (a bug fix: straight after the owner's yes): `supabase db push` linked to production, then merge `staging` into `main` (a bug fix: its PR into `main`) so Netlify deploys. Confirm both succeeded. (Supabase "Deploy to production" is off on purpose.)
 6. Risky changes (dropping columns or tables, bulk updates): take a backup first.
+7. Before naming a migration: `git fetch`, look at the migration names on `origin/main`, `origin/staging` and every open PR's branch, and take a number none of them has (two PRs took 20261227000000 on 3 Dec 2026 and staging skipped one without a word).
+8. On staging and production run SQL with `execute_sql` and record the repo's own version by hand; never the tool's "apply migration", which invents a version number (a version that is in no repo file stops staging running migrations by itself). Test SQL on staging without recording its number until the branch merges, and write every migration so it is safe to run twice.
 
 Full detail in `docs/STAGING.md`.
 
 ## Docs
 
-Update `docs/PROJECT_SPEC.md`, `docs/IDEAS_BACKLOG.md` and `docs/AI_AGENTS_PLAN.md` in the same change whenever a decision changes or a feature ships. Do not edit `BUGS_AND_UPDATES.md` by hand (it is written by `sync-bugs-to-repo.js`).
+Update the spec section, the backlog item and `docs/AI_AGENTS_PLAN.md` in the same change whenever a decision changes or a feature ships. Do not edit `BUGS_AND_UPDATES.md` by hand (it is written by `sync-bugs-to-repo.js`).
 
-**Keep the read-every-time files short (owner's rule from 13 Nov 2026).** `CLAUDE.md`, `docs/DECISIONS.md` and `docs/IDEAS_BACKLOG.md` are read at the start of most chats, so they hold only what is open or recent; history lives in `docs/archive/` and is read only when needed. In practice: when an item ships, its write-up moves from the backlog to `docs/archive/IDEAS_BACKLOG_BUILT.md` (same number) in the same PR, leaving any owner step in the to-do list at the top of the backlog; when a month ends, its `DECISIONS.md` entries roll into `docs/archive/DECISIONS_<yyyy-mm>.md`; finished reviews and handoffs go to `docs/archive/` unless code comments point at them.
+**Keep the read-every-time files short (owner's rule from 13 Nov 2026, rebuilt 3 Dec 2026 when they had grown to 800 KB).** `CLAUDE.md`, `docs/DECISIONS.md` and the two index pages are read at the start of most chats, so they stay small and `npm run check` fails when they grow. History lives in `docs/archive/` and is read only when needed.
+
+- **`docs/DECISIONS.md`:** one short line per decision (300 characters at most), about the last week (20 KB at most). The detail goes in the item or spec file. `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`.
+- **`docs/IDEAS_BACKLOG.md` is an index.** Each open item is its own file, `docs/backlog/<three digit number>-<short-name>.md`: line 1 `# <number>. <title>`, a `**Status:** ...` line, then the plan with its `Touches:` line. A new item takes the next free number on the index. When an item ships, `git mv` its file to `docs/archive/backlog/` in the same PR, write what was built in `docs/spec/`, and put any step only the owner can take in `docs/OWNER_TODOS.md`.
+- **`docs/PROJECT_SPEC.md` is an index.** Each section is its own file in `docs/spec/` ("spec A25" is the file starting `A25`). A newly built feature gets the next free A number as its own file.
+- **`docs/MAP.md` is the code map:** what each page loads and calls, what each script and function is for, which files touch each table and RPC. Search it by name before searching the repo, and to check whether something already exists before writing it.
+- **`npm run docs` rewrites both indexes and the map and rolls the log.** Run it after changing anything in `docs/backlog/` or `docs/spec/`, or the code's wiring (a new script, function call, table or header comment); `npm run check` says when it is needed. Never edit the written parts by hand. If a merge clashes in `docs/MAP.md` or an index, take either side and run `npm run docs`.
+- A standing rule never lives only in the log: it goes in this file or the right doc, because the log rolls away.
+- Finished reviews and handoffs go to `docs/archive/` unless code comments point at them.
+- Branches from before 3 Dec 2026 that still edit the old big files: on a clash take `main`'s copy of `docs/IDEAS_BACKLOG.md`, `docs/PROJECT_SPEC.md` and `docs/DECISIONS.md`, redo the edit in the item or spec file (a new decision as one short line), then `npm run docs`. Remove this line once those PRs have merged.

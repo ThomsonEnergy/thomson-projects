@@ -21,7 +21,7 @@ One paragraph: what changed, for whom, and why now.
 
 ## Checks
 
-- `npm run check`: green (syntax, policies, dead code, page budgets)
+- `npm run check`: green (syntax, policies, dead code, page budgets, docs limits, code map)
 - Page weight: no page grew past its budget. If one did, which and why:
 - Review loop: `/code-review` and `/simplify` passes until clean, or what was left as known:
 

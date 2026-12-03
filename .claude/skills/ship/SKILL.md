@@ -28,7 +28,7 @@ Link each image as `https://github.com/ThomsonEnergy/thomson-projects/blob/pr-as
 
 ## 3. Write it back
 
-Before the final reply, as `CLAUDE.md` "Keep every chat in the loop" says: a dated line in `docs/DECISIONS.md`, the detail in `docs/PROJECT_SPEC.md` (now built), the backlog item moved to built, `docs/AI_AGENTS_PLAN.md` if an agent changed. Same PR.
+Before the final reply, as `CLAUDE.md` "Keep every chat in the loop" says: one short dated line in `docs/DECISIONS.md` (300 characters at most), the detail in the section's file in `docs/spec/` (now built), the backlog item moved to built (`git mv docs/backlog/<file> docs/archive/backlog/`), any owner step in `docs/OWNER_TODOS.md`, then `npm run docs`, `docs/AI_AGENTS_PLAN.md` if an agent changed. Same PR.
 
 ## 4. Merge
 

@@ -20,10 +20,10 @@ Live business app for Thomson Energy Australia: leads, quotes, jobs, scheduling,
 | `tego-app/` | TEgo iPhone app (Capacitor, own `package.json`, Node 22); built by `.github/workflows/tego-ios.yml` |
 | `supabase/migrations/` | Schema migrations (baseline + new changes) |
 | `supabase/seed.sql` | Fake data for staging and preview branches |
-| `scripts/` | `check.js` (syntax, policies, dead code, page budgets), `deadcode.js`, `page-budgets.js`, `smoke.js` (browser smoke run), `cloud-setup.sh`, `write-config.js` |
+| `scripts/` | `check.js` (syntax, policies, dead code, page budgets, docs limits, code map), `deadcode.js`, `page-budgets.js`, `docs-index.js` and `code-map.js` (`npm run docs`), `smoke.js` (browser smoke run), `cloud-setup.sh`, `write-config.js` |
 | `agents/` | `prompts/` (agent prompts, one file each) and `evals/` (real cases with the right answer) |
 | `.claude/skills/` | The software factory steps: `new-feature`, `code-structure`, `prove`, `ship`, `weekly-cleanup` (`docs/SOFTWARE_FACTORY.md`) |
-| `docs/` | Spec, backlog (open items only), decisions (last month), agents plan, env vars, staging; `docs/archive/` holds history: built backlog items, older decisions, finished handoffs, the old numbered migrations and `schema.sql` |
+| `docs/` | Decisions (last week), the backlog index and `docs/backlog/` (one file per open item), the spec index and `docs/spec/` (one file per section), `MAP.md` (code map), agents plan, env vars, staging; `docs/archive/` holds history: built backlog items, older decisions, finished handoffs, the old numbered migrations and `schema.sql` |
 | `policies/` | Source text for onboarding documents and contracts |
 | `BUGS_AND_UPDATES.md` | Auto-written by `sync-bugs-to-repo.js`, do not edit by hand |
 
@@ -37,9 +37,11 @@ Installs dependencies and the Supabase CLI, links to Supabase if the env vars ar
 
 ## Docs
 
-- [docs/DECISIONS.md](docs/DECISIONS.md): dated log of decisions and progress, read first (older months in `docs/archive/DECISIONS_<yyyy-mm>.md`)
-- [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md): what is built and what is planned
-- [docs/IDEAS_BACKLOG.md](docs/IDEAS_BACKLOG.md): open items only (built ones move to `docs/archive/IDEAS_BACKLOG_BUILT.md`, same numbers)
+- [docs/DECISIONS.md](docs/DECISIONS.md): dated log of decisions and progress, one short line each, read first (older weeks in `docs/archive/DECISIONS_<yyyy-mm>.md`)
+- [docs/IDEAS_BACKLOG.md](docs/IDEAS_BACKLOG.md): index of open items; each item is a file in `docs/backlog/` (built ones move to `docs/archive/backlog/`, same numbers)
+- [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md): index of what is built and what is planned; each section is a file in `docs/spec/`
+- [docs/MAP.md](docs/MAP.md): code map written from the code (pages, scripts, functions, tables); search it by name
+- [docs/OWNER_TODOS.md](docs/OWNER_TODOS.md): steps only the owner can take
 - [docs/AI_AGENTS_PLAN.md](docs/AI_AGENTS_PLAN.md): AI agents
 - [docs/SOFTWARE_FACTORY.md](docs/SOFTWARE_FACTORY.md): how every chat builds (isolate, build, prove, ship, weekly cleanup)
 - [docs/ENV_VARS.md](docs/ENV_VARS.md): env vars and keys
