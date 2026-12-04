@@ -61,6 +61,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A34. Job Schedule tab, client booking emails, client time picks (migration 20261104020000, 19 Oct 2026)](spec/A34-job-schedule-tab-client-booking-emails.md)
 - [A35. Client portal (backlog item 74, PR 1 live 12 Nov 2026, migration 20261201000000)](spec/A35-client-portal.md)
 - [A36. Job plan: Gantt view, wait times, client dates (backlog item 92, LIVE 18 Nov 2026, migration 20261207000000)](spec/A36-job-plan.md)
+- [A37. Schedule: Week view, the booking menu, drag to another day (4 Dec 2026, PR 705)](spec/A37-schedule-week-view-and-booking-menu.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 
