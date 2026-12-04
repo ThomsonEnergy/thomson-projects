@@ -270,8 +270,12 @@
   .sm-card .sm-item { width: 100%; justify-content: center; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
   .sm-card .sm-item.danger { color: var(--red); }
 
+  .touch-tip { display: none; }
   @media (max-width: 700px), (pointer: coarse) {
     .wk-scroll { display: none; }
+    .desk-tip { display: none; }
+    .touch-tip { display: inline; }
+    #schedule-card > div:first-child button { padding-left: 9px; padding-right: 9px; white-space: nowrap; }
     .wk-mobile { display: block; }
     .day-board-main { display: none; }
     .day-board-sidebar { display: none; }
@@ -298,7 +302,7 @@
     <div class="page-head">
     <div>
     <h1>Schedule</h1>
-    <p class="subtitle" id="schedule-subtitle">Who's on which job, and who's on leave. Approved leave shows automatically. Click a booking to open the job, right click it for more, click and hold to move it.</p>
+    <p class="subtitle" id="schedule-subtitle">Who's on which job, and who's on leave. Approved leave shows automatically. <span class="desk-tip">Click a booking to open the job, right click it for more, click and hold to move it.</span><span class="touch-tip">Tap a booking for what you can do with it.</span></p>
     </div>
     <div id="clocked-in-now"></div>
     </div>
