@@ -8,6 +8,10 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 4 Dec 2026
+
+- Release: items 121, 124, 125 live (PR 701). Migrations 20261226000000, 20261228000000, 20261229000000 run on production; backup of the touched tables in schema `backup_20261204` (drop once happy).
+
 ## 3 Dec 2026
 
 - Address suggestions stopped on 26 Nov 2026: Google refuses both Maps keys (TEops and the website) with BillingNotEnabledMapError. No code fault. Owner turns billing back on in Google Cloud. Steps: `docs/OWNER_TODOS.md`.
