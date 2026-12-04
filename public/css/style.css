@@ -72,11 +72,15 @@ img, video, iframe { max-width: 100%; }
 .grid > *, .card { min-width: 0; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Scrolling: with the mouse over a box that scrolls on its own (activity
-   log, lists, modals, wide tables), only that box scrolls; it never hands
-   the scroll on to the page behind. With the mouse on the page, the page
-   scrolls. Not set on html/body so phones keep pull to refresh. */
-body * { overscroll-behavior: contain; }
+/* Scrolling: the wheel works wherever the mouse is. A blanket
+   "body * { overscroll-behavior: contain }" was here until 4 Dec 2026: the
+   browser also applies it to boxes with nothing to scroll (a wide table, a
+   card with clipped corners, a short list), so the wheel did nothing over
+   them. Now only boxes that really scroll on their own hold the scroll, each
+   on its own rule (the menus and search results here, the activity log, the
+   AI chat, team chat, popups), and a sideways scroller holds sideways only. */
+.mobile-menu-dropdown, .gsearch-panel, #ai-chat-messages { overscroll-behavior: contain; }
+.pipeline-board, table:not(.responsive-stack) { overscroll-behavior-x: contain; }
 /* While a popup (dark full-screen overlay) is open, the page behind stays put */
 html:has(> body > div[style*="position:fixed; inset:0; background:rgba(0,0,0"]),
 html:has(> body > div[style*="position: fixed"][style*="inset: 0"][style*="background: rgba(0, 0, 0"]) { overflow: hidden; }
