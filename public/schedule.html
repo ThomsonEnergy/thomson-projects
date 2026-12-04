@@ -130,6 +130,8 @@
     #cal-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
     #cal-grid .cal-day { height: auto; min-height: 0; }
     #day-view { flex: 1; min-height: 0; overflow-y: auto; }
+    #week-view:not([style*="none"]) { flex: 1; min-height: 0; display: flex !important; flex-direction: column; }
+    #week-view .wk-scroll { flex: 1; min-height: 0; }
     #plan-view:not([style*="none"]) { flex: 1; min-height: 0; display: flex !important; flex-direction: column; }
     #plan-view .plan-scroll { flex: 1; min-height: 0; }
   }
@@ -224,7 +226,53 @@
   .undo-toast button { background: #38bdf8; color: #0f172a; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 700; cursor: pointer; }
   .day-block[data-id]:not([data-reconciled="1"]) { cursor: grab; }
 
+  /* The Week view (js/schedule-week.js): a row per person, a column per day, one-line chips. */
+  #week-view { min-height: 0; }
+  .wk-scroll { overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 8px; }
+  .wk-grid { display: grid; grid-template-columns: 132px repeat(var(--wk-days), minmax(120px, 1fr)); min-width: max-content; }
+  .wk-grid > * { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-width: 0; }
+  .wk-corner, .wk-head { position: sticky; top: 0; z-index: 3; background: var(--surface-2); padding: 6px 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .wk-corner { left: 0; z-index: 4; cursor: default; }
+  .wk-head.today { color: var(--accent); }
+  .wk-name { position: sticky; left: 0; z-index: 2; background: var(--surface); padding: 6px 8px; font-size: 12.5px; font-weight: 600; }
+  .wk-cell { padding: 3px; min-height: 34px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+  .wk-cell.today { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .wk-cell.holiday, .wk-head.holiday { background: rgba(234, 179, 8, 0.08); }
+  .wk-cell.past { opacity: 0.6; }
+  .wk-cell.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+  .wk-chip {
+    background: var(--btn-bg); color: var(--btn-text, #fff); border: 1px solid transparent; border-radius: 5px;
+    padding: 2px 6px; font-size: 11.5px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  }
+  .wk-chip .wk-time { opacity: 0.75; font-size: 10.5px; }
+  .wk-chip.no-job { background: var(--surface-1); color: var(--muted); border-color: var(--border); }
+  .wk-chip.site-visit { background: rgba(234, 179, 8, 0.18); color: #eab308; border-color: #eab308; }
+  .wk-chip.tentative { border: 1px dashed currentColor; }
+  .wk-chip.leave { background: var(--red); color: #fff; cursor: default; }
+  .wk-chip.lifting { opacity: 0.35; }
+  .wk-chip.wk-float { position: fixed; z-index: 1000; pointer-events: none; box-shadow: 0 10px 28px rgba(0,0,0,0.4); }
+  .schedule-can-edit .wk-chip[data-id]:not(.past) { cursor: grab; touch-action: none; }
+  .wk-mobile { display: none; }
+  .wk-mobile .today { border-color: var(--accent); }
+  .wk-m-day { cursor: pointer; }
+  .wk-m-person { margin: 0 0 6px; }
+  .wk-m-person .msb-name { font-weight: 500; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .mobile-entry[data-id] { cursor: pointer; }
+  .mobile-entry.no-job { border-left-color: var(--muted); }
+  /* The booking menu (js/schedule-menu.js): at the mouse on a laptop, a card on a phone. */
+  .sm-menu { position: fixed; z-index: 1300; min-width: 200px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px; box-shadow: 0 10px 28px rgba(0,0,0,0.35); }
+  .sm-menu .sm-item { display: block; width: 100%; text-align: left; background: none; color: var(--text); border: none; border-radius: 5px; padding: 7px 10px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .sm-menu .sm-item:hover { background: var(--surface-2); }
+  .sm-item.danger { color: var(--red); }
+  .sm-card-back { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .sm-card { max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+  .sm-card h2, .sm-card p { margin-bottom: 0; }
+  .sm-card .sm-item { width: 100%; justify-content: center; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .sm-card .sm-item.danger { color: var(--red); }
+
   @media (max-width: 700px), (pointer: coarse) {
+    .wk-scroll { display: none; }
+    .wk-mobile { display: block; }
     .day-board-main { display: none; }
     .day-board-sidebar { display: none; }
     .mobile-day-list { display: block; }
@@ -250,7 +298,7 @@
     <div class="page-head">
     <div>
     <h1>Schedule</h1>
-    <p class="subtitle" id="schedule-subtitle">Who's on which job, and who's on leave. Approved leave shows automatically - click a day to assign someone to a job.</p>
+    <p class="subtitle" id="schedule-subtitle">Who's on which job, and who's on leave. Approved leave shows automatically. Click a booking to open the job, right click it for more, click and hold to move it.</p>
     </div>
     <div id="clocked-in-now"></div>
     </div>
@@ -264,6 +312,7 @@
         <h2 style="margin:0;"><span class="period-jump" title="Jump to a date"><span id="period-label"></span> &#9662;<input type="date" id="period-jump" aria-label="Jump to a date" /></span> <span id="period-badges"></span></h2>
         <div style="display:flex; gap:8px; align-items:center;">
           <button class="secondary" id="view-month-btn">Month</button>
+          <button class="secondary" id="view-week-btn">Week</button>
           <button class="secondary" id="view-day-btn">Day</button>
           <button class="secondary" id="view-plan-btn">Plan</button>
           <button class="secondary" id="next-btn">Next &rarr;</button>
@@ -274,6 +323,7 @@
         <div class="cal-grid" id="cal-dow-row"></div>
         <div class="cal-grid" id="cal-grid" style="margin-top:6px;"></div>
       </div>
+      <div id="week-view" style="display:none;"></div>
       <div id="plan-view" style="display:none;"></div>
       <div id="day-view" style="display:none;">
         <div id="day-board-notice"></div>
@@ -287,7 +337,7 @@
             <div class="job-search-card">
               <label style="margin-top:0">Find a job</label>
               <input id="job-search-input" placeholder="Job number, name, client, address..." autocomplete="off" />
-              <p class="subtitle" style="margin:8px 0 0;">Drag a job onto a staff member's timeline to schedule them. Double-click an empty spot on a timeline to add admin, TAFE, training or a meeting with no job, once or every week. Drag a booking to another row to hand it to someone else, or off the board to remove it (with Undo). On mobile, use the + Add button under each person instead.</p>
+              <p class="subtitle" style="margin:8px 0 0;">Drag a job onto a staff member's timeline to schedule them. Double-click an empty spot on a timeline to add admin, TAFE, training or a meeting with no job, once or every week. Click a booking to open the job, right click it to delete it, adjust its time or book more people. Drag a booking to another time or row, or off the board to remove it (with Undo). On mobile, use the + Add button under each person instead.</p>
               <div id="job-search-results" style="margin-top:10px;"></div>
             </div>
           </div>
@@ -300,10 +350,12 @@
   <script src="/js/supabase-client.js?v=155"></script>
   <script src="/js/leave-hours.js?v=1"></script>
   <script src="/js/schedule-repeat.js?v=1"></script>
+  <script src="/js/schedule-menu.js?v=1"></script>
+  <script src="/js/schedule-week.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let viewYear, viewMonth; // month view state (0-indexed month)
-    let currentView = 'month';
+    let currentView = 'week';
     let myRole = 'staff';
     let myId = null; // signed-in profile id, set after requireLogin
     let staffList = [];
@@ -333,14 +385,14 @@
     }
 
     let loadSeq = 0; // bumps on every load so a slow older fetch never overwrites a newer one
-    const NAV_BUTTON_IDS = ['prev-btn', 'today-btn', 'period-jump', 'next-btn', 'view-month-btn', 'view-day-btn'];
+    const NAV_BUTTON_IDS = ['prev-btn', 'today-btn', 'period-jump', 'next-btn', 'view-month-btn', 'view-week-btn', 'view-day-btn'];
     function setScheduleLoading(on) {
       document.getElementById('schedule-card').classList.toggle('is-loading', on);
       NAV_BUTTON_IDS.forEach(id => { document.getElementById(id).disabled = on; });
     }
     function showScheduleError(err, retry) {
       // Clear whatever is under the label so a failed fetch never reads as an empty day
-      ['cal-grid', 'day-time-header', 'day-staff-rows', 'mobile-day-list', 'period-badges', 'day-board-notice'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+      ['cal-grid', 'week-view', 'day-time-header', 'day-staff-rows', 'mobile-day-list', 'period-badges', 'day-board-notice'].forEach(id => { document.getElementById(id).innerHTML = ''; });
       const msg = document.getElementById('schedule-msg');
       msg.innerHTML = `<div class="error-box">Couldn't load the schedule: ${escapeHtml(friendlyError(err))} <button class="secondary" id="schedule-retry" style="margin-left:8px; padding:6px 12px;">Retry</button></div>`;
       document.getElementById('schedule-retry').addEventListener('click', retry);
@@ -653,74 +705,9 @@
         entry.addEventListener('click', () => {
           const assignment = liveAssignments.find(a => a.id === entry.dataset.id);
           if (!assignment) return;
-          openBookingActions(assignment, reconciledById[assignment.id] || null);
+          const paid = reconciledById[assignment.id];
+          ScheduleMenu.open(assignment, bookingMenuOpts({ paid: !!paid, locked: !!paid || dateStr < sydneyDateKey(new Date()), shownStart: paid && paid.start, shownEnd: paid && paid.end }));
         });
-      });
-    }
-
-    // Phone day list: one card with the actions for a booking, instead of a
-    // chain of confirm() popups where Cancel meant delete.
-    function openBookingActions(assignment, reconciled) {
-      const title = assignment.site_inspection_id
-        ? 'Inspection' + (assignment.projects ? ': ' + projectRef(assignment.projects) : '')
-        : assignment.projects
-          ? projectRef(assignment.projects)
-          : (CATEGORY_LABELS[assignment.block_type] || 'Admin') + (assignment.note ? ' - ' + assignment.note : '');
-      const start = reconciled ? reconciled.start : assignment.start_time.slice(0, 5);
-      const end = reconciled ? reconciled.end : assignment.end_time.slice(0, 5);
-      const fullWidth = 'width:100%; justify-content:center;';
-      const openJob = !!assignment.project_id;
-      const openInspection = !!assignment.site_inspection_id;
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:16px;';
-      overlay.innerHTML = `
-        <div class="card" style="max-width:420px; width:100%;">
-          <h2 style="margin-top:0;">${escapeHtml(title)}</h2>
-          <p class="subtitle">${fmtTime12(start)} - ${fmtTime12(end)}</p>
-          ${reconciled ? '<p class="subtitle">Confirmed clocked hours the employee was paid for.</p>' : ''}
-          <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
-            ${assignment.project_id && !reconciled ? `<button type="button" id="ba-clockin" style="${fullWidth}">Clock in</button>` : ''}
-            ${openJob ? `<button type="button" class="secondary" id="ba-open" style="${fullWidth}">Open job</button>` : ''}
-            ${openInspection ? `<button type="button" class="secondary" id="${openJob ? 'ba-open-inspection' : 'ba-open'}" style="${fullWidth}">Open inspection</button>` : ''}
-            ${canEditSchedule() ? `<button type="button" class="secondary" id="ba-remove" style="${fullWidth} color:var(--red);">${reconciled ? 'Remove these paid hours' : 'Remove booking'}</button>` : ''}
-            <button type="button" class="secondary" id="ba-close" style="${fullWidth}">Close</button>
-          </div>
-        </div>`;
-      document.body.appendChild(overlay);
-
-      function onKey(e) { if (e.key === 'Escape') close(); }
-      function close() {
-        document.removeEventListener('keydown', onKey);
-        overlay.remove();
-      }
-      document.addEventListener('keydown', onKey);
-      overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-      overlay.querySelector('#ba-close').addEventListener('click', close);
-
-      const clockBtn = overlay.querySelector('#ba-clockin');
-      if (clockBtn) clockBtn.addEventListener('click', () => { window.location.href = `/my-day.html?clockin_project=${assignment.project_id}`; });
-      const goJob = () => { window.location.href = `/project.html?id=${assignment.project_id}`; };
-      const goInspection = () => { window.location.href = `/site-inspection.html?id=${assignment.site_inspection_id}`; };
-      const openBtn = overlay.querySelector('#ba-open');
-      if (openBtn) openBtn.addEventListener('click', openJob ? goJob : goInspection);
-      const inspBtn = overlay.querySelector('#ba-open-inspection');
-      if (inspBtn) inspBtn.addEventListener('click', goInspection);
-
-      const removeBtn = overlay.querySelector('#ba-remove');
-      if (removeBtn) removeBtn.addEventListener('click', async () => {
-        const label = removeBtn.textContent;
-        removeBtn.disabled = true;
-        removeBtn.textContent = 'Removing...';
-        let ok = false;
-        try {
-          ok = await deleteBooking(assignment, timelineBookingLabel(assignment));
-        } finally {
-          removeBtn.disabled = false;
-          removeBtn.textContent = label;
-        }
-        if (!ok) return; // deleteBooking already showed the error, keep the card open
-        close();
-        await loadDay();
       });
     }
 
@@ -984,41 +971,27 @@
       if (dragTipEl) { dragTipEl.remove(); dragTipEl = null; }
     }
 
-    function showUndoToast(message, onUndo) {
-      document.querySelectorAll('.undo-toast').forEach(t => t.remove());
-      const toast = document.createElement('div');
-      toast.className = 'undo-toast';
-      toast.innerHTML = `<span>${escapeHtml(message)}</span><button type="button">Undo</button>`;
-      document.body.appendChild(toast);
-      const timer = setTimeout(() => toast.remove(), 9000);
-      toast.querySelector('button').addEventListener('click', async () => {
-        clearTimeout(timer);
-        toast.remove();
-        await onUndo();
-      });
-    }
-
     async function deleteBooking(assignment, label) {
       // one of a weekly repeat: just this one, or this and all after (item 125)
       if (assignment.repeat_id) return scheduleRepeatRemove(assignment);
       const { error } = await supabaseClient.from('schedule_assignments').delete().eq('id', assignment.id);
       if (error) { alert(friendlyError(error)); return false; }
-      showUndoToast(`${label} removed`, async () => {
+      ScheduleMenu.toast(`${label} removed`, async () => {
         const { id, staff_id, project_id, assignment_date, notes, start_time, end_time, block_type, note, site_inspection_id, created_by, client_informed_at, client_informed_email_id, time_offer_id } = assignment;
         const { error: restoreErr } = await supabaseClient.from('schedule_assignments').insert({
           id, staff_id, project_id, assignment_date, notes, start_time, end_time, block_type, note, site_inspection_id, created_by, client_informed_at, client_informed_email_id, time_offer_id,
         });
         if (restoreErr) alert(`Could not undo: ${friendlyError(restoreErr)}`);
-        await loadDay();
+        await reloadView();
       });
       return true;
     }
 
-    function timelineBookingLabel(assignment) {
-      if (assignment.projects) return projectRef(assignment.projects);
-      if (assignment.site_inspection_id || assignment.block_type === 'site_inspection') return 'Site inspection';
-      return CATEGORY_LABELS[assignment.block_type] || 'Booking';
+    // What the booking menu needs from this page, the same on the Week view and the Day board.
+    function bookingMenuOpts(extra) {
+      return { canEdit: canEditSchedule(), staffList, onChanged: reloadView, remove: (a) => deleteBooking(a, ScheduleMenu.title(a)), ...extra };
     }
+    function reloadView() { return currentView === 'week' ? loadWeek() : loadDay(); }
 
     function beginBlockDrag(e, block, assignment) {
       if (e.button !== undefined && e.button !== 0) return;
@@ -1039,6 +1012,9 @@
       let finalStart = null, finalEnd = null;
 
       block.setPointerCapture(e.pointerId);
+      // held near an edge, the board (sideways), the day (up and down) or the page scrolls
+      let lastMove = null;
+      const edge = ScheduleMenu.edgeScroller([board, document.getElementById('day-view'), document.scrollingElement], () => { if (lastMove) onMove(lastMove); });
 
       function rowAt(x, y) {
         const els = document.elementsFromPoint(x, y);
@@ -1072,6 +1048,8 @@
           if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < 4) return;
           begin();
         }
+        lastMove = ev;
+        if (mode === 'move') edge.at(ev.clientX, ev.clientY);
         const tip = dragTip();
         tip.style.left = (ev.clientX + 14) + 'px';
         tip.style.top = (ev.clientY + 14) + 'px';
@@ -1124,6 +1102,7 @@
       }
 
       function cleanup() {
+        edge.stop();
         block.removeEventListener('pointermove', onMove);
         block.removeEventListener('pointerup', onUp);
         block.removeEventListener('pointercancel', onCancel);
@@ -1145,7 +1124,7 @@
         block.releasePointerCapture && block.hasPointerCapture && block.hasPointerCapture(e.pointerId) && block.releasePointerCapture(e.pointerId);
 
         if (mode === 'move' && deleting) {
-          await deleteBooking(assignment, timelineBookingLabel(assignment));
+          await deleteBooking(assignment, ScheduleMenu.title(assignment));
           await loadDay();
           return;
         }
@@ -1159,15 +1138,7 @@
           const name = toRow.querySelector('.staff-name').textContent.trim();
           if (!confirm(`${name} is on leave this day. Move the booking to them anyway?`)) { await loadDay(); return; }
         }
-        const patch = { staff_id: newStaffId, start_time: newStart, end_time: newEnd };
-        // the client was told the old times: a new time is tentative again until they hear it (job page Schedule tab)
-        if (assignment.client_informed_at && (newStart !== String(assignment.start_time).slice(0, 5) || newEnd !== String(assignment.end_time).slice(0, 5))) {
-          patch.client_informed_at = null; patch.client_informed_email_id = null;
-        }
-        const { error } = await supabaseClient.from('schedule_assignments')
-          .update(patch)
-          .eq('id', assignment.id);
-        if (error) alert(friendlyError(error));
+        await ScheduleMenu.change(assignment, { staff_id: newStaffId, start_time: newStart, end_time: newEnd }, bookingMenuOpts());
         await loadDay();
       }
 
@@ -1179,6 +1150,7 @@
     }
 
     function wireDayBlocks(assignments) {
+      const isPastDay = dateToStr(dayViewDate) < sydneyDateKey(new Date());
       document.querySelectorAll('.day-block[data-id]').forEach(block => {
         const isReconciled = block.dataset.reconciled === '1';
         const assignment = assignments.find(a => a.id === block.dataset.id);
@@ -1187,7 +1159,7 @@
         // Reconciled blocks represent real, already-paid hours - locked
         // from drag/resize entirely, not just visually different. Only
         // deleting one (an admin correcting a genuine mistake) is still
-        // possible, via the click handler below. Drag/resize is also
+        // possible, from the right click menu below. Drag/resize is also
         // locked out entirely for Staff, same reason as wireStaffTimelines.
         if (!isReconciled && canEditSchedule() && assignment) {
           block.style.touchAction = 'none';
@@ -1203,50 +1175,19 @@
           });
         }
 
+        // Click opens the job (or the inspection); time with no job has nothing to open, so its
+        // click is the menu. Right click is the menu for every booking (js/schedule-menu.js).
+        const menu = (e) => ScheduleMenu.open(assignment, bookingMenuOpts({ at: { x: e.clientX, y: e.clientY }, paid: isReconciled, locked: isReconciled || isPastDay }));
         block.addEventListener('click', (e) => {
-          if (suppressClick) return; // that was the end of a drag, not a click
+          if (suppressClick || !assignment) return; // the end of a drag is not a click
+          if (assignment.project_id) window.location.href = `/project.html?id=${assignment.project_id}`;
+          else if (assignment.site_inspection_id) window.location.href = `/site-inspection.html?id=${assignment.site_inspection_id}`;
+          else menu(e);
+        });
+        block.addEventListener('contextmenu', (e) => {
           if (!assignment) return;
-
-          if (isReconciled) {
-            if (!canEditSchedule()) {
-              return; // locked - these are confirmed, paid hours, not editable by Staff
-            }
-            if (confirm('This reflects real clocked hours the employee was paid for. Remove it anyway?')) {
-              deleteBooking(assignment, timelineBookingLabel(assignment)).then(() => loadDay());
-            }
-            return;
-          }
-
-          if (assignment.site_inspection_id) {
-            if (canEditSchedule()) {
-              if (confirm('Open this site inspection? (Cancel to remove this schedule block instead)')) {
-                window.location.href = `/site-inspection.html?id=${assignment.site_inspection_id}`;
-              } else if (confirm('Remove this schedule block? The inspection itself stays, just unscheduled.')) {
-                deleteBooking(assignment, timelineBookingLabel(assignment)).then(() => loadDay());
-              }
-            } else {
-              window.location.href = `/site-inspection.html?id=${assignment.site_inspection_id}`;
-            }
-          } else if (assignment.project_id) {
-            // Clocking in is always fine for anyone (it's their own
-            // time_entries write, unrelated to schedule_assignments) -
-            // only the "remove this block" alternative needs the role
-            // check, since that's a schedule_assignments write.
-            if (canEditSchedule()) {
-              if (confirm(`Clock in to ${assignment.projects ? projectRef(assignment.projects) : 'this job'} now? (Cancel to remove this schedule block instead)`)) {
-                window.location.href = `/my-day.html?clockin_project=${assignment.project_id}`;
-              } else if (confirm('Remove this schedule block?')) {
-                deleteBooking(assignment, timelineBookingLabel(assignment)).then(() => loadDay());
-              }
-            } else if (confirm(`Clock in to ${assignment.projects ? projectRef(assignment.projects) : 'this job'} now?`)) {
-              window.location.href = `/my-day.html?clockin_project=${assignment.project_id}`;
-            }
-          } else if (canEditSchedule()) {
-            const categoryLabel = CATEGORY_LABELS[assignment.block_type] || 'this block';
-            if (confirm(`Remove this ${categoryLabel} block?`)) {
-              deleteBooking(assignment, timelineBookingLabel(assignment)).then(() => loadDay());
-            }
-          }
+          e.preventDefault();
+          menu(e);
         });
       });
     }
@@ -1276,14 +1217,32 @@
 
     function setView(view) {
       currentView = view;
-      document.getElementById('month-view').style.display = view === 'month' ? 'block' : 'none';
-      document.getElementById('day-view').style.display = view === 'day' ? 'block' : 'none';
-      document.getElementById('view-month-btn').style.borderColor = view === 'month' ? 'var(--accent)' : '';
-      document.getElementById('view-day-btn').style.borderColor = view === 'day' ? 'var(--accent)' : '';
-      document.getElementById('plan-view').style.display = view === 'plan' ? 'block' : 'none';
+      ['month', 'week', 'day', 'plan'].forEach(v => {
+        document.getElementById(v + '-view').style.display = v === view ? 'block' : 'none';
+        document.getElementById(`view-${v}-btn`).style.borderColor = v === view ? 'var(--accent)' : '';
+      });
       document.body.classList.toggle('plan-mode', view === 'plan');
-      document.getElementById('view-plan-btn').style.borderColor = view === 'plan' ? 'var(--accent)' : '';
-      if (view === 'month') loadMonth(); else if (view === 'day') loadDay(); else showPlan();
+      try { localStorage.setItem('schedule-view', view); } catch (e) { /* private window: the page opens on Week */ }
+      if (view === 'month') loadMonth(); else if (view === 'week') loadWeek(); else if (view === 'day') loadDay(); else showPlan();
+    }
+    // The Week view is its own file (js/schedule-week.js); this page only says which week and who.
+    async function loadWeek() {
+      const seq = ++loadSeq;
+      document.getElementById('schedule-msg').innerHTML = '';
+      document.getElementById('period-badges').innerHTML = '';
+      setScheduleLoading(true);
+      try {
+        if (!staffList.length) await loadPickerData();
+        await ScheduleWeek.show({
+          el: document.getElementById('week-view'), date: dayViewDate, staffList, myId, canEdit: canEditSchedule(), menuOpts: bookingMenuOpts,
+          onLabel: (text, start) => { if (seq !== loadSeq) return; document.getElementById('period-label').textContent = text; document.getElementById('period-jump').value = start; },
+          openDay: (dateStr) => { dayViewDate = new Date(dateStr + 'T00:00:00'); setView('day'); },
+        });
+      } catch (e) {
+        if (seq === loadSeq) showScheduleError(e, loadWeek);
+      } finally {
+        if (seq === loadSeq) setScheduleLoading(false);
+      }
     }
     // The Plan view (item 92) is its own file, loaded the first time Plan is picked.
     let planFocus = null; // a job or quote id from the address (?view=plan&job=), used once
@@ -1301,6 +1260,7 @@
     }
     document.getElementById('view-plan-btn').addEventListener('click', () => setView('plan'));
     document.getElementById('view-month-btn').addEventListener('click', () => setView('month'));
+    document.getElementById('view-week-btn').addEventListener('click', () => setView('week'));
     document.getElementById('view-day-btn').addEventListener('click', () => setView('day'));
 
     document.getElementById('prev-btn').addEventListener('click', () => {
@@ -1308,6 +1268,9 @@
       if (currentView === 'month') {
         viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; }
         loadMonth();
+      } else if (currentView === 'week') {
+        dayViewDate.setDate(dayViewDate.getDate() - 7);
+        loadWeek();
       } else {
         dayViewDate.setDate(dayViewDate.getDate() - 1);
         loadDay();
@@ -1318,6 +1281,9 @@
       if (currentView === 'month') {
         viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; }
         loadMonth();
+      } else if (currentView === 'week') {
+        dayViewDate.setDate(dayViewDate.getDate() + 7);
+        loadWeek();
       } else {
         dayViewDate.setDate(dayViewDate.getDate() + 1);
         loadDay();
@@ -1330,7 +1296,7 @@
       if (!y || !m || !d) return;
       viewYear = y; viewMonth = m - 1;
       dayViewDate = new Date(y, m - 1, d);
-      if (currentView === 'plan') PlanChart.goTo(dateKey); else if (currentView === 'month') loadMonth(); else loadDay();
+      if (currentView === 'plan') PlanChart.goTo(dateKey); else if (currentView === 'month') loadMonth(); else reloadView();
     }
     document.getElementById('today-btn').addEventListener('click', () => goToDate(sydneyDateKey(new Date())));
     const periodJump = document.getElementById('period-jump');
@@ -1363,6 +1329,7 @@
         document.getElementById('day-view').classList.add('schedule-view-only');
         document.getElementById('schedule-subtitle').textContent = 'View only: who is on which job, and who is on leave. Approved leave shows automatically. Only admin, finance and sales can change the schedule.';
       }
+      document.body.classList.toggle('schedule-can-edit', canEditSchedule());
       const [ty, tm, td] = sydneyDateKey(new Date()).split('-').map(Number);
       viewYear = ty;
       viewMonth = tm - 1;
@@ -1374,7 +1341,10 @@
       // a link from a task, a notification or the quote's When card opens the Plan on that job or quote
       const params = new URLSearchParams(window.location.search);
       planFocus = params.get('job') || params.get('quote');
-      setView(params.get('view') === 'plan' ? 'plan' : 'day');
+      // opens on Week, or on the view this device used last
+      let last = null;
+      try { last = localStorage.getItem('schedule-view'); } catch (e) { /* private window */ }
+      setView(params.get('view') === 'plan' ? 'plan' : (['month', 'week', 'day'].includes(last) ? last : 'week'));
     })();
   </script>
 </body>
