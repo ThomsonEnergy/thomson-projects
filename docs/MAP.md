@@ -196,7 +196,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 - Loads: `template-questions.js`, `address-box.js`, `refer.js`
 
-### review.html: How did we do? - Thomson Energy
+### review.html: Thank you - Thomson Energy
 
 - Calls functions: `get-review-request`, `submit-review`
 
@@ -743,7 +743,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **get-licence-share**: Public (no login) - this is what the share-licences.html page calls. The secret is the unguessable token in the link. Called by: share-licences.html. Shared: require-admin.
 - **get-or-create-payment-link**: Public - no staff login involved, this is called by the client from the invoice page itself. Security comes from the same random-UUID token model ... Called by: invoice.html. Shared: airwallex-client, require-admin.
 - **get-overhead-xero-accounts** [requireFinanceRole]: Finance and admin only. Lists every expense account on the last N months of the Xero Profit and Loss (N from overhead_settings.xero_months) with its ... Called by: overheads.html. Shared: overheads-xero, require-finance-role.
-- **get-review-request**: Public (no login): what review.html calls. The unguessable token in the emailed link is the only key. Called by: review.html. Shared: require-admin.
+- **get-review-request**: an emailed "Ask for a review" link a staff member's own review link (Home > My link). Called by: review.html. Shared: require-admin.
 - **get-time-offer**: What the client's pick-a-time page shows: the job, the site, who would come, each option and whether it is still free, and the offer's state. Called by: pick-time.html. Shared: require-admin, schedule-emails.
 - **get-xero-chart-of-accounts** [requirePricingRole]: Pricing roles only (same guard as every other Xero-touching function). Returns the real chart of accounts and tax rates straight from Xero, so ... Called by: settings.html. Shared: require-pricing-role, xero-client.
 - **google-oauth-callback**: The redirect target Google sends the browser back to after the consent screen. Called by: fn google-oauth-start. Shared: get-integration-key, gmail-sync, google-client, mailboxes, require-admin, site-url.
@@ -809,7 +809,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **sm8-import-lines** [requireAdmin]: Admin only. Second half of the ServiceM8 import dry run: after sm8-import-preview.js lists the open jobs, the review screen sends them here a few at ... Called by: sm8-import.html. Shared: get-integration-key, require-admin, sm8-import.
 - **sm8-import-preview** [requireAdmin]: Admin only. The dry run for the ServiceM8 open-jobs import: reads every active Work Order job (and recent open quotes) from ServiceM8 and shows how ... Called by: sm8-import.html. Shared: require-admin, sm8-import.
 - **sm8-staff** [requireAdmin]: Admin only. Matches each ServiceM8 staff member to a TEops person, so the ServiceM8 import (sm8-copy-attachments-background.js) can put their ... Called by: sm8-import.html. Shared: auth-users, get-integration-key, require-admin, sm8-import.
-- **submit-review**: Public (no login). The review can be saved once per link, and can be changed afterwards by the same link. Called by: review.html. Shared: require-admin.
+- **submit-review**: an emailed "Ask for a review" link. Called by: review.html. Shared: require-admin.
 - **suggest-prebuild-components** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Guesses the labour and material components a prebuild needs from its name and client description ... Called by: js/prebuild-form.js. Shared: claude-json, get-integration-key, require-pricing-role.
 - **suggest-stage-prebuilds** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Reads the scope of works, the pre-quote answers and the stage names, and picks prebuilds from the ... Called by: js/supabase-client.js. Shared: claude-json, get-integration-key, require-pricing-role.
 - **supplier-bill-inbox** [requirePricingRole]: Pricing roles only (the same people who can save supplier bills). Called by: js/po-bills-match.js, js/supplier-bill-actions.js, supplier-bills.html, supplier-detail.html. Shared: bill-check, require-finance-role, require-pricing-role, supplier-bill-intake.
@@ -1068,6 +1068,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **quote_compliance_answers**: writes: project.html
 - **quote_save_points**: writes: js/quote-autosave.js
 - **rate_cards**: writes: js/settings-rate-cards.js; reads: js/rate-cards.js
+- **review_link_taps**: writes: fn get-review-request, fn submit-review; reads: reviews.html
 - **review_requests**: writes: fn submit-review, js/email-compose.js, reviews.html; reads: fn get-review-request, project.html
 - **routing_replies**: writes: _shared/routing-replies
 - **schedule_assignments**: writes: _shared/ai-actions, fn pick-time, fn schedule-client, js/job-schedule.js, js/schedule-menu.js, js/supabase-client.js, meetings.html, project.html, schedule.html; reads: _shared/job-plan, _shared/portal-data, _shared/schedule-emails, fn remind-client-bookings, home.html, js/plan-chart.js, js/schedule-week.js, my-day.html
@@ -1083,7 +1084,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **staff_bonuses**: reads: js/leads-staff.js, js/my-link.js
 - **staff_files**: writes: staff.html
 - **staff_kpis**: writes: staff.html
-- **staff_referral_links**: reads: _shared/referrals
+- **staff_referral_links**: reads: _shared/referrals, fn get-review-request, fn submit-review
 - **staff_warnings**: writes: js/hr-shared.js; reads: incident.html, letter.html, settings.html, staff.html
 - **stock_low_flags**: reads: fn ops-digest, ops.html, stock.html
 - **sun_climate**: writes: _shared/sun-climate
@@ -1098,7 +1099,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **supplier_statements**: writes: _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-email, fn supplier-checks, supplier-detail.html; reads: _shared/routing-replies, fn ops-digest, ops.html, supplier-checks.html
 - **suppliers**: writes: _shared/push-bill-to-xero, _shared/supplier-verify, fn price-list-inbox, js/supabase-client.js, supplier-detail.html, suppliers.html; reads: _shared/bill-check, _shared/ops-actions, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-email, fn supplier-checks, js/global-search.js, js/po-lines.js, js/stock-picker.js, js/supplier-quotes.js, price-lists.html, project.html, stock.html, supplier-bills.html, supplier-checks.html, tools.html
 - **tech_support_contacts**: writes: support.html
-- **time_entries**: writes: _shared/ai-actions, _shared/create-job-from-quote, _shared/sm8-labour, _shared/time-entry-moves, fn admin-update-time-entry, fn push-timesheets-to-xero, js/supabase-client.js, my-day.html, projects.html, timesheets.html; reads: _shared/compute-labour-cost, _shared/job-actuals, _shared/job-plan, _shared/portal-data, _shared/variation-lines, fn create-invoice, fn delete-variation, fn get-itemised-labour-cost, fn update-invoice-lines, home.html, js/job-time.js, project.html, schedule.html, staff.html
+- **time_entries**: writes: _shared/ai-actions, _shared/create-job-from-quote, _shared/sm8-labour, _shared/time-entry-moves, fn admin-update-time-entry, fn push-timesheets-to-xero, js/supabase-client.js, my-day.html, projects.html, timesheets.html; reads: _shared/compute-labour-cost, _shared/job-actuals, _shared/job-plan, _shared/portal-data, _shared/variation-lines, fn create-invoice, fn delete-variation, fn get-itemised-labour-cost, fn get-review-request, fn update-invoice-lines, home.html, js/job-time.js, project.html, schedule.html, staff.html
 - **tools**: writes: tools.html
 - **variations**: writes: _shared/approve-variation, project.html
 - **xero_account_mapping**: writes: settings.html; reads: _shared/build-xero-credit-note-payload, _shared/build-xero-invoice-payload, _shared/lead-rewards, _shared/push-bill-to-xero, fn sync-sm8-deposits-to-xero, js/clients-portal.js, js/invoice-actions.js, project.html

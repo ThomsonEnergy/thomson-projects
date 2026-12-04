@@ -3,6 +3,10 @@
 // link with Copy and Send, what has come of it (leads, quoted, won) and their link bonuses: what is
 // owed adds up as one balance and stays there until it is paid (owner, 24 Nov 2026: bonuses accrue
 // on the person's page; paying them through a pay run is built later).
+// My review link (item 74b point 7, Part A) is the same token on review.html?s=<token>: a thank you
+// and one button to our Google review box, shown to a customer as a QR code or sent to them. Each
+// open is logged against the person by the server (review_link_taps). The QR maker
+// (js/vendor/qrcode.js) is only fetched when Show QR is pressed.
 // Who calls it: home.html (the card with id my-link-card); it starts itself once the person is known.
 // Reads my_staff_link(), staff_lead_stats(), staff_bonuses (their own rows), company_settings and
 // projects; writes nothing (my_staff_link() makes their link the first time).
@@ -15,6 +19,7 @@ async function loadMyLink() {
   const { data: token, error } = await supabaseClient.rpc('my_staff_link');
   if (error || !token) return;
   const url = `${location.origin}/refer.html?s=${token}`;
+  const reviewUrl = `${location.origin}/review.html?s=${token}`;
   const [{ data: stats }, { data: bonuses }, { data: settings }] = await Promise.all([
     supabaseClient.rpc('staff_lead_stats', { p_profile: me.id }),
     supabaseClient.from('staff_bonuses').select('id, project_id, amount, status').eq('profile_id', me.id).neq('status', 'cancelled').order('earned_at', { ascending: false }).limit(500),
@@ -50,6 +55,14 @@ async function loadMyLink() {
       <details style="margin-top:4px; font-size:13px;"><summary class="subtitle" style="cursor:pointer; font-size:12px;">Each bonus</summary>
         ${rows.map((b) => `<div style="padding:2px 0;">${escapeHtml(jobNo(b.project_id))}: ${whole(b.amount)}, ${escapeHtml(word[b.status] || b.status)}</div>`).join('')}
       </details>` : ''}
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+      <div><strong>My review link</strong><div class="subtitle" style="margin:0; font-size:12px;">Customer happy with the job? They scan this and review us on Google.</div></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="secondary" id="ml-qr" style="font-size:12px; padding:6px 12px;">Show QR</button>
+        <button type="button" id="ml-review-send" style="font-size:12px; padding:6px 12px;">Send</button>
+      </div>
+    </div>
+    <div id="ml-qr-box" style="display:none; margin-top:10px; padding:14px; background:#fff; border-radius:8px; text-align:center;"></div>
     <input id="ml-url" readonly value="${escapeHtml(url)}" style="display:none; margin-top:8px; font-size:12px;" />`;
   el.style.display = '';
   // if the phone will not copy or share by itself, the link is shown to copy by hand
@@ -57,10 +70,27 @@ async function loadMyLink() {
   el.querySelector('#ml-copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(url); showToast('Link copied.'); } catch { showUrl(); }
   });
-  el.querySelector('#ml-send').addEventListener('click', async () => {
-    const text = 'Get a quote from Thomson Energy:';
-    if (navigator.share) { try { await navigator.share({ text, url }); } catch { /* closed without sending */ } return; }
-    window.location.href = `sms:?&body=${encodeURIComponent(`${text} ${url}`)}`;
+  const send = async (text, link) => {
+    if (navigator.share) { try { await navigator.share({ text, url: link }); } catch { /* closed without sending */ } return; }
+    window.location.href = `sms:?&body=${encodeURIComponent(`${text} ${link}`)}`;
+  };
+  el.querySelector('#ml-send').addEventListener('click', () => send('Get a quote from Thomson Energy:', url));
+  el.querySelector('#ml-review-send').addEventListener('click', () => send('Thanks for choosing Thomson Energy. If you have a minute, a Google review (photos welcome) helps us a lot:', reviewUrl));
+  el.querySelector('#ml-qr').addEventListener('click', () => {
+    const box = el.querySelector('#ml-qr-box'), btn = el.querySelector('#ml-qr');
+    const open = box.style.display === 'none';
+    box.style.display = open ? '' : 'none';
+    btn.textContent = open ? 'Hide QR' : 'Show QR';
+    if (!open || box.querySelector('svg')) return;
+    loadJsOnce('/js/vendor/qrcode.js?v=1', () => typeof qrcode === 'function').then(() => {
+      const qr = qrcode(0, 'M');
+      qr.addData(reviewUrl);
+      qr.make();
+      box.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+      const svg = box.querySelector('svg');
+      svg.style.cssText = 'width:100%; max-width:260px; height:auto;';
+      svg.setAttribute('aria-label', 'QR code for my review link');
+    }).catch((err) => { box.textContent = `${err.message} Press Show QR again.`; box.style.color = '#1a1a1a'; });
   });
 }
 
