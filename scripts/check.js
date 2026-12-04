@@ -1,7 +1,8 @@
 // Syntax check for everything that ships: every JS file, every inline
 // <script> block in the HTML pages, and every SQL migration, plus the policy
-// pairs, the dead code check (scripts/deadcode.js) and the page weight budgets
-// (scripts/page-budgets.js). Run with: npm run check
+// pairs, the dead code check (scripts/deadcode.js), the page weight budgets
+// (scripts/page-budgets.js), the docs kept short (scripts/docs-index.js) and the
+// code map kept current (scripts/code-map.js). Run with: npm run check
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -140,6 +141,13 @@ const dead = require('./deadcode');
 failures += dead.fresh.length;
 const budgets = require('./page-budgets');
 failures += budgets.over.length;
+
+// 6. The read-every-time docs stay short and their indexes current (scripts/docs-index.js),
+// and docs/MAP.md matches the code (scripts/code-map.js). npm run docs fixes both.
+const docsIndex = require('./docs-index');
+failures += docsIndex.problems.length;
+const codeMap = require('./code-map');
+failures += codeMap.stale ? 1 : 0;
 
 console.log(`${checked} checked, ${failures} failed`);
 process.exit(failures ? 1 : 0);

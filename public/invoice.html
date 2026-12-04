@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/document-fonts.css?v=1" />
-<link rel="stylesheet" href="/css/style.css?v=25" />
+<link rel="stylesheet" href="/css/style.css?v=26" />
 <link rel="stylesheet" href="/css/client-page.css?v=1" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
@@ -129,7 +129,7 @@
     <div id="content"><p class="subtitle">Loading your invoice...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=152"></script>
+  <script src="/js/supabase-client.js?v=156"></script>
   <script>
     const token = new URLSearchParams(window.location.search).get('token');
     const isPrint = new URLSearchParams(window.location.search).get('print') === '1';
@@ -160,6 +160,7 @@
         const into = c.bill_group ? claims.find((x) => x.bill_group === c.bill_group) : null;
         if (!into) { claims.push({ ...c, cost_centre_name: c.bill_group || c.cost_centre_name, invoice_items: (c.invoice_items || []).map((it) => ({ ...it })) }); return; }
         ['labour_amount', 'material_amount', 'quoted_amount', 'claimed_before'].forEach((k) => { into[k] = (Number(into[k]) || 0) + (Number(c[k]) || 0); });
+        if (c.description && !String(into.description || '').includes(c.description)) into.description = [into.description, c.description].filter(Boolean).join('. ');
         (c.invoice_items || []).forEach((it) => {
           const same = into.invoice_items.find((x) => x.description === it.description && Number(x.quantity) === Number(it.quantity) && Number(x.unit_price) >= 0 && Number(it.unit_price) >= 0);
           if (!same) { into.invoice_items.push({ ...it }); return; }
@@ -221,13 +222,16 @@
           const pct = quoted > 0 ? Math.round(((lab + mat) / quoted) * 100) : 0;
           const partial = quoted > 0 && pct < 99 && !isDeposit;
           const rows = [];
+          let note = '';
           if (isDeposit) rows.push(itemRow('Deposit', lab + mat)); // a deposit is one line, not a labour / materials split
           else {
             // Stock / prebuilds added while building the invoice (do-and-charge jobs) are
             // listed on their own; Labour / Materials are whatever's left of the claim.
             // Labour lines (item 41) are hours at a rate per hour; a "Less" line (negative rate)
             // shows its amount only, like a lawyer's bill.
-            const items = c.invoice_items || [];
+            // Show every line off (item 124): the stage is one line, its invoice description (else its name) and the amount
+            const items = c.invoice_items || []; // empty from the server unless the lines are showing
+            const oneLine = String(c.description || '').trim() || c.cost_centre_name;
             // the stage's quoted lines (item 67): the same lines and prices as the quote, then the claim as the last line
             const quoteLines = inv.show_quote_lines && !items.length ? (c.quote_lines || []) : [];
             quoteLines.forEach((q) => {
@@ -245,10 +249,13 @@
             // The claim itself is one line for the client (owner, 4 Nov 2026): the labour / materials
             // split stays on our side (Xero income lines, job costing), never on the invoice.
             const rest = Math.round((lab + mat - itemLab - itemMat) * 100) / 100;
-            if (rest > 0 && !quoteLines.length) rows.push(itemRow(c.cost_centre_name, rest));
-            if (!rows.length) rows.push(itemRow(c.cost_centre_name, 0));
+            if (rest > 0 && !quoteLines.length) rows.push(itemRow(items.length ? c.cost_centre_name : oneLine, rest));
+            if (!rows.length) rows.push(itemRow(oneLine, 0));
+            // with the lines showing, the description sits under the stage name
+            if (quoteLines.length || items.length) note = String(c.description || '').trim();
           }
-          sections.push({ title: `${c.cost_centre_name}${partial ? ` - progress claim (${pct}% of this stage)` : ''}`, rows });
+          // with the lines showing, the description sits under the stage name
+          sections.push({ title: `${c.cost_centre_name}${partial ? ` - progress claim (${pct}% of this stage)` : ''}`, rows, note });
         });
       }
       // what each stage has been claimed to date, so a progress claim still tells the whole story
@@ -319,8 +326,9 @@
       // A job under a commercial agreement (item 48): its line is one of the labour items above; the note
       // says what the line is and when it stands, so the full Schedule of Rates is what is agreed.
       const agreement = inv.commercial_agreement || null;
+      const linesShowing = (data.claims || []).some((c) => (c.invoice_items || []).length); // the server sends an invoice's own lines only when they print (item 124)
       const agreementNote = agreement
-        ? `Labour is charged as per our Schedule of Rates. The commercial agreement line is a conditional reduction under our agreement with you${agreement.sent_at ? ` dated ${dateText(new Date(agreement.sent_at))}` : ''}. It applies when this invoice is paid in full by the due date and is otherwise withdrawn, with the balance payable.`
+        ? `Labour is charged as per our Schedule of Rates. ${linesShowing ? 'The commercial agreement line is' : `This invoice includes ${money(Math.abs(Number(agreement.amount) || 0))} off the labour as`} a conditional reduction under our agreement with you${agreement.sent_at ? ` dated ${dateText(new Date(agreement.sent_at))}` : ''}. It applies when this invoice is paid in full by the due date and is otherwise withdrawn, with the balance payable.`
         : '';
       // interest accruing on an overdue invoice (item 66): shown while it is unpaid; it is invoiced separately
       const interestNote = interestAccrued > 0 && !isPaid
@@ -415,7 +423,7 @@
         const head = sec.head || ['Item', 'Quantity', 'Unit Price', 'Total'];
         const hcls = sec.headCls || ['', 'ctr', 'num', 'num'];
         const widths = sec.widths || ['52%', '14%', '17%', '17%'];
-        box.innerHTML = `<h3>${esc(sec.title)}</h3><table><colgroup>${widths.map((w) => `<col style="width:${w}">`).join('')}</colgroup><thead><tr>${head.map((h, i) => `<th class="${hcls[i] || ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+        box.innerHTML = `<h3>${esc(sec.title)}</h3>${sec.note && !continued ? `<p class="inv-sec-note" style="margin:2px 0 6px; font-size:12px; color:#555;">${esc(sec.note)}</p>` : ''}<table><colgroup>${widths.map((w) => `<col style="width:${w}">`).join('')}</colgroup><thead><tr>${head.map((h, i) => `<th class="${hcls[i] || ''}">${esc(h)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
         return box;
       };
       let sheet = addSheet();

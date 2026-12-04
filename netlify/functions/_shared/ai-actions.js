@@ -12,8 +12,8 @@
 const { prepareOps, executeOps, OPS_TOOLS, OPS_TOOL_NAMES } = require('./ops-actions');
 
 const TASK_TYPES = ['prejob', 'onsite', 'handover', 'quote'];
-const BLOCK_KINDS = ['job', 'site_visit', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'other'];
-const KIND_LABEL = { job: 'on the job', site_visit: 'for a site visit', quoting: 'quoting', admin: 'office / admin', office: 'office / admin', maintenance: 'maintenance', tafe: 'TAFE', training: 'training', other: 'other' };
+const BLOCK_KINDS = ['job', 'site_visit', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'meeting', 'other'];
+const KIND_LABEL = { job: 'on the job', site_visit: 'for a site visit', quoting: 'quoting', admin: 'office / admin', office: 'office / admin', maintenance: 'maintenance', tafe: 'TAFE', training: 'training', meeting: 'a meeting', other: 'other' };
 const TIME_CATEGORIES = ['job', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'other'];
 const CATEGORY_LABEL = { job: 'job time', quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', other: 'Other' };
 

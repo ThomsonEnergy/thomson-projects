@@ -27,6 +27,7 @@ const { sharedMailboxId } = require('./mailboxes');
 const { selfBaseUrl } = require('./site-url');
 const { internalHeaders } = require('./require-internal');
 const fetch = require('node-fetch');
+const crypto = require('crypto');
 const { fuzzyMatchScore, matchSupplier } = require('./supplier-bill-intake');
 const ai = require('./price-list-ai');
 
@@ -140,13 +141,37 @@ async function enqueue(admin, { extractAttachments }) {
   return added;
 }
 
+// "Upload pricelist" on the Stock, Suppliers and supplier pages (item 121): the file is queued like a
+// list that was emailed in, so it gets the same reader, the same 20% rule and the same undo. It has
+// no Gmail message: gmail_message_id is 'upload:<id>' and the file is read from where it was stored.
+const UPLOAD_FOLDER = 'price-lists/uploaded/';
+const isUpload = (row) => String(row.gmail_message_id || '').startsWith('upload:');
+async function queueUploadedPriceList(admin, { supplierId = null, filePath, fileName, mimeType, userId }) {
+  if (!String(filePath || '').startsWith(UPLOAD_FOLDER) || String(filePath).includes('..')) throw new Error('That file was not uploaded as a price list.');
+  if (!fileKind(fileName, mimeType)) throw new Error('A price list is a PDF, a spreadsheet (xlsx, xls, csv) or a photo.');
+  const { data: who } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle();
+  const { data, error } = await admin.from('price_list_imports').insert({
+    gmail_message_id: `upload:${crypto.randomUUID()}`, attachment_part_id: '0', file_name: fileName, mime_type: mimeType || null, file_path: filePath,
+    email_from: who?.full_name || 'someone', email_subject: 'Uploaded in TEops', received_at: new Date().toISOString(), supplier_id: supplierId || null,
+  }).select('id').single();
+  if (error) throw error;
+  return data.id;
+}
+async function downloadUploaded(admin, row) {
+  const { data, error } = await admin.storage.from('project-documents').download(row.file_path);
+  if (error) throw new Error('The uploaded file could not be opened.');
+  return Buffer.from(await data.arrayBuffer());
+}
+
 // ---------- reading ----------
 
 // Reads (or carries on reading) one import. Returns 'done' when every page is read,
 // 'more' when time ran out part way, or a final status.
 async function readImport(admin, row, { deadline, usage, suppliers }) {
   const kind = fileKind(row.file_name, row.mime_type);
-  const buffer = await downloadAttachment(row.gmail_message_id, row.attachment_part_id);
+  const buffer = isUpload(row) ? await downloadUploaded(admin, row) : await downloadAttachment(row.gmail_message_id, row.attachment_part_id);
+  // an uploaded photo was squashed in the browser, which can change its type: go by the file itself
+  if (isUpload(row) && kind === 'image') row.mime_type = buffer[0] === 0x89 && buffer[1] === 0x50 ? 'image/png' : buffer[0] === 0xff && buffer[1] === 0xd8 ? 'image/jpeg' : row.mime_type;
 
   // a spreadsheet is only opened when it is small and from a known supplier (see MAX_SHEET_BYTES)
   if (kind === 'sheet') {
@@ -248,7 +273,7 @@ async function applyPriceList(admin, importId) {
   const prev = new Map((existing || []).map(e => [e.item_key, e]));
   const now = new Date().toISOString();
   const upserts = [...byKey.values()].map(it => ({
-    supplier_id: sid, ...it, last_import_id: imp.id, last_seen_at: now,
+    supplier_id: sid, ...it, last_import_id: imp.id, last_seen_at: now, last_bill_id: null, // null: the list is newer than a bill that remembered this part (item 121)
     previous_cost: prev.has(it.item_key) && Number(prev.get(it.item_key).unit_cost) !== it.unit_cost ? prev.get(it.item_key).unit_cost : (prev.get(it.item_key)?.previous_cost ?? null),
   }));
   for (let i = 0; i < upserts.length; i += 500) {
@@ -264,7 +289,9 @@ async function applyPriceList(admin, importId) {
     .eq('supplier_id', sid).eq('status', 'waiting');
 
   const { data: links } = await admin.from('material_supplier_links').select('*').eq('supplier_id', sid);
-  const linkList = links || [];
+  // A cost typed on a PO with no part number (item 121) only says what we paid this supplier: it is not
+  // a confirmed match to one of their list lines, so the item is still offered for matching below.
+  const linkList = (links || []).filter(l => !(l.last_cost_source === 'typed' && String(l.item_key || '').startsWith('d:')));
   const { data: mats } = await admin.from('materials').select('id, name, cost_price, supplier_id, part_number');
   const materials = new Map((mats || []).map(m => [m.id, m]));
   const linkedKeys = new Set(linkList.map(l => l.item_key));
@@ -365,13 +392,18 @@ async function applyPriceList(admin, importId) {
 
 // ---------- a person's decisions ----------
 
+// A change that came from a bill or from a cost typed on a PO (item 121) has no list line behind it:
+// what we paid that supplier is the price.
+const paidSource = (source) => source === 'bill' || source === 'typed';
+const sourceText = (source) => (source === 'bill' ? 'bill' : source === 'typed' ? 'typed cost' : 'emailed price list');
+
 async function applyChange(admin, changeId, userId) {
   const { data: c } = await admin.from('price_changes').select('*').eq('id', changeId).single();
   if (c.status !== 'waiting') throw new Error('That change has already been dealt with.');
   const { data: item } = c.supplier_price_item_id
     ? await admin.from('supplier_price_items').select('item_key, part_number, description, unit_cost').eq('id', c.supplier_price_item_id).maybeSingle()
     : { data: null };
-  if (!item && c.source !== 'bill') throw new Error('That item is no longer on the supplier list.');
+  if (!item && !paidSource(c.source)) throw new Error('That item is no longer on the supplier list.');
   const { data: sup } = await admin.from('suppliers').select('name').eq('id', c.supplier_id).maybeSingle();
   c.suppliers = sup;
   const now = new Date().toISOString();
@@ -387,7 +419,7 @@ async function applyChange(admin, changeId, userId) {
   await setMaterialCost(admin, c.material_id, c.new_cost, c.kind === 'superseded' ? { name: c.new_name } : (c.kind === 'match' ? { supplier_id: c.supplier_id } : {}));
   await admin.from('price_changes').update({ status: 'applied', resolved_by: userId, resolved_at: now }).eq('id', c.id);
   const what = c.kind === 'superseded' ? `Switched from "${c.old_name}" to "${c.new_name}", cost` : (c.kind === 'match' ? `Linked to ${c.suppliers?.name} ${item?.part_number || item?.description || c.new_name || ''}, cost` : 'Cost');
-  await logMaterial(admin, c.material_id, `${what} ${money(c.old_cost)} -> ${money(c.new_cost)} from ${c.suppliers?.name || 'a supplier'}'s ${c.source === 'bill' ? 'bill' : 'emailed price list'}`, userId);
+  await logMaterial(admin, c.material_id, `${what} ${money(c.old_cost)} -> ${money(c.new_cost)} from ${c.suppliers?.name || 'a supplier'}'s ${sourceText(c.source)}`, userId);
   await refreshImportCounts(admin, c.import_id);
 }
 
@@ -395,7 +427,7 @@ async function skipChange(admin, changeId, userId) {
   await admin.from('price_changes').update({ status: 'skipped', resolved_by: userId, resolved_at: new Date().toISOString() }).eq('id', changeId).eq('status', 'waiting');
   const { data: c } = await admin.from('price_changes').select('import_id, kind, source, material_id, supplier_id').eq('id', changeId).single();
   // "No" to a link the list made by part number: the link goes too (nobody confirmed it)
-  if (c.kind === 'match' && c.source !== 'bill') await admin.from('material_supplier_links').delete().eq('material_id', c.material_id).eq('supplier_id', c.supplier_id).is('confirmed_by', null);
+  if (c.kind === 'match' && !paidSource(c.source)) await admin.from('material_supplier_links').delete().eq('material_id', c.material_id).eq('supplier_id', c.supplier_id).is('confirmed_by', null);
   await refreshImportCounts(admin, c.import_id);
 }
 
@@ -404,15 +436,15 @@ async function undoChange(admin, changeId, userId) {
   if (c.status !== 'applied') throw new Error('Only an applied change can be undone.');
   const { data: m } = await admin.from('materials').select('cost_price').eq('id', c.material_id).single();
   if (Math.abs((Number(m.cost_price) || 0) - Number(c.new_cost)) > 0.005) throw new Error('The cost has been changed again since, so this cannot be undone safely. Edit it on the Stock page.');
-  // a bill's link stays (we did buy it there) but its price is no longer trusted; a price list link goes
-  if (c.source === 'bill') await admin.from('material_supplier_links').update({ last_cost: null, last_cost_at: null, last_cost_source: null, last_bill_id: null }).eq('material_id', c.material_id).eq('supplier_id', c.supplier_id);
+  // a bill's or a typed cost's link stays (we did buy it there) but its price is no longer trusted; a price list link goes
+  if (paidSource(c.source)) await admin.from('material_supplier_links').update({ last_cost: null, last_cost_at: null, last_cost_source: null, last_bill_id: null }).eq('material_id', c.material_id).eq('supplier_id', c.supplier_id);
   else if (c.kind === 'match') await admin.from('material_supplier_links').delete().eq('material_id', c.material_id).eq('supplier_id', c.supplier_id);
   if (c.kind === 'superseded' && c.old_item_key) {
     await admin.from('material_supplier_links').update({ item_key: c.old_item_key }).eq('material_id', c.material_id).eq('supplier_id', c.supplier_id);
   }
   await setMaterialCost(admin, c.material_id, c.old_cost, c.kind === 'superseded' && c.old_name ? { name: c.old_name } : {});
   await admin.from('price_changes').update({ status: 'undone', resolved_by: userId, resolved_at: new Date().toISOString() }).eq('id', c.id);
-  await logMaterial(admin, c.material_id, `${c.source === 'bill' ? 'Bill price' : 'Price list change'} undone: cost back to ${money(c.old_cost)}`, userId);
+  await logMaterial(admin, c.material_id, `${c.source === 'bill' ? 'Bill price' : c.source === 'typed' ? 'Typed cost' : 'Price list change'} undone: cost back to ${money(c.old_cost)}`, userId);
 }
 
 async function refreshImportCounts(admin, importId) {
@@ -492,5 +524,5 @@ async function processPriceLists({ budgetMs = 12 * 60 * 1000, extractAttachments
 }
 
 module.exports = {
-  processPriceLists, applyPriceList, applyChange, skipChange, undoChange, looksLikePriceListEmail, startPriceListProcessing,
+  processPriceLists, applyPriceList, applyChange, skipChange, undoChange, looksLikePriceListEmail, startPriceListProcessing, queueUploadedPriceList,
   fileKind, itemKey, NAME_HINT, };

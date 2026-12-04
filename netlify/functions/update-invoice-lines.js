@@ -41,12 +41,12 @@ exports.handler = async (event) => {
   const { supabaseAdmin, user } = auth;
 
   try {
-    const { invoiceId, claims, billable, notBillable, sentAt, dueDate, notes } = JSON.parse(event.body || '{}');
+    const { invoiceId, claims, billable, notBillable, sentAt, dueDate, notes, showLines } = JSON.parse(event.body || '{}');
     if (!UUID.test(invoiceId || '') || !Array.isArray(claims)) return bad('invoiceId and claims are required');
 
     const { data: invoice, error: invErr } = await supabaseAdmin
       .from('invoices')
-      .select('id, project_id, invoice_number, labour_amount, material_amount, xero_invoice_id, paid_at, invoice_claims(cost_centre_id, labour_amount, material_amount, stc_amount, bstc_amount), invoice_line_items(id, kind, description, quantity, unit_price, job_material_usage_id, time_entry_ids, prebuild_id)')
+      .select('id, project_id, invoice_number, labour_amount, material_amount, xero_invoice_id, paid_at, invoice_claims(cost_centre_id, description, labour_amount, material_amount, stc_amount, bstc_amount), invoice_line_items(id, kind, description, quantity, unit_price, job_material_usage_id, time_entry_ids, prebuild_id)')
       .eq('id', invoiceId)
       .maybeSingle();
     if (invErr) throw invErr;
@@ -166,6 +166,24 @@ exports.handler = async (event) => {
     };
     const { data: result, error: editErr } = await supabaseAdmin.rpc('edit_invoice_lines', { p_invoice_id: invoiceId, p_payload: payload });
     if (editErr) return bad(editErr.message.replace(/^.*?: /, ''));
+
+    // What the client's invoice prints (item 124): each stage's description and Show every line.
+    // edit_invoice_lines rewrites the invoice's stage rows, so every stage's description is put back
+    // here: the one sent, else the one it had. Not amounts, so a failure is reported, never thrown.
+    let printNote = '';
+    if (typeof showLines === 'boolean') {
+      // the person has now chosen, so the "prints as it was sent" mark from the migration comes off; the stored PDF is made again
+      const { error } = await supabaseAdmin.from('invoices').update({ show_quote_lines: showLines, keep_own_lines: false, pdf_path: null, pdf_generated_at: null }).eq('id', invoiceId);
+      if (error) printNote = 'Show every line was not saved.';
+    }
+    for (const c of wanted) {
+      const text = c.description !== undefined ? c.description : oldClaimByCentre[c.costCentreId]?.description;
+      const description = String(text || '').trim().slice(0, 1000) || null;
+      if (!description) continue;
+      const { error } = await supabaseAdmin.from('invoice_claims').update({ description }).eq('invoice_id', invoiceId).eq('cost_centre_id', c.costCentreId);
+      if (error) printNote = 'A stage description was not saved.';
+    }
+    if (printNote) console.error('update-invoice-lines:', printNote);
 
     // The Bill ticks (item 41): the same marks create-invoice.js saves, never a reason to fail the edit.
     try {

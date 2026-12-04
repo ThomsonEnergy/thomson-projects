@@ -1,0 +1,23 @@
+# 54. Ops manager page trimmed: fewer, shorter notifications (owner's yes 5 Nov 2026, built the same day in `feat/ops-trim`, PR into `staging`)
+
+**Summary:** Ops manager page trimmed: no-attachment emails filed as not a bill, Needs me one line per kind, digest says what is new since yesterday, workers and runs collapsed
+
+**Status when moved to the archive:** Built 5 Nov 2026, PR into `staging` (spec A30)
+
+**High lead time:** N · **Depends on:** None
+
+Owner, 5 Nov 2026: the Ops manager is too many notifications and overwhelming, so it is not helping; the owner ends up deleting things off the page. On production that day: Needs me listed 14 emailed bills one by one (6 of them not bills at all: Tradezone dispatch notices, a Sydney Tools sale, an ACD Trade pricing notice, a Smart Energy Council event), 8 bills not matching, 5 to approve, 16 statements not reconciling; the Workers card had 17 "Working" rows; What they did was 40 rows of the 5 minute email sync and Postie (about 800 of the 880 runs a week); the 5am push said "46 things need you" every morning with the same list.
+
+1. **No attachment means not a bill.** An email to invoice@ with no PDF or photo, whose subject does not say invoice, bill, statement or credit, is filed as `not_a_bill` (no Needs me line, no phone push). It still shows under Emailed bills > All so nothing is lost. A no-attachment email whose subject does say invoice keeps today's "upload by hand" row.
+2. **Needs me is one line per kind, with a count and a button:** Emailed bills (n, of which m sure matches), Bill checks (n not matching, n to approve), Statements (n), Price lists (n), Stock low (n). Worker tasks (rates review due, a worker down) stay as single items with Done and Dismiss: they are the only things that live on this page alone.
+3. **The 5am digest says what is new since yesterday** ("Morning: 3 new since yesterday: 2 emailed bills, 1 bill not matching. Still waiting: 11 bills, 16 statements.") and does not push at all when nothing is new and every worker is working (the page still shows it). The "email sync brought mail in 56 times" and token lines come off the push; tokens stay on the page.
+4. **Workers card:** one line "All 17 workers working" when they are, only broken ones listed, a Show all link.
+5. **What they did:** the email sync and Postie runs are hidden; the card shows failed runs from the last 7 days plus the latest run of every other worker, 20 lines at most.
+
+Not in this item: the bell. 58 of the owner's 63 unread bell rows this week are emails (item 32 territory), a separate yes if wanted.
+
+Done means: open Ops manager and Needs me is 5 lines or fewer plus any worker task; a dispatch notice emailed to invoice@ on staging makes no Needs me line and no push, and sits under Emailed bills > All as Not a bill; the forced digest on staging says "new since yesterday" and sends nothing when nothing is new; the Workers card is one line when all are working; What they did has no email sync rows.
+
+
+**As built (5 Nov 2026):** the no-file rule reads the subject for bill words and the email text only for clear bill phrases (footers say "privacy statement", dispatch notices "receipt"); tested against every no-file email so far (19, none ever saved as a bill): all filed Not a bill. Supplier replies to bill or statement queries got their own Needs me line. Queries waiting on suppliers stay in the digest's Still waiting, never as new. **Production data, waiting on yes:** the 6 no-file rows still To check from before this change (3 Tradezone dispatch notices, Sydney Tools sale, ACD Trade pricing notice, Smart Energy Council event) set to Not a bill at release.
+Touches: `public/ops.html`, `netlify/functions/ops-digest.js`, `netlify/functions/_shared/supplier-bill-intake.js` (the no-attachment branch only), `public/supplier-bills.html` (check the All view shows `not_a_bill` rows), docs. Overlaps: item 49 (waiting on yes), item 50 (merged, PR 286) and item 51 (`feat/po-from-scan`, PR into `staging`) touch `supplier-bill-intake.js`, different functions from the no-attachment branch; open PRs on 5 Nov: only PR 34 (old `feat/email-workers`), no clash. Kind: feature (into `staging`); migration no (`not_a_bill` already exists); money no, stock no, RLS no, payroll no. Size: medium (a morning). Test on staging: admin@staging.test, Ops manager page, Emailed bills > All, `/.netlify/functions/ops-digest?force=1` on the staging site; Gmail key on staging for the dispatch-notice test (or insert the inbox row by SQL). Best model: Opus 5.5, effort high, because it is a page and digest change with a known cause, no migration and no money.

@@ -66,7 +66,7 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
   let editInvoice = null;
   if (invoiceId) {
     const { data: inv, error: invErr } = await supabaseAdmin.from('invoices')
-      .select('id, invoice_number, description, sent_at, due_date, notes, xero_invoice_id, paid_at, invoice_claims(cost_centre_id, labour_amount, material_amount, stc_amount, bstc_amount), invoice_line_items(id, cost_centre_id, kind, material_id, prebuild_id, job_material_usage_id, staff_id, rate_tier_id, time_entry_ids, description, quantity, unit_cost, unit_price, labour_amount, material_amount, sort_order)')
+      .select('id, invoice_number, description, sent_at, due_date, notes, xero_invoice_id, paid_at, show_quote_lines, keep_own_lines, invoice_claims(cost_centre_id, description, labour_amount, material_amount, stc_amount, bstc_amount), invoice_line_items(id, cost_centre_id, kind, material_id, prebuild_id, job_material_usage_id, staff_id, rate_tier_id, time_entry_ids, description, quantity, unit_cost, unit_price, labour_amount, material_amount, sort_order)')
       .eq('id', invoiceId).eq('project_id', projectId).maybeSingle();
     if (invErr) throw invErr;
     if (!inv) return { ok: false, error: 'That invoice is not on this job.' };
