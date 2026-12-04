@@ -16,6 +16,10 @@
 
 const ScheduleMenu = (() => {
   const hhmm = (t) => String(t || '').slice(0, 5);
+  function time12(t) {
+    const [h, m] = hhmm(t).split(':').map(Number);
+    return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}${h >= 12 ? 'pm' : 'am'}`;
+  }
   const dayLabel = (dateStr) => new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 
   function title(a) {
@@ -96,7 +100,8 @@ const ScheduleMenu = (() => {
       try {
         if (date !== a.assignment_date && (await onLeave(date)).has(a.staff_id)
           && !confirm(`${(a.profiles && a.profiles.full_name) || 'This person'} is on leave on ${dayLabel(date)}. Move the booking anyway?`)) return;
-        await change(a, { assignment_date: date, start_time: start, end_time: end }, opts);
+        const same = date === a.assignment_date && start === hhmm(a.start_time) && end === hhmm(a.end_time);
+        if (!same && !(await change(a, { assignment_date: date, start_time: start, end_time: end }, opts))) return; // the error was shown: keep what was typed
         overlay.remove();
         await opts.onChanged();
       } catch (e) {
@@ -120,7 +125,7 @@ const ScheduleMenu = (() => {
     overlay.querySelector('#sm-cancel').addEventListener('click', () => overlay.remove());
     try {
       let same = supabaseClient.from('schedule_assignments').select('staff_id').eq('assignment_date', a.assignment_date);
-      same = a.project_id ? same.eq('project_id', a.project_id) : same.is('project_id', null).eq('block_type', a.block_type);
+      same = a.project_id ? same.eq('project_id', a.project_id) : same.is('project_id', null).eq('block_type', a.block_type).eq('start_time', a.start_time).eq('end_time', a.end_time);
       const [{ data: there, error }, away] = await Promise.all([same, onLeave(a.assignment_date)]);
       if (error) throw error;
       const booked = new Set((there || []).map(r => r.staff_id));
@@ -193,7 +198,7 @@ const ScheduleMenu = (() => {
       el.className = 'sm-card-back';
       el.innerHTML = `<div class="card sm-box sm-card">
         <h2 style="margin-top:0;">${escapeHtml(title(a))}</h2>
-        <p class="subtitle">${escapeHtml(dayLabel(a.assignment_date))}, ${hhmm(opts.shownStart || a.start_time)} - ${hhmm(opts.shownEnd || a.end_time)}</p>
+        <p class="subtitle">${escapeHtml(dayLabel(a.assignment_date))}, ${time12(opts.shownStart || a.start_time)} - ${time12(opts.shownEnd || a.end_time)}</p>
         ${opts.paid ? '<p class="subtitle">Confirmed clocked hours the employee was paid for.</p>' : ''}
         ${buttons}<button type="button" class="sm-item" data-close>Close</button></div>`;
     } else {
@@ -207,13 +212,14 @@ const ScheduleMenu = (() => {
       box.style.top = Math.max(4, Math.min(opts.at.y, window.innerHeight - r.height - 4)) + 'px';
     }
     el.addEventListener('click', (e) => {
+      if (asCard && e.target === el) { close(); return; } // a tap on the dark area
       const btn = e.target.closest('.sm-item');
       if (!btn) return;
       close();
       if (btn.dataset.i !== undefined) items[Number(btn.dataset.i)].run();
     });
     // capture, so a press anywhere else closes the menu before that press does its own thing
-    setTimeout(() => { if (openEl === el) document.addEventListener('pointerdown', onAway, true); }, 0);
+    if (!asCard) setTimeout(() => { if (openEl === el) document.addEventListener('pointerdown', onAway, true); }, 0);
     document.addEventListener('keydown', onKey);
     window.addEventListener('blur', close);
   }

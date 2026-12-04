@@ -182,7 +182,15 @@ const ScheduleWeek = (() => {
       chipEl.classList.remove('lifting');
     }
     function cancel() { done(); }
-    function onKey(ev) { if (ev.key === 'Escape') { setDragged(false); cancel(); } }
+    function onKey(ev) {
+      if (ev.key !== 'Escape') return;
+      const was = !!float;
+      cancel();
+      if (!was) return;
+      // the button is still down: its release is not a click on whatever is under it
+      setDragged(true);
+      document.addEventListener('pointerup', () => setTimeout(() => setDragged(false), 0), { once: true });
+    }
     async function onUp() {
       const was = !!float, to = target;
       done();
