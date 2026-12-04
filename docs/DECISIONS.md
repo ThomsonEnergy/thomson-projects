@@ -12,6 +12,10 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - Release: items 121, 124, 125 live (PR 701). Migrations 20261226000000, 20261228000000, 20261229000000 run on production; backup of the touched tables in schema `backup_20261204` (drop once happy).
 
+## 4 Dec 2026
+
+- Bug fix into `main`: the wheel did nothing over wide tables, clipped cards and short lists because `style.css` told every box to hold the scroll. Now only boxes that really scroll hold it (comment in `style.css`, `?v=26`).
+
 ## 3 Dec 2026
 
 - Address suggestions stopped on 26 Nov 2026: Google refuses both Maps keys (TEops and the website) with BillingNotEnabledMapError. No code fault. Owner turns billing back on in Google Cloud. Steps: `docs/OWNER_TODOS.md`.
