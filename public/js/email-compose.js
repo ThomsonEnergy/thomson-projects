@@ -144,7 +144,7 @@ function openEmailComposer(opts) {
       <label>Message</label>
       <textarea id="ec-body" style="min-height:170px;">${escapeHtml(opts.body || '')}</textarea>
       ${opts.quoteLink ? `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px;"><input type="checkbox" id="ec-quote-link" ${opts.quoteLink.checked ? 'checked' : ''} style="width:auto;" /> ${escapeHtml(opts.quoteLink.label || 'Include a link to view and accept the quote online')}</label>` : ''}
-      ${opts.reviewRequest ? `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:6px;"><input type="checkbox" id="ec-review" style="width:auto;" /> Ask for a review (a button to a page where they pick stars and write a comment, no Google account needed, with the option to post on Google too)</label>` : ''}
+      ${opts.reviewRequest ? `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:6px;"><input type="checkbox" id="ec-review" style="width:auto;" /> Ask for a review (adds a button that takes them to our Google review page)</label>` : ''}
       <label>Attachments</label>
       ${options.length ? groups.map(g => `
         <div style="margin-bottom:8px;">
@@ -206,7 +206,7 @@ function openEmailComposer(opts) {
         // the row is made first so the link already works when the email arrives
         const r = await emailCreateReviewRequest(opts.reviewRequest);
         reviewRow = r;
-        bodyText += `\n\nIf you were happy with our work, we would really appreciate a quick review. It only takes a minute:\n[[button: Leave us a review | ${r.url}]]`;
+        bodyText += `\n\nWe would really appreciate a quick Google review. It only takes a minute:\n[[button: Leave us a review | ${r.url}]]`;
       }
       btn.textContent = 'Sending...';
       // the same file ticked twice (the quote PDF box and again from the job) goes once
