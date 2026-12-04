@@ -208,7 +208,7 @@ async function mountSupplierQuotes(ctx) {
       q('#sq-lines').innerHTML = lines.length ? `<table style="width:100%; font-size:13px;"><thead><tr><th style="width:28px;"></th><th>Item</th><th style="width:72px;">Qty</th><th style="width:60px;">Unit</th><th style="width:28px;"></th></tr></thead><tbody>${lines.map((l, i) => `
         <tr>
           <td><input type="checkbox" class="sq-l-on" data-i="${i}" ${l.off ? '' : 'checked'} style="width:auto;" /></td>
-          <td><input class="sq-l-desc" data-i="${i}" value="${escapeHtml(l.description)}" style="margin:0;" />${l.material_id ? '<span class="subtitle" style="font-size:11px;">Stock item</span>' : ''}</td>
+          <td><input class="sq-l-desc" data-i="${i}" value="${escapeHtml(l.description)}" style="margin:0;" />${l.material_id ? '<span class="subtitle" style="font-size:11px;">Stock item</span>' : `<a href="#" class="sq-l-stock link-quiet" data-i="${i}" style="font-size:11px;">+ Add to Stock</a>`}</td>
           <td><input class="sq-l-qty" data-i="${i}" type="number" step="0.01" inputmode="decimal" value="${escapeHtml(poQty(l.quantity))}" style="margin:0;" /></td>
           <td><input class="sq-l-unit" data-i="${i}" value="${escapeHtml(l.unit || '')}" placeholder="ea" style="margin:0;" /></td>
           <td><button type="button" class="sq-l-rm" data-i="${i}" style="all:unset; cursor:pointer; font-weight:700;" title="Remove">&times;</button></td>
@@ -220,6 +220,19 @@ async function mountSupplierQuotes(ctx) {
       read('.sq-l-qty', 'quantity', (inp) => Number(inp.value) || 0);
       read('.sq-l-unit', 'unit', (inp) => inp.value.trim() || null);
       q('#sq-lines').querySelectorAll('.sq-l-rm').forEach(b => b.addEventListener('click', () => { lines.splice(Number(b.dataset.i), 1); drawLines(); }));
+      // a line that is not a Stock item can be made one here (item 121, js/stock-picker.js), so the supplier's price lands on it when their quote is ordered
+      q('#sq-lines').querySelectorAll('.sq-l-stock').forEach(a => a.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const l = lines[Number(a.dataset.i)];
+        if (!String(l.description || '').trim()) { alert('Name the item first.'); return; }
+        try {
+          await loadStockPicker();
+          const made = await openAddToStockPanel({ name: l.description.trim(), pricingVisible: true, from: `${rfq}` });
+          if (!made) return;
+          l.material_id = made.material_id; l.description = made.name;
+          drawLines();
+        } catch (err) { alert(friendlyError(err)); }
+      }));
     };
     drawChips(); drawLines();
 

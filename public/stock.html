@@ -66,7 +66,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=151"></script>
+  <script src="/js/supabase-client.js?v=155"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allMaterials = [];
@@ -401,9 +401,9 @@
       const el = overlay.querySelector('#mat-prices');
       const { data: links } = await supabaseClient.from('material_supplier_links').select('id, supplier_id, part_number, last_cost, last_cost_at, last_cost_source, suppliers(name)').eq('material_id', material.id);
       const rows = (links || []).sort((a, b) => (a.last_cost ?? Infinity) - (b.last_cost ?? Infinity));
-      if (!rows.length) { el.innerHTML = '<p class="subtitle" style="font-size:12px;">No supplier prices yet: a price list or a bill with this part number adds one.</p>'; return; }
+      if (!rows.length) { el.innerHTML = '<p class="subtitle" style="font-size:12px;">No supplier prices yet: a bill, a price list or a cost typed on a PO adds one.</p>'; return; }
       const cheapest = rows.find(r => r.last_cost != null);
-      const SOURCE = { price_list: 'price list', bill: 'bill' };
+      const SOURCE = { price_list: 'price list', bill: 'bill', typed: 'typed on a PO or invoice' };
       el.innerHTML = `<label style="margin-top:0">Supplier prices</label>` + rows.map(r => `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-top:1px solid var(--border); font-size:13px; flex-wrap:wrap;">
           <span><strong>${escapeHtml(r.suppliers?.name || '')}</strong>${r.supplier_id === material.supplier_id ? ' <span class="badge draft">Buy from</span>' : ''}${cheapest && r.id === cheapest.id && rows.length > 1 ? ' <span class="badge draft" style="color:var(--green);">Cheapest</span>' : ''}
@@ -431,7 +431,7 @@
 
     async function openCreateStockPoPanel() {
       await loadPoScan(); // the paid tick and the scan button (js/po-scan.js, item 51)
-      const { data: suppliers } = await supabaseClient.from('suppliers').select('id, name').order('name');
+      const { data: suppliers } = await supabaseClient.rpc('supplier_names'); // every role (item 121): suppliers itself is the office's
       const overlay = document.createElement('div');
       overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:16px;';
       overlay.innerHTML = `
@@ -501,14 +501,7 @@
           if (poErr) throw poErr;
           await logActivity('purchase_order', newPo.id, 'created', `PO ${newPo.po_number || ''} created for ${supplierName} - Stock`);
 
-          const lines = readMaterialLineRows('csp-items-container').map(l => ({
-            po_id: newPo.id, material_id: l.materialId, description: l.description,
-            quantity: l.quantity, unit_cost: l.unit_cost, added_by: user.id,
-          }));
-          if (lines.length) {
-            const { error: liErr } = await supabaseClient.from('purchase_order_line_items').insert(lines);
-            if (liErr) throw liErr;
-          }
+          await savePoLines({ ...newPo, supplier_id: supplierId }, readMaterialLineRows('csp-items-container'), { userId: user.id });
 
           overlay.remove();
           loadStockPOs();
@@ -637,25 +630,7 @@
       listEl.innerHTML = pos.map(po => renderPoRow(po)).join('') + '<p class="subtitle" style="font-size:13px;">Tap a PO to receive gear into the Warehouse. Closed ones are on the <a href="/purchase-orders.html" class="link-quiet">Purchase Orders</a> page.</p>';
     }
 
-    document.getElementById('upload-pricelist-btn').addEventListener('click', () => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.pdf,.jpg,.jpeg,.png';
-      input.onchange = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const overlay = openModal(`<p class="subtitle">Reading the price list - this can take a little longer for a long document...</p>`, { maxWidth: 400 });
-        try {
-          const data = await runBackgroundExtraction('pricelist', 'extract-pricelist-background', file, file.type);
-          overlay.remove();
-          await resolveSupplierAndHandoff(data.supplier, 'pricelist', { items: data.items }, file);
-        } catch (err) {
-          overlay.querySelector('.card').innerHTML = `<h2>Couldn't read that price list</h2><div class="error-box">${escapeHtml(err.message)}</div><button type="button" class="secondary" id="sp-close">Close</button>`;
-          overlay.querySelector('#sp-close').addEventListener('click', () => overlay.remove());
-        }
-      };
-      input.click();
-    });
+    document.getElementById('upload-pricelist-btn').addEventListener('click', () => uploadPriceList());
 
     (async function () {
       const session = await requireLogin();

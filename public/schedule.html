@@ -287,7 +287,7 @@
             <div class="job-search-card">
               <label style="margin-top:0">Find a job</label>
               <input id="job-search-input" placeholder="Job number, name, client, address..." autocomplete="off" />
-              <p class="subtitle" style="margin:8px 0 0;">Drag a job onto a staff member's timeline to schedule them. Double-click an empty spot on a timeline to add office, training or other non-job time. Drag a booking to another row to hand it to someone else, or off the board to remove it (with Undo). On mobile, use the + Add button under each person instead.</p>
+              <p class="subtitle" style="margin:8px 0 0;">Drag a job onto a staff member's timeline to schedule them. Double-click an empty spot on a timeline to add admin, TAFE, training or a meeting with no job, once or every week. Drag a booking to another row to hand it to someone else, or off the board to remove it (with Undo). On mobile, use the + Add button under each person instead.</p>
               <div id="job-search-results" style="margin-top:10px;"></div>
             </div>
           </div>
@@ -297,8 +297,9 @@
   </div>
 
 
-  <script src="/js/supabase-client.js?v=151"></script>
+  <script src="/js/supabase-client.js?v=155"></script>
   <script src="/js/leave-hours.js?v=1"></script>
+  <script src="/js/schedule-repeat.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let viewYear, viewMonth; // month view state (0-indexed month)
@@ -354,7 +355,7 @@
       document.getElementById('cal-dow-row').innerHTML = days.map(d => `<div class="cal-dow">${d}</div>`).join('');
     }
 
-    const BLOCK_LABELS = { site_inspection: 'Inspection', site_visit: 'Site visit', training: 'Training', office: 'Admin', other: 'Other' };
+    const BLOCK_LABELS = { site_inspection: 'Inspection', site_visit: 'Site visit', training: 'Training', tafe: 'TAFE', meeting: 'Meeting', quoting: 'Quoting', maintenance: 'Maintenance', admin: 'Admin', office: 'Admin', other: 'Other' };
 
     async function loadMonth() {
       const seq = ++loadSeq;
@@ -438,7 +439,7 @@
     }
 
     let dayViewDate; // Date - the single day currently shown in Day view
-    const CATEGORY_LABELS = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', office: 'Admin', other: 'Other' };
+    const CATEGORY_LABELS = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', meeting: 'Meeting', office: 'Admin', other: 'Other' };
 
     const DAY_START_HOUR = 5;
     const DAY_END_HOUR = 20;
@@ -501,6 +502,7 @@
         let toDelete = [];
         const reconciledById = {};
         const sameCategory = (x) => (x === 'office' ? 'admin' : x); // both show as Admin
+        const neverClocked = ['site_inspection', 'site_visit', 'tafe', 'training', 'meeting']; // kept on a past day without a matching clock-in
         if (isPastDay && !dayTimeErr) {
           (assignments || []).forEach(a => {
             const matches = (dayTimeEntries || []).filter(te =>
@@ -514,7 +516,7 @@
               // A shift split at Sydney midnight ends at 00:00 the next day: show it as 24:00.
               const ends = closed.map(m => (sydneyDateStr(m.clock_out) !== dateStr ? '24:00' : sydneyTimeStr(m.clock_out)));
               reconciledById[a.id] = { start: starts.sort()[0], end: ends.sort().slice(-1)[0] };
-            } else if (!matches.length && a.block_type !== 'site_inspection' && a.block_type !== 'site_visit' && !a.site_inspection_id) {
+            } else if (!matches.length && !neverClocked.includes(a.block_type) && !a.site_inspection_id) {
               toDelete.push(a.id);
             }
           });
@@ -735,8 +737,9 @@
           <div id="mobile-add-category-row" style="margin-top:10px;">
             <label style="margin-top:0">Category</label>
             <select id="mobile-add-category">
-              ${timeCategoryOptionsHtml('admin')}
+              ${scheduleCategoryOptionsHtml('admin')}
             </select>
+            ${scheduleRepeatFieldsHtml('mobile-add', dateStr)}
           </div>
           <div class="grid cols-2" style="margin-top:10px;">
             <div>
@@ -784,6 +787,7 @@
         }, 250);
       });
 
+      wireScheduleRepeatFields(overlay, 'mobile-add');
       overlay.querySelector('#mobile-add-cancel-btn').addEventListener('click', () => overlay.remove());
       overlay.querySelector('#mobile-add-save-btn').addEventListener('click', async () => {
         const msg = overlay.querySelector('#mobile-add-msg');
@@ -815,8 +819,19 @@
             insert.block_type = overlay.querySelector('#mobile-add-category').value;
           }
 
-          const { error } = await supabaseClient.from('schedule_assignments').insert(insert);
+          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(insert).select('id').single();
           if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
+          // time with no job can repeat every week (item 125, js/schedule-repeat.js)
+          if (!selectedProject) {
+            try { await makeBookingRepeat(added.id, readScheduleRepeat(overlay, 'mobile-add')); }
+            catch (err) {
+              // the booking itself is saved: close and redraw, so a second tap cannot book it twice
+              overlay.remove();
+              await loadDay();
+              alert(`Booked for the day, but it could not be made to repeat: ${friendlyError(err)}`);
+              return;
+            }
+          }
         } finally {
           saveBtn.disabled = false;
         }
@@ -908,11 +923,12 @@
           if (!category) return;
           const rect = timeline.getBoundingClientRect();
           const startMin = minutesFromX(e.clientX - rect.left, timeline);
-          const { error } = await supabaseClient.from('schedule_assignments').insert({
+          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert({
             staff_id: timeline.dataset.staffId, project_id: null, block_type: category.type, note: category.note,
             assignment_date: dateToStr(dayViewDate), start_time: minutesToTimeStr(startMin), end_time: minutesToTimeStr(startMin + 240),
-          });
+          }).select('id').single();
           if (error) { alert(friendlyError(error)); return; }
+          try { await makeBookingRepeat(added.id, category.repeat); } catch (err) { alert(`Booked for the day, but it could not be made to repeat: ${friendlyError(err)}`); }
           await loadDay();
         });
       });
@@ -921,23 +937,26 @@
     function promptCategory() {
       return new Promise((resolve) => {
         const overlay = openModal(`
-            <h2>Block type</h2>
+            <h2>Time with no job</h2>
             <label style="margin-top:0">Category</label>
             <select id="category-select">
-              ${timeCategoryOptionsHtml('admin')}
+              ${scheduleCategoryOptionsHtml('admin')}
             </select>
             <label>Note (optional)</label>
-            <input id="category-note" placeholder="e.g. TAFE - Cert III" />
+            <input id="category-note" placeholder="e.g. TAFE - Cert III, or who the meeting is with" />
+            ${scheduleRepeatFieldsHtml('category', dateToStr(dayViewDate))}
             <div style="margin-top:14px;">
               <button id="category-ok-btn">Add</button>
               <button type="button" class="secondary" id="category-cancel-btn">Cancel</button>
             </div>`, { maxWidth: 360, zIndex: 200 });
+        wireScheduleRepeatFields(overlay, 'category');
         overlay.querySelector('#category-cancel-btn').addEventListener('click', () => { overlay.remove(); resolve(null); });
         overlay.querySelector('#category-ok-btn').addEventListener('click', () => {
           const type = overlay.querySelector('#category-select').value;
           const note = overlay.querySelector('#category-note').value.trim() || null;
+          const repeat = readScheduleRepeat(overlay, 'category');
           overlay.remove();
-          resolve({ type, note });
+          resolve({ type, note, repeat });
         });
       });
     }
@@ -980,6 +999,8 @@
     }
 
     async function deleteBooking(assignment, label) {
+      // one of a weekly repeat: just this one, or this and all after (item 125)
+      if (assignment.repeat_id) return scheduleRepeatRemove(assignment);
       const { error } = await supabaseClient.from('schedule_assignments').delete().eq('id', assignment.id);
       if (error) { alert(friendlyError(error)); return false; }
       showUndoToast(`${label} removed`, async () => {

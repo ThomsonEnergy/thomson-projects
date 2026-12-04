@@ -62,7 +62,8 @@ async function poScanRead(overlay, opts, file) {
       const partNumber = String(l.part_number || '').trim() || null;
       let materialId = null;
       if (partNumber) {
-        const { data } = await supabaseClient.rpc('_material_by_code', { p_barcode: partNumber, p_part_number: partNumber });
+        // the supplier's own code for it, else a maker's number: never another supplier's digits (item 121)
+        const { data } = await supabaseClient.rpc('_material_for_part', { p_supplier_id: overlay.querySelector('[id$="supplier-selected"]')?.dataset.supplierId || null, p_part: partNumber });
         materialId = data || null;
       }
       if (!materialId) {
@@ -110,7 +111,7 @@ async function poScanSave(overlay, { prefix, supplierId, po, lines }) {
       po_mode: 'new', po_id: null,
       new_po: { ...po, paid_method: paid.paid_method, paid_reference: paid.paid_reference, paid_on: paid.paid_on },
       file_path: filePath, file_name: scan.fileName,
-      lines: lines.map(l => ({ description: l.description, quantity: l.quantity, unit_cost: l.unit_cost, part_number: l.part_number || null, material_id: l.materialId || null, create_material: false, replace_po_line_id: null })),
+      lines: lines.map(l => ({ description: l.description, quantity: l.quantity, unit_cost: l.unit_cost, part_number: l.part_number || null, material_id: l.materialId || null, create_material: !!l.addToStock, replace_po_line_id: null })),
     } }),
   });
   const data = await res.json().catch(() => ({}));

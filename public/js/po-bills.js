@@ -2,7 +2,8 @@
 // 13 Nov 2026 to keep every page under its weight budget). The bills and credit notes on one PO
 // with their lines (green on the PO, red to decide: Accept or Deny charge), Open invoice and Open
 // docket, Move and Remove (js/supplier-bill-actions.js), Query supplier, the PO's next step
-// (poNextStep), and Delete on a PO line that no bill charges for (item 88). Decisions go through
+// (poNextStep: closing is offered to Admin, Finance and Sales only, item 121), and Delete on a PO line
+// that no bill charges for (item 88, any role from item 121). Decisions go through
 // supplier_bill_line_resolve and po_line_delete; the bill check runs again on the server
 // (supplier-checks check_bill). Needs supabase-client.js (openSupplierEmail, money, escapeHtml,
 // poLineCounts, poLinePlace, poQty, isPricingRole).
@@ -130,7 +131,10 @@ function poNextStep(po, bills, { emailed, role } = {}) {
   if (po.closed_at) return { key: 'closed', label: 'Closed and approved for payment', hint: 'Nothing more to do. Admin or Finance can reopen it under More.', done: true };
   const redLine = isPricingRole(role) && (bills || []).some(b => !b.paid && b.kind !== 'credit_note' && (b.supplier_bill_line_items || []).some(l => l.resolution !== 'denied' && billLineState(l, b).red));
   if (redLine) return { key: 'bills', label: 'Decide on the bill lines in red', hint: 'A bill does not match this PO. Accept each red line, or deny the charge and the supplier is asked about it.' };
-  if (po.status === 'received' && c.total) return { key: 'close', label: 'All received: close and approve', hint: 'Closing approves its bills for payment.' };
+  // closing approves the PO's bills for payment, so it is the office's step (item 121): anyone else is told it is done with them
+  const canClose = isPricingRole(role);
+  const office = { key: 'office', label: 'All in. The office closes it', hint: 'Admin, Finance or Sales close the PO, which approves its bills for payment.', done: true };
+  if (po.status === 'received' && c.total) return canClose ? { key: 'close', label: 'All received: close and approve', hint: 'Closing approves its bills for payment.' } : office;
   if (!c.total) {
     // Reading the invoice is for pricing roles only (bug F9); anyone else adds the lines by hand.
     if (po.po_type === 'open' && po.supplier_id && isPricingRole(role)) return { key: 'invoice', label: "Upload the supplier's invoice", hint: 'An open PO takes its lines from the invoice.' };
@@ -139,8 +143,10 @@ function poNextStep(po, bills, { emailed, role } = {}) {
   }
   if (po.supplier_id && !po.stock_source && !emailed && !c.received) return { key: 'email', label: 'Email the PO to the supplier', hint: 'Then tick each line below as it arrives.' };
   if (c.toReceive) return { key: 'receive', label: 'Receive what arrived', hint: 'Tick the lines that came in, then press Receive.' };
-  if (c.backordered) return { key: 'close', label: `Waiting on ${c.backordered} back ordered line${c.backordered === 1 ? '' : 's'}`, hint: 'Wait for it, or close now and it is cancelled off the PO.', secondary: true };
-  return { key: 'close', label: 'Close PO' };
+  if (c.backordered) return canClose
+    ? { key: 'close', label: `Waiting on ${c.backordered} back ordered line${c.backordered === 1 ? '' : 's'}`, hint: 'Wait for it, or close now and it is cancelled off the PO.', secondary: true }
+    : { key: 'office', label: `Waiting on ${c.backordered} back ordered line${c.backordered === 1 ? '' : 's'}`, hint: 'Receive it when it arrives. The office can close the PO without it.', done: true };
+  return canClose ? { key: 'close', label: 'Close PO' } : office;
 }
 
 // ---------- Delete a PO line that no bill charges for (item 88, migration 20261204000000) ----------
@@ -155,8 +161,8 @@ function poLinesOnBills(bills) {
   (bills || []).forEach(b => (b.supplier_bill_line_items || []).forEach(l => { if (l.po_line_item_id) ids.add(l.po_line_item_id); }));
   return ids;
 }
-function canDeletePoLine(li, po, bills, role) {
-  return isPricingRole(role) && !po.closed_at && !poLinesOnBills(bills).has(li.id);
+function canDeletePoLine(li, po, bills) {
+  return !po.closed_at && !poLinesOnBills(bills).has(li.id);
 }
 // What deleting this line does, said before it happens.
 function poLineDeleteEffect(li, po) {
@@ -178,7 +184,7 @@ async function deletePoLine(li, po, bills, onComplete) {
 }
 // The line's "..." menu on the PO page: Delete, when no bill charges for the line.
 function poLineDeleteMenu(li, po, bills, role, onComplete) {
-  if (!canDeletePoLine(li, po, bills, role)) return [];
+  if (!canDeletePoLine(li, po, bills)) return [];
   return [{ label: 'Delete this line', hint: li.received ? 'Takes it back off where it was received, then off the PO' : 'Not ordered after all, or typed in by mistake', danger: true, onPick: () => deletePoLine(li, po, bills, onComplete) }];
 }
 // Once the PO has a bill, every line the bill does not charge for is marked on the row, with
@@ -187,7 +193,7 @@ function poLineDeleteMenu(li, po, bills, role, onComplete) {
 function markPoLinesNotOnBill(containerEl, po, bills, role, onComplete) {
   const charged = (bills || []).filter(b => b.kind !== 'credit_note');
   if (!charged.length || charged.some(b => !(b.supplier_bill_line_items || []).length)) return;
-  (po.purchase_order_line_items || []).filter(li => canDeletePoLine(li, po, bills, role)).forEach(li => {
+  (po.purchase_order_line_items || []).filter(li => canDeletePoLine(li, po, bills)).forEach(li => {
     const row = [...containerEl.querySelectorAll('.po-line')].find(r => r.dataset.lineId === li.id);
     if (!row) return;
     row.querySelector('.po-line-desc').insertAdjacentHTML('beforeend', ' <span class="badge draft" title="No bill on this PO charges for this line">Not on a bill</span>');

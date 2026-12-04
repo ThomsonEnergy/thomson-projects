@@ -62,7 +62,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=151"></script>
+  <script src="/js/supabase-client.js?v=155"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let filter = 'check', imports = [], changes = [], applied = [], suppliers = [], materials = {};
@@ -97,7 +97,7 @@
         : c.kind === 'match' ? `<button type="button" data-apply="${c.id}">Yes, same item</button><button type="button" class="secondary" data-skip="${c.id}">No</button>`
         : `<button type="button" data-apply="${c.id}">Switch to the new item</button><button type="button" class="secondary" data-skip="${c.id}">Keep the old one</button>`;
       return `<div class="pl-change ${dir}">
-        <div class="pl-head"><span><strong>${title}</strong> <span class="pl-chip">${esc(KIND_TEXT[c.kind] || c.kind)}</span>${c.source === 'bill' ? ' <span class="pl-chip">From a bill</span>' : c.source === 'manual' ? ' <span class="pl-chip">By hand</span>' : ''}</span>
+        <div class="pl-head"><span><strong>${title}</strong> <span class="pl-chip">${esc(KIND_TEXT[c.kind] || c.kind)}</span>${c.source === 'bill' ? ' <span class="pl-chip">From a bill</span>' : c.source === 'typed' ? ' <span class="pl-chip">Typed cost</span>' : c.source === 'manual' ? ' <span class="pl-chip">By hand</span>' : ''}</span>
           <span>${money(c.old_cost)} &rarr; <strong>${money(c.new_cost)}</strong> ${pctText(c.change_pct)}</span></div>
         <div class="pl-meta">${esc(c.reason || '')}${withUndo ? ` · ${dateText(c.resolved_at)}${c.resolved_by ? '' : ' (automatic)'}` : ''}</div>
         <div class="pl-actions">${buttons}</div></div>`;
@@ -105,7 +105,7 @@
 
     function importHead(i) {
       return `<div class="pl-head"><strong>${esc(supplierName(i.supplier_id) || i.supplier_name_read || i.file_name)}</strong><span class="pl-chip">${esc(STATUS_TEXT[i.status] || i.status)}</span></div>
-        <div class="pl-meta">${esc(i.file_name || '')} · emailed ${dateText(i.received_at || i.created_at)} by ${esc(i.email_from || 'unknown')}${i.pages_total ? ` · ${i.pages_done}/${i.pages_total} pages read` : ''}</div>
+        <div class="pl-meta">${esc(i.file_name || '')} · ${String(i.gmail_message_id || '').startsWith('upload:') ? 'uploaded' : 'emailed'} ${dateText(i.received_at || i.created_at)} by ${esc(i.email_from || 'unknown')}${i.pages_total ? ` · ${i.pages_done}/${i.pages_total} pages read` : ''}</div>
         ${i.summary ? `<div class="pl-meta" style="color:var(--text);">${esc(i.summary)}</div>` : ''}
         ${i.error && i.status !== 'applied' ? `<div class="pl-meta" style="color:var(--red, #c0392b);">${esc(i.error)}</div>` : ''}`;
     }
@@ -139,11 +139,25 @@
         body.innerHTML = imports.length ? imports.map(i => `<div class="pl-group">${importHead(i)}${importActions(i)}</div>`).join('') : '<p class="subtitle">No price lists yet. They are picked up within about an hour of being emailed.</p>';
       } else {
         const groups = imports.filter(i => i.status === 'to_check' || i.status === 'too_large' || i.status === 'failed' || changes.some(c => c.import_id === i.id));
-        body.innerHTML = groups.length ? groups.map(i => `<div class="pl-group">${importHead(i)}${importActions(i)}
+        // a big move from a bill saved with nobody looking, or from a cost typed on a PO, has no list behind it (item 121)
+        const loose = changes.filter(c => !imports.some(i => i.id === c.import_id));
+        const looseHtml = loose.length ? `<div class="pl-group"><div class="pl-head"><strong>From bills and typed costs</strong><span class="pl-chip">To check</span></div>
+            <div class="pl-meta">A price that moved 20% or more waits here until someone applies it or keeps ours.</div>${loose.map(c => changeHtml(c, false)).join('')}</div>` : '';
+        body.innerHTML = groups.length || loose.length ? looseHtml + groups.map(i => `<div class="pl-group">${importHead(i)}${importActions(i)}
             ${changes.filter(c => c.import_id === i.id).sort((a, b) => ({ price: 0, superseded: 1, match: 2 }[a.kind] - { price: 0, superseded: 1, match: 2 }[b.kind])).map(c => changeHtml(c, false)).join('')}</div>`).join('')
           : '<p class="subtitle">Nothing to check. Prices are up to date with the last lists received.</p>';
       }
-      body.querySelectorAll('[data-apply]').forEach(b => b.addEventListener('click', () => act(b, { action: 'apply_change', id: b.dataset.apply }, 'Applying...')));
+      body.querySelectorAll('[data-apply]').forEach(b => b.addEventListener('click', () => {
+        // a move of 20% or more is spelled out in full before it applies (a wrong match on 17 Nov 2026 halved an item's cost)
+        const c = changes.find(x => x.id === b.dataset.apply);
+        const pct = c ? Number(c.change_pct) : 0;
+        if (c && Math.abs(pct) >= 20) {
+          const ours = (materials[c.material_id] || {}).name || c.old_name || 'our item';
+          const theirs = c.new_name && c.new_name !== ours ? `\nTheirs: "${c.new_name}" from ${supplierName(c.supplier_id) || 'the supplier'}` : `\nFrom ${supplierName(c.supplier_id) || 'the supplier'}`;
+          if (!confirm(`This moves the cost ${pct > 0 ? 'up' : 'down'} ${Math.abs(pct)}%.\n\nOurs: "${ours}" at ${money(c.old_cost)}${theirs} at ${money(c.new_cost)}\n\nSame item, right price?`)) return;
+        }
+        act(b, { action: 'apply_change', id: b.dataset.apply }, 'Applying...');
+      }));
       body.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => act(b, { action: 'skip_change', id: b.dataset.skip }, '...')));
       body.querySelectorAll('[data-undo]').forEach(b => b.addEventListener('click', () => act(b, { action: 'undo_change', id: b.dataset.undo }, 'Undoing...')));
       body.querySelectorAll('[data-apply-all]').forEach(b => b.addEventListener('click', () => { if (confirm('Apply every change from this price list?')) act(b, { action: 'apply_all', id: b.dataset.applyAll }, 'Applying...'); }));
@@ -180,7 +194,7 @@
     async function load() {
       const since = new Date(Date.now() - 30 * 86400000).toISOString();
       const [imp, ch, ap, sup, mat] = await Promise.all([
-        supabaseClient.from('price_list_imports').select('id, status, supplier_id, supplier_name_read, file_name, mime_type, file_path, email_from, received_at, created_at, pages_total, pages_done, item_count, waiting, summary, error').order('created_at', { ascending: false }).limit(100),
+        supabaseClient.from('price_list_imports').select('id, status, supplier_id, supplier_name_read, file_name, mime_type, file_path, gmail_message_id, email_from, received_at, created_at, pages_total, pages_done, item_count, waiting, summary, error').order('created_at', { ascending: false }).limit(100),
         supabaseClient.from('price_changes').select('*').eq('status', 'waiting').order('created_at').limit(1000),
         supabaseClient.from('price_changes').select('*').in('status', ['applied', 'undone']).gte('resolved_at', since).order('resolved_at', { ascending: false }).limit(300),
         supabaseClient.from('suppliers').select('id, name').order('name'),
