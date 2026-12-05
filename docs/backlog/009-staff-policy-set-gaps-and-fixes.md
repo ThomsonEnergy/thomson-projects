@@ -38,11 +38,12 @@ Reviewed 18 Oct 2026 against `policies/`. Have: Code of Conduct, Company Propert
 - Property policy covers contractors, but contractors are not employees: separate subcontractor terms if needed.
 
 **Company Vehicle Policy (drafted 5 Dec 2026):** one policy covering use, drivers, cleaning and stock, fuel card, loads, incidents, the excess and fines (replaces the planned Vehicle Incident Policy). Draft: https://claude.ai/artifact/SGfUnmWaGBPK9Qy6Kn9vsT. Owner's rules:
-- Driver pays the excess on the company vehicle's claim if the crash was their fault (paid directly, or deducted only with written agreement to that amount; NSW Employees Liability Act 1991 limits recovery for damage to third parties; adviser to confirm wording and any cap).
+- Driver pays $1,000 of the $1,500 excess on the company vehicle's claim if the crash was their fault, the company pays $500 (paid directly, or deducted only with written agreement to that amount; NSW Employees Liability Act 1991 limits recovery for damage to third parties; adviser to confirm wording).
 - Vehicle cleaned inside and out and stocktaked at least weekly, and whenever visibly dirty. Each apprentice is assigned a vehicle to clean and stocktake; the driver is responsible for it happening.
 - Unpaid out-of-hours cleaning in exchange for taking the vehicle home was checked and is not allowed (it is work, paid under the award), so the draft puts it in a paid weekly slot.
 - Fuel card for the work vehicle only, never a private vehicle without prior consent.
 - Clash settled: home and work trips allowed, any other private use needs prior OK.
-- Waiting on the owner: the weekly slot (draft: Friday last 30 minutes), whether to cap the excess, tolls tags and dashcams.
+- Fatigue: swap drivers at least every 3 hours; a solo driver takes a 15 minute break every 3 hours.
+- Waiting on the owner: the weekly slot (draft: Friday last 30 minutes), toll tags and dashcams.
 
 **Delivery:** each policy goes into Settings > Onboarding as a versioned document (PROJECT_SPEC A26), so staff sign on login.
