@@ -8,8 +8,13 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 5 Dec 2026
+
+- Company Vehicle Policy drafted (Claude Doc, waiting on owner's answers and adviser review): driver pays the excess if at fault, weekly clean and stocktake in paid time, fuel card work vehicle only. Detail in backlog 9.
+
 ## 4 Dec 2026
 
+- Data fix on production: Variation 4 ($964.76) taken off SI3047 (J7002, billed by mistake), back to to bill and unpriced; SI3047 now Fitout claim only, $27,446.00 + GST, PDF rebuilds. No code change. The app has no way to remove a claim from a progress claim yet.
 - Google reviews Part A live (item 74b point 7, PR 691 via 707): My review link and QR on Home > My link, review page is one button to Google, migration 20261227000000 on production. Detail: backlog 74, spec A21.
 - Release: items 121, 124, 125 live (PR 701). Migrations 20261226000000, 20261228000000, 20261229000000 run on production; backup of the touched tables in schema `backup_20261204` (drop once happy).
 - LIVE (straight to `main`, owner: "straight to live"), PR 705, no migration: the Schedule opens on a Week view (Mon to Fri), a click opens the job, right click has the menu, click and hold moves a booking to another day. Detail: spec A37.
