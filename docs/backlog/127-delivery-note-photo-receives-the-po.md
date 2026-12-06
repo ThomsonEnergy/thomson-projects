@@ -1,6 +1,6 @@
 # 127. A photo of the delivery note receives the PO
 
-**Status:** Planned 6 Dec 2026, waiting on yes and three answers.
+**Status:** Yes 6 Dec 2026 (all three answers yes). Building in `claude/delivery-note-po-workflow-e16r3x`.
 
 **Summary:** Gear arrives, the apprentice photographs the delivery note: the app finds the PO, receives what came, marks the rest back ordered, files the note and links the invoice named on it. One PO can be for several jobs and Stock. Fixed or open PO, marking back orders by hand and the separate Close step go.
 
