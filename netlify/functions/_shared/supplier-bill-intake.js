@@ -20,6 +20,11 @@
 // (our PO number on it first) and saved through supplier_credit_note_save: a bill with a minus in
 // front, approved at once, its lines taking the credited goods off the PO (and out of stock or off
 // the job when they were received) or dropping the PO line's price.
+// Item 127: a bill whose number is the invoice named on a delivery note already received
+// (po_deliveries.invoice_number) is sure of that note's PO; a PO with no lines yet takes its lines
+// from the bill whatever its type; a PO line's own part number pairs it with the bill line; and
+// supplier_bill_settle_lines spreads a bill line over a split PO line and prices a line that came
+// from a delivery note. A photographed invoice comes in through saveUploadedBill.
 // It never approves a bill for payment, never touches Xero, stock or material prices.
 
 const fetch = require('node-fetch');
@@ -290,7 +295,8 @@ const digitsOf = (poNumber) => String(poNumber || '').replace(/\D/g, '').replace
 // Works out which PO a bill belongs to. Returns { po_id, confidence, reason, candidates }.
 // confident: our PO number is on the bill (or in the email) and that PO is for this supplier.
 // guess: anything weaker (PO for another supplier, total matches, lines match, only open PO).
-function matchPurchaseOrder({ pos, supplierId, ex, subject, bodyText, prefix }) {
+// deliveries: this supplier's po_deliveries rows (po_id, invoice_number): the bill named on a delivery note.
+function matchPurchaseOrder({ pos, supplierId, ex, subject, bodyText, prefix, deliveries = [] }) {
   const open = (pos || []).filter(OPEN_PO);
   const candidates = [];
   const add = (po, reason, strength) => {
@@ -313,6 +319,11 @@ function matchPurchaseOrder({ pos, supplierId, ex, subject, bodyText, prefix }) 
   });
 
   const mine = supplierId ? open.filter(po => po.supplier_id === supplierId) : [];
+  const billNum = normNum(ex.bill_number);
+  if (billNum) {
+    const noted = new Set(deliveries.filter(d => normNum(d.invoice_number) === billNum).map(d => d.po_id));
+    mine.filter(po => noted.has(po.id)).forEach(po => add(po, `Invoice ${ex.bill_number} is named on a delivery note received on ${po.po_number}`, 3));
+  }
   const totals = [Number(ex.subtotal), Number(ex.total)].filter(n => n > 0);
   mine.filter(po => totals.some(t => Math.abs((Number(po.amount) || 0) - t) <= 1))
     .forEach(po => add(po, `Same supplier and the total matches (${money(po.amount)})`, 1));
@@ -348,9 +359,16 @@ function matchPurchaseOrder({ pos, supplierId, ex, subject, bodyText, prefix }) 
 
 async function loadOpenPurchaseOrders(supabaseAdmin) {
   const { data, error } = await supabaseAdmin.from('purchase_orders')
-    .select('id, po_number, description, amount, status, supplier_id, supplier_name, order_date, project_id, projects(name, job_number, quote_number), purchase_order_line_items(id, material_id, description, quantity, unit_cost)')
+    .select('id, po_number, description, amount, status, supplier_id, supplier_name, order_date, project_id, projects(name, job_number, quote_number), purchase_order_line_items(id, material_id, description, quantity, unit_cost, part_number)')
     .is('closed_at', null);
   if (error) throw error;
+  return data || [];
+}
+
+// The delivery notes received from one supplier (item 127): each names the PO it was received on and its invoice.
+async function loadDeliveries(supabaseAdmin, supplierId) {
+  if (!supplierId) return [];
+  const { data } = await supabaseAdmin.from('po_deliveries').select('po_id, invoice_number').eq('supplier_id', supplierId).not('invoice_number', 'is', null);
   return data || [];
 }
 
@@ -462,7 +480,7 @@ async function saveInboxItemAsCredit(supabaseAdmin, itemId, { poId = null, userI
       matIds.length ? supabaseAdmin.from('material_supplier_links').select('material_id, part_number').eq('supplier_id', supplier.id).in('material_id', matIds) : { data: [] },
     ]);
     poLines.forEach(pl => {
-      pl.part_numbers = [...(mats || []).filter(m => m.id === pl.material_id).map(m => m.part_number),
+      pl.part_numbers = [pl.part_number, ...(mats || []).filter(m => m.id === pl.material_id).map(m => m.part_number),
         ...(links || []).filter(k => k.material_id === pl.material_id).map(k => k.part_number)].map(partNorm).filter(Boolean);
     });
   }
@@ -471,7 +489,7 @@ async function saveInboxItemAsCredit(supabaseAdmin, itemId, { poId = null, userI
   const { data: creditId, error } = await supabaseAdmin.rpc('supplier_credit_note_save', { p: {
     supplier_id: supplier.id, credit_number: ex.bill_number || null, credit_date: ex.bill_date || null, amount: creditAmount,
     po_id: po?.id || null, file_path: item.file_path, file_name: item.file_name, user_id: userId,
-    notes: `Emailed to invoice@${item.email_from ? ' by ' + item.email_from : ''}`,
+    notes: item.attachment_part_id === 'photo' ? 'Photographed when the gear arrived' : `Emailed to invoice@${item.email_from ? ' by ' + item.email_from : ''}`,
     lines: lines.map(l => ({ description: l.description, part_number: l.part_number, quantity: l.quantity, unit_cost: l.unit_cost, unit: l.unit, material_id: l.material_id, po_line_item_id: l.po_line_item_id, goods_returned: l.goods_returned })),
   } });
   if (error) throw new Error(error.message);
@@ -538,8 +556,8 @@ async function analyse(supabaseAdmin, row, { supplierId = null, abnCheck = null,
     const { data: email } = await supabaseAdmin.from('emails').select('body_text').eq('id', row.email_id).maybeSingle();
     bodyText = email?.body_text || '';
   }
-  const [pos, prefix] = await Promise.all([loadOpenPurchaseOrders(supabaseAdmin), poPrefix(supabaseAdmin)]);
-  const po = matchPurchaseOrder({ pos, supplierId: sid, ex, subject: row.email_subject, bodyText, prefix });
+  const [pos, prefix, deliveries] = await Promise.all([loadOpenPurchaseOrders(supabaseAdmin), poPrefix(supabaseAdmin), loadDeliveries(supabaseAdmin, sid)]);
+  const po = matchPurchaseOrder({ pos, supplierId: sid, ex, subject: row.email_subject, bodyText, prefix, deliveries });
 
   const docType = isDocket(ex) ? 'delivery_docket' : (ex.document_type || 'invoice');
   const dupId = docType === 'statement' ? null : await findDuplicateBill(supabaseAdmin, sid, ex.bill_number);
@@ -654,7 +672,7 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
   let po = null;
   if (poId) {
     const { data } = await supabaseAdmin.from('purchase_orders')
-      .select('id, po_number, po_type, closed_at, supplier_id, supplier_name, paid_method, purchase_order_line_items(id, material_id, description, quantity, unit_cost)').eq('id', poId).maybeSingle();
+      .select('id, po_number, po_type, closed_at, supplier_id, supplier_name, paid_method, purchase_order_line_items(id, material_id, description, quantity, unit_cost, part_number, price_pending)').eq('id', poId).maybeSingle();
     if (!data) throw new Error('That PO no longer exists.');
     // a suggested PO can be another supplier's (our PO number on their bill): never save against it (same rule as supplier_bill_save_review)
     if (data.supplier_id !== supplier.id) throw new Error(`${data.po_number || 'That PO'} is for ${data.supplier_name || 'another supplier'}, not ${supplier.name}. Pick one of ${supplier.name}'s POs, or save with no PO.`);
@@ -681,7 +699,7 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
     po_reference: ex.our_order_reference || null,
     file_path: item.file_path,
     file_name: item.file_name,
-    notes: `Emailed to invoice@${item.email_from ? ' by ' + item.email_from : ''}`,
+    notes: item.attachment_part_id === 'photo' ? 'Photographed when the gear arrived' : `Emailed to invoice@${item.email_from ? ' by ' + item.email_from : ''}`,
     created_by: userId,
   }).select('id').single();
   if (billErr) throw billErr;
@@ -697,12 +715,13 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
       supabaseAdmin.from('supplier_bill_line_items').select('po_line_item_id, quantity, resolution').in('po_line_item_id', ids),
     ]);
     poLines.forEach(pl => {
-      pl.part_numbers = [...(mats || []).filter(m => m.id === pl.material_id).map(m => m.part_number),
+      pl.part_numbers = [pl.part_number, ...(mats || []).filter(m => m.id === pl.material_id).map(m => m.part_number),
         ...(links || []).filter(k => k.material_id === pl.material_id).map(k => k.part_number)].map(partNorm).filter(Boolean);
     });
     (billed || []).filter(b => b.resolution !== 'denied').forEach(b => { billedQty[b.po_line_item_id] = (billedQty[b.po_line_item_id] || 0) + (Number(b.quantity) || 0); });
   }
-  const poOpen = !!po && po.po_type === 'open' && !po.closed_at; // an open PO takes its lines from the bill
+  // an open PO, or one with no lines yet, takes its lines from the bill (item 127: nobody picks a PO type)
+  const poOpen = !!po && !po.closed_at && (po.po_type === 'open' || !poLines.length);
   const lines = [];
   for (const l of (ex.line_items || []).filter(l => l.description)) {
     const unitCost = Number(l.unit_cost) || 0;
@@ -724,11 +743,12 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
     else if (po && !poLine && poOpen) {
       // the new PO line carries the Stock item too, so receiving it moves the count (item 57)
       const { data: added, error: addErr } = await supabaseAdmin.from('purchase_order_line_items')
-        .insert({ po_id: po.id, description: l.description, quantity, unit_cost: unitCost, added_by: userId, material_id: byCode }).select('id, material_id').single();
+        .insert({ po_id: po.id, description: l.description, quantity, unit_cost: unitCost, added_by: userId, material_id: byCode, part_number: partNumber }).select('id, material_id').single();
       if (addErr) throw addErr;
       poLine = added; resolution = 'added';
     }
     else if (po && !poLine) flag = 'Not on the linked PO';
+    else if (poLine && poLine.price_pending) { /* the line came from a delivery note with no price: the bill sets it */ }
     else if (poLine && unitCost > Number(poLine.unit_cost) * 1.01) flag = `Charged ${money(unitCost)}, PO expected ${money(poLine.unit_cost)}`;
     if (poLine && !noCharge) billedQty[poLine.id] = (billedQty[poLine.id] || 0) + quantity;
     const materialId = poLine?.material_id || byCode || null;
@@ -741,6 +761,11 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
   if (lines.length) {
     const { error: lineErr } = await supabaseAdmin.from('supplier_bill_line_items').insert(lines);
     if (lineErr) throw lineErr;
+  }
+  // a bill line follows a split PO line, and prices a line that came from a delivery note (item 127)
+  if (po && lines.length) {
+    const { error: settleErr } = await supabaseAdmin.rpc('supplier_bill_settle_lines', { p_bill_id: bill.id });
+    if (settleErr) throw settleErr;
   }
   // each line's price lands on its Stock item (one database step; the auto-save, nobody looking, follows the 20% rule)
   const { error: priceErr } = await supabaseAdmin.rpc('supplier_bill_price_lines', { p_bill_id: bill.id, p_checked: !!userId });
@@ -758,11 +783,48 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
   await fileDocketsWithBill(supabaseAdmin, bill.id, { gmailMessageId: item.gmail_message_id });
 
   const who = userId ? '' : ' automatically';
-  const desc = `Bill ${ex.bill_number || ''} (${money(billAmount)}) from ${supplier.name} saved${who} from an invoice@ email`.replace(/\s+/g, ' ');
+  const desc = `Bill ${ex.bill_number || ''} (${money(billAmount)}) from ${supplier.name} saved${who} from ${item.attachment_part_id === 'photo' ? 'a photo taken when the gear arrived' : 'an invoice@ email'}`.replace(/\s+/g, ' ');
   const log = [{ entity_type: 'supplier', entity_id: supplier.id, action: 'bill_emailed', description: desc + (po ? ` against ${po.po_number}` : ''), changed_by: userId }];
   if (po) log.push({ entity_type: 'purchase_order', entity_id: po.id, action: 'bill_emailed', description: desc, changed_by: userId });
   await supabaseAdmin.from('activity_log').insert(log);
   return bill.id;
+}
+
+// ---------- delivery notes (item 127) ----------
+
+// The bill named on a delivery note just received: when it is already waiting on the Emailed bills
+// page it is saved on the note's PO now. Returns the bill number saved, or null.
+async function saveWaitingBillForDelivery(supabaseAdmin, { supplierId, invoiceNumber, poId }) {
+  const want = normNum(invoiceNumber);
+  if (!supplierId || !want || !poId) return null;
+  const { data: rows } = await supabaseAdmin.from('supplier_bill_inbox').select('id, extracted')
+    .eq('supplier_id', supplierId).eq('status', 'to_check').limit(200);
+  const row = (rows || []).find(r => !isDocket(r.extracted || {}) && (r.extracted?.document_type || 'invoice') === 'invoice' && normNum(r.extracted?.bill_number) === want);
+  if (!row) return null;
+  try {
+    await saveInboxItemAsBill(supabaseAdmin, row.id, { poId, userId: null });
+    return row.extracted.bill_number;
+  } catch (err) {
+    console.error('bill for delivery note not saved:', err.message);
+    return null;
+  }
+}
+
+// An invoice photographed when the gear arrived (any role): it goes through the same intake as an
+// emailed one, already matched to the PO the person received it on. Returns { bill_id } or { error }.
+async function saveUploadedBill(supabaseAdmin, { filePath, fileName, mimeType, extracted, supplierId, poId, userId }) {
+  const { data: row, error } = await supabaseAdmin.from('supplier_bill_inbox').insert({
+    gmail_message_id: `photo-${require('crypto').randomUUID()}`, attachment_part_id: 'photo',
+    file_name: fileName, mime_type: mimeType, file_path: filePath, received_at: new Date().toISOString(),
+    status: 'to_check', extracted, supplier_id: supplierId, po_id: poId, match_confidence: 'confident',
+    match_reason: 'Photographed when the gear arrived, received on this PO', processed_at: new Date().toISOString(),
+  }).select('id').single();
+  if (error) throw error;
+  try {
+    return { bill_id: await saveInboxItemAsBill(supabaseAdmin, row.id, { poId, userId }) };
+  } catch (err) {
+    return { error: err.message };
+  }
 }
 
 // ---------- notifications ----------
@@ -884,5 +946,5 @@ async function processSupplierBills({ budgetMs = 10 * 60 * 1000, extractAttachme
 
 module.exports = {
   INVOICE_ADDRESS, getBillLabelId, isSupplierBillMessage, startSupplierBillProcessing,
-  processSupplierBills, enqueueBillMessage, analyse, saveInboxItemAsBill, saveInboxItemAsCredit, creditLinesPlan, fileDocketsWithBill, matchPurchaseOrder, matchSupplier, fuzzyMatchScore, supplierNameScore,
+  processSupplierBills, enqueueBillMessage, analyse, saveInboxItemAsBill, saveWaitingBillForDelivery, saveUploadedBill, matchPoLine, partNorm, saveInboxItemAsCredit, creditLinesPlan, fileDocketsWithBill, matchPurchaseOrder, matchSupplier, fuzzyMatchScore, supplierNameScore,
 };

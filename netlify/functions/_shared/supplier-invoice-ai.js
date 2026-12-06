@@ -27,12 +27,17 @@ async function extractSupplierInvoiceWithUsage({ fileBase64, mediaType }) {
 - bpay_reference: the BPAY reference/Ref number for paying this account, if shown
 - document_type: one of "invoice" (a tax invoice or bill to pay), "credit_note", "statement" (a list of several invoices or an account summary), "delivery_docket" (a packing slip, delivery docket, proof of delivery, pick slip or order confirmation: goods listed with no amount to pay), or "other" (a quote, remittance or anything else)
 - supplier_kind: "contractor" if the bill is mostly labour or services (hours, call-out, installation, labour hire, equipment hire with an operator, trade work), "supplier" if it is mostly goods or materials
-- bill_number: their invoice or bill number
+- bill_number: their invoice or bill number. On a delivery docket: the docket's own number when it prints one (Docket No, Delivery No, Pick No), otherwise null
+- related_invoice_number: on a delivery docket only, the invoice it says it is for (for example "Delivery for Invoice N52559" gives "N52559"); null on anything else or when not shown
+- document_generated_at: the date and time the document says it was printed or generated, exactly as written, null if not shown
 - bill_date: the invoice date, as YYYY-MM-DD
 - line_items: an array of every line item, each with:
   - description: the item/material description as written
   - part_number: the supplier's product code, part number or catalogue number for the line, exactly as printed (often its own column, such as "Code", "Item", "Part No" or "Product"), null if the line has none
-  - quantity: the quantity supplied on THIS invoice, as a number. When the line shows separate ordered, supplied (shipped, delivered) and back-ordered figures, use the supplied one: an item listed with 0 supplied (already delivered and invoiced earlier, or still on back order) is quantity 0, not the ordered quantity. Default to 1 only when no quantity is shown at all
+  - quantity: the quantity supplied on THIS invoice, as a number. When the line shows separate ordered, supplied (shipped, delivered, "This Delivery") and back-ordered figures, use the supplied one. A blank in that column is 0: an item listed with 0 supplied (already delivered and invoiced earlier, or still on back order) is quantity 0, not the ordered quantity. Default to 1 only when no quantity is shown at all
+  - quantity_ordered: the total ordered for the line when the document has that column ("Total Ordered", "Ordered", "Ord"), as a number, null when not shown
+  - quantity_backordered: the back-ordered figure for the line when the document has that column, as a number, null when not shown
+  - quantity_already_supplied: what was supplied on earlier deliveries when the document has that column ("Already Supplied", "Prev Supplied"), as a number, null when not shown
   - unit_cost: the cost per unit, ex-GST if both are shown, as a plain number (no currency symbols)
   - unit: what the unit price is per, as printed in the line's unit or UOM column (EA, EACH, M, MTR, DRUM, ROLL, COIL, BOX, PK, BAG), null when the invoice shows none
 - subtotal: the subtotal before GST, as a plain number. On a credit note, quantities, unit costs, subtotal, gst and total are the size of the credit as positive numbers (never negative)
