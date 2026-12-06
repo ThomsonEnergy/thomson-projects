@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/document-fonts.css?v=1" />
-<link rel="stylesheet" href="/css/style.css?v=26" />
+<link rel="stylesheet" href="/css/style.css?v=27" />
 <link rel="stylesheet" href="/css/client-page.css?v=1" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
@@ -108,7 +108,7 @@
     <div id="content"><p class="subtitle">Loading the purchase order...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=156"></script>
+  <script src="/js/supabase-client.js?v=157"></script>
   <script>
     const token = new URLSearchParams(window.location.search).get('token');
     // ?rfq=<request token>: a request for quote (item 81), the same sheet with no prices and no PO
@@ -139,7 +139,13 @@
       const deliver = data.deliver || {};
       const s = data.company || {};
       s.logo_url = await smallLogoUrl(s.logo_url);
-      const lines = data.lines || [];
+      // one PO line shared between several jobs and Stock is several lines inside TEops (item 127):
+      // the supplier sees one line with the whole quantity
+      const lines = [];
+      (data.lines || []).forEach((l) => {
+        const same = lines.find(x => x.description === l.description && Number(x.unit_cost) === Number(l.unit_cost));
+        if (same) same.quantity = (Number(same.quantity) || 0) + (Number(l.quantity) || 0); else lines.push({ ...l });
+      });
 
       if (s.logo_url) document.getElementById('brand-mark').innerHTML = `<img src="${s.logo_url}" style="max-height:28px;" />`;
       else document.getElementById('brand-mark').textContent = s.company_name || docName.toUpperCase();

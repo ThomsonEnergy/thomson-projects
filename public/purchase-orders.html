@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=26" />
+<link rel="stylesheet" href="/css/style.css?v=27" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -33,12 +33,12 @@
         <p class="subtitle">One line per order. Tap it to open the PO.</p>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button id="create-po-btn">+ Create purchase order</button>
+        <button id="gear-arrived-btn">Gear arrived</button>
+        <button class="secondary" id="create-po-btn">+ Create purchase order</button>
         <button type="button" class="secondary" id="po-tour-btn" title="A short tour of this page">Show me how</button>
       </div>
-      <div class="grid cols-4" id="po-tiles" style="flex:1 1 560px; max-width:840px;">
+      <div class="grid cols-3" id="po-tiles" style="flex:1 1 420px; max-width:640px;">
         <div class="stat po-tile" data-tab="waiting" role="button" tabindex="0" title="Ordered, not all in yet"><div class="label">Waiting on delivery</div><div class="value" id="stat-waiting">-</div></div>
-        <div class="stat po-tile" data-tab="ready" role="button" tabindex="0" title="Every line received: close them to approve their bills"><div class="label">Ready to close</div><div class="value" id="stat-ready">-</div></div>
         <div class="stat po-tile" data-tab="bills" role="button" tabindex="0" title="A bill line not on the PO or charged more"><div class="label">Bills needing a decision</div><div class="value" id="stat-bills">-</div></div>
         <div class="stat po-tile" data-tab="match" role="button" tabindex="0" title="An emailed bill with no PO number on it: say which PO it is for" style="display:none;"><div class="label">Bills to match</div><div class="value" id="stat-match">-</div></div>
       </div>
@@ -46,7 +46,6 @@
         <div class="po-tabs" id="po-tabs" style="margin:0;">
           <button type="button" class="settings-tab active" data-tab="open">Open</button>
           <button type="button" class="settings-tab" data-tab="waiting">Waiting on delivery</button>
-          <button type="button" class="settings-tab" data-tab="ready">Ready to close</button>
           <button type="button" class="settings-tab" data-tab="bills" id="po-tab-bills" style="display:none;">Bills needing a decision</button>
           <button type="button" class="settings-tab" data-tab="match" id="po-tab-match" style="display:none;">Bills to match</button>
           <button type="button" class="settings-tab" data-tab="closed">Closed</button>
@@ -64,7 +63,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=156"></script>
+  <script src="/js/supabase-client.js?v=157"></script>
   <script src="/js/email-compose.js?v=17"></script>
   <script src="/js/po-bills-match.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -120,19 +119,18 @@
 
     function renderStats() {
       document.getElementById('stat-waiting').textContent = openPos.filter(isWaiting).length;
-      document.getElementById('stat-ready').textContent = openPos.filter(isReady).length;
       const billsTile = document.querySelector('.po-tile[data-tab="bills"]');
       billsTile.style.display = isPricingRole(myRole) ? '' : 'none';
       document.getElementById('stat-bills').textContent = openPos.filter(needsDecision).length;
       const matchTile = document.querySelector('.po-tile[data-tab="match"]');
       const showMatch = isPricingRole(myRole) && toMatch.length > 0;
       matchTile.style.display = showMatch ? '' : 'none';
-      document.getElementById('po-tiles').classList.toggle('cols-4', showMatch);
-      document.getElementById('po-tiles').classList.toggle('cols-3', !showMatch);
+      document.getElementById('po-tiles').classList.toggle('cols-3', showMatch);
+      document.getElementById('po-tiles').classList.toggle('cols-2', !showMatch);
       document.getElementById('stat-match').textContent = toMatch.length;
     }
 
-    // Open POs: the ones needing a decision first, then ready to close, then part received, then ordered.
+    // Open POs: the ones needing a decision first, then all in (waiting on the bill), then part received, then ordered.
     function openOrder(po) {
       if (needsMatch(po)) return 0;
       if (needsDecision(po)) return 0;
@@ -154,7 +152,6 @@
       } else {
         rows = [...openPos].sort((a, b) => openOrder(a) - openOrder(b));
         if (tab === 'waiting') rows = rows.filter(isWaiting);
-        if (tab === 'ready') rows = rows.filter(isReady);
         if (tab === 'bills') rows = rows.filter(needsDecision);
         if (tab === 'match') rows = rows.filter(needsMatch);
       }
@@ -167,7 +164,7 @@
         );
       }
       if (!rows.length) {
-        const empty = { open: 'No open purchase orders.', waiting: 'Nothing waiting on delivery.', ready: 'Nothing ready to close.', bills: 'No bills need a decision.', match: 'No emailed bills waiting for a PO.', closed: 'No closed purchase orders.' }[tab];
+        const empty = { open: 'No open purchase orders.', waiting: 'Nothing waiting on delivery.', bills: 'No bills need a decision.', match: 'No emailed bills waiting for a PO.', closed: 'No closed purchase orders.' }[tab];
         listEl.innerHTML = `<p class="subtitle">${q ? 'No purchase orders match.' : empty}</p>`;
         return;
       }
@@ -236,8 +233,7 @@
           ${poPaidChoiceHtml('np')}
 
           <details class="po-fold" id="np-more" style="margin-top:14px;">
-            <summary>More options <span class="subtitle" style="font-weight:400; font-size:12px; margin-left:auto;">open PO, notes, prices, invoice</span></summary>
-            ${poTypeChoiceHtml('np')}
+            <summary>More options <span class="subtitle" style="font-weight:400; font-size:12px; margin-left:auto;">notes, prices, invoice</span></summary>
             ${poNotesFieldsHtml('np')}
             ${poShowPricesHtml('np')}
             ${isPricingRole(myRole) ? `<button type="button" class="secondary btn-sm" id="np-upload-invoice-btn" style="margin-top:10px;">Or upload the supplier's invoice instead</button>` : ''}
@@ -368,7 +364,7 @@
             vehicle_id: destType === 'vehicle' ? vehicleId : toolsVehicleId,
             po_kind: destType === 'tools' ? 'tools' : 'materials',
             supplier_id: supplierId, supplier_name: supplierName || 'Warehouse', // supplier_name is required
-            po_type: readPoTypeChoice(overlay, 'np'), locked: false, status: 'ordered', amount: 0,
+            po_type: poTypeForRows('np-items-container'), locked: false, status: 'ordered', amount: 0,
             ...readPoNotesFields(overlay, 'np'),
             show_prices: overlay.querySelector('#np-show-prices').checked,
             ...(supplierId ? readPoPaidChoice(overlay, 'np', user.id) : {}),
@@ -398,21 +394,23 @@
     function startListTour() {
       let openedByTour = false;
       startGuidedTour([
-        { target: '#po-tiles', title: 'What needs doing', text: 'Three counts: orders still waiting on delivery, orders with everything in that need closing, and bills that need a decision. Tap one to see just those.' },
-        { target: '#po-tabs', title: 'Open, ready, closed', text: 'Open is every order still on the go. Ready to close is every line in: close it and its bills are approved for payment. Closed is done.' },
+        { target: '#po-tiles', title: 'What needs doing', text: 'Orders still waiting on delivery and bills that need a decision. Tap one to see just those.' },
+        { target: '#po-tabs', title: 'Open and closed', text: 'Open is every order still on the go. A PO closes itself when everything is in and its bill matches to the cent. Closed is done.' },
         { target: '#po-search', title: 'Find one fast', text: 'Type a PO number, a supplier, a job number or a vehicle.' },
         { target: () => document.querySelector('.po-row') || document.getElementById('po-full-list'), title: 'One line per order', text: 'PO number, supplier, where it is going, how much has arrived, and the total. Tap it to open the PO: that is where you receive gear, email it and close it.' },
+        { target: '#gear-arrived-btn', title: 'Gear arrived', text: 'When a delivery turns up, press this and take a photo of the delivery note. It finds the PO, receives what came and back orders the rest.' },
         { target: '#create-po-btn', title: 'A new order starts here', text: 'Who it is for, the supplier, and the lines. Everything else is tucked under More options.' },
         { before: async () => { if (!(createOverlay && createOverlay.isConnected)) { openedByTour = true; await openCreatePoPanel(); } }, target: '#np-dest-type', title: 'First: what is it for?', text: 'A job, Stock for the shed, a vehicle, or Tools. A job PO costs the job when received; a Stock or vehicle PO goes into that count.' },
         { target: '#np-supplier-block', title: 'Then the supplier', text: 'Search for one you have used before, or type a new name and it is added.' },
-        { target: '#np-items-container', title: 'The lines', text: 'Search Stock or type a one-off item, then how many and the unit cost. Picking a prebuild adds every material in it.' },
-        { target: '#np-more', title: 'More options', text: 'An open PO (lines come from the invoice), notes for the supplier or the team, prices on the PO, or upload the invoice instead.' },
+        { target: '#np-items-container', title: 'The lines', text: 'Search Stock or type a one-off item, then how many and the unit cost. Picking a prebuild adds every material in it. One PO can cover several jobs and Stock: tap the For line under an item.' },
+        { target: '#np-more', title: 'More options', text: 'Notes for the supplier or the team, prices on the PO, or upload the invoice instead. A PO made with no lines takes them from the delivery note or the invoice.' },
         { target: '#np-save-btn', title: 'Create', text: 'You get the PO number straight away, with a button to email it to the supplier. Then tick the lines off on the PO as the gear arrives.' },
       ], { key: 'po-list', onEnd: () => { if (openedByTour && createOverlay && createOverlay.isConnected) createOverlay.remove(); } });
     }
     document.getElementById('po-tour-btn').addEventListener('click', startListTour);
 
     document.getElementById('create-po-btn').addEventListener('click', openCreatePoPanel);
+    document.getElementById('gear-arrived-btn').addEventListener('click', () => openGearArrived(null, loadAllPOs));
 
     (async function () {
       const session = await requireLogin();

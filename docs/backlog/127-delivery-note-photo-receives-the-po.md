@@ -1,6 +1,6 @@
 # 127. A photo of the delivery note receives the PO
 
-**Status:** Planned 6 Dec 2026, waiting on yes and three answers.
+**Status:** Built 6 Dec 2026, PR 717 into `staging`. Production migration waits for the yes. What is left: "Not built yet" at the foot.
 
 **Summary:** Gear arrives, the apprentice photographs the delivery note: the app finds the PO, receives what came, marks the rest back ordered, files the note and links the invoice named on it. One PO can be for several jobs and Stock. Fixed or open PO, marking back orders by hand and the separate Close step go.
 
@@ -78,3 +78,13 @@ Size: large (two days). One branch, one delivery.
 Test on staging: staff@staging.test for the photo and receive, finance@staging.test for the bill; needs the AI key on the staging site (reading the photo).
 Simpler: nobody marks a back order, picks a PO type, remembers to close a PO, matches the bill to the PO, or moves lines one at a time (tick, send; a split is two numbers and the rest fills itself); the apprentice takes one photo and taps one button. Still by hand: tapping the PO when the note has no PO number and two POs fit (the app cannot know), and deciding on a red bill line (money).
 Best model: Fable 5.2 (this chat), effort xhigh, because it is a migration that changes stock counts, job costs and bill approval plus code in one go.
+
+## Built (6 Dec 2026, PR 717)
+
+Everything in A, B, C, C2 and D above, written up in spec A10 ("Gear arrived and one PO for several jobs"). Proved in a browser on a local copy with sample PO data at phone and desktop size (this cloud session could not reach the preview or staging site), and the database functions on a scratch database (33 checks). Not yet proved: a real photo read end to end on staging (needs the AI key there).
+
+## Not built yet
+
+- "Add to PO 2031 (not sent)" when making a PO for a supplier who already has an unsent one.
+- The other two scan paths (Create PO "Scan the invoice or receipt", the supplier page's Upload) still run their own code; Gear arrived takes a note or an invoice itself.
+- A "Billed, not delivered yet" chip on the PO list (the PO page's next step says it).

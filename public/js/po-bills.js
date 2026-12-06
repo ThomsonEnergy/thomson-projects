@@ -134,19 +134,44 @@ function poNextStep(po, bills, { emailed, role } = {}) {
   // closing approves the PO's bills for payment, so it is the office's step (item 121): anyone else is told it is done with them
   const canClose = isPricingRole(role);
   const office = { key: 'office', label: 'All in. The office closes it', hint: 'Admin, Finance or Sales close the PO, which approves its bills for payment.', done: true };
-  if (po.status === 'received' && c.total) return canClose ? { key: 'close', label: 'All received: close and approve', hint: 'Closing approves its bills for payment.' } : office;
+  // an all-in PO closes itself the moment its bill matches to the cent (item 127); one still open is waiting on the bill
+  const noBill = !(bills || []).some(b => b.kind !== 'credit_note');
+  if (po.status === 'received' && c.total) return canClose
+    ? { key: 'close', label: 'All received: close and approve', hint: noBill ? 'No bill yet. It closes by itself when the bill arrives and matches, or close it now.' : 'Closing approves its bills for payment.' }
+    : { ...office, hint: 'It closes by itself when the bill matches. Otherwise Admin, Finance or Sales close it.' };
   if (!c.total) {
     // Reading the invoice is for pricing roles only (bug F9); anyone else adds the lines by hand.
-    if (po.po_type === 'open' && po.supplier_id && isPricingRole(role)) return { key: 'invoice', label: "Upload the supplier's invoice", hint: 'An open PO takes its lines from the invoice.' };
-    if (po.po_type === 'open' && po.supplier_id) return { key: 'add', label: 'Add the lines', hint: "What arrived, how many, and the unit cost. Admin, Finance or Sales can upload the supplier's invoice instead." };
+    if (po.supplier_id && !po.stock_source) return { key: 'gear', label: 'Gear arrived: photo of the delivery note', hint: "A PO with no lines takes them from the delivery note or the supplier's invoice. Or add the lines under More." };
     return { key: 'add', label: 'Add the lines', hint: 'What is being ordered, how many, and the unit cost.' };
   }
   if (po.supplier_id && !po.stock_source && !emailed && !c.received) return { key: 'email', label: 'Email the PO to the supplier', hint: 'Then tick each line below as it arrives.' };
+  if (c.toReceive && po.supplier_id && !po.stock_source) return { key: 'gear', label: 'Gear arrived: photo of the delivery note', hint: noBill ? 'Or tick the lines below and press Receive.' : 'The bill is here, the gear is not all in. Or tick the lines below and press Receive.' };
   if (c.toReceive) return { key: 'receive', label: 'Receive what arrived', hint: 'Tick the lines that came in, then press Receive.' };
   if (c.backordered) return canClose
-    ? { key: 'close', label: `Waiting on ${c.backordered} back ordered line${c.backordered === 1 ? '' : 's'}`, hint: 'Wait for it, or close now and it is cancelled off the PO.', secondary: true }
+    ? { key: 'close', label: `Waiting on ${c.backordered} back ordered line${c.backordered === 1 ? '' : 's'}`, hint: 'Photo the delivery note when it arrives. Or close now and it is cancelled off the PO.', secondary: true }
     : { key: 'office', label: `Waiting on ${c.backordered} back ordered line${c.backordered === 1 ? '' : 's'}`, hint: 'Receive it when it arrives. The office can close the PO without it.', done: true };
   return canClose ? { key: 'close', label: 'Close PO' } : office;
+}
+
+// ---------- Deliveries on a PO (item 127) ----------
+// Each photo of a delivery note taken with Gear arrived: what it brought, where it went, the photo.
+function renderPoDeliveries(po) {
+  const list = [...(po.po_deliveries || [])].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  if (!list.length) return '';
+  return `<details class="po-fold card" id="po-deliveries">
+    <summary>Deliveries <span class="subtitle" style="font-weight:400; font-size:13px; margin-left:auto;">${list.length} delivery note${list.length === 1 ? '' : 's'}</span></summary>
+    ${list.map(d => `<div style="margin-top:10px; font-size:13px;">
+      <div><strong>${escapeHtml(new Date(d.created_at).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short' }))}</strong>${d.docket_number ? ' &middot; ' + escapeHtml(d.docket_number) : ''}${d.invoice_number ? ' &middot; invoice ' + escapeHtml(d.invoice_number) : ''}
+        ${d.file_path ? ` &middot; <a href="#" class="link-quiet po-delivery-photo" data-path="${escapeHtml(d.file_path)}">Photo</a>` : ''}</div>
+      ${(d.po_delivery_lines || []).map(l => `<div class="subtitle" style="font-size:13px;">${escapeHtml(l.description)} x${escapeHtml(poQty(l.qty_delivered))}${l.sent_to ? ' to ' + escapeHtml(l.sent_to) : ''}${Number(l.qty_backordered) > 0 ? ` <span style="color:var(--amber);">(${escapeHtml(poQty(l.qty_backordered))} back ordered)</span>` : ''}</div>`).join('')}
+    </div>`).join('')}
+  </details>`;
+}
+function wirePoDeliveries(root) {
+  root.querySelectorAll('.po-delivery-photo').forEach(a => a.addEventListener('click', async (e) => {
+    e.preventDefault();
+    try { await openSignedDocInNewTab(a.dataset.path); } catch (err) { alert('Could not open: ' + friendlyError(err)); }
+  }));
 }
 
 // ---------- Delete a PO line that no bill charges for (item 88, migration 20261204000000) ----------

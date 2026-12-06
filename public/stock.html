@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=26" />
+<link rel="stylesheet" href="/css/style.css?v=27" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -66,7 +66,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=156"></script>
+  <script src="/js/supabase-client.js?v=157"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allMaterials = [];
@@ -445,8 +445,7 @@
           <button type="button" class="secondary btn-sm" id="csp-add-line-btn">+ Add item</button>
           ${poPaidChoiceHtml('csp')}
           <details class="po-fold" style="margin-top:14px;">
-            <summary>More options <span class="subtitle" style="font-weight:400; font-size:12px; margin-left:auto;">open PO, invoice</span></summary>
-            ${poTypeChoiceHtml('csp')}
+            <summary>More options <span class="subtitle" style="font-weight:400; font-size:12px; margin-left:auto;">invoice</span></summary>
             ${isPricingRole(myRole) ? `<button type="button" class="secondary btn-sm" id="csp-upload-invoice-btn" style="margin-top:10px;">Or upload the supplier's invoice instead</button>` : ''}
           </details>
           <div style="margin-top:14px;">
@@ -494,7 +493,7 @@
 
           const { data: newPo, error: poErr } = await supabaseClient.from('purchase_orders').insert({
             project_id: null, supplier_id: supplierId, supplier_name: supplierName,
-            po_type: readPoTypeChoice(overlay, 'csp'), locked: false, status: 'ordered', amount: 0,
+            po_type: poTypeForRows('csp-items-container'), locked: false, status: 'ordered', amount: 0,
             ...readPoPaidChoice(overlay, 'csp', user.id),
             description: 'Stock purchase order',
           }).select('id, po_number, supplier_id, project_id').single();

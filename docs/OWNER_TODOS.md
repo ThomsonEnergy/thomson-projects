@@ -40,3 +40,5 @@ Live progress on the outside accounts (D-U-N-S, Apple, Twilio, Telstra, Google W
 - **BCNSW eCert API access (item 102):** owner to ask BCNSW for API access, the technical pack and test credentials, and whether a fixed IP address is needed (asked for 20 Nov 2026, not yet sent). Blocks item 102 (CCEW sent from the job). Item 116 part A files the finished CCEW from BCNSW's own email without the API, so the API now only saves the typing.
 - **Google OAuth app:** internal Google Workspace app, no Google verification needed, so this is fast. The shared inbox already uses one; per-user Gmail scopes are an extension.
 
+
+- **Item 127 (Gear arrived), before it goes live:** say yes to migration `20261230000000_delivery_notes.sql` on production at release (money and stock: backup first). Test on staging with a real delivery note photo (needs the AI key on the staging site).
