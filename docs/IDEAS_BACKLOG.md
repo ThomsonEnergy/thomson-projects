@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-46 open items. Next free item number: **127**.
+47 open items. Next free item number: **128**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -60,4 +60,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 123 | [Walkthrough fixes, B1 to B8](backlog/123-walkthrough-fixes-b1-to-b8.md) | Planned 2 Dec 2026, waiting on yes. | `project.html`, `supabase-client.js`, `invoice-claim.js`, `home.html`, `waiting-on-us.js`, `schedule.html` +10 more |
 | 124 | [Invoice shows the stage name and a description](backlog/124-invoice-shows-the-stage-name-and-a-description.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `project.html`, `invoice-claim.js`, `invoice-actions.js`, `project-invoice-actuals.js`, `invoice.html`, `create-invoice.js` +1 more |
 | 125 | [Schedule: meetings, and bookings that repeat every week](backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `supabase-client.js`, `schedule.html`, `schedule-repeat.js`, `my-day.html`, `ai-actions.js` |
+| 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | Planned 6 Dec 2026, waiting on yes and three answers. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html`, `home.html`, `my-day.html` +10 more |
 <!-- index:end -->
