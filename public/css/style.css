@@ -1107,6 +1107,13 @@ html[data-theme="navy"] .success-box {
 .po-line-body { flex: 1; min-width: 0; }
 .po-line-desc { font-size: 15px; }
 .po-line-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+/* item 127: the pieces of one ordered line (split between places, or part delivered) under one heading */
+.po-line-group { border-bottom: 1px solid var(--border); padding: 8px 0 2px; }
+.po-line-group:last-child { border-bottom: 0; }
+.po-line-group-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding-left: 34px; }
+.po-line-group .po-line { padding: 4px 0; border-bottom: 0; }
+button.po-line-split { padding: 0 8px; min-height: 26px; font-size: 13px; font-weight: 600; }
+.po-receive-bar .po-send-btn { font-size: 16px; padding: 12px 18px; }
 button.po-line-more { padding: 2px 10px; min-height: 32px; font-size: 20px; line-height: 1; flex-shrink: 0; }
 .po-receive-bar { position: sticky; bottom: 0; background: var(--surface); padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; z-index: 5; }
 .po-receive-bar .po-receive-btn { font-size: 16px; padding: 12px 18px; }

@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=26" />
+<link rel="stylesheet" href="/css/style.css?v=27" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   .sched-day { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); margin:12px 0 2px; }
@@ -79,6 +79,7 @@
           <p class="subtitle" style="margin:0;">Your shortcuts - star any tab up top to add one, or edit here.</p>
           <button type="button" class="secondary" id="edit-quick-nav-btn" style="font-size:12px; padding:6px 10px;">Edit</button>
         </div>
+        <button type="button" id="gear-arrived-btn" style="width:100%; margin-bottom:10px;" title="Take a photo of the delivery note: it receives what came and back orders the rest">Gear arrived</button>
         <div class="quick-nav" id="quick-nav"><p class="subtitle">Loading...</p></div>
         <p id="daily-quote" class="subtitle" style="display:none; margin:0 0 12px; font-size:13px;"></p>
       </div>
@@ -120,7 +121,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=156"></script>
+  <script src="/js/supabase-client.js?v=157"></script>
   <script src="/js/feed.js?v=11"></script>
   <script src="/js/my-link.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -420,6 +421,7 @@
       })();
     }
     document.getElementById('edit-quick-nav-btn').addEventListener('click', openEditQuickNavPanel);
+    document.getElementById('gear-arrived-btn').addEventListener('click', () => openGearArrived());
 
     // The next 7 days of your own schedule, beside the shortcuts (today's
     // bookings used to be a line in Needs attention instead).

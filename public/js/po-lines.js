@@ -8,8 +8,13 @@
 // price, with the part number; stock_item_from_line makes the Stock item for a line ticked "Add to
 // Stock", or hands back the one that name or part number already is.
 // Needs from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, poOverlay,
-// getPrebuilds, matchesAllWords, getMyRole, isPricingRole, poQty, poPlaceLabel, logActivity; and from
-// js/stock-picker.js (loaded with this file): loadStockFacts, stockFactsChanged, stockFactsLineHtml.
+// getPrebuilds, matchesAllWords, getMyRole, isPricingRole, poQty, poPlaceLabel, logActivity; from
+// js/stock-picker.js (loaded with this file): loadStockFacts, stockFactsChanged, stockFactsLineHtml;
+// and from js/po-send.js (loaded with this file): openSplitEditor.
+//
+// One PO for several jobs and Stock (item 127): every row has a "For" line. Left alone the row is for
+// wherever the PO is for; tapped, it is shared between jobs, Stock and vehicles (openSplitEditor) and
+// savePoLines writes one line per place, tied together by line_group so the supplier sees one line.
 
 // ---------- the item row ----------
 // Shared searchable item row for PO lines: type-ahead over Stock (name or part number) and the
@@ -39,8 +44,38 @@ function buildMaterialSearchRow(materials, containerId) {
       <span>Not in Stock.</span>
       <input class="po-line-part" placeholder="Part number (optional)" autocomplete="off" style="flex:1 1 150px; max-width:220px; font-size:13px;" />
       <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400; color:var(--text);"><input type="checkbox" class="po-line-to-stock" style="width:20px; height:20px; min-height:0 !important; padding:0 !important;" /> Add to Stock</label>
+    </div>
+    <div class="pml-for" style="grid-column:1 / -1; font-size:12px; color:var(--muted); margin-top:-2px;">
+      <a href="#" class="link-quiet po-line-for"></a>
     </div>`;
+  // a new row is for the same place as the row above it (several lines for one other job in a row)
+  const above = [...container.querySelectorAll('.po-material-line')].pop();
+  row._for = above && above._for && !above._for.parts.length ? { parts: [], restPlace: above._for.restPlace } : null;
   container.appendChild(row);
+  const forLink = row.querySelector('.po-line-for');
+  const drawFor = () => {
+    const f = row._for;
+    forLink.textContent = !f ? 'For: same as the PO. Split it or send it elsewhere'
+      : 'For: ' + f.parts.map(p => `${poQty(p.qty)} ${p.place.label}`).concat(f.parts.length ? [`the rest ${f.restPlace ? f.restPlace.label : 'same as the PO'}`] : [f.restPlace.label]).join(', ') + '. Change';
+    forLink.style.color = f ? 'var(--text)' : '';
+  };
+  // a Tools PO, or adding to a PO that pulls from our own stock: lines have no place of their own
+  if (container.dataset.noFor) row.querySelector('.pml-for').style.display = 'none';
+  forLink.addEventListener('click', async (e) => {
+    e.preventDefault();
+    const total = parseFloat(row.querySelector('.po-line-qty').value) || 0;
+    if (!(total > 0)) { alert('Type the quantity first.'); return; }
+    const result = await openSplitEditor({
+      title: row.querySelector('.po-line-search').value.trim() || 'This line', total, restLabel: 'the same place as the PO',
+      parts: row._for ? row._for.parts : [], restPlace: row._for ? row._for.restPlace : null, saveLabel: 'Done', fillFirst: true,
+    });
+    if (!result) return;
+    // all of it to one place is "this line is for there", not a split
+    if (result.parts.length === 1 && result.restQty === 0) row._for = { parts: [], restPlace: result.parts[0].place };
+    else row._for = result.parts.length || result.restPlace ? { parts: result.parts, restPlace: result.restPlace } : null;
+    drawFor();
+  });
+  drawFor();
 
   const searchInput = row.querySelector('.po-line-search');
   const resultsEl = row.querySelector('.po-line-results');
@@ -128,6 +163,7 @@ function readMaterialLineRows(containerId) {
       unit_cost: parseFloat(row.querySelector('.po-line-cost').value) || 0,
       part_number: (row.querySelector('.po-line-part')?.value || '').trim() || null,
       addToStock: !materialId && !!row.querySelector('.po-line-to-stock')?.checked,
+      for: row._for || null,
     };
   }).filter(l => l.description && l.quantity > 0);
 }
@@ -143,6 +179,8 @@ function materialLineRowsProblem(containerId) {
     const costRaw = rows[i].querySelector('.po-line-cost').value.trim();
     if (!(qty > 0)) return `Line ${i + 1} (${desc}) has no quantity.`;
     if (costRaw === '' || isNaN(parseFloat(costRaw))) return `Line ${i + 1} (${desc}) has no unit cost. Enter 0 if it is free.`;
+    const shared = rows[i]._for ? rows[i]._for.parts.reduce((s, p) => s + Number(p.qty), 0) : 0;
+    if (shared > qty + 0.001) return `Line ${i + 1} (${desc}): ${poQty(shared)} are sent to other places but the line is only ${poQty(qty)}. Tap its For line to fix it.`;
   }
   return '';
 }
@@ -164,11 +202,23 @@ async function savePoLines(po, rows, { userId, tools = null } = {}) {
       if (error) throw error;
       materialId = data.material_id;
     }
-    lines.push({
-      po_id: po.id, material_id: materialId, description: l.description, quantity: l.quantity, unit_cost: l.unit_cost,
+    const base = {
+      po_id: po.id, material_id: materialId, description: l.description, unit_cost: l.unit_cost,
       part_number: l.part_number || null, added_by: userId,
       ...(tools ? { is_tool: true, tool_kind: tools.kind } : {}),
+    };
+    // every insert names the same columns (one multi-row insert), so a line with no place of its own says so with nulls
+    const forCols = (place) => ({
+      for_type: place ? place.dest : null, for_job_id: place ? place.job_id : null,
+      for_cost_centre_id: place ? place.cost_centre_id : null, for_vehicle_id: place ? place.vehicle_id : null,
     });
+    const f = tools ? null : l.for;
+    if (!f || !f.parts.length) { lines.push({ ...base, quantity: l.quantity, line_group: null, ...forCols(f ? f.restPlace : null) }); continue; }
+    // shared between places: one line each, tied together so the page and the supplier see one ordered line
+    const group = crypto.randomUUID();
+    const rest = Math.round((l.quantity - f.parts.reduce((s, p) => s + Number(p.qty), 0)) * 100) / 100;
+    f.parts.forEach(p => lines.push({ ...base, quantity: Number(p.qty), line_group: group, ...forCols(p.place) }));
+    if (rest > 0) lines.push({ ...base, quantity: rest, line_group: group, ...forCols(f.restPlace) });
   }
   if (!lines.length) return lines;
   const { error } = await supabaseClient.from('purchase_order_line_items').insert(lines);
@@ -177,11 +227,15 @@ async function savePoLines(po, rows, { userId, tools = null } = {}) {
   return lines;
 }
 
+// A PO made with no lines takes them from the supplier's bill or the delivery note ('open'); one with
+// lines is matched against them ('fixed'). Nobody picks this any more (item 127).
+function poTypeForRows(containerId) { return readMaterialLineRows(containerId).length ? 'fixed' : 'open'; }
+
 // "+ Add an item" on an open PO.
 async function openAddPoItemPanel(po, onComplete) {
   const overlay = poOverlay(`
     <h2>Add to PO ${escapeHtml(po.po_number || '')}</h2>
-    <div id="api-items" data-supplier-id="${escapeHtml(po.supplier_id || '')}"></div>
+    <div id="api-items" data-supplier-id="${escapeHtml(po.supplier_id || '')}"${po.po_kind === 'tools' || po.stock_source ? ' data-no-for="1"' : ''}></div>
     <button type="button" class="secondary btn-sm" id="api-add-line">+ Add another</button>
     <div style="margin-top:14px;">
       <button id="api-save-btn">Add</button>

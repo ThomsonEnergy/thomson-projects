@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=26" />
+<link rel="stylesheet" href="/css/style.css?v=27" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -31,9 +31,9 @@
     <div id="po-page" class="page-cols"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=156"></script>
+  <script src="/js/supabase-client.js?v=157"></script>
   <script src="/js/email-compose.js?v=17"></script>
-  <script src="/js/po-bills.js?v=4"></script>
+  <script src="/js/po-bills.js?v=5"></script>
   <script src="/js/po-bills-match.js?v=1"></script>
   <script src="/js/supplier-bill-actions.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -115,13 +115,13 @@
         <div class="card" id="po-lines-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <h2 style="margin:0;">Lines${c.total ? ` <span class="subtitle" style="font-size:14px; font-weight:400;">${c.received} of ${c.total} received</span>` : ''}</h2>
-            ${open && c.toReceive + c.backordered > 0 ? '<a href="#" class="link-quiet" id="po-select-all" style="font-size:14px;">Tick all</a>' : ''}
+            <span style="display:flex; gap:10px; align-items:center;">${open && !po.stock_source && po.supplier_id ? '<button type="button" class="btn-sm" id="po-gear-btn">Gear arrived</button>' : ''}${open && c.toReceive + c.backordered > 0 ? '<a href="#" class="link-quiet" id="po-select-all" style="font-size:14px;">Tick all</a>' : ''}</span>
           </div>
-          ${open && c.toReceive + c.backordered > 0 ? '<p class="subtitle" style="margin:4px 0 8px; font-size:13px;">Tick what arrived, then press Receive. Anything else for a line is under its &#8943; button.</p>' : '<div style="height:8px;"></div>'}
+          ${open && c.toReceive + c.backordered > 0 ? '<p class="subtitle" style="margin:4px 0 8px; font-size:13px;">Tick what arrived, then Receive. Tick lines and Send to move them to another job, Stock or a vehicle. Tap a quantity to send only some.</p>' : '<div style="height:8px;"></div>'}
           <div id="po-lines">${renderPoTickLines(po, true)}</div>
           <div class="po-receive-bar" id="po-receive-bar" style="display:none;">
             <button type="button" class="po-receive-btn">Receive</button>
-            <span class="subtitle" style="font-size:13px;">or <a href="#" class="po-receive-elsewhere link-quiet">somewhere else</a></span>
+            <button type="button" class="secondary po-send-btn">Send to...</button>
           </div>
           ${open && !po.stock_source ? '<div style="margin-top:12px;"><button type="button" class="secondary btn-sm" id="po-add-item-btn">+ Add an item</button></div>' : ''}
           ${budgetPercent !== null ? `
@@ -149,6 +149,8 @@
           </div>
         </details>` : ''}
 
+        ${renderPoDeliveries(po)}
+
         <details class="po-fold card" id="po-log">
           <summary>Log <span class="subtitle" style="font-weight:400; font-size:13px; margin-left:auto;">who did what, when</span></summary>
           <div id="po-log-body" style="margin-top:8px;"></div>
@@ -165,6 +167,7 @@
         else if (key === 'invoice') uploadInvoiceForPo(po);
         else if (key === 'add') loadPoLines().then(() => openAddPoItemPanel(po, load)).catch(err => alert(err.message));
         else if (key === 'email') emailPurchaseOrder(po, nextBtn);
+        else if (key === 'gear') openGearArrived(po, load);
         else if (key === 'receive') {
           const first = document.querySelector('.po-line-cb');
           document.getElementById('po-lines-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -176,6 +179,9 @@
         onShowLog: () => { const d = document.getElementById('po-log'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
       }));
       document.getElementById('po-tour-btn').addEventListener('click', startPoTour);
+      const gearBtn = document.getElementById('po-gear-btn');
+      if (gearBtn) gearBtn.addEventListener('click', () => openGearArrived(po, load));
+      wirePoDeliveries(pageEl);
       const addBtn = document.getElementById('po-add-item-btn');
       if (addBtn) addBtn.addEventListener('click', () => loadPoLines().then(() => openAddPoItemPanel(po, load)).catch(err => alert(err.message)));
       const notesBtn = document.getElementById('po-notes-btn');
@@ -208,13 +214,13 @@
       const po = current ? current.po : null;
       const where = po ? poWhereShort(po) : 'the job';
       startGuidedTour([
-        { target: '#po-status', title: 'What state the PO is in', text: 'Ordered: nothing in yet. Part received: some lines in. All received: everything is in, close it to approve its bills. Closed: approved and done.' },
+        { target: '#po-status', title: 'What state the PO is in', text: 'Ordered: nothing in yet. Part received: some lines in. All received: everything is in. Closed: approved and done. A PO closes itself when everything is in and its bill matches to the cent.' },
         { target: '#po-next', title: 'The next step is always here', text: 'This button is the one thing to do next on this PO: email it, receive what arrived, decide on a bill, or close it. Press it and it takes you there.' },
-        { target: () => document.querySelector('.po-line-cb') || document.querySelector('.po-line') || document.getElementById('po-lines'), title: 'Tick what arrived', text: 'Each line has a tick box. When the gear turns up, tick the lines that came in. Tick all does every line at once.' },
-        { before: () => setTick(true), target: '#po-receive-bar', title: 'Then press Receive', text: `One button receives every ticked line to ${where}: it goes on the job's costs or into that stock count. "Somewhere else" is for the odd line that went to the Warehouse or a van instead.` },
-        { before: () => setTick(false), target: () => document.querySelector('.po-line-more'), title: 'Anything else for a line', text: 'Back ordered, move it to another job or stock, undo a tick, add it to Stock, mark it as a tool, or delete a line no bill charges for: all under this button.' },
+        { target: () => document.querySelector('.po-line-cb') || document.querySelector('.po-line') || document.getElementById('po-lines'), title: 'Tick what arrived', text: 'Gear arrived takes a photo of the delivery note and does this for you. By hand: tick the lines that came in. Tick all does every line at once.' },
+        { before: () => setTick(true), target: '#po-receive-bar', title: 'Then press Receive', text: `Receive lands every ticked line where it is for (${where} unless the line says another place). Send to moves the ticked lines to another job, Stock or a vehicle. Tap a quantity to send only some of it.` },
+        { before: () => setTick(false), target: () => document.querySelector('.po-line-more'), title: 'Anything else for a line', text: 'Undo a tick, add it to Stock, mark it as a tool, or delete a line no bill charges for: all under this button.' },
         { target: '#po-more-btn', title: 'Everything else is under More', text: 'Add an item, edit the lines, email the PO, view the PDF, notes, prices on the PO, upload the invoice, close or reopen, and the log.' },
-        { target: '#po-bills', title: 'Bills', text: "The supplier's invoices for this PO. Green lines match the PO; a red line is not on the PO or costs more, and needs Accept or Deny. Closing the PO approves its bills for payment." },
+        { target: '#po-bills', title: 'Bills', text: "The supplier's invoices for this PO. Green lines match the PO; a red line is not on the PO or costs more, and needs Accept or Deny. A bill that matches to the cent is approved by itself once everything is in." },
         { target: '#po-where', title: 'Where it is going', text: 'Tap the job, vehicle or Stock name to go there. Back to the list with the arrow at the top.' },
       ], { key: 'po-page', onEnd: () => setTick(false) });
     }

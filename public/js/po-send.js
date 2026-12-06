@@ -54,7 +54,7 @@ async function openPlacePicker({ title = 'Send to...' } = {}) {
       if (!job) return;
       const stage = overlay.querySelector('#pp-stage');
       const stageName = stage.value ? stage.options[stage.selectedIndex].textContent : '';
-      done({ dest: 'job', job_id: job.id, cost_centre_id: stage.value || null, vehicle_id: null, label: job.label.split(' ')[0] + (stageName ? ` (${stageName})` : '') });
+      done({ dest: 'job', job_id: job.id, cost_centre_id: stage.value || null, vehicle_id: null, label: job.label + (stageName ? ` (${stageName})` : '') });
     });
   });
 }
@@ -63,8 +63,10 @@ async function openPlacePicker({ title = 'Send to...' } = {}) {
 // the numbers cannot fail to add up.
 //   total: the quantity. restLabel: where the rest is now ("J7040", "Stock", "this PO").
 //   parts: [{ qty, place }] already set (Create PO rows keep theirs). restPlace: a changed place for the rest.
+//   fillFirst: the first place picked takes the whole quantity until a smaller number is typed (Create PO:
+//   "this line is for J7040" is the common case there).
 // Resolves { parts: [{ qty, place }], restQty, restPlace } (restPlace null: the rest stays where it is), or null.
-function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null, saveLabel = 'Save' }) {
+function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null, saveLabel = 'Save', fillFirst = false }) {
   return new Promise(resolve => {
     const state = { parts: parts.map(p => ({ ...p })), restPlace };
     const overlay = openModal(`
@@ -111,7 +113,7 @@ function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null
       // the place first, then the number: two taps and one number for each split
       const place = await openPlacePicker({ title: 'Where do some of these go?' });
       if (!place) return;
-      state.parts.push({ qty: '', place });
+      state.parts.push({ qty: fillFirst && !state.parts.length ? Number(total) : '', place });
       draw();
       const inputs = partsEl.querySelectorAll('.se-qty');
       inputs[inputs.length - 1].focus();

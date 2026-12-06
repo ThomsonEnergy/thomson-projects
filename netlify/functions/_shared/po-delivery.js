@@ -183,4 +183,4 @@ async function loadNote(admin, filePath) {
   return { ex, isBill: type === 'invoice' && (Number(ex.total) > 0 || Number(ex.subtotal) > 0) };
 }
 
-module.exports = { readDeliveryNote, loadNote, noteLines, planDelivery, fingerprint };
+module.exports = { readDeliveryNote, loadNote, noteLines, fingerprint };

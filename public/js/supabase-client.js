@@ -5941,10 +5941,6 @@ function fuzzyMatchScore(a, b) {
   return matches / Math.max(wordsA.size, wordsB.length);
 }
 
-function poLineMoney(li) {
-  return `${li.quantity} × ${money(li.unit_cost)} = ${money(li.quantity * li.unit_cost)}`;
-}
-
 function poPlaceLabel(type) {
   return type === 'job' ? 'Job' : type === 'vehicle' ? 'Vehicle' : type === 'tools' ? 'Tools register' : 'Warehouse';
 }
@@ -6055,8 +6051,8 @@ function poShowPricesHtml(prefix) {
 function poPaidLabel(method) { return { card: 'card', cash: 'cash', bank_transfer: 'bank transfer', airwallex: 'Airwallex' }[method] || 'other'; }
 // PO lines (js/po-lines.js, item 121): the item row of every Create PO panel, + Add an item, Edit the
 // lines and Add to Stock from a line. A Create PO panel gets it with loadPoScan().
-const loadPoLines = () => Promise.all([loadStockPicker(), loadJsOnce('/js/po-lines.js?v=2', () => typeof buildMaterialSearchRow === 'function')]);
-const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=2', () => typeof wirePoScan === 'function')]);
+const loadPoLines = () => Promise.all([loadStockPicker(), loadPoSend(), loadJsOnce('/js/po-lines.js?v=2', () => typeof buildMaterialSearchRow === 'function')]);
+const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=3', () => typeof wirePoScan === 'function')]);
 // Tick and send, and splitting a quantity (js/po-send.js, item 127); Gear arrived, the photo of the
 // delivery note (js/po-delivery.js, item 127). Both loaded when first used.
 const loadPoSend = () => loadJsOnce('/js/po-send.js?v=1', () => typeof openSplitEditor === 'function');
@@ -6224,8 +6220,6 @@ function openSupplierEmail({ kind, id, intro }) {
   });
 }
 
-// Create PO panels: lines known now (a fixed PO, the invoice is matched to them) or an open PO whose
-// lines are filled in from the supplier's invoice when the bill is saved.
 // ---------- Simpler purchase orders (backlog item 31, 23 Oct 2026) ----------
 // One PO is one page (purchase-order.html). Lists show one short row per PO; the page shows the
 // next step, the lines with a tick box each (tick what arrived, one Receive button) and everything
@@ -6386,7 +6380,7 @@ function renderPoTickLines(po, canEdit) {
       : (!li.received && !li.material_id && !po.stock_source && STOCK_TOOL_WORDS.test(li.description || '')) ? ` <span class="badge draft" style="color:var(--amber);" title="Use the ... on the line and pick This is a tool, so it lands in the Tools register">Looks like a tool, mark it?</span>` : '';
     const canSplit = tickable && !tool && !po.stock_source && Number(li.quantity) > 1;
     const qty = canSplit
-      ? `<button type="button" class="secondary po-line-qty" data-line-id="${escapeHtml(li.id)}" title="Send some of these somewhere else">${escapeHtml(poQty(li.quantity))}</button>`
+      ? `<button type="button" class="secondary po-line-split" data-line-id="${escapeHtml(li.id)}" title="Send some of these somewhere else">${escapeHtml(poQty(li.quantity))}</button>`
       : escapeHtml(poQty(li.quantity));
     return `<div class="po-line${li.received ? ' is-received' : ''}${inGroup ? ' is-part' : ''}" data-line-id="${escapeHtml(li.id)}">
       <label class="po-line-tick">${tickable ? `<input type="checkbox" class="po-line-cb" data-line-id="${escapeHtml(li.id)}" aria-label="Tick: ${escapeHtml(li.description)}" />` : `<span class="po-line-mark">${li.received ? '&#10003;' : ''}</span>`}</label>
@@ -6519,7 +6513,7 @@ function wirePoTickLines(container, po, { role, onComplete, bar, selectAll, line
     const lines = ticked().filter(li => !poLineIsTool(li, po));
     if (lines.length) loadPoSend().then(() => openSendPanel(lines, po, onComplete)).catch(err => alert(friendlyError(err)));
   });
-  container.querySelectorAll('.po-line-qty').forEach(b => b.addEventListener('click', () => {
+  container.querySelectorAll('.po-line-split').forEach(b => b.addEventListener('click', () => {
     const li = lineOf(b.dataset.lineId);
     if (li) loadPoSend().then(() => openSplitSheet(li, po, onComplete)).catch(err => alert(friendlyError(err)));
   }));
@@ -6595,7 +6589,7 @@ function showPoCreatedPanel(newPo, supplierName, { onDone } = {}) {
 async function loadPurchaseOrderFull(poId) {
   const { data, error } = await supabaseClient
     .from('purchase_orders')
-    .select('*, purchase_order_line_items(*, destination_job:projects!destination_job_id(name, job_number), for_job:projects!for_job_id(name, job_number), for_vehicle:fleet_vehicles!for_vehicle_id(vehicle_name, rego)), suppliers(name, contact_email), projects(name, job_number), fleet_vehicles!vehicle_id(vehicle_name, rego)')
+    .select('*, purchase_order_line_items(*, destination_job:projects!destination_job_id(name, job_number), for_job:projects!for_job_id(name, job_number), for_vehicle:fleet_vehicles!for_vehicle_id(vehicle_name, rego)), po_deliveries(id, docket_number, invoice_number, note_date, file_path, created_at, po_delivery_lines(description, qty_delivered, qty_backordered, sent_to)), suppliers(name, contact_email), projects(name, job_number), fleet_vehicles!vehicle_id(vehicle_name, rego)')
     .eq('id', poId).maybeSingle();
   if (error) throw error;
   if (!data) return null;
