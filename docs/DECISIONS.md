@@ -8,6 +8,10 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 7 Dec 2026
+
+- Timesheet push still refused 7 Dec: mapping still holds Office pay item `10a6124a`, nothing in Xero since 23 Nov for 9 staff (all with non-job hours). Owner re-picks Ord. Office in Xero Mapping; plan offered (not built) for the push to check pay items first and say which is wrong.
+
 ## 6 Dec 2026
 
 - Item 127 added to (owner): tick lines and send them to another job, Stock or a van in one go; tap a quantity to split it (2 here, 5 there, the rest fills itself). Same control on Create PO, Gear arrived and the PO page. Detail: backlog 127, C2.
