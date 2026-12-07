@@ -1,6 +1,6 @@
 # 127. A photo of the delivery note receives the PO
 
-**Status:** Built 6 Dec 2026, PR 717 into `staging`. Production migration waits for the yes. What is left: "Not built yet" at the foot.
+**Status:** Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot.
 
 **Summary:** Gear arrives, the apprentice photographs the delivery note: the app finds the PO, receives what came, marks the rest back ordered, files the note and links the invoice named on it. One PO can be for several jobs and Stock. Fixed or open PO, marking back orders by hand and the separate Close step go.
 

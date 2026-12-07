@@ -41,4 +41,4 @@ Live progress on the outside accounts (D-U-N-S, Apple, Twilio, Telstra, Google W
 - **Google OAuth app:** internal Google Workspace app, no Google verification needed, so this is fast. The shared inbox already uses one; per-user Gmail scopes are an extension.
 
 
-- **Item 127 (Gear arrived), before it goes live:** say yes to migration `20261230000000_delivery_notes.sql` on production at release (money and stock: backup first). Test on staging with a real delivery note photo (needs the AI key on the staging site).
+- **Item 127 (Gear arrived), live 7 Dec 2026:** try it on the next real delivery (Home, Gear arrived, photo of the note) and check the PO it picked and what it received. The backup taken before the release is in the `backups` schema (`r20261207_*` tables): drop them once it has run cleanly for a week.
