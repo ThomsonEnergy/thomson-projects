@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 7 Dec 2026
 
+- Xero Mapping (owner: "do I choose the tax rate in the app?"): picking an account now fills its tax type from Xero's default, differences flagged, and code-less bank accounts no longer offered. LIVE, no migration.
 - Release 7 Dec 2026 (PR 726): Gear arrived (127), savings estimate ticks (128), job Summary layout. Migration 20261230000000 on production after a backup (`backups.r20261207_*`). Deploy 8fe3fc46 live.
 - Job Summary tab (owner: gaps between cards, long cards): cards now pack upward in columns and long text folds with "Show all"; drag and resize left out. On `staging`, no migration. Detail: spec A17.
 - Xero Mapping fix LIVE (owner: "I can't read these"): the Account and Tax type dropdowns were squashed to two letters; each category is now one full-width line, key under the label. `settings.html` only, no migration.
