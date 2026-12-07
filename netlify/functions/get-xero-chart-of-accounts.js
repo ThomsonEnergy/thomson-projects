@@ -27,8 +27,10 @@ exports.handler = async (event) => {
     ]);
 
     const accounts = (accountsResult.Accounts || [])
-      .filter(a => a.Status === 'ACTIVE')
-      .map(a => ({ code: a.Code, name: a.Name, type: a.Type }))
+      // No code (e.g. a bank account) means nothing can post to it, so it is not offered.
+      // taxType is the account's own default in Xero, so the mapping page can fill it in.
+      .filter(a => a.Status === 'ACTIVE' && a.Code)
+      .map(a => ({ code: a.Code, name: a.Name, type: a.Type, taxType: a.TaxType || '' }))
       .sort((a, b) => (a.code || '').localeCompare(b.code || ''));
 
     const taxRates = (taxRatesResult.TaxRates || [])
