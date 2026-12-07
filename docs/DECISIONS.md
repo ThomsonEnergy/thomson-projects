@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 8 Dec 2026
 
+- Backlog 129 gains parts 8 to 10 (owner): invoice and packing slip pair both ways and pick the PO, "Don't know" receives gear as Unallocated for the office, "Not for TEops" removes an emailed bill from a PO. Plan only.
 - Backlog 129 gains part 7 (owner): the same packing slip cannot be received twice. Checked at the photo across the supplier's POs, same file caught, extras over the order need a tick, database enforces it. Needs a migration.
 - Backlog 129 planned (owner, after PO2075): a PO shows where every item went in items and dollars, one visible Split, Send asks how many, a job shows only its own share. No migration. Waiting on the yes.
 

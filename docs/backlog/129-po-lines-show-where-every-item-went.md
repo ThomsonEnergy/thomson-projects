@@ -62,4 +62,41 @@ Done means (adds to the list above):
 
 Touches (adds): `netlify/functions/_shared/po-delivery.js`, `netlify/functions/po-delivery.js`, a migration (a `paper_key` and `file_hash` on `po_deliveries`, `po_receive_delivery` changed). Migration yes, stock yes.
 
+## 8. Invoice and packing slip find each other, and the PO (owner, 8 Dec 2026)
+
+"Match supplier invoices with packing slips, they will always reference each other, and assign them to our PO that way."
+
+Built in item 127: a slip that names an invoice number links the emailed bill waiting to be checked, and a bill whose number is on a received slip is sure of its PO. Missing, and added here:
+
+- **Both numbers, both ways.** The reader also takes the packing slip or docket numbers an invoice lists. A pair is made on the invoice number on the slip, or the slip number on the invoice. When neither can be read: same supplier, same parts and quantities, within 14 days.
+- **Whichever arrives first.** Bill first, already on a PO: the photo of its slip picks that PO by itself. Slip first: the bill lands on that PO when it is emailed (as now). A bill saved earlier with no PO moves onto the slip's PO.
+- **The pair shows on the PO.** Deliveries fold: "7 Dec, slip 88213, invoice N52559 $46.20". Each bill line says ordered, delivered, billed; "billed 10, delivered 6" is flagged amber so nobody pays for gear that has not come.
+- An emailed slip never receives gear: only the photo taken in the shed does (an email is not proof it arrived).
+
+## 9. Received but nobody knows what it is for: Unallocated (owner, 8 Dec 2026)
+
+"If the apprentice doesn't know what the product is for they can say it's received but don't need to put it as stock or to a job, and it flags as unallocated in purchase orders for someone else to look into."
+
+- Gear arrived, paper with no PO (or a line not on the PO): three choices, Stock, a job, or **Don't know**. Don't know is one tap for the whole paper or per row.
+- An unallocated line has arrived (who, when, the photo) but is on no stock count and no job's costs yet. It reads "Arrived, not allocated" in red on the PO.
+- Purchase Orders gets an **Unallocated gear** tile and tab with the count; Admin, Finance and Sales get a notification when some lands.
+- Allocating is the buttons that already exist: tick, "Send to...", pick the job, Stock or a vehicle. Then it is received there and costed.
+- A PO with unallocated gear does not close by itself, and its bill is not approved until the gear has a home.
+
+## 10. Remove a bill that is not ours from the PO page (owner, 8 Dec 2026)
+
+"A supplier bill is showing up without a PO number: allow us to delete it if it's for something outside TEops."
+
+- Each emailed bill under "Bills to match" on a PO gets **Not for TEops** (Admin, Finance, Sales). One tap and a confirm: it comes off every PO it was offered on.
+- It is put aside, not destroyed (the Put aside list on Supplier bills, where it can be brought back), so the same email is not read in again and a mistake can be undone. Uses the put-aside step that exists (`supplier-bill-inbox`, `not_a_bill`).
+
+Done means (adds):
+
+10. Bill emailed first and matched to a PO; photo its packing slip: the PO is picked without asking, and the Deliveries fold shows slip and invoice together.
+11. A bill for 10 where 6 are delivered shows "billed 10, delivered 6" in amber.
+12. Gear arrived, "Don't know": the PO shows "Arrived, not allocated", the Unallocated tile counts it, stock and job costs unchanged. Tick it, Send to a job: costed to that job.
+13. On a PO, "Not for TEops" on an emailed bill: gone from that PO and the supplier's other POs, found under Put aside on Supplier bills.
+
+Touches (adds): `netlify/functions/_shared/supplier-bill-intake.js`, `netlify/functions/_shared/supplier-invoice-ai.js`, `public/js/po-bills-match.js`, `public/js/po-bills.js`, `public/purchase-orders.html`; the migration also adds arrived-unallocated on PO lines and the slip numbers a bill names.
+
 Touches: `public/js/supabase-client.js`, `public/css/style.css`, `public/project.html` (no new inline code: the job's rows come from a helper in `public/js/po-bills.js` or `supabase-client.js`), `public/purchase-order.html`, `public/js/po-send.js`, `public/js/po-delivery.js`, `?v=` bumps on every page. Parts 1 to 6 need no migration; part 7 does.
