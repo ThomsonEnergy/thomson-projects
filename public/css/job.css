@@ -53,6 +53,18 @@
 .job-card-grid > .card, .job-card-grid > div > .card { margin: 0 !important; }
 .job-card-grid > .grid { grid-column: 1 / -1; }
 
+/* Summary tab: the cards pack upward in columns, so a short card next to a long one leaves no
+   gap under it (owner, 7 Dec 2026). A phone gets one column, as before. */
+#panel-summary.active.job-card-grid { display: block; columns: 320px; column-gap: 12px; }
+#panel-summary.job-card-grid > * { break-inside: avoid; margin: 0 0 12px !important; }
+#panel-summary.job-card-grid > .grid { column-span: all; }
+
+/* Long text on a card shows its first lines; card-fold.js adds the "Show all" button. */
+[data-fold] { max-height: 12.5em; overflow: hidden; }
+[data-fold].fold-cut { -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
+[data-fold].fold-open { max-height: none; -webkit-mask-image: none; mask-image: none; }
+button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0; margin: 2px 0 0; font-size: 12px; font-weight: 600; color: var(--accent); cursor: pointer; }
+
 /* The job's money (quote total, cost, profit, invoiced, actual cost and profit) on one line
    above the tabs, so it shows on every tab (owner, 13 Nov 2026) */
 .job-money { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; flex-shrink: 0; }
