@@ -14,6 +14,8 @@ So the page shows about $611 a year still to pay and a saving of $497, where off
 
 **Built 7 Dec 2026 (owner: "Allow us to toggle going Offgrid and also allow us to toggle hot water to be take off the offpeak since we will do that").** John is not going off-grid, so it is two separate ticks, not a step 1 answer: they sit at the top of the Savings assumptions page and are saved with the assumed values (`roi_inputs.assumptions`), which the proposal already receives, so no migration and no change to `template-questions.js` (no clash with item 113). How it works is in spec A03. On Q1047's bill: as before $611 a year left and $497 saved; hot water ticked $447 left and $661 saved; off-grid ticked no bill and $1,108 saved, 46 kWh a year (0.9%) short.
 
+**Added 7 Dec 2026 (owner: "Can't see where to tick this on a quote", "allow us to remove switchboard upgrades from the ROI since they are necessary without the battery").** The ticks moved out of the Savings assumptions panel onto the bill card ("Savings options", under What we are quoting, no Save button), and the box gained a tick per stage to leave it out of the payback price. Detail in spec A03.
+
 **Plan as first written (step 1 answer, replaced by the ticks above):**
 - Step 1 of a Battery quote, and a Solar quote with a battery, gets one answer: "After this job" with "Stays on the grid" (the default) or "Goes off-grid". It cannot be automatic: cutting the connection is the customer's choice.
 - Goes off-grid: in the after stage the controlled load joins the home's own use (spread over the daylight hours, a hot water timer), the supply charge and the feed-in credit are nil, and nothing is bought. Any hour the solar and battery cannot cover is counted as kWh short, not as a cost.

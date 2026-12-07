@@ -16,6 +16,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - NSW VPP incentive is not ours to claim: Formbay does not cover BESS1 or BESS2, the VPP retailer pays it (GloBird via MAC Trade Services). Fox ESS: GloBird, Origin Loop, Amber, CovaU, ENGIE listed. Item 130 part C is now words on the proposal, no credit. Detail: backlog 130.
 - VPP (Q1047): plan data already holds VPP plans (52 of 1,296 on Essential) but unmarked and under-costed; NSW VPP incentive is about $55 a kWh, first 28 kWh, via certificates. Item 130 planned, waiting on yes and two answers. Detail: backlog 130.
+- Item 128 follow-up (owner could not find the ticks): they now sit on the quote's bill card under What we are quoting, plus a tick per stage to leave it out of the payback price (switchboard upgrade). LIVE (PR 732, owner: yes). Detail: spec A03.
 - Xero Mapping (owner: "do I choose the tax rate in the app?"): picking an account now fills its tax type from Xero's default, differences flagged, and code-less bank accounts no longer offered. LIVE, no migration.
 - Release 7 Dec 2026 (PR 726): Gear arrived (127), savings estimate ticks (128), job Summary layout. Migration 20261230000000 on production after a backup (`backups.r20261207_*`). Deploy 8fe3fc46 live.
 - Job Summary tab (owner: gaps between cards, long cards): cards now pack upward in columns and long text folds with "Show all"; drag and resize left out. On `staging`, no migration. Detail: spec A17.
