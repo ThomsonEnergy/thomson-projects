@@ -1,6 +1,6 @@
 # 128. Savings estimate: going off-grid
 
-**Status:** Built 7 Dec 2026, on `staging`, waiting for release night. No migration.
+**Status:** Built 7 Dec 2026, live (owner: "Push to main", PR 720 then straight to `main`). No migration.
 
 **Summary:** A quote can say the home goes off-grid after the job: no supply charge, the hot water runs from the solar and battery, the bill is $0, and the page says how often the battery would run short
 
