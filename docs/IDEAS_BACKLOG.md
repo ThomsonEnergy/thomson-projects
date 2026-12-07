@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-47 open items. Next free item number: **128**.
+48 open items. Next free item number: **129**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -61,4 +61,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 124 | [Invoice shows the stage name and a description](backlog/124-invoice-shows-the-stage-name-and-a-description.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `project.html`, `invoice-claim.js`, `invoice-actions.js`, `project-invoice-actuals.js`, `invoice.html`, `create-invoice.js` +1 more |
 | 125 | [Schedule: meetings, and bookings that repeat every week](backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `supabase-client.js`, `schedule.html`, `schedule-repeat.js`, `my-day.html`, `ai-actions.js` |
 | 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | Built 6 Dec 2026, PR 717 into `staging`. Production migration waits for the yes. What is left: "Not built yet" at the foot. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html`, `home.html`, `my-day.html` +10 more |
+| 128 | [Savings estimate: going off-grid](backlog/128-savings-estimate-going-off-grid.md) | Planned 7 Dec 2026, waiting on yes and one answer (does the owner mean cutting the grid connection). | `project.html`, `solar-roi.js`, `template-questions.js`, `solar-roi-staff.js`, `quote.html` |
 <!-- index:end -->
