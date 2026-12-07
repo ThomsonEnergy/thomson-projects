@@ -76,9 +76,6 @@ async function poScanRead(overlay, opts, file) {
     }
     if (!added) buildMaterialSearchRow(opts.materials || [], opts.containerId);
 
-    // the invoice is the order: a fixed PO
-    const fixed = overlay.querySelector(`input[name="${opts.prefix}-po-type"][value="fixed"]`);
-    if (fixed) fixed.checked = true;
     if (ex.paid_status === 'paid') setPoPaidChoice(overlay, opts.prefix, ['card', 'cash', 'bank_transfer', 'other'].includes(ex.payment_method) ? ex.payment_method : 'card', ex.bill_number ? `Receipt ${ex.bill_number}` : '');
 
     overlay._poScan = { extracted: ex, file, fileName: file.name };

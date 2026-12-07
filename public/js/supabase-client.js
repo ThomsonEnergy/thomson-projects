@@ -5941,10 +5941,6 @@ function fuzzyMatchScore(a, b) {
   return matches / Math.max(wordsA.size, wordsB.length);
 }
 
-function poLineMoney(li) {
-  return `${li.quantity} × ${money(li.unit_cost)} = ${money(li.quantity * li.unit_cost)}`;
-}
-
 function poPlaceLabel(type) {
   return type === 'job' ? 'Job' : type === 'vehicle' ? 'Vehicle' : type === 'tools' ? 'Tools register' : 'Warehouse';
 }
@@ -6011,91 +6007,20 @@ async function poJobLabel(projectId) {
   return data ? (data.job_number ? `J${data.job_number}` : data.name) : 'this job';
 }
 
-// Receive: on a job PO it goes to that job (or the Warehouse / a vehicle); a different job is Move.
-async function openReceiveLineItemPanel(lineItem, po, defaultDestination, onComplete) {
-  const vehicles = await stockVehicles();
-  const jobLabel = await poJobLabel(po.project_id);
-  const isTool = poLineIsTool(lineItem, po);
-  const overlay = poOverlay(`
-    <h2>Receive item</h2>
-    <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(lineItem.description)} x${lineItem.quantity}${isTool ? ' (a ' + (lineItem.tool_kind === 'perishable' ? 'perishable' : 'tool') + ': it lands in the Tools register, not stock or the job)' : ''}</p>
-    <label style="margin-top:0">Send to</label>
-    <select id="rl-dest-type">
-      ${isTool ? `<option value="tools">Tools register, at the Warehouse</option>${vehicles.length ? '<option value="tools_vehicle">Tools register, in a vehicle</option>' : ''}` : `
-      ${po.project_id ? `<option value="job">This job (${escapeHtml(jobLabel)})</option>` : '<option value="otherjob">A job</option>'}
-      <option value="warehouse">Warehouse</option>
-      ${vehicles.length ? '<option value="vehicle">A vehicle</option>' : ''}`}
-    </select>
-    <div id="rl-job-section" style="display:none; margin-top:8px;">
-      <input id="rl-job-search" placeholder="Search for the job..." autocomplete="off" />
-      <div id="rl-job-results"></div>
-    </div>
-    <div id="rl-vehicle-section" style="display:none; margin-top:8px;">
-      <select id="rl-vehicle-select">${vehicles.map(v => `<option value="${v.id}" ${v.id === po.vehicle_id ? 'selected' : ''}>${escapeHtml(v.vehicle_name || v.rego)}</option>`).join('')}</select>
-    </div>
-    ${po.project_id ? '<p class="subtitle" style="font-size:12px; margin-top:8px;">For another job, open that job and make the PO there (or use Move once received).</p>' : ''}
-    <div style="margin-top:14px;">
-      <button id="rl-confirm-btn">Confirm received</button>
-      <button type="button" class="secondary" id="rl-cancel-btn">Cancel</button>
-    </div>
-    <div id="rl-msg"></div>`);
-
-  const destSel = overlay.querySelector('#rl-dest-type');
-  const wanted = isTool ? (po.vehicle_id ? 'tools_vehicle' : 'tools') : defaultDestination === 'job' ? (po.project_id ? 'job' : 'otherjob') : defaultDestination;
-  if ([...destSel.options].some(o => o.value === wanted)) destSel.value = wanted;
-  function syncSections() {
-    overlay.querySelector('#rl-job-section').style.display = destSel.value === 'otherjob' ? 'block' : 'none';
-    overlay.querySelector('#rl-vehicle-section').style.display = (destSel.value === 'vehicle' || destSel.value === 'tools_vehicle') ? 'block' : 'none';
-  }
-  destSel.addEventListener('change', syncSections);
-  syncSections();
-  let pickedJob = null;
-  wirePanelJobSearch(overlay, { input: '#rl-job-search', results: '#rl-job-results' }, (j) => { pickedJob = j; });
-
-  overlay.querySelector('#rl-cancel-btn').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#rl-confirm-btn').addEventListener('click', async () => {
-    const btn = overlay.querySelector('#rl-confirm-btn');
-    const label = btn.textContent;
-    const msg = overlay.querySelector('#rl-msg');
-    const dest = destSel.value === 'tools_vehicle' ? 'tools' : destSel.value;
-    const vehicleId = (destSel.value === 'vehicle' || destSel.value === 'tools_vehicle') ? overlay.querySelector('#rl-vehicle-select').value : null;
-    btn.disabled = true; btn.textContent = 'Saving...';
-    try {
-      let error;
-      if (dest === 'otherjob') {
-        if (!pickedJob) { msg.innerHTML = `<div class="error-box">Search for and select a job.</div>`; return; }
-        ({ error } = await supabaseClient.rpc('po_move_line', { p_line_id: lineItem.id, p_qty: Number(lineItem.quantity), p_dest: 'job', p_job_id: pickedJob.id, p_vehicle_id: null, p_cost_centre_id: null }));
-      } else {
-        ({ error } = await supabaseClient.rpc('po_receive_line', { p_line_id: lineItem.id, p_dest: dest, p_vehicle_id: vehicleId }));
-      }
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-      overlay.remove();
-      if (onComplete) await onComplete();
-    } finally { btn.disabled = false; btn.textContent = label; }
-  });
-}
-
-// Undo received (e.g. ticked by mistake, or it was really back ordered). Needs a note once the PO is
+// Undo received (ticked by mistake). Needs a note once the PO is
 // closed or a bill on it is approved - the server checks the bills too.
 function openUndoReceivePanel(lineItem, po, onComplete) {
   const approved = !!(po.closed_at || po.approved_for_payment);
   const overlay = poOverlay(`
     <h2>Undo received</h2>
     <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(lineItem.description)} x${lineItem.quantity}, received to ${poPlaceLabel(lineItem.destination_type)}. Undoing takes it back off ${lineItem.destination_type === 'job' ? "the job's costs" : 'that stock count'}.</p>
-    <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:0;"><input type="checkbox" id="ur-backorder" style="width:auto;" /> It's back ordered (mark it back ordered instead)</label>
-    <div id="ur-eta-section" style="display:none;">
-      <label>Expected date (optional)</label>
-      <input type="date" id="ur-eta" />
-    </div>
-    <label>Note ${po.closed_at ? '(needed: this PO is closed, undoing reopens it - Admin or Finance only)' : approved ? '(needed: this PO is approved for payment)' : '(needed if a bill on it is approved for payment)'}</label>
+    <label style="margin-top:0">Note ${po.closed_at ? '(needed: this PO is closed, undoing reopens it - Admin or Finance only)' : approved ? '(needed: this PO is approved for payment)' : '(needed if a bill on it is approved for payment)'}</label>
     <textarea id="ur-note" style="min-height:60px;" placeholder="Why it isn't received"></textarea>
     <div style="margin-top:14px;">
       <button id="ur-confirm-btn">Undo received</button>
       <button type="button" class="secondary" id="ur-cancel-btn">Cancel</button>
     </div>
     <div id="ur-msg"></div>`);
-  const bo = overlay.querySelector('#ur-backorder');
-  bo.addEventListener('change', () => { overlay.querySelector('#ur-eta-section').style.display = bo.checked ? 'block' : 'none'; });
   overlay.querySelector('#ur-cancel-btn').addEventListener('click', () => overlay.remove());
   overlay.querySelector('#ur-confirm-btn').addEventListener('click', async () => {
     const btn = overlay.querySelector('#ur-confirm-btn');
@@ -6106,81 +6031,7 @@ function openUndoReceivePanel(lineItem, po, onComplete) {
     btn.disabled = true; btn.textContent = 'Saving...';
     try {
       const { error } = await supabaseClient.rpc('po_undo_receive', {
-        p_line_id: lineItem.id, p_note: note || null, p_backorder: bo.checked,
-        p_eta: bo.checked ? (overlay.querySelector('#ur-eta').value || null) : null,
-      });
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-      overlay.remove();
-      if (onComplete) await onComplete();
-    } finally { btn.disabled = false; btn.textContent = label; }
-  });
-}
-
-// Move all or part of a line (unused gear) to another job, the Warehouse or a vehicle.
-async function openMoveLineItemPanel(lineItem, po, onComplete) {
-  const vehicles = await stockVehicles();
-  const where = lineItem.received ? `Received to ${poPlaceLabel(lineItem.destination_type)}` : 'Not received yet';
-  const overlay = poOverlay(`
-    <h2>Move item</h2>
-    <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(lineItem.description)} x${lineItem.quantity}. ${where}.</p>
-    <label style="margin-top:0">How many</label>
-    <input id="mv-qty" type="number" step="1" min="0" max="${lineItem.quantity}" value="${lineItem.quantity}" />
-    <label>Move to</label>
-    <select id="mv-dest">
-      <option value="job">A job</option>
-      <option value="warehouse">Warehouse</option>
-      ${vehicles.length ? '<option value="vehicle">A vehicle</option>' : ''}
-    </select>
-    <div id="mv-job-section" style="margin-top:8px;">
-      <input id="mv-job-search" placeholder="Search for the job..." autocomplete="off" />
-      <div id="mv-job-results"></div>
-      <div id="mv-stage-section" style="display:none;">
-        <label>Stage (optional)</label>
-        <select id="mv-stage"></select>
-      </div>
-    </div>
-    <div id="mv-vehicle-section" style="display:none; margin-top:8px;">
-      <select id="mv-vehicle">${vehicles.map(v => `<option value="${v.id}">${escapeHtml(v.vehicle_name || v.rego)}</option>`).join('')}</select>
-    </div>
-    <p class="subtitle" style="font-size:12px; margin-top:8px;">${lineItem.received ? 'It comes off where it is now and goes on the new place. Not if that job has already invoiced it.' : 'It is received straight to the new place.'}</p>
-    <div style="margin-top:14px;">
-      <button id="mv-confirm-btn">Move</button>
-      <button type="button" class="secondary" id="mv-cancel-btn">Cancel</button>
-    </div>
-    <div id="mv-msg"></div>`);
-  const destSel = overlay.querySelector('#mv-dest');
-  function syncSections() {
-    overlay.querySelector('#mv-job-section').style.display = destSel.value === 'job' ? 'block' : 'none';
-    overlay.querySelector('#mv-vehicle-section').style.display = destSel.value === 'vehicle' ? 'block' : 'none';
-  }
-  destSel.addEventListener('change', syncSections);
-  syncSections();
-  let pickedJob = null;
-  wirePanelJobSearch(overlay, { input: '#mv-job-search', results: '#mv-job-results' }, async (j) => {
-    pickedJob = j;
-    const stageSection = overlay.querySelector('#mv-stage-section');
-    if (!j) { stageSection.style.display = 'none'; return; }
-    const { data: centres } = await supabaseClient.from('cost_centres').select('id, name').eq('project_id', j.id).order('sort_order');
-    overlay.querySelector('#mv-stage').innerHTML = `<option value="">Whole job</option>${(centres || []).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}`;
-    stageSection.style.display = (centres || []).length ? 'block' : 'none';
-  });
-
-  overlay.querySelector('#mv-cancel-btn').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#mv-confirm-btn').addEventListener('click', async () => {
-    const btn = overlay.querySelector('#mv-confirm-btn');
-    const label = btn.textContent;
-    const msg = overlay.querySelector('#mv-msg');
-    const qty = parseFloat(overlay.querySelector('#mv-qty').value);
-    const dest = destSel.value;
-    if (!(qty > 0)) { msg.innerHTML = `<div class="error-box">Enter how many to move.</div>`; return; }
-    if (dest === 'job' && !pickedJob) { msg.innerHTML = `<div class="error-box">Search for and select a job.</div>`; return; }
-    btn.disabled = true; btn.textContent = 'Moving...';
-    try {
-      const { error } = await supabaseClient.rpc('po_move_line', {
-        p_line_id: lineItem.id, p_qty: qty, p_dest: dest,
-        p_job_id: dest === 'job' ? pickedJob.id : null,
-        p_vehicle_id: dest === 'vehicle' ? overlay.querySelector('#mv-vehicle').value : null,
-        p_cost_centre_id: dest === 'job' ? (overlay.querySelector('#mv-stage').value || null) : null,
+        p_line_id: lineItem.id, p_note: note || null, p_backorder: false, p_eta: null,
       });
       if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
       overlay.remove();
@@ -6200,11 +6051,19 @@ function poShowPricesHtml(prefix) {
 function poPaidLabel(method) { return { card: 'card', cash: 'cash', bank_transfer: 'bank transfer', airwallex: 'Airwallex' }[method] || 'other'; }
 // PO lines (js/po-lines.js, item 121): the item row of every Create PO panel, + Add an item, Edit the
 // lines and Add to Stock from a line. A Create PO panel gets it with loadPoScan().
-const loadPoLines = () => Promise.all([loadStockPicker(), loadJsOnce('/js/po-lines.js?v=1', () => typeof buildMaterialSearchRow === 'function')]);
-const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=2', () => typeof wirePoScan === 'function')]);
+const loadPoLines = () => Promise.all([loadStockPicker(), loadPoSend(), loadJsOnce('/js/po-lines.js?v=2', () => typeof buildMaterialSearchRow === 'function')]);
+const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=3', () => typeof wirePoScan === 'function')]);
+// Tick and send, and splitting a quantity (js/po-send.js, item 127); Gear arrived, the photo of the
+// delivery note (js/po-delivery.js, item 127). Both loaded when first used.
+const loadPoSend = () => loadJsOnce('/js/po-send.js?v=1', () => typeof openSplitEditor === 'function');
+const loadPoDelivery = () => Promise.all([loadPoSend(), loadJsOnce('/js/po-delivery.js?v=1', () => typeof openGearArrivedPanel === 'function')]);
+// The Gear arrived button on Home, My Day, Purchase Orders and a PO page. po: only when opened from that PO.
+function openGearArrived(po, onComplete) {
+  return loadPoDelivery().then(() => openGearArrivedPanel(po || null, onComplete)).catch(err => alert(friendlyError(err)));
+}
 
 // A PO's state, kept by the database from its lines (migration 20261108000000):
-// Ordered (nothing in yet), Part received, All received (close it to approve its bills), Closed (approved).
+// Ordered (nothing in yet), Part received, All received (it closes itself once its bill matches), Closed (approved).
 function poStatusLabel(po) {
   if (po.closed_at) return 'Closed';
   if (po.status === 'received') return 'All received';
@@ -6216,10 +6075,9 @@ function poStatusLabel(po) {
 function renderPoBadges(po) {
   const cls = po.closed_at ? 'accepted' : po.status === 'received' ? 'sent' : 'draft';
   const stock = po.stock_source ? `<span class="badge draft" style="margin-left:6px;">Stock PO, from ${escapeHtml(po.supplier_name || 'Warehouse')}</span>` : '';
-  const open = po.po_type === 'open' && !po.closed_at ? '<span class="badge draft" style="margin-left:6px;" title="Lines are filled in from the supplier\'s invoice">Open PO: lines from the invoice</span>' : '';
   const tools = po.po_kind === 'tools' ? '<span class="badge draft" style="margin-left:6px;" title="Lines land in the Tools register, not stock or a job">Tools PO</span>' : '';
   const paid = po.paid_method ? `<span class="badge accepted" style="margin-left:6px;" title="Paid on the spot${po.paid_on ? ' on ' + escapeHtml(poShortDay(po.paid_on)) : ''}${po.paid_reference ? ', ' + escapeHtml(po.paid_reference) : ''}. Its bills are marked paid when saved.">Paid by ${escapeHtml(poPaidLabel(po.paid_method))}</span>` : '';
-  return `<span class="badge ${cls}" style="margin-left:6px;">${poStatusLabel(po)}</span>${stock}${open}${tools}${paid}`;
+  return `<span class="badge ${cls}" style="margin-left:6px;">${poStatusLabel(po)}</span>${stock}${tools}${paid}`;
 }
 
 // The two notes on a PO: for the supplier (printed on po.html) and internal (staff only).
@@ -6274,21 +6132,15 @@ function openPoNotesPanel(po, onComplete) {
 // lines are the closer's call: wait, or close now and cancel them off the PO. The server checks the same.
 async function closePurchaseOrder(po, onComplete) {
   const lines = po.purchase_order_line_items || [];
-  const lineText = (li) => `${li.description} x${poQty(li.quantity)}`;
-  const notIn = lines.filter(li => !li.received && !li.is_backordered);
-  if (notIn.length) {
-    alert(`Not received yet: ${notIn.map(lineText).join(', ')}. Receive it, mark it back ordered, or move it off the PO before closing.`);
-    return;
-  }
-  const backordered = lines.filter(li => !li.received && li.is_backordered);
+  const toCome = lines.filter(li => !li.received);
   const choice = await new Promise(resolve => {
     const overlay = openModal(`
       <h2>Close PO ${escapeHtml(po.po_number || '')}</h2>
       <p class="subtitle" style="margin-bottom:10px;">Closing approves it for payment, with its bills that match it. Nothing more can be added or received unless Admin or Finance reopen it.</p>
-      ${backordered.length ? `<div class="error-box" style="margin-bottom:10px;">Back ordered: ${escapeHtml(backordered.map(lineText).join(', '))}.<br />Wait for it, or close now and cancel it off the PO.</div>` : ''}
+      ${toCome.length ? `<div class="error-box" style="margin-bottom:10px;">Still to come: ${escapeHtml(toCome.map(li => `${li.description} x${poQty(li.quantity)}`).join(', '))}.<br />Wait for it, or close now and cancel it off the PO.</div>` : ''}
       <div style="display:flex; flex-direction:column; gap:8px;">
-        ${backordered.length
-          ? `<button type="button" id="cl-cancel-bo">Close now, cancel the back order${backordered.length === 1 ? '' : 's'}</button>
+        ${toCome.length
+          ? `<button type="button" id="cl-cancel-bo">Close now, cancel what is still to come</button>
              <button type="button" class="secondary" id="cl-wait">Wait for it</button>`
           : `<button type="button" id="cl-close">Close and approve</button>
              <button type="button" class="secondary" id="cl-wait">Not yet</button>`}
@@ -6368,19 +6220,6 @@ function openSupplierEmail({ kind, id, intro }) {
   });
 }
 
-// Create PO panels: lines known now (a fixed PO, the invoice is matched to them) or an open PO whose
-// lines are filled in from the supplier's invoice when the bill is saved.
-function poTypeChoiceHtml(prefix) {
-  return `<label style="margin-top:14px;">Line items</label>
-    <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px;">
-      <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0;"><input type="radio" name="${prefix}-po-type" value="fixed" checked style="width:auto;" /> Lines known now (the invoice is matched to them)</label>
-      <label style="display:flex; align-items:center; gap:6px; font-weight:400; margin:0;"><input type="radio" name="${prefix}-po-type" value="open" style="width:auto;" /> Open PO: lines filled in from the supplier's invoice</label>
-    </div>`;
-}
-function readPoTypeChoice(root, prefix) {
-  return root.querySelector(`input[name="${prefix}-po-type"]:checked`)?.value === 'open' ? 'open' : 'fixed';
-}
-
 // ---------- Simpler purchase orders (backlog item 31, 23 Oct 2026) ----------
 // One PO is one page (purchase-order.html). Lists show one short row per PO; the page shows the
 // next step, the lines with a tick box each (tick what arrived, one Receive button) and everything
@@ -6409,6 +6248,18 @@ function poLinePlace(li) {
   return poPlaceLabel(li.destination_type);
 }
 
+// Where a line that has not arrived yet is for (item 127): its own place when one was set (Create PO,
+// tick and send), else the PO's. Lines carry for_job and for_vehicle when the loader asked for them.
+function poLineFor(li, po) {
+  if (poLineIsTool(li, po)) return poToolsWhereShort(po);
+  if (li.for_type === 'job') return li.for_job ? poJobRef(li.for_job) : 'a job';
+  if (li.for_type === 'vehicle') return li.for_vehicle ? (li.for_vehicle.vehicle_name || li.for_vehicle.rego) : 'a vehicle';
+  if (li.for_type === 'warehouse') return 'Stock';
+  return poWhereShort(po);
+}
+// Where a line is: received, the place it went to; not yet, the place it is for.
+function poLineWhere(li, po) { return li.received ? poLinePlace(li) : poLineFor(li, po); }
+
 // What a PO means to one job: the lines on that job, what they cost, and where the rest went.
 // A job PO with a line moved to another job, the Warehouse or a van shows each job only its
 // share, so two jobs never both look like they carry the whole PO (PO2006, 9 Nov 2026).
@@ -6418,7 +6269,7 @@ function poJobShare(po, projectId) {
   const own = po.project_id === projectId;
   const here = items.filter(li => li.received
     ? li.destination_type === 'job' && li.destination_job_id === projectId
-    : own && !poLineIsTool(li, po));
+    : !poLineIsTool(li, po) && (li.for_type ? li.for_type === 'job' && li.for_job_id === projectId : own));
   const away = items.filter(li => !here.includes(li));
   if (own && !away.length) return { amount: poTotalAmount(po), whole: true, progress: '', note: '' };
   const amount = here.reduce((s, li) => s + Number(li.quantity) * Number(li.unit_cost), 0);
@@ -6431,18 +6282,18 @@ function poJobShare(po, projectId) {
     // the job's own PO: say where the other lines went, one count per place
     const byPlace = {};
     away.forEach(li => {
-      const place = poLineIsTool(li, po) ? 'the Tools register' : !li.received ? 'nowhere yet'
+      const place = poLineIsTool(li, po) ? 'the Tools register' : !li.received ? (li.for_type ? poLineFor(li, po) : 'nowhere yet')
         : li.destination_type === 'job' ? poLinePlace(li) : li.destination_type === 'vehicle' ? 'a vehicle' : 'the Warehouse';
       byPlace[place] = (byPlace[place] || 0) + 1;
     });
-    note = Object.entries(byPlace).map(([place, n]) => `${n} line${n === 1 ? '' : 's'} moved to ${place}`).join(', ');
+    note = Object.entries(byPlace).map(([place, n]) => `${n} line${n === 1 ? '' : 's'} for ${place}`).join(', ');
   } else {
-    note = `Moved here from ${poWhereLabel(po)}`;
+    note = `On a PO for ${poWhereLabel(po)}`;
   }
   return { amount, whole: false, progress, note: `<span class="badge draft">${escapeHtml(note)}</span>` };
 }
 
-// Where the PO is going: "J7040 Smith", "Stock", "Van 2" or "Tools in Van 2".
+// Where the PO is going (a line can be for somewhere else: poLineFor): "J7040 Smith", "Stock", "Van 2" or "Tools in Van 2".
 function poWhereLabel(po) {
   const veh = po.fleet_vehicles ? (po.fleet_vehicles.vehicle_name || po.fleet_vehicles.rego) : null;
   if (po.po_kind === 'tools') return 'Tools' + (veh ? ' in ' + veh : '');
@@ -6484,7 +6335,7 @@ function renderPoRow(po, { showWhere = true, note = '', progress = '', total = n
   const chipCls = po.closed_at ? 'accepted' : po.status === 'received' ? 'sent' : po.status === 'part_received' ? 'info' : 'draft';
   progress = progress || (c.total
     ? `${c.received} of ${c.total} received${c.backordered ? `, ${c.backordered} back ordered` : ''}`
-    : (po.po_type === 'open' && !po.closed_at ? 'Lines come from the invoice' : 'No lines yet'));
+    : (po.closed_at ? 'No lines' : 'Lines come from the invoice or the delivery note'));
   return `<a class="po-row" href="/purchase-order.html?id=${encodeURIComponent(po.id)}" data-po-id="${escapeHtml(po.id)}">
     <div class="po-row-main">
       <div class="po-row-title"><strong>${escapeHtml(po.po_number || 'PO')}</strong> <span class="po-row-supplier">${escapeHtml(po.suppliers?.name || po.supplier_name || 'Unknown supplier')}</span></div>
@@ -6508,34 +6359,49 @@ function renderPoTickLines(po, canEdit) {
   const items = po.purchase_order_line_items || [];
   if (!items.length) return '<p class="subtitle" id="po-lines-empty">No lines yet.</p>';
   const open = !po.closed_at;
-  return items.map(li => {
+  // the pieces of one ordered line (split for several places, or part delivered) sit together under one heading
+  const groups = [];
+  items.forEach(li => {
+    const g = li.line_group && groups.find(x => x.key === li.line_group);
+    if (g) g.lines.push(li); else groups.push({ key: li.line_group || li.id, lines: [li] });
+  });
+  const row = (li, inGroup) => {
     const tool = poLineIsTool(li, po);
-    const tickable = canEdit && open && !li.received;
-    const eta = li.backorder_eta ? ', ETA ' + new Date(li.backorder_eta + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
-    let state = '';
-    if (li.received) state = ` &middot; <span style="color:var(--green);">Received to ${escapeHtml(poLinePlace(li))}</span>`;
-    else if (li.is_backordered) state = ` &middot; <span style="color:var(--amber);">Back ordered${escapeHtml(eta)}</span>`;
-    const needsPrice = po.stock_source && !(Number(li.unit_cost) > 0) ? ' <span class="badge draft" style="color:var(--red);" title="Added from site without a price. Price it on the Stock page and this line takes the price.">Needs a price</span>' : '';
+    // received gear can still be sent somewhere else on a closed PO; nothing else can be ticked on one
+    const tickable = canEdit && (open || (li.received && li.destination_type !== 'tools'));
+    const where = escapeHtml(poLineWhere(li, po));
+    let state;
+    if (li.received) state = `<span style="color:var(--green);">Received to ${where}</span>`;
+    else if (li.is_backordered) state = `<span style="color:var(--amber);">Back ordered</span> &middot; for ${where}`;
+    else state = `For ${where}`;
+    const needsPrice = li.price_pending ? ' <span class="badge draft" title="From a delivery note, which has no prices. The bill sets it.">Price comes from the bill</span>'
+      : po.stock_source && !(Number(li.unit_cost) > 0) ? ' <span class="badge draft" style="color:var(--red);" title="Added from site without a price. Price it on the Stock page and this line takes the price.">Needs a price</span>' : '';
     const toolChip = tool ? ` <span class="badge draft" title="Goes to the Tools register, not the job or stock">${li.tool_kind === 'perishable' ? 'Perishable' : 'Tool'}</span>`
       : (!li.received && !li.material_id && !po.stock_source && STOCK_TOOL_WORDS.test(li.description || '')) ? ` <span class="badge draft" style="color:var(--amber);" title="Use the ... on the line and pick This is a tool, so it lands in the Tools register">Looks like a tool, mark it?</span>` : '';
-    return `<div class="po-line${li.received ? ' is-received' : ''}" data-line-id="${escapeHtml(li.id)}">
-      <label class="po-line-tick">${tickable ? `<input type="checkbox" class="po-line-cb" data-line-id="${escapeHtml(li.id)}" aria-label="Arrived: ${escapeHtml(li.description)}" />` : `<span class="po-line-mark">${li.received ? '&#10003;' : ''}</span>`}</label>
+    const canSplit = tickable && !tool && !po.stock_source && Number(li.quantity) > 1;
+    const qty = canSplit
+      ? `<button type="button" class="secondary po-line-split" data-line-id="${escapeHtml(li.id)}" title="Send some of these somewhere else">${escapeHtml(poQty(li.quantity))}</button>`
+      : escapeHtml(poQty(li.quantity));
+    return `<div class="po-line${li.received ? ' is-received' : ''}${inGroup ? ' is-part' : ''}" data-line-id="${escapeHtml(li.id)}">
+      <label class="po-line-tick">${tickable ? `<input type="checkbox" class="po-line-cb" data-line-id="${escapeHtml(li.id)}" aria-label="Tick: ${escapeHtml(li.description)}" />` : `<span class="po-line-mark">${li.received ? '&#10003;' : ''}</span>`}</label>
       <div class="po-line-body">
-        <div class="po-line-desc">${escapeHtml(li.description)}${toolChip}${needsPrice}</div>
-        <div class="po-line-meta">${poLineMoney(li)}${li.part_number ? ` &middot; ${escapeHtml(li.part_number)}` : ''}${state}</div>
+        ${inGroup ? '' : `<div class="po-line-desc">${escapeHtml(li.description)}${toolChip}${needsPrice}</div>`}
+        <div class="po-line-meta">${qty} &times; ${money(li.unit_cost)} = ${money(li.quantity * li.unit_cost)}${!inGroup && li.part_number ? ` &middot; ${escapeHtml(li.part_number)}` : ''} &middot; ${state}${inGroup ? toolChip + needsPrice : ''}</div>
       </div>
       ${canEdit ? `<button type="button" class="secondary btn-sm po-line-more" data-line-id="${escapeHtml(li.id)}" aria-label="More for this line" title="More for this line">&#8943;</button>` : ''}
     </div>`;
+  };
+  return groups.map(g => {
+    if (g.lines.length === 1) return row(g.lines[0], false);
+    const total = g.lines.reduce((s, li) => s + Number(li.quantity), 0);
+    const arrived = g.lines.filter(li => li.received).reduce((s, li) => s + Number(li.quantity), 0);
+    const first = g.lines[0];
+    return `<div class="po-line-group">
+      <div class="po-line-group-head"><span class="po-line-desc">${escapeHtml(first.description)}</span>
+        <span class="po-line-meta">${escapeHtml(poQty(total))} ordered${first.part_number ? ` &middot; ${escapeHtml(first.part_number)}` : ''} &middot; ${arrived >= total ? 'all arrived' : `${escapeHtml(poQty(arrived))} of ${escapeHtml(poQty(total))} arrived`}</span></div>
+      ${g.lines.map(li => row(li, true)).join('')}
+    </div>`;
   }).join('');
-}
-
-// Where a ticked line goes when received from the PO page: the PO's own destination.
-function poReceiveDestination(po, li) {
-  // A tool on a vehicle's PO goes to the Tools register in that vehicle, not at the Warehouse (bug F40).
-  if (poLineIsTool(li, po)) return { dest: 'tools', vehicleId: po.vehicle_id || null };
-  if (po.project_id) return { dest: 'job', vehicleId: null };
-  if (po.vehicle_id) return { dest: 'vehicle', vehicleId: po.vehicle_id };
-  return { dest: 'warehouse', vehicleId: null };
 }
 
 // A short list of actions in a small sheet, the same on a phone and a laptop.
@@ -6572,22 +6438,16 @@ async function togglePoLineTool(li, po, onComplete) {
   if (onComplete) await onComplete();
 }
 
-// The "..." on a line: everything other than the plain tick-to-receive. more(li) gives the
-// page's own extra actions (the PO page adds Delete, js/po-bills.js).
+// The "..." on a line: what the tick boxes do not cover. more(li) gives the page's own extra
+// actions (the PO page adds Delete, js/po-bills.js).
 function openPoLineMenu(li, po, role, onComplete, more) {
   const open = !po.closed_at;
   const tool = poLineIsTool(li, po);
   const items = [];
-  if (!li.received && open) {
-    items.push({ label: 'Receive somewhere else', hint: 'The Warehouse, a vehicle, or another job', onPick: () => openReceiveLineItemPanel(li, po, po.project_id ? 'job' : po.vehicle_id ? 'vehicle' : 'warehouse', onComplete) });
-    items.push({ label: li.is_backordered ? 'Update the back order' : 'Mark back ordered', hint: 'The supplier says it is delayed', onPick: () => openBackorderPanel(li, onComplete) });
-    if (!tool) items.push({ label: 'Move to another job, the Warehouse or a vehicle', hint: 'Not needed here', onPick: () => openMoveLineItemPanel(li, po, onComplete) });
-  }
-  if (li.received) {
-    // a closed (approved, paid) PO still lets received gear move; the PO stays closed, its bills untouched (item 51)
-    if (li.destination_type !== 'tools') items.push({ label: 'Move some or all of it', hint: open ? 'To another job, the Warehouse or a vehicle' : 'To another job, the Warehouse or a vehicle. The PO stays closed.', onPick: () => openMoveLineItemPanel(li, po, onComplete) });
-    items.push({ label: 'Undo received', hint: po.closed_at ? 'Reopens the PO (Admin or Finance)' : 'Ticked by mistake, or really back ordered', onPick: () => openUndoReceivePanel(li, po, onComplete) });
-  }
+  const send = (fn) => loadPoSend().then(fn).catch(err => alert(friendlyError(err)));
+  // a closed (approved, paid) PO still lets received gear move; the PO stays closed, its bills untouched (item 51)
+  if (!tool && !po.stock_source && (open || li.received)) items.push({ label: 'Send it somewhere else', hint: li.received ? 'Another job, Stock or a vehicle. It comes off where it is now.' : 'Another job, Stock or a vehicle. It lands there when it arrives.', onPick: () => send(() => openSendPanel([li], po, onComplete)) });
+  if (li.received) items.push({ label: 'Undo received', hint: po.closed_at ? 'Reopens the PO (Admin or Finance)' : 'Ticked by mistake', onPick: () => openUndoReceivePanel(li, po, onComplete) });
   if (!li.material_id && Number(li.quantity) > 0 && !tool) items.push({ label: 'Add to Stock', hint: 'Make it a Stock item', onPick: () => loadPoLines().then(() => openAddLineToStockPanel(li, po, onComplete)).catch(err => alert(err.message)) });
   if (!po.stock_source && open && po.po_kind !== 'tools') items.push({ label: li.is_tool ? 'Not a tool' : 'This is a tool', hint: li.is_tool ? 'Back to the job or stock when received' : 'Goes to the Tools register when received', onPick: () => togglePoLineTool(li, po, onComplete) });
   if (more) items.push(...more(li));
@@ -6595,31 +6455,43 @@ function openPoLineMenu(li, po, role, onComplete, more) {
   openActionSheet(li.description.length > 48 ? li.description.slice(0, 46) + '...' : li.description, items);
 }
 
-// Wires the tick boxes, Select all, the Receive bar and every "..." in a container rendered with
-// renderPoTickLines. onComplete reloads the page's data.
+// Wires the tick boxes, Tick all, the bar (Receive, Send to...), the number on each line and every
+// "..." in a container rendered with renderPoTickLines. onComplete reloads the page's data.
 function wirePoTickLines(container, po, { role, onComplete, bar, selectAll, lineMenuMore } = {}) {
   const items = po.purchase_order_line_items || [];
   const cbs = [...container.querySelectorAll('.po-line-cb')];
   const btn = bar ? bar.querySelector('.po-receive-btn') : null;
-  const elsewhere = bar ? bar.querySelector('.po-receive-elsewhere') : null;
-  const ticked = () => cbs.filter(cb => cb.checked).map(cb => items.find(li => li.id === cb.dataset.lineId)).filter(Boolean);
+  const sendBtn = bar ? bar.querySelector('.po-send-btn') : null;
+  const lineOf = (id) => items.find(li => li.id === id);
+  const ticked = () => cbs.filter(cb => cb.checked).map(cb => lineOf(cb.dataset.lineId)).filter(Boolean);
+  // Tick all is for receiving: it ticks what has not arrived
+  const toCome = cbs.filter(cb => { const li = lineOf(cb.dataset.lineId); return li && !li.received; });
   const update = () => {
     const lines = ticked();
-    const n = lines.length;
-    if (bar) bar.style.display = n ? 'flex' : 'none';
-    // Only tools ticked: say where the tools go, not where the PO's stock goes (bug F40)
-    if (btn) btn.textContent = `Receive ${n} to ${n && lines.every(li => poLineIsTool(li, po)) ? poToolsWhereShort(po) : poWhereShort(po)}`;
-    if (selectAll) selectAll.textContent = cbs.length && cbs.every(cb => cb.checked) ? 'Untick all' : 'Tick all';
+    const arriving = lines.filter(li => !li.received);
+    const sendable = lines.filter(li => !poLineIsTool(li, po));
+    if (bar) bar.style.display = lines.length ? 'flex' : 'none';
+    if (btn) {
+      btn.style.display = arriving.length ? '' : 'none';
+      const places = [...new Set(arriving.map(li => poLineFor(li, po)))];
+      btn.textContent = `Receive ${arriving.length}${places.length === 1 ? ' to ' + places[0] : ''}`;
+    }
+    if (sendBtn) {
+      sendBtn.style.display = sendable.length && !po.stock_source ? '' : 'none';
+      sendBtn.textContent = `Send ${sendable.length} to...`;
+    }
+    if (selectAll) selectAll.textContent = toCome.length && toCome.every(cb => cb.checked) ? 'Untick all' : 'Tick all';
   };
   cbs.forEach(cb => cb.addEventListener('change', update));
   if (selectAll) selectAll.addEventListener('click', (e) => {
     e.preventDefault();
-    const all = cbs.length && cbs.every(cb => cb.checked);
-    cbs.forEach(cb => { cb.checked = !all; });
+    const all = toCome.length && toCome.every(cb => cb.checked);
+    cbs.forEach(cb => { cb.checked = false; });
+    toCome.forEach(cb => { cb.checked = !all; });
     update();
   });
   if (btn) btn.addEventListener('click', async () => {
-    const lines = ticked();
+    const lines = ticked().filter(li => !li.received);
     if (!lines.length) return;
     const label = btn.textContent;
     btn.disabled = true;
@@ -6627,24 +6499,26 @@ function wirePoTickLines(container, po, { role, onComplete, bar, selectAll, line
     try {
       for (const li of lines) {
         btn.textContent = `Receiving ${done + 1} of ${lines.length}...`;
-        const { dest, vehicleId } = poReceiveDestination(po, li);
-        const { error } = await supabaseClient.rpc('po_receive_line', { p_line_id: li.id, p_dest: dest, p_vehicle_id: vehicleId });
+        // 'planned': where the line is for, else the PO's own place (the database decides, po_receive_line)
+        const { error } = await supabaseClient.rpc('po_receive_line', { p_line_id: li.id, p_dest: 'planned', p_vehicle_id: null });
         if (error && !/already received/i.test(error.message || '')) { failure = error; failedLine = li; break; }
         done++;
       }
     } finally { btn.disabled = false; btn.textContent = label; }
     if (onComplete) { try { await onComplete(); } catch (e) { console.error('refresh after receive failed:', e); } }
     if (failure) alert(`Received ${done} of ${lines.length}. ${failedLine.description}: ${friendlyError(failure)}`);
-    else showToast(`Received ${done} line${done === 1 ? '' : 's'} to ${poWhereShort(po)}`);
+    else showToast(`Received ${done} line${done === 1 ? '' : 's'}`);
   });
-  if (elsewhere) elsewhere.addEventListener('click', (e) => {
-    e.preventDefault();
-    const lines = ticked();
-    if (lines.length !== 1) { alert('Tick one line at a time to receive it somewhere else.'); return; }
-    openReceiveLineItemPanel(lines[0], po, po.project_id ? 'job' : po.vehicle_id ? 'vehicle' : 'warehouse', onComplete);
+  if (sendBtn) sendBtn.addEventListener('click', () => {
+    const lines = ticked().filter(li => !poLineIsTool(li, po));
+    if (lines.length) loadPoSend().then(() => openSendPanel(lines, po, onComplete)).catch(err => alert(friendlyError(err)));
   });
+  container.querySelectorAll('.po-line-split').forEach(b => b.addEventListener('click', () => {
+    const li = lineOf(b.dataset.lineId);
+    if (li) loadPoSend().then(() => openSplitSheet(li, po, onComplete)).catch(err => alert(friendlyError(err)));
+  }));
   container.querySelectorAll('.po-line-more').forEach(b => b.addEventListener('click', () => {
-    const li = items.find(x => x.id === b.dataset.lineId);
+    const li = lineOf(b.dataset.lineId);
     if (li) openPoLineMenu(li, po, role, onComplete, lineMenuMore);
   }));
   update();
@@ -6655,6 +6529,7 @@ function openPoMoreMenu(po, role, onComplete, { onShowLog } = {}) {
   const open = !po.closed_at;
   const items = [];
   const lines = (fn) => loadPoLines().then(fn).catch(err => alert(err.message));
+  if (open && !po.stock_source) items.push({ label: 'Gear arrived: photo of the delivery note', hint: 'Receives what came, back orders the rest', onPick: () => openGearArrived(po, onComplete) });
   if (open && !po.stock_source) items.push({ label: 'Add an item', onPick: () => lines(() => openAddPoItemPanel(po, onComplete)) });
   if (open && (po.purchase_order_line_items || []).length) items.push({ label: 'Edit the lines', hint: 'Names, part numbers, quantities, unit costs', onPick: () => lines(() => openEditPoLinesPanel(po, onComplete)) });
   if (po.supplier_id && typeof openEmailComposer === 'function') items.push({ label: 'Email the PO to the supplier', onPick: () => emailPurchaseOrder(po, null) });
@@ -6675,7 +6550,7 @@ function openPoMoreMenu(po, role, onComplete, { onShowLog } = {}) {
     if (onComplete) await onComplete();
   } });
   // closing approves the PO's bills for payment: Admin, Finance and Sales (item 121; po_set_closed checks the same)
-  if (open && isPricingRole(role)) items.push({ label: po.status === 'received' ? 'Close and approve for payment' : 'Close the PO', hint: po.status === 'received' ? '' : 'Every line must be in, back ordered or moved off', onPick: () => closePurchaseOrder(po, onComplete) });
+  if (open && isPricingRole(role)) items.push({ label: po.status === 'received' ? 'Close and approve for payment' : 'Close the PO', hint: po.status === 'received' ? 'It closes by itself once its bill matches' : 'Asks about anything still to come', onPick: () => closePurchaseOrder(po, onComplete) });
   if (!open && isFinanceRole(role)) items.push({ label: 'Reopen the PO', hint: 'Admin and Finance, with a note', onPick: async () => {
     const note = prompt(`Why is PO ${po.po_number || ''} being reopened?`);
     if (note === null) return;
@@ -6714,7 +6589,7 @@ function showPoCreatedPanel(newPo, supplierName, { onDone } = {}) {
 async function loadPurchaseOrderFull(poId) {
   const { data, error } = await supabaseClient
     .from('purchase_orders')
-    .select('*, purchase_order_line_items(*, destination_job:projects!destination_job_id(name, job_number)), suppliers(name, contact_email), projects(name, job_number), fleet_vehicles!vehicle_id(vehicle_name, rego)')
+    .select('*, purchase_order_line_items(*, destination_job:projects!destination_job_id(name, job_number), for_job:projects!for_job_id(name, job_number), for_vehicle:fleet_vehicles!for_vehicle_id(vehicle_name, rego)), po_deliveries(id, docket_number, invoice_number, note_date, file_path, created_at, po_delivery_lines(description, qty_delivered, qty_backordered, sent_to)), suppliers(name, contact_email), projects(name, job_number), fleet_vehicles!vehicle_id(vehicle_name, rego)')
     .eq('id', poId).maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -7145,48 +7020,6 @@ async function openStockPullPanel({ projectId, jobLabel, centres, source, vehicl
 // The "Where from" choice on a job's Create PO panels: a supplier, the Warehouse, or a stock vehicle.
 function poSourceOptionsHtml(vehicles) {
   return `<option value="supplier">A supplier (order it)</option><option value="warehouse">Warehouse stock</option>${vehicles.map(v => `<option value="vehicle:${v.id}">Stock in ${escapeHtml(v.vehicle_name || v.rego)}</option>`).join('')}`;
-}
-
-// Marks a not-yet-received line item as backordered with an expected
-// date - a separate status from "received", for when a supplier says an
-// item's delayed rather than it having actually arrived.
-function openBackorderPanel(lineItem, onComplete) {
-  const overlay = openModal(`
-      <h2>Backorder</h2>
-      <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(lineItem.description)} x${lineItem.quantity}</p>
-      <label style="margin-top:0">Expected date</label>
-      <input type="date" id="bo-eta" value="${lineItem.backorder_eta || ''}" />
-      <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button id="bo-save-btn">Save</button>
-        ${lineItem.is_backordered ? '<button type="button" class="secondary" id="bo-clear-btn">No longer backordered</button>' : ''}
-        <button type="button" class="secondary" id="bo-cancel-btn">Cancel</button>
-      </div>
-      <div id="bo-msg"></div>`, { maxWidth: 360 });
-
-  overlay.querySelector('#bo-cancel-btn').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#bo-save-btn').addEventListener('click', async () => {
-    const btn = overlay.querySelector('#bo-save-btn');
-    const label = btn.textContent;
-    const msg = overlay.querySelector('#bo-msg');
-    btn.disabled = true; btn.textContent = 'Saving...';
-    try {
-      // po_set_backorder (not a plain update): PO line updates are pricing roles only, so Staff got 0 rows and no error
-      const { error } = await supabaseClient.rpc('po_set_backorder', { p_line_id: lineItem.id, p_backordered: true, p_eta: overlay.querySelector('#bo-eta').value || null });
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-      overlay.remove();
-      await onComplete();
-    } finally { btn.disabled = false; btn.textContent = label; }
-  });
-  const clearBtn = overlay.querySelector('#bo-clear-btn');
-  if (clearBtn) {
-    clearBtn.addEventListener('click', async () => {
-      const msg = overlay.querySelector('#bo-msg');
-      const { error } = await supabaseClient.rpc('po_set_backorder', { p_line_id: lineItem.id, p_backordered: false, p_eta: null });
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-      overlay.remove();
-      await onComplete();
-    });
-  }
 }
 
 // Deprecated: new POs leave po_number out and read it back from the insert
