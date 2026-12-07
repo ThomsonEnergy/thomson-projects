@@ -29,6 +29,7 @@ async function extractSupplierInvoiceWithUsage({ fileBase64, mediaType }) {
 - supplier_kind: "contractor" if the bill is mostly labour or services (hours, call-out, installation, labour hire, equipment hire with an operator, trade work), "supplier" if it is mostly goods or materials
 - bill_number: their invoice or bill number. On a delivery docket: the docket's own number when it prints one (Docket No, Delivery No, Pick No), otherwise null
 - related_invoice_number: on a delivery docket only, the invoice it says it is for (for example "Delivery for Invoice N52559" gives "N52559"); null on anything else or when not shown
+- delivery_docket_numbers: on an invoice only, the packing slip, delivery docket or consignment numbers it lists (for example "Delivery Docket 88213" or "Packing slip: 88213, 88240" gives ["88213", "88240"]), as an array of strings; [] when none are shown
 - document_generated_at: the date and time the document says it was printed or generated, exactly as written, null if not shown
 - bill_date: the invoice date, as YYYY-MM-DD
 - line_items: an array of every line item, each with:

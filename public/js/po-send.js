@@ -3,7 +3,7 @@
 // job, 5 on another and the rest in stock make it super simple").
 //
 // Three things, the same on Create PO, the Gear arrived screen and the PO page:
-//   openPlacePicker   pick a job (and stage), Stock or a vehicle
+//   openPlacePicker   pick a job (and stage), Stock or a vehicle (or Don't know, on Gear arrived)
 //   openSplitEditor   "2 here, 5 there, the rest fills itself" for one quantity
 //   openSendPanel / openSplitSheet   the two above on real PO lines, saved in one database step
 //                     (po_lines_send: a received line moves, a line not in yet is planned)
@@ -13,12 +13,14 @@
 
 // A place a line can go: { dest: 'job' | 'warehouse' | 'vehicle', job_id, cost_centre_id, vehicle_id, label }.
 // Resolves with the place, or null when cancelled.
-async function openPlacePicker({ title = 'Send to...' } = {}) {
+// unknown: offer "Don't know" (Gear arrived, item 129): { dest: 'unallocated', label: 'Not allocated' }.
+async function openPlacePicker({ title = 'Send to...', unknown = false } = {}) {
   const vehicles = await stockVehicles();
   return new Promise(resolve => {
     const overlay = openModal(`
       <h2 style="margin-bottom:10px;">${escapeHtml(title)}</h2>
       <div class="te-sheet">
+        ${unknown ? '<button type="button" class="te-sheet-item" data-dest="unallocated">Don\'t know<span class="te-sheet-hint">It waits on the PO for the office to send it somewhere</span></button>' : ''}
         <button type="button" class="te-sheet-item" data-dest="warehouse">Stock<span class="te-sheet-hint">The Warehouse</span></button>
         ${vehicles.map(v => `<button type="button" class="te-sheet-item" data-dest="vehicle" data-id="${escapeHtml(v.id)}">${escapeHtml(v.vehicle_name || v.rego)}<span class="te-sheet-hint">Vehicle stock</span></button>`).join('')}
       </div>
@@ -34,6 +36,7 @@ async function openPlacePicker({ title = 'Send to...' } = {}) {
     const done = (place) => { overlay.remove(); resolve(place); };
     overlay.querySelector('#pp-cancel').addEventListener('click', () => done(null));
     overlay.querySelectorAll('.te-sheet-item').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.dest === 'unallocated') return done({ dest: 'unallocated', job_id: null, cost_centre_id: null, vehicle_id: null, label: 'Not allocated' });
       if (b.dataset.dest === 'warehouse') return done({ dest: 'warehouse', job_id: null, cost_centre_id: null, vehicle_id: null, label: 'Stock' });
       const v = vehicles.find(x => x.id === b.dataset.id);
       done({ dest: 'vehicle', job_id: null, cost_centre_id: null, vehicle_id: v.id, label: v.vehicle_name || v.rego });
@@ -65,8 +68,9 @@ async function openPlacePicker({ title = 'Send to...' } = {}) {
 //   parts: [{ qty, place }] already set (Create PO rows keep theirs). restPlace: a changed place for the rest.
 //   fillFirst: the first place picked takes the whole quantity until a smaller number is typed (Create PO:
 //   "this line is for J7040" is the common case there).
+// unknown: the place picker offers Don't know.
 // Resolves { parts: [{ qty, place }], restQty, restPlace } (restPlace null: the rest stays where it is), or null.
-function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null, saveLabel = 'Save', fillFirst = false }) {
+function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null, saveLabel = 'Save', fillFirst = false, unknown = false }) {
   return new Promise(resolve => {
     const state = { parts: parts.map(p => ({ ...p })), restPlace };
     const overlay = openModal(`
@@ -90,7 +94,7 @@ function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null
       restEl.style.borderColor = rest < 0 ? 'var(--red)' : 'var(--border)';
       restEl.querySelector('#se-rest-change').addEventListener('click', async (e) => {
         e.preventDefault();
-        const place = await openPlacePicker({ title: 'Where does the rest go?' });
+        const place = await openPlacePicker({ title: 'Where does the rest go?', unknown });
         if (place) { state.restPlace = place; drawRest(); }
       });
     };
@@ -103,7 +107,7 @@ function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null
         </div>`).join('');
       partsEl.querySelectorAll('.se-qty').forEach(inp => inp.addEventListener('input', () => { state.parts[Number(inp.dataset.i)].qty = inp.value; drawRest(); }));
       partsEl.querySelectorAll('.se-place').forEach(b => b.addEventListener('click', async () => {
-        const place = await openPlacePicker({ title: 'Where do these go?' });
+        const place = await openPlacePicker({ title: 'Where do these go?', unknown });
         if (place) { state.parts[Number(b.dataset.i)].place = place; draw(); }
       }));
       partsEl.querySelectorAll('.se-del').forEach(b => b.addEventListener('click', () => { state.parts.splice(Number(b.dataset.i), 1); draw(); }));
@@ -111,7 +115,7 @@ function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null
     };
     const add = async () => {
       // the place first, then the number: two taps and one number for each split
-      const place = await openPlacePicker({ title: 'Where do some of these go?' });
+      const place = await openPlacePicker({ title: 'Where do some of these go?', unknown });
       if (!place) return;
       state.parts.push({ qty: fillFirst && !state.parts.length ? Number(total) : '', place });
       draw();

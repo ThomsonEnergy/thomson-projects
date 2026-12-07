@@ -607,6 +607,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - poBillNeedsDecision
     - renderPoRow
     - renderPoTickLines
+    - poLineUnallocated
     - poLinePlaceOf
     - poPlaceTotals
     - renderPoPlaceTotals
@@ -768,7 +769,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **ops-digest** (0 18,19 * * *): Scheduled (netlify.toml): the ops manager's morning digest, 5am Sydney time. Called by: ops.html. Shared: agent-log, require-admin, statement-intake.
 - **pick-time**: Replies: { ok: true, booked: [...] }, { ok: true, declined: true }, or { ok: false, error, taken: true } when someone was booked in the meantime (the ... Called by: pick-time.html. Shared: agent-log, require-admin, schedule-emails, send-recorded-email.
 - **plan-email** [requirePricingRole]: Admin, Finance and Sales only. Telling the client a job's dates from the Plan view: { action: 'draft', projectId } the editable email: a first ... Called by: js/plan-chart.js. Shared: job-plan, require-pricing-role, send-recorded-email.
-- **po-delivery** [requireActiveUser]: Any active user (the apprentice in the shed). Two actions: { action: 'read', fileBase64, mediaType, po_id? } reads the photo of the delivery note (or ... Called by: js/po-delivery.js. Shared: po-delivery, require-active-user, require-admin, supplier-bill-intake.
+- **po-delivery** [requireActiveUser]: Any active user (the apprentice in the shed). Two actions: { action: 'read', fileBase64, mediaType, po_id? } reads the photo of the delivery note (or ... Called by: js/po-delivery.js. Shared: bill-check, po-delivery, require-active-user, require-admin, supplier-bill-intake.
 - **po-from-scan** [requireActiveUser]: The person at the counter scans the receipt into a Create PO panel. Called by: js/po-scan.js. Shared: bill-check, require-active-user, require-admin.
 - **polish-text** [requireActiveUser]: Returns { ok, text, changed }. Called by js/writing-help.js on every multi-line text box. Called by: js/writing-help.js. Shared: claude-json, get-integration-key, require-active-user, writing-style.
 - **portal-invite** [requireActiveUser]: Sends a client their portal login (backlog item 74; the work is _shared/portal-invite.js): makes the portal account with a temporary password if ... Called by: js/clients-portal.js. Shared: portal-invite, portal-session, require-active-user.
@@ -855,7 +856,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **apns**: Apple push (APNs) for the TEgo iPhone app. Web push (push.js) cannot reach the app, so push.js sends to iPhone devices through this instead. Used by: _shared/push.
 - **approve-variation**: Shared by accept-variation.js (the client signs on the variation page) and variation-approval.js (staff record an approval by email, phone or in ... Used by: accept-variation, approval-actions.
 - **auth-users**: Every login in Supabase Auth (email lives only there, not on profiles), paged: listUsers gives 50 a page by default, so past 50 accounts people ... Used by: _shared/portal-session, list-staff-emails, list-users, sm8-staff.
-- **bill-check**: Checks a supplier bill against its PO, line by line (spec A11c, migration 20261019030000). Used by: _shared/statement-intake, _shared/supplier-bill-intake, po-from-scan, supplier-bill-inbox, supplier-bill-move, supplier-checks.
+- **bill-check**: Checks a supplier bill against its PO, line by line (spec A11c, migration 20261019030000). Used by: 8 files.
 - **build-email-signature**: Builds the HTML (and plain-text fallback) email signature appended to everything sent from the shared inbox. Used by: _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, preview-email-signature, send-gmail.
 - **build-mime-message**: Builds an RFC 2822 message for Gmail's users.messages.send. With bodyHtml it is multipart/alternative (plain text + HTML, so clients that can't or ... Used by: _shared/mailbox-cleanup, _shared/mailboxes, _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, _shared/supplier-email.
 - **build-xero-credit-note-payload**: Shared by push-credit-note-to-xero.js - builds a Xero CreditNotes (ACCRECCREDIT) payload from a credit_notes row. Used by: create-credit-note, push-credit-note-to-xero.
@@ -1095,9 +1096,9 @@ In square brackets: the caller checks the file names (none means it is public by
 - **staff_warnings**: writes: js/hr-shared.js; reads: incident.html, letter.html, settings.html, staff.html
 - **stock_low_flags**: reads: fn ops-digest, ops.html, stock.html
 - **sun_climate**: writes: _shared/sun-climate
-- **supplier_bill_inbox**: writes: _shared/ops-actions, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, fn supplier-bill-inbox; reads: _shared/email-agent, _shared/gmail-sync, _shared/routing-replies, _shared/supplier-email, fn ops-digest, js/po-bills-match.js, js/supabase-client.js, ops.html, supplier-bills.html, supplier-detail.html
+- **supplier_bill_inbox**: writes: _shared/ops-actions, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, fn supplier-bill-inbox; reads: _shared/email-agent, _shared/gmail-sync, _shared/po-delivery, _shared/routing-replies, _shared/supplier-email, fn ops-digest, js/po-bills-match.js, js/supabase-client.js, ops.html, supplier-bills.html, supplier-detail.html
 - **supplier_bill_line_items**: writes: _shared/supplier-bill-intake; reads: _shared/bill-check, _shared/supplier-email, supplier-detail.html
-- **supplier_bills**: writes: _shared/bill-check, _shared/push-bill-to-xero, _shared/supplier-bill-intake, _shared/supplier-email, fn run-supplier-payments, fn supplier-bill-inbox, fn supplier-checks; reads: _shared/routing-replies, _shared/statement-intake, fn ops-digest, fn po-from-scan, fn supplier-bill-move, js/supabase-client.js, ops.html, supplier-checks.html, supplier-detail.html
+- **supplier_bills**: writes: _shared/bill-check, _shared/push-bill-to-xero, _shared/supplier-bill-intake, _shared/supplier-email, fn run-supplier-payments, fn supplier-bill-inbox, fn supplier-checks; reads: _shared/po-delivery, _shared/routing-replies, _shared/statement-intake, fn ops-digest, fn po-from-scan, fn supplier-bill-move, js/supabase-client.js, ops.html, supplier-checks.html, supplier-detail.html
 - **supplier_payments**: writes: fn run-supplier-payments
 - **supplier_price_items**: writes: _shared/price-list-intake; reads: price-lists.html
 - **supplier_quote_lines**: writes: _shared/supplier-quote-intake
@@ -1116,6 +1117,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **_bill_paid_from_po**: _shared/supplier-bill-intake
 - **_material_by_code**: js/stock-scan.js, supplier-detail.html
 - **_material_for_part**: _shared/supplier-bill-intake, js/po-scan.js
+- **_po_delivery_seen**: _shared/po-delivery
 - **_stock_adjust**: _shared/invoice-items, fn delete-variation
 - **add_invoiced_amount**: _shared/create-job-from-quote, fn create-credit-note, fn create-invoice
 - **book_back_after_clockout**: js/supabase-client.js
@@ -1233,7 +1235,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **supplier_add_named**: js/supabase-client.js
 - **supplier_bill_line_resolve**: js/po-bills.js
 - **supplier_bill_price_lines**: _shared/supplier-bill-intake
-- **supplier_bill_relocate**: fn supplier-bill-move
+- **supplier_bill_relocate**: fn po-delivery, fn supplier-bill-move
 - **supplier_bill_remove**: fn supplier-bill-move
 - **supplier_bill_save_review**: fn po-from-scan, supplier-detail.html
 - **supplier_bill_settle_lines**: _shared/supplier-bill-intake

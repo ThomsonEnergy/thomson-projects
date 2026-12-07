@@ -6055,8 +6055,8 @@ const loadPoLines = () => Promise.all([loadStockPicker(), loadPoSend(), loadJsOn
 const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=3', () => typeof wirePoScan === 'function')]);
 // Tick and send, and splitting a quantity (js/po-send.js, item 127); Gear arrived, the photo of the
 // delivery note (js/po-delivery.js, item 127). Both loaded when first used.
-const loadPoSend = () => loadJsOnce('/js/po-send.js?v=2', () => typeof openSplitEditor === 'function');
-const loadPoDelivery = () => Promise.all([loadPoSend(), loadJsOnce('/js/po-delivery.js?v=2', () => typeof openGearArrivedPanel === 'function')]);
+const loadPoSend = () => loadJsOnce('/js/po-send.js?v=3', () => typeof openSplitEditor === 'function');
+const loadPoDelivery = () => Promise.all([loadPoSend(), loadJsOnce('/js/po-delivery.js?v=3', () => typeof openGearArrivedPanel === 'function')]);
 // The Gear arrived button on Home, My Day, Purchase Orders and a PO page. po: only when opened from that PO.
 function openGearArrived(po, onComplete) {
   return loadPoDelivery().then(() => openGearArrivedPanel(po || null, onComplete)).catch(err => alert(friendlyError(err)));
@@ -6375,15 +6375,17 @@ function renderPoTickLines(po, canEdit) {
     const tool = poLineIsTool(li, po);
     // received gear can still be sent somewhere else on a closed PO; nothing else can be ticked on one
     const tickable = canEdit && (open || (li.received && li.destination_type !== 'tools'));
+    const unallocated = poLineUnallocated(li);
     const where = escapeHtml(poLinePlaceOf(li, po).label);
     const state = li.received ? '<span style="color:var(--green);">received</span>'
+      : unallocated ? '<span style="color:var(--red);" title="It came, nobody knew where it goes. Tick it and Send it to a job or Stock.">arrived, not allocated</span>'
       : li.is_backordered ? '<span style="color:var(--amber);">back ordered</span>' : '<span class="subtitle">to come</span>';
     const canSplit = tickable && !tool && !po.stock_source && Number(li.quantity) > 1;
     return `<div class="po-line po-place${li.received ? ' is-received' : ''}" data-line-id="${escapeHtml(li.id)}">
       <label class="po-line-tick">${tickable ? `<input type="checkbox" class="po-line-cb" data-line-id="${escapeHtml(li.id)}" aria-label="Tick ${escapeHtml(poQty(li.quantity))} ${escapeHtml(li.description)} for ${where}" />` : `<span class="po-line-mark">${li.received ? '&#10003;' : ''}</span>`}</label>
       <div class="po-place-body">
         <span class="po-place-qty">${escapeHtml(poQty(li.quantity))}</span>
-        <span class="po-place-where">${li.received ? '' : 'for '}${where}</span>
+        <span class="po-place-where">${li.received || unallocated ? '' : 'for '}${where}</span>
         <span class="po-place-cost">${money(li.quantity * li.unit_cost)}</span>
         ${state}
       </div>
@@ -6408,9 +6410,14 @@ function renderPoTickLines(po, canEdit) {
   }).join('');
 }
 
+// Arrived, but the person receiving it did not know where it goes (item 129, Don't know): on no stock
+// count and no job until someone sends it somewhere.
+function poLineUnallocated(li) { return !!li.arrived_at && !li.received; }
+
 // One name and one key per place a line is at or for (item 129), so a job never shows twice
 // ("J7040" and "J7040 Smith") and Stock is always "Stock": { key, label, on } ("on J7040", "in Stock").
 function poLinePlaceOf(li, po) {
+  if (poLineUnallocated(li)) return { key: 'unallocated', label: 'Not allocated', on: 'not allocated' };
   if (poLineIsTool(li, po)) return { key: 'tools', label: li.received ? poLinePlace(li) : poToolsWhereShort(po), on: 'in Tools' };
   const type = li.received ? li.destination_type : (li.for_type || (po.project_id ? 'job' : po.vehicle_id ? 'vehicle' : 'warehouse'));
   if (type === 'job') {
