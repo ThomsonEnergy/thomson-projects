@@ -8,6 +8,10 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 8 Dec 2026
+
+- Backlog 129 planned (owner, after PO2075): a PO shows where every item went in items and dollars, one visible Split, Send asks how many, a job shows only its own share. No migration. Waiting on the yes.
+
 ## 7 Dec 2026
 
 - Xero Mapping (owner: "do I choose the tax rate in the app?"): picking an account now fills its tax type from Xero's default, differences flagged, and code-less bank accounts no longer offered. LIVE, no migration.
