@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 7 Dec 2026
 
+- Q1047 (owner: should run off-grid at no cost): the estimate always keeps the supply charge and buys the hot water (controlled load) from the grid. Item 128 planned, waiting on yes: a "Goes off-grid" answer makes the bill $0. Detail: backlog 128.
 - Timesheet push still refused 7 Dec: mapping still holds Office pay item `10a6124a`, nothing in Xero since 23 Nov for 9 staff (all with non-job hours). Owner re-picks Ord. Office in Xero Mapping; plan offered (not built) for the push to check pay items first and say which is wrong.
 
 ## 6 Dec 2026
