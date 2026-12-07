@@ -164,7 +164,7 @@
 
         <!-- Xero Mapping -->
         <div class="settings-panel two-up" id="panel-xero" data-admin-only="1" data-dev-only="1">
-          <div class="card">
+          <div class="card style="grid-column:1 / -1;">
             <h2>Xero account mapping</h2>
             <p class="subtitle" style="margin-bottom:14px;">
               Locks which Xero account code and tax type each category is allowed to post as, so a mismatched combination
@@ -2447,31 +2447,25 @@
 
       if (!data.length) { listEl.innerHTML = `<p class="subtitle">No categories yet - add one below.</p>`; return; }
 
-      listEl.innerHTML = `
-        <table>
-          <thead><tr><th>Label</th><th>Internal key</th><th>Account</th><th>Tax type</th><th></th></tr></thead>
-          <tbody>
-            ${data.map(m => `
-              <tr data-id="${m.id}">
-                <td>${escapeHtml(m.label)}</td>
-                <td style="color:var(--muted); font-size:12px;">${escapeHtml(m.category)}</td>
-                <td>${chart.accounts.length
-                  ? `<select class="xm-edit-code">${accountOptionsHtml(chart.accounts, m.xero_account_code)}</select>`
-                  : `<input class="xm-edit-code" value="${escapeHtml(m.xero_account_code || '')}" style="width:90px;" />`}</td>
-                <td>${chart.taxRates.length
-                  ? `<select class="xm-edit-tax">${taxTypeOptionsHtml(chart.taxRates, m.xero_tax_type)}</select>`
-                  : `<input class="xm-edit-tax" value="${escapeHtml(m.xero_tax_type || '')}" style="width:110px;" />`}</td>
-                <td style="text-align:right;">
-                  <button class="secondary xm-save-btn" style="font-size:12px; padding:6px 10px;">Save</button>
-                  <button class="secondary danger xm-delete-btn" style="font-size:12px; padding:6px 10px;">Delete</button>
-                </td>
-              </tr>`).join('')}
-          </tbody>
-        </table>`;
+      // One line per category on a laptop; the parts wrap under each other on a phone.
+      listEl.innerHTML = data.map(m => `
+        <div class="xm-row" data-id="${m.id}" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border);">
+          <div style="flex:1 1 220px; min-width:0; font-size:13px;">${escapeHtml(m.label)}<div style="color:var(--muted); font-size:11px;">${escapeHtml(m.category)}</div></div>
+          ${chart.accounts.length
+            ? `<select class="xm-edit-code" aria-label="Xero account" style="flex:2 1 260px; min-width:0;">${accountOptionsHtml(chart.accounts, m.xero_account_code)}</select>`
+            : `<input class="xm-edit-code" aria-label="Xero account code" value="${escapeHtml(m.xero_account_code || '')}" style="flex:2 1 260px; min-width:0;" />`}
+          ${chart.taxRates.length
+            ? `<select class="xm-edit-tax" aria-label="Xero tax type" style="flex:1 1 200px; min-width:0;">${taxTypeOptionsHtml(chart.taxRates, m.xero_tax_type)}</select>`
+            : `<input class="xm-edit-tax" aria-label="Xero tax type" value="${escapeHtml(m.xero_tax_type || '')}" style="flex:1 1 200px; min-width:0;" />`}
+          <div style="display:flex; gap:6px;">
+            <button class="secondary xm-save-btn" style="font-size:12px; padding:6px 10px;">Save</button>
+            <button class="secondary danger xm-delete-btn" style="font-size:12px; padding:6px 10px;">Delete</button>
+          </div>
+        </div>`).join('');
 
       listEl.querySelectorAll('.xm-save-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-          const row = btn.closest('tr');
+          const row = btn.closest('.xm-row');
           const label = btn.textContent;
           btn.disabled = true;
           btn.textContent = 'Saving...';
@@ -2494,7 +2488,7 @@
       listEl.querySelectorAll('.xm-delete-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           if (!confirm('Delete this mapping? Quotes already using this category will need a new one assigned before they can push to Xero.')) return;
-          const row = btn.closest('tr');
+          const row = btn.closest('.xm-row');
           const { error: delErr } = await supabaseClient.from('xero_account_mapping').delete().eq('id', row.dataset.id);
           if (delErr) { alert(delErr.message); return; }
           await loadXeroMapping();
