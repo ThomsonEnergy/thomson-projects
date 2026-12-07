@@ -100,7 +100,7 @@ function openGearArrivedPanel(po, onComplete) {
               <label class="po-line-tick"><input type="checkbox" class="ga-on" data-i="${i}" ${r.on ? 'checked' : ''} aria-label="Arrived: ${escapeHtml(r.description)}" /></label>
               <div class="po-line-body">
                 <div class="po-line-desc">${escapeHtml(r.description)}${r.line_id ? '' : offer ? ' <span class="badge draft" title="Not on the PO. It is added, and the bill sets its price.">Not on the PO</span>' : ''}</div>
-                <div class="po-line-meta">${r.part_number ? escapeHtml(r.part_number) + ' · ' : ''}<a href="#" class="link-quiet ga-place" data-i="${i}">to ${escapeHtml(r.newPlace ? r.newPlace.label : r.place || (offer ? offer.where : 'Stock'))}</a></div>
+                <div class="po-line-meta">${r.part_number ? escapeHtml(r.part_number) + ' · ' : ''}<a href="#" class="link-quiet ga-place" data-i="${i}">to ${escapeHtml(r.newPlace ? r.newPlace.label : r.place || (offer ? offer.where : 'Stock'))}</a>${Number(r.qty) > 1 ? ` · <a href="#" class="link-quiet ga-split" data-i="${i}">Split</a>` : ''}</div>
               </div>
               <input type="number" inputmode="decimal" min="0" step="1" class="ga-qty" data-i="${i}" value="${escapeHtml(String(r.qty))}" aria-label="How many arrived" style="width:76px;" />
             </div>`).join('')}
@@ -126,6 +126,20 @@ function openGearArrivedPanel(po, onComplete) {
         e.preventDefault();
         const place = await openPlacePicker({ title: 'Where does this go?' });
         if (place) { state.rows[Number(a.dataset.i)].newPlace = place; draw(); }
+      }));
+      // item 129: 10 arrived, 6 for one job and 4 for another, in the one Receive. Each piece is its own
+      // row on the same PO line; the database receives them in order (po_receive_delivery splits the line).
+      body.querySelectorAll('.ga-split').forEach(a => a.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const i = Number(a.dataset.i);
+        const r = state.rows[i];
+        const here = r.newPlace ? r.newPlace.label : r.place || (offer ? offer.where : 'Stock');
+        const result = await openSplitEditor({ title: r.description, total: Number(r.qty), restLabel: here, saveLabel: 'Done' });
+        if (!result || !result.parts.length) return;
+        const pieces = result.parts.map(p => ({ ...r, qty: p.qty, newPlace: p.place, on: true }));
+        if (result.restQty > 0) pieces.push({ ...r, qty: result.restQty, newPlace: result.restPlace || r.newPlace, on: true });
+        state.rows.splice(i, 1, ...pieces);
+        draw();
       }));
       body.querySelector('#ga-all-to')?.addEventListener('click', async (e) => {
         e.preventDefault();

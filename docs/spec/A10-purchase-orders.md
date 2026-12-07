@@ -30,3 +30,12 @@
 - **A PO closes itself** (`_po_auto_close`) when every line is in, none is waiting on a price, and every bill on it matches to the cent; its bills are approved. Closing by hand still works: anything not received is "still to come" and is cancelled only when the person says so.
 - **One PO, several places:** a line carries where it is for (`for_type`, `for_job_id`, `for_cost_centre_id`, `for_vehicle_id`); pieces of one ordered line share `line_group` (one row on the page, one line to the supplier on `po.html`). Create PO rows have a For line; the PO page has a tick on every line, Receive and Send to (`po_lines_send`), and tapping a quantity shares it between places with the rest worked out (`js/po-send.js`).
 - **Gone:** the fixed or open PO choice (no lines means the bill or note fills them), "receive somewhere else", the one-line Move panel, the manual back order panel and `po_set_backorder`, the Ready to close tab and tile.
+
+## Where every item went (item 129, 8 Dec 2026)
+
+- Each ordered line is a heading (how many, unit cost, total) with one row per place under it: how many, the place, what they cost there, received / to come / back ordered. One name per place (`poLinePlaceOf`): a job is "J7040 Smith", stock is always "Stock".
+- Under the PO total, the cost by place when the gear is not all where the PO says (`renderPoPlaceTotals`).
+- A visible **Split** on every row with more than 1 (the split sheet: pick a place, type how many, the rest is worked out). Gear arrived has the same Split on each row, so one Receive can land 6 on one job and 4 on another.
+- "Send 1 line to..." (lines, not items). One line ticked with more than 1 on it: asks how many after the place, the whole lot filled in.
+- A job's Purchase orders row shows only its own items and dollars ("Conduit 32mm 6 of 10") and says where the rest is in items ("4 on J7051 Jones, 9 in Stock").
+- **Not for TEops** on a bill waiting to be matched (pricing roles): puts it aside (Supplier bills, Put aside, can be brought back), off every PO.
