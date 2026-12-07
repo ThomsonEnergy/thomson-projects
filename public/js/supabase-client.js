@@ -6055,8 +6055,8 @@ const loadPoLines = () => Promise.all([loadStockPicker(), loadPoSend(), loadJsOn
 const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=3', () => typeof wirePoScan === 'function')]);
 // Tick and send, and splitting a quantity (js/po-send.js, item 127); Gear arrived, the photo of the
 // delivery note (js/po-delivery.js, item 127). Both loaded when first used.
-const loadPoSend = () => loadJsOnce('/js/po-send.js?v=1', () => typeof openSplitEditor === 'function');
-const loadPoDelivery = () => Promise.all([loadPoSend(), loadJsOnce('/js/po-delivery.js?v=1', () => typeof openGearArrivedPanel === 'function')]);
+const loadPoSend = () => loadJsOnce('/js/po-send.js?v=2', () => typeof openSplitEditor === 'function');
+const loadPoDelivery = () => Promise.all([loadPoSend(), loadJsOnce('/js/po-delivery.js?v=2', () => typeof openGearArrivedPanel === 'function')]);
 // The Gear arrived button on Home, My Day, Purchase Orders and a PO page. po: only when opened from that PO.
 function openGearArrived(po, onComplete) {
   return loadPoDelivery().then(() => openGearArrivedPanel(po || null, onComplete)).catch(err => alert(friendlyError(err)));
@@ -6267,26 +6267,31 @@ function poLineWhere(li, po) { return li.received ? poLinePlace(li) : poLineFor(
 function poJobShare(po, projectId) {
   const items = po.purchase_order_line_items || [];
   const own = po.project_id === projectId;
-  const here = items.filter(li => li.received
+  const isHere = (li) => li.received
     ? li.destination_type === 'job' && li.destination_job_id === projectId
-    : !poLineIsTool(li, po) && (li.for_type ? li.for_type === 'job' && li.for_job_id === projectId : own));
-  const away = items.filter(li => !here.includes(li));
+    : !poLineIsTool(li, po) && (li.for_type ? li.for_type === 'job' && li.for_job_id === projectId : own);
+  const here = items.filter(isHere);
+  const away = items.filter(li => !isHere(li));
   if (own && !away.length) return { amount: poTotalAmount(po), whole: true, progress: '', note: '' };
   const amount = here.reduce((s, li) => s + Number(li.quantity) * Number(li.unit_cost), 0);
-  // the count is this job's lines only: "6 of 6 received" here, "1 of 1 received" on the other job
-  const received = here.filter(li => li.received).length;
-  const backordered = here.filter(li => !li.received && li.is_backordered).length;
-  const progress = `${received} of ${here.length} received${backordered ? `, ${backordered} back ordered` : ''}`;
+  // item 129: in items. "Conduit 25mm 6 of 10" for a line shared with another place
+  const groupOf = (li) => li.line_group || li.id;
+  const parts = [];
+  [...new Set(here.map(groupOf))].forEach(g => {
+    const mine = here.filter(li => groupOf(li) === g);
+    const all = items.filter(li => groupOf(li) === g);
+    const n = mine.reduce((s, li) => s + Number(li.quantity), 0);
+    const total = all.reduce((s, li) => s + Number(li.quantity), 0);
+    parts.push(n < total ? `${mine[0].description} ${poQty(n)} of ${poQty(total)}` : `${mine[0].description} x${poQty(n)}`);
+  });
+  const toCome = here.filter(li => !li.received).length;
+  const progress = here.length ? `${parts.slice(0, 3).join(', ')}${parts.length > 3 ? ` and ${parts.length - 3} more` : ''}${toCome ? `, ${toCome} still to come` : ''}` : 'Nothing on this job now';
   let note;
   if (own) {
-    // the job's own PO: say where the other lines went, one count per place
+    // the job's own PO: where the rest went, in items, one per place
     const byPlace = {};
-    away.forEach(li => {
-      const place = poLineIsTool(li, po) ? 'the Tools register' : !li.received ? (li.for_type ? poLineFor(li, po) : 'nowhere yet')
-        : li.destination_type === 'job' ? poLinePlace(li) : li.destination_type === 'vehicle' ? 'a vehicle' : 'the Warehouse';
-      byPlace[place] = (byPlace[place] || 0) + 1;
-    });
-    note = Object.entries(byPlace).map(([place, n]) => `${n} line${n === 1 ? '' : 's'} for ${place}`).join(', ');
+    away.forEach(li => { const place = poLinePlaceOf(li, po).on; byPlace[place] = (byPlace[place] || 0) + Number(li.quantity); });
+    note = Object.entries(byPlace).map(([place, n]) => `${poQty(n)} ${place}`).join(', ');
   } else {
     note = `On a PO for ${poWhereLabel(po)}`;
   }
@@ -6359,49 +6364,88 @@ function renderPoTickLines(po, canEdit) {
   const items = po.purchase_order_line_items || [];
   if (!items.length) return '<p class="subtitle" id="po-lines-empty">No lines yet.</p>';
   const open = !po.closed_at;
-  // the pieces of one ordered line (split for several places, or part delivered) sit together under one heading
+  // one heading per ordered line (item 129): what was ordered, then one row per place it went or is
+  // for, each with how many and what they cost there. Split pieces share line_group.
   const groups = [];
   items.forEach(li => {
     const g = li.line_group && groups.find(x => x.key === li.line_group);
     if (g) g.lines.push(li); else groups.push({ key: li.line_group || li.id, lines: [li] });
   });
-  const row = (li, inGroup) => {
+  const row = (li) => {
     const tool = poLineIsTool(li, po);
     // received gear can still be sent somewhere else on a closed PO; nothing else can be ticked on one
     const tickable = canEdit && (open || (li.received && li.destination_type !== 'tools'));
-    const where = escapeHtml(poLineWhere(li, po));
-    let state;
-    if (li.received) state = `<span style="color:var(--green);">Received to ${where}</span>`;
-    else if (li.is_backordered) state = `<span style="color:var(--amber);">Back ordered</span> &middot; for ${where}`;
-    else state = `For ${where}`;
-    const needsPrice = li.price_pending ? ' <span class="badge draft" title="From a delivery note, which has no prices. The bill sets it.">Price comes from the bill</span>'
-      : po.stock_source && !(Number(li.unit_cost) > 0) ? ' <span class="badge draft" style="color:var(--red);" title="Added from site without a price. Price it on the Stock page and this line takes the price.">Needs a price</span>' : '';
-    const toolChip = tool ? ` <span class="badge draft" title="Goes to the Tools register, not the job or stock">${li.tool_kind === 'perishable' ? 'Perishable' : 'Tool'}</span>`
-      : (!li.received && !li.material_id && !po.stock_source && STOCK_TOOL_WORDS.test(li.description || '')) ? ` <span class="badge draft" style="color:var(--amber);" title="Use the ... on the line and pick This is a tool, so it lands in the Tools register">Looks like a tool, mark it?</span>` : '';
+    const where = escapeHtml(poLinePlaceOf(li, po).label);
+    const state = li.received ? '<span style="color:var(--green);">received</span>'
+      : li.is_backordered ? '<span style="color:var(--amber);">back ordered</span>' : '<span class="subtitle">to come</span>';
     const canSplit = tickable && !tool && !po.stock_source && Number(li.quantity) > 1;
-    const qty = canSplit
-      ? `<button type="button" class="secondary po-line-split" data-line-id="${escapeHtml(li.id)}" title="Send some of these somewhere else">${escapeHtml(poQty(li.quantity))}</button>`
-      : escapeHtml(poQty(li.quantity));
-    return `<div class="po-line${li.received ? ' is-received' : ''}${inGroup ? ' is-part' : ''}" data-line-id="${escapeHtml(li.id)}">
-      <label class="po-line-tick">${tickable ? `<input type="checkbox" class="po-line-cb" data-line-id="${escapeHtml(li.id)}" aria-label="Tick: ${escapeHtml(li.description)}" />` : `<span class="po-line-mark">${li.received ? '&#10003;' : ''}</span>`}</label>
-      <div class="po-line-body">
-        ${inGroup ? '' : `<div class="po-line-desc">${escapeHtml(li.description)}${toolChip}${needsPrice}</div>`}
-        <div class="po-line-meta">${qty} &times; ${money(li.unit_cost)} = ${money(li.quantity * li.unit_cost)}${!inGroup && li.part_number ? ` &middot; ${escapeHtml(li.part_number)}` : ''} &middot; ${state}${inGroup ? toolChip + needsPrice : ''}</div>
+    return `<div class="po-line po-place${li.received ? ' is-received' : ''}" data-line-id="${escapeHtml(li.id)}">
+      <label class="po-line-tick">${tickable ? `<input type="checkbox" class="po-line-cb" data-line-id="${escapeHtml(li.id)}" aria-label="Tick ${escapeHtml(poQty(li.quantity))} ${escapeHtml(li.description)} for ${where}" />` : `<span class="po-line-mark">${li.received ? '&#10003;' : ''}</span>`}</label>
+      <div class="po-place-body">
+        <span class="po-place-qty">${escapeHtml(poQty(li.quantity))}</span>
+        <span class="po-place-where">${li.received ? '' : 'for '}${where}</span>
+        <span class="po-place-cost">${money(li.quantity * li.unit_cost)}</span>
+        ${state}
       </div>
+      ${canSplit ? `<button type="button" class="secondary btn-sm po-line-split" data-line-id="${escapeHtml(li.id)}" title="Send some of these somewhere else">Split</button>` : ''}
       ${canEdit ? `<button type="button" class="secondary btn-sm po-line-more" data-line-id="${escapeHtml(li.id)}" aria-label="More for this line" title="More for this line">&#8943;</button>` : ''}
     </div>`;
   };
   return groups.map(g => {
-    if (g.lines.length === 1) return row(g.lines[0], false);
-    const total = g.lines.reduce((s, li) => s + Number(li.quantity), 0);
-    const arrived = g.lines.filter(li => li.received).reduce((s, li) => s + Number(li.quantity), 0);
     const first = g.lines[0];
+    const total = g.lines.reduce((s, li) => s + Number(li.quantity), 0);
+    const cost = Number(first.unit_cost);
+    const tool = g.lines.some(li => poLineIsTool(li, po));
+    const needsPrice = g.lines.some(li => li.price_pending) ? ' <span class="badge draft" title="From a delivery note, which has no prices. The bill sets it.">Price comes from the bill</span>'
+      : po.stock_source && !(cost > 0) ? ' <span class="badge draft" style="color:var(--red);" title="Added from site without a price. Price it on the Stock page and this line takes the price.">Needs a price</span>' : '';
+    const toolChip = tool ? ` <span class="badge draft" title="Goes to the Tools register, not the job or stock">${first.tool_kind === 'perishable' ? 'Perishable' : 'Tool'}</span>`
+      : (!first.received && !first.material_id && !po.stock_source && STOCK_TOOL_WORDS.test(first.description || '')) ? ` <span class="badge draft" style="color:var(--amber);" title="Use the ... on the line and pick This is a tool, so it lands in the Tools register">Looks like a tool, mark it?</span>` : '';
     return `<div class="po-line-group">
-      <div class="po-line-group-head"><span class="po-line-desc">${escapeHtml(first.description)}</span>
-        <span class="po-line-meta">${escapeHtml(poQty(total))} ordered${first.part_number ? ` &middot; ${escapeHtml(first.part_number)}` : ''} &middot; ${arrived >= total ? 'all arrived' : `${escapeHtml(poQty(arrived))} of ${escapeHtml(poQty(total))} arrived`}</span></div>
-      ${g.lines.map(li => row(li, true)).join('')}
+      <div class="po-line-group-head"><span class="po-line-desc">${escapeHtml(first.description)}${toolChip}${needsPrice}</span>
+        <span class="po-line-meta">${escapeHtml(poQty(total))} &times; ${money(cost)} = ${money(total * cost)}${first.part_number ? ` &middot; ${escapeHtml(first.part_number)}` : ''}</span></div>
+      ${g.lines.map(row).join('')}
     </div>`;
   }).join('');
+}
+
+// One name and one key per place a line is at or for (item 129), so a job never shows twice
+// ("J7040" and "J7040 Smith") and Stock is always "Stock": { key, label, on } ("on J7040", "in Stock").
+function poLinePlaceOf(li, po) {
+  if (poLineIsTool(li, po)) return { key: 'tools', label: li.received ? poLinePlace(li) : poToolsWhereShort(po), on: 'in Tools' };
+  const type = li.received ? li.destination_type : (li.for_type || (po.project_id ? 'job' : po.vehicle_id ? 'vehicle' : 'warehouse'));
+  if (type === 'job') {
+    const id = li.received ? li.destination_job_id : (li.for_type ? li.for_job_id : po.project_id);
+    const job = li.received ? li.destination_job : (li.for_type ? li.for_job : po.projects);
+    const label = job ? poJobRef(job) : 'a job';
+    return { key: 'job:' + id, label, on: 'on ' + label };
+  }
+  if (type === 'vehicle') {
+    const id = li.received ? li.destination_vehicle_id : (li.for_type ? li.for_vehicle_id : po.vehicle_id);
+    const v = !li.received && li.for_type ? li.for_vehicle : (!li.received && po.vehicle_id === id ? po.fleet_vehicles : null);
+    const label = v ? (v.vehicle_name || v.rego) : (li.received ? poLinePlace(li) : 'a vehicle');
+    return { key: 'vehicle:' + id, label, on: 'in ' + label };
+  }
+  return { key: 'stock', label: 'Stock', on: 'in Stock' };
+}
+
+// What the PO cost each place (item 129): [{ label, amount }] in the order lines appear, received
+// gear by where it went and gear to come by where it is for.
+function poPlaceTotals(po) {
+  const out = [];
+  (po.purchase_order_line_items || []).forEach(li => {
+    const place = poLinePlaceOf(li, po);
+    const amount = Number(li.quantity) * Number(li.unit_cost);
+    const hit = out.find(x => x.key === place.key);
+    if (hit) hit.amount += amount; else out.push({ ...place, amount });
+  });
+  return out;
+}
+function renderPoPlaceTotals(po) {
+  const places = poPlaceTotals(po);
+  // shown when the PO's gear is not all where the PO says (several places, or one other place)
+  const own = po.project_id ? 'job:' + po.project_id : po.vehicle_id ? 'vehicle:' + po.vehicle_id : po.po_kind === 'tools' ? 'tools' : 'stock';
+  if (!places.length || (places.length === 1 && places[0].key === own)) return '';
+  return `<div class="po-place-totals">${places.map(p => `<span><strong>${escapeHtml(p.label)}</strong> ${money(p.amount)}</span>`).join('')}</div>`;
 }
 
 // A short list of actions in a small sheet, the same on a phone and a laptop.
@@ -6478,7 +6522,7 @@ function wirePoTickLines(container, po, { role, onComplete, bar, selectAll, line
     }
     if (sendBtn) {
       sendBtn.style.display = sendable.length && !po.stock_source ? '' : 'none';
-      sendBtn.textContent = `Send ${sendable.length} to...`;
+      sendBtn.textContent = `Send ${sendable.length} line${sendable.length === 1 ? '' : 's'} to...`;
     }
     if (selectAll) selectAll.textContent = toCome.length && toCome.every(cb => cb.checked) ? 'Untick all' : 'Tick all';
   };
