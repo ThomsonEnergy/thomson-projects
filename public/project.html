@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=27" />
-<link rel="stylesheet" href="/css/job.css?v=2" />
+<link rel="stylesheet" href="/css/job.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -59,6 +59,7 @@
   <script src="/js/stage-order.js?v=2"></script>
   <script src="/js/assets.js?v=4"></script>
   <script src="/js/electrical-symbols.js?v=4"></script>
+  <script src="/js/card-fold.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
@@ -3507,7 +3508,7 @@
               <div class="card">
                 ${project.notes ? `
                   <h2>Notes</h2>
-                  <p style="white-space:pre-wrap; margin:0 0 ${Object.keys(project.template_answers || {}).length ? '18px' : '0'};">${escapeHtml(project.notes)}</p>` : ''}
+                  <p data-fold style="white-space:pre-wrap; margin:0 0 ${Object.keys(project.template_answers || {}).length ? '18px' : '0'};">${escapeHtml(project.notes)}</p>` : ''}
                 ${Object.keys(project.template_answers || {}).length ? `
                   <h2>Pre-quote information</h2>
                   ${templateAnswersSummaryHtml(project.proposal_template, project.template_answers)}` : ''}
@@ -3519,7 +3520,7 @@
                   <button type="button" class="secondary" id="installer-summary-btn" style="font-size:12px; padding:6px 10px;">${project.installer_summary ? 'Regenerate' : 'Generate summary'}</button>
                 </div>
                 <p class="subtitle" style="margin:0 0 8px;">What is and is not included, in plain language for whoever is doing the job on site. Written by AI from the scope of works and kept up to date when the scope changes. It also shows on My Day when you clock in.</p>
-                <div id="installer-summary-text" style="white-space:pre-wrap; font-size:14px;">${project.installer_summary ? escapeHtml(project.installer_summary) : (project.sow_text && project.sow_text.trim() ? '<span class="subtitle">Writing the summary...</span>' : '<span class="subtitle">No scope of works on this job yet, so there is nothing to summarise.</span>')}</div>
+                <div id="installer-summary-text" data-fold style="white-space:pre-wrap; font-size:14px;">${project.installer_summary ? escapeHtml(project.installer_summary) : (project.sow_text && project.sow_text.trim() ? '<span class="subtitle">Writing the summary...</span>' : '<span class="subtitle">No scope of works on this job yet, so there is nothing to summarise.</span>')}</div>
                 <p id="installer-summary-stamp" class="subtitle" style="margin-top:8px; font-size:11px;">${project.installer_summary && project.installer_summary_generated_at ? 'Generated ' + new Date(project.installer_summary_generated_at).toLocaleString('en-AU') : ''}</p>
                 <div id="installer-summary-msg"></div>
               </div>
