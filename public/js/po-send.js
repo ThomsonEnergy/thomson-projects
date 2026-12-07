@@ -9,7 +9,7 @@
 //                     (po_lines_send: a received line moves, a line not in yet is planned)
 // Loaded on demand: loadPoSend() in supabase-client.js. Needs from supabase-client.js:
 // supabaseClient, escapeHtml, openModal, wirePanelJobSearch, stockVehicles, friendlyError,
-// showToast, poQty, poLineWhere.
+// showToast, poQty, poLineWhere, poLinePlaceOf. Used by js/po-delivery.js too (openPlacePicker, openSplitEditor).
 
 // A place a line can go: { dest: 'job' | 'warehouse' | 'vehicle', job_id, cost_centre_id, vehicle_id, label }.
 // Resolves with the place, or null when cancelled.
@@ -142,13 +142,53 @@ async function poSendMoves(moves) {
   return true;
 }
 
-// Ticked lines, all of each, to one place.
+// How many of one line go: the whole lot filled in, the rest stays where it is (item 129, after
+// PO2075: "Send 1" read as 1 item and moved both). Resolves a number, or null when cancelled.
+function askHowMany(li, place, where) {
+  const total = Number(li.quantity);
+  return new Promise(resolve => {
+    const overlay = openModal(`
+      <h2 style="margin-bottom:4px;">How many to ${escapeHtml(place.label)}?</h2>
+      <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(li.description)}: ${escapeHtml(poQty(total))} on this line.</p>
+      <input type="number" id="hm-qty" inputmode="decimal" min="1" max="${escapeHtml(String(total))}" step="1" value="${escapeHtml(String(total))}" style="font-size:20px; text-align:center;" />
+      <p class="subtitle" id="hm-rest" style="margin:8px 0 0; font-size:13px;"></p>
+      <div style="margin-top:14px;"><button type="button" id="hm-go">Send</button> <button type="button" class="secondary" id="hm-cancel">Cancel</button></div>
+      <div id="hm-msg"></div>`, { maxWidth: 380, zIndex: 120 });
+    const input = overlay.querySelector('#hm-qty');
+    const rest = () => {
+      const n = Number(input.value) || 0;
+      const left = Math.round((total - n) * 100) / 100;
+      overlay.querySelector('#hm-rest').textContent = left > 0 ? `The other ${poQty(left)} stay${left === 1 ? 's' : ''} ${where}.` : 'All of them go.';
+    };
+    input.addEventListener('input', rest);
+    rest();
+    input.select();
+    overlay.querySelector('#hm-cancel').addEventListener('click', () => { overlay.remove(); resolve(null); });
+    overlay.querySelector('#hm-go').addEventListener('click', () => {
+      const n = Number(input.value);
+      if (!(n > 0) || n > total) { overlay.querySelector('#hm-msg').innerHTML = `<div class="error-box">Between 1 and ${escapeHtml(poQty(total))}.</div>`; return; }
+      overlay.remove(); resolve(n);
+    });
+  });
+}
+
+// Ticked lines to one place. One line with more than 1 on it: asks how many first.
 async function openSendPanel(lines, po, onComplete) {
   if (!lines.length) return;
   const place = await openPlacePicker({ title: `Send ${lines.length} line${lines.length === 1 ? '' : 's'} to...` });
   if (!place) return;
+  if (lines.length === 1 && Number(lines[0].quantity) > 1) {
+    const li = lines[0];
+    const here = poLinePlaceOf(li, po);
+    const n = await askHowMany(li, place, li.received ? here.on : `for ${here.label}`);
+    if (n == null) return;
+    if (!(await poSendMoves([poMove(li.id, n, place)]))) return;
+    showToast(`${poQty(n)} ${li.description} sent to ${place.label}`);
+    if (onComplete) await onComplete();
+    return;
+  }
   if (!(await poSendMoves(lines.map(li => poMove(li.id, Number(li.quantity), place))))) return;
-  showToast(`${lines.length} line${lines.length === 1 ? '' : 's'} sent to ${place.label}`);
+  showToast(`${lines.length} lines sent to ${place.label}`);
   if (onComplete) await onComplete();
 }
 

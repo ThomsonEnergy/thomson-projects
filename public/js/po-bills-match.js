@@ -48,6 +48,7 @@ function renderBillsToMatch(rows, po) {
         <span style="display:flex; gap:4px; flex-wrap:wrap;">
           ${r.file_path ? `<button type="button" class="secondary btn-sm po-match-open" data-path="${escapeHtml(r.file_path)}">Open invoice</button>` : ''}
           <button type="button" class="po-match-save btn-sm">This bill is for ${escapeHtml(po.po_number || 'this PO')}</button>
+          <button type="button" class="secondary btn-sm po-match-aside" title="A bill for something outside TEops: put aside, off every PO. It can be brought back from Put aside on Supplier bills.">Not for TEops</button>
         </span>
       </div>`;
     }).join('')}
@@ -58,6 +59,29 @@ function renderBillsToMatch(rows, po) {
 function wireBillsToMatch(container, rows, po, onDone) {
   container.querySelectorAll('.po-match-open').forEach(btn => btn.addEventListener('click', async () => {
     try { await openSignedDocInNewTab(btn.dataset.path); } catch (err) { alert(friendlyError(err)); }
+  }));
+  // item 129: a bill for something outside TEops comes off every PO it was offered on. Put aside, not
+  // destroyed, so the same email is not read in again and Supplier bills > Put aside can bring it back.
+  container.querySelectorAll('.po-match-aside').forEach(btn => btn.addEventListener('click', async () => {
+    const item = (rows || []).find(r => r.id === btn.closest('.po-match-row').dataset.id);
+    if (!item) return;
+    const ex = item.extracted || {};
+    if (!confirm(`Bill ${ex.bill_number || '(no number)'}${ex.total != null ? ' for ' + money(ex.total) : ''} is not for anything in TEops?\n\nIt comes off every PO and goes to Put aside on Supplier bills, where it can be brought back.`)) return;
+    btn.disabled = true; btn.textContent = 'Putting aside...';
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      const res = await fetch('/.netlify/functions/supplier-bill-inbox', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: 'not_a_bill', id: item.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `Failed (${res.status})`);
+      showToast(`Bill ${ex.bill_number || ''} put aside: not for TEops`);
+      if (onDone) await onDone();
+    } catch (err) {
+      alert(friendlyError(err));
+      btn.disabled = false; btn.textContent = 'Not for TEops';
+    }
   }));
   container.querySelectorAll('.po-match-save').forEach(btn => btn.addEventListener('click', async () => {
     const row = btn.closest('.po-match-row');

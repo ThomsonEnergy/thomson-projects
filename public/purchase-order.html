@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=27" />
+<link rel="stylesheet" href="/css/style.css?v=28" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -31,10 +31,10 @@
     <div id="po-page" class="page-cols"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=157"></script>
+  <script src="/js/supabase-client.js?v=158"></script>
   <script src="/js/email-compose.js?v=17"></script>
   <script src="/js/po-bills.js?v=5"></script>
-  <script src="/js/po-bills-match.js?v=1"></script>
+  <script src="/js/po-bills-match.js?v=2"></script>
   <script src="/js/supplier-bill-actions.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -100,6 +100,7 @@
             </div>
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
               <div style="font-size:22px; font-weight:700;">${money(poTotalAmount(po))}</div>
+              ${renderPoPlaceTotals(po)}
               <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
                 <button type="button" class="secondary btn-sm" id="po-more-btn">More &#8943;</button>
                 <button type="button" class="secondary btn-sm" id="po-tour-btn" title="A short tour of this page">Show me how</button>
@@ -117,7 +118,7 @@
             <h2 style="margin:0;">Lines${c.total ? ` <span class="subtitle" style="font-size:14px; font-weight:400;">${c.received} of ${c.total} received</span>` : ''}</h2>
             <span style="display:flex; gap:10px; align-items:center;">${open && !po.stock_source && po.supplier_id ? '<button type="button" class="btn-sm" id="po-gear-btn">Gear arrived</button>' : ''}${open && c.toReceive + c.backordered > 0 ? '<a href="#" class="link-quiet" id="po-select-all" style="font-size:14px;">Tick all</a>' : ''}</span>
           </div>
-          ${open && c.toReceive + c.backordered > 0 ? '<p class="subtitle" style="margin:4px 0 8px; font-size:13px;">Tick what arrived, then Receive. Tick lines and Send to move them to another job, Stock or a vehicle. Tap a quantity to send only some.</p>' : '<div style="height:8px;"></div>'}
+          ${open && c.toReceive + c.backordered > 0 ? '<p class="subtitle" style="margin:4px 0 8px; font-size:13px;">Each line shows how many went where and what they cost there. Tick what arrived, then Receive. Split sends some of a line to another job or Stock.</p>' : '<div style="height:8px;"></div>'}
           <div id="po-lines">${renderPoTickLines(po, true)}</div>
           <div class="po-receive-bar" id="po-receive-bar" style="display:none;">
             <button type="button" class="po-receive-btn">Receive</button>

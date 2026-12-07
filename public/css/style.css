@@ -1108,10 +1108,19 @@ html[data-theme="navy"] .success-box {
 .po-line-desc { font-size: 15px; }
 .po-line-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
 /* item 127: the pieces of one ordered line (split between places, or part delivered) under one heading */
-.po-line-group { border-bottom: 1px solid var(--border); padding: 8px 0 2px; }
+.po-line-group { border-bottom: 1px solid var(--border); padding: 8px 0 4px; }
 .po-line-group:last-child { border-bottom: 0; }
-.po-line-group-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; padding-left: 34px; }
-.po-line-group .po-line { padding: 4px 0; border-bottom: 0; }
+.po-line-group-head { display: flex; gap: 4px 10px; align-items: baseline; flex-wrap: wrap; padding-left: 34px; }
+.po-line-group .po-line { padding: 4px 0; border-bottom: 0; align-items: center; }
+/* item 129: one row per place under an ordered line: how many, where, what it cost there */
+.po-place-body { flex: 1; min-width: 0; display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto auto; gap: 8px; align-items: baseline; font-size: 14px; }
+.po-place-qty { font-weight: 700; text-align: right; }
+.po-place-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-place-cost { font-variant-numeric: tabular-nums; }
+.po-line.is-received .po-place-where { color: var(--text); }
+.po-place-totals { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: flex-end; font-size: 13px; color: var(--muted); }
+.po-place-totals strong { color: var(--text); font-weight: 600; }
+@media (max-width: 600px) { .po-place-body { grid-template-columns: 2.6em minmax(0, 1fr) auto; } .po-place-body > :last-child { grid-column: 2 / -1; font-size: 12px; } }
 button.po-line-split { padding: 0 8px; min-height: 26px; font-size: 13px; font-weight: 600; }
 .po-receive-bar .po-send-btn { font-size: 16px; padding: 12px 18px; }
 button.po-line-more { padding: 2px 10px; min-height: 32px; font-size: 20px; line-height: 1; flex-shrink: 0; }
