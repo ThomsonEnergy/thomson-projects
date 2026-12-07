@@ -2457,11 +2457,38 @@
           ${chart.taxRates.length
             ? `<select class="xm-edit-tax" aria-label="Xero tax type" style="flex:1 1 200px; min-width:0;">${taxTypeOptionsHtml(chart.taxRates, m.xero_tax_type)}</select>`
             : `<input class="xm-edit-tax" aria-label="Xero tax type" value="${escapeHtml(m.xero_tax_type || '')}" style="flex:1 1 200px; min-width:0;" />`}
+          <div class="xm-note subtitle" style="flex-basis:100%; margin:0; font-size:11px; color:var(--amber, #b45309);"></div>
           <div style="display:flex; gap:6px;">
             <button class="secondary xm-save-btn" style="font-size:12px; padding:6px 10px;">Save</button>
             <button class="secondary danger xm-delete-btn" style="font-size:12px; padding:6px 10px;">Delete</button>
           </div>
         </div>`).join('');
+
+      // Picking an account fills the tax type from that account's default in Xero, so nobody has to
+      // choose it. A row whose tax differs from Xero's default (STC Receivable is used twice) is flagged.
+      const defaultTaxOf = (code) => (chart.accounts.find(a => a.code === code) || {}).taxType || '';
+      const flagTax = (row) => {
+        const def = defaultTaxOf(row.querySelector('.xm-edit-code').value);
+        const cur = row.querySelector('.xm-edit-tax').value;
+        const rate = chart.taxRates.find(t => t.taxType === def);
+        row.querySelector('.xm-note').textContent = def && cur && cur !== def && rate ? `Differs from this account's Xero default (${rate.name}).` : '';
+      };
+      if (chart.accounts.length) {
+        listEl.querySelectorAll('.xm-row').forEach(row => {
+          flagTax(row);
+          row.querySelector('.xm-edit-code').addEventListener('change', () => {
+            const def = defaultTaxOf(row.querySelector('.xm-edit-code').value);
+            if (def && chart.taxRates.some(t => t.taxType === def)) row.querySelector('.xm-edit-tax').value = def;
+            flagTax(row);
+          });
+          row.querySelector('.xm-edit-tax').addEventListener('change', () => flagTax(row));
+        });
+        document.getElementById('xm-account-code').addEventListener('change', (e) => {
+          const def = defaultTaxOf(e.target.value);
+          const tax = document.getElementById('xm-tax-type');
+          if (def && chart.taxRates.some(t => t.taxType === def)) tax.value = def;
+        });
+      }
 
       listEl.querySelectorAll('.xm-save-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
