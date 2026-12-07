@@ -14,6 +14,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 7 Dec 2026
 
+- VPP (Q1047): plan data already holds VPP plans (52 of 1,296 on Essential) but unmarked and under-costed; NSW VPP incentive is about $55 a kWh, first 28 kWh, via certificates. Item 129 planned, waiting on yes and two answers. Detail: backlog 129.
 - Xero Mapping (owner: "do I choose the tax rate in the app?"): picking an account now fills its tax type from Xero's default, differences flagged, and code-less bank accounts no longer offered. LIVE, no migration.
 - Release 7 Dec 2026 (PR 726): Gear arrived (127), savings estimate ticks (128), job Summary layout. Migration 20261230000000 on production after a backup (`backups.r20261207_*`). Deploy 8fe3fc46 live.
 - Job Summary tab (owner: gaps between cards, long cards): cards now pack upward in columns and long text folds with "Show all"; drag and resize left out. On `staging`, no migration. Detail: spec A17.
