@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-49 open items. Next free item number: **131**.
+48 open items. Next free item number: **131**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -62,5 +62,4 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 125 | [Schedule: meetings, and bookings that repeat every week](backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `supabase-client.js`, `schedule.html`, `schedule-repeat.js`, `my-day.html`, `ai-actions.js` |
 | 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html`, `home.html`, `my-day.html` +10 more |
 | 129 | [A PO shows where every item went, and each job carries only its own](backlog/129-po-lines-show-where-every-item-went.md) | Parts 1 to 6 and 10 live 8 Dec 2026 (straight to `main`). Parts 7 to 9 need a migration: SQL to the owner next. | `project.html`, `supabase-client.js`, `style.css`, `po-delivery.js`, `supplier-bill-intake.js`, `supplier-invoice-ai.js` +5 more |
-| 130 | [VPP plans in the plan finder, and the NSW VPP incentive on a battery quote](backlog/130-vpp-plans-and-the-nsw-vpp-incentive.md) | Planned 7 Dec 2026, waiting on yes. The two answers were researched 7 Dec 2026 (below). | `project.html`, `energy-plans.js`, `solar-roi.js`, `quote-plan-list.js`, `solar-roi-staff.js`, `quote.html` |
 <!-- index:end -->
