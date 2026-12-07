@@ -154,7 +154,18 @@ function roiExistingRemoved(answers, template) {
 // no feed-in credit (the hot water moves too: there is no grid to run it). Off-grid needs a battery
 // on the quote; what the solar and battery cannot cover is counted as kWh short (a generator's
 // job), never as a cost.
+// A third choice sits with them: stages left out of the price the payback is worked out on
+// (roi_inputs.assumptions.left_out, the ids of the quote's stages), for work the home needs with or
+// without the system, such as a switchboard upgrade. The quote's own total never changes.
 const ROI_HOT_WATER_HOURS = '10:00-15:00';
+const ROI_AFTER_JOB_KEYS = ['hot_water_moved', 'off_grid', 'left_out']; // the keys of roi_inputs.assumptions that are choices, not assumed values
+// centres: the quote's stages ({ id, name, quoted_amount ex GST }). Returns the ids still on the
+// quote, their names and their price inc GST together.
+function roiLeftOut(inputs, centres) {
+  const ids = [].concat(((inputs || {}).assumptions || {}).left_out || []).map(String);
+  const hit = (centres || []).filter(c => c && !c.is_variation && ids.includes(String(c.id)));
+  return { ids: hit.map(c => String(c.id)), names: hit.map(c => String(c.name || 'Stage')), amount: Math.round(hit.reduce((t, c) => t + (roiNum(c.quoted_amount) || 0), 0) * ROI_GST * 100) / 100 };
+}
 const roiTicked = (inputs, key) => roiNum(((inputs || {}).assumptions || {})[key]) === 1;
 const roiOffGrid = (inputs) => roiTicked(inputs, 'off_grid');
 const roiHotWaterMoved = (inputs) => roiTicked(inputs, 'hot_water_moved');
@@ -1066,6 +1077,7 @@ const roiAbout = (n) => roiDollars(Math.round(n / 10) * 10);
 const roiBillText = (n) => (n < 0 ? `in credit by ${roiDollars(-n)} a year` : `${roiDollars(n)} a year`);
 const roiSavingText = (n) => (n < 0 ? `costs ${roiDollars(-n)} a year more` : `${roiDollars(n)} a year`);
 const roiPct = (share) => `${Math.round(share * 1000) / 10}%`;
+const roiNames = (list) => (list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
 const roiEsc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // How far the yearly saving moves when the two biggest guesses move: the sun (7% less with one more
@@ -1161,7 +1173,12 @@ function roiPresentation(argsIn) {
   // clientType ('company' | 'individual') and inputs.bill_gst set the GST basis of the bill (M10); the
   // bill and the inputs are normalised to inc GST once here and passed on normalised
   const args = roiIncGstArgs(argsIn);
-  const { reading, answers, template, newSolarKw, batteryKwh, netCost, zoneRating, siteAddress, siteSun, money, inputs, solarPrice, batteryPrice, linesBatteryKwh, pylonStorage, billGst, billGstTyped, clientType, overridden, overrideNotes } = args;
+  const { reading, answers, template, newSolarKw, batteryKwh, zoneRating, siteAddress, siteSun, money, inputs, solarPrice, batteryPrice, linesBatteryKwh, pylonStorage, billGst, billGstTyped, clientType, overridden, overrideNotes } = args;
+  // the price the payback runs on: the quote's total after credits, less any stage left out of it (roiLeftOut)
+  // (every stage ticked would leave no price at all, so then nothing is left out)
+  let leftOut = roiLeftOut(inputs, args.centres);
+  if (!(leftOut.amount > 0 && roiNum(args.netCost) - leftOut.amount > 0)) leftOut = { ids: [], names: [], amount: 0 };
+  const netCost = leftOut.amount > 0 ? roiNum(args.netCost) - leftOut.amount : args.netCost;
   const gaps = roiGaps({ reading, answers, template, newSolarKw, batteryKwh, netCost, inputs, solarPrice, batteryPrice, billGst, billGstTyped, clientType, overridden });
   const has = (k) => !gaps.some(g => g.key === k && !g.overridden);
   const asks = gaps.filter(g => g.client).map(g => ({ key: g.key, need: g.client, gives: (!g.overridden && ROI_GAP_GIVES[g.key]) || 'a more accurate estimate', blocking: g.blocking }));
@@ -1230,7 +1247,7 @@ function roiPresentation(argsIn) {
       ...(bills ? [['Bills after', per(s => roiBillText(s.billAfter))]] : []),
       ['Total saving', per(s => roiSavingText(s.totalSaving))],
       ...(est.prices.total > 0 ? [
-        ['Your investment', per(() => `${money(est.prices.total)} after the credits`)],
+        ['Your investment', per(() => `${money(est.prices.total)} after the credits${leftOut.amount > 0 ? `, not counting ${roiNames(leftOut.names)}` : ''}`)],
         ['Pays for itself in', per(s => s.paybackText)],
         ['Yearly return', per(s => s.returnPercent != null ? `${s.returnPercent}% of the investment` : '-')],
       ] : []),
@@ -1253,6 +1270,7 @@ function roiPresentation(argsIn) {
   } : null;
   const range = dollars && cur.totalSaving > 0 ? roiSavingRange(estArgs, est) : null;
   const lists = roiBasisLists({ est, reading, gaps, dollars, bills, money, overridden, overrideNotes });
+  if (dollars && leftOut.amount > 0 && est.prices.total > 0) lists.assumed.push(['Your investment', `${roiNames(leftOut.names)} (${money(leftOut.amount)}) ${leftOut.names.length > 1 ? 'are' : 'is'} left out of the price the payback is worked out on: your home needs that work with or without the ${est.batteryKwh > 0 && !(est.newSolarKw > 0) ? 'battery' : 'system'}. It is still part of your quote`]);
   return { gaps, asks, sections, columns: cols, est, metrics: m, dollars, bills, rows, checks: staffChecks(est), headline, range, fromBill: lists.fromBill, assumed: lists.assumed, whatChanges: ROI_WHAT_CHANGES };
 }
 
@@ -1380,5 +1398,5 @@ function roiChartsHtml(est, money, { dollars = true, bills = true, colors = ROI_
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ROI_ASSUMPTIONS, ROI_BANDS, ROI_BAND_LABEL, ROI_NOT_PAID_OFF, roiComparePlans, billMetrics, existingSolarKw, roiNum, roiIncGstArgs, roiPlan, roiParseHours, roiScheduleText, roiDayPatterns, roiBatteryKwhFromLines, roiSettings, roiApplyOverrides, roiExportLimitKw, roiExportLimitUnclear, roiExistingRemoved, roiExistingRemovedFromWords, ROI_EXISTING_STAYS, ROI_EXISTING_GOES, roiOffGrid, roiHotWaterMoved, roiHome, roiEstimate, roiGaps, roiPresentation, roiChartsHtml, roiHeadlineHtml, roiListsHtml, roiDollars, roiAbout };
+  module.exports = { ROI_ASSUMPTIONS, ROI_BANDS, ROI_BAND_LABEL, ROI_NOT_PAID_OFF, roiComparePlans, billMetrics, existingSolarKw, roiNum, roiIncGstArgs, roiPlan, roiParseHours, roiScheduleText, roiDayPatterns, roiBatteryKwhFromLines, roiSettings, roiApplyOverrides, roiExportLimitKw, roiExportLimitUnclear, roiExistingRemoved, roiExistingRemovedFromWords, ROI_EXISTING_STAYS, ROI_EXISTING_GOES, roiOffGrid, roiHotWaterMoved, roiLeftOut, ROI_AFTER_JOB_KEYS, roiHome, roiEstimate, roiGaps, roiPresentation, roiChartsHtml, roiHeadlineHtml, roiListsHtml, roiDollars, roiAbout };
 }
