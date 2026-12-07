@@ -145,6 +145,20 @@ function roiExistingRemoved(answers, template) {
   return roiExistingRemovedFromWords(a, template);
 }
 
+// How the home runs once the job is done: two ticks on the quote's Savings assumptions page (item
+// 128), saved with the assumed values (roi_inputs.assumptions.hot_water_moved and .off_grid, 1 when
+// ticked) so the client's proposal is given them too. Hot water moved: the controlled load
+// (off-peak) circuit comes off its own meter and runs from the solar and the battery in the middle
+// of the day (ROI_HOT_WATER_HOURS), so it is no longer bought at the controlled rate. Off-grid: the
+// figures as if the home were cut from the grid, with nothing bought, no daily supply charge and
+// no feed-in credit (the hot water moves too: there is no grid to run it). Off-grid needs a battery
+// on the quote; what the solar and battery cannot cover is counted as kWh short (a generator's
+// job), never as a cost.
+const ROI_HOT_WATER_HOURS = '10:00-15:00';
+const roiTicked = (inputs, key) => roiNum(((inputs || {}).assumptions || {})[key]) === 1;
+const roiOffGrid = (inputs) => roiTicked(inputs, 'off_grid');
+const roiHotWaterMoved = (inputs) => roiTicked(inputs, 'hot_water_moved');
+
 // ---------- GST basis of the bill (M10) ----------
 
 // Business bills are usually printed ex GST, while every published plan (energy-plans.js) and the
@@ -604,8 +618,14 @@ function roiSolarShape() {
 // it needs for dearer hours before the panels refill it, only where that pays after losses, never
 // charged and spent in the same hour. exportLimitKw (null for none) caps what goes to the grid in
 // any hour; spare solar over it is lost. dailyKwh is the home's use a day; settings is roiSettings().
-function roiRunStage({ metrics, plan, loadShape, solarShape, solarKw, batteryKwh, settings, dailyKwh, exportLimitKw, exportWindow, gridCharge }) {
+// hotWaterMoved and offGrid are the two ticks (roiHotWaterMoved, roiOffGrid): the
+// controlled load joins the home's own use in the middle of the day, and off-grid nothing is sold,
+// bought or charged for (imported is then the kWh the solar and battery fall short).
+function roiRunStage({ metrics, plan, loadShape, solarShape, solarKw, batteryKwh, settings, dailyKwh, exportLimitKw, exportWindow, gridCharge, hotWaterMoved, offGrid }) {
   const S = settings;
+  const moved = hotWaterMoved || offGrid ? (metrics.controlledDailyKwh || 0) : 0; // kWh a day of hot water now on the home's own supply
+  const hotHours = roiParseHours(ROI_HOT_WATER_HOURS);
+  if (offGrid) { exportLimitKw = 0; exportWindow = null; gridCharge = null; }
   const dailyGeneral = Math.max(0, (dailyKwh != null ? dailyKwh : (metrics.dailyKwh || 0)) - (metrics.controlledDailyKwh || 0));
   const eff = Math.sqrt(S.batteryRoundTrip);
   const cRate = batteryKwh * S.batteryMaxChargeC;
@@ -632,9 +652,10 @@ function roiRunStage({ metrics, plan, loadShape, solarShape, solarKw, batteryKwh
     const day = [];
     for (let i = 0; i < 24; i++) {
       const h = (6 + i) % 24;
-      const load = dailyGeneral * loadShape[h] * season.load;
+      const load = dailyGeneral * loadShape[h] * season.load + (moved && hotHours.has(h) ? moved / hotHours.size : 0);
       const gen = solarKw * S.yieldPerKw * season.gen * dayType.gen * solarShape[h];
-      day.push({ h, load, gen, band: plan.bandOf(h, si, dk), rate: plan.rateOf(h, si, dk) || 0 });
+      // off-grid every hour costs the same (nothing), so the battery never holds back for a dearer one
+      day.push({ h, load, gen, band: plan.bandOf(h, si, dk), rate: offGrid ? 0 : plan.rateOf(h, si, dk) || 0 });
     }
     // how much of the battery this day's spare solar could fill
     if (batteryKwh > 0) {
@@ -717,20 +738,20 @@ function roiRunStage({ metrics, plan, loadShape, solarShape, solarKw, batteryKwh
    if (settled) runSequence(1);
    else { runSequence(0.5); runSequence(0.5); }
   }));
-  const controlledKwh = (metrics.controlledDailyKwh || 0) * 365;
+  const controlledKwh = moved ? 0 : (metrics.controlledDailyKwh || 0) * 365;
   const usageCost = Object.values(totals.costBy).reduce((s, v) => s + v, 0);
   const controlledCost = controlledKwh * (plan.controlled || 0) / 100;
-  const supplyCost = plan.supply * 365 / 100;
+  const supplyCost = offGrid ? 0 : plan.supply * 365 / 100;
   const feedInCredit = totals.exported * plan.feed_in / 100;
   const batteryExportCredit = exp ? totals.batteryExport * exp.rate / 100 : 0;
   // the plan's own terms, when the bill gave them (the current plan only, roiBillAdjust): a
   // percentage off usage, a percentage off the bill, and fixed credits or charges a year
   const adj = plan.adjust || { percentOfUse: 0, percentOfBill: 0, annualFixed: 0 };
-  const bill = ((usageCost + controlledCost + totals.gridChargeCost) * (1 - adj.percentOfUse) + supplyCost) * (1 - adj.percentOfBill) - feedInCredit - batteryExportCredit + adj.annualFixed;
+  const bill = offGrid ? 0 : ((usageCost + controlledCost + totals.gridChargeCost) * (1 - adj.percentOfUse) + supplyCost) * (1 - adj.percentOfBill) - feedInCredit - batteryExportCredit + adj.annualFixed;
   const round = (v) => Math.round(v);
   const roundBy = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, round(v)]));
   return {
-    solarKw, batteryKwh,
+    solarKw, batteryKwh, offGrid: !!offGrid, hotWaterKwh: round(moved * 365),
     generation: round(totals.generation), selfUse: round(totals.selfUse), charged: round(totals.charged), discharged: round(totals.discharged),
     batteryExport: round(totals.batteryExport), exported: round(totals.exported), curtailed: round(totals.curtailed), imported: round(totals.imported), controlledKwh: round(controlledKwh),
     importBy: roundBy(totals.importBy), costBy: roundBy(totals.costBy), dischargedBy: roundBy(totals.dischargedBy),
@@ -852,19 +873,27 @@ function roiEstimate(argsIn) {
   else if (prices.battery == null && prices.solar != null && battery > 0) prices.battery = Math.max(0, prices.total - prices.solar);
   // the solar on the roof once the job is done: the new system, plus the existing one when it stays
   const kwAfter = home.afterExistingKw + solar;
+  // the two ticks (item 128), on the stages after the job only: off-grid needs the battery
+  const offGrid = battery > 0 && roiOffGrid(inp);
+  const hotWaterMoved = (offGrid || roiHotWaterMoved(inp)) && metrics.controlledDailyKwh > 0;
   // when the home uses power is worked out once, from the bill's kWh split and the current plan's
   // times; a second plan is priced on that same pattern (its own times must not reshape the home)
   const scenarios = plans.map((plan, idx) => {
-    const run = (kw, kwh, grid) => roiRunStage({ metrics, plan, loadShape: home.loadShape, solarShape: home.solarShape, solarKw: kw, batteryKwh: kwh, settings: S, dailyKwh: home.dailyKwh, exportLimitKw: home.exportLimitKw, exportWindow: kwh > 0 ? inp.export : null, gridCharge: kwh > 0 && grid ? inp.grid_charge : null });
+    const run = (kw, kwh, grid, after) => roiRunStage({ metrics, plan, loadShape: home.loadShape, solarShape: home.solarShape, solarKw: kw, batteryKwh: kwh, settings: S, dailyKwh: home.dailyKwh, exportLimitKw: home.exportLimitKw, exportWindow: kwh > 0 ? inp.export : null, gridCharge: kwh > 0 && grid ? inp.grid_charge : null, hotWaterMoved: !!after && hotWaterMoved, offGrid: !!after && kwh > 0 && offGrid });
     const base = run(home.existingKw, 0);
-    const withSolar = (solar > 0 || home.existingRemoved) ? run(kwAfter, 0) : base;
-    const full = battery > 0 ? run(kwAfter, battery, true) : withSolar;
-    const fullSolarOnly = battery > 0 && inp.grid_charge && inp.grid_charge.enabled ? run(kwAfter, battery, false) : null;
+    const withSolar = (solar > 0 || home.existingRemoved) ? run(kwAfter, 0, false, true) : base;
+    const full = battery > 0 ? run(kwAfter, battery, true, true) : (hotWaterMoved && withSolar === base ? run(kwAfter, 0, false, true) : withSolar);
+    const fullSolarOnly = !offGrid && battery > 0 && inp.grid_charge && inp.grid_charge.enabled ? run(kwAfter, battery, false, true) : null;
+    // "now" is the real bill when this is the current plan and the bill has a total; the model's
+    // figure otherwise. The after figures move with the saving so the two always agree.
+    const actualNow = idx === 0 && metrics.annualBill ? metrics.annualBill : null;
+    const billNow = actualNow != null ? actualNow : base.bill;
     // not floored at zero: a smaller system replacing a bigger one makes the bill rise, and the
     // solar's and the battery's shares must still add up to the total
     const solarSaving = base.bill - withSolar.bill;
-    const batterySaving = withSolar.bill - full.bill;
-    const totalSaving = base.bill - full.bill;
+    // off-grid there is no bill left at all, so the saving is the whole of the bill now
+    const totalSaving = offGrid ? billNow : base.bill - full.bill;
+    const batterySaving = totalSaving - solarSaving;
     // a year's saving y years on: the panels' loss each year, and past the battery's counted years
     // only the solar's share is left. rise is the yearly price rise (0 for today's prices).
     const fade = (y, rise) => Math.pow(1 + rise, y) * Math.pow(1 - S.panelLoss, y);
@@ -892,10 +921,6 @@ function roiEstimate(argsIn) {
     const lifeText = `Not paid off in the ${S.batteryLifeYears} years the battery's saving is counted for`;
     const words = (years, batteryLimited) => (years != null ? `${years} years` : batteryLimited ? lifeText : ROI_NOT_PAID_OFF);
     const totalLimited = battery > 0 && paybackRaw == null && totalSaving > 0 && S.batteryLifeYears < ROI_ASSUMPTIONS.paybackCapYears;
-    // "now" is the real bill when this is the current plan and the bill has a total; the model's
-    // figure otherwise. The after figures move with the saving so the two always agree.
-    const actualNow = idx === 0 && metrics.annualBill ? metrics.annualBill : null;
-    const billNow = actualNow != null ? actualNow : base.bill;
     return {
       key: idx === 0 ? 'current' : 'alt', name: plan.name, plan,
       stages: { base, solar: withSolar, full, fullSolarOnly },
@@ -913,7 +938,7 @@ function roiEstimate(argsIn) {
       co2TonnesPerYear: Math.max(0, Math.round(((full.generation - full.curtailed) - (base.generation - base.curtailed)) * S.emissions / 1000 * 10) / 10),
     };
   });
-  return { home, settings: S, metrics, existingKw: home.existingKw, existingRemoved: home.existingRemoved, exportLimitKw: home.exportLimitKw, newSolarKw: solar, batteryKwh: battery, yieldPerKw: S.yieldPerKw, prices, scenarios, current: scenarios[0], alt: scenarios[1] || null, exportWindow: inp.export && inp.export.enabled ? inp.export : null, gridCharge: battery > 0 && inp.grid_charge && inp.grid_charge.enabled ? inp.grid_charge : null, billGst };
+  return { home, settings: S, metrics, existingKw: home.existingKw, existingRemoved: home.existingRemoved, exportLimitKw: home.exportLimitKw, newSolarKw: solar, batteryKwh: battery, yieldPerKw: S.yieldPerKw, prices, scenarios, current: scenarios[0], alt: scenarios[1] || null, exportWindow: !offGrid && inp.export && inp.export.enabled ? inp.export : null, gridCharge: !offGrid && battery > 0 && inp.grid_charge && inp.grid_charge.enabled ? inp.grid_charge : null, billGst, offGrid, hotWaterMoved };
 }
 
 // "Not paid off in 25 years": the one wording for a payback past the cap wherever it is shown (F32).
@@ -935,15 +960,17 @@ function roiComparePlans(argsIn) {
   const inp = inputs || {};
   const solar = roiNum(newSolarKw) || 0;
   const battery = roiNum(batteryKwh) || 0;
+  if (battery > 0 && roiOffGrid(inp)) return null; // off-grid figures: no retailer, so no plans to compare
   const kwAfter = home.afterExistingKw + solar;
-  const changes = solar > 0 || battery > 0 || home.existingRemoved;
+  const hotWaterMoved = roiHotWaterMoved(inp) && metrics.controlledDailyKwh > 0;
+  const changes = solar > 0 || battery > 0 || home.existingRemoved || hotWaterMoved;
   const grid = inp.grid_charge && inp.grid_charge.enabled ? { ...inp.grid_charge, rate: null } : null;
   const stage = (plan, kw, kwh, extra) => roiRunStage({ metrics, plan, loadShape: home.loadShape, solarShape: home.solarShape, solarKw: kw, batteryKwh: kwh, settings: S, dailyKwh: home.dailyKwh, exportLimitKw: home.exportLimitKw, exportWindow: null, gridCharge: kwh > 0 ? grid : null, ...(extra || {}) });
   const cost = (plan, adjust) => {
     const a = adjust || {};
     const bill = (st) => Math.round(((st.usageCost + st.controlledCost + st.gridChargeCost) * (1 - (a.percent_of_use || 0)) + st.supplyCost) * (1 - (a.percent_of_bill || 0)) - st.feedInCredit + (a.annual_fees || 0));
     const now = stage(plan, home.existingKw, 0);
-    const after = changes ? stage(plan, kwAfter, battery) : now;
+    const after = changes ? stage(plan, kwAfter, battery, { hotWaterMoved }) : now;
     return { billNow: bill(now), billAfter: bill(after), exported: after.exported, feedIn: plan.feed_in };
   };
   // The current plan is costed exactly as on the savings page: its own battery deals (selling to the
@@ -952,7 +979,7 @@ function roiComparePlans(argsIn) {
   // other plan is moved by that same amount, so the rows are all on the one footing and the
   // difference between two rows is the difference between the plans.
   const nowStage = stage(home.current, home.existingKw, 0);
-  const afterStage = changes ? stage(home.current, kwAfter, battery, { exportWindow: battery > 0 ? inp.export : null, gridCharge: battery > 0 ? inp.grid_charge : null }) : nowStage;
+  const afterStage = changes ? stage(home.current, kwAfter, battery, { hotWaterMoved, exportWindow: battery > 0 ? inp.export : null, gridCharge: battery > 0 ? inp.grid_charge : null }) : nowStage;
   const offset = metrics.annualBill ? metrics.annualBill - nowStage.bill : 0;
   const currentCost = { billNow: Math.round(nowStage.bill + offset), billAfter: Math.round(afterStage.bill + offset), exported: afterStage.exported, feedIn: home.current.feed_in, modelledNow: nowStage.bill };
   const rows = (candidates || []).map(c => {
@@ -1096,7 +1123,12 @@ function roiBasisLists({ est, reading, gaps, dollars, bills, money, overridden, 
   }
   if (Object.keys(S.typed).some(k => /^season_/.test(k))) assumed.push(['Seasons', `Against the yearly average, summer, autumn, winter and spring: panels make ${S.seasons.map(sn => `${Math.round(sn.gen * 100)}%`).join(', ')}; the home uses ${S.seasons.map(sn => `${Math.round(sn.load * 100)}%`).join(', ')}`]);
   if (home.existingKw > 0) assumed.push(['Your existing solar', `${home.existingKw} kW${typedIn.has('existing') ? ' (our estimate: we do not have its size)' : ''}${home.ownSolarKwh > 0 ? `, supplying about ${roiKwh(home.ownSolarKwh)} a year that your bill does not show` : ''}. ${home.existingRemoved ? 'It comes off the roof with this job' : 'It stays and keeps working'}`]);
-  if (est.newSolarKw > 0 || home.existingKw > 0) assumed.push(['Export limit', home.exportLimitKw == null ? 'None applied: all spare solar is taken as sold to the grid' : home.exportLimitKw === 0 ? 'Nothing is sent to the grid' : `No more than ${home.exportLimitKw} kW goes to the grid at any time`]);
+  if (!est.offGrid && (est.newSolarKw > 0 || home.existingKw > 0)) assumed.push(['Export limit', home.exportLimitKw == null ? 'None applied: all spare solar is taken as sold to the grid' : home.exportLimitKw === 0 ? 'Nothing is sent to the grid' : `No more than ${home.exportLimitKw} kW goes to the grid at any time`]);
+  if (est.hotWaterMoved && !est.offGrid) assumed.push(['Hot water', `Taken off the controlled load (off-peak) circuit and run from your solar and battery between 10am and 3pm, so it is no longer bought at the controlled load rate`]);
+  if (est.offGrid) {
+    const short = cur.stages.full.imported;
+    assumed.push(['Off-grid', `These figures are for your home running off-grid: nothing bought from the grid, no daily supply charge and no feed-in credit${est.hotWaterMoved ? ', with your hot water run from the solar and battery between 10am and 3pm' : ''}. ${short > 0 ? `On these figures the solar and battery fall about ${roiKwh(short)} a year short (${roiPct(short / Math.max(home.useKwh, 1))} of your use), which a generator would supply; its fuel is not counted` : 'On these figures the solar and battery cover the whole year; a long run of wet days can still need a generator'}`]);
+  }
   if (est.batteryKwh > 0) assumed.push(['Battery', `Gives back ${Math.round(S.batteryRoundTrip * 100)}% of the power put into it${S.typed.battery_charge_rate != null ? `, charging or discharging up to ${Math.round(S.batteryMaxChargeC * 100)}% of its size in an hour` : ''}. Its saving is counted for ${S.batteryLifeYears} years`]);
   if (dollars) {
     assumed.push(['Prices', `Today's prices in every figure${S.priceRise > 0 && cur.totalSaving > 0 ? `. If power prices rise ${roiPct(S.priceRise)} a year, the saving is about ${roiAbout(cur.saving10Rise)} over 10 years and ${roiAbout(cur.saving25Rise)} over 25` : ''}`]);
@@ -1175,14 +1207,17 @@ function roiPresentation(argsIn) {
     ] });
   }
   if (est.batteryKwh > 0) {
-    sections.push({ title: `Step ${est.newSolarKw > 0 ? 2 : 1}: adding the ${est.batteryKwh} kWh battery`, rows: [
+    sections.push({ title: `Step ${est.newSolarKw > 0 ? 2 : 1}: adding the ${est.batteryKwh} kWh battery${est.offGrid ? ' and running off-grid' : ''}`, rows: [
       ['Filled by spare solar', per(s => s.stages.full.spareFill == null ? '-' : `about ${Math.round(s.stages.full.spareFill * 100)}% of the battery on an average day`)],
       ['Stored instead of exported', per(s => `${roiKwh(s.stages.full.charged)} a year`)],
       ...(est.gridCharge ? [['Charged from the grid at night', per(s => `${roiKwh(s.stages.full.gridCharged)} a year at ${s.stages.full.gridChargeRate != null ? `${s.stages.full.gridChargeRate} c/kWh` : 'the plan\'s rate then'} (${roiDollars(s.stages.full.gridChargeCost)})`)]] : []),
       ['Used later from the battery', per(s => `${roiKwh(s.stages.full.discharged)} a year`)],
       ...(est.exportWindow ? [['Sold from the battery', per(s => `${roiKwh(s.stages.full.batteryExport)} a year at ${s.stages.full.exportRate} c/kWh (${est.exportWindow.from || '17:00'} to ${est.exportWindow.to || '21:00'})`)]] : []),
-      ...lost('full'),
-      ['Still bought from the grid', per(s => `${roiKwh(s.stages.full.imported)} a year`)],
+      ...(est.hotWaterMoved ? [['Hot water', per(s => `${roiKwh(s.stages.full.hotWaterKwh)} a year now run from your solar and battery, off the controlled load circuit`)]] : []),
+      ...(est.offGrid ? [
+        ['Spare solar left over', per(s => `${roiKwh(s.stages.full.curtailed)} a year`)],
+        ['Not covered by the solar and battery', per(s => (s.stages.full.imported > 0 ? `${roiKwh(s.stages.full.imported)} a year, which a generator would supply (its fuel is not counted)` : 'Nothing: they cover the whole year'))],
+      ] : [...lost('full'), ['Still bought from the grid', per(s => `${roiKwh(s.stages.full.imported)} a year`)]]),
       ...(dollars ? [
         ['Extra saving from the battery', per(s => roiSavingText(s.batterySaving))],
         ...(est.prices.battery != null && est.prices.battery > 0 && est.newSolarKw > 0 ? [['Battery pays for itself in', per(s => s.batteryPayback ? `${s.batteryPayback} years (${money(est.prices.battery)})` : s.batteryPaybackText)]] : []),
@@ -1212,7 +1247,7 @@ function roiPresentation(argsIn) {
   const cur = est.current;
   // the figures the page opens with (the current plan): null where we cannot stand behind one
   const headline = dollars ? {
-    billNow: bills ? cur.billNow : null, billNowIsActual: cur.billNowIsActual, rateTyped: (overridden || []).includes('rate'), billAfter: bills ? cur.billAfter : null, saving: cur.totalSaving,
+    billNow: bills ? cur.billNow : null, billNowIsActual: cur.billNowIsActual, rateTyped: (overridden || []).includes('rate'), billAfter: bills ? cur.billAfter : null, saving: cur.totalSaving, offGrid: est.offGrid,
     payback: est.prices.total > 0 ? cur.payback : null, paybackText: cur.paybackText, hasPrice: est.prices.total > 0,
     alt: est.alt ? { name: est.alt.name, saving: est.alt.totalSaving } : null,
   } : null;
@@ -1230,7 +1265,7 @@ function roiHeadlineHtml(pres) {
   const tiles = [];
   const bill = (n) => (n < 0 ? `about ${roiAbout(-n)} in credit` : `about ${roiAbout(n)}`);
   if (h.billNow != null) tiles.push(tile('Your power bill now', bill(h.billNow), h.billNowIsActual ? 'a year, from your bill' : h.rateTyped ? 'a year, our estimate' : 'a year, at your rates'));
-  if (h.billAfter != null) tiles.push(tile('With this system', bill(h.billAfter), 'a year'));
+  if (h.billAfter != null) tiles.push(h.offGrid ? tile('With this system, off-grid', 'no power bill', 'nothing bought, no supply charge') : tile('With this system', bill(h.billAfter), 'a year'));
   tiles.push(h.saving < 0 ? tile('Your bill goes up by', `about ${roiAbout(-h.saving)}`, 'a year', true) : tile('You save', `about ${roiAbout(h.saving)}`, 'a year', true));
   const lines = [];
   if (h.hasPrice && h.saving > 0) lines.push(h.payback ? `The system pays for itself in about <strong>${roiEsc(h.payback)} years</strong>.` : `<strong>${roiEsc(h.paybackText)}</strong>.`);
@@ -1290,7 +1325,7 @@ function roiChartsHtml(est, money, { dollars = true, bills = true, colors = ROI_
   const parts = [
     { label: 'Straight from the solar', kwh: full.selfUse, color: c.solar },
     { label: 'From the battery', kwh: full.discharged, color: c.battery },
-    { label: 'Still from the grid', kwh: full.imported + full.controlledKwh, color: c.grid },
+    { label: est.offGrid ? 'Not covered (generator)' : 'Still from the grid', kwh: full.imported + full.controlledKwh, color: c.grid },
   ].filter(p => p.kwh > 0);
   const total = parts.reduce((a, p) => a + p.kwh, 0) || 1;
   let x = 10;
@@ -1345,5 +1380,5 @@ function roiChartsHtml(est, money, { dollars = true, bills = true, colors = ROI_
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ROI_ASSUMPTIONS, ROI_BANDS, ROI_BAND_LABEL, ROI_NOT_PAID_OFF, roiComparePlans, billMetrics, existingSolarKw, roiNum, roiIncGstArgs, roiPlan, roiParseHours, roiScheduleText, roiDayPatterns, roiBatteryKwhFromLines, roiSettings, roiApplyOverrides, roiExportLimitKw, roiExportLimitUnclear, roiExistingRemoved, roiExistingRemovedFromWords, ROI_EXISTING_STAYS, ROI_EXISTING_GOES, roiHome, roiEstimate, roiGaps, roiPresentation, roiChartsHtml, roiHeadlineHtml, roiListsHtml, roiDollars, roiAbout };
+  module.exports = { ROI_ASSUMPTIONS, ROI_BANDS, ROI_BAND_LABEL, ROI_NOT_PAID_OFF, roiComparePlans, billMetrics, existingSolarKw, roiNum, roiIncGstArgs, roiPlan, roiParseHours, roiScheduleText, roiDayPatterns, roiBatteryKwhFromLines, roiSettings, roiApplyOverrides, roiExportLimitKw, roiExportLimitUnclear, roiExistingRemoved, roiExistingRemovedFromWords, ROI_EXISTING_STAYS, ROI_EXISTING_GOES, roiOffGrid, roiHotWaterMoved, roiHome, roiEstimate, roiGaps, roiPresentation, roiChartsHtml, roiHeadlineHtml, roiListsHtml, roiDollars, roiAbout };
 }

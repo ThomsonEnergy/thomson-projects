@@ -1,7 +1,8 @@
 // The Savings assumptions page of a quote (backlog item 72): one panel, opened from the bill card
 // on step 1 (step 5 lists what is held back and links there), with two parts.
 //   1. Every value the savings estimate assumes, with its normal value and a box to change it for
-//      this quote only. Blank means the normal value.
+//      this quote only. Blank means the normal value. Above them, two ticks for how the home runs
+//      after the job: hot water off the controlled load circuit, and the figures off-grid (item 128).
 //   2. Every hard block that is holding figures off the proposal (no bill read, no kWh, no rate,
 //      no bill total, existing solar size unknown), each with "Show the figures anyway", the figure
 //      to use in its place and a short reason.
@@ -27,6 +28,12 @@ const SAVINGS_FIELDS = [
   { key: 'price_rise', label: 'Power prices rise a year, % (for the "if prices rise" figures)', min: 0, max: 15, step: 0.5, scale: 100, normal: (n) => n.priceRise },
   { key: 'panel_loss', label: 'Panels make less each year, %', min: 0, max: 5, step: 0.1, scale: 100, normal: (n) => n.panelLoss },
   { key: 'grid_emissions', label: 'Grid emissions, kg of CO2 for each kWh', min: 0, max: 2, step: 0.01, scale: 1, normal: (n) => n.emissions },
+];
+// How the home runs once the job is done (item 128): ticks, saved with the assumed values as 1
+// (solar-roi.js roiHotWaterMoved and roiOffGrid read them; blank is a home that stays as it is).
+const SAVINGS_TICKS = [
+  { key: 'hot_water_moved', label: 'Hot water comes off the controlled load (off-peak) circuit', hint: 'It runs from the solar and battery between 10am and 3pm, so none is bought at the controlled load rate. Does nothing on a bill with no controlled load.' },
+  { key: 'off_grid', label: 'Show the figures off-grid', hint: 'No power bill: nothing bought, no supply charge, no feed-in, and the hot water moves too. Needs a battery on the quote. The proposal says how many kWh a year a generator would have to cover.' },
 ];
 // The four seasons, against the yearly average: what the panels make and what the home uses.
 const SAVINGS_SEASONS = ['Summer', 'Autumn', 'Winter', 'Spring'].flatMap((name, i) => [
@@ -83,6 +90,8 @@ async function openSavingsAssumptions({ project, gaps, zoneRating, onSaved }) {
       <h3 style="font-size:14px; margin:0 0 2px;">Blocks holding figures off the proposal</h3>
       ${blockKeys.length ? blockKeys.map(blockHtml).join('') : '<p class="subtitle" style="margin:2px 0 10px; font-size:12.5px;">None: the figures are showing.</p>'}
       ${fixElsewhere.length ? `<p class="subtitle" style="margin:0 0 10px; font-size:12.5px;">Fixed on the quote itself, not here: ${fixElsewhere.map(g => escapeHtml(g.staff)).join(' ')}</p>` : ''}
+      <h3 style="font-size:14px; margin:14px 0 2px;">After the job</h3>
+      ${SAVINGS_TICKS.map(t => `<label style="display:flex; align-items:flex-start; gap:8px; margin:0; padding:8px 0; border-bottom:1px solid var(--border); font-weight:400;"><input type="checkbox" class="sa-tick" data-key="${t.key}" style="width:auto; margin:3px 0 0;" ${Number(typed[t.key]) === 1 ? 'checked' : ''} /><span><span style="font-size:13px;">${escapeHtml(t.label)}</span><span class="subtitle" style="display:block; font-size:11.5px; margin:1px 0 0;">${escapeHtml(t.hint)}</span></span></label>`).join('')}
       <h3 style="font-size:14px; margin:14px 0 2px;">Assumed values</h3>
       ${SAVINGS_FIELDS.map(fieldRow).join('')}
       <details style="margin-top:8px;"><summary style="cursor:pointer; font-size:13px;">Seasons</summary>${SAVINGS_SEASONS.map(fieldRow).join('')}</details>
@@ -92,7 +101,7 @@ async function openSavingsAssumptions({ project, gaps, zoneRating, onSaved }) {
   const msg = overlay.querySelector('#sa-msg');
   overlay.querySelectorAll('.sa-on').forEach(cb => cb.addEventListener('change', () => { cb.closest('.sa-block').querySelector('.sa-detail').style.display = cb.checked ? '' : 'none'; }));
   overlay.querySelector('#sa-cancel').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#sa-reset').addEventListener('click', () => { overlay.querySelectorAll('.sa-field').forEach(el => { el.value = ''; }); msg.innerHTML = '<p class="subtitle" style="font-size:12px; margin-top:8px;">Every box is blank: press Save to go back to the normal values.</p>'; });
+  overlay.querySelector('#sa-reset').addEventListener('click', () => { overlay.querySelectorAll('.sa-field').forEach(el => { el.value = ''; }); overlay.querySelectorAll('.sa-tick').forEach(el => { el.checked = false; }); msg.innerHTML = '<p class="subtitle" style="font-size:12px; margin-top:8px;">Every box is blank and nothing is ticked: press Save to go back to the normal values.</p>'; });
 
   overlay.querySelector('#sa-save').addEventListener('click', async () => {
     const btn = overlay.querySelector('#sa-save');
@@ -108,6 +117,11 @@ async function openSavingsAssumptions({ project, gaps, zoneRating, onSaved }) {
         if (!Number.isFinite(n) || n < f.min || n > f.max || (f.whole && !Number.isInteger(n))) throw new Error(`${f.label}: type a ${f.whole ? 'whole ' : ''}number from ${f.min} to ${f.max}, or leave it blank.`);
         assumptions[f.key] = Math.round(n / f.scale * 1e6) / 1e6;
         if (show(f, typed[f.key]) !== String(Math.round(n * 1000) / 1000)) changes.push(`${f.label}: ${n}`);
+      });
+      SAVINGS_TICKS.forEach(t => {
+        const on = overlay.querySelector(`.sa-tick[data-key="${t.key}"]`).checked, was = Number(typed[t.key]) === 1;
+        if (on) assumptions[t.key] = 1;
+        if (on !== was) changes.push(`${t.label}: ${on ? 'ticked' : 'unticked'}`);
       });
       // the blocks shown anyway: each needs its figure and a reason
       const profile = typeof getMyProfile === 'function' ? await getMyProfile() : null;
