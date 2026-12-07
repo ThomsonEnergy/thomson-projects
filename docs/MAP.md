@@ -607,6 +607,9 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - poBillNeedsDecision
     - renderPoRow
     - renderPoTickLines
+    - poLinePlaceOf
+    - poPlaceTotals
+    - renderPoPlaceTotals
     - openActionSheet
     - togglePoLineTool
     - openPoLineMenu
