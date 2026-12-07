@@ -1,4 +1,4 @@
-# 129. VPP plans in the plan finder, and the NSW VPP incentive on a battery quote
+# 130. VPP plans in the plan finder, and the NSW VPP incentive on a battery quote
 
 **Status:** Planned 7 Dec 2026, waiting on yes and two answers (do we claim battery PRCs through Formbay; which VPPs we connect).
 
