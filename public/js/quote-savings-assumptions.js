@@ -1,14 +1,16 @@
 // The Savings assumptions page of a quote (backlog item 72): one panel, opened from the bill card
 // on step 1 (step 5 lists what is held back and links there), with two parts.
 //   1. Every value the savings estimate assumes, with its normal value and a box to change it for
-//      this quote only. Blank means the normal value. Above them, two ticks for how the home runs
-//      after the job: hot water off the controlled load circuit, and the figures off-grid (item 128).
+//      this quote only. Blank means the normal value.
 //   2. Every hard block that is holding figures off the proposal (no bill read, no kWh, no rate,
 //      no bill total, existing solar size unknown), each with "Show the figures anyway", the figure
 //      to use in its place and a short reason.
 // The proposal's "What we assumed" list always prints the value in use, and an overridden block in
 // plain words, so the client sees what the figures rest on (solar-roi.js: roiSettings,
 // roiApplyOverrides, roiBasisLists).
+//
+// This file also draws the ticks that sit on the bill card itself (renderSavingsTicks, item 128):
+// hot water off the off-peak circuit, the figures off-grid, and stages left out of the payback.
 //
 // Who calls it: project.html, wireBillCard. Writes: projects.roi_inputs (the `assumptions` and
 // `overrides` keys only, the rest is left as saved) and one activity_log line saying who changed
@@ -29,12 +31,50 @@ const SAVINGS_FIELDS = [
   { key: 'panel_loss', label: 'Panels make less each year, %', min: 0, max: 5, step: 0.1, scale: 100, normal: (n) => n.panelLoss },
   { key: 'grid_emissions', label: 'Grid emissions, kg of CO2 for each kWh', min: 0, max: 2, step: 0.01, scale: 1, normal: (n) => n.emissions },
 ];
-// How the home runs once the job is done (item 128): ticks, saved with the assumed values as 1
-// (solar-roi.js roiHotWaterMoved and roiOffGrid read them; blank is a home that stays as it is).
+// The choices on the bill card itself (item 128), saved with the assumed values so the client's
+// proposal gets them (solar-roi.js reads them: roiHotWaterMoved, roiOffGrid, roiLeftOut; the keys
+// are ROI_AFTER_JOB_KEYS and this panel carries them through its own save untouched).
 const SAVINGS_TICKS = [
-  { key: 'hot_water_moved', label: 'Hot water comes off the controlled load (off-peak) circuit', hint: 'It runs from the solar and battery between 10am and 3pm, so none is bought at the controlled load rate. Does nothing on a bill with no controlled load.' },
-  { key: 'off_grid', label: 'Show the figures off-grid', hint: 'No power bill: nothing bought, no supply charge, no feed-in, and the hot water moves too. Needs a battery on the quote. The proposal says how many kWh a year a generator would have to cover.' },
+  { key: 'hot_water_moved', label: 'Hot water comes off the off-peak (controlled load) circuit', hint: 'runs from the solar and battery in the middle of the day' },
+  { key: 'off_grid', label: 'Show the figures off-grid', hint: 'no power bill: nothing bought, no supply charge, no feed-in; needs a battery on the quote' },
 ];
+// Draws the ticks into `el` (project.html, the bill card: #bc-savings-ticks) from project.roi_inputs
+// and project.cost_centres: the two above, then one per stage to leave it out of the payback price
+// (work the home needs with or without the system, such as a switchboard upgrade). A tick changes
+// project.roi_inputs.assumptions in place and calls onChange(what changed, in words): the page
+// saves roi_inputs with the rest of the card and draws the estimate again.
+function renderSavingsTicks(el, { project, money, onChange }) {
+  if (!el) return;
+  const a = ((project.roi_inputs || {}).assumptions) || {};
+  const stages = (project.cost_centres || []).filter(c => !c.variation_entry_id && Number(c.quoted_amount) > 0);
+  const out = new Set(roiLeftOut(project.roi_inputs, stages).ids);
+  const tick = (attrs, on, label, hint) => `<label style="display:flex; align-items:flex-start; gap:8px; margin:0; padding:3px 0; font-weight:400; cursor:pointer;"><input type="checkbox" ${attrs} style="width:auto; margin:3px 0 0;" ${on ? 'checked' : ''} /><span style="font-size:13px;">${escapeHtml(label)}${hint ? ` <span class="subtitle" style="font-size:12px;">(${escapeHtml(hint)})</span>` : ''}</span></label>`;
+  const html = `
+    <div style="margin-top:12px; padding:10px 12px; background:var(--surface); border:1px solid var(--border); border-radius:8px;">
+      <label style="margin-top:0; font-weight:600;">Savings options</label>
+      ${SAVINGS_TICKS.map(t => tick(`data-tick="${t.key}"`, Number(a[t.key]) === 1, t.label, t.hint)).join('')}
+      ${stages.length > 1 ? `<div class="subtitle" style="font-size:12px; margin:6px 0 2px;">Leave out of the payback (work needed with or without the system; the quote's total does not change):</div>
+      ${stages.map(c => tick(`data-stage="${escapeHtml(String(c.id))}"`, out.has(String(c.id)), c.name || 'Stage', `${money(Number(c.quoted_amount) * 1.1)} inc GST`)).join('')}` : ''}
+    </div>`;
+  if (el.dataset.drawn === html) return; // drawn again with every estimate: leave it alone when nothing changed
+  el.dataset.drawn = html;
+  el.innerHTML = html;
+  el.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', () => {
+    const next = { ...((project.roi_inputs || {}).assumptions || {}) };
+    let what;
+    if (cb.dataset.tick) {
+      if (cb.checked) next[cb.dataset.tick] = 1; else delete next[cb.dataset.tick];
+      what = `${SAVINGS_TICKS.find(t => t.key === cb.dataset.tick).label}: ${cb.checked ? 'ticked' : 'unticked'}`;
+    } else {
+      const ids = [...el.querySelectorAll('input[data-stage]')].filter(x => x.checked).map(x => x.dataset.stage); // only stages still on the quote
+      if (ids.length) next.left_out = ids; else delete next.left_out;
+      const stage = stages.find(c => String(c.id) === cb.dataset.stage);
+      what = `${(stage && stage.name) || 'Stage'}: ${cb.checked ? 'left out of' : 'back in'} the payback price`;
+    }
+    project.roi_inputs = { ...(project.roi_inputs || {}), assumptions: next };
+    onChange(what);
+  }));
+}
 // The four seasons, against the yearly average: what the panels make and what the home uses.
 const SAVINGS_SEASONS = ['Summer', 'Autumn', 'Winter', 'Spring'].flatMap((name, i) => [
   { key: `season_gen_${i}`, label: `${name}: panels make, % of the yearly average`, min: 20, max: 200, step: 5, scale: 100, normal: (n) => Math.round(n.seasons[i].gen * 100) / 100 }, // a site's own seasons are not round numbers
@@ -90,18 +130,16 @@ async function openSavingsAssumptions({ project, gaps, zoneRating, onSaved }) {
       <h3 style="font-size:14px; margin:0 0 2px;">Blocks holding figures off the proposal</h3>
       ${blockKeys.length ? blockKeys.map(blockHtml).join('') : '<p class="subtitle" style="margin:2px 0 10px; font-size:12.5px;">None: the figures are showing.</p>'}
       ${fixElsewhere.length ? `<p class="subtitle" style="margin:0 0 10px; font-size:12.5px;">Fixed on the quote itself, not here: ${fixElsewhere.map(g => escapeHtml(g.staff)).join(' ')}</p>` : ''}
-      <h3 style="font-size:14px; margin:14px 0 2px;">After the job</h3>
-      ${SAVINGS_TICKS.map(t => `<label style="display:flex; align-items:flex-start; gap:8px; margin:0; padding:8px 0; border-bottom:1px solid var(--border); font-weight:400;"><input type="checkbox" class="sa-tick" data-key="${t.key}" style="width:auto; margin:3px 0 0;" ${Number(typed[t.key]) === 1 ? 'checked' : ''} /><span><span style="font-size:13px;">${escapeHtml(t.label)}</span><span class="subtitle" style="display:block; font-size:11.5px; margin:1px 0 0;">${escapeHtml(t.hint)}</span></span></label>`).join('')}
       <h3 style="font-size:14px; margin:14px 0 2px;">Assumed values</h3>
       ${SAVINGS_FIELDS.map(fieldRow).join('')}
       <details style="margin-top:8px;"><summary style="cursor:pointer; font-size:13px;">Seasons</summary>${SAVINGS_SEASONS.map(fieldRow).join('')}</details>
-      <p class="subtitle" style="margin:10px 0 0; font-size:12px;">Changed where it lives, not here: the export limit and the existing system (step 1), the bill's own figures and the rates (the bill card), the battery size and the prices (What we are quoting).</p>
+      <p class="subtitle" style="margin:10px 0 0; font-size:12px;">Changed where it lives, not here: hot water off the off-peak circuit, off-grid figures and stages left out of the payback (ticks on the bill card), the export limit and the existing system (step 1), the bill's own figures and the rates (the bill card), the battery size and the prices (What we are quoting).</p>
       <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;"><button type="button" id="sa-save">Save</button> <button type="button" class="secondary" id="sa-reset">Back to the normal values</button> <button type="button" class="secondary" id="sa-cancel">Cancel</button></div>
       <div id="sa-msg"></div>`, { maxWidth: 620, zIndex: 110 });
   const msg = overlay.querySelector('#sa-msg');
   overlay.querySelectorAll('.sa-on').forEach(cb => cb.addEventListener('change', () => { cb.closest('.sa-block').querySelector('.sa-detail').style.display = cb.checked ? '' : 'none'; }));
   overlay.querySelector('#sa-cancel').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#sa-reset').addEventListener('click', () => { overlay.querySelectorAll('.sa-field').forEach(el => { el.value = ''; }); overlay.querySelectorAll('.sa-tick').forEach(el => { el.checked = false; }); msg.innerHTML = '<p class="subtitle" style="font-size:12px; margin-top:8px;">Every box is blank and nothing is ticked: press Save to go back to the normal values.</p>'; });
+  overlay.querySelector('#sa-reset').addEventListener('click', () => { overlay.querySelectorAll('.sa-field').forEach(el => { el.value = ''; }); msg.innerHTML = '<p class="subtitle" style="font-size:12px; margin-top:8px;">Every box is blank: press Save to go back to the normal values.</p>'; });
 
   overlay.querySelector('#sa-save').addEventListener('click', async () => {
     const btn = overlay.querySelector('#sa-save');
@@ -109,6 +147,7 @@ async function openSavingsAssumptions({ project, gaps, zoneRating, onSaved }) {
     try {
       // the assumed values: blank is the normal value; anything typed must be inside its limits
       const assumptions = {};
+      ROI_AFTER_JOB_KEYS.forEach(k => { if (typed[k] != null) assumptions[k] = typed[k]; }); // the bill card's ticks, not this panel's to change
       const changes = [];
       [...SAVINGS_FIELDS, ...SAVINGS_SEASONS].forEach(f => {
         const raw = overlay.querySelector(`.sa-field[data-key="${f.key}"]`).value.trim();
@@ -117,11 +156,6 @@ async function openSavingsAssumptions({ project, gaps, zoneRating, onSaved }) {
         if (!Number.isFinite(n) || n < f.min || n > f.max || (f.whole && !Number.isInteger(n))) throw new Error(`${f.label}: type a ${f.whole ? 'whole ' : ''}number from ${f.min} to ${f.max}, or leave it blank.`);
         assumptions[f.key] = Math.round(n / f.scale * 1e6) / 1e6;
         if (show(f, typed[f.key]) !== String(Math.round(n * 1000) / 1000)) changes.push(`${f.label}: ${n}`);
-      });
-      SAVINGS_TICKS.forEach(t => {
-        const on = overlay.querySelector(`.sa-tick[data-key="${t.key}"]`).checked, was = Number(typed[t.key]) === 1;
-        if (on) assumptions[t.key] = 1;
-        if (on !== was) changes.push(`${t.label}: ${on ? 'ticked' : 'unticked'}`);
       });
       // the blocks shown anyway: each needs its figure and a reason
       const profile = typeof getMyProfile === 'function' ? await getMyProfile() : null;
@@ -149,6 +183,8 @@ async function openSavingsAssumptions({ project, gaps, zoneRating, onSaved }) {
       // only these two keys change; everything else on roi_inputs is written back as it was read
       const { data: fresh, error: readErr } = await supabaseClient.from('projects').select('roi_inputs').eq('id', project.id).single();
       if (readErr) throw readErr;
+      const freshTicks = ((fresh && fresh.roi_inputs) || {}).assumptions || {};
+      ROI_AFTER_JOB_KEYS.forEach(k => { if (freshTicks[k] != null) assumptions[k] = freshTicks[k]; else delete assumptions[k]; });
       const roiInputs = { ...((fresh && fresh.roi_inputs) || {}), assumptions, overrides: newOverrides };
       const { error } = await supabaseClient.from('projects').update({ roi_inputs: roiInputs }).eq('id', project.id);
       if (error) throw error;

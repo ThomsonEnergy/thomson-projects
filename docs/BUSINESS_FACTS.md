@@ -85,5 +85,5 @@ Facts the owner has confirmed, which the code and spec depend on. Update here wh
 
 ## Hot water and air conditioning (owner, 24 Nov 2026)
 
-- Hot water: we sell heat pumps mainly, and electric storage units as well. STCs and the NSW certificates (ESCs and PRCs) are all claimed through Formbay.
+- Hot water: we sell heat pumps mainly, and electric storage units as well. STCs and the NSW certificates (ESCs and PRCs) are all claimed through Formbay. Not the battery ones: Formbay does not cover the NSW battery PRCs for a home battery or a battery joining a VPP (BESS1, BESS2; checked 7 Dec 2026), so the NSW VPP incentive comes to the customer from the VPP retailer, not from us.
 - Air conditioning brands: Mitsubishi Heavy Industries (MHIA), Mitsubishi Electric, TCL and Daikin, split and ducted. The refrigerant work is done in-house.

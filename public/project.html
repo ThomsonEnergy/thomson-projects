@@ -33,8 +33,8 @@
 
   <script src="/js/supabase-client.js?v=157"></script>
   <script src="/js/template-questions.js?v=9"></script>
-  <script src="/js/solar-roi.js?v=23"></script>
-  <script src="/js/solar-roi-staff.js?v=4"></script>
+  <script src="/js/solar-roi.js?v=24"></script>
+  <script src="/js/solar-roi-staff.js?v=5"></script>
   <script src="/js/solar-sizing.js?v=3"></script>
   <script src="/js/quote-plan-list.js?v=2"></script>
   <script src="/js/left-to-invoice.js?v=2"></script>
@@ -1520,12 +1520,14 @@
       function estimateArgs() {
         const inputs = readRoiInputs(false);
         // clientType sets the GST basis of the bill when roi_inputs.bill_gst is blank (M10): a company's bill is ex GST
-        return { reading: project.bill_reading, answers: liveAnswers(), template: currentTemplate, newSolarKw: currentSolarKw(), batteryKwh: currentBatteryKwh(), netCost: currentNetCost(), zoneRating: currentZone(), siteAddress: project.client_address, siteSun: project.site_sun, money, inputs, solarPrice: typedPrice('solar'), batteryPrice: typedPrice('battery'), linesBatteryKwh: linesBatteryKwh(), pylonStorage: (lastPylonData || project.pylon_data || {}).storage_types, clientType: clientIsCompany ? 'company' : 'individual' };
+        return { reading: project.bill_reading, answers: liveAnswers(), template: currentTemplate, newSolarKw: currentSolarKw(), batteryKwh: currentBatteryKwh(), netCost: currentNetCost(), centres: project.cost_centres, zoneRating: currentZone(), siteAddress: project.client_address, siteSun: project.site_sun, money, inputs, solarPrice: typedPrice('solar'), batteryPrice: typedPrice('battery'), linesBatteryKwh: linesBatteryKwh(), pylonStorage: (lastPylonData || project.pylon_data || {}).storage_types, clientType: clientIsCompany ? 'company' : 'individual' };
       }
 
       // ----- the Savings assumptions page: change an assumed value, or show the figures past a hard block -----
       let lastGaps = [];
-      const openAssumptions = () => loadJsOnce('/js/quote-savings-assumptions.js?v=5', () => typeof openSavingsAssumptions === 'function')
+      let savingsJs = null; // one load, however many times the estimate is drawn while it is on its way
+      const loadSavingsJs = () => savingsJs || (savingsJs = loadJsOnce('/js/quote-savings-assumptions.js?v=6', () => typeof openSavingsAssumptions === 'function').catch(err => { savingsJs = null; throw err; }));
+      const openAssumptions = () => loadSavingsJs()
         .then(() => openSavingsAssumptions({ project, gaps: lastGaps, zoneRating: currentZone(), onSaved: (inputs) => { project.roi_inputs = inputs; scheduleRender(0); schedulePdf(); } }))
         .catch(err => showToast(friendlyError(err), { error: true }));
       if (byId('bc-assumptions-btn')) byId('bc-assumptions-btn').addEventListener('click', openAssumptions);
@@ -1537,6 +1539,8 @@
         if (!out) return;
         const pres = roiPresentation(estimateArgs());
         lastGaps = pres.gaps;
+        // the ticks on the card (js/quote-savings-assumptions.js): saved with the rest of the card's roi_inputs
+        loadSavingsJs().then(() => renderSavingsTicks(byId('bc-savings-ticks'), { project, money, onChange: (what) => { autosave('roi_inputs', () => ({ roi_inputs: readRoiInputs(true) }), 300); logActivity('project', project.id, 'savings_assumptions', `Savings options changed: ${what}`); scheduleRender(0); schedulePdf(); } })).catch(() => {});
         const saNote = byId('bc-assumptions-note');
         if (saNote) saNote.textContent = savingsAssumptionsNote(project.roi_inputs, pres.gaps);
         const missing = pres.gaps.filter(g => g.blocking);
@@ -2946,6 +2950,7 @@
                   <div id="roi-inputs-panel"></div>
                   <div id="bc-recommend"></div>
                   <div id="bc-quoting"></div>
+                  <div id="bc-savings-ticks"></div>
                   <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-weight:400; cursor:pointer;"><input type="checkbox" id="bill-show-roi" style="width:auto; margin:0;" ${project.show_roi === false ? '' : 'checked'} /> Show the savings estimate on the proposal</label>
                   <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><button type="button" class="secondary" id="bc-assumptions-btn" style="font-size:12px; padding:6px 10px;">Savings assumptions and overrides</button><span class="subtitle" id="bc-assumptions-note" style="font-size:12px;"></span></div>
                   <div id="roi-estimate"></div>

@@ -59,7 +59,7 @@ function roiChecks(argsIn) {
     // off-grid figures: say so every time (the customer reads "no power bill"), and how far short the system falls
     if (est.offGrid) add('off_grid', f.imported > est.home.useKwh * 0.02
       ? `Off-grid figures: the solar and ${est.batteryKwh} kWh battery fall about ${roiKwh(f.imported)} a year short (${Math.round(f.imported / est.home.useKwh * 100)}% of the home's use). The proposal says a generator covers it: quote one, or a bigger system, before promising no power bill.`
-      : `Off-grid figures: the proposal shows no power bill (no supply charge, no feed-in). "Show the figures off-grid" is ticked under Savings assumptions: untick it for a quote that should show the bill of a home staying connected.`);
+      : `Off-grid figures: the proposal shows no power bill (no supply charge, no feed-in). "Show the figures off-grid" is ticked on the bill card: untick it for a quote that should show the bill of a home staying connected.`);
     if (est.gridCharge && !f.gridCharged) add('grid_charge_unused', `Charging the battery from the grid ${est.gridCharge.rate != null ? `at ${est.gridCharge.rate} c/kWh` : 'at the plan\'s rate'} does not pay here: after battery losses it costs more than the power it would replace, so the figures leave it out.`);
   }
   if (est && est.current) {
@@ -195,7 +195,7 @@ function roiGapStaffText(gap) {
 // One line for the bill card on where the quote's Savings assumptions stand ('' when every value is
 // the normal one and no block is shown anyway). The page itself is quote-savings-assumptions.js.
 function savingsAssumptionsNote(roiInputs, gaps) {
-  const typed = Object.keys((roiInputs && roiInputs.assumptions) || {}).length;
+  const typed = Object.keys((roiInputs && roiInputs.assumptions) || {}).filter(k => !ROI_AFTER_JOB_KEYS.includes(k)).length; // the ticks on the bill card are not assumed values
   const shown = (gaps || []).filter(g => g.overridden).length; // only the ones in force: a block whose gap has gone counts for nothing
   return [typed ? `${typed} assumed value${typed === 1 ? '' : 's'} changed` : '', shown ? `${shown} block${shown === 1 ? '' : 's'} shown anyway` : ''].filter(Boolean).join(', ');
 }
