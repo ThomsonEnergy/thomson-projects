@@ -279,7 +279,7 @@
 
   <script src="/js/supabase-client.js?v=157"></script>
   <script src="/js/schedule-of-rates.js?v=5"></script>
-  <script src="/js/solar-roi.js?v=24"></script>
+  <script src="/js/solar-roi.js?v=25"></script>
   <script>
     const token = new URLSearchParams(window.location.search).get('token');
     // ?variation=<token>: the page a client gets to approve a fixed-price variation - their original
@@ -869,9 +869,10 @@
               <thead><tr><th>Retailer and plan</th><th class="num">Yearly bill${planCmp.withSystem ? ' with your new system' : ''}</th><th class="num">Against your plan now</th></tr></thead>
               <tbody>
                 <tr><td>Your current plan (estimated the same way)<span class="plan-sub">Solar feed-in ${esc(String(planCmp.current.feedIn))} c/kWh</span></td><td class="num">${yearly(planCmp.current.billAfter)}</td><td class="num">-</td></tr>
-                ${planCmp.rows.map(r => { const o = byKey[r.key] || {}; const check = [...((o.notes || {}).eligibility || []), ...((o.notes || {}).conditions || [])].slice(0, 2).join('; ').slice(0, 300); return `<tr><td>${esc(o.brand_name || '')}: ${esc(o.display_name || '')}<span class="plan-sub">Solar feed-in ${esc(String(r.feedIn))} c/kWh. Plan ID ${esc(r.key)}${check ? `. Check: ${esc(check)}` : ''}</span></td><td class="num">${yearly(r.billAfter)}</td><td class="num">${diff(r.vsCurrentAfter)}</td></tr>`; }).join('')}
+                ${planCmp.rows.map(r => { const o = byKey[r.key] || {}; const check = [...((o.notes || {}).eligibility || []), ...((o.notes || {}).conditions || [])].slice(0, 2).join('; ').slice(0, 300); return `<tr><td>${esc(o.brand_name || '')}: ${esc(o.display_name || '')}${roiIsVppPlan(o) ? ' (VPP or battery plan)' : ''}<span class="plan-sub">Solar feed-in ${esc(String(r.feedIn))} c/kWh.${r.exportDeal ? ` Your battery sells about ${esc(Math.round(r.batteryExport || 0).toLocaleString('en-AU'))} kWh a year at ${esc(String(r.exportDeal.rate))} c/kWh, ${esc(r.exportDeal.from)} to ${esc(r.exportDeal.to)}.` : ''} Plan ID ${esc(r.key)}${check ? `. Check: ${esc(check)}` : ''}</span></td><td class="num">${yearly(r.billAfter)}</td><td class="num">${diff(r.vsCurrentAfter)}</td></tr>`; }).join('')}
               </tbody>
             </table>
+            ${planOpts.some(roiIsVppPlan) && roiNswVppNote(roiBatteryKwh, project.client_address || project.client_office_address) ? `<p class="note-line">${esc(roiNswVppNote(roiBatteryKwh, project.client_address || project.client_office_address))}</p>` : ''}
             <p class="note-line">${esc(ROI_PLAN_DISCLAIMER)} ${esc(ROI_WHOLESALE_NOTE)}${asAt ? ` Plans as published on ${new Date(asAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}; look a plan up on energymadeeasy.gov.au by its plan ID.` : ''}</p>`;
       })() : '';
       // no corner slabs on the savings sheets: the table's figures run down the right-hand side

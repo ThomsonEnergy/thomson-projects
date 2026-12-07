@@ -33,10 +33,10 @@
 
   <script src="/js/supabase-client.js?v=157"></script>
   <script src="/js/template-questions.js?v=9"></script>
-  <script src="/js/solar-roi.js?v=24"></script>
+  <script src="/js/solar-roi.js?v=25"></script>
   <script src="/js/solar-roi-staff.js?v=5"></script>
   <script src="/js/solar-sizing.js?v=3"></script>
-  <script src="/js/quote-plan-list.js?v=2"></script>
+  <script src="/js/quote-plan-list.js?v=3"></script>
   <script src="/js/left-to-invoice.js?v=2"></script>
   <script src="/js/project-money.js?v=1"></script>
   <style>
@@ -1580,6 +1580,7 @@
       // when a retailer later edits the plan. Always a suggestion: the disclaimer goes wherever they show.
       let planOptions = Array.isArray((project.roi_inputs || {}).plan_options) ? project.roi_inputs.plan_options.slice() : [];
       let planResults = null; // { candidates, uncostable, fetchedNote }
+      let planVppOnly = null; // the "VPP and battery plans only" tick; null until it is first drawn
       const planOpenBrands = new Set(); // retailers whose other plans are showing in the list
       // NSW and QLD networks only: Thomson Energy is licensed there, not in the ACT (docs/BUSINESS_FACTS.md)
       const NETWORK_KEYS = ['Essential Energy', 'Ausgrid', 'Endeavour Energy', 'Energex', 'Ergon Energy'];
@@ -1677,7 +1678,10 @@
         if (!res) { el.innerHTML = ''; return; }
         const byId2 = Object.fromEntries(planResults.candidates.map(p => [p.plan_id, p]));
         // one row per retailer (its cheapest plan for this home), so one retailer's many plans cannot fill the list
-        const retailers = roiPlansByRetailer(res.rows, (key) => byId2[key].brand_name, (key) => `${byId2[key].display_name} ${(byId2[key].roi_plan || {}).tariff || ''}`);
+        // VPP and battery plans only: on by itself when step 1 says the customer wants a VPP, until the tick is touched
+        const vppRows = res.rows.filter(r => roiIsVppPlan(byId2[r.key]));
+        if (planVppOnly == null) planVppOnly = /vpp/i.test(String(args.answers.grid_type || '')) && vppRows.length > 0;
+        const retailers = roiPlansByRetailer(planVppOnly ? vppRows : res.rows, (key) => byId2[key].brand_name, (key) => `${byId2[key].display_name} ${(byId2[key].roi_plan || {}).tariff || ''}`);
         const top = retailers.slice(0, 10);
         const chosenIds = new Set(planOptions.map(o => o.plan_id));
         el.innerHTML = `
@@ -1687,10 +1691,12 @@
             const other = planResults.uncostable.length - wholesale;
             return `${other ? `, ${other} left out (demand charges, or rates that could not be read)` : ''}${wholesale ? `, ${wholesale} wholesale-price plans sold here not listed (we don't do estimates for wholesale rates)` : ''}`;
           })()}. ${top.length < retailers.length ? `The ${top.length} cheapest of ${retailers.length} retailers` : `${retailers.length} retailer${retailers.length === 1 ? '' : 's'}`}, each one's cheapest plan for this home, cheapest with the system first; current plan on the same basis: ${money(res.current.billNow)} now, ${money(res.current.billAfter)} with the system.</p>
+          ${planFinderVppSwitchHtml({ on: planVppOnly, count: vppRows.length })}
           <div style="overflow-x:auto;"><table style="font-size:12.5px; min-width:640px;">
             <thead><tr><th>Show</th><th style="text-align:left;">Retailer and plan</th><th>Yearly bill now</th><th>With the system</th><th>Vs current plan</th><th>Feed-in</th><th style="text-align:left;">Things to check</th></tr></thead>
             <tbody>${planFinderRowsHtml({ groups: top, planOf: (key) => byId2[key], chosenIds, openBrands: planOpenBrands, money })}</tbody>
           </table></div>`;
+        byId('bc-plan-vpp').addEventListener('change', (e) => { planVppOnly = e.target.checked; renderPlanResults(); });
         el.querySelectorAll('.bc-plan-more').forEach(b => b.addEventListener('click', () => {
           if (planOpenBrands.has(b.dataset.brand)) planOpenBrands.delete(b.dataset.brand); else planOpenBrands.add(b.dataset.brand);
           renderPlanResults();

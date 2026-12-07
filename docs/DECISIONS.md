@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 8 Dec 2026
 
+- Item 130 built (PR into staging): plan finder marks VPP and battery plans, a tick shows only those, a plan's evening export window is costed with a battery, NSW VPP incentive is a line on the proposal. A typed export window now sells below the buy rate too. Spec A03.
 - Backlog 129 planned (owner, after PO2075): a PO shows where every item went in items and dollars, one visible Split, Send asks how many, a job shows only its own share. No migration. Waiting on the yes.
 
 ## 7 Dec 2026

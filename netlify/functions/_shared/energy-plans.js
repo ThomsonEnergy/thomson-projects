@@ -14,7 +14,7 @@ const fetch = require('node-fetch');
 const { roiParseHours } = require('../../../public/js/solar-roi.js');
 
 // Bump when convertPlan or expandPostcodes changes, so the next download converts every stored plan again.
-const CONVERTER_VERSION = 3;
+const CONVERTER_VERSION = 4;
 // Retailers whose price follows the wholesale market: their published rate is only indicative, so
 // their plans are kept but never costed.
 const WHOLESALE_BRANDS = /^(amber|localvolts|flow-power|powerclub)$/i;
@@ -285,16 +285,33 @@ function convertPlan(detail) {
   // solar feed-in: the retailer's rate (a government scheme rate is closed to new customers)
   const fits = (contract.solarFeedInTariff || []).filter(f => String(f.payerType || '').toUpperCase() !== 'GOVERNMENT');
   let feed = null;
+  // the dearest short window of a feed-in that varies by time (an evening export rate on a battery
+  // or VPP plan): kept as the plan's battery export deal, so the estimate lets the battery sell then
+  let exportDeal = null;
+  const pad = (h) => String(h % 24).padStart(2, '0');
   fits.forEach(f => {
     const blocks = [];
     if (f.singleTariff) blocks.push(f.singleTariff.rates || []);
     const tv = f.timeVaryingTariffs;
-    (Array.isArray(tv) ? tv : tv ? [tv] : []).forEach(x => blocks.push(x.rates || []));
+    (Array.isArray(tv) ? tv : tv ? [tv] : []).forEach(x => {
+      blocks.push(x.rates || []);
+      const best = Math.max(...(x.rates || []).map(r => num(r.unitPrice)).filter(v => v != null), -1);
+      (x.timeVariations || []).forEach(t => {
+        const from = hourOf(t.startTime), to = hourOf(t.endTime);
+        if (from == null || to == null || best <= 0) return;
+        const hours = ((to - from) + 24) % 24 || 24;
+        if (hours <= 8 && (!exportDeal || best * 100 > exportDeal.rate)) exportDeal = { enabled: true, from: `${pad(from)}:00`, to: `${pad(to)}:00`, rate: round(best * 100, 2) };
+      });
+    });
     blocks.forEach(rates => rates.forEach(r => { const v = num(r.unitPrice); if (v != null) feed = feed == null ? v : Math.min(feed, v); }));
     if (blocks.some(rs => rs.length > 1) || (Array.isArray(tv) && tv.length > 1)) notes.add('The feed-in varies by time or volume: the lowest rate is used.');
   });
   plan.feed_in = feed == null ? 0 : round(feed * 100, 2);
   if (feed == null) notes.add('No solar feed-in published on this plan.');
+  if (exportDeal && exportDeal.rate > plan.feed_in + 0.5) {
+    plan.export = exportDeal;
+    notes.add(`Pays ${exportDeal.rate} c/kWh for export from ${exportDeal.from} to ${exportDeal.to}: with a battery, the estimate sells the battery's spare power then.`);
+  }
 
   // discounts: guaranteed ones are applied, conditional ones are listed
   const adjust = { percent_of_use: 0, percent_of_bill: 0, annual_fees: 0 };
@@ -318,8 +335,12 @@ function convertPlan(detail) {
     if ((type === 'MEMBERSHIP' || type === 'PLAN') && amount != null && factor) adjust.annual_fees += round(amount * 1.1 * factor, 2);
     else if (type === 'MEMBERSHIP' || type === 'PLAN' || type === 'CONNECTION' || type === 'ESTABLISHMENT') otherFees.push(`${f.description || type.toLowerCase()}${amount != null ? ` $${round(amount * 1.1, 2)}` : ''}`);
   });
+  // sign-up and VPP credits the retailer publishes as incentives: listed in words, never costed
+  (contract.incentives || []).forEach(i => { const t = [i.displayName, i.description].filter(Boolean).join(': ').slice(0, 160); if (t) conditional.push(t); });
   const eligibility = (contract.eligibility || detail.eligibility || []).map(e => [e.information, e.description].filter(Boolean).join(': ') || String(e.type || '').toLowerCase()).filter(Boolean);
   const text = `${detail.displayName || ''} ${detail.description || ''}`;
+  // a battery or VPP plan (the plan finder marks these and can show only them; solar-roi.js roiIsVppPlan reads the same words)
+  if (/\bvpp\b|virtual power plant|batter/i.test(text) || /\bvpp\b|virtual power plant/i.test(eligibility.join(' '))) plan.vpp = true;
   if (wholesale || /wholesale|spot price|market price/i.test(text) || String(detail.pricingModel || contract.pricingModel || '').toUpperCase() === 'QUOTA') { costable = false; reasons.push('Price follows the wholesale market, which the estimate cannot cost.'); }
 
   return {
