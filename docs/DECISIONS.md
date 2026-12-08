@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 8 Dec 2026: backlog 131 planned (new hire join link: one text-able link for name, start date and rate, save-the-app steps, password, onboarding, then Xero). Waiting on the owner's yes. Also `docs/guides/iphone-home-screen.pdf` added.
+
 - 8 Dec 2026: one-page staff guide for adding TEops to the iPhone home screen, `docs/guides/iphone-home-screen.pdf` (real iPhone screenshots, 4 steps).
 
 **One short line each** (300 characters at most, `npm run check` fails on more): what changed, the item or PR number, and where the detail is. The detail goes in the item or spec file, never here.
