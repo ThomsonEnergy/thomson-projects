@@ -1,0 +1,333 @@
+-- Item 133: battery options on a proposal (product sheets, brand points, alternatives, the AI pick).
+--
+-- 1. products: one row per exact part (a battery module, an inverter, a gateway): brand, part
+--    number, the name a client reads, nominal and usable kWh, and whether it is on the CEC approved
+--    list (with the date someone checked). Kept in Settings. Staff read; only Admin writes.
+-- 2. brand_points: the pros and cons of a brand, one point a row: where it came from (the maker's
+--    document, or our experience), when it matters (tags), and a "checked" tick. Only a checked
+--    point can reach a client. Staff read; only Admin writes.
+-- 3. company_settings.bstc_rules: the battery STC factor for each period and the size tiers, so
+--    TEops can work out a battery's STCs from its usable kWh. A date no period covers gives no
+--    figure (staff type the count, as before). Only the two periods the CER has published are
+--    seeded: May to December 2026 (6.8) and January to June 2027 (5.7).
+-- 4. projects: system_products (the parts picked on the quote, a snapshot of their sheet rows with
+--    a quantity each), alternative_of (this quote is an alternative shown on that quote's
+--    proposal), option_label (what the option is called on the proposal), recommended_option_id
+--    (on the main quote: which of the group we recommend, blank means the main quote itself) and
+--    option_advice (on the main quote: the AI's draft of which option suits this job, the points
+--    that apply and its questions, with who looked at it and when).
+--    An alternative is a whole quote of its own (its own stages, credits and savings), so every
+--    existing total, deposit and job copy works on it unchanged. It shares the main quote's number.
+--    Deleting a quote deletes its alternatives (a trigger, see below).
+-- 5. get_quote_by_token also returns system_products, alternative_of and option_label.
+-- 6. get_quote_options(token): for the client's proposal, every open option of the quote's group
+--    (each as get_quote_by_token returns it), which one is recommended, and the reviewed advice
+--    with its checked points in words. Public by the quote's own random token, like the proposal.
+--
+-- Safe to run twice. No existing row changes: the new columns start empty.
+
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  brand text not null,
+  part_number text not null,
+  name text not null,
+  kind text not null default 'battery' check (kind in ('battery', 'inverter', 'gateway', 'panel', 'ev_charger', 'other')),
+  nominal_kwh numeric check (nominal_kwh is null or nominal_kwh > 0),
+  usable_kwh numeric check (usable_kwh is null or usable_kwh > 0),
+  cec_listed boolean not null default false,
+  cec_checked_on date,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists products_brand_part_key on public.products (lower(brand), lower(part_number));
+create index if not exists products_created_by_idx on public.products (created_by);
+
+alter table public.products enable row level security;
+
+drop policy if exists "Staff read products" on public.products;
+create policy "Staff read products" on public.products
+  for select to authenticated using (true);
+
+drop policy if exists "Admin adds products" on public.products;
+create policy "Admin adds products" on public.products
+  for insert to authenticated with check ((select is_admin()));
+
+drop policy if exists "Admin changes products" on public.products;
+create policy "Admin changes products" on public.products
+  for update to authenticated using ((select is_admin())) with check ((select is_admin()));
+
+drop policy if exists "Admin removes products" on public.products;
+create policy "Admin removes products" on public.products
+  for delete to authenticated using ((select is_admin()));
+
+create table if not exists public.brand_points (
+  id uuid primary key default gen_random_uuid(),
+  brand text not null,
+  side text not null check (side in ('pro', 'con')),
+  point text not null,
+  source text not null default 'experience' check (source in ('maker', 'experience')),
+  source_note text,
+  applies_when text[] not null default '{}',
+  checked boolean not null default false,
+  checked_by uuid references public.profiles(id) on delete set null,
+  checked_at timestamptz,
+  sort_order integer not null default 0,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists brand_points_brand_idx on public.brand_points (lower(brand));
+create index if not exists brand_points_checked_by_idx on public.brand_points (checked_by);
+create index if not exists brand_points_created_by_idx on public.brand_points (created_by);
+
+alter table public.brand_points enable row level security;
+
+drop policy if exists "Staff read brand points" on public.brand_points;
+create policy "Staff read brand points" on public.brand_points
+  for select to authenticated using (true);
+
+drop policy if exists "Admin adds brand points" on public.brand_points;
+create policy "Admin adds brand points" on public.brand_points
+  for insert to authenticated with check ((select is_admin()));
+
+drop policy if exists "Admin changes brand points" on public.brand_points;
+create policy "Admin changes brand points" on public.brand_points
+  for update to authenticated using ((select is_admin())) with check ((select is_admin()));
+
+drop policy if exists "Admin removes brand points" on public.brand_points;
+create policy "Admin removes brand points" on public.brand_points
+  for delete to authenticated using ((select is_admin()));
+
+revoke all on public.products, public.brand_points from anon;
+
+alter table public.company_settings add column if not exists bstc_rules jsonb not null default
+  '{"factors": [{"from": "2026-05-01", "to": "2026-12-31", "factor": 6.8}, {"from": "2027-01-01", "to": "2027-06-30", "factor": 5.7}],
+    "tiers": [{"up_to": 14, "share": 1}, {"up_to": 28, "share": 0.6}, {"up_to": 50, "share": 0.15}]}'::jsonb;
+
+alter table public.projects add column if not exists system_products jsonb;
+alter table public.projects add column if not exists alternative_of uuid;
+alter table public.projects add column if not exists option_label text;
+alter table public.projects add column if not exists recommended_option_id uuid;
+alter table public.projects add column if not exists option_advice jsonb;
+create index if not exists projects_alternative_of_idx on public.projects (alternative_of) where alternative_of is not null;
+create index if not exists projects_recommended_option_idx on public.projects (recommended_option_id) where recommended_option_id is not null;
+
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'projects_alternative_not_self') then
+    alter table public.projects add constraint projects_alternative_not_self check (alternative_of is null or alternative_of <> id);
+  end if;
+end $$;
+
+-- alternative_of and recommended_option_id are plain ids, not foreign keys: projects already has
+-- one link to itself (source_quote_id) and a second would make every projects-to-projects embed
+-- ambiguous. This trigger does what "on delete cascade" would: a deleted quote takes its
+-- alternatives with it, so none is left pointing at nothing.
+create or replace function public.projects_drop_alternatives()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  delete from projects where alternative_of = old.id;
+  return old;
+end;
+$$;
+revoke execute on function public.projects_drop_alternatives() from public, anon, authenticated;
+
+drop trigger if exists projects_drop_alternatives on public.projects;
+create trigger projects_drop_alternatives
+  after delete on public.projects
+  for each row execute function public.projects_drop_alternatives();
+
+-- get_quote_by_token: as in 20261201010000_site_sun.sql, plus system_products, alternative_of and
+-- option_label in the project's fields. Nothing else changes.
+create or replace function public.get_quote_by_token(p_token text)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  result jsonb;
+begin
+  select jsonb_build_object(
+    'project', (
+      (select jsonb_object_agg(e.key, e.value)
+       from jsonb_each(to_jsonb(p)) e
+       where e.key = any (array['id', 'name', 'client_name', 'client_address', 'status', 'quote_token', 'quote_number', 'job_number',
+         'terms_text', 'cover_photos', 'reference_photos', 'created_at', 'sent_at', 'sow_text', 'proposal_subtitle', 'deposit_percent',
+         'pylon_link', 'proposal_template', 'estimate_disclaimer_text', 'approved_at', 'approval_method', 'approval_note',
+         'accepted_signed_by_name', 'accepted_signature_data_url', 'declined_at', 'valid_until', 'expired', 'show_investment_breakdown',
+         'stc_quantity', 'stc_total', 'bstc_quantity', 'bstc_total', 'stc_system_kw', 'stc_zone_rating', 'show_roi', 'battery_kwh', 'site_sun',
+         'system_products', 'alternative_of', 'option_label']))
+      || jsonb_build_object(
+        'client_office_address', (select cl.address from clients cl where cl.id = p.client_id),
+        'bill_reading', case when p.bill_reading is null then null else (
+          select jsonb_object_agg(e.key, e.value) from jsonb_each(p.bill_reading) e
+          where e.key = any (array['retailer', 'billing_days', 'bill_total', 'total_kwh', 'daily_average_kwh', 'peak_kwh', 'off_peak_kwh',
+            'shoulder_kwh', 'controlled_load_kwh', 'solar_export_kwh', 'solar_soak_kwh', 'feed_in_c_per_kwh', 'usage_rate_c_per_kwh',
+            'usage_rates', 'supply_charge_c_per_day', 'tariff_type', 'tou_hours', 'tou_other', 'tou_schedule',
+            'usage_discount_percent', 'bill_discount_percent', 'fixed_credits_total', 'other_charges_total'])) end,
+        'pylon_data', case when p.pylon_data is null then null else jsonb_build_object(
+          'module_types', p.pylon_data -> 'module_types',
+          'inverter_types', p.pylon_data -> 'inverter_types',
+          'storage_types', p.pylon_data -> 'storage_types',
+          'summary', jsonb_build_object('dc_output_kw', p.pylon_data -> 'summary' -> 'dc_output_kw')) end,
+        'roi_inputs', case when p.roi_inputs is null then null else (
+          select jsonb_object_agg(e.key, case
+            -- an override goes out as its switch and its figures only: the reason and who set it stay with staff
+            when e.key = 'overrides' then (
+              select coalesce(jsonb_object_agg(o.key, jsonb_build_object('on', o.value -> 'on', 'values', o.value -> 'values')), '{}'::jsonb)
+              from jsonb_each(case when jsonb_typeof(e.value) = 'object' then e.value else '{}'::jsonb end) o
+              where jsonb_typeof(o.value) = 'object')
+            else e.value end)
+          from jsonb_each(p.roi_inputs) e
+          where e.key = any (array['solar_price', 'battery_price', 'current', 'alt', 'plan_options',
+            'export', 'grid_charge', 'bill_gst', 'assumptions', 'overrides'])) end
+      )
+    ),
+    -- the pre-quote answers the savings estimate needs (never the whole set: it holds private notes)
+    'roi_answers', jsonb_build_object(
+      'existing_system', p.template_answers ->> 'existing_system',
+      'existing_system_detail', p.template_answers ->> 'existing_system_detail',
+      'existing_pv', p.template_answers ->> 'existing_pv',
+      'with_battery', p.template_answers ->> 'with_battery',
+      'battery_kwh_wanted', p.template_answers ->> 'battery_kwh_wanted',
+      'export_limit', p.template_answers ->> 'export_limit'
+    ),
+    'client_type', coalesce((select cl.client_type from clients cl where cl.id = p.client_id), 'individual'),
+    'client_office_address', (select cl.address from clients cl where cl.id = p.client_id),
+    'prepared_by', (select pr.full_name from profiles pr where pr.id = p.created_by),
+    'cost_centres', (
+      select coalesce(jsonb_agg(
+        jsonb_build_object(
+          'id', c.id,
+          'name', c.name,
+          'description', c.description,
+          'sort_order', c.sort_order,
+          'quoted_amount', c.quoted_amount,
+          'stc_total', c.stc_total,
+          'is_variation', (c.variation_entry_id is not null),
+          'photo_groups', (
+            select coalesce(jsonb_agg(
+              jsonb_build_object('description', g.description, 'photos', g.photos)
+              order by g.sort_order
+            ), '[]'::jsonb)
+            from cost_centre_photo_groups g
+            where g.cost_centre_id = c.id
+          ),
+          'line_items', (
+            select coalesce(jsonb_agg(
+              jsonb_build_object('description', li.description, 'amount', li.amount, 'quantity', li.quantity, 'item_type', li.item_type)
+              order by li.sort_order
+            ), '[]'::jsonb)
+            from (
+              select cli.description as description,
+                (case when cli.item_type = 'labour' then cli.quantity * cli.unit_cost
+                      else cli.quantity * cli.unit_cost * (1 + coalesce(c.markup_percent, 45) / 100.0)
+                 end) as amount,
+                cli.quantity as quantity,
+                cli.item_type as item_type,
+                cli.sort_order as sort_order
+              from cost_centre_line_items cli
+              where cli.cost_centre_id = c.id and cli.prebuild_group_id is null
+
+              union all
+
+              select max(cli.prebuild_client_description) as description,
+                sum(case when cli.item_type = 'labour' then cli.quantity * cli.unit_cost
+                         else cli.quantity * cli.unit_cost * (1 + coalesce(c.markup_percent, 45) / 100.0)
+                    end) as amount,
+                (array_agg(cli.quantity / nullif(cli.prebuild_base_quantity, 0) order by cli.sort_order))[1] as quantity,
+                null::text as item_type,
+                min(cli.sort_order) as sort_order
+              from cost_centre_line_items cli
+              where cli.cost_centre_id = c.id and cli.prebuild_group_id is not null
+              group by cli.prebuild_group_id
+            ) li
+          )
+        ) order by c.sort_order
+      ), '[]'::jsonb)
+      from cost_centres c
+      left join job_variation_entries ve on ve.id = c.variation_entry_id
+      where c.project_id = p.id
+        and (c.variation_entry_id is null or (ve.variation_type = 'fixed' and ve.approval_status = 'approved'))
+    ),
+    'payment_milestones', (
+      select coalesce(jsonb_agg(
+        jsonb_build_object('label', m.label, 'percent', m.percent)
+        order by m.sort_order
+      ), '[]'::jsonb)
+      from payment_milestones m where m.project_id = p.id
+    ),
+    'schedule_of_rates', (
+      case when p.proposal_template = 'quick_estimate' then (
+        select coalesce(jsonb_agg(
+          jsonb_build_object('name', t.name, 'sell_rate', round(t.sell_rate * greatest(_rate_factor(p.id), 1), 2))
+          order by t.sort_order
+        ), '[]'::jsonb)
+        from billable_rate_tiers t
+      ) else null end
+    ),
+    'rate_card_name', (select rc.name from rate_cards rc where rc.id = p.rate_card_id and rc.percent > 100),
+    'agreement', (select jsonb_build_object('name', rc.name, 'percent_off', round(100 - rc.percent, 1)) from rate_cards rc where rc.id = p.rate_card_id and rc.percent < 100)
+  ) into result
+  from projects p
+  where p.quote_token = p_token;
+
+  return result::json;
+end;
+$$;
+
+revoke execute on function public.get_quote_by_token(text) from public;
+grant execute on function public.get_quote_by_token(text) to anon, authenticated;
+
+-- Every open option of a quote's group for the client's proposal. The token is the quote's own
+-- random token (the main quote's or an alternative's); it gives what the proposal already shows
+-- for each option and nothing else. Once one option is approved the others are declined, so an
+-- approved group comes back as that one option.
+create or replace function public.get_quote_options(p_token text)
+returns json
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_main uuid;
+  result jsonb;
+begin
+  if p_token is null or length(p_token) < 16 then return null; end if;
+  select coalesce(q.alternative_of, q.id) into v_main from projects q where q.quote_token = p_token and q.job_number is null;
+  if v_main is null then return null; end if;
+
+  select jsonb_build_object(
+    'main_id', m.id,
+    'recommended_id', coalesce(
+      (select r.id from projects r where r.id = m.recommended_option_id and r.alternative_of = m.id and r.status <> 'declined'), m.id),
+    'options', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+          'id', o.id,
+          'label', o.option_label,
+          'is_main', (o.id = m.id),
+          'quote', get_quote_by_token(o.quote_token)::jsonb)
+        order by (o.id = m.id) desc, o.created_at), '[]'::jsonb)
+      from projects o
+      where (o.id = m.id or o.alternative_of = m.id) and o.job_number is null and o.status <> 'declined'),
+    'advice', case when m.option_advice ->> 'reviewed_at' is null then null else jsonb_build_object(
+      'why', m.option_advice ->> 'why',
+      'points', (
+        select coalesce(jsonb_agg(jsonb_build_object('brand', bp.brand, 'side', bp.side, 'point', bp.point)
+          order by lower(bp.brand), bp.side desc, bp.sort_order, bp.created_at), '[]'::jsonb)
+        from brand_points bp
+        where bp.checked
+          and bp.id::text in (select jsonb_array_elements_text(
+            case when jsonb_typeof(m.option_advice -> 'points_on') = 'array' then m.option_advice -> 'points_on' else '[]'::jsonb end)))
+    ) end
+  ) into result
+  from projects m where m.id = v_main;
+
+  return result::json;
+end;
+$$;
+
+revoke execute on function public.get_quote_options(text) from public;
+grant execute on function public.get_quote_options(text) to anon, authenticated;
