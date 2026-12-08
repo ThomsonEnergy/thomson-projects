@@ -1,4 +1,4 @@
-# 133. Battery options on a proposal: recommended brand, an alternative, the client picks
+# 133. Battery options on a proposal: recommended, an alternative, client picks
 
 **Status:** Planned 8 Dec 2026, waiting on yes and the owner's answers (below).
 
