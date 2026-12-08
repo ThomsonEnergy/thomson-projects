@@ -1,6 +1,6 @@
 # 132. Plan credits and the NSW VPP incentive in dollars on plan options
 
-**Status:** Built 8 Dec 2026 (owner's yes that day), on `staging` for release night. What was built is in spec A03 ("Plan credits in dollars").
+**Status:** Built 8 Dec 2026 (owner's yes that day), live the same day (owner: push to main). What was built is in spec A03 ("Plan credits in dollars").
 
 **Summary:** A plan's published credits are read into dollars and counted on its row and on the proposal's plan option, with a plain statement that we only read public information and cannot help with a VPP
 
