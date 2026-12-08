@@ -39,6 +39,19 @@ function billLineState(l, bill) {
   if (l.po_line_item_id) return { red: false, label: 'On the PO' };
   return { red: true, label: 'Not on the PO' };
 }
+// Item 129: a bill line charging for more than has arrived on its ordered line (all its pieces) says so
+// in amber, "billed 10, delivered 6", so nobody pays for gear that has not come. '' when it all came.
+function billedNotDelivered(l, b, po) {
+  if (b.kind === 'credit_note' || !l.po_line_item_id || !po) return '';
+  const lines = po.purchase_order_line_items || [];
+  const li = lines.find(x => x.id === l.po_line_item_id);
+  if (!li) return '';
+  const group = lines.filter(x => (x.line_group || x.id) === (li.line_group || li.id));
+  const ids = new Set(group.map(x => x.id));
+  const billed = (b.supplier_bill_line_items || []).filter(x => ids.has(x.po_line_item_id)).reduce((s, x) => s + Math.abs(Number(x.quantity) || 0), 0);
+  const delivered = group.filter(x => x.received).reduce((s, x) => s + (Number(x.quantity) || 0), 0);
+  return billed > delivered + 0.001 ? ` <span style="color:var(--amber);" title="Not all of it has arrived yet">billed ${escapeHtml(poQty(billed))}, delivered ${escapeHtml(poQty(delivered))}</span>` : '';
+}
 function renderPoBills(bills, po, role) {
   if (!bills || !bills.length) return '';
   const canDecide = isPricingRole(role);
@@ -64,7 +77,7 @@ function renderPoBills(bills, po, role) {
           const st = billLineState(l, b);
           const colour = st.red ? 'var(--red)' : 'var(--green)';
           return `<div style="display:flex; justify-content:space-between; gap:6px; flex-wrap:wrap; align-items:center; font-size:12px; padding:3px 0 3px 8px; border-left:3px solid ${colour}; margin-top:3px;">
-            <span>${escapeHtml(l.description)} &middot; ${poQty(Math.abs(Number(l.quantity) || 0))} &times; ${money(l.unit_cost)} <span style="color:${colour};">${escapeHtml(st.label)}</span></span>
+            <span>${escapeHtml(l.description)} &middot; ${poQty(Math.abs(Number(l.quantity) || 0))} &times; ${money(l.unit_cost)} <span style="color:${colour};">${escapeHtml(st.label)}</span>${billedNotDelivered(l, b, po)}</span>
             ${canDecide && !b.paid && b.kind !== 'credit_note' ? `<span style="display:flex; gap:4px; flex-wrap:wrap;">
               ${st.red && l.resolution !== 'denied' ? `<button type="button" class="secondary btn-sm po-bill-line-btn" data-line-id="${l.id}" data-action="accept" data-desc="${escapeHtml(l.description)}" data-on-po="${l.po_line_item_id ? '1' : ''}">Accept</button>
                 <button type="button" class="secondary btn-sm po-bill-line-btn" data-line-id="${l.id}" data-action="deny" data-desc="${escapeHtml(l.description)}" style="color:var(--red);">Deny charge</button>` : ''}
@@ -131,6 +144,9 @@ function poNextStep(po, bills, { emailed, role } = {}) {
   if (po.closed_at) return { key: 'closed', label: 'Closed and approved for payment', hint: 'Nothing more to do. Admin or Finance can reopen it under More.', done: true };
   const redLine = isPricingRole(role) && (bills || []).some(b => !b.paid && b.kind !== 'credit_note' && (b.supplier_bill_line_items || []).some(l => l.resolution !== 'denied' && billLineState(l, b).red));
   if (redLine) return { key: 'bills', label: 'Decide on the bill lines in red', hint: 'A bill does not match this PO. Accept each red line, or deny the charge and the supplier is asked about it.' };
+  // item 129: gear that came with no home comes before anything else on the gear side
+  const unallocated = (po.purchase_order_line_items || []).filter(poLineUnallocated).length;
+  if (unallocated) return { key: 'receive', label: `${unallocated} line${unallocated === 1 ? '' : 's'} arrived, not allocated`, hint: 'Nobody knew where it goes. Tick it below and Send it to a job or Stock. The PO cannot close until it has a home.' };
   // closing approves the PO's bills for payment, so it is the office's step (item 121): anyone else is told it is done with them
   const canClose = isPricingRole(role);
   const office = { key: 'office', label: 'All in. The office closes it', hint: 'Admin, Finance or Sales close the PO, which approves its bills for payment.', done: true };
@@ -155,15 +171,18 @@ function poNextStep(po, bills, { emailed, role } = {}) {
 
 // ---------- Deliveries on a PO (item 127) ----------
 // Each photo of a delivery note taken with Gear arrived: what it brought, where it went, the photo.
-function renderPoDeliveries(po) {
+// bills: the PO's bills, so a note's invoice shows its amount beside it (item 129).
+function renderPoDeliveries(po, bills = []) {
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(inv|invoice)/, '').replace(/^0+/, '');
+  const billFor = (n) => n && bills.find(b => b.kind !== 'credit_note' && norm(b.bill_number) === norm(n));
   const list = [...(po.po_deliveries || [])].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   if (!list.length) return '';
   return `<details class="po-fold card" id="po-deliveries">
     <summary>Deliveries <span class="subtitle" style="font-weight:400; font-size:13px; margin-left:auto;">${list.length} delivery note${list.length === 1 ? '' : 's'}</span></summary>
     ${list.map(d => `<div style="margin-top:10px; font-size:13px;">
-      <div><strong>${escapeHtml(new Date(d.created_at).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short' }))}</strong>${d.docket_number ? ' &middot; ' + escapeHtml(d.docket_number) : ''}${d.invoice_number ? ' &middot; invoice ' + escapeHtml(d.invoice_number) : ''}
+      <div><strong>${escapeHtml(new Date(d.created_at).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short' }))}</strong>${d.docket_number ? ' &middot; ' + escapeHtml(d.docket_number) : ''}${d.invoice_number ? ' &middot; invoice ' + escapeHtml(d.invoice_number) + (billFor(d.invoice_number) ? ' ' + money(billFor(d.invoice_number).amount) : ' <span class="subtitle">(not here yet)</span>') : ''}
         ${d.file_path ? ` &middot; <a href="#" class="link-quiet po-delivery-photo" data-path="${escapeHtml(d.file_path)}">Photo</a>` : ''}</div>
-      ${(d.po_delivery_lines || []).map(l => `<div class="subtitle" style="font-size:13px;">${escapeHtml(l.description)} x${escapeHtml(poQty(l.qty_delivered))}${l.sent_to ? ' to ' + escapeHtml(l.sent_to) : ''}${Number(l.qty_backordered) > 0 ? ` <span style="color:var(--amber);">(${escapeHtml(poQty(l.qty_backordered))} back ordered)</span>` : ''}</div>`).join('')}
+      ${(d.po_delivery_lines || []).map(l => `<div class="subtitle" style="font-size:13px;">${escapeHtml(l.description)} x${escapeHtml(poQty(l.qty_delivered))}${l.sent_to === 'Not allocated' ? ' <span style="color:var(--red);">not allocated</span>' : l.sent_to ? ' to ' + escapeHtml(l.sent_to) : ''}${Number(l.qty_backordered) > 0 ? ` <span style="color:var(--amber);">(${escapeHtml(poQty(l.qty_backordered))} back ordered)</span>` : ''}</div>`).join('')}
     </div>`).join('')}
   </details>`;
 }

@@ -37,10 +37,11 @@
         <button class="secondary" id="create-po-btn">+ Create purchase order</button>
         <button type="button" class="secondary" id="po-tour-btn" title="A short tour of this page">Show me how</button>
       </div>
-      <div class="grid cols-3" id="po-tiles" style="flex:1 1 420px; max-width:640px;">
+      <div class="grid cols-3" id="po-tiles" style="flex:1 1 420px; max-width:860px;">
         <div class="stat po-tile" data-tab="waiting" role="button" tabindex="0" title="Ordered, not all in yet"><div class="label">Waiting on delivery</div><div class="value" id="stat-waiting">-</div></div>
         <div class="stat po-tile" data-tab="bills" role="button" tabindex="0" title="A bill line not on the PO or charged more"><div class="label">Bills needing a decision</div><div class="value" id="stat-bills">-</div></div>
         <div class="stat po-tile" data-tab="match" role="button" tabindex="0" title="An emailed bill with no PO number on it: say which PO it is for" style="display:none;"><div class="label">Bills to match</div><div class="value" id="stat-match">-</div></div>
+        <div class="stat po-tile" data-tab="unallocated" role="button" tabindex="0" title="Gear that arrived and nobody knew where it goes: send it to a job or Stock" style="display:none;"><div class="label">Unallocated gear</div><div class="value" id="stat-unallocated" style="color:var(--red);">-</div></div>
       </div>
       <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; flex:1 1 100%;">
         <div class="po-tabs" id="po-tabs" style="margin:0;">
@@ -48,6 +49,7 @@
           <button type="button" class="settings-tab" data-tab="waiting">Waiting on delivery</button>
           <button type="button" class="settings-tab" data-tab="bills" id="po-tab-bills" style="display:none;">Bills needing a decision</button>
           <button type="button" class="settings-tab" data-tab="match" id="po-tab-match" style="display:none;">Bills to match</button>
+          <button type="button" class="settings-tab" data-tab="unallocated" id="po-tab-unallocated" style="display:none;">Unallocated gear</button>
           <button type="button" class="settings-tab" data-tab="closed">Closed</button>
         </div>
         <input id="po-search" placeholder="Search by PO number, supplier, job or vehicle..." style="max-width:380px; margin:0;" />
@@ -63,7 +65,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=158"></script>
+  <script src="/js/supabase-client.js?v=159"></script>
   <script src="/js/email-compose.js?v=17"></script>
   <script src="/js/po-bills-match.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -75,7 +77,7 @@
     let closedPos = null; // loaded on the Closed tab
     let myRole = 'staff';
     let tab = 'open';
-    const POS_SELECT = 'id, po_number, supplier_id, supplier_name, project_id, vehicle_id, po_kind, po_type, stock_source, status, closed_at, amount, created_at, description, purchase_order_line_items(id, quantity, unit_cost, received, is_backordered), suppliers(name), projects(name, job_number), fleet_vehicles!vehicle_id(vehicle_name, rego), supplier_bills(id, paid, check_status)';
+    const POS_SELECT = 'id, po_number, supplier_id, supplier_name, project_id, vehicle_id, po_kind, po_type, stock_source, status, closed_at, amount, created_at, description, purchase_order_line_items(id, quantity, unit_cost, received, is_backordered, arrived_at), suppliers(name), projects(name, job_number), fleet_vehicles!vehicle_id(vehicle_name, rego), supplier_bills(id, paid, check_status)';
 
     // An old link straight to one PO (?id=) goes to its page
     const wantedId = new URLSearchParams(window.location.search).get('id');
@@ -116,6 +118,8 @@
     const needsMatch = (po) => billsToMatchFor(toMatch, po).length > 0;
     const isReady = (po) => !po.closed_at && po.status === 'received' && (po.purchase_order_line_items || []).length > 0;
     const isWaiting = (po) => !po.closed_at && !isReady(po);
+    // item 129: arrived with no home (Don't know on Gear arrived)
+    const hasUnallocated = (po) => (po.purchase_order_line_items || []).some(poLineUnallocated);
 
     function renderStats() {
       document.getElementById('stat-waiting').textContent = openPos.filter(isWaiting).length;
@@ -125,13 +129,18 @@
       const matchTile = document.querySelector('.po-tile[data-tab="match"]');
       const showMatch = isPricingRole(myRole) && toMatch.length > 0;
       matchTile.style.display = showMatch ? '' : 'none';
-      document.getElementById('po-tiles').classList.toggle('cols-3', showMatch);
-      document.getElementById('po-tiles').classList.toggle('cols-2', !showMatch);
       document.getElementById('stat-match').textContent = toMatch.length;
+      const unallocated = openPos.filter(hasUnallocated).length;
+      document.querySelector('.po-tile[data-tab="unallocated"]').style.display = unallocated ? '' : 'none';
+      document.getElementById('po-tab-unallocated').style.display = unallocated ? '' : 'none';
+      document.getElementById('stat-unallocated').textContent = unallocated;
+      const shown = [...document.querySelectorAll('#po-tiles .po-tile')].filter(el => el.style.display !== 'none').length;
+      ['cols-2', 'cols-3', 'cols-4'].forEach(c => document.getElementById('po-tiles').classList.toggle(c, c === `cols-${Math.max(2, shown)}`));
     }
 
     // Open POs: the ones needing a decision first, then all in (waiting on the bill), then part received, then ordered.
     function openOrder(po) {
+      if (hasUnallocated(po)) return 0;
       if (needsMatch(po)) return 0;
       if (needsDecision(po)) return 0;
       if (isReady(po)) return 1;
@@ -154,6 +163,7 @@
         if (tab === 'waiting') rows = rows.filter(isWaiting);
         if (tab === 'bills') rows = rows.filter(needsDecision);
         if (tab === 'match') rows = rows.filter(needsMatch);
+        if (tab === 'unallocated') rows = rows.filter(hasUnallocated);
       }
       if (q) {
         rows = rows.filter(po =>
@@ -164,7 +174,7 @@
         );
       }
       if (!rows.length) {
-        const empty = { open: 'No open purchase orders.', waiting: 'Nothing waiting on delivery.', bills: 'No bills need a decision.', match: 'No emailed bills waiting for a PO.', closed: 'No closed purchase orders.' }[tab];
+        const empty = { open: 'No open purchase orders.', waiting: 'Nothing waiting on delivery.', bills: 'No bills need a decision.', match: 'No emailed bills waiting for a PO.', unallocated: 'No unallocated gear.', closed: 'No closed purchase orders.' }[tab];
         listEl.innerHTML = `<p class="subtitle">${q ? 'No purchase orders match.' : empty}</p>`;
         return;
       }
