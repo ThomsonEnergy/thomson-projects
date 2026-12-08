@@ -22,8 +22,8 @@ async function loadMyLink() {
   const reviewUrl = `${location.origin}/review.html?s=${token}`;
   const [{ data: stats }, { data: bonuses }, { data: settings }] = await Promise.all([
     supabaseClient.rpc('staff_lead_stats', { p_profile: me.id }),
-    supabaseClient.from('staff_bonuses').select('id, project_id, amount, status').eq('profile_id', me.id).neq('status', 'cancelled').order('earned_at', { ascending: false }).limit(500),
-    supabaseClient.from('company_settings').select('staff_link_amount, lead_reward_min_job').eq('id', 1).maybeSingle(),
+    supabaseClient.from('staff_bonuses').select('id, kind, project_id, amount, status').eq('profile_id', me.id).neq('status', 'cancelled').order('earned_at', { ascending: false }).limit(500),
+    supabaseClient.from('company_settings').select('staff_link_amount, lead_reward_min_job, staff_review_amount').eq('id', 1).maybeSingle(),
   ]);
   const s = (stats && stats[0]) || { sent: 0, quoted: 0, won: 0 };
   const rows = bonuses || [];
@@ -53,10 +53,10 @@ async function loadMyLink() {
       <p style="margin:6px 0 0; font-size:14px;"><strong>${whole(owed)} owed to you.</strong>${waiting ? ` ${whole(waiting)} more once the deposit is paid.` : ''}${paid ? ` ${whole(paid)} paid so far.` : ''}</p>
       <p class="subtitle" style="margin:2px 0 0; font-size:12px;">It adds up here and stays owed until it is paid to you through a pay run.</p>
       <details style="margin-top:4px; font-size:13px;"><summary class="subtitle" style="cursor:pointer; font-size:12px;">Each bonus</summary>
-        ${rows.map((b) => `<div style="padding:2px 0;">${escapeHtml(jobNo(b.project_id))}: ${whole(b.amount)}, ${escapeHtml(word[b.status] || b.status)}</div>`).join('')}
+        ${rows.map((b) => `<div style="padding:2px 0;">${escapeHtml(b.kind === 'review' ? 'Google review' : jobNo(b.project_id))}: ${whole(b.amount)}, ${escapeHtml(word[b.status] || b.status)}</div>`).join('')}
       </details>` : ''}
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-      <div><strong>My review link</strong><div class="subtitle" style="margin:0; font-size:12px;">Customer happy with the job? They scan this and review us on Google.</div></div>
+      <div><strong>My review link</strong><div class="subtitle" style="margin:0; font-size:12px;">Customer happy with the job? They scan this and review us on Google.${settings && Number(settings.staff_review_amount) > 0 ? ` ${whole(settings.staff_review_amount)} to you once it is posted.` : ''}</div></div>
       <div style="display:flex; gap:8px;">
         <button type="button" class="secondary" id="ml-qr" style="font-size:12px; padding:6px 12px;">Show QR</button>
         <button type="button" id="ml-review-send" style="font-size:12px; padding:6px 12px;">Send</button>

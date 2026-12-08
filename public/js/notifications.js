@@ -290,6 +290,45 @@ const NOTIF_GROUPS = [
         if (sub) { await saveSubscription(sub); sessionStorage.setItem('te-push-synced', '1'); }
       }
     } catch (e) { /* not critical */ }
+    askToTurnOn().catch(() => {});
+  }
+
+  // Someone who has never turned phone notifications on, on any device, is asked once in a pop up
+  // (owner, 8 Dec 2026), on a device where one tap can turn them on. "Not now" waits a week. Never
+  // over the first login tour, whose last card covers the same thing.
+  async function askToTurnOn() {
+    const KEY = 'te-push-asked';
+    let last = 0;
+    try { last = Number(localStorage.getItem(KEY)) || 0; } catch (e) { /* storage blocked: ask */ }
+    if (Date.now() - last < 7 * 86400000 || document.getElementById('app-tour')) return;
+    if (/\/(onboarding|policy-update)\.html$/.test(location.pathname)) return; // not over signing
+    if ((await pushStatus()) !== 'off') return;
+    const { count, error } = await supabaseClient.from('push_subscriptions').select('endpoint', { count: 'exact', head: true }).eq('user_id', me);
+    if (error || count) return;
+    if (document.getElementById('app-tour') || document.getElementById('push-ask')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'push-ask';
+    wrap.setAttribute('role', 'dialog');
+    wrap.style.cssText = 'position:fixed; inset:0; z-index:4900; background:rgba(0,0,0,0.55); display:flex; align-items:center; justify-content:center; padding:16px;';
+    wrap.innerHTML = `
+      <div class="card" style="max-width:400px; width:100%; margin:0; text-align:center;">
+        <div style="font-size:40px; line-height:1;">&#128276;</div>
+        <h2 style="margin:10px 0 8px;">Turn on notifications</h2>
+        <p style="margin:0 0 12px; font-size:15px;">Be told about a new booking, a change to your day or a message, even when TEops is closed.</p>
+        <div id="push-ask-msg" style="font-size:13px; margin-bottom:8px;"></div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="secondary" id="push-ask-no" style="min-height:44px;">Not now</button>
+          <button type="button" id="push-ask-yes" style="min-height:44px; flex:1;">Turn on</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    const done = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) { /* asked again next page */ } wrap.remove(); };
+    wrap.querySelector('#push-ask-no').onclick = done;
+    wrap.querySelector('#push-ask-yes').onclick = async (e) => {
+      e.target.disabled = true;
+      try { await enablePush(); done(); }
+      catch (err) { wrap.querySelector('#push-ask-msg').innerHTML = `<span style="color:var(--red);">${esc(err.message)}</span>`; e.target.disabled = false; }
+    };
   }
 
   init().catch(err => console.error('Notifications failed to start:', err));
