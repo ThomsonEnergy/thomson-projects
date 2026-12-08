@@ -1,6 +1,6 @@
 # 130. VPP plans in the plan finder, and the NSW VPP incentive on a battery quote
 
-**Status:** Built 8 Dec 2026 (owner's yes that day), on `staging` for release night. What was built is in spec A03 ("VPP and battery plans"). Part C went in as words on the proposal only: no credit, no migration.
+**Status:** Built 8 Dec 2026 (owner's yes that day), live the same day (owner: push to main). What was built is in spec A03 ("VPP and battery plans"). Part C went in as words on the proposal only: no credit, no migration.
 
 **Summary:** The plan finder marks VPP and battery plans, can show only those, and costs their evening export rate; a battery quote in NSW shows the NSW VPP incentive as a credit beside the federal one
 
