@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 8 Dec 2026: item 134 built, on `staging`: $5 Google review bonus (policy version 2, admin presses "Posted on Google" on Reviews), first login tour on Home, pop up for anyone with notifications never turned on. Migration 20270102000000. Spec A21, A38.
+
 - 8 Dec 2026: item 131 went straight to `main` on the owner's word ("I need it merged to main"), production migration 20270101000000 run first, not tested on the staging site (local harness and scratch database only). First live run is the test: `docs/OWNER_TODOS.md`.
 
 - 8 Dec 2026: item 131 built (spec A38): New hire makes a 24 hour join link, they set a password, save the app, onboard; Finance told to do Xero. Replaces invite email and set-password adds. Migration 20270101000000. Guide: `docs/guides/iphone-home-screen.pdf`.
@@ -93,8 +95,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Owner: the ten other ServiceM8 do and charge jobs are all to be invoiced; staff do everything with POs (into item 121); yes to items 120 and 121; BAT 8 is discontinued, BAT 10 is used now.
 - Production: the Stock item `[SigenStor BAT 8.0]` is deleted after unlinking 4 rows (copies in `backup_20261130`, `bat8_*`). There is no BAT 10 item in Stock yet.
 - Item 121 checked and planned: the price rule works but little feeds it (no bill has moved a price since 5 Nov, price lists reach 5 of 265 items). Detail: backlog 121.
-
-## 29 Nov 2026
-
-- Planned, waiting on yes: item 119, Xero actuals against the forecast (a Finance-only Forecast page). Needs `accounting.reports.read` on the Xero connection, the same owner step as item 100. Detail: backlog 119.
-- Owner's target: hold revenue just under $3M a year at about 12% net profit, $300,000 spare in the bank, growing local work for now. Detail: `docs/GROWTH_PLAN.md`, "The target".

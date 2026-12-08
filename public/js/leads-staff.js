@@ -54,7 +54,7 @@ async function loadLinkBonuses() {
   const el = document.getElementById('link-bonuses');
   if (!el) return;
   const [{ data: rows }, me] = await Promise.all([
-    supabaseClient.from('staff_bonuses').select('id, profile_id, project_id, amount, quote_total, status, earned_at, cancelled_reason').order('earned_at', { ascending: false }).limit(200),
+    supabaseClient.from('staff_bonuses').select('id, kind, profile_id, project_id, amount, quote_total, status, earned_at, cancelled_reason').order('earned_at', { ascending: false }).limit(200),
     getMyProfile(),
   ]);
   if (!rows || !rows.length) { el.innerHTML = ''; return; }
@@ -78,13 +78,13 @@ async function loadLinkBonuses() {
   const owedLine = Object.keys(owedBy).map((id) => `${escapeHtml(nameOf(id))} ${money(owedBy[id])}`).join(', ');
   el.innerHTML = `
     <div class="card">
-      <h2>Link bonuses</h2>
-      <p class="subtitle" style="margin-bottom:8px;">Jobs won from a staff member's own link. Owed once the deposit is paid, and it adds up on their Home page until it is paid through a pay run.</p>
+      <h2>Link and review bonuses</h2>
+      <p class="subtitle" style="margin-bottom:8px;">Jobs won from a staff member's own link. Owed once the deposit is paid. A Google review from their review link is owed once it is marked posted on the Reviews page. It adds up on their Home page until it is paid through a pay run.</p>
       ${owedLine ? `<p style="margin:0 0 8px; font-size:13px;"><strong>Owed now:</strong> ${owedLine}</p>` : ''}
       ${rows.map((r) => {
         const j = jobOf(r.project_id);
         return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; padding:4px 0; border-bottom:1px solid var(--border); font-size:13px;">
-          <span><strong>${escapeHtml(nameOf(r.profile_id))}</strong> ${money(r.amount)} for ${j ? `<a class="link-quiet" href="/project.html?id=${j.id}">J${escapeHtml(j.job_number)}</a> ${escapeHtml(j.name || '')}` : 'a job'} ${word(r)}</span>
+          <span><strong>${escapeHtml(nameOf(r.profile_id))}</strong> ${money(r.amount)} for ${r.kind === 'review' ? 'a Google review' : j ? `<a class="link-quiet" href="/project.html?id=${j.id}">J${escapeHtml(j.job_number)}</a> ${escapeHtml(j.name || '')}` : 'a job'} ${word(r)}</span>
           ${admin && ['earned', 'due'].includes(r.status) ? `<button type="button" class="secondary lb-cancel" data-id="${r.id}" style="font-size:12px; padding:4px 10px;">Cancel</button>` : ''}
         </div>`;
       }).join('')}

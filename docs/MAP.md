@@ -51,7 +51,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### home.html: Home - Thomson Energy
 
-- Loads: `supabase-client.js`, `feed.js`, `my-link.js`, `theme.js`, `circuit-background.js`
+- Loads: `supabase-client.js`, `feed.js`, `my-link.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
 
 ### inbox.html: Inbox - TEops
 
@@ -309,6 +309,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 - **abn-search.js**: The ABN register search on the Clients page (moved out of supabase-client.js, 24 Nov 2026, so every other page stops carrying it): wireAbnNameSearch ... Loaded by: clients.html. Calls: `abn-lookup`.
 - **address-box.js**: The one address box for the whole app (item 103). Any page that takes a street address calls wireAddressBox(input) Google's Australian address ... Loaded by: portal.html, refer.html, supabase-client.js.
+- **app-tour.js**: The "how to use TEops" tour (backlog item 134): seven short cards a new hire sees once, on the first Home page after onboarding, so nobody has to ... Loaded by: home.html.
 - **assets.js**: Customer assets (customer_assets / asset_reminder_log): what we've installed for whom, with warranty and servicing dates. Loaded by: assets.html, project.html. Calls: `send-gmail`.
 - **card-fold.js**: Long text on a card shows its first lines with a "Show all" button under it, so one wordy card does not push the rest of the page down (owner, 7 Dec ... Loaded by: project.html.
 - **chat.js**: Team chat (chat.html). Channels and DMs, threads, photos, files, voice messages, @mentions, job tags (type #) and Sparky (@Sparky answers, job tags ... Loaded by: chat.html. Calls: `chat-after-send`.
@@ -1070,7 +1071,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **price_list_imports**: writes: _shared/price-list-intake, fn price-list-inbox; reads: _shared/gmail-sync, price-lists.html
 - **product_pictures**: writes: js/settings-product-pictures.js; reads: js/photo-compose.js
 - **profile_licences**: writes: js/supabase-client.js, team.html; reads: _shared/create-default-job-tasks, fn check-solar-compliance, fn get-licence-share, fn sweep-licence-expiry, home.html, js/staff-editor.js, settings.html, staff.html
-- **profiles**: writes: fn link-employee-to-xero, fn push-pay-rates-to-xero, fn sm8-staff, fn toggle-user-active, js/jobs-columns.js, js/notifications.js, js/plan-chart.js, js/staff-editor.js, js/supabase-client.js, js/theme.js, onboarding.html, settings.html, team.html, timesheets.html; reads: _shared/ai-actions, _shared/build-email-signature, _shared/chat-ai, _shared/compute-labour-cost, _shared/email-agent, _shared/invoice-items, _shared/job-actuals, _shared/job-plan, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/require-active-user, _shared/require-admin, _shared/require-finance-role, _shared/require-pricing-role, _shared/schedule-emails, _shared/send-recorded-email, _shared/sm8-labour, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/variation-lines, _shared/writing-style, bugs.html, fleet.html, fn ai-chat-background, fn analyze-meeting-background, fn approval-actions, fn client-cleanup, fn client-cleanup-background, fn create-variation, fn delete-variation, fn email-actions, fn job-client-message, fn list-users, fn pick-time, fn portal-write, fn push-timesheets-to-xero, fn remind-client-bookings, fn remind-leads, fn send-gmail, fn sm8-copy-attachments-background, fn sweep-licence-expiry, fn sync-bugs-to-repo, fn sync-leave-balances, home.html, inbox.html, js/chat.js, js/feed.js, js/global-search.js, js/hr-shared.js, js/job-contacts.js, js/job-schedule.js, js/job-window.js, js/leads-staff.js, js/referral-chip.js, js/settings-email-rules.js, js/writing-help.js, letter.html, logs.html, meetings.html, policy-update.html, project.html, schedule.html, staff.html, tasks.html
+- **profiles**: writes: fn link-employee-to-xero, fn push-pay-rates-to-xero, fn sm8-staff, fn toggle-user-active, js/jobs-columns.js, js/notifications.js, js/plan-chart.js, js/staff-editor.js, js/supabase-client.js, js/theme.js, onboarding.html, settings.html, team.html, timesheets.html; reads: _shared/ai-actions, _shared/build-email-signature, _shared/chat-ai, _shared/compute-labour-cost, _shared/email-agent, _shared/invoice-items, _shared/job-actuals, _shared/job-plan, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/require-active-user, _shared/require-admin, _shared/require-finance-role, _shared/require-pricing-role, _shared/schedule-emails, _shared/send-recorded-email, _shared/sm8-labour, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/variation-lines, _shared/writing-style, bugs.html, fleet.html, fn ai-chat-background, fn analyze-meeting-background, fn approval-actions, fn client-cleanup, fn client-cleanup-background, fn create-variation, fn delete-variation, fn email-actions, fn job-client-message, fn list-users, fn pick-time, fn portal-write, fn push-timesheets-to-xero, fn remind-client-bookings, fn remind-leads, fn send-gmail, fn sm8-copy-attachments-background, fn sweep-licence-expiry, fn sync-bugs-to-repo, fn sync-leave-balances, home.html, inbox.html, js/app-tour.js, js/chat.js, js/feed.js, js/global-search.js, js/hr-shared.js, js/job-contacts.js, js/job-schedule.js, js/job-window.js, js/leads-staff.js, js/referral-chip.js, js/settings-email-rules.js, js/writing-help.js, letter.html, logs.html, meetings.html, policy-update.html, project.html, schedule.html, staff.html, tasks.html
 - **profiles_pay_rates_secure**: reads: js/staff-editor.js, onboarding.html, settings.html
 - **profiles_sensitive_secure**: reads: incident.html, js/hr-shared.js, js/staff-editor.js, onboarding.html, staff.html
 - **project_documents**: writes: _shared/create-job-from-quote, _shared/formbay-sync, _shared/portal-requests, _shared/supplier-quote-intake, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sm8-copy-attachments-background, js/supabase-client.js, js/supplier-quotes.js, project.html; reads: _shared/portal-data, fn check-solar-compliance, fn read-electricity-bill, js/email-job-files.js
@@ -1099,7 +1100,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **sm8_attachment_copies**: writes: fn sm8-copy-attachments-background; reads: sm8-import.html
 - **sm8_copy_runs**: writes: fn sm8-copy-attachments-background; reads: sm8-import.html
 - **sm8_deleted_activities**: reads: _shared/sm8-labour
-- **staff_bonuses**: reads: js/leads-staff.js, js/my-link.js
+- **staff_bonuses**: reads: js/leads-staff.js, js/my-link.js, reviews.html
 - **staff_files**: writes: staff.html
 - **staff_invites**: writes: fn create-staff-invite, fn join-claim; reads: _shared/staff-invites, js/new-hire.js
 - **staff_kpis**: writes: staff.html
@@ -1235,6 +1236,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **staff_invite_finish**: fn join-claim
 - **staff_lead_check**: _shared/referrals
 - **staff_lead_stats**: js/my-link.js
+- **staff_review_bonus_pay**: reviews.html
 - **stock_clear_low**: stock.html
 - **stock_flag_low**: js/used-stock.js, vehicle-stock.html
 - **stock_item_from_line**: js/po-lines.js, js/stock-picker.js
@@ -1260,6 +1262,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **time_offer_option_status**: fn get-time-offer
 - **tool_create**: tools.html
 - **tool_update**: tools.html
+- **tour_done**: js/app-tour.js
 - **variation_material_add**: project.html
 - **variation_material_delete**: project.html
 - **withdraw_consent**: settings.html

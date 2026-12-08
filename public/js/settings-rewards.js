@@ -8,7 +8,7 @@
 // about Thomson Energy?".
 // Who calls it: settings.html, loadSettings(), as loadRewardsCard(settingsRow). Writes
 // company_settings.lead_reward_tiers, lead_reward_quick_amount, lead_reward_min_job,
-// staff_link_amount, already_ours_days and heard_from_options.
+// staff_link_amount, staff_review_amount, already_ours_days and heard_from_options.
 
 function loadRewardsCard(settings) {
   const card = document.getElementById('rewards-card');
@@ -29,6 +29,7 @@ function loadRewardsCard(settings) {
     <p class="subtitle" style="margin:0 0 8px;">What a staff member earns when we win a job from a new customer who came through their own link (Home, My link). The same minimum job applies. Nothing when the customer was already ours: a client, someone who contacted us in the days below, or someone who says they heard of us another way. Changing an amount? Update the Lead Bonus Scheme under Onboarding Documents and press Publish new version, so everyone signs the new figure.</p>
     <div class="grid cols-2">
       <div><label>Link bonus, flat $</label><input type="number" id="rw-staff" min="0" step="5" value="${Number(settings.staff_link_amount || 0)}" /></div>
+      <div><label>Google review from their review link, flat $</label><input type="number" id="rw-review" min="0" step="1" value="${Number(settings.staff_review_amount || 0)}" /></div>
       <div><label>Already ours looks back (days)</label><input type="number" id="rw-days" min="1" step="1" value="${Number(settings.already_ours_days || 90)}" /></div>
     </div>
     <label>"How did you first hear about us?" choices, one per line (the staff member's own name and "Someone else at Thomson Energy" are always offered)</label>
@@ -48,6 +49,7 @@ function loadRewardsCard(settings) {
       lead_reward_quick_amount: Math.max(0, Number(card.querySelector('#rw-quick').value) || 0),
       lead_reward_min_job: Math.max(0, Number(card.querySelector('#rw-min').value) || 0),
       staff_link_amount: Math.max(0, Number(card.querySelector('#rw-staff').value) || 0),
+      staff_review_amount: Math.max(0, Number(card.querySelector('#rw-review').value) || 0),
       already_ours_days: Math.max(1, Math.round(Number(card.querySelector('#rw-days').value) || 90)),
       heard_from_options: [...new Set(card.querySelector('#rw-heard').value.split('\n').map((x) => x.trim().slice(0, 80)).filter(Boolean))],
     }).eq('id', 1);

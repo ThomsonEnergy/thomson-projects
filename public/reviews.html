@@ -62,17 +62,17 @@
       <div class="page-col" style="flex: 0 0 380px;">
         <div class="card">
           <h2 style="margin-top:0;">Staff review links</h2>
-          <p class="subtitle" style="margin:0 0 6px; font-size:12px;">Each time a customer opened a staff member's review link (Home, My link), newest first.</p>
+          <p class="subtitle" style="margin:0 0 6px; font-size:12px;">Each time a customer opened a staff member's review link (Home, My link), newest first. Seen the review on Google? Press the button and the bonus goes on their balance (to cancel one: Leads, Link and review bonuses).</p>
           <div id="rv-taps"><p class="subtitle">Loading...</p></div>
         </div>
       </div>
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=159"></script>
+  <script src="/js/supabase-client.js?v=160"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
-    let all = [], taps = [], filter = 'all';
+    let all = [], taps = [], filter = 'all', tapBonus = {}, isAdmin = false;
     const stars = (n) => `<span class="rv-stars">${'&#9733;'.repeat(n)}<span class="off">${'&#9733;'.repeat(5 - n)}</span></span>`;
     const dateText = (iso) => new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
     // "Bob Jones" -> "Bob J." for putting a review on a website
@@ -93,10 +93,33 @@
     // one line per open of a staff member's own review link
     function renderTaps() {
       const when = (iso) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
-      document.getElementById('rv-taps').innerHTML = taps.length ? taps.map(t => `<div style="padding:6px 0; border-top:1px solid var(--border); font-size:13px;">
-          <strong>${escapeHtml((t.profiles && t.profiles.full_name) || 'Staff member')}</strong> <span class="subtitle" style="font-size:12px;">${when(t.opened_at)}</span>
+      const el = document.getElementById('rv-taps');
+      // the review bonus (item 134): an admin who has seen the review on Google presses the button
+      const bonus = (t) => tapBonus[t.id]
+        ? `<span class="badge accepted">$${Number(tapBonus[t.id]).toLocaleString('en-AU')} bonus recorded</span>`
+        : (isAdmin ? `<button type="button" class="secondary rv-pay" data-id="${t.id}" style="font-size:12px; padding:4px 10px;">Posted on Google, pay bonus</button>` : '');
+      el.innerHTML = taps.length ? taps.map(t => `<div style="padding:6px 0; border-top:1px solid var(--border); font-size:13px;">
+          <div style="display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span><strong>${escapeHtml((t.profiles && t.profiles.full_name) || 'Staff member')}</strong> <span class="subtitle" style="font-size:12px;">${when(t.opened_at)}</span></span>
+            ${bonus(t)}
+          </div>
           <div class="subtitle" style="margin:0; font-size:12px;">${t.projects ? `<a class="link-quiet" href="/project.html?id=${t.projects.id}">${escapeHtml(projectRef(t.projects))}</a> &middot; ` : ''}${t.google_clicked_at ? 'went on to Google' : 'opened, has not gone to Google'}</div></div>`).join('')
         : '<p class="subtitle">No one has opened a staff review link yet.</p>';
+      el.querySelectorAll('.rv-pay').forEach((b) => b.addEventListener('click', async () => {
+        if (!confirm('Have you seen this review on Google? The bonus goes on their balance now.')) return;
+        b.disabled = true;
+        const { error } = await supabaseClient.rpc('staff_review_bonus_pay', { p_tap: b.dataset.id });
+        if (error) { showToast(friendlyError(error)); b.disabled = false; return; }
+        showToast('Bonus added to their balance.');
+        await loadTapBonuses();
+        renderTaps();
+      }));
+    }
+
+    async function loadTapBonuses() {
+      const { data } = await supabaseClient.from('staff_bonuses').select('review_tap_id, amount').eq('kind', 'review').neq('status', 'cancelled').limit(1000);
+      tapBonus = {};
+      (data || []).forEach((b) => { if (b.review_tap_id) tapBonus[b.review_tap_id] = b.amount; });
     }
 
     function render() {
@@ -164,6 +187,8 @@
         .select('id, opened_at, google_clicked_at, profiles(full_name), projects(id, name, job_number, quote_number)')
         .order('opened_at', { ascending: false }).limit(300);
       taps = tapRows || [];
+      isAdmin = ((await getMyProfile()) || {}).role === 'admin';
+      await loadTapBonuses();
       if (tapError) document.getElementById('rv-taps').innerHTML = `<div class="error-box">${escapeHtml(tapError.message)}</div>`; else renderTaps();
       renderStats(); render();
     })();
