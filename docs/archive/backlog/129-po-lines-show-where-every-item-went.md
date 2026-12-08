@@ -1,6 +1,6 @@
 # 129. A PO shows where every item went, and each job carries only its own
 
-**Status:** Parts 1 to 6 and 10 live 8 Dec 2026. Parts 7 to 9 built (migration 20261231000000, spec A10), waiting on the owner's yes to the SQL.
+**Status:** Live 8 Dec 2026, all ten parts (parts 7 to 9 with migration 20261231000000, spec A10).
 
 Owner, 8 Dec 2026, after PO2075 (2 thermostats, one for J7117 and one for Stock, both showed in the Warehouse): "it needs to be simple and easy to see. When items come in you want the PO to split the costs between jobs and make it simple on the PO showing which items went to what job. If 1 line has 10 items and 6 go to one job and 4 to another then show that simply, and on the job that 6 are on show only the cost for the 6."
 
