@@ -14,6 +14,8 @@ Rolled out of `docs/DECISIONS.md` on 3 Dec 2026 (entries from 2 to 30 Nov 2026),
 
 ## 29 Nov 2026
 
+- Planned, waiting on yes: item 119, Xero actuals against the forecast (a Finance-only Forecast page). Needs `accounting.reports.read` on the Xero connection, the same owner step as item 100. Detail: backlog 119.
+- Owner's target: hold revenue just under $3M a year at about 12% net profit, $300,000 spare in the bank, growing local work for now. Detail: `docs/GROWTH_PLAN.md`, "The target".
 - Planned 29 Nov 2026, waiting on yes (owner: "Can't you pull Xero figures from TEops?"): **item 119, Xero actuals against the forecast.** TEops saves the Xero Profit and Loss by month and the bank balance each night; a Finance-only Forecast page shows actual against the owner's FY27 forecast, hours charged against 11,000 a year and spare cash against $300,000. Needs the `accounting.reports.read` scope on the Xero connection (same owner step as item 100). Detail and Touches: `docs/IDEAS_BACKLOG.md` item 119.
 - Owner's target 29 Nov 2026 (planning chat, no code): **hold revenue steady at just under $3M a year for the next few years, at about 12% net profit**, aiming for $300,000 spare in the bank, **growing local work for now** (the stage 4 branches wait). His formula: 45% markup on all materials, at least 11,000 hours charged a year (about 1,600 a person) at the rate card, STCs on top of the customer's per watt price. Sums and the number to watch (hours charged and the rate they go out at) are in `docs/GROWTH_PLAN.md` under "The target", with the headline numbers of his FY27 forecast ($2.8M income, $568,000 net) and WIP sheet (about $117,000 of work done and not yet invoiced on the date of the sheet, some invoiced in ServiceM8 since).
 
