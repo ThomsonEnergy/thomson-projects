@@ -20,6 +20,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 8 Dec 2026
 
+- Backlog 100 widened (owner): indirect split between labour and materials sales by what was invoiced, materials sales needed a month for break even, 6% and 12%, net profit from Xero by month, casuals get no leave or public holidays, data from 1 Oct 2026 only. Waiting on yes.
 - Item 133: on Q1047 the Sigenergy option against the Fox 27 kWh is "10s-27" (10 kW energy controller, 3 of the 10 kWh modules). No open questions left; waiting on the owner's yes to build.
 - Item 133: "throughput" means grid pass-through to the backup side, not warranty: Sigenergy Gateway 63 A whatever the inverter, Fox limited to its inverter (43 A on 10 kW). Recorded as a brand point in the item file.
 - Backlog 133 widened (owner's answers): three parts, product sheets (part numbers, CEC listed, usable kWh, STCs) and brand pros and cons in Settings, options the client picks on the proposal, then a read-only AI pick per job. Waiting on yes.
@@ -90,10 +91,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - LIVE (PR 678 into `main`): item 120, job money figures. Migration 20261225000000, backup `backup_20261201.cost_centres`. The owner's steps are in `docs/OWNER_TODOS.md`. Detail: built 120.
 - Owner (item 121): field staff do every purchase order step except closing a PO; closing becomes Admin, Finance and Sales only. Detail: backlog 121, "Staff and purchase orders".
 - Found: Save pricing threw away a stage with no name, without a word (Q1043). Fixed 2 Dec 2026 (above).
-
-## 30 Nov 2026
-
-- Item 120 audited (all 108 live jobs, read only), planned and built (PR 678): a Profit tile and Job split on do and charge jobs, one materials rule (`job_material_costs`), ServiceM8 costs and invoices counted. Detail: built 120.
-- Owner: the ten other ServiceM8 do and charge jobs are all to be invoiced; staff do everything with POs (into item 121); yes to items 120 and 121; BAT 8 is discontinued, BAT 10 is used now.
-- Production: the Stock item `[SigenStor BAT 8.0]` is deleted after unlinking 4 rows (copies in `backup_20261130`, `bat8_*`). There is no BAT 10 item in Stock yet.
-- Item 121 checked and planned: the price rule works but little feeds it (no bill has moved a price since 5 Nov, price lists reach 5 of 265 items). Detail: backlog 121.
