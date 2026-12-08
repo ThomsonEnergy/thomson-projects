@@ -1,32 +1,49 @@
 # 133. Battery options on a proposal: recommended, an alternative, client picks
 
-**Status:** Planned 8 Dec 2026, waiting on yes and the owner's answers (below).
+**Status:** Planned 8 Dec 2026, plan widened the same day with the owner's answers, waiting on yes.
 
-**Summary:** One proposal shows the recommended battery (Sigenergy) and an alternative (Fox ESS or another) side by side with each price, saving and payback, says which we recommend and why, and the client picks one when they accept
+**Summary:** One proposal shows the recommended battery and an alternative with each price, saving and payback, exact part numbers with CEC listing, usable kWh and STCs, pros and cons per brand, an AI pick for this job, and the client chooses when they accept
 
 Owner, 8 Dec 2026 (Q1047, a Fox ESS 27 kWh quote): "add options to the battery proposal ... show why we recommend Sigenergy over fox or someone else so we can do the proposal for sig but also show the price for fox and allow them to select which one they want and also show which one is better and why".
 
-**Plan:**
-- A. On a Solar or Battery quote, "Add an alternative" copies the battery stages into a second option. Staff swap the battery in it (the prebuild or stock lines). The first option is marked Recommended; staff can move the mark. No limit of two, but two is the normal case.
-- B. The proposal shows the options side by side: brand and model, usable kWh, price after rebates, yearly saving and payback (each worked out by `solar-roi.js` on its own size and price), and a comparison table of facts.
-- C. "Why we recommend it": brand facts kept as data in Settings (one row per brand: warranty, throughput, backup, expandability, EV charging, plus our own reasons in our words), so a quote never has typed comparison text. Facts only from the maker's Australian documents or the owner.
-- D. The client picks an option on the proposal before accepting. Accepting records the choice on the server; the job, deposit and invoices are built from the chosen option only. The other option's stages are kept on the quote but never reach the job.
+Owner's answers, 8 Dec 2026:
+1. Why Sigenergy: PV oversizing, safety, throughput, black start, bypass in case of a fault, generator input, can run off-grid, can be added to; Fox cannot have multiple stacks and cannot black start; Sigenergy has better Australian support.
+2. Sigenergy is usually the pick, but sometimes Victron or Sungrow suits better. Wanted: a pros and cons list for each brand, pulled from the makers, the AI saying which is better for this job, asking us when unsure, and ticks for which points apply.
+3. Wanted: somewhere to hold exact part numbers, to show they are CEC listed, their STCs and usable capacity.
 
-**What the web search found, 8 Dec 2026 (unverified, the makers' sites could not be opened from the session):**
-- Both are LFP, both carry a 10 year battery warranty to 70% capacity in Australia.
-- Fox ESS EQ4800: 4.66 kWh modules, up to 9 in a stack (41.93 kWh), IP65, throughput warranty 19.66 MWh a module (about 4.2 MWh per kWh). Sold at the cheaper end.
-- Sigenergy SigenStor: battery and inverter (energy controller) in one stack, 10 years on both, gateway 5 years; throughput warranty about 3.04 MWh per usable kWh (lower than Fox on paper); DC EV charging module (12 or 25 kW) that Fox does not have.
-- So the case for Sigenergy is not the warranty numbers. It has to come from the owner: what we see on installs, backup, support, the app, expandability, three-phase, EV charging.
+**Built in three parts, in this order (each is whole on its own):**
 
-**Questions for the owner:**
-1. Your reasons for recommending Sigenergy, in your words (the search does not make the case on its own).
-2. Should the alternative ever be the recommended one on a quote, or is Sigenergy always recommended when it is on the quote?
-3. On Q1047: what Sigenergy size goes against the Fox 27 kWh?
+**Part 1. Product and brand sheets (Settings, data only).**
+- Products: brand, exact part number, what it is (battery module, inverter, gateway), nominal and usable kWh, CEC listed (yes, the listing name, date checked), linked to the stock item or prebuild it is sold as. Battery STCs are worked out from usable kWh by the existing STC maths, never typed.
+- Brands: a list of points, each a pro or a con, with where it came from (maker's document, or our experience), when it matters (off-grid, backup, generator on site, three-phase, EV, will add more later, tight budget, VPP), and a "checked" tick. Only checked points can reach a client. That tick cannot be automatic: a claim about a product we are comparing against has to be right before a client reads it.
+- First fill: Sigenergy, Fox ESS, Victron, Sungrow, from the owner's points and the makers' Australian documents.
+- The proposal's system section lists the quoted part numbers with "CEC listed", usable kWh and the battery STCs.
+
+**Part 2. Options on the quote and the proposal.**
+- "Add an alternative" copies the battery stages into a second option; staff swap the battery in it. One option carries the Recommended mark.
+- The proposal shows the options side by side: brand, part numbers, usable kWh, price after rebates, yearly saving and payback (each from `solar-roi.js` on its own size and price), then the pros and cons that apply.
+- The client picks one before accepting. The server records it; the job, deposit and invoices are built from the chosen option only.
+
+**Part 3. The AI pick for this job (read-only agent).**
+- Reads the quote (step 1 answers, bill, site, the options) and the checked brand points, and drafts: which option suits this job and why, and which points apply. Where it cannot tell (generator on site? plans to add more? EV?), it asks staff a short question instead of guessing.
+- Staff see the draft on the quote with a tick per point, change what they like, and nothing reaches the proposal until they have looked. The Recommended mark follows the result unless staff move it.
+- Prompt in `agents/prompts/`, logged like the other agents, never writes to the quote by itself.
+
+**What the web search found, 8 Dec 2026 (search summaries only: the makers' sites cannot be opened from a cloud session):**
+- Both Sigenergy and Fox ESS are LFP with a 10 year battery warranty to 70% in Australia.
+- Sigenergy SigenStor: DC to AC ratio up to 2 on single phase (brochure); "multi-source black start" and on and off-grid listed in the Australian brochure; off-grid needs the Gateway; a Victorian off-grid job ran seven units in parallel (336 kWh); five layers of protection in each pack with its own fire suppression; about 5 ms switch to backup (a reviewer's figure); DC EV charging module, 12 or 25 kW; generator input exists (SolarQuotes doubted how well it works). Not found: how the bypass works, a three-phase oversizing figure, anything on Australian support.
+- Fox ESS EQ4800: 4.66 kWh modules, up to 9 in one stack (41.93 kWh), IP65, sold at the cheaper end. Its throughput warranty is higher than Sigenergy's on paper (19.66 MWh a module, about 4.2 MWh per kWh, against about 3.04 MWh per usable kWh), so throughput is not a point for Sigenergy unless the owner means something else by it. Not found either way: more than one stack on an inverter, black start.
+- So "Fox cannot black start", "Fox cannot have multiple stacks" and "better Australian support" go in as our experience (the owner's), not as the maker's facts, until a document confirms them.
+
+**Open questions for the owner:**
+- Throughput: the search says Fox's warranty figure is the higher one. What did you mean (power in and out, kW, rather than the warranty)?
+- On Q1047: what Sigenergy size goes against the Fox 27 kWh?
 
 **Done means**
+- Settings has a product with its part number, CEC listing and usable kWh, and its battery STCs show without being typed.
 - On a battery quote, "Add an alternative" gives a second option with its own price.
-- The proposal shows both with price, saving and payback, the Recommended mark and the reasons.
-- The client picks one and accepts; the job has only the chosen option's stages and the deposit matches its price.
-- Accepting without picking is not possible.
+- The proposal shows both options with part numbers, CEC listed, usable kWh, STCs, price, saving, payback and the checked pros and cons.
+- The AI draft names the better option for this job, or asks a question; a point ticked off disappears from the proposal.
+- The client picks one and accepts; the job has only that option's stages and the deposit matches its price. Accepting without picking is not possible.
 
-Touches: `project.html` (wiring only), `quote.html`, `settings.html` (wiring only), `supabase-client.js`, `netlify/functions/accept-quote.js`, `netlify/functions/_shared/create-job-from-quote.js`, `public/js/solar-roi.js`, a new `public/js/quote-options.js`, a migration (option on `cost_centres`, the chosen option on `projects`, a brand facts table, `get_quote_by_token`).
+Touches: `project.html` (wiring only), `settings.html` (wiring only), `supabase-client.js`, `quote.html`, `public/js/solar-roi.js`, new `public/js/quote-options.js`, new `public/js/settings-products.js`, `netlify/functions/accept-quote.js`, `netlify/functions/_shared/create-job-from-quote.js`, a new agent function with its prompt in `agents/prompts/`, migrations (products, brand points, option on `cost_centres`, chosen option on `projects`, `get_quote_by_token`).
