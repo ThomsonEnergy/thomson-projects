@@ -37,8 +37,7 @@ Owner's answers, 8 Dec 2026:
 
 **Throughput, the owner's meaning (8 Dec 2026):** not the warranty figure. It is how much load the backed-up circuits can draw while the grid is on. Sigenergy: the Gateway passes up to 63 A to the backup side whatever the inverter size (a 21 A inverter still runs a 63 A load with the grid on; without the grid it is limited to the inverter and will overload past it). Fox ESS: the backup side only ever gets what the inverter can carry (43 A on the 10 kW). Goes in as a Sigenergy pro, "our experience" until the Gateway and Fox datasheets confirm the amps; matters when the whole home is on backup.
 
-**Open questions for the owner:**
-- On Q1047: what Sigenergy size goes against the Fox 27 kWh?
+**Q1047, the owner's answer (8 Dec 2026):** the Sigenergy option against the Fox ESS 27 kWh is "10s-27": a 10 kW energy controller with 3 of the 10 kWh battery modules. The exact part numbers go in the product sheet (part 1). No open questions; waiting on the yes to build.
 
 **Done means**
 - Settings has a product with its part number, CEC listing and usable kWh, and its battery STCs show without being typed.

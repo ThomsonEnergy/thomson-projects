@@ -16,6 +16,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 8 Dec 2026
 
+- Item 133: on Q1047 the Sigenergy option against the Fox 27 kWh is "10s-27" (10 kW energy controller, 3 of the 10 kWh modules). No open questions left; waiting on the owner's yes to build.
 - Item 133: "throughput" means grid pass-through to the backup side, not warranty: Sigenergy Gateway 63 A whatever the inverter, Fox limited to its inverter (43 A on 10 kW). Recorded as a brand point in the item file.
 - Backlog 133 widened (owner's answers): three parts, product sheets (part numbers, CEC listed, usable kWh, STCs) and brand pros and cons in Settings, options the client picks on the proposal, then a read-only AI pick per job. Waiting on yes.
 - Backlog 133 planned (owner, Q1047): one proposal shows the recommended battery (Sigenergy) and an alternative (Fox ESS) with price, saving and payback, why we recommend it, and the client picks when accepting. Migration, touches accepted price. Waiting on yes.
@@ -97,7 +98,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - Planned, waiting on yes: item 119, Xero actuals against the forecast (a Finance-only Forecast page). Needs `accounting.reports.read` on the Xero connection, the same owner step as item 100. Detail: backlog 119.
 - Owner's target: hold revenue just under $3M a year at about 12% net profit, $300,000 spare in the bank, growing local work for now. Detail: `docs/GROWTH_PLAN.md`, "The target".
-
-## 26 Nov 2026
-
-- LIVE (PR 661, migration 20261224000000, backup `backup_20261126.leave_requests`): item 118, leave by the hour. Hours worked plus leave is 8 at most, sent to Xero with the hours stated. Detail: built 118.
