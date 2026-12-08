@@ -90,6 +90,8 @@
           <div class="card" id="photo-tags-card"></div>
           <div class="card" id="rewards-card"></div><!-- js/settings-rewards.js: lead rewards (item 74b) -->
           <div class="card" id="product-pictures-card"></div>
+          <div class="card" id="products-card"></div><!-- js/settings-products.js: product sheets and battery STC rules (item 133) -->
+          <div class="card" id="brand-points-card"></div><!-- js/settings-products.js: brand pros and cons (item 133) -->
 
           <div class="card">
             <h2>Company details</h2>
@@ -809,6 +811,7 @@
       loadJsOnce('/js/settings-photo-tags.js?v=1', () => typeof loadPhotoTagsCard === 'function').then(() => loadPhotoTagsCard(data)).catch(() => {});
       loadJsOnce('/js/settings-rewards.js?v=4', () => typeof loadRewardsCard === 'function').then(() => loadRewardsCard(data)).catch(() => {});
       loadJsOnce('/js/settings-product-pictures.js?v=1', () => typeof loadProductPicturesCard === 'function').then(() => loadProductPicturesCard()).catch(() => {});
+      loadJsOnce('/js/settings-products.js?v=1', () => typeof loadProductSheetsCards === 'function').then(() => loadProductSheetsCards(data)).catch(() => {});
       renderCategorizedThumbs();
       document.getElementById('terms-text').value = data.default_terms || '';
       document.getElementById('estimate-disclaimer-text').value = data.default_estimate_disclaimer || '';
