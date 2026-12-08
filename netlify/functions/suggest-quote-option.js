@@ -19,7 +19,7 @@ const { getIntegrationKey } = require('./_shared/get-integration-key');
 const { quickJson, claudeText, safeSlice } = require('./_shared/claude-json');
 const { runAgent } = require('./_shared/agent-log');
 const { QUOTE_OPTION_PICK_PROMPT } = require('../../agents/prompts/quote-option-pick.js');
-const { optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require('../../public/js/quote-option-pick.js');
+const { optionPrice, optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require('../../public/js/quote-option-pick.js');
 const { BRAND_POINT_TAGS, systemKwh } = require('../../public/js/product-sheets.js');
 const { TEMPLATE_INFO, templateAnswersText } = require('../../public/js/template-questions.js');
 const { billMetrics, existingSolarKw } = require('../../public/js/solar-roi.js');
@@ -71,7 +71,7 @@ exports.handler = async (event) => {
 
     const [{ data: rows, error: rowsErr }, { data: allPoints, error: pointsErr }] = await Promise.all([
       supabaseAdmin.from('projects')
-        .select('id, quote_number, option_label, status, system_products, battery_kwh, stc_total, bstc_total, stc_system_kw, recommended_option_id, proposal_template, template_answers, bill_reading, notes, client_id, created_at, cost_centres(quoted_amount)')
+        .select('id, quote_number, option_label, status, system_products, battery_kwh, stc_total, bstc_total, stc_system_kw, recommended_option_id, proposal_template, template_answers, bill_reading, notes, client_id, created_at, cost_centres(quoted_amount, stc_total, variation_entry_id)')
         .or(`id.eq.${mainId},alternative_of.eq.${mainId}`).is('job_number', null).order('created_at'),
       supabaseAdmin.from('brand_points').select('id, brand, side, point, applies_when, checked, sort_order').order('sort_order').order('created_at'),
     ]);
@@ -80,13 +80,13 @@ exports.handler = async (event) => {
     if (!main) return { quiet: true, response: json(404, { ok: false, error: 'Quote not found' }) };
     if (rows.some(r => r.status === 'approved')) return tell('The client has already chosen an option on this quote.');
 
-    // The options the client sees: the main quote, and every alternative with a price.
-    const exGst = (r) => (r.cost_centres || []).reduce((s, c) => s + (Number(c.quoted_amount) || 0), 0);
-    const open = rows.filter(r => r.status !== 'declined' && (r.id === mainId || exGst(r) > 0)).sort((a, b) => (b.id === mainId) - (a.id === mainId));
+    // The options the client sees: the main quote, and every alternative with a price (after credits,
+    // as the proposal shows it: optionPrice).
+    const { data: client } = main.client_id ? await supabaseAdmin.from('clients').select('client_type').eq('id', main.client_id).maybeSingle() : { data: null };
+    const price = (r) => optionPrice(r, !!client && client.client_type === 'company');
+    const open = rows.filter(r => r.status !== 'declined' && (r.id === mainId || price(r) != null)).sort((a, b) => (b.id === mainId) - (a.id === mainId));
     if (open.length < 2) return tell('Price the alternative first: the client only sees an option with a price, so there is nothing to choose between yet.');
 
-    const { data: client } = main.client_id ? await supabaseAdmin.from('clients').select('client_type').eq('id', main.client_id).maybeSingle() : { data: null };
-    const creditsGst = client && client.client_type === 'company' ? 1.1 : 1;
     const recommendedId = open.some(r => r.id === main.recommended_option_id) ? main.recommended_option_id : mainId;
     const options = open.map((r, i) => ({
       id: r.id,
@@ -95,7 +95,7 @@ exports.handler = async (event) => {
       recommended: r.id === recommendedId,
       system_products: r.system_products,
       battery_kwh: Number(r.battery_kwh) || systemKwh(r.system_products) || 0,
-      price: exGst(r) > 0 ? Math.max(0, exGst(r) * 1.1 - ((Number(r.stc_total) || 0) + (Number(r.bstc_total) || 0)) * creditsGst) : null,
+      price: price(r),
     }));
 
     // Only checked points reach the AI (and so the client). Say what to do when there are none.

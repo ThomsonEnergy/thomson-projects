@@ -90,11 +90,12 @@ async function resolveJob(client, { id, text }) {
   let rows = [];
   if (m) {
     const col = (m[1] || 'j').toLowerCase() === 'q' ? 'quote_number' : 'job_number';
-    ({ data: rows } = await client.from('projects').select('id, name, job_number, quote_number').eq(col, Number(m[2])));
-    if (!(rows || []).length && !m[1]) ({ data: rows } = await client.from('projects').select('id, name, job_number, quote_number').eq('quote_number', Number(m[2])));
+    // an alternative on a quote (item 133) shares the quote's number and name: only the quote itself is found
+    ({ data: rows } = await client.from('projects').select('id, name, job_number, quote_number').eq(col, Number(m[2])).is('alternative_of', null));
+    if (!(rows || []).length && !m[1]) ({ data: rows } = await client.from('projects').select('id, name, job_number, quote_number').eq('quote_number', Number(m[2])).is('alternative_of', null));
   } else {
     const safe = q.replace(/[%,()]/g, ' ');
-    ({ data: rows } = await client.from('projects').select('id, name, job_number, quote_number, client_name')
+    ({ data: rows } = await client.from('projects').select('id, name, job_number, quote_number, client_name').is('alternative_of', null)
       .or(`name.ilike.%${safe}%,client_name.ilike.%${safe}%,client_address.ilike.%${safe}%`).order('created_at', { ascending: false }).limit(6));
   }
   if (!(rows || []).length) return { error: `No job found for "${q}".` };

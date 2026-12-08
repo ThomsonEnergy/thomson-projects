@@ -82,7 +82,8 @@ async function mountOptionAdvice(box, ctx) {
       warning = data.warning || '';
       isOpen = true;
       // reasons already on the proposal stay there until this draft is put in their place
-      if (isLive()) draft = next; else if (!(await store(next))) return;
+      // (a draft that would not save has said why: the button comes back so it can be asked again)
+      if (isLive()) draft = next; else if (!(await store(next))) { btn.disabled = false; btn.textContent = was; return; }
       draw();
     } catch (err) {
       btn.disabled = false; btn.textContent = was;

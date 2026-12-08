@@ -7,7 +7,7 @@
 // the run, never into the repo. The cases are made up (no real client is in this folder).
 const path = require('path');
 const root = path.join(__dirname, '..', '..', '..');
-const { optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require(path.join(root, 'public', 'js', 'quote-option-pick.js'));
+const { optionPrice, optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require(path.join(root, 'public', 'js', 'quote-option-pick.js'));
 const { BRAND_POINT_TAGS } = require(path.join(root, 'public', 'js', 'product-sheets.js'));
 const { quickJson, claudeText } = require(path.join(root, 'netlify', 'functions', '_shared', 'claude-json.js'));
 const { QUOTE_OPTION_PICK_PROMPT } = require(path.join(__dirname, '..', '..', 'prompts', 'quote-option-pick.js'));
@@ -27,6 +27,15 @@ say(points.length === 13 && !points.some((p) => p.id === 'fox-unchecked'), 'poin
 say(!points.some((p) => p.brand === 'Victron'), 'points: a brand that is not on the options is left out');
 say(points[0].brand === 'Fox ESS' && points[0].side === 'pro' && points[points.length - 1].id === 'sig-price', 'points: by brand, for before against, then the Settings order');
 say(pointsForOptions(set.points, [{ option_label: 'Option 1', system_products: [] }]).length === 0, 'points: no brand on the options, no points');
+
+// the price after credits, as the proposal and quote_client_total() work it out
+const stage = (quoted_amount, stc_total) => ({ quoted_amount, stc_total });
+say(optionPrice({ stc_total: 0, bstc_total: 5180, cost_centres: [stage(17000)] }, false) === 13520, 'price: stages inc GST less the credits');
+say(optionPrice({ stc_total: 0, bstc_total: 5180, cost_centres: [stage(17000)] }, true) === 13002, 'price: a company\'s credits carry GST');
+say(optionPrice({ stc_total: null, bstc_total: 0, cost_centres: [stage(10000, 1500), stage(2000, 500)] }, false) === 11200, 'price: STCs kept on the stages count when the quote has no total of its own');
+say(optionPrice({ stc_total: 800, bstc_total: 0, cost_centres: [stage(10000, 1500)] }, false) === 10200, 'price: the quote\'s own STC total wins over the stages');
+say(optionPrice({ stc_total: 0, bstc_total: 0, cost_centres: [stage(0)] }, false) === null && optionPrice({}, false) === null, 'price: no price yet is null, never $0');
+say(optionPrice({ bstc_total: 0, cost_centres: [stage(10000), { quoted_amount: 900, variation_entry_id: 'v1' }] }, false) === 11000, 'price: a variation is not part of the quote\'s price');
 
 const parts = pickPromptParts({ options: set.options, points, tags: BRAND_POINT_TAGS, answers: [{ ask: 'Generator on site?', answer: 'Yes' }, { ask: 'Blank', answer: ' ' }], money });
 say(/^Option A: "Sigenergy 10s-27" \(the one staff mark as recommended today\)/.test(parts.optionsText) && /Option B: "Fox ESS 27 kWh"\n/.test(parts.optionsText), 'prompt: options go by letter, the marked one says so');

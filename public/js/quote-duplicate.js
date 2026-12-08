@@ -11,10 +11,20 @@
 // contacts, every stage with its line items and photo groups, and the payment stages. Status,
 // token, valid-until and the approval fields start fresh.
 //
+// An alternative is the same job at the same site for the same people, so it also takes what the
+// job is made from when it is the option accepted (ALTERNATIVE_ALSO_COPIES): the site's place and
+// sun, the meter, the site visit answer, the scope brief and its files, the Pylon design and who
+// the contacts are. It does not take the lead or the referrer: one quote per lead, and the
+// database hands them to the alternative if it is the one accepted (quote_option_take_lead).
+//
 // Who calls it: project.html (the Duplicate button, through duplicateQuoteFromButton) and
 // js/quote-options.js (Add an alternative). Writes: projects, job_contacts, cost_centres,
 // cost_centre_line_items, cost_centre_photo_groups, payment_milestones, and the bill's pages
 // through the page's own copyBillDocs. Needs supabaseClient, escapeHtml, friendlyError.
+
+const ALTERNATIVE_ALSO_COPIES = ['lat', 'lng', 'site_sun', 'nmi', 'laha_approved', 'needs_site_visit', 'site_visit_decision', 'site_visit_reason',
+  'sow_brief', 'sow_documents', 'pylon_data', 'show_investment_breakdown',
+  'accounts_contact_id', 'job_contact_id', 'project_manager_contact_id', 'sales_contact_id', 'site_contact_id'];
 
 // opts: { alternativeOf: the main quote's id, label: the option's name } for an alternative;
 // leave both out for a new quote. copyBillDocs(fromId, toId) is the page's bill copier.
@@ -44,7 +54,10 @@ async function duplicateQuote(projectId, { alternativeOf = null, label = null, c
       quote_number: quoteNumber,
       // A fresh draft: status, quote_token, valid_until and the approval and decline fields are left to their defaults.
       pipeline_stage: alternativeOf ? 'archived' : 'draft_quote',
-      ...(alternativeOf ? { alternative_of: alternativeOf, option_label: label || null, rate_card_id: src.rate_card_id } : {}),
+      ...(alternativeOf ? {
+        alternative_of: alternativeOf, option_label: label || null, rate_card_id: src.rate_card_id,
+        ...Object.fromEntries(ALTERNATIVE_ALSO_COPIES.filter((k) => src[k] !== undefined).map((k) => [k, src[k]])),
+      } : {}),
       // Keep the client link, so the next save updates the same client record instead of creating another.
       client_id: src.client_id,
       client_site_id: src.client_site_id, // the site too, so the job made from the copy has one

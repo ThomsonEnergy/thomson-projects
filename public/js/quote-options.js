@@ -15,14 +15,15 @@
 // quote (not a job) when a pricing role is looking. Reads projects (the quote's options with their
 // stage totals) and clients (company or person, for how credits show). Writes projects
 // (option_label, recommended_option_id), makes an alternative through duplicateQuote and removes
-// one through deleteProject. Needs supabaseClient, escapeHtml, friendlyError, money, deleteProject.
+// one through deleteProject. Needs supabaseClient, escapeHtml, friendlyError, money, deleteProject,
+// loadJsOnce and js/quote-option-pick.js (optionPrice, loaded here).
 
 async function mountQuoteOptions(box, ctx) {
   if (!box || !ctx || !ctx.project) return;
   const project = ctx.project;
   const mainId = project.alternative_of || project.id;
   const isMain = !project.alternative_of;
-  const cols = 'id, option_label, status, alternative_of, recommended_option_id, quote_number, stc_total, bstc_total, system_products, client_id, created_at, cost_centres(quoted_amount)';
+  const cols = 'id, option_label, status, alternative_of, recommended_option_id, quote_number, stc_total, bstc_total, system_products, client_id, created_at, cost_centres(quoted_amount, stc_total, variation_entry_id)';
   let rows = [], company = false, advice = null;
 
   async function load() {
@@ -35,12 +36,8 @@ async function mountQuoteOptions(box, ctx) {
     company = !!c.data && c.data.client_type === 'company';
     return true;
   }
-  // What the client pays for an option: the stages inc GST less the credits, as the proposal shows it.
-  const price = (r) => {
-    const exGst = (r.cost_centres || []).reduce((s, c) => s + (Number(c.quoted_amount) || 0), 0);
-    const credits = ((Number(r.stc_total) || 0) + (Number(r.bstc_total) || 0)) * (company ? 1.1 : 1);
-    return { priced: exGst > 0, net: Math.max(0, exGst * 1.1 - credits) };
-  };
+  // What the client pays for an option, as the proposal shows it (optionPrice, js/quote-option-pick.js).
+  const price = (r) => { const net = optionPrice(r, company); return { priced: net != null, net: net || 0 }; };
   const main = () => rows.find(r => r.id === mainId) || null;
   const others = () => rows.filter(r => r.id !== mainId);
   // What the client sees: the main quote and every priced alternative; and which carries the mark.
@@ -164,5 +161,7 @@ async function mountQuoteOptions(box, ctx) {
     });
   }
 
+  // the shared rules (optionPrice) first; the advice panel uses the same file
+  try { await loadJsOnce('/js/quote-option-pick.js?v=1', () => typeof optionPrice === 'function'); } catch (_) { return; }
   if (await load()) draw();
 }

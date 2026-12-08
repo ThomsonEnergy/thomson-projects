@@ -18,9 +18,10 @@
 --    that apply and its questions, with who looked at it and when).
 --    An alternative is a whole quote of its own (its own stages, credits and savings), so every
 --    existing total, deposit and job copy works on it unchanged. It shares the main quote's number.
---    Deleting a quote deletes its alternatives (a trigger, see below). chosen_option_id (on the
---    main quote) is the option an acceptance holds the quote for, so two options can never both
---    be accepted.
+--    Deleting a quote deletes its alternatives (a trigger, see below). chosen_option_id and
+--    chosen_option_at (on the main quote) are the option an acceptance holds the quote for and
+--    when, so two options can never both be accepted. A hold only counts for two minutes: an
+--    acceptance that stopped before its job was made never blocks the other option for good.
 -- 5. get_quote_by_token also returns system_products, alternative_of and option_label.
 -- 6. get_quote_options(token): for the client's proposal, every open option of the quote's group
 --    (each as get_quote_by_token returns it), which one is recommended, and the reviewed advice
@@ -30,6 +31,8 @@
 --    quote is approved. The first holds the quote for one option (or says another option has it);
 --    the second, once that option is approved, declines the others and makes the approved option
 --    the quote itself. Each is one step: all of it happens or none of it.
+--    quote_option_take_lead(quote): an accepted alternative takes the quote's lead and referrer once
+--    its job exists, so the lead reward, the link bonus and the lead's status follow it.
 --
 -- Safe to run twice. No existing row changes: the new columns start empty.
 
@@ -154,6 +157,7 @@ alter table public.projects add column if not exists option_label text;
 alter table public.projects add column if not exists recommended_option_id uuid;
 alter table public.projects add column if not exists option_advice jsonb;
 alter table public.projects add column if not exists chosen_option_id uuid;
+alter table public.projects add column if not exists chosen_option_at timestamptz;
 create index if not exists projects_alternative_of_idx on public.projects (alternative_of) where alternative_of is not null;
 create index if not exists projects_recommended_option_idx on public.projects (recommended_option_id) where recommended_option_id is not null;
 
@@ -361,7 +365,6 @@ begin
     'main_valid_until', m.valid_until,
     'main_sent_at', m.sent_at,
     'main_declined_at', m.declined_at,
-    'chosen_id', m.chosen_option_id,
     'recommended_id', v_rec,
     'options', (
       select coalesce(jsonb_agg(jsonb_build_object(
@@ -401,7 +404,9 @@ grant execute on function public.get_quote_options(text) to anon, authenticated;
 -- this option now holds the quote (or the quote has no options), 'taken' when another option has
 -- been accepted or holds it, 'declined' when the quote itself was declined, 'missing' when it is
 -- not a quote. The main quote's row is locked while it decides, so two options accepted in the
--- same second cannot both get through. Only the server calls it.
+-- same second cannot both get through. A hold counts for two minutes (the job is made within
+-- seconds, and from then on "another option has a job" is what refuses), so an acceptance that
+-- stopped before its job was made cannot block the other option for good. Only the server calls it.
 create or replace function public.claim_quote_option(p_quote_id uuid)
 returns text
 language plpgsql
@@ -411,27 +416,66 @@ declare
   v_main uuid;
   v_main_status text;
   v_held uuid;
+  v_held_at timestamptz;
 begin
   select coalesce(q.alternative_of, q.id) into v_main from projects q where q.id = p_quote_id and q.job_number is null;
   if v_main is null then return 'missing'; end if;
   if not exists (select 1 from projects o where o.alternative_of = v_main) then return 'ok'; end if;
 
-  select m.status, m.chosen_option_id into v_main_status, v_held from projects m where m.id = v_main for update;
+  select m.status, m.chosen_option_id, m.chosen_option_at into v_main_status, v_held, v_held_at
+  from projects m where m.id = v_main for update;
   if p_quote_id <> v_main and v_main_status = 'declined' then return 'declined'; end if;
   if exists (
     select 1 from projects o
     where (o.id = v_main or o.alternative_of = v_main) and o.id <> p_quote_id
       and (o.status = 'approved' or exists (select 1 from projects j where j.source_quote_id = o.id))
   ) then return 'taken'; end if;
-  if v_held is not null and v_held <> p_quote_id then return 'taken'; end if;
+  if v_held is not null and v_held <> p_quote_id and v_held_at > now() - interval '2 minutes' then return 'taken'; end if;
 
-  update projects set chosen_option_id = p_quote_id where id = v_main;
+  update projects set chosen_option_id = p_quote_id, chosen_option_at = now() where id = v_main;
   return 'ok';
 end;
 $$;
 
 revoke execute on function public.claim_quote_option(uuid) from public, anon, authenticated;
 grant execute on function public.claim_quote_option(uuid) to service_role;
+
+-- The lead a quote came from and who referred it sit on one quote (one quote per lead: the lead
+-- reward, the link bonus, the lead's own status and the referrer's page all follow the lead to its
+-- quote and on to the job). An alternative is made without them, so when an alternative is the
+-- option accepted it takes them from the rest of the quote, once its job exists. Does nothing for
+-- a quote with no options, or before the job is made. Safe to run again. Only the server calls it.
+create or replace function public.quote_option_take_lead(p_quote_id uuid)
+returns void
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_main uuid;
+  v_from uuid;
+  v_lead uuid;
+  v_referrer uuid;
+begin
+  select coalesce(q.alternative_of, q.id) into v_main from projects q where q.id = p_quote_id and q.job_number is null;
+  if v_main is null or not exists (select 1 from projects j where j.source_quote_id = p_quote_id) then return; end if;
+
+  select o.id, o.lead_id, o.referrer_client_id into v_from, v_lead, v_referrer
+  from projects o
+  where (o.id = v_main or o.alternative_of = v_main) and o.id <> p_quote_id and o.job_number is null
+    and (o.lead_id is not null or o.referrer_client_id is not null)
+  order by (o.id = v_main) desc, o.created_at
+  limit 1
+  for update;
+  if v_from is null then return; end if;
+
+  update projects set lead_id = null, referrer_client_id = null where id = v_from;
+  update projects set lead_id = coalesce(lead_id, v_lead), referrer_client_id = coalesce(referrer_client_id, v_referrer)
+  where id = p_quote_id;
+end;
+$$;
+
+revoke execute on function public.quote_option_take_lead(uuid) from public, anon, authenticated;
+grant execute on function public.quote_option_take_lead(uuid) to service_role;
 
 -- Once an option is approved: every other option of the quote is declined, and the approved
 -- option becomes the quote itself (the others now hang off it), so the quotes list shows Q1047
@@ -459,7 +503,9 @@ begin
     alternative_of = p_quote_id
   where (o.id = v_main or o.alternative_of = v_main) and o.id <> p_quote_id and o.job_number is null;
 
-  update projects set alternative_of = null, chosen_option_id = p_quote_id where id = p_quote_id;
+  update projects set alternative_of = null, chosen_option_id = p_quote_id, chosen_option_at = now() where id = p_quote_id;
+  -- the lead follows the approved option (the job's own steps do this first; this is the backstop)
+  perform quote_option_take_lead(p_quote_id);
 end;
 $$;
 

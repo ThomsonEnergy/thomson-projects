@@ -10,6 +10,8 @@
 //     company_settings.bstc_rules. Staff can still type over it;
 //   - while the quote is a draft, a part picked earlier follows its product sheet (a CEC tick or a
 //     corrected kWh). Once sent, the snapshot stands and a changed sheet is offered, not applied.
+//     An alternative counts as sent once its main quote is (the client reads both on the one
+//     proposal). A battery STC count someone typed over is left alone by this automatic follow.
 //
 // Who calls it: project.html, buildQuoting(), as
 //   renderSystemProducts(box, { project, save, batteryKwhBox, bstcBox, bstcOffBox })
@@ -29,7 +31,14 @@ async function renderSystemProducts(box, ctx) {
   const rules = (s.data && s.data.bstc_rules) || { factors: [], tiers: [] };
   const leadWeeks = s.data && s.data.plan_lead_weeks != null ? Number(s.data.plan_lead_weeks) : 2;
   const project = ctx.project;
-  const isDraft = !['sent', 'approved', 'declined'].includes(project.status);
+  // An alternative's own row stays a draft: what the client has been shown is its main quote's proposal.
+  const shown = (status) => ['sent', 'approved', 'declined'].includes(status);
+  let mainStatus = null;
+  if (project.alternative_of) {
+    const { data: main } = await supabaseClient.from('projects').select('status').eq('id', project.alternative_of).maybeSingle();
+    mainStatus = main && main.status;
+  }
+  const isDraft = !shown(project.status) && !shown(mainStatus);
   let system = (Array.isArray(project.system_products) ? project.system_products : []).map(x => productSnapshot(x, x.qty));
 
   const sydney = (d) => d.toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
@@ -46,15 +55,20 @@ async function renderSystemProducts(box, ctx) {
     el.value = value;
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  // Save the parts, and let the battery size and the battery STC count follow them.
-  function commit() {
+  // Save the parts, and let the battery size and the battery STC count follow them. usableBefore is
+  // given only by the automatic follow below: there the count is refilled only if step 3 still holds
+  // the count worked out before, so a figure someone typed over is never replaced behind their back.
+  function commit(usableBefore) {
     ctx.save(system);
     const usable = systemKwh(system);
     if (usable > 0) {
       fill(ctx.batteryKwhBox, usable);
       const off = ctx.bstcOffBox && document.getElementById(ctx.bstcOffBox);
+      const el = ctx.bstcBox && document.getElementById(ctx.bstcBox);
       const stcs = bstcCount(usable, rules, installDate);
-      if (stcs && !(off && off.checked)) fill(ctx.bstcBox, stcs.count);
+      const before = usableBefore === undefined ? null : bstcCount(usableBefore, rules, installDate);
+      const typedOver = usableBefore !== undefined && (!before || !el || Math.round(Number(el.value) || 0) !== before.count);
+      if (stcs && !(off && off.checked) && !typedOver) fill(ctx.bstcBox, stcs.count);
     }
     draw();
   }
@@ -132,8 +146,9 @@ async function renderSystemProducts(box, ctx) {
 
   // a draft follows its product sheets by itself; a sent quote keeps what the client was shown
   if (isDraft && system.some(changed)) {
+    const usableBefore = systemKwh(system);
     system = system.map(row => (changed(row) ? productSnapshot(sheetOf(row), row.qty) : row));
-    commit();
+    commit(usableBefore);
   } else {
     draw();
   }

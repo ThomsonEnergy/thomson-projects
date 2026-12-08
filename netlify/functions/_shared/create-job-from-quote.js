@@ -143,14 +143,30 @@ async function raiseDepositInvoice(supabaseAdmin, job, centres, approvedBy) {
 // against it and purchase orders raised on it are costs of the job, so they go with it (4 Nov 2026,
 // J7057 was approved with 10 hours left behind on Q1006). Each row is re-pointed at the job's copy of
 // its stage. Idempotent: once moved, nothing is left on the quote for a retry to find.
+// A quote with options (item 133) carries from every option, whichever one was accepted: a site
+// visit clocked on the main quote is a cost of the job made from its alternative. A stage on
+// another option maps to the job's stage of the same name, else the cost sits on the job itself.
 const fmtHours = (h) => `${Math.round(h * 100) / 100}h`;
 
-async function carryQuoteCosts(supabaseAdmin, quote, job, stageIdMap) {
+async function optionGroupStages(supabaseAdmin, quote, stageIdMap) {
+  const main = quote.alternative_of || quote.id;
+  const { data: others } = await supabaseAdmin.from('projects').select('id, cost_centres(id, name)')
+    .or(`id.eq.${main},alternative_of.eq.${main}`).is('job_number', null).neq('id', quote.id);
+  const key = (name) => String(name || '').trim().toLowerCase();
+  const byName = {};
+  (quote.cost_centres || []).forEach((s) => { if (stageIdMap[s.id] && !byName[key(s.name)]) byName[key(s.name)] = stageIdMap[s.id]; });
+  const map = { ...stageIdMap };
+  (others || []).forEach((o) => (o.cost_centres || []).forEach((s) => { if (byName[key(s.name)]) map[s.id] = byName[key(s.name)]; }));
+  return { quoteIds: [quote.id, ...(others || []).map((o) => o.id)], stageIdMap: map };
+}
+
+async function carryQuoteCosts(supabaseAdmin, quote, job, ownStageIdMap) {
+  const { quoteIds, stageIdMap } = await optionGroupStages(supabaseAdmin, quote, ownStageIdMap);
   const mapStage = (id) => (id && stageIdMap[id]) || null;
   const moved = { shifts: 0, hours: 0, draws: 0, pos: 0 };
 
   const { data: shifts, error: tErr } = await supabaseAdmin.from('time_entries')
-    .select('id, cost_centre_id, selected_cost_centre_ids, clock_in, clock_out, break_minutes').eq('project_id', quote.id);
+    .select('id, cost_centre_id, selected_cost_centre_ids, clock_in, clock_out, break_minutes').in('project_id', quoteIds);
   if (tErr) throw tErr;
   for (const t of shifts || []) {
     const picked = (t.selected_cost_centre_ids || []).map(mapStage).filter(Boolean);
@@ -163,7 +179,7 @@ async function carryQuoteCosts(supabaseAdmin, quote, job, stageIdMap) {
   }
 
   for (const table of ['job_material_usage', 'purchase_orders']) {
-    const { data: rows, error: rErr } = await supabaseAdmin.from(table).select('id, cost_centre_id').eq('project_id', quote.id);
+    const { data: rows, error: rErr } = await supabaseAdmin.from(table).select('id, cost_centre_id').in('project_id', quoteIds);
     if (rErr) throw rErr;
     for (const r of rows || []) {
       const { error } = await supabaseAdmin.from(table).update({ project_id: job.id, cost_centre_id: mapStage(r.cost_centre_id) }).eq('id', r.id);
@@ -175,7 +191,7 @@ async function carryQuoteCosts(supabaseAdmin, quote, job, stageIdMap) {
   // Supplier price requests and the quotes that came back (item 81) follow the job, with their
   // files, so Approve on the job's Supplier quotes tab makes the PO on the job.
   for (const table of ['supplier_quote_requests', 'supplier_quotes']) {
-    const { error } = await supabaseAdmin.from(table).update({ project_id: job.id }).eq('project_id', quote.id);
+    const { error } = await supabaseAdmin.from(table).update({ project_id: job.id }).in('project_id', quoteIds);
     if (error) throw error;
   }
   const { data: sqDocs } = await supabaseAdmin.from('supplier_quotes').select('document_id').eq('project_id', job.id).not('document_id', 'is', null);
@@ -221,9 +237,11 @@ async function markQuoteApproved(supabaseAdmin, quote, approvedBy, approvalNote)
 // own on one proposal). Two database functions keep it to one accepted option, each all or nothing:
 // claim_quote_option holds the quote for this option before the job is made (a second option
 // accepted in the same second is refused), and settle_quote_options, once this option is approved,
-// declines the others and makes this one the quote itself. A quote with no options passes straight
-// through both. "Function not found" is let through so an approval never fails in the minutes
-// between a deploy and its migration (20270103000000).
+// declines the others and makes this one the quote itself. Between them quote_option_take_lead moves
+// the quote's lead and referrer onto an accepted alternative once its job exists, so the lead reward
+// and the link bonus (which read them from the job's quote) are earned whichever option was chosen.
+// A quote with no options passes straight through all three. "Function not found" is let through so
+// an approval never fails in the minutes between a deploy and its migration (20270103000000).
 const optionsNotThereYet = (error) => !!error && error.code === 'PGRST202';
 async function holdQuoteForOption(supabaseAdmin, quoteId) {
   const { data, error } = await supabaseAdmin.rpc('claim_quote_option', { p_quote_id: quoteId });
@@ -232,6 +250,10 @@ async function holdQuoteForOption(supabaseAdmin, quoteId) {
   if (data === 'taken') throw new Error('Another option on this quote has already been accepted. Please contact us if you would like to change it.');
   if (data === 'declined') throw new Error('This quote was declined. Please contact us if you would like to go ahead.');
   if (data !== 'ok') throw new Error('Quote not found');
+}
+async function takeQuoteLead(supabaseAdmin, quoteId) {
+  const { error } = await supabaseAdmin.rpc('quote_option_take_lead', { p_quote_id: quoteId });
+  if (error && !optionsNotThereYet(error)) throw error;
 }
 async function settleQuoteOptions(supabaseAdmin, quoteId) {
   const { error } = await supabaseAdmin.rpc('settle_quote_options', { p_quote_id: quoteId });
@@ -342,6 +364,7 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
         accounts_contact_id: quote.accounts_contact_id,
         source_quote_id: quote.id,
         // the client's signature and how it was approved stay with the job's own quote PDF
+        system_products: quote.system_products, // the exact parts picked on the quote (item 133)
         accepted_signed_by_name: quote.accepted_signed_by_name,
         accepted_signature_data_url: quote.accepted_signature_data_url,
         approved_at: new Date().toISOString(),
@@ -356,7 +379,7 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
       // source_quote_id (migration 20261101000000) lets only one job in. Hand back that one.
       if (jobErr.code === '23505') return createJobFromQuote(supabaseAdmin, { quoteId, approvedBy, approvalNote });
       // no job was made, so this option lets go of the quote again (it holds nothing to finish)
-      await supabaseAdmin.from('projects').update({ chosen_option_id: null }).eq('id', quote.alternative_of || quote.id).eq('chosen_option_id', quote.id);
+      await supabaseAdmin.from('projects').update({ chosen_option_id: null, chosen_option_at: null }).eq('id', quote.alternative_of || quote.id).eq('chosen_option_id', quote.id);
       throw jobErr;
     }
     job = insertedJob;
@@ -478,7 +501,9 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
   // with the client (item 92). Best effort: the plan never stops a job being made.
   try { await jobPlan().placeJobWindow(supabaseAdmin, { quote, job }); } catch (e) { console.error('create-job-from-quote: could not place the job on the plan', e.message); }
   // A referred quote earns its referrer's lead reward now, the amount fixed (item 74b, lead_reward_earn).
-  // Best effort: it never stops a job being made, and calling it twice does nothing.
+  // Best effort: it never stops a job being made, and calling it twice does nothing. First an accepted
+  // alternative takes the quote's lead and referrer (item 133), or the two below would find neither.
+  try { await takeQuoteLead(supabaseAdmin, quoteId); } catch (e) { console.error('create-job-from-quote: the lead did not follow the accepted option', e.message); }
   try { const { error: lrErr } = await supabaseAdmin.rpc('lead_reward_earn', { p_job: job.id }); if (lrErr) throw lrErr; } catch (e) { console.error('create-job-from-quote: lead reward not recorded', e.message); }
   // The same for a quote from a staff member's personal link: their link bonus (item 74b 7a, staff_bonus_earn).
   try { const { error: sbErr } = await supabaseAdmin.rpc('staff_bonus_earn', { p_job: job.id }); if (sbErr) throw sbErr; } catch (e) { console.error('create-job-from-quote: link bonus not recorded', e.message); }

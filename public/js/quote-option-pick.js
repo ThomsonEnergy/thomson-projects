@@ -11,6 +11,21 @@ const PICK_MAX_QUESTIONS = 4;
 const pickLow = (s) => String(s || '').trim().toLowerCase();
 const pickOneLine = (s) => String(s || '').replace(/\s*\u2014\s*/g, ', ').replace(/\s+/g, ' ').trim();
 
+// What the client pays for an option: its stages inc GST less the credits, worked out the way the
+// proposal (proposalOptionSummary) and the database (quote_client_total) do. The quote's own STC
+// total wins; a quote that keeps its STCs on its stages uses their sum. A company's credits carry
+// GST. null: the option has no price yet, so the client is not shown it.
+// option: { stc_total, bstc_total, cost_centres: [{ quoted_amount, stc_total, variation_entry_id }] }.
+function optionPrice(option, company) {
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const stages = ((option && option.cost_centres) || []).filter(c => !c.variation_entry_id);
+  const exGst = stages.reduce((s, c) => s + (Number(c.quoted_amount) || 0), 0);
+  if (!(exGst > 0)) return null;
+  const withGst = (n) => (company ? r2(n * 1.1) : n);
+  const stc = Number(option.stc_total) > 0 ? Number(option.stc_total) : stages.reduce((s, c) => s + (Number(c.stc_total) || 0), 0);
+  return Math.max(0, r2(exGst + r2(exGst * 0.10) - withGst(stc) - withGst(Number(option.bstc_total) || 0)));
+}
+
 // The brands an option is built from: its battery, inverter and gateway, and any brand that has
 // points and is named in the option's name (an option called "Fox ESS 27 kWh" before its parts
 // are picked). Lower case.
@@ -79,5 +94,5 @@ function cleanPick(raw, { options, points }) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { PICK_MAX_QUESTIONS, optionBrands, pointsForOptions, pickPromptParts, cleanPick };
+  module.exports = { PICK_MAX_QUESTIONS, optionPrice, optionBrands, pointsForOptions, pickPromptParts, cleanPick };
 }
