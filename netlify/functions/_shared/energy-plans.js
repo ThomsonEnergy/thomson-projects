@@ -14,7 +14,7 @@ const fetch = require('node-fetch');
 const { roiParseHours } = require('../../../public/js/solar-roi.js');
 
 // Bump when convertPlan or expandPostcodes changes, so the next download converts every stored plan again.
-const CONVERTER_VERSION = 5;
+const CONVERTER_VERSION = 6;
 // Retailers whose price follows the wholesale market: their published rate is only indicative, so
 // their plans are kept but never costed.
 const WHOLESALE_BRANDS = /^(amber|localvolts|flow-power|powerclub)$/i;
@@ -216,16 +216,21 @@ function windowsFromTimeOfUse(timeOfUse, band, months, notes) {
   return out;
 }
 
-// A credit a retailer publishes in words ("$100 credit after 3 months", "$15 a month for VPP
-// members"): { amount (dollars), per: 'year' | 'once' } when the words carry exactly one plain
-// dollar amount, else null (stays in words only). "Up to", a percentage or a per kWh amount is
-// not plain. A daily, weekly, monthly or quarterly amount is turned into a yearly one.
+// A credit a retailer publishes in words ("$100 credit after 3 months", "$15 a month credit for VPP
+// members"): { amount (dollars), per: 'year' | 'once' } when the words are about a credit on the
+// bill and carry exactly one plain dollar amount, else null (stays in words only). Not counted:
+// "up to", a percentage, a per kWh amount, points, gift cards and vouchers, refer a friend, and
+// money the retailer gives to someone else. Yearly only when the period sits right beside the
+// amount ("$1 per day", "$15 a month", "$1/day"): "annual membership" elsewhere in the words does
+// not make a sign-up credit yearly (Kogan, 8 Dec 2026).
 function creditAmount(text) {
   const t = String(text || '');
+  if (!/credit/i.test(t) || /up to|per\s*kwh|\/\s*kwh|a kwh|%|points|gift|voucher|refer|contribut|donat|charit/i.test(t)) return null;
   const found = [...new Set((t.match(/\$\s?\d[\d,]*(?:\.\d+)?/g) || []).map(x => Number(x.replace(/[$,\s]/g, ''))))];
-  if (found.length !== 1 || !(found[0] > 0) || /up to|per\s*kwh|\/\s*kwh|a kwh|%/i.test(t)) return null;
-  const every = [[/per day|a day|daily|each day|\/\s*day/i, 365], [/per week|a week|weekly|each week/i, 52], [/per month|a month|monthly|each month|every month|\/\s*month/i, 12], [/per quarter|a quarter|quarterly|each quarter|every quarter/i, 4], [/per year|a year|yearly|annual|each year|every year|p\.a\./i, 1]].find(([re]) => re.test(t));
-  return every ? { amount: Math.round(found[0] * every[1] * 100) / 100, per: 'year' } : { amount: found[0], per: 'once' };
+  if (found.length !== 1 || !(found[0] > 0)) return null;
+  const m = t.match(/\$\s?\d[\d,]*(?:\.\d+)?\s*(?:\([^)]{0,20}\)\s*)?(?:credit\s*)?(?:per|a|each|every|\/)\s*(?:calendar\s*)?(day|week|month|quarter|year)/i);
+  const times = m ? { day: 365, week: 52, month: 12, quarter: 4, year: 1 }[m[1].toLowerCase()] : 0;
+  return times ? { amount: Math.round(found[0] * times * 100) / 100, per: 'year' } : { amount: found[0], per: 'once' };
 }
 
 // The savings estimate's plan for one published plan, what could and could not be costed, and the
@@ -353,8 +358,10 @@ function convertPlan(detail) {
     const t = [i.displayName, i.description].filter(Boolean).join(': ');
     if (!t) return;
     conditional.push(t.slice(0, 160));
+    // the biggest of each kind only: a plan often lists the same offer twice, or offers that cannot be had together
     const c = String(i.category || '').toUpperCase() === 'GIFT' ? null : creditAmount(t);
-    if (c) adjust[c.per === 'year' ? 'credits_yearly' : 'credits_once'] += c.amount;
+    const key = c && (c.per === 'year' ? 'credits_yearly' : 'credits_once');
+    if (c) adjust[key] = Math.max(adjust[key], c.amount);
   });
   const eligibility = (contract.eligibility || detail.eligibility || []).map(e => [e.information, e.description].filter(Boolean).join(': ') || String(e.type || '').toLowerCase()).filter(Boolean);
   const text = `${detail.displayName || ''} ${detail.description || ''}`;
