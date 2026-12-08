@@ -301,6 +301,7 @@ const NOTIF_GROUPS = [
     let last = 0;
     try { last = Number(localStorage.getItem(KEY)) || 0; } catch (e) { /* storage blocked: ask */ }
     if (Date.now() - last < 7 * 86400000 || document.getElementById('app-tour')) return;
+    if (/\/(onboarding|policy-update)\.html$/.test(location.pathname)) return; // not over signing
     if ((await pushStatus()) !== 'off') return;
     const { count, error } = await supabaseClient.from('push_subscriptions').select('endpoint', { count: 'exact', head: true }).eq('user_id', me);
     if (error || count) return;
