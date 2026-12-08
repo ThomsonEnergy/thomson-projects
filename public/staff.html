@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=28" />
-<link rel="stylesheet" href="/css/hr.css?v=3" />
+<link rel="stylesheet" href="/css/hr.css?v=4" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   .staff-head { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
@@ -46,7 +46,8 @@
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/hr-templates.js?v=3"></script>
   <script src="/js/hr-shared.js?v=4"></script>
-  <script src="/js/staff-editor.js?v=8"></script>
+  <script src="/js/staff-editor.js?v=9"></script>
+  <script src="/js/staff-xero-link.js?v=1"></script>
   <script>
     // Staff profile: everything about one team member in one place, laid out
     // like a job (tabs for overview, documents, photos, letters, incidents
@@ -75,7 +76,7 @@
       const [{ data: profile, error }, { data: sensitive }, { data: licences }, { data: contract }, { data: leave }] = await Promise.all([
         supabaseClient.from('profiles').select(`id, full_name, role, active, job_title, mobile_number, notes, photo_url, created_at, site_rank,
           employment_type, employment_start_date, pay_type, has_company_vehicle, has_probationary_period,
-          emergency_contact_name, emergency_contact_relationship, onboarding_completed_at, onboarding_reissue_reason, xero_payroll_status`)
+          emergency_contact_name, emergency_contact_relationship, onboarding_completed_at, onboarding_reissue_reason, xero_payroll_status, xero_employee_id`)
           .eq('id', staffId).single(),
         supabaseClient.from('profiles_sensitive_secure').select('*').eq('id', staffId).maybeSingle(),
         supabaseClient.from('profile_licences').select('*').eq('profile_id', staffId).order('expiry_date'),
@@ -142,6 +143,7 @@
           </div>`}
         </div>
 
+        <div id="xero-ready"></div>
         <div class="settings-tabs" id="staff-tabs" style="flex-direction:row; position:static; border-bottom:1px solid var(--border); margin-bottom:20px; overflow-x:auto;">
           <button class="settings-tab active" data-panel="overview">Overview</button>
           <button class="settings-tab" data-panel="documents">Documents</button>
@@ -222,6 +224,7 @@
       const newLetter = () => hrOpenLetterEditor({ person: personRef(), onSaved: async () => { await reloadLetters(); showTab('warnings'); } });
       const headEdit = document.getElementById('head-edit');
       if (headEdit) headEdit.addEventListener('click', openEditor);
+      if (!selfView && hrIsFinance()) renderXeroReady(document.getElementById('xero-ready'), person, () => { person.xero_payroll_status = 'synced'; person.xero_employee_id = 'linked'; });
       if (!selfView) {
         document.getElementById('head-new-letter').addEventListener('click', newLetter);
         document.getElementById('head-new-incident').addEventListener('click', () => hrNewIncident({ preselect: [staffId] }));
