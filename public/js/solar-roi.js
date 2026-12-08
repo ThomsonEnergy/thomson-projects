@@ -434,6 +434,9 @@ function roiPlan(saved, reading, fallbackName) {
   const tariff = s.tariff || (billTou && roiNum(rates.peak) ? 'tou' : 'flat');
   const fromBill = { rate: r.usage_rate_c_per_kwh, peak: rates.peak, shoulder: rates.shoulder, off_peak: rates.off_peak, solar_soak: rates.solar_soak ?? rates.super_off_peak, controlled: rates.controlled_load, supply: r.supply_charge_c_per_day, feed_in: r.feed_in_c_per_kwh };
   const plan = { name: s.name || fallbackName, tariff, rateKnown: {} };
+  // a published plan's own battery export window and VPP mark (energy-plans.js convertPlan)
+  plan.export = s.export && s.export.enabled && roiNum(s.export.rate) > 0 ? s.export : null;
+  plan.vpp = !!s.vpp;
   Object.keys(fromBill).forEach(k => {
     plan[k] = roiNum(s[k]) != null ? roiNum(s[k]) : roiNum(fromBill[k]);
     plan.rateKnown[k] = plan[k] != null;
@@ -716,8 +719,10 @@ function roiRunStage({ metrics, plan, loadShape, solarShape, solarKw, batteryKwh
             totals.gridCharged += gridIn * count;
             totals.gridChargeCost += gridIn * count * price / 100;
           }
-          if (exp && exp.hours.has(d.h) && exportLeft > 0 && exp.rate > d.rate) {
-            const e = Math.max(0, Math.min(soc * eff - dearerAhead(i, exp.rate), exportLeft, cRate, cap == null ? Infinity : cap));
+          if (exp && exp.hours.has(d.h) && exportLeft > 0) {
+            // what is spare: not what this hour and the dearer hours ahead will use before the panels refill it
+            const keep = dearerAhead(i, exp.rate) + (d.rate > exp.rate ? deficit : 0);
+            const e = Math.max(0, Math.min(soc * eff - keep, exportLeft, cRate, cap == null ? Infinity : cap));
             soc -= e / eff;
             exportLeft -= e;
             out += e;
@@ -979,10 +984,21 @@ function roiComparePlans(argsIn) {
   const stage = (plan, kw, kwh, extra) => roiRunStage({ metrics, plan, loadShape: home.loadShape, solarShape: home.solarShape, solarKw: kw, batteryKwh: kwh, settings: S, dailyKwh: home.dailyKwh, exportLimitKw: home.exportLimitKw, exportWindow: null, gridCharge: kwh > 0 ? grid : null, ...(extra || {}) });
   const cost = (plan, adjust) => {
     const a = adjust || {};
-    const bill = (st) => Math.round(((st.usageCost + st.controlledCost + st.gridChargeCost) * (1 - (a.percent_of_use || 0)) + st.supplyCost) * (1 - (a.percent_of_bill || 0)) - st.feedInCredit + (a.annual_fees || 0));
+    // the plan's own yearly credits, as the retailer publishes them (the download reads the dollar
+    // amount out of the words): a VPP or battery plan's credits only count once there is a battery
+    const yearly = roiNum(a.credits_yearly) || 0;
+    const credits = (kwh) => (yearly > 0 && (!plan.vpp || kwh > 0) ? yearly : 0);
+    const bill = (st, kwh) => Math.round(((st.usageCost + st.controlledCost + st.gridChargeCost) * (1 - (a.percent_of_use || 0)) + st.supplyCost) * (1 - (a.percent_of_bill || 0)) - st.feedInCredit - st.batteryExportCredit + (a.annual_fees || 0) - credits(kwh));
     const now = stage(plan, home.existingKw, 0);
-    const after = changes ? stage(plan, kwAfter, battery, { hotWaterMoved }) : now;
-    return { billNow: bill(now), billAfter: bill(after), exported: after.exported, feedIn: plan.feed_in };
+    // a plan with its own export window (an evening rate on a battery or VPP plan) lets the quoted battery sell in it
+    const after = changes ? stage(plan, kwAfter, battery, { hotWaterMoved, exportWindow: battery > 0 ? plan.export : null }) : now;
+    // one-off money in the first year only, never in the yearly bill: the plan's sign-up credits, and
+    // for a VPP plan with a battery on a NSW site the NSW VPP incentive (up to, paid by the retailer)
+    const onceOk = !plan.vpp || battery > 0;
+    const creditsOnce = onceOk ? Math.round(roiNum(a.credits_once) || 0) : 0;
+    const nswVpp = plan.vpp && changes ? roiNswVppAmount(battery, siteAddress) : 0;
+    return { billNow: bill(now, 0), billAfter: bill(after, changes ? battery : 0), exported: after.exported, feedIn: plan.feed_in, batteryExport: after.batteryExport, exportDeal: battery > 0 ? plan.export : null,
+      creditsYearly: Math.round(credits(changes ? battery : 0)), creditsOnce, nswVpp, firstYearExtra: creditsOnce + nswVpp };
   };
   // The current plan is costed exactly as on the savings page: its own battery deals (selling to the
   // grid, the typed night rate), and, when the bill has a total, moved by the amount the real bill
@@ -995,6 +1011,7 @@ function roiComparePlans(argsIn) {
   const currentCost = { billNow: Math.round(nowStage.bill + offset), billAfter: Math.round(afterStage.bill + offset), exported: afterStage.exported, feedIn: home.current.feed_in, modelledNow: nowStage.bill };
   const rows = (candidates || []).map(c => {
     const plan = roiPlan(c.roi_plan, null, c.key);
+    if (!plan.vpp && roiIsVppPlan(c)) plan.vpp = true; // named a VPP plan, stored before the download marked them
     const r = cost(plan, c.adjust);
     const moved = offset + home.current.adjust.annualFixed; // the bill's own credits and charges (a rebate, a concession) follow the customer
     const billNow = Math.round(r.billNow + moved), billAfter = Math.round(r.billAfter + moved);
@@ -1003,6 +1020,44 @@ function roiComparePlans(argsIn) {
   rows.sort((x, y) => x.billAfter - y.billAfter);
   return { current: { plan: home.current, ...currentCost }, rows, withSystem: changes };
 }
+
+// True for a battery or VPP plan: marked by the download (roi_plan.vpp), or named so (plans stored
+// before the mark existed). p: an energy_plans row or a plan option saved on a quote.
+function roiIsVppPlan(p) {
+  const o = p || {};
+  return !!((o.roi_plan || {}).vpp) || /\bvpp\b|virtual power plant|batter/i.test(String(o.display_name || '')) || /\bvpp\b|virtual power plant/i.test([].concat((o.notes || {}).eligibility || []).join(' '));
+}
+// The NSW VPP incentive, in words for a proposal that offers a VPP plan (item 130): a one-off
+// amount for signing a battery up to a VPP, paid by the VPP's retailer through its certificate
+// provider, never by us (Formbay does not cover it). About $55 a kWh of usable battery on the first
+// 28 kWh at the July 2025 rates (NSW position paper: $1,485 for 27 kWh); what a retailer passes on
+// varies. '' outside NSW (the site's postcode) or without a battery.
+const ROI_NSW_VPP = { perKwh: 55, capKwh: 28 };
+// The most the NSW VPP incentive is worth for this battery at this site, in dollars (0 outside NSW).
+function roiNswVppAmount(batteryKwh, address) {
+  const kwh = roiNum(batteryKwh) || 0;
+  const pc = Number((String(address || '').match(/\b(\d{4})(?:\s*,?\s*Australia)?\s*$/i) || [])[1]);
+  if (!(kwh >= 2) || !(pc >= 2000 && pc <= 2999) || (pc >= 2600 && pc <= 2618) || (pc >= 2900 && pc <= 2920)) return 0;
+  return Math.round(Math.min(kwh, ROI_NSW_VPP.capKwh) * ROI_NSW_VPP.perKwh / 10) * 10;
+}
+function roiNswVppNote(batteryKwh, address) {
+  const upTo = roiNswVppAmount(batteryKwh, address);
+  if (!upTo) return '';
+  return `The NSW VPP incentive is a one-off amount for joining a virtual power plant in NSW, worth up to about ${roiDollars(upTo)} for a ${roiNum(batteryKwh)} kWh battery. The VPP's retailer pays it and sets what it passes on and its conditions. It is not part of our quote.`;
+}
+// One line for a plan row: the extra money a plan publishes beyond its rates. '' when there is none.
+// r: a roiComparePlans row.
+function roiPlanExtrasText(r) {
+  const o = r || {};
+  const parts = [];
+  if (o.creditsYearly > 0) parts.push(`the yearly bill counts about ${roiDollars(o.creditsYearly)} a year in plan credits`);
+  if (o.firstYearExtra > 0) parts.push(`about ${roiDollars(o.firstYearExtra)} more in the first year only (${[o.creditsOnce > 0 ? `${roiDollars(o.creditsOnce)} one-off plan credit` : '', o.nswVpp > 0 ? `NSW VPP incentive up to about ${roiDollars(o.nswVpp)}` : ''].filter(Boolean).join(', ')})`);
+  if (!parts.length) return '';
+  const t = parts.join('; ');
+  return `Extra from this plan, as published: ${t}.`;
+}
+// What the customer is told wherever a VPP or battery plan is offered (owner's words, 8 Dec 2026).
+const ROI_VPP_DISCLAIMER = 'The VPP and plan credit figures are only our reading of what each retailer has published. We are not promising them, and we are not promoting any retailer or VPP for profit: we show them so you can see how to get the most out of your system. Thomson Energy has no affiliation with any retailer or VPP and cannot sign you up, switch you or help with a VPP. Once your system is installed, talk to the retailer directly, and check that your battery model is on its VPP list and what its conditions are before you switch.';
 
 // What the customer is told wherever plan options are shown: a suggestion to help their own research,
 // not a recommendation (owner's words, 23 Oct 2026).
@@ -1398,5 +1453,5 @@ function roiChartsHtml(est, money, { dollars = true, bills = true, colors = ROI_
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ROI_ASSUMPTIONS, ROI_BANDS, ROI_BAND_LABEL, ROI_NOT_PAID_OFF, roiComparePlans, billMetrics, existingSolarKw, roiNum, roiIncGstArgs, roiPlan, roiParseHours, roiScheduleText, roiDayPatterns, roiBatteryKwhFromLines, roiSettings, roiApplyOverrides, roiExportLimitKw, roiExportLimitUnclear, roiExistingRemoved, roiExistingRemovedFromWords, ROI_EXISTING_STAYS, ROI_EXISTING_GOES, roiOffGrid, roiHotWaterMoved, roiLeftOut, ROI_AFTER_JOB_KEYS, roiHome, roiEstimate, roiGaps, roiPresentation, roiChartsHtml, roiHeadlineHtml, roiListsHtml, roiDollars, roiAbout };
+  module.exports = { ROI_ASSUMPTIONS, ROI_BANDS, ROI_BAND_LABEL, ROI_NOT_PAID_OFF, roiComparePlans, billMetrics, existingSolarKw, roiNum, roiIncGstArgs, roiPlan, roiParseHours, roiScheduleText, roiDayPatterns, roiBatteryKwhFromLines, roiSettings, roiApplyOverrides, roiExportLimitKw, roiExportLimitUnclear, roiExistingRemoved, roiExistingRemovedFromWords, ROI_EXISTING_STAYS, ROI_EXISTING_GOES, roiOffGrid, roiHotWaterMoved, roiLeftOut, ROI_AFTER_JOB_KEYS, roiIsVppPlan, roiNswVppNote, roiNswVppAmount, roiPlanExtrasText, ROI_VPP_DISCLAIMER, roiHome, roiEstimate, roiGaps, roiPresentation, roiChartsHtml, roiHeadlineHtml, roiListsHtml, roiDollars, roiAbout };
 }

@@ -1,6 +1,6 @@
 # 131. New hire join link
 
-**Status:** Planned, waiting on the owner's yes (8 Dec 2026).
+**Status:** Building in `claude/casual-employment-contract-fvzcmu` (owner said yes 8 Dec 2026).
 
 **Summary:** Staff page, New hire: type name, mobile or email, start date, type (casual default) and hourly rate, get one private link to text them. The link makes them set a password, then (logged in, so the icon saves the app and not the link) shows how to save the app, then runs the existing onboarding (details, contract and policies to sign). When they finish, finance is notified: this employee needs onboarding in Xero and linking in TEops.
 
