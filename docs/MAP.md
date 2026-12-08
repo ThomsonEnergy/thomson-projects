@@ -224,7 +224,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### settings.html: Settings - TEops
 
-- Loads: `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `theme.js`
+- Loads: `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `staff-xero-link.js`, `theme.js`
 - Loads when needed: `settings-proposal-pictures.js`, `settings-photo-tags.js`, `settings-rewards.js`, `settings-product-pictures.js`, `settings-email-rules.js`, `inspection-templates.js`
 - Calls functions: `check-api-keys-status`, `email-actions`, `get-xero-chart-of-accounts`, `google-oauth-start`, `learn-writing-style`, `link-employee-to-xero`, `list-users`, `lookup-xero-ids`, `preview-email-signature`, `push-pay-rates-to-xero`, `set-user-password`, `sync-gmail-now`, `toggle-user-active`, `verify-dev-mode`
 
@@ -400,7 +400,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **solar-sizing.js**: Suggested solar and battery sizes from an electricity bill and the pre-quote answers: the bill card's "Recommended from the bill" on a quote ... Loaded by: fn read-electricity-bill, project.html.
 - **split-sliders.js**: Waterfall sliders that split time across a few rows: the stages at clock-out (My Day, Home, the job page), the stages inside one Timesheets block ... Loaded by: supabase-client.js, timesheets.html.
 - **staff-editor.js**: The full employee editor (details, photo, licences, rates, allowances, employment terms, sensitive details, onboarding re-issue and the employment ... Loaded by: staff.html. Calls: `push-pay-rates-to-xero`.
-- **staff-xero-link.js**: "Ready for Xero" banner on a staff profile (backlog item 131). Loaded by: staff.html. Calls: `link-employee-to-xero`.
+- **staff-xero-link.js**: "Ready for Xero" banner on a staff profile (backlog item 131). Loaded by: settings.html, staff.html. Calls: `link-employee-to-xero`.
 - **stage-order.js**: Move up and Move down on a stage in the stage editor, so the order of a quote's or job's stages can be changed without removing a stage and building ... Loaded by: project.html.
 - **statement-page.js**: The client's statement page (statement.html?token=, owner 15 Nov 2026). Loaded by: statement.html.
 - **stock-kinds.js**: Stock kinds and cable drums (docs/IDEAS_BACKLOG.md item 57, spec A12). Loaded by: supabase-client.js.

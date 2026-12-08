@@ -76,7 +76,7 @@
       const [{ data: profile, error }, { data: sensitive }, { data: licences }, { data: contract }, { data: leave }] = await Promise.all([
         supabaseClient.from('profiles').select(`id, full_name, role, active, job_title, mobile_number, notes, photo_url, created_at, site_rank,
           employment_type, employment_start_date, pay_type, has_company_vehicle, has_probationary_period,
-          emergency_contact_name, emergency_contact_relationship, onboarding_completed_at, onboarding_reissue_reason, xero_payroll_status`)
+          emergency_contact_name, emergency_contact_relationship, onboarding_completed_at, onboarding_reissue_reason, xero_payroll_status, xero_employee_id`)
           .eq('id', staffId).single(),
         supabaseClient.from('profiles_sensitive_secure').select('*').eq('id', staffId).maybeSingle(),
         supabaseClient.from('profile_licences').select('*').eq('profile_id', staffId).order('expiry_date'),
@@ -224,7 +224,7 @@
       const newLetter = () => hrOpenLetterEditor({ person: personRef(), onSaved: async () => { await reloadLetters(); showTab('warnings'); } });
       const headEdit = document.getElementById('head-edit');
       if (headEdit) headEdit.addEventListener('click', openEditor);
-      if (!selfView && hrIsFinance()) renderXeroReady(document.getElementById('xero-ready'), person, () => { person.xero_payroll_status = 'synced'; });
+      if (!selfView && hrIsFinance()) renderXeroReady(document.getElementById('xero-ready'), person, () => { person.xero_payroll_status = 'synced'; person.xero_employee_id = 'linked'; });
       if (!selfView) {
         document.getElementById('head-new-letter').addEventListener('click', newLetter);
         document.getElementById('head-new-incident').addEventListener('click', () => hrNewIncident({ preselect: [staffId] }));

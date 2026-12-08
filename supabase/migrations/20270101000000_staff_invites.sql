@@ -54,7 +54,7 @@ create policy staff_invites_admin_select on public.staff_invites
 -- 2. Use an invite -----------------------------------------------------------------------------
 -- Called by join-claim (service role only) once the login exists. One transaction: the profile with
 -- the role, start date, type and pay rates from the invite, the contract the admin checked, and the
--- invite marked used so the link is dead.
+-- invite marked used so the link is dead (the hash stays, so the link can say "already used").
 create or replace function public.staff_invite_finish(p_invite uuid, p_user uuid)
 returns void
 language plpgsql
@@ -89,7 +89,7 @@ begin
   end if;
 
   update staff_invites
-     set used_at = now(), profile_id = p_user, claiming_at = null, token_hash = 'used:' || id::text
+     set used_at = now(), profile_id = p_user, claiming_at = null
    where id = p_invite;
 end $$;
 revoke execute on function public.staff_invite_finish(uuid, uuid) from public, anon, authenticated;

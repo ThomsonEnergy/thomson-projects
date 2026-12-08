@@ -91,7 +91,11 @@ async function openStaffEditor(userId, opts = {}) {
     supabaseClient.from('onboarding_documents').select('*').eq('is_contract', true).maybeSingle(),
     staffPolicyStatusHtml(userId).catch(() => ''),
   ]);
-  if (error) { overlay.querySelector('.card').innerHTML = `<div class="error-box">${error.message}</div>`; return; }
+  if (error) {
+    overlay.querySelector('.card').innerHTML = `<div class="se-head"><h2>Could not open</h2><button type="button" class="secondary" id="close-profile-btn">Close</button></div><div class="error-box" style="margin:14px;">${escapeHtml(error.message)}</div>`;
+    overlay.querySelector('#close-profile-btn').addEventListener('click', () => overlay.remove());
+    return;
+  }
   if (rates) Object.assign(profile, rates);
   if (sensitive) Object.assign(profile, sensitive);
 

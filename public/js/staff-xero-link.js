@@ -2,12 +2,20 @@
 // person has finished onboarding but is not linked to a Xero Payroll employee yet. Finance adds
 // them in Xero (New employee, Invite to onboard: Xero collects tax file number, super and bank
 // details), then presses Link to Xero here. Loaded by staff.html.
+//   xeroReady(person)                       the one test, also used by Settings > Users & Roles
 //   renderXeroReady(el, person, onLinked)
 // Calls: link-employee-to-xero (which never creates anyone in Xero, it only finds and links).
 
+// Finished onboarding in the last 90 days and not linked to Xero. The 90 days keeps it off people
+// who were never going into payroll (the owner, a contractor login).
+function xeroReady(person) {
+  return !!person.active && !!person.onboarding_completed_at && !person.xero_employee_id
+    && Date.now() - new Date(person.onboarding_completed_at).getTime() < 90 * 86400000;
+}
+
 function renderXeroReady(el, person, onLinked) {
   if (!el) return;
-  if (!person.active || !person.onboarding_completed_at || person.xero_payroll_status === 'synced') { el.innerHTML = ''; return; }
+  if (!xeroReady(person)) { el.innerHTML = ''; return; }
   el.innerHTML = `
     <div class="card" style="border-left:3px solid var(--amber); margin-bottom:12px;">
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">

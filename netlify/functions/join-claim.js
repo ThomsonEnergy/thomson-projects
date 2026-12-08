@@ -6,7 +6,9 @@
 // with the email and password they just typed.
 //
 // All or nothing: the invite is held first so two taps cannot make two logins; if the database step
-// fails the new login is removed and the link stays usable.
+// fails the new login is removed and the link stays usable. Known gap: if the function is killed
+// between making the login and the database step, that email is left with a login and no profile;
+// an admin removes it in Supabase (Authentication > Users) and sends a new link.
 // Writes: auth users, and through staff_invite_finish: profiles, employee_contracts, staff_invites.
 
 const { getAdminClient } = require('./_shared/require-admin');
@@ -23,7 +25,8 @@ exports.handler = async (event) => {
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return json(400, { ok: false, error: 'Type your email address.' });
-  if (password.length < 8 || password.length > 200) return json(400, { ok: false, error: 'Use at least 8 characters for your password.' });
+  if (password.length < 8) return json(400, { ok: false, error: 'Use at least 8 characters for your password.' });
+  if (password.length > 72) return json(400, { ok: false, error: 'Use 72 characters or fewer for your password.' });
 
   const admin = getAdminClient();
   const found = await findOpenInvite(admin, body.token);
@@ -59,7 +62,11 @@ exports.handler = async (event) => {
     return json(200, { ok: true });
   } catch (err) {
     console.error('join-claim:', err.message);
-    if (userId) await admin.auth.admin.deleteUser(userId).catch(() => {});
+    // The database step may have gone through even though its answer was lost: then the login is
+    // theirs and must stay. Only a login whose invite is still unused is removed.
+    const { data: now } = await admin.from('staff_invites').select('used_at, profile_id').eq('id', invite.id).maybeSingle();
+    if (userId && now && now.used_at && now.profile_id === userId) return json(200, { ok: true });
+    if (userId && now && !now.used_at) await admin.auth.admin.deleteUser(userId).catch(() => {});
     await release();
     return json(500, { ok: false, error: 'Could not set up your login. Try again in a minute.' });
   }

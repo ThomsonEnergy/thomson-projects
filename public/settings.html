@@ -755,6 +755,7 @@
   <script src="/js/supabase-client.js?v=158"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
   <script src="/js/new-hire.js?v=1"></script>
+  <script src="/js/staff-xero-link.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let portfolioPhotos = [];
@@ -1665,7 +1666,7 @@
     // see the function's own error text for the actual reason).
     function onboardingCellHtml(u) {
       if (!u.onboarding_completed_at) return `<span class="badge draft">Not finished</span>`;
-      return u.xero_employee_id ? `<span class="badge accepted">Complete</span>` : `<span class="badge sent">Ready for Xero</span>`;
+      return xeroReady(u) ? `<span class="badge sent">Ready for Xero</span>` : `<span class="badge accepted">Complete</span>`;
     }
 
     // The app never creates employees in Xero (that made duplicates and
