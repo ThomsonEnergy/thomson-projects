@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 8 Dec 2026
 
+- Item 132 live (owner: push to main): a plan's published credits are read into dollars and counted on plan options, NSW VPP incentive shown as first year only, and the proposal says we only read public information, have no affiliation and cannot help with a VPP. Spec A03.
 - Backlog 129 parts 7 to 9 built (migration 20261231000000): same packing slip refused on any PO, extras need a tick, slip and invoice pick the PO, Don't know leaves gear Unallocated. Live (owner yes, straight to main, backup first). Detail in spec A10.
 - Item 130 live (owner: push to main): plan finder marks VPP and battery plans, a tick shows only those, a plan's evening export window is costed with a battery, NSW VPP incentive is a line on the proposal. A typed export window now sells below the buy rate too. Spec A03.
 - Backlog 129 first drop live (owner: straight to main): PO lines show items and dollars per place, place totals, Split button, Send asks how many, job shows its share in items, Not for TEops. No migration. Parts 7 to 9 next.
