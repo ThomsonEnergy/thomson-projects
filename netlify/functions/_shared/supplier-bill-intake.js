@@ -324,6 +324,12 @@ function matchPurchaseOrder({ pos, supplierId, ex, subject, bodyText, prefix, de
     const noted = new Set(deliveries.filter(d => normNum(d.invoice_number) === billNum).map(d => d.po_id));
     mine.filter(po => noted.has(po.id)).forEach(po => add(po, `Invoice ${ex.bill_number} is named on a delivery note received on ${po.po_number}`, 3));
   }
+  // item 129: the bill lists the packing slip numbers, and one of those slips was received on a PO
+  const slips = new Set((Array.isArray(ex.delivery_docket_numbers) ? ex.delivery_docket_numbers : []).map(normNum).filter(Boolean));
+  if (slips.size) {
+    const hit = deliveries.filter(d => slips.has(normNum(d.docket_number)));
+    mine.filter(po => hit.some(d => d.po_id === po.id)).forEach(po => add(po, `Packing slip ${hit.find(d => d.po_id === po.id).docket_number} on this bill was received on ${po.po_number}`, 3));
+  }
   const totals = [Number(ex.subtotal), Number(ex.total)].filter(n => n > 0);
   mine.filter(po => totals.some(t => Math.abs((Number(po.amount) || 0) - t) <= 1))
     .forEach(po => add(po, `Same supplier and the total matches (${money(po.amount)})`, 1));
@@ -368,7 +374,7 @@ async function loadOpenPurchaseOrders(supabaseAdmin) {
 // The delivery notes received from one supplier (item 127): each names the PO it was received on and its invoice.
 async function loadDeliveries(supabaseAdmin, supplierId) {
   if (!supplierId) return [];
-  const { data } = await supabaseAdmin.from('po_deliveries').select('po_id, invoice_number').eq('supplier_id', supplierId).not('invoice_number', 'is', null);
+  const { data } = await supabaseAdmin.from('po_deliveries').select('po_id, invoice_number, docket_number').eq('supplier_id', supplierId).or('invoice_number.not.is.null,docket_number.not.is.null');
   return data || [];
 }
 
