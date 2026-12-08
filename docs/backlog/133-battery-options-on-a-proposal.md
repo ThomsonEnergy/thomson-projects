@@ -35,9 +35,9 @@ Owner's answers, 8 Dec 2026:
 - Fox ESS EQ4800: 4.66 kWh modules, up to 9 in one stack (41.93 kWh), IP65, sold at the cheaper end. Its throughput warranty is higher than Sigenergy's on paper (19.66 MWh a module, about 4.2 MWh per kWh, against about 3.04 MWh per usable kWh), so throughput is not a point for Sigenergy unless the owner means something else by it. Not found either way: more than one stack on an inverter, black start.
 - So "Fox cannot black start", "Fox cannot have multiple stacks" and "better Australian support" go in as our experience (the owner's), not as the maker's facts, until a document confirms them.
 
-**Open questions for the owner:**
-- Throughput: the search says Fox's warranty figure is the higher one. What did you mean (power in and out, kW, rather than the warranty)?
-- On Q1047: what Sigenergy size goes against the Fox 27 kWh?
+**Throughput, the owner's meaning (8 Dec 2026):** not the warranty figure. It is how much load the backed-up circuits can draw while the grid is on. Sigenergy: the Gateway passes up to 63 A to the backup side whatever the inverter size (a 21 A inverter still runs a 63 A load with the grid on; without the grid it is limited to the inverter and will overload past it). Fox ESS: the backup side only ever gets what the inverter can carry (43 A on the 10 kW). Goes in as a Sigenergy pro, "our experience" until the Gateway and Fox datasheets confirm the amps; matters when the whole home is on backup.
+
+**Q1047, the owner's answer (8 Dec 2026):** the Sigenergy option against the Fox ESS 27 kWh is "10s-27": a 10 kW energy controller with 3 of the 10 kWh battery modules. The exact part numbers go in the product sheet (part 1). No open questions; waiting on the yes to build.
 
 **Done means**
 - Settings has a product with its part number, CEC listing and usable kWh, and its battery STCs show without being typed.
