@@ -44,12 +44,14 @@
         <p class="subtitle">Everyone at Thomson Energy. Rates, allowances, employment details and contracts are edited on each person's profile (click their card). Licences are shown on each person below, and insurance and licensing (company and employee) is managed on the right of this page.</p>
         <p class="subtitle" id="hr-hint" style="display:none;">Click anyone to open their profile: documents, photos, letters, incidents and KPIs. <a href="/incidents.html">Incident register &rarr;</a></p>
       </div>
+      <button type="button" id="new-hire-btn" style="display:none;">New hire</button>
     </div>
     <div class="page-cols">
       <div class="page-col" style="flex-grow:3">
         <div id="clocked-in-now"></div>
         <div class="card">
           <div id="team-list" class="team-grid"><p class="subtitle">Loading...</p></div>
+          <div id="staff-invites-list"></div>
         </div>
       </div>
       <div class="page-col" style="flex-grow:2">
@@ -94,6 +96,7 @@
   <script src="/js/supabase-client.js?v=159"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/licence-share.js?v=1"></script>
+  <script src="/js/new-hire.js?v=1"></script>
   <script>
     let teamCanEditTitles = false;
     let teamMyId = null;
@@ -653,6 +656,8 @@
       // Company insurance/licences and every employee's licences: admin only,
       // same as when this lived under Settings.
       if (myRole === 'admin') {
+        document.getElementById('new-hire-btn').style.display = '';
+        initNewHireCard(document.getElementById('new-hire-btn'), document.getElementById('staff-invites-list'), loadTeam);
         document.getElementById('insurance-section').style.display = '';
         await loadCompanyCredentials();
         await loadEmployeeLicencesSummary();
