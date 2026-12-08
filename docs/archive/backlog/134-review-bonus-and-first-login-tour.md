@@ -1,6 +1,6 @@
 # 134. $5 Google review bonus in the policy, first login tour, notifications pop up
 
-**Status:** Built 8 Dec 2026, on `staging`, waiting for release (spec A21, A38). Migration 20270102000000.
+**Status:** Live 8 Dec 2026 (release PR 764, migration 20270102000000 on production after a backup in the `backups` schema). Spec A21, A38.
 
 Owner, 8 Dec 2026: "The policy needs to have the $5 for google reviews added and also should be a simple little how to use the app tour when they log in for the first time", "any review from their link", "show them how to turn notifications on", "if someone hasn't turned their notifications on before then show it as a pop up".
 
