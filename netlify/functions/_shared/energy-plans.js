@@ -14,7 +14,7 @@ const fetch = require('node-fetch');
 const { roiParseHours } = require('../../../public/js/solar-roi.js');
 
 // Bump when convertPlan or expandPostcodes changes, so the next download converts every stored plan again.
-const CONVERTER_VERSION = 4;
+const CONVERTER_VERSION = 5;
 // Retailers whose price follows the wholesale market: their published rate is only indicative, so
 // their plans are kept but never costed.
 const WHOLESALE_BRANDS = /^(amber|localvolts|flow-power|powerclub)$/i;
@@ -216,6 +216,18 @@ function windowsFromTimeOfUse(timeOfUse, band, months, notes) {
   return out;
 }
 
+// A credit a retailer publishes in words ("$100 credit after 3 months", "$15 a month for VPP
+// members"): { amount (dollars), per: 'year' | 'once' } when the words carry exactly one plain
+// dollar amount, else null (stays in words only). "Up to", a percentage or a per kWh amount is
+// not plain. A daily, weekly, monthly or quarterly amount is turned into a yearly one.
+function creditAmount(text) {
+  const t = String(text || '');
+  const found = [...new Set((t.match(/\$\s?\d[\d,]*(?:\.\d+)?/g) || []).map(x => Number(x.replace(/[$,\s]/g, ''))))];
+  if (found.length !== 1 || !(found[0] > 0) || /up to|per\s*kwh|\/\s*kwh|a kwh|%/i.test(t)) return null;
+  const every = [[/per day|a day|daily|each day|\/\s*day/i, 365], [/per week|a week|weekly|each week/i, 52], [/per month|a month|monthly|each month|every month|\/\s*month/i, 12], [/per quarter|a quarter|quarterly|each quarter|every quarter/i, 4], [/per year|a year|yearly|annual|each year|every year|p\.a\./i, 1]].find(([re]) => re.test(t));
+  return every ? { amount: Math.round(found[0] * every[1] * 100) / 100, per: 'year' } : { amount: found[0], per: 'once' };
+}
+
 // The savings estimate's plan for one published plan, what could and could not be costed, and the
 // discounts and fees applied in the costing.
 function convertPlan(detail) {
@@ -314,7 +326,7 @@ function convertPlan(detail) {
   }
 
   // discounts: guaranteed ones are applied, conditional ones are listed
-  const adjust = { percent_of_use: 0, percent_of_bill: 0, annual_fees: 0 };
+  const adjust = { percent_of_use: 0, percent_of_bill: 0, annual_fees: 0, credits_yearly: 0, credits_once: 0 };
   const conditional = [];
   (contract.discounts || []).forEach(d => {
     const type = String(d.type || '').toUpperCase();
@@ -335,8 +347,15 @@ function convertPlan(detail) {
     if ((type === 'MEMBERSHIP' || type === 'PLAN') && amount != null && factor) adjust.annual_fees += round(amount * 1.1 * factor, 2);
     else if (type === 'MEMBERSHIP' || type === 'PLAN' || type === 'CONNECTION' || type === 'ESTABLISHMENT') otherFees.push(`${f.description || type.toLowerCase()}${amount != null ? ` $${round(amount * 1.1, 2)}` : ''}`);
   });
-  // sign-up and VPP credits the retailer publishes as incentives: listed in words, never costed
-  (contract.incentives || []).forEach(i => { const t = [i.displayName, i.description].filter(Boolean).join(': ').slice(0, 160); if (t) conditional.push(t); });
+  // sign-up and VPP credits the retailer publishes as incentives: always listed in words, and where
+  // the words carry one plain dollar amount it is counted too (creditAmount), yearly or one-off
+  (contract.incentives || []).forEach(i => {
+    const t = [i.displayName, i.description].filter(Boolean).join(': ');
+    if (!t) return;
+    conditional.push(t.slice(0, 160));
+    const c = String(i.category || '').toUpperCase() === 'GIFT' ? null : creditAmount(t);
+    if (c) adjust[c.per === 'year' ? 'credits_yearly' : 'credits_once'] += c.amount;
+  });
   const eligibility = (contract.eligibility || detail.eligibility || []).map(e => [e.information, e.description].filter(Boolean).join(': ') || String(e.type || '').toLowerCase()).filter(Boolean);
   const text = `${detail.displayName || ''} ${detail.description || ''}`;
   // a battery or VPP plan (the plan finder marks these and can show only them; solar-roi.js roiIsVppPlan reads the same words)
@@ -360,4 +379,4 @@ function convertPlan(detail) {
   };
 }
 
-module.exports = { CONVERTER_VERSION, NETWORKS, networkKey, discoverBrands, listPlans, fetchPlanDetail, convertPlan, expandPostcodes, AER_BASE };
+module.exports = { creditAmount, CONVERTER_VERSION, NETWORKS, networkKey, discoverBrands, listPlans, fetchPlanDetail, convertPlan, expandPostcodes, AER_BASE };

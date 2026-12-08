@@ -14,12 +14,13 @@ function planFinderRowsHtml({ groups, planOf, chosenIds, openBrands, money }) {
   const things = (p) => [...((p.notes || {}).eligibility || []), ...((p.notes || {}).conditions || [])].slice(0, 3).join('; ');
   const mark = (p) => (roiIsVppPlan(p) ? ' <span style="font-size:10.5px; font-weight:600; padding:1px 6px; border-radius:999px; background:#15803d; color:#fff;">VPP</span>' : '');
   const sells = (r) => (r.exportDeal ? `<br><span class="subtitle" style="font-size:11px;">Battery sells ${Math.round(r.batteryExport || 0).toLocaleString('en-AU')} kWh a year at ${r.exportDeal.rate} c, ${escapeHtml(r.exportDeal.from)} to ${escapeHtml(r.exportDeal.to)}</span>` : '');
+  const extras = (r) => { const t = roiPlanExtrasText(r); return t ? `<br><span class="subtitle" style="font-size:11px;">${escapeHtml(t)}</span>` : ''; };
   const tariffText = (p) => (((p.roi_plan || {}).tariff === 'tou') ? 'time of use' : 'flat rate');
   const row = (r, inner) => {
     const p = planOf(r.key);
     return `<tr${inner ? ' style="background:var(--surface-2);"' : ''}>
       <td><input type="checkbox" class="bc-plan-pick" data-id="${escapeHtml(r.key)}" style="width:auto;" ${chosenIds.has(r.key) ? 'checked' : ''} /></td>
-      <td>${escapeHtml(p.brand_name || '')}: ${escapeHtml(p.display_name || '')}${mark(p)}${sells(r)}<br><span class="subtitle" style="font-size:11px;">${escapeHtml(tariffText(p))}, ${escapeHtml(r.key)}</span></td>
+      <td>${escapeHtml(p.brand_name || '')}: ${escapeHtml(p.display_name || '')}${mark(p)}${sells(r)}${extras(r)}<br><span class="subtitle" style="font-size:11px;">${escapeHtml(tariffText(p))}, ${escapeHtml(r.key)}</span></td>
       <td>${money(r.billNow)}</td><td><strong>${money(r.billAfter)}</strong></td><td>${diff(r.vsCurrentAfter)}</td><td>${r.feedIn} c</td>
       <td style="font-size:11.5px;">${escapeHtml(things(p) || '-')}</td></tr>`;
   };
