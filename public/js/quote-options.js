@@ -1,0 +1,154 @@
+// Options on a proposal (backlog item 133): the strip at the top of a quote that shows the system
+// we recommend and its alternatives, each a quote of its own on the one proposal.
+//
+// On the main quote: every option with its name (what the client reads on the proposal), its
+// price after credits, which one carries the Recommended mark, Open and Remove for an alternative,
+// and Add an alternative (a copy of this quote, made by js/quote-duplicate.js, that staff then
+// swap the battery in). An alternative with no price is not shown to the client, and says so.
+// On an alternative: what it is, a link back to the main quote, its name, and Remove. It is never
+// sent on its own, so its "Email quote to client" button is switched off with the reason.
+// Once the client has accepted an option the strip only says which one.
+//
+// Who calls it: project.html, render(), as mountQuoteOptions(box, { project, copyBillDocs }) for a
+// quote (not a job) when a pricing role is looking. Reads projects (the quote's options with their
+// stage totals) and clients (company or person, for how credits show). Writes projects
+// (option_label, recommended_option_id), makes an alternative through duplicateQuote and removes
+// one through deleteProject. Needs supabaseClient, escapeHtml, friendlyError, money, deleteProject.
+
+async function mountQuoteOptions(box, ctx) {
+  if (!box || !ctx || !ctx.project) return;
+  const project = ctx.project;
+  const mainId = project.alternative_of || project.id;
+  const isMain = !project.alternative_of;
+  const cols = 'id, option_label, status, alternative_of, recommended_option_id, quote_number, stc_total, bstc_total, client_id, created_at, cost_centres(quoted_amount)';
+  let rows = [], company = false;
+
+  async function load() {
+    const [o, c] = await Promise.all([
+      supabaseClient.from('projects').select(cols).or(`id.eq.${mainId},alternative_of.eq.${mainId}`).is('job_number', null).order('created_at'),
+      project.client_id ? supabaseClient.from('clients').select('client_type').eq('id', project.client_id).maybeSingle() : Promise.resolve({ data: null }),
+    ]);
+    if (o.error) return false; // the columns arrive with migration 20270103000000
+    rows = (o.data || []).sort((a, b) => (b.id === mainId) - (a.id === mainId));
+    company = !!c.data && c.data.client_type === 'company';
+    return true;
+  }
+  // What the client pays for an option: the stages inc GST less the credits, as the proposal shows it.
+  const price = (r) => {
+    const exGst = (r.cost_centres || []).reduce((s, c) => s + (Number(c.quoted_amount) || 0), 0);
+    const credits = ((Number(r.stc_total) || 0) + (Number(r.bstc_total) || 0)) * (company ? 1.1 : 1);
+    return { priced: exGst > 0, net: Math.max(0, exGst * 1.1 - credits) };
+  };
+  const main = () => rows.find(r => r.id === mainId) || null;
+  const others = () => rows.filter(r => r.id !== mainId);
+  const say = (text, bad) => { const el = box.querySelector('.qo-msg'); if (el) { el.textContent = text || ''; el.style.color = bad ? 'var(--danger, #dc2626)' : ''; } };
+  async function save(id, fields) {
+    const { error } = await supabaseClient.from('projects').update(fields).eq('id', id);
+    if (error) { say(friendlyError(error), true); return false; }
+    Object.assign(rows.find(r => r.id === id) || {}, fields);
+    if (id === project.id) Object.assign(project, fields);
+    say('Saved.');
+    return true;
+  }
+  // A starting name for an option: the battery picked on it, else its place in the list.
+  function guessLabel(n) {
+    const parts = Array.isArray(project.system_products) ? project.system_products : [];
+    const battery = n === 1 ? parts.find(p => p && p.kind === 'battery') : null;
+    const kwh = battery ? Math.round((Number(battery.usable_kwh) || 0) * (Number(battery.qty) || 1) * 10) / 10 : 0;
+    return battery ? `${battery.brand}${kwh ? ` ${kwh} kWh` : ''}` : `Option ${n}`;
+  }
+
+  function draw() {
+    const m = main();
+    const alts = others();
+    if (!m || (m.status === 'declined' && !alts.length)) { box.innerHTML = ''; return; }
+    const q = m.quote_number ? `Q${m.quote_number}` : 'this quote';
+    const wrap = (inner) => `<div style="margin:8px 0 4px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); font-size:13px;">${inner}<div class="qo-msg subtitle" style="font-size:12px; min-height:16px;"></div></div>`;
+
+    // Decided: say which option the client took, nothing to change.
+    if (rows.some(r => r.status === 'approved')) {
+      const took = rows.find(r => r.status === 'approved');
+      box.innerHTML = alts.length ? wrap(`<strong>Options on this proposal.</strong> The client chose ${took.option_label ? `"${escapeHtml(took.option_label)}"` : 'this option'}${took.id === project.id ? ' (this quote)' : ''}. ${rows.filter(r => r.id !== took.id).map(r => `${r.option_label ? `"${escapeHtml(r.option_label)}"` : 'The other option'} was not chosen${r.id === project.id ? ' (this quote)' : ` (<a class="link-quiet" href="/project.html?id=${encodeURIComponent(r.id)}&tab=quote">open</a>)`}.`).join(' ')}`) : '';
+      return;
+    }
+
+    if (!isMain) {
+      box.innerHTML = wrap(`
+        <strong>An alternative on ${escapeHtml(q)}'s proposal.</strong> The client sees it beside the main quote and picks one when accepting. It goes out with the main quote, never on its own.
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px;">
+          <label style="margin:0; font-size:12px;">Name on the proposal</label>
+          <input type="text" class="qo-label" data-id="${escapeHtml(project.id)}" maxlength="60" value="${escapeHtml(project.option_label || '')}" placeholder="Fox ESS 27 kWh" style="max-width:240px; padding:4px 8px;" />
+          <a class="btn secondary" style="font-size:12px; padding:4px 10px;" href="/project.html?id=${encodeURIComponent(mainId)}&tab=quote">Open the main quote</a>
+          <button type="button" class="secondary qo-remove" data-id="${escapeHtml(project.id)}" style="font-size:12px; padding:4px 10px;">Remove this alternative</button>
+        </div>`);
+      const send = document.getElementById('email-quote-btn');
+      if (send) { send.disabled = true; send.title = 'An alternative goes out with the main quote: send that one.'; send.textContent = 'Sent with the main quote'; }
+    } else if (!alts.length) {
+      box.innerHTML = wrap(`
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="secondary qo-add" style="font-size:12px; padding:4px 10px;">Add an alternative</button>
+          <span class="subtitle" style="font-size:12px;">Show a second system on this proposal (say Fox ESS beside Sigenergy). The client picks one when accepting.</span>
+        </div>
+        <div class="qo-new"></div>`);
+    } else {
+      const recommended = alts.some(a => a.id === m.recommended_option_id) ? m.recommended_option_id : m.id;
+      box.innerHTML = wrap(`
+        <strong>Options on this proposal.</strong> <span class="subtitle" style="font-size:12px;">The client sees each one with its price, saving and payback, and picks one when accepting.</span>
+        <table style="width:100%; font-size:13px; margin-top:4px;"><tbody>
+          ${rows.map(r => { const p = price(r); return `<tr>
+            <td style="white-space:nowrap; width:1%;"><label style="margin:0; font-weight:400; display:flex; gap:6px; align-items:center; cursor:pointer;"><input type="radio" name="qo-rec" class="qo-rec" value="${escapeHtml(r.id)}" ${r.id === recommended ? 'checked' : ''} style="width:auto; margin:0;" /> Recommended</label></td>
+            <td><input type="text" class="qo-label" data-id="${escapeHtml(r.id)}" maxlength="60" value="${escapeHtml(r.option_label || '')}" placeholder="${r.id === mainId ? 'Sigenergy 27 kWh' : 'Fox ESS 27 kWh'}" aria-label="Name on the proposal" style="max-width:260px; padding:4px 8px;" /></td>
+            <td style="white-space:nowrap;">${r.id === project.id ? 'This quote' : `<a class="link-quiet" href="/project.html?id=${encodeURIComponent(r.id)}&tab=quote">Open</a> &middot; <button type="button" class="link-quiet qo-remove" data-id="${escapeHtml(r.id)}" style="background:none; border:0; padding:0; cursor:pointer; font-size:13px; font-weight:400; color:var(--link); min-height:0;">Remove</button>`}</td>
+            <td style="text-align:right; white-space:nowrap;">${p.priced ? `${money(p.net)} after credits` : '<span style="color:var(--warning, #b45309);">Not priced yet: the client does not see it</span>'}</td>
+          </tr>`; }).join('')}
+        </tbody></table>
+        <button type="button" class="secondary qo-add" style="font-size:12px; padding:4px 10px; margin-top:6px;">Add another alternative</button>
+        <div class="qo-new"></div>`);
+    }
+    wire();
+  }
+
+  function wire() {
+    box.querySelectorAll('.qo-label').forEach(el => el.addEventListener('change', () => save(el.dataset.id, { option_label: el.value.trim().slice(0, 60) || null })));
+    box.querySelectorAll('.qo-rec').forEach(el => el.addEventListener('change', () => { if (el.checked) save(mainId, { recommended_option_id: el.value === mainId ? null : el.value }); }));
+    box.querySelectorAll('.qo-remove').forEach(el => el.addEventListener('click', async () => {
+      const row = rows.find(r => r.id === el.dataset.id);
+      if (!row || !window.confirm(`Remove the alternative${row.option_label ? ` "${row.option_label}"` : ''}? Its stages and prices are deleted. The main quote is not touched.`)) return;
+      el.disabled = true;
+      try {
+        await deleteProject(row.id);
+        if (row.id === project.id) { window.location.href = `/project.html?id=${encodeURIComponent(mainId)}&tab=quote`; return; }
+        if (main() && main().recommended_option_id === row.id) await save(mainId, { recommended_option_id: null });
+        rows = rows.filter(r => r.id !== row.id);
+        draw();
+      } catch (err) { el.disabled = false; say(friendlyError(err), true); }
+    }));
+    const add = box.querySelector('.qo-add');
+    if (add) add.addEventListener('click', () => {
+      const m = main();
+      const slot = box.querySelector('.qo-new');
+      add.style.display = 'none';
+      slot.innerHTML = `
+        <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-top:8px;">
+          <div><label style="margin:0; font-size:12px;">This quote's name on the proposal</label><input type="text" class="qo-new-main" maxlength="60" value="${escapeHtml(m.option_label || guessLabel(1))}" style="width:220px; padding:4px 8px;" /></div>
+          <div><label style="margin:0; font-size:12px;">The alternative's name</label><input type="text" class="qo-new-alt" maxlength="60" placeholder="Fox ESS 27 kWh" style="width:220px; padding:4px 8px;" /></div>
+          <button type="button" class="qo-create" style="font-size:12px; padding:6px 12px;">Make the alternative</button>
+        </div>
+        <p class="subtitle" style="font-size:12px; margin:4px 0 0;">It starts as a copy of this quote and opens straight away: swap the battery and the price there. This quote stays the recommended one unless you move the mark.</p>`;
+      slot.querySelector('.qo-new-alt').focus();
+      slot.querySelector('.qo-create').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const mainLabel = slot.querySelector('.qo-new-main').value.trim().slice(0, 60) || guessLabel(1);
+        const altLabel = slot.querySelector('.qo-new-alt').value.trim().slice(0, 60) || `Option ${rows.length + 1}`;
+        btn.disabled = true; btn.textContent = 'Copying the quote...';
+        try {
+          if (mainLabel !== (m.option_label || '') && !(await save(mainId, { option_label: mainLabel }))) throw new Error('Could not save this quote\'s name.');
+          const id = await duplicateQuote(mainId, { alternativeOf: mainId, label: altLabel, copyBillDocs: ctx.copyBillDocs });
+          window.location.href = `/project.html?id=${encodeURIComponent(id)}&tab=quote`;
+        } catch (err) { btn.disabled = false; btn.textContent = 'Make the alternative'; say(friendlyError(err), true); }
+      });
+    });
+  }
+
+  if (await load()) draw();
+}

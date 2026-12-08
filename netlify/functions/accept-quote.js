@@ -35,7 +35,7 @@ exports.handler = async (event) => {
 
     const { data: quote, error: quoteErr } = await supabaseAdmin
       .from('projects')
-      .select('id, status, job_number')
+      .select('*')
       .eq('quote_token', token)
       .maybeSingle();
     // A job's own token (a Direct Job's, shown on its variation pages) is not a quote to accept.
@@ -43,7 +43,14 @@ exports.handler = async (event) => {
       return { statusCode: 404, body: JSON.stringify({ error: 'Quote not found' }) };
     }
 
-    if (quote.status === 'declined') {
+    // An alternative shown on another quote's proposal (item 133) follows that quote: declined
+    // there (by the client, by staff, or expired) means this option is closed too.
+    let declined = quote.status === 'declined';
+    if (!declined && quote.alternative_of) {
+      const { data: main } = await supabaseAdmin.from('projects').select('status').eq('id', quote.alternative_of).maybeSingle();
+      declined = !main || main.status === 'declined';
+    }
+    if (declined) {
       return { statusCode: 400, body: JSON.stringify({ error: 'This quote was declined. Please contact us if you would like to go ahead.' }) };
     }
 

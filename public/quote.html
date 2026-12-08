@@ -536,6 +536,7 @@
       if (t.id === 'vs-clear') { canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); sigHasInk = false; return; }
       const msg = document.getElementById('vs-msg');
       const name = document.getElementById('vs-name').value.trim();
+      if (!variationToken && typeof proposalOptionPicked === 'function' && !proposalOptionPicked()) { msg.innerHTML = `<div class="error-box">Please choose which system you are accepting.</div>`; return; }
       if (!name) { msg.innerHTML = `<div class="error-box">Please type your full name.</div>`; return; }
       if (!sigHasInk) { msg.innerHTML = `<div class="error-box">Please draw your signature.</div>`; return; }
       const label = t.textContent;
@@ -557,13 +558,15 @@
     });
 
     async function load() {
-      const [{ data: rpcData, error: rpcError }, { data: settings }, { data: waitText }] = await Promise.all([
+      const [{ data: rpcData, error: rpcError }, { data: settings }, { data: waitText }, { data: optsData }] = await Promise.all([
         variationToken
           ? supabaseClient.rpc('get_variation_by_token', { p_token: variationToken })
           : supabaseClient.rpc('get_quote_by_token', { p_token: token }),
         supabaseClient.rpc('get_public_company_settings'),
         // the wait the quoter worked out on the quote's When card (item 92); null once approved
         variationToken ? Promise.resolve({ data: null }) : supabaseClient.rpc('get_quote_wait', { p_token: token }).then((r) => r, () => ({ data: null })),
+        // the quote's options (item 133: the system we recommend and its alternatives); one option means an ordinary quote
+        variationToken ? Promise.resolve({ data: null }) : supabaseClient.rpc('get_quote_options', { p_token: token }).then((r) => (r.error ? { data: null } : r), () => ({ data: null })),
       ]);
       const waitLine = waitText ? `<p class="note-line">Estimated start: ${escapeHtml(waitText)} from acceptance. We confirm the exact dates with you once you accept.</p>` : '';
       const content = document.getElementById('content');
@@ -584,6 +587,15 @@
       }
 
       const project = data.project;
+      // A quote with options (item 133): js/proposal-options.js draws the choice. Loaded only then,
+      // so an ordinary proposal (its one option is itself) does not carry it.
+      const optList = !vInfo && optsData && Array.isArray(optsData.options) ? optsData.options : [];
+      const hasOptions = optList.length > 1 || optList.some(o => o.id !== project.id) || (!vInfo && !!project.alternative_of && !!optsData);
+      if (hasOptions) await loadJsOnce('/js/proposal-options.js?v=1', () => typeof proposalOptionsView === 'function').catch(() => {});
+      const optJs = hasOptions && typeof proposalOptionsView === 'function';
+      if (optJs) proposalFollowMain(project, optsData);
+      const optView = optJs ? proposalOptionsView(optsData, project, money) : null;
+      const acceptedElsewhere = optJs ? proposalAcceptedElsewhere(optsData, project) : '';
       const template = project.proposal_template || 'new_build';
       const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
       const varLinesTotal = (lines) => r2((lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0));
@@ -1049,6 +1061,7 @@
       const quoteSignHtml = vInfo ? '' : isDeclined ? `
           <div class="accepted-box" style="background:#fdf2f2; border-color:#f5c2c0; color:#7a271a;">${project.expired
             ? `This ${docNoun} expired${project.valid_until ? ' on ' + esc(validText(project.valid_until)) : ''}. Please contact us for an updated ${docNoun}.`
+            : acceptedElsewhere ? `You chose another option on this ${docNoun}. <a href="${esc(acceptedElsewhere)}">View the one you accepted</a>.`
             : `This ${docNoun} was declined${project.declined_at ? ' on ' + esc(longDate(project.declined_at)) : ''}. If you would like to go ahead after all, please contact us.`}</div>` : (isAccepted ? `
           <div class="accepted-box" id="accept-section">${template === 'quick_estimate' ? 'Estimate accepted, thank you.' : 'Quote accepted, thank you.'} Work will begin as scheduled.</div>
           ${!project.accepted_signature_data_url && project.approval_method && project.approval_method !== 'online' ? `<p class="note-line" style="margin-top:8px;">${esc(project.approval_note || 'Approved')}${project.approved_at ? ', ' + esc(longDate(project.approved_at)) : ''}</p>` : ''}
@@ -1058,6 +1071,7 @@
             <div class="sec-title">Accept this ${docNoun}</div>
             ${validLine(project.valid_until, docNoun)}
             <p class="note-line" style="margin-bottom:12px;">By signing you accept this ${docNoun} and its terms and conditions.</p>
+            ${optView ? proposalOptionPickHtml(optView, { esc, money }) : ''}
             <label style="display:block; font-size:12px; color:var(--q-grey); margin-bottom:4px;">Your full name</label>
             <input id="vs-name" placeholder="Full name" autocomplete="name" style="${quoteSignInputStyle}" />
             <label style="display:block; font-size:12px; color:var(--q-grey); margin:12px 0 4px;">Signature (draw with your finger or mouse)</label>
@@ -1174,7 +1188,8 @@
       // original quote rather than repeating it.
       content.innerHTML = vInfo
         ? coverHtml + variationPageHtml
-        : coverHtml + introHtml + scopeHtml + systemHtml + savingsHtml + investHtml + breakdownHtml + workingHtml + photosPageHtml + ratesPageHtml + termsPageHtml;
+        : coverHtml + introHtml + (optView ? proposalOptionsPageHtml(optView, { esc, money, headHtml, slabsHtml: slabsSvg('light') }) : '') + scopeHtml + systemHtml + savingsHtml + investHtml + breakdownHtml + workingHtml + photosPageHtml + ratesPageHtml + termsPageHtml;
+      if (optView) wireProposalOptions();
       // on screen only (never on the PDF): clients with a portal login see every quote and job there (item 74)
       content.insertAdjacentHTML('beforeend', '<p class="portal-note" style="text-align:center; font-size:13px; color:var(--q-grey); margin:18px 0 30px;">Have a client portal login? <a href="/portal.html">See all your quotes and jobs</a>.</p>');
 

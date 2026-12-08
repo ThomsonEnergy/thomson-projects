@@ -217,6 +217,27 @@ async function markQuoteApproved(supabaseAdmin, quote, approvedBy, approvalNote)
   if (error) throw error;
 }
 
+// A quote with options (item 133: the recommended system and an alternative, each a quote of its
+// own on one proposal). Two database functions keep it to one accepted option, each all or nothing:
+// claim_quote_option holds the quote for this option before the job is made (a second option
+// accepted in the same second is refused), and settle_quote_options, once this option is approved,
+// declines the others and makes this one the quote itself. A quote with no options passes straight
+// through both. "Function not found" is let through so an approval never fails in the minutes
+// between a deploy and its migration (20270103000000).
+const optionsNotThereYet = (error) => !!error && error.code === 'PGRST202';
+async function holdQuoteForOption(supabaseAdmin, quoteId) {
+  const { data, error } = await supabaseAdmin.rpc('claim_quote_option', { p_quote_id: quoteId });
+  if (optionsNotThereYet(error)) return;
+  if (error) throw error;
+  if (data === 'taken') throw new Error('Another option on this quote has already been accepted. Please contact us if you would like to change it.');
+  if (data === 'declined') throw new Error('This quote was declined. Please contact us if you would like to go ahead.');
+  if (data !== 'ok') throw new Error('Quote not found');
+}
+async function settleQuoteOptions(supabaseAdmin, quoteId) {
+  const { error } = await supabaseAdmin.rpc('settle_quote_options', { p_quote_id: quoteId });
+  if (error && !optionsNotThereYet(error)) throw error;
+}
+
 // The job's stages are the quote's in the same order (inserted above, or read back on a retry).
 function quoteToJobStages(quoteStages, jobStages) {
   return Object.fromEntries(quoteStages.map((s, i) => [s.id, jobStages[i] && jobStages[i].id]));
@@ -234,6 +255,7 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
     .eq('id', quoteId)
     .single();
   if (quoteErr || !quote) throw new Error('Quote not found');
+  await holdQuoteForOption(supabaseAdmin, quoteId);
 
   // Idempotent: if a job has already been created from this quote (a
   // re-click, or the page reloading before a redirect landed), hand back
@@ -256,7 +278,10 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
     const whole = !!existingInvoice || existingJob.pipeline_stage !== 'quote_approved';
     const stillBeingMade = Date.now() - new Date(existingJob.created_at).getTime() < STILL_BEING_MADE_MS;
     if (whole || stillBeingMade) {
-      if (whole) await markQuoteApproved(supabaseAdmin, quote, approvedBy, approvalNote);
+      if (whole) {
+        await markQuoteApproved(supabaseAdmin, quote, approvedBy, approvalNote);
+        await settleQuoteOptions(supabaseAdmin, quoteId);
+      }
       return { jobId: existingJob.id, jobNumber: existingJob.job_number, invoiceToken: existingInvoice?.invoice_token || null };
     }
   } else {
@@ -330,6 +355,8 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
       // Two approvals at the same moment (double tap, client and staff together): the unique index on
       // source_quote_id (migration 20261101000000) lets only one job in. Hand back that one.
       if (jobErr.code === '23505') return createJobFromQuote(supabaseAdmin, { quoteId, approvedBy, approvalNote });
+      // no job was made, so this option lets go of the quote again (it holds nothing to finish)
+      await supabaseAdmin.from('projects').update({ chosen_option_id: null }).eq('id', quote.alternative_of || quote.id).eq('chosen_option_id', quote.id);
       throw jobErr;
     }
     job = insertedJob;
@@ -458,6 +485,7 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
 
   // Last, so a quote still not approved while its job exists marks an attempt that stopped part way.
   await markQuoteApproved(supabaseAdmin, quote, approvedBy, approvalNote);
+  await settleQuoteOptions(supabaseAdmin, quoteId);
 
   return { jobId: job.id, jobNumber: job.job_number, invoiceToken };
 }
