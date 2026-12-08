@@ -1,6 +1,6 @@
 # 133. Battery options on a proposal: recommended, an alternative, client picks
 
-**Status:** Planned 8 Dec 2026, plan widened the same day with the owner's answers, waiting on yes.
+**Status:** Building in `claude/item-133-battery-options-1796699223` (owner's yes 8 Dec 2026). Part 1 first: product and brand sheets. Each migration waits on the owner's yes to its SQL.
 
 **Summary:** One proposal shows the recommended battery and an alternative with each price, saving and payback, exact part numbers with CEC listing, usable kWh and STCs, pros and cons per brand, an AI pick for this job, and the client chooses when they accept
 
