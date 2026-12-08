@@ -43,3 +43,4 @@ Live progress on the outside accounts (D-U-N-S, Apple, Twilio, Telstra, Google W
 
 
 - **Item 127 (Gear arrived), live 7 Dec 2026:** try it on the next real delivery (Home, Gear arrived, photo of the note) and check the PO it picked and what it received. The backup taken before the release is in the `backups` schema (`r20261207_*` tables): drop them once it has run cleanly for a week.
+- **Item 129 parts 7 to 9, live 8 Dec 2026:** photo a packing slip and Receive, then photo the same slip again: it should say "already received" with no Receive button. Try "Don't know" once and send it from the Unallocated gear tile. Backup before the migration: `backups.r20261208_*` tables, drop after a clean week.
