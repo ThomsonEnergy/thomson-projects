@@ -190,6 +190,18 @@ async function mountOptionAdvice(box, ctx) {
     });
   }
 
+  // The strip moved the Recommended mark: the panel redraws for the new option, keeping whatever is
+  // typed in its boxes and not yet saved (as a draft of its own, so the saved reasons are untouched).
+  function markMoved() {
+    if (!draft) return;
+    if (box.querySelector('.qa-why')) {
+      const typed = readForm();
+      const same = (k) => JSON.stringify(typed[k] || (k === 'why' ? '' : [])) === JSON.stringify(draft[k] || (k === 'why' ? '' : []));
+      if (!same('why') || !same('points_on') || !same('answers')) draft = typed;
+    }
+    draw();
+  }
+
   draw();
-  return { markMoved: () => { if (draft) draw(); } };
+  return { markMoved };
 }

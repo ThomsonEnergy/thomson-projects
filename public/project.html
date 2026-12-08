@@ -4441,7 +4441,7 @@
       const { kind, mode, project, entry } = opts;
       const isApprove = mode === 'approve';
       const what = kind === 'quote' ? (project.quote_number ? `quote Q${project.quote_number}` : 'this quote') : `Variation ${entry.variation_number || ''}`.trim();
-      const projectIds = [project.id, project.source_quote_id].filter(Boolean);
+      const projectIds = [project.id, project.source_quote_id, project.alternative_of].filter(Boolean); // an alternative's emails are tagged to its main quote
       const { data: links } = await supabaseClient.from('email_job_links')
         .select('thread_id, kind, email_threads(id, subject, last_message_at)').in('project_id', projectIds);
       const threads = [...new Map((links || []).filter(l => l.email_threads).map(l => [l.thread_id, { ...l.email_threads, kind: l.kind }])).values()]

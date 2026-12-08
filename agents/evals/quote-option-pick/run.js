@@ -7,7 +7,7 @@
 // the run, never into the repo. The cases are made up (no real client is in this folder).
 const path = require('path');
 const root = path.join(__dirname, '..', '..', '..');
-const { optionPrice, optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require(path.join(root, 'public', 'js', 'quote-option-pick.js'));
+const { optionPrice, optionOnProposal, optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require(path.join(root, 'public', 'js', 'quote-option-pick.js'));
 const { BRAND_POINT_TAGS } = require(path.join(root, 'public', 'js', 'product-sheets.js'));
 const { quickJson, claudeText } = require(path.join(root, 'netlify', 'functions', '_shared', 'claude-json.js'));
 const { QUOTE_OPTION_PICK_PROMPT } = require(path.join(__dirname, '..', '..', 'prompts', 'quote-option-pick.js'));
@@ -37,6 +37,13 @@ say(optionPrice({ stc_total: 800, bstc_total: 0, cost_centres: [stage(10000, 150
 say(optionPrice({ stc_total: 0, bstc_total: 0, cost_centres: [stage(0)] }, false) === null && optionPrice({}, false) === null, 'price: no price yet is null, never $0');
 say(optionPrice({ bstc_total: 0, cost_centres: [stage(10000), { quoted_amount: 900, variation_entry_id: 'v1' }] }, false) === 11000, 'price: a variation is not part of the quote\'s price');
 
+// which options are on the client's proposal (the database's quote_option_on_proposal has the same rule)
+const mainQ = { id: 'm', status: 'sent', battery_kwh: 27.12, system_products: [{ brand: 'Sigenergy', part_number: 'SIG-BAT-10', qty: 3, cec_checked_on: '2026-12-01' }], cost_centres: [stage(17000)] };
+const copy = (over) => ({ ...mainQ, id: 'a', status: 'draft', system_products: [{ brand: 'sigenergy', part_number: 'SIG-BAT-10', qty: 3, cec_checked_on: '2026-12-08' }], ...over });
+say(optionOnProposal(mainQ, mainQ) && !optionOnProposal(copy({}), mainQ), 'shown: a just-made copy of the main quote is not on the proposal');
+say(optionOnProposal(copy({ cost_centres: [stage(14000)] }), mainQ) && optionOnProposal(copy({ battery_kwh: 27.9 }), mainQ) && optionOnProposal(copy({ system_products: [{ brand: 'Fox ESS', part_number: 'EQ4800', qty: 6 }] }), mainQ), 'shown: a changed price, battery size or part puts it there');
+say(!optionOnProposal(copy({ cost_centres: [stage(0)], battery_kwh: 10 }), mainQ) && !optionOnProposal(copy({ status: 'declined', battery_kwh: 10 }), mainQ), 'shown: never without a price, never once declined');
+
 const parts = pickPromptParts({ options: set.options, points, tags: BRAND_POINT_TAGS, answers: [{ ask: 'Generator on site?', answer: 'Yes' }, { ask: 'Blank', answer: ' ' }], money });
 say(/^Option A: "Sigenergy 10s-27" \(the one staff mark as recommended today\)/.test(parts.optionsText) && /Option B: "Fox ESS 27 kWh"\n/.test(parts.optionsText), 'prompt: options go by letter, the marked one says so');
 say(/3 x Sigenergy SigenStor BAT 10\.0 \(SIG-BAT-10\), 9\.04 kWh usable each/.test(parts.optionsText) && /Price after rebates, inc GST: \$13,520/.test(parts.optionsText), 'prompt: parts, usable kWh and price are given');
@@ -49,10 +56,10 @@ const clean = (raw) => cleanPick(raw, { options: set.options, points });
 say(clean({ recommended: 'B', why: 'x.', points: [], questions: [] }).recommended_id === 'fox' && clean({ recommended: 'option b', why: 'x.' }).recommended_id === 'fox', 'clean: the letter becomes the option');
 say(clean({ recommended: 'Z', why: 'x.' }).recommended_id === 'sig' && clean({ why: 'x.' }).recommended_id === 'sig' && clean(null).recommended_id === 'sig', 'clean: a letter that is no option keeps the one already recommended');
 say(clean({ recommended: 'A', why: 'x.', points: [code('sig-63a'), 'P99', 'p' + code('fox-43a').slice(1), code('sig-63a'), 'sig-63a', 7.5] }).points_on.join() === 'sig-63a,fox-43a', 'clean: codes become ids, unknown and repeated ones are dropped');
-say(clean({ recommended: 'A', why: 'It suits the house. It is $3,300 dearer. It covers the pump — and the oven.' }).why === 'It suits the house. It covers the pump, and the oven.', 'clean: no dollar figure and no em dash reaches the screen');
+say(clean({ recommended: 'A', why: 'It suits the house. It is $3,300 dearer. It covers the pump \u2014 and the oven.' }).why === 'It suits the house. It covers the pump, and the oven.', 'clean: no dollar figure and no em dash reaches the screen');
 say(clean({ recommended: 'A', why: 'x.', questions: [{ ask: ' Generator? ', about: 'Generator' }, { ask: '' }, null, { ask: 'b' }, { ask: 'c' }, { ask: 'd' }, { ask: 'e' }] }).questions.map((q) => `${q.id}:${q.ask}:${q.about}`).join() === 'q1:Generator?:generator,q2:b:,q3:c:,q4:d:', 'clean: at most four questions, blank ones dropped');
 say(clean({ recommended: 'A', why: 'x.', points: 'P1', questions: 'none' }).points_on.length === 0 && clean('junk').why === '', 'clean: a badly shaped answer breaks nothing');
-say(!/—/.test(QUOTE_OPTION_PICK_PROMPT) && ['{{options}}', '{{job}}', '{{points}}', '{{tags}}', '{{answers}}'].every((k) => QUOTE_OPTION_PICK_PROMPT.split(k).length === 2), 'prompt: every blank is there once, no em dash');
+say(!/\u2014/.test(QUOTE_OPTION_PICK_PROMPT) && ['{{options}}', '{{job}}', '{{points}}', '{{tags}}', '{{answers}}'].every((k) => QUOTE_OPTION_PICK_PROMPT.split(k).length === 2), 'prompt: every blank is there once, no em dash');
 
 // 2. The model, over the cases (one call a case, the same request the function sends).
 (async () => {

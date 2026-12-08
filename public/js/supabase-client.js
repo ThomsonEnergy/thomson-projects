@@ -4684,6 +4684,31 @@ async function findLinkedSiteInspection(project) {
     }
   }
 
+  // A quote with options (item 133): the visit was recorded on one of them (or on that one's lead),
+  // and it is the same site for every option and for the job made from any of them.
+  const quoteId = project.source_quote_id || (project.job_number ? null : project.id);
+  if (quoteId) {
+    const { data: near } = await supabaseClient.from('projects').select('id, lead_id, alternative_of').or(`id.eq.${quoteId},alternative_of.eq.${quoteId}`).is('job_number', null);
+    const self = (near || []).find(r => r.id === quoteId);
+    let group = near || [];
+    if (self && self.alternative_of) {
+      const { data: rest } = await supabaseClient.from('projects').select('id, lead_id, alternative_of').or(`id.eq.${self.alternative_of},alternative_of.eq.${self.alternative_of}`).is('job_number', null);
+      group = rest || [];
+    }
+    const others = group.filter(r => r.id !== quoteId);
+    if (others.length) {
+      const { data: viaOption } = await supabaseClient.from('site_inspections')
+        .select('id, status').in('project_id', others.map(r => r.id)).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (viaOption) return viaOption;
+      const leadIds = [...new Set(others.map(r => r.lead_id).filter(Boolean))];
+      if (leadIds.length) {
+        const { data: viaOptionLead } = await supabaseClient.from('site_inspections')
+          .select('id, status').in('lead_id', leadIds).order('created_at', { ascending: false }).limit(1).maybeSingle();
+        if (viaOptionLead) return viaOptionLead;
+      }
+    }
+  }
+
   return null;
 }
 

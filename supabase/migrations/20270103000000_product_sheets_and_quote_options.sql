@@ -23,7 +23,9 @@
 --    when, so two options can never both be accepted. A hold only counts for two minutes: an
 --    acceptance that stopped before its job was made never blocks the other option for good.
 -- 5. get_quote_by_token also returns system_products, alternative_of and option_label.
--- 6. get_quote_options(token): for the client's proposal, every open option of the quote's group
+-- 6. quote_option_on_proposal(option): an alternative is on the client's proposal only once it has a
+--    price and its price, parts or battery size differ from the main quote it was copied from.
+--    get_quote_options(token): for the client's proposal, every open option of the quote's group
 --    (each as get_quote_by_token returns it), which one is recommended, and the reviewed advice
 --    with its checked points in words (only while it is about the option recommended now: move
 --    the mark and the reasons come off). Public by the quote's own random token, like the proposal.
@@ -331,6 +333,43 @@ $$;
 revoke execute on function public.get_quote_by_token(text) from public;
 grant execute on function public.get_quote_by_token(text) to anon, authenticated;
 
+-- The parts of a quote as one line of text (brand, part number and quantity of each, in order), to
+-- tell whether an alternative still has the parts it was copied with. Not the whole snapshot: a
+-- CEC tick refreshed on one copy is not a different system.
+create or replace function public.quote_parts_key(p_parts jsonb)
+returns text
+language sql
+immutable
+set search_path = public
+as $$
+  select coalesce(string_agg(lower(coalesce(x ->> 'brand', '')) || '|' || lower(coalesce(x ->> 'part_number', '')) || '|' || coalesce(x ->> 'qty', ''), ';' order by n), '')
+  from jsonb_array_elements(case when jsonb_typeof(p_parts) = 'array' then p_parts else '[]'::jsonb end) with ordinality as t(x, n);
+$$;
+revoke execute on function public.quote_parts_key(jsonb) from public, anon, authenticated;
+grant execute on function public.quote_parts_key(jsonb) to service_role;
+
+-- Is this alternative on the client's proposal? Only once it has a price and is no longer a plain
+-- copy of its main quote: an alternative starts as a copy (same stages, parts and battery size), and
+-- one made on a quote the client already has must not show, or be accepted, before it is changed.
+-- js/quote-option-pick.js (optionOnProposal) has the same rule for the staff's strip.
+create or replace function public.quote_option_on_proposal(p_option_id uuid)
+returns boolean
+language sql
+stable
+set search_path = public
+as $$
+  select o.status <> 'declined'
+    and exists (select 1 from cost_centres c where c.project_id = o.id and c.quoted_amount > 0)
+    and ((select coalesce(sum(c.quoted_amount), 0) from cost_centres c where c.project_id = o.id)
+           is distinct from (select coalesce(sum(c.quoted_amount), 0) from cost_centres c where c.project_id = m.id)
+      or quote_parts_key(o.system_products) is distinct from quote_parts_key(m.system_products)
+      or coalesce(o.battery_kwh, 0) is distinct from coalesce(m.battery_kwh, 0))
+  from projects o join projects m on m.id = o.alternative_of
+  where o.id = p_option_id;
+$$;
+revoke execute on function public.quote_option_on_proposal(uuid) from public, anon, authenticated;
+grant execute on function public.quote_option_on_proposal(uuid) to service_role;
+
 -- Every open option of a quote's group for the client's proposal. The token is the quote's own
 -- random token (the main quote's or an alternative's); it gives what the proposal already shows
 -- for each option and nothing else. Once one option is approved the others are declined, so an
@@ -354,8 +393,7 @@ begin
 
   -- the option we recommend: the one marked, while the client can still see it, else the main quote
   select coalesce(
-    (select r.id from projects r where r.id = m.recommended_option_id and r.alternative_of = m.id and r.status <> 'declined'
-       and exists (select 1 from cost_centres c where c.project_id = r.id and c.quoted_amount > 0)), m.id)
+    (select r.id from projects r where r.id = m.recommended_option_id and r.alternative_of = m.id and quote_option_on_proposal(r.id)), m.id)
     into v_rec from projects m where m.id = v_main;
 
   select jsonb_build_object(
@@ -375,8 +413,8 @@ begin
         order by (o.id = m.id) desc, o.created_at), '[]'::jsonb)
       from projects o
       where (o.id = m.id or o.alternative_of = m.id) and o.job_number is null and o.status <> 'declined'
-        -- an alternative with no price yet is not shown to the client
-        and (o.id = m.id or exists (select 1 from cost_centres c where c.project_id = o.id and c.quoted_amount > 0))),
+        -- an alternative with no price yet, or still a plain copy of the main quote, is not shown to the client
+        and (o.id = m.id or quote_option_on_proposal(o.id))),
     -- the reasons show only once a person has reviewed them, and only while they are about the
     -- option recommended now (move the mark and they come off by themselves)
     'advice', case when m.option_advice ->> 'reviewed_at' is null

@@ -150,16 +150,32 @@ async function loadProductSheetsCards(settings) {
       const clean = { factors, tiers };
       const { error } = await supabaseClient.from('company_settings').update({ bstc_rules: clean }).eq('id', 1);
       if (error) { fail(error); return false; }
-      rules = clean;
+      // a new period still waiting for its factor stays on the page with what was typed in it
+      const waiting = (next.factors || []).filter(f => !(f.from && Number(f.factor) > 0));
+      rules = { factors: [...factors, ...waiting], tiers };
       renderProducts('<span class="subtitle">Saved.</span>');
       return true;
+    };
+    // A saved period keeps its start date and factor, and a tier its size: a blanked box is put back
+    // (Remove is how a period goes), so tabbing out of an emptied box never deletes a rule.
+    const putBack = (input, old, what) => {
+      input.value = old == null ? '' : old;
+      msg.innerHTML = `<div class="error-box">${what} cannot be left blank, so the old figure is back. Type the new one over it.</div>`;
     };
     const copyRules = () => ({ factors: (rules.factors || []).map(f => ({ ...f })), tiers: (rules.tiers || []).map(t => ({ ...t })) });
     productsCard.querySelectorAll('.br-f').forEach(input => input.addEventListener('change', () => {
       const next = copyRules();
       const row = next.factors[Number(input.closest('tr').dataset.i)];
-      row[input.dataset.f] = input.dataset.f === 'factor' ? num(input.value) : (input.value || null);
-      if (row.from && row.factor) saveRules(next);
+      const field = input.dataset.f;
+      const value = field === 'factor' ? num(input.value) : (input.value || null);
+      const isSaved = !!(row.from && Number(row.factor) > 0);
+      if (isSaved && field !== 'to' && !(field === 'factor' ? value > 0 : value)) {
+        putBack(input, field === 'factor' ? row.factor : row.from, field === 'factor' ? 'A period\'s factor' : 'A period\'s start date');
+        return;
+      }
+      row[field] = value;
+      // a new period saves once it has a start date and a factor; until then what was typed is kept
+      if (row.from && Number(row.factor) > 0) saveRules(next); else rules = next;
     }));
     productsCard.querySelectorAll('.br-remove').forEach(btn => btn.addEventListener('click', () => {
       const next = copyRules();
@@ -177,6 +193,7 @@ async function loadProductSheetsCards(settings) {
       const next = copyRules();
       const row = next.tiers[Number(input.closest('tr').dataset.i)];
       const n = num(input.value);
+      if (input.dataset.f !== 'share' && !(n > 0)) { putBack(input, row.up_to, 'A tier\'s size'); return; }
       row[input.dataset.f] = input.dataset.f === 'share' ? (n == null ? 0 : Math.min(100, n) / 100) : n;
       saveRules(next);
     }));

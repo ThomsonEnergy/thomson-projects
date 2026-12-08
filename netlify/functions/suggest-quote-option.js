@@ -19,7 +19,7 @@ const { getIntegrationKey } = require('./_shared/get-integration-key');
 const { quickJson, claudeText, safeSlice } = require('./_shared/claude-json');
 const { runAgent } = require('./_shared/agent-log');
 const { QUOTE_OPTION_PICK_PROMPT } = require('../../agents/prompts/quote-option-pick.js');
-const { optionPrice, optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require('../../public/js/quote-option-pick.js');
+const { optionPrice, optionOnProposal, optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require('../../public/js/quote-option-pick.js');
 const { BRAND_POINT_TAGS, systemKwh } = require('../../public/js/product-sheets.js');
 const { TEMPLATE_INFO, templateAnswersText } = require('../../public/js/template-questions.js');
 const { billMetrics, existingSolarKw } = require('../../public/js/solar-roi.js');
@@ -80,12 +80,12 @@ exports.handler = async (event) => {
     if (!main) return { quiet: true, response: json(404, { ok: false, error: 'Quote not found' }) };
     if (rows.some(r => r.status === 'approved')) return tell('The client has already chosen an option on this quote.');
 
-    // The options the client sees: the main quote, and every alternative with a price (after credits,
-    // as the proposal shows it: optionPrice).
+    // The options the client sees: the main quote, and every alternative with a price that is no longer
+    // a plain copy of it (optionOnProposal). The price is after credits, as the proposal shows it.
     const { data: client } = main.client_id ? await supabaseAdmin.from('clients').select('client_type').eq('id', main.client_id).maybeSingle() : { data: null };
     const price = (r) => optionPrice(r, !!client && client.client_type === 'company');
-    const open = rows.filter(r => r.status !== 'declined' && (r.id === mainId || price(r) != null)).sort((a, b) => (b.id === mainId) - (a.id === mainId));
-    if (open.length < 2) return tell('Price the alternative first: the client only sees an option with a price, so there is nothing to choose between yet.');
+    const open = rows.filter(r => r.status !== 'declined' && optionOnProposal(r, main)).sort((a, b) => (b.id === mainId) - (a.id === mainId));
+    if (open.length < 2) return tell('Change the alternative first (its battery and its price): the client only sees an option once it differs from the main quote, so there is nothing to choose between yet.');
 
     const recommendedId = open.some(r => r.id === main.recommended_option_id) ? main.recommended_option_id : mainId;
     const options = open.map((r, i) => ({

@@ -1231,6 +1231,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **project_merge**: js/job-merge.js
 - **project_merge_preview**: js/job-merge.js
 - **quote_client_total**: js/referral-chip.js
+- **quote_option_on_proposal**: fn accept-quote
 - **quote_option_take_lead**: _shared/create-job-from-quote
 - **rate_card_set_default**: js/settings-rate-cards.js
 - **register_ios_push_device**: js/native.js

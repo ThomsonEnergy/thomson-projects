@@ -515,4 +515,4 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
   return { jobId: job.id, jobNumber: job.job_number, invoiceToken };
 }
 
-module.exports = { createJobFromQuote };
+module.exports = { createJobFromQuote, holdQuoteForOption };

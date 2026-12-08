@@ -26,6 +26,23 @@ function optionPrice(option, company) {
   return Math.max(0, r2(exGst + r2(exGst * 0.10) - withGst(stc) - withGst(Number(option.bstc_total) || 0)));
 }
 
+// Is this option on the client's proposal? The main quote always. An alternative only once it has a
+// price and is no longer a plain copy of the main quote (it starts as one: same stage total, parts
+// and battery size), so one added to a quote the client already has never shows half made. The
+// database has the same rule (quote_option_on_proposal), which is what the proposal itself obeys.
+// Both need: id, status, battery_kwh, system_products, cost_centres: [{ quoted_amount }].
+function optionOnProposal(option, main) {
+  if (!option || !main) return false;
+  if (option.id === main.id) return true;
+  const stages = (o) => (o.cost_centres || []);
+  const total = (o) => stages(o).reduce((s, c) => s + (Number(c.quoted_amount) || 0), 0);
+  if (option.status === 'declined' || !stages(option).some(c => Number(c.quoted_amount) > 0)) return false;
+  const parts = (o) => (Array.isArray(o.system_products) ? o.system_products : [])
+    .map(x => [String((x && x.brand) || '').toLowerCase(), String((x && x.part_number) || '').toLowerCase(), x && x.qty != null ? String(x.qty) : ''].join('|')).join(';');
+  return Math.round(total(option) * 100) !== Math.round(total(main) * 100) || parts(option) !== parts(main)
+    || (Number(option.battery_kwh) || 0) !== (Number(main.battery_kwh) || 0);
+}
+
 // The brands an option is built from: its battery, inverter and gateway, and any brand that has
 // points and is named in the option's name (an option called "Fox ESS 27 kWh" before its parts
 // are picked). Lower case.
@@ -94,5 +111,5 @@ function cleanPick(raw, { options, points }) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { PICK_MAX_QUESTIONS, optionPrice, optionBrands, pointsForOptions, pickPromptParts, cleanPick };
+  module.exports = { PICK_MAX_QUESTIONS, optionPrice, optionOnProposal, optionBrands, pointsForOptions, pickPromptParts, cleanPick };
 }

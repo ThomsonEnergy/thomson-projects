@@ -23,7 +23,7 @@ async function mountQuoteOptions(box, ctx) {
   const project = ctx.project;
   const mainId = project.alternative_of || project.id;
   const isMain = !project.alternative_of;
-  const cols = 'id, option_label, status, alternative_of, recommended_option_id, quote_number, stc_total, bstc_total, system_products, client_id, created_at, cost_centres(quoted_amount, stc_total, variation_entry_id)';
+  const cols = 'id, option_label, status, alternative_of, recommended_option_id, quote_number, stc_total, bstc_total, system_products, battery_kwh, client_id, created_at, cost_centres(quoted_amount, stc_total, variation_entry_id)';
   let rows = [], company = false, advice = null;
 
   async function load() {
@@ -40,8 +40,13 @@ async function mountQuoteOptions(box, ctx) {
   const price = (r) => { const net = optionPrice(r, company); return { priced: net != null, net: net || 0 }; };
   const main = () => rows.find(r => r.id === mainId) || null;
   const others = () => rows.filter(r => r.id !== mainId);
-  // What the client sees: the main quote and every priced alternative; and which carries the mark.
-  const shown = () => rows.filter(r => r.status !== 'declined' && (r.id === mainId || price(r).priced));
+  // What the client sees: the main quote and every alternative that has a price and is no longer a
+  // plain copy of it (optionOnProposal, the database's own rule); and which carries the mark.
+  const onProposal = (r) => r.status !== 'declined' && optionOnProposal(r, main());
+  const shown = () => rows.filter(onProposal);
+  // Why the client does not see an alternative yet, in words; '' when they do.
+  const notShown = (r) => (onProposal(r) ? '' : !price(r).priced ? 'Not priced yet: the client does not see it'
+    : 'Still the same parts and price as the main quote: the client does not see it until you change it');
   const marked = () => { const m = main(); return m && shown().some(r => r.id === m.recommended_option_id) ? m.recommended_option_id : mainId; };
   const say = (text, bad) => { const el = box.querySelector('.qo-msg'); if (el) { el.textContent = text || ''; el.style.color = bad ? 'var(--danger, #dc2626)' : ''; } };
   async function save(id, fields) {
@@ -75,8 +80,10 @@ async function mountQuoteOptions(box, ctx) {
     }
 
     if (!isMain) {
+      const why = notShown(rows.find(r => r.id === project.id) || project);
       box.innerHTML = wrap(`
         <strong>An alternative on ${escapeHtml(q)}'s proposal.</strong> The client sees it beside the main quote and picks one when accepting. It goes out with the main quote, never on its own.
+        ${why ? `<div style="color:var(--warning, #b45309); margin-top:4px;">${why}.</div>` : ''}
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px;">
           <label style="margin:0; font-size:12px;">Name on the proposal</label>
           <input type="text" class="qo-label" data-id="${escapeHtml(project.id)}" maxlength="60" value="${escapeHtml(project.option_label || '')}" placeholder="Fox ESS 27 kWh" style="max-width:240px; padding:4px 8px;" />
@@ -100,7 +107,7 @@ async function mountQuoteOptions(box, ctx) {
             <label style="margin:0; font-weight:400; display:flex; gap:6px; align-items:center; cursor:pointer; white-space:nowrap;"><input type="radio" name="qo-rec" class="qo-rec" value="${escapeHtml(r.id)}" ${r.id === recommended ? 'checked' : ''} style="width:auto; margin:0;" /> Recommended</label>
             <input type="text" class="qo-label" data-id="${escapeHtml(r.id)}" maxlength="60" value="${escapeHtml(r.option_label || '')}" placeholder="${r.id === mainId ? 'Sigenergy 27 kWh' : 'Fox ESS 27 kWh'}" aria-label="Name on the proposal" style="flex:1 1 180px; max-width:280px; padding:4px 8px;" />
             <span style="white-space:nowrap;">${r.id === project.id ? 'This quote' : `<a class="link-quiet" href="/project.html?id=${encodeURIComponent(r.id)}&tab=quote">Open</a> &middot; <button type="button" class="link-quiet qo-remove" data-id="${escapeHtml(r.id)}" style="background:none; border:0; padding:0; cursor:pointer; font-size:13px; font-weight:400; color:var(--link); min-height:0;">Remove</button>`}</span>
-            <span style="margin-left:auto; text-align:right;">${p.priced ? `${money(p.net)} after credits` : '<span style="color:var(--warning, #b45309);">Not priced yet: the client does not see it</span>'}</span>
+            <span style="margin-left:auto; text-align:right;">${p.priced ? `${money(p.net)} after credits` : ''}${notShown(r) ? `${p.priced ? '<br>' : ''}<span style="color:var(--warning, #b45309); font-size:12px;">${notShown(r)}</span>` : ''}</span>
           </div>`; }).join('')}
         <button type="button" class="secondary qo-add" style="font-size:12px; padding:4px 10px; margin-top:6px;">Add another alternative</button>
         <div class="qo-new"></div>

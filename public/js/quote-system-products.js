@@ -40,6 +40,7 @@ async function renderSystemProducts(box, ctx) {
   }
   const isDraft = !shown(project.status) && !shown(mainStatus);
   let system = (Array.isArray(project.system_products) ? project.system_products : []).map(x => productSnapshot(x, x.qty));
+  let lastUsable = systemKwh(system); // the usable kWh of the parts as last saved
 
   const sydney = (d) => d.toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
   const installDate = sydney(new Date(Date.now() + leadWeeks * 7 * 86400000));
@@ -61,6 +62,17 @@ async function renderSystemProducts(box, ctx) {
   function commit(usableBefore) {
     ctx.save(system);
     const usable = systemKwh(system);
+    const had = usableBefore === undefined ? lastUsable : usableBefore;
+    lastUsable = usable;
+    if (!(usable > 0) && had > 0) {
+      // the last battery came off: the size and the count it filled in go too (a solar-only alternative
+      // must not keep a battery's rebate), unless someone typed their own figure over them
+      const kwhEl = ctx.batteryKwhBox && document.getElementById(ctx.batteryKwhBox);
+      const el = ctx.bstcBox && document.getElementById(ctx.bstcBox);
+      const was = bstcCount(had, rules, installDate);
+      if (kwhEl && Number(kwhEl.value) === had) fill(ctx.batteryKwhBox, '');
+      if (el && was && Math.round(Number(el.value) || 0) === was.count) fill(ctx.bstcBox, '');
+    }
     if (usable > 0) {
       fill(ctx.batteryKwhBox, usable);
       const off = ctx.bstcOffBox && document.getElementById(ctx.bstcOffBox);

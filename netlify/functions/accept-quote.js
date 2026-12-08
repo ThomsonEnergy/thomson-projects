@@ -17,7 +17,7 @@
 // client is sent straight there.
 
 const { getAdminClient } = require('./_shared/require-admin');
-const { createJobFromQuote } = require('./_shared/create-job-from-quote');
+const { createJobFromQuote, holdQuoteForOption } = require('./_shared/create-job-from-quote');
 const { startFinalizeDocuments } = require('./_shared/start-finalize-documents');
 
 exports.handler = async (event) => {
@@ -53,6 +53,18 @@ exports.handler = async (event) => {
     if (declined) {
       return { statusCode: 400, body: JSON.stringify({ error: 'This quote was declined. Please contact us if you would like to go ahead.' }) };
     }
+
+    // The client only ever signs for an option the proposal shows them: an alternative with no price
+    // yet, or still a plain copy of the main quote, is not one (quote_option_on_proposal).
+    if (quote.alternative_of && quote.status !== 'approved') {
+      const { data: onProposal, error: shownErr } = await supabaseAdmin.rpc('quote_option_on_proposal', { p_option_id: quote.id });
+      if (!shownErr && onProposal === false) {
+        return { statusCode: 400, body: JSON.stringify({ error: 'This option is not ready to accept yet. Please contact us.' }) };
+      }
+    }
+    // The quote is held for this option before anything is written on it, so an option that loses
+    // to another one accepted at the same moment is never left carrying a signature.
+    if (quote.status !== 'approved') await holdQuoteForOption(supabaseAdmin, quote.id);
 
     // Keep the signature on the quote itself (the frozen approved record).
     // Only a plain PNG data URL is kept (it is shown in an <img>), and an approved quote's
