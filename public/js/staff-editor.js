@@ -54,8 +54,11 @@ function refreshContractAnswerFields(overlay, baseProfile) {
 
 async function openStaffEditor(userId, opts = {}) {
   const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:flex-start; justify-content:center; z-index:100; padding:16px; overflow-y:auto;';
-  overlay.innerHTML = `<div class="card" style="max-width:760px; width:100%; margin:20px 0;"><p class="subtitle">Loading...</p></div>`;
+  // Fills the window (item 77): Save and Close stay at the top, and on a laptop the three parts
+  // (details, pay and employment, contract) sit side by side, each scrolling on its own. A phone
+  // stacks them. Styles: .se-* in css/hr.css.
+  overlay.className = 'se-overlay';
+  overlay.innerHTML = `<div class="card se-panel"><p class="subtitle" style="padding:14px;">Loading...</p></div>`;
   document.body.appendChild(overlay);
 
   // Pay rates come from a separate secure view, not the profiles row
@@ -119,7 +122,16 @@ async function openStaffEditor(userId, opts = {}) {
   }
 
   overlay.querySelector('.card').innerHTML = `
-    <h2>${escapeHtml(profile.full_name || 'User profile')}</h2>
+    <div class="se-head">
+      <h2>${escapeHtml(profile.full_name || 'User profile')}</h2>
+      <div class="se-actions">
+        <button id="save-profile-btn">Save</button>
+        <button type="button" class="secondary" id="close-profile-btn">Close</button>
+      </div>
+    </div>
+    <div id="profile-panel-msg"></div>
+    <div class="se-cols">
+    <section class="se-col">
     <div style="display:flex; gap:16px; align-items:start; margin-bottom:10px;">
       <img id="profile-photo-preview" src="${staffEditorEscAttr(profile.photo_url)}" style="width:80px; height:80px; border-radius:50%; object-fit:cover; background:var(--surface-2); display:${profile.photo_url ? 'block' : 'none'};" />
       <div style="flex:1;">
@@ -144,8 +156,10 @@ async function openStaffEditor(userId, opts = {}) {
     <label style="margin-top:14px;">Industry licences</label>
     <div id="licence-rows">${renderLicenceRows(licences)}</div>
     <button type="button" class="secondary" id="add-licence-btn" style="font-size:12px; padding:6px 10px;">+ Add licence</button>
+    </section>
 
-    <div style="margin-top:20px; padding-top:16px; border-top:0.5px solid var(--border);">
+    <section class="se-col">
+    <div>
       <label style="margin-top:0">Rate tier (for quoting - see Settings &gt; Billable Rates)</label>
       <select id="profile-tier-select">
         <option value="">-- None --</option>
@@ -266,25 +280,23 @@ async function openStaffEditor(userId, opts = {}) {
       </div>
     </div>
 
-    <div style="margin-top:20px; padding-top:16px; border-top:0.5px solid var(--border);">
+    </section>
+
+    <section class="se-col">
+    <div>
       <p style="margin:0 0 8px; font-weight:600;">Employment contract ${contract ? `<span class="badge ${contract.status === 'signed' ? 'accepted' : contract.status === 'ready_to_sign' ? 'sent' : 'draft'}" style="font-weight:400;">${contract.status.replace('_', ' ')}</span>` : ''}</p>
       <p class="subtitle" style="margin-bottom:8px;">Fills in the contract template against the fields above plus these - edit the raw template under Settings &gt; Onboarding Documents if the wording itself needs to change. Review the generated draft below and edit anything it couldn't resolve, then mark ready to sign - the employee only sees it once you do.</p>
       ${contractAnswerFieldsHtml(profile, (contract && contract.answers) || {})}
       <button type="button" class="secondary" id="generate-contract-btn" style="font-size:12px; padding:6px 10px; margin:10px 0 8px;" ${contractTemplate ? '' : 'disabled'}>${contract ? 'Regenerate draft' : 'Generate draft'}</button>
-      <textarea id="profile-contract-body" style="min-height:220px; font-family:monospace; font-size:12px; ${contract ? '' : 'display:none;'}">${contract ? escapeHtml(contract.generated_body) : ''}</textarea>
+      <textarea id="profile-contract-body" class="se-contract" style="${contract ? '' : 'display:none;'}">${contract ? escapeHtml(contract.generated_body) : ''}</textarea>
       <div style="margin-top:8px; display:${contract ? 'flex' : 'none'}; gap:8px;" id="contract-action-row">
         <button type="button" class="secondary" id="save-contract-draft-btn" style="font-size:12px; padding:6px 10px;">Save draft</button>
         <button type="button" class="secondary" id="mark-contract-ready-btn" style="font-size:12px; padding:6px 10px;" ${contract && contract.status === 'ready_to_sign' ? 'disabled' : ''}>Mark ready to sign</button>
       </div>
       <div id="contract-msg"></div>
     </div>
-
-
-    <div style="margin-top:16px;">
-      <button id="save-profile-btn">Save</button>
-      <button type="button" class="secondary" id="close-profile-btn">Close</button>
-    </div>
-    <div id="profile-panel-msg"></div>`;
+    </section>
+    </div>`;
 
   overlay.querySelector('#profile-photo-input').addEventListener('change', async (e) => {
     const file = e.target.files[0];

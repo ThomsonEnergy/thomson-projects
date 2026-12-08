@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script>document.documentElement.setAttribute('data-theme', localStorage.getItem('te-theme') || (matchMedia('(pointer: coarse)').matches ? 'dark' : 'navy'));</script>
+<title>Welcome - TEops</title>
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<meta name="theme-color" content="#12161c" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/css/style.css?v=28" />
+<link rel="stylesheet" href="/css/client-page.css?v=1" />
+<script src="/js/vendor/supabase-2.js?v=1"></script>
+</head>
+<body class="client-page">
+  <div class="wrap" style="max-width:420px; padding-top:40px;">
+    <img src="/icons/logo-wordmark-full.png" alt="Thomson Energy" style="height:90px; display:block; margin:0 auto 18px;" />
+    <div class="card" id="join-card"><p class="subtitle">Checking your link...</p></div>
+  </div>
+
+  <script src="/js/supabase-client.js?v=158"></script>
+  <script>
+    // The page a new hire opens from their private join link (backlog item 131). No login: the code
+    // in the link is the check (join-lookup, join-claim). They set a password here, which makes
+    // their login and kills the link, then they are logged in and sent to onboarding, where the
+    // save-the-app step and their details and documents are. Deliberately not installable from
+    // here (no manifest): the home screen icon must be the app, not this one-off link.
+    const card = document.getElementById('join-card');
+    // The code is taken out of the address bar and history straight away; this tab remembers it so a
+    // refresh still works.
+    let token = new URLSearchParams(location.search).get('t') || '';
+    try {
+      if (token) sessionStorage.setItem('te-join', token); else token = sessionStorage.getItem('te-join') || '';
+    } catch (e) { /* storage blocked: a refresh will need the link again */ }
+    history.replaceState(null, '', location.pathname);
+
+    async function post(fn, body) {
+      const res = await fetch(`/.netlify/functions/${fn}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Something went wrong. Try again in a minute.');
+      return data;
+    }
+
+    function showClosed(message) {
+      card.innerHTML = `
+        <h2 style="margin-top:0;">This link cannot be used</h2>
+        <p>${escapeHtml(message)}</p>
+        <a class="btn secondary" href="/login.html" style="display:block; text-align:center; margin-top:14px;">Go to the login page</a>`;
+    }
+
+    function showForm(invite) {
+      const start = invite.start_date
+        ? new Date(invite.start_date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+      card.innerHTML = `
+        <h2 style="margin-top:0;">Welcome, ${escapeHtml(invite.first_name)}</h2>
+        <p class="subtitle" style="margin-bottom:6px;">${start ? `You start on ${escapeHtml(start)}. ` : ''}TEops is the app we run our jobs on. Set your login first: it takes a minute.</p>
+        <form id="join-form">
+          <label>Your email (this is your login)</label>
+          <input type="email" id="join-email" required autocomplete="username" value="${escapeHtml(invite.email).replace(/"/g, '&quot;')}" />
+          <label>Choose a password</label>
+          <input type="password" id="join-password" required minlength="8" autocomplete="new-password" />
+          <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-weight:400;">
+            <input type="checkbox" id="join-show" style="width:auto;" /> Show password
+          </label>
+          <p class="subtitle" style="margin:6px 0 0; font-size:12px;">At least 8 characters. Remember it: you will type it once more when you open the app from your home screen.</p>
+          <button type="submit" id="join-btn" style="width:100%; margin-top:14px;">Save and continue</button>
+        </form>
+        <div id="join-msg"></div>`;
+      const pw = document.getElementById('join-password');
+      document.getElementById('join-show').addEventListener('change', (e) => { pw.type = e.target.checked ? 'text' : 'password'; });
+      document.getElementById('join-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('join-msg');
+        const btn = document.getElementById('join-btn');
+        const email = document.getElementById('join-email').value.trim();
+        if (pw.value.length < 8) { msg.innerHTML = '<div class="error-box">Use at least 8 characters for your password.</div>'; return; }
+        btn.disabled = true; btn.textContent = 'Setting up your login...';
+        msg.innerHTML = '';
+        try {
+          await post('join-claim', { token, email, password: pw.value });
+          try { sessionStorage.removeItem('te-join'); } catch (e2) { /* nothing to clear */ }
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pw.value });
+          // The login exists either way. If logging in from here fails, the login page works.
+          window.location.replace(error ? '/login.html' : '/onboarding.html');
+        } catch (err) {
+          msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
+          btn.disabled = false; btn.textContent = 'Save and continue';
+        }
+      });
+    }
+
+    (async function () {
+      if (!token) { showClosed('This link is not valid. Ask the office for a new one.'); return; }
+      try { showForm(await post('join-lookup', { token })); } catch (err) { showClosed(err.message); }
+    })();
+  </script>
+</body>
+</html>
