@@ -1,6 +1,6 @@
 # 133. Battery options on a proposal: recommended, an alternative, client picks
 
-**Status:** Building in `claude/item-133-battery-options-1796699223` (yes 8 Dec 2026). Part 1 first; each migration waits on a yes to its SQL.
+**Status:** Built 8 Dec 2026 in three parts (spec A39), branch `claude/item-133-battery-options-1796699223`. Goes to `staging` once migration 20270103000000 has its yes.
 
 **Summary:** One proposal shows the recommended battery and an alternative with each price, saving and payback, exact part numbers with CEC listing, usable kWh and STCs, pros and cons per brand, an AI pick for this job, and the client chooses when they accept
 
@@ -46,4 +46,12 @@ Owner's answers, 8 Dec 2026:
 - The AI draft names the better option for this job, or asks a question; a point ticked off disappears from the proposal.
 - The client picks one and accepts; the job has only that option's stages and the deposit matches its price. Accepting without picking is not possible.
 
-Touches: `project.html` (wiring only), `settings.html` (wiring only), `supabase-client.js`, `quote.html`, `public/js/solar-roi.js`, new `public/js/quote-options.js`, new `public/js/settings-products.js`, `netlify/functions/accept-quote.js`, `netlify/functions/_shared/create-job-from-quote.js`, a new agent function with its prompt in `agents/prompts/`, migrations (products, brand points, option on `cost_centres`, chosen option on `projects`, `get_quote_by_token`).
+**What was built, 8 Dec 2026 (spec A39 has the detail):**
+- Part 1: Settings cards for products, battery STC rules and brand pros and cons (28 points seeded unchecked); the parts picker on the quote's bill card, which fills the battery kWh and the BSTC count; the parts table on the proposal's "Your system" page; the CEC pre-send check reads the picked parts.
+- Part 2: an alternative is a quote of its own on the same quote number (`alternative_of`), added from the strip at the top of the main quote; the proposal's "Your options" page; the client picks one in the sign form; the server holds the quote for one option (`claim_quote_option`), builds the job from it and declines the rest (`settle_quote_options`).
+- Part 3: "Ask the AI which suits this job" (`suggest-quote-option.js`, read only), the review panel, and the reasons on the proposal once a person has put them there.
+- Changed from the plan: the option is a whole quote, not a mark on `cost_centres`, so every existing total, deposit, saving and job copy works on it unchanged. `solar-roi.js` and `supabase-client.js` were not touched.
+- Not built: linking a product sheet to the stock item or prebuild it is sold as.
+- Tested on a scratch database (63 checks), in a browser against stubs (the Settings cards, the picker, the strip, the review panel, the proposal with options at sheet and phone size) and with `scripts/proposal-fits.js`. The 6 model cases in `agents/evals/quote-option-pick/` and the click-through on the PR preview wait for the migration on staging (the preview needs its tables, and the AI key is only on the site).
+
+Touches: `project.html` (wiring only), `settings.html` (wiring only), `quote.html`, `quotes.html`, new `public/js/product-sheets.js`, `settings-products.js`, `quote-system-products.js`, `quote-duplicate.js`, `quote-options.js`, `proposal-options.js`, `quote-option-pick.js`, `quote-option-advice.js`, `netlify/functions/accept-quote.js`, `decline-by-client.js`, `_shared/create-job-from-quote.js`, `_shared/solar-compliance-rules.js`, `_shared/agent-log.js`, new `suggest-quote-option.js`, `agents/prompts/quote-option-pick.js`, `agents/evals/quote-option-pick/`, `scripts/proposal-fits.js`, `netlify.toml`, migration `20270103000000_product_sheets_and_quote_options.sql`.
