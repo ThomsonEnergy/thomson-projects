@@ -14,17 +14,18 @@
 //     proposal). A battery STC count someone typed over is left alone by this automatic follow.
 //
 // Who calls it: project.html, buildQuoting(), as
-//   renderSystemProducts(box, { project, save, batteryKwhBox, bstcBox, bstcOffBox })
-// where save(system) saves projects.system_products and the three ids are the boxes to fill.
+//   renderSystemProducts(box, { project, save, batteryKwhBox, bstcBox, bstcTotalBox, bstcOffBox })
+// where save(system) saves projects.system_products and the four ids are the boxes to fill.
 // Reads: products, company_settings (bstc_rules, plan_lead_weeks). Writes nothing itself.
 // Needs js/product-sheets.js (loaded here), supabaseClient, escapeHtml, loadJsOnce.
 
 async function renderSystemProducts(box, ctx) {
   if (!box || !ctx || !ctx.project) return;
   try { await loadJsOnce('/js/product-sheets.js?v=1', () => typeof bstcCount === 'function'); } catch (_) { return; }
-  const [p, s] = await Promise.all([
+  const [p, s, m] = await Promise.all([
     supabaseClient.from('products').select('*').order('brand').order('kind').order('name'),
     supabaseClient.from('company_settings').select('bstc_rules, plan_lead_weeks').eq('id', 1).maybeSingle(),
+    ctx.project.alternative_of ? supabaseClient.from('projects').select('status').eq('id', ctx.project.alternative_of).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   if (p.error || s.error) return; // the table arrives with migration 20270103000000
   const products = p.data || [];
@@ -33,11 +34,7 @@ async function renderSystemProducts(box, ctx) {
   const project = ctx.project;
   // An alternative's own row stays a draft: what the client has been shown is its main quote's proposal.
   const shown = (status) => ['sent', 'approved', 'declined'].includes(status);
-  let mainStatus = null;
-  if (project.alternative_of) {
-    const { data: main } = await supabaseClient.from('projects').select('status').eq('id', project.alternative_of).maybeSingle();
-    mainStatus = main && main.status;
-  }
+  const mainStatus = m.data && m.data.status;
   const isDraft = !shown(project.status) && !shown(mainStatus);
   let system = (Array.isArray(project.system_products) ? project.system_products : []).map(x => productSnapshot(x, x.qty));
   let lastUsable = systemKwh(system); // the usable kWh of the parts as last saved
@@ -56,30 +53,30 @@ async function renderSystemProducts(box, ctx) {
     el.value = value;
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  // Save the parts, and let the battery size and the battery STC count follow them. usableBefore is
-  // given only by the automatic follow below: there the count is refilled only if step 3 still holds
-  // the count worked out before, so a figure someone typed over is never replaced behind their back.
-  function commit(usableBefore) {
+  // Save the parts, and let the battery size and the battery STC count follow them. auto is true only
+  // for the automatic follow below: there the count is refilled only if step 3 still holds the count
+  // worked out before, so a figure someone typed over is never replaced behind their back.
+  function commit(auto = false) {
     ctx.save(system);
     const usable = systemKwh(system);
-    const had = usableBefore === undefined ? lastUsable : usableBefore;
+    const had = lastUsable;
     lastUsable = usable;
+    const el = ctx.bstcBox && document.getElementById(ctx.bstcBox);
     if (!(usable > 0) && had > 0) {
-      // the last battery came off: the size and the count it filled in go too (a solar-only alternative
-      // must not keep a battery's rebate), unless someone typed their own figure over them
+      // the last battery came off: the size, the count it filled in and that count's dollars go too
+      // (a solar-only alternative must not keep a battery's rebate), unless someone typed their own
+      // figure over them
       const kwhEl = ctx.batteryKwhBox && document.getElementById(ctx.batteryKwhBox);
-      const el = ctx.bstcBox && document.getElementById(ctx.bstcBox);
       const was = bstcCount(had, rules, installDate);
       if (kwhEl && Number(kwhEl.value) === had) fill(ctx.batteryKwhBox, '');
-      if (el && was && Math.round(Number(el.value) || 0) === was.count) fill(ctx.bstcBox, '');
+      if (el && was && Math.round(Number(el.value) || 0) === was.count) { fill(ctx.bstcBox, ''); fill(ctx.bstcTotalBox, ''); }
     }
     if (usable > 0) {
       fill(ctx.batteryKwhBox, usable);
       const off = ctx.bstcOffBox && document.getElementById(ctx.bstcOffBox);
-      const el = ctx.bstcBox && document.getElementById(ctx.bstcBox);
       const stcs = bstcCount(usable, rules, installDate);
-      const before = usableBefore === undefined ? null : bstcCount(usableBefore, rules, installDate);
-      const typedOver = usableBefore !== undefined && (!before || !el || Math.round(Number(el.value) || 0) !== before.count);
+      const before = auto ? bstcCount(had, rules, installDate) : null;
+      const typedOver = auto && (!before || !el || Math.round(Number(el.value) || 0) !== before.count);
       if (stcs && !(off && off.checked) && !typedOver) fill(ctx.bstcBox, stcs.count);
     }
     draw();
@@ -158,9 +155,8 @@ async function renderSystemProducts(box, ctx) {
 
   // a draft follows its product sheets by itself; a sent quote keeps what the client was shown
   if (isDraft && system.some(changed)) {
-    const usableBefore = systemKwh(system);
     system = system.map(row => (changed(row) ? productSnapshot(sheetOf(row), row.qty) : row));
-    commit(usableBefore);
+    commit(true);
   } else {
     draw();
   }

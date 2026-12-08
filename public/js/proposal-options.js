@@ -3,10 +3,12 @@
 // the client sees of that on quote.html:
 //
 //   - "Your options": one card per option, side by side (stacked on a phone), each with its
-//     battery size, the parts, the price, the rebates, what they pay, the estimated yearly saving
-//     and the payback, and which one we recommend. A card opens that option's own proposal.
+//     battery size and battery STCs, the parts with their part numbers and whether each is on the
+//     CEC approved list, the price, the rebates, what they pay, the estimated yearly saving and
+//     the payback, and which one we recommend. A card opens that option's own proposal.
 //   - "Which system are you accepting?" in the sign box. Nothing is ticked until the client ticks
 //     it, and ticking the other system opens its proposal, so what is signed is what is on screen.
+//     The ticked option's id goes to accept-quote with the signature, which checks it again.
 //   - Once the reviewed advice exists (part 3): why we recommend the one we do, and the checked
 //     pros and cons that apply.
 //
@@ -46,7 +48,8 @@ function proposalOptionSummary(payload, money) {
       paybackText = pres.headline.hasPrice ? pres.headline.paybackText || null : null;
     }
   }
-  return { incGst, credits, net, solarKw, batteryKwh, usableKwh: typeof systemKwh === 'function' ? systemKwh(parts) : 0, parts, saving, paybackText };
+  const bstcQty = Number(project.bstc_total) > 0 ? Math.round(Number(project.bstc_quantity) || 0) : 0;
+  return { incGst, credits, net, solarKw, batteryKwh, usableKwh: typeof systemKwh === 'function' ? systemKwh(parts) : 0, bstcQty, parts, saving, paybackText };
 }
 
 // What the page needs to draw the options, or null when this quote has only one (an ordinary quote).
@@ -54,7 +57,6 @@ function proposalOptionsView(opts, project, money) {
   const list = opts && Array.isArray(opts.options) ? opts.options.filter(o => o && o.quote && o.quote.project) : [];
   if (list.length < 2 || !list.some(o => o.id === project.id)) return null;
   return {
-    currentId: project.id,
     advice: opts.advice || null,
     options: list.map((o, i) => ({
       id: o.id, label: o.label || `Option ${i + 1}`, token: o.quote.project.quote_token,
@@ -92,15 +94,21 @@ function proposalOptionsPageHtml(view, ui) {
   const { esc, money } = ui;
   const rec = view.options.find(o => o.recommended);
   const row = (k, v, strong) => (v ? `<tr><td style="padding:6px 8px 6px 0; font-size:12.5px; color:var(--q-grey); vertical-align:top; width:42%;">${k}</td><td style="padding:6px 0; font-size:${strong ? '16px' : '13px'}; ${strong ? 'font-weight:700;' : ''} text-align:right; overflow-wrap:anywhere;">${v}</td></tr>` : '');
-  const partsText = (o) => o.parts.map(p => `${esc(String(Number(p.qty) || 1))} x ${esc([p.brand, p.name].filter(Boolean).join(' '))}`).join('<br>');
+  // each part with its exact part number and whether it is on the CEC approved list, across the
+  // card's whole width and small, so the cards stay on the page under the heading
+  const partsHtml = (o) => (o.parts.length ? `<tr><td colspan="2" style="padding:6px 0; font-size:12.5px; color:var(--q-grey);">Equipment${o.parts.map(p => {
+    const extra = [p.part_number ? esc(p.part_number) : '', p.cec_listed ? 'CEC listed' : ''].filter(Boolean).join(', ');
+    return `<div style="color:var(--q-ink); font-size:12px; line-height:1.4; margin-top:3px; overflow-wrap:anywhere;">${esc(String(Number(p.qty) || 1))} x ${esc([p.brand, p.name].filter(Boolean).join(' '))}${extra ? ` <span style="color:var(--q-grey);">(${extra})</span>` : ''}</div>`;
+  }).join('')}</td></tr>` : '');
   const card = (o) => `
     <div style="border:${o.recommended ? '2px solid var(--q-blue)' : '1px solid #c9ced8'}; border-radius:6px; padding:14px 16px; break-inside:avoid; display:flex; flex-direction:column;">
       <div style="min-height:22px;">${o.recommended ? '<span style="display:inline-block; background:var(--q-blue); color:#fff; font-size:11px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; padding:3px 8px;">We recommend</span>' : ''}</div>
       <div class="sec-title" style="margin:8px 0 8px; font-size:17px;">${esc(o.label)}</div>
       <table style="width:100%; border-collapse:collapse;"><tbody>
         ${row('Battery', o.usableKwh > 0 ? `${esc(String(o.usableKwh))} kWh usable` : (o.batteryKwh > 0 ? `${esc(String(o.batteryKwh))} kWh` : ''))}
+        ${row('Battery STCs', o.bstcQty > 0 ? esc(String(o.bstcQty)) : '')}
         ${row('Solar', o.solarKw > 0 ? `${esc(String(o.solarKw))} kW` : '')}
-        ${row('Equipment', partsText(o))}
+        ${partsHtml(o)}
         ${row('Price inc GST', money(o.incGst))}
         ${row('Rebates', o.credits > 0 ? `- ${money(o.credits)}` : '')}
         ${row('You pay', money(o.net), true)}
@@ -156,6 +164,12 @@ function proposalOptionPicked() {
   if (!radios.length) return true;
   const on = radios.find(r => r.checked);
   return !!on && on.dataset.current === '1';
+}
+
+// The id of the option ticked in the sign box ('' when none is, or the quote has no options).
+function proposalOptionPickedId() {
+  const on = document.querySelector('input[name="opt-pick"]:checked');
+  return on ? on.value : '';
 }
 
 // After the page is drawn: ticking the other system opens its proposal at the sign box, and a

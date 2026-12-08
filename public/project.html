@@ -1226,8 +1226,8 @@
         byId('bc-solar-price').addEventListener('input', savePrices);
         byId('bc-battery-price').addEventListener('input', savePrices);
         // the exact parts (js/quote-system-products.js): they fill the battery kWh above and the BSTC count on step 3
-        loadJsOnce('/js/quote-system-products.js?v=1', () => typeof renderSystemProducts === 'function')
-          .then(() => renderSystemProducts(byId('bc-system-products'), { project, save: (system) => autosave('system_products', () => ({ system_products: system }), 300), batteryKwhBox: 'bc-battery-kwh', bstcBox: 'q-bstc-qty', bstcOffBox: 'q-bstc-none' })).catch(() => {});
+        loadJsOnce('/js/quote-system-products.js?v=2', () => typeof renderSystemProducts === 'function')
+          .then(() => renderSystemProducts(byId('bc-system-products'), { project, save: (system) => autosave('system_products', () => ({ system_products: system }), 300), batteryKwhBox: 'bc-battery-kwh', bstcBox: 'q-bstc-qty', bstcTotalBox: 'q-bstc-total', bstcOffBox: 'q-bstc-none' })).catch(() => {});
       }
       // Labels, hints and the "not saved on step 3" warning, refreshed with the estimate.
       function refreshQuoting() {
@@ -4421,9 +4421,9 @@
       // Duplicate as new quote (js/quote-duplicate.js), and the options on this proposal: the recommended
       // system and its alternatives (js/quote-options.js, item 133).
       const duplicateBtn = document.getElementById('duplicate-btn');
-      const dupJs = () => loadJsOnce('/js/quote-duplicate.js?v=1', () => typeof duplicateQuote === 'function');
+      const dupJs = () => loadJsOnce('/js/quote-duplicate.js?v=2', () => typeof duplicateQuote === 'function');
       if (duplicateBtn) duplicateBtn.addEventListener('click', () => dupJs().then(() => duplicateQuoteFromButton(duplicateBtn, { project, copyBillDocs, msg: document.getElementById('action-msg') })));
-      if (!project.job_number && pricingVisible && !editMode) dupJs().then(() => loadJsOnce('/js/quote-options.js?v=1', () => typeof mountQuoteOptions === 'function'))
+      if (!project.job_number && pricingVisible && !editMode) loadJsOnce('/js/quote-options.js?v=2', () => typeof mountQuoteOptions === 'function')
         .then(() => mountQuoteOptions(document.getElementById('quote-options'), { project, copyBillDocs })).catch(() => {});
 
       // Last, after every tab-specific click listener is attached: open the tab named in the URL.

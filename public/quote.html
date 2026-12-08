@@ -544,7 +544,7 @@
       try {
         const res = await fetch(variationToken ? '/.netlify/functions/accept-variation' : '/.netlify/functions/accept-quote', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: variationToken || token, name, signature: canvas.toDataURL('image/png') }),
+          body: JSON.stringify({ token: variationToken || token, name, signature: canvas.toDataURL('image/png'), picked: typeof proposalOptionPickedId === 'function' ? proposalOptionPickedId() : '' }),
         });
         const d = await res.json();
         if (!res.ok || !d.ok) throw new Error(d.error || 'Could not approve this');
@@ -591,7 +591,7 @@
       // so an ordinary proposal (its one option is itself) does not carry it.
       const optList = !vInfo && optsData && Array.isArray(optsData.options) ? optsData.options : [];
       const hasOptions = optList.length > 1 || optList.some(o => o.id !== project.id) || (!vInfo && !!project.alternative_of && !!optsData);
-      if (hasOptions) await loadJsOnce('/js/proposal-options.js?v=1', () => typeof proposalOptionsView === 'function').catch(() => {});
+      if (hasOptions) await loadJsOnce('/js/proposal-options.js?v=2', () => typeof proposalOptionsView === 'function').catch(() => {});
       const optJs = hasOptions && typeof proposalOptionsView === 'function';
       if (optJs) proposalFollowMain(project, optsData);
       const optView = optJs ? proposalOptionsView(optsData, project, money) : null;

@@ -56,6 +56,9 @@ async function duplicateQuote(projectId, { alternativeOf = null, label = null, c
       pipeline_stage: alternativeOf ? 'archived' : 'draft_quote',
       ...(alternativeOf ? {
         alternative_of: alternativeOf, option_label: label || null, rate_card_id: src.rate_card_id,
+        // On a quote not yet sent the alternative is on the proposal from the start. On one the client
+        // already has it waits for "Put it on the proposal", so a half-changed copy never shows.
+        option_ready_at: src.status === 'draft' ? new Date().toISOString() : null,
         ...Object.fromEntries(ALTERNATIVE_ALSO_COPIES.filter((k) => src[k] !== undefined).map((k) => [k, src[k]])),
       } : {}),
       // Keep the client link, so the next save updates the same client record instead of creating another.

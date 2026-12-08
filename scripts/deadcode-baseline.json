@@ -28,7 +28,6 @@
     "export ensureGmailLabel in netlify/functions/_shared/mailboxes.js: nothing outside the file uses it",
     "export exchangeRefreshToken in netlify/functions/_shared/google-client.js: nothing outside the file uses it",
     "export extractHtml in netlify/functions/_shared/gmail-sync.js: nothing outside the file uses it",
-    "export extractJson in netlify/functions/_shared/meeting-ai.js: nothing outside the file uses it",
     "export fetchCompanySettings in netlify/functions/_shared/pdf-cover-page.js: nothing outside the file uses it",
     "export fileKind in netlify/functions/_shared/price-list-intake.js: nothing outside the file uses it",
     "export firstAddress in netlify/functions/_shared/gmail-sync.js: nothing outside the file uses it",

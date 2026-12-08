@@ -141,9 +141,11 @@ async function loadProductSheetsCards(settings) {
       renderPoints();
     });
 
-    // the rules: one save for the whole set, sorted by date, a bad row refused rather than half saved
+    // the rules: one save for the whole set, sorted by date, a bad row refused rather than half saved.
+    // A period counts once it has a start date and a factor.
+    const complete = (f) => !!(f.from && Number(f.factor) > 0);
     const saveRules = async (next) => {
-      const factors = (next.factors || []).filter(f => f.from && Number(f.factor) > 0).sort((a, b) => String(a.from).localeCompare(String(b.from)));
+      const factors = (next.factors || []).filter(complete).sort((a, b) => String(a.from).localeCompare(String(b.from)));
       const overlap = factors.some((f, i) => i > 0 && (!factors[i - 1].to || factors[i - 1].to >= f.from));
       if (overlap) { msg.innerHTML = '<div class="error-box">Two periods overlap: give the earlier one an end date before the next one starts.</div>'; return false; }
       const tiers = (next.tiers || []).filter(t => Number(t.up_to) > 0).sort((a, b) => a.up_to - b.up_to);
@@ -151,7 +153,7 @@ async function loadProductSheetsCards(settings) {
       const { error } = await supabaseClient.from('company_settings').update({ bstc_rules: clean }).eq('id', 1);
       if (error) { fail(error); return false; }
       // a new period still waiting for its factor stays on the page with what was typed in it
-      const waiting = (next.factors || []).filter(f => !(f.from && Number(f.factor) > 0));
+      const waiting = (next.factors || []).filter(f => !complete(f));
       rules = { factors: [...factors, ...waiting], tiers };
       renderProducts('<span class="subtitle">Saved.</span>');
       return true;
@@ -168,14 +170,13 @@ async function loadProductSheetsCards(settings) {
       const row = next.factors[Number(input.closest('tr').dataset.i)];
       const field = input.dataset.f;
       const value = field === 'factor' ? num(input.value) : (input.value || null);
-      const isSaved = !!(row.from && Number(row.factor) > 0);
-      if (isSaved && field !== 'to' && !(field === 'factor' ? value > 0 : value)) {
+      if (complete(row) && field !== 'to' && !complete({ ...row, [field]: value })) {
         putBack(input, field === 'factor' ? row.factor : row.from, field === 'factor' ? 'A period\'s factor' : 'A period\'s start date');
         return;
       }
       row[field] = value;
       // a new period saves once it has a start date and a factor; until then what was typed is kept
-      if (row.from && Number(row.factor) > 0) saveRules(next); else rules = next;
+      if (complete(row)) saveRules(next); else rules = next;
     }));
     productsCard.querySelectorAll('.br-remove').forEach(btn => btn.addEventListener('click', () => {
       const next = copyRules();

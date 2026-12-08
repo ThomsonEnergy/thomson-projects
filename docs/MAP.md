@@ -377,9 +377,9 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **project-money.js**: The job page's money figures (backlog item 120): the sums behind the money strip, the cost bars, the Quoted split and Job split charts, the labour ... Loaded by: project.html.
 - **proposal-options.js**: The options on a client's proposal (backlog item 133). A quote can carry the system we recommend and one or more alternatives, each a quote of its ... Loaded by: quote.html.
 - **quote-autosave.js**: The quote steps save themselves (backlog item 99, owner 18 and 20 Nov 2026). Loaded by: project.html.
-- **quote-duplicate.js**: Copies a quote (moved out of project.html, backlog item 133). Loaded by: project.html.
+- **quote-duplicate.js**: Copies a quote (moved out of project.html, backlog item 133). Loaded by: project.html, quote-options.js.
 - **quote-option-advice.js**: The option pick's review panel (backlog item 133 part 3): under the options strip on a quote with an alternative. Loaded by: quote-options.js. Calls: `suggest-quote-option`.
-- **quote-option-pick.js**: The option pick's shared rules (backlog item 133 part 3): which brand pros and cons belong to the options on a quote, the text the AI is given, and ... Loaded by: fn suggest-quote-option, quote-option-advice.js, quote-options.js.
+- **quote-option-pick.js**: The shared rules for a quote's options (backlog item 133): what an option costs the client, which options the client sees and which carries the ... Loaded by: fn suggest-quote-option, quote-option-advice.js, quote-options.js.
 - **quote-options.js**: Options on a proposal (backlog item 133): the strip at the top of a quote that shows the system we recommend and its alternatives, each a quote of ... Loaded by: project.html.
 - **quote-pictures.js**: Step 4 of a quote: Pictures of your system (backlog item 73a). Loaded by: project.html.
 - **quote-plan-list.js**: The rows of the plan finder's list on a quote's bill card (project.html, "Other plans in this area"): one row per retailer, its cheapest plan for ... Loaded by: project.html.
@@ -836,7 +836,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **sm8-staff** [requireAdmin]: Admin only. Matches each ServiceM8 staff member to a TEops person, so the ServiceM8 import (sm8-copy-attachments-background.js) can put their ... Called by: sm8-import.html. Shared: auth-users, get-integration-key, require-admin, sm8-import.
 - **submit-review**: an emailed "Ask for a review" link. Called by: review.html. Shared: require-admin.
 - **suggest-prebuild-components** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Guesses the labour and material components a prebuild needs from its name and client description ... Called by: js/prebuild-form.js. Shared: claude-json, get-integration-key, require-pricing-role.
-- **suggest-quote-option** [requirePricingRole]: The option pick (backlog item 133 part 3): drafts which option on a quote's proposal suits this job and why. Called by: js/quote-option-advice.js. Shared: agent-log, claude-json, get-integration-key, require-pricing-role.
+- **suggest-quote-option** [requirePricingRole]: The option pick (backlog item 133 part 3): drafts which option on a quote's proposal suits this job and why. Called by: js/quote-option-advice.js. Shared: agent-log, claude-json, get-integration-key, meeting-ai, require-pricing-role.
 - **suggest-stage-prebuilds** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Reads the scope of works, the pre-quote answers and the stage names, and picks prebuilds from the ... Called by: js/supabase-client.js. Shared: claude-json, get-integration-key, require-pricing-role.
 - **supplier-bill-inbox** [requirePricingRole]: Pricing roles only (the same people who can save supplier bills). Called by: js/po-bills-match.js, js/supplier-bill-actions.js, supplier-bills.html, supplier-detail.html. Shared: bill-check, require-finance-role, require-pricing-role, supplier-bill-intake.
 - **supplier-bill-move** [requirePricingRole]: move { bill_id, po_id, note } move the bill to that PO (po_id null = no PO): supplier_bill_relocate, then the bill check runs again on the bill and ... Called by: js/supplier-bill-actions.js. Shared: bill-check, require-pricing-role.
@@ -912,7 +912,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **lead-rewards**: Lead rewards as Xero credit notes (backlog item 74b, step 3b part 2; credits only, owner 20 Nov 2026). Used by: 7 files.
 - **mailbox-cleanup**: Clean up: for a mailbox with years of unread mail. Instead of loading and reading every email, the whole inbox is scanned for who sent what (sender ... Used by: mailbox-work-background.
 - **mailboxes**: Mailboxes: sales@ (shared) and each person's own Gmail (personal, private to them). Used by: 16 files.
-- **meeting-ai**: Prompt building and answer checking for the meeting AI pass (analyze-meeting-background.js). Used by: analyze-meeting-background.
+- **meeting-ai**: Prompt building and answer checking for the meeting AI pass (analyze-meeting-background.js). Used by: analyze-meeting-background, suggest-quote-option.
 - **ops-actions**: Ops manager actions for the AI assistant (docs/AI_AGENTS_PLAN.md): save an emailed bill against its PO, put one aside, and close a "Needs me" task. Used by: _shared/ai-actions.
 - **overheads-xero**: Keeps the overhead lines live from Xero's Profit and Loss report. Used by: get-overhead-xero-accounts, sync-overheads, sync-overheads-nightly.
 - **part-label-ai**: Reads a photo of a part's label (on the box, the bag or the item itself) with Claude and returns what is printed on it: the barcode digits, the part ... Used by: read-part-label.
@@ -1186,7 +1186,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **get_project_overheads**: project.html
 - **get_public_company_settings**: quote.html, rates.html
 - **get_quote_by_token**: quote.html
-- **get_quote_options**: quote.html
+- **get_quote_options**: fn accept-quote, quote.html
 - **get_quote_wait**: quote.html
 - **get_schedule_of_rates**: documents.html, rates.html
 - **get_supplier_financial_summary**: supplier-detail.html, suppliers.html
@@ -1232,7 +1232,6 @@ In square brackets: the caller checks the file names (none means it is public by
 - **project_merge_preview**: js/job-merge.js
 - **quote_client_total**: js/referral-chip.js
 - **quote_option_on_proposal**: fn accept-quote
-- **quote_option_take_lead**: _shared/create-job-from-quote
 - **rate_card_set_default**: js/settings-rate-cards.js
 - **register_ios_push_device**: js/native.js
 - **report_incident**: my-day.html
@@ -1244,7 +1243,6 @@ In square brackets: the caller checks the file names (none means it is public by
 - **schedule_repeat_remove**: js/schedule-repeat.js
 - **search_knowledge_pages**: _shared/sparky-tools
 - **send_hr_letter**: js/hr-shared.js
-- **settle_quote_options**: _shared/create-job-from-quote
 - **sign_hr_letter**: letter.html
 - **sm8_invoiced_add**: js/sm8-invoiced.js
 - **sm8_invoiced_remove**: js/sm8-invoiced.js

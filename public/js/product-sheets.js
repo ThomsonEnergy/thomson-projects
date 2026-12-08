@@ -46,11 +46,6 @@ function systemKwh(system, field = 'usable_kwh') {
   return psRound(psList(system).filter(p => p.kind === 'battery').reduce((s, p) => s + psNum(p[field]) * (psNum(p.qty) || 1), 0));
 }
 
-// The parts the CEC keeps an approved list for (batteries, inverters, panels) that are not marked
-// listed. Empty means every such part on the quote is marked CEC listed.
-function systemNotCecListed(system) {
-  return psList(system).filter(p => ['battery', 'inverter', 'panel'].includes(p.kind) && !p.cec_listed);
-}
 // True when the quote has a battery picked and every battery picked is marked CEC listed.
 function systemBatteriesCecListed(system) {
   const batteries = psList(system).filter(p => p.kind === 'battery');
@@ -116,5 +111,5 @@ function systemProductsTableHtml(system, esc, bstcQty) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { PRODUCT_KINDS, BRAND_POINT_TAGS, productSnapshot, systemKwh, systemNotCecListed, systemBatteriesCecListed, bstcPeriod, bstcNextPeriod, bstcCount, systemProductsTableHtml };
+  module.exports = { PRODUCT_KINDS, BRAND_POINT_TAGS, productSnapshot, systemKwh, systemBatteriesCecListed, bstcPeriod, bstcNextPeriod, bstcCount, systemProductsTableHtml };
 }

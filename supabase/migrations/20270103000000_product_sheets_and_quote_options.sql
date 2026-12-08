@@ -23,12 +23,16 @@
 --    when, so two options can never both be accepted. A hold only counts for two minutes: an
 --    acceptance that stopped before its job was made never blocks the other option for good.
 -- 5. get_quote_by_token also returns system_products, alternative_of and option_label.
--- 6. quote_option_on_proposal(option): an alternative is on the client's proposal only once it has a
---    price and its price, parts or battery size differ from the main quote it was copied from.
+-- 6. quote_option_on_proposal(option): an alternative is on the client's proposal only once it has
+--    been put there (option_ready_at: at once on a quote not yet sent, by a person's click on one
+--    the client already has), has a price, and its price, parts or battery size differ from the
+--    main quote it was copied from.
 --    get_quote_options(token): for the client's proposal, every open option of the quote's group
 --    (each as get_quote_by_token returns it), which one is recommended, and the reviewed advice
---    with its checked points in words (only while it is about the option recommended now: move
---    the mark and the reasons come off). Public by the quote's own random token, like the proposal.
+--    with its checked points in words (only while it is about the option recommended now and the
+--    options as they were when it was reviewed: move the mark, rename an option or change its
+--    parts and the reasons come off). null for a quote that never had an alternative. Public by
+--    the quote's own random token, like the proposal.
 -- 7. claim_quote_option(quote) and settle_quote_options(quote): only the server calls them, when a
 --    quote is approved. The first holds the quote for one option (or says another option has it);
 --    the second, once that option is approved, declines the others and makes the approved option
@@ -87,7 +91,6 @@ create table if not exists public.brand_points (
   created_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now()
 );
-create index if not exists brand_points_brand_idx on public.brand_points (lower(brand));
 create index if not exists brand_points_checked_by_idx on public.brand_points (checked_by);
 create index if not exists brand_points_created_by_idx on public.brand_points (created_by);
 
@@ -160,8 +163,9 @@ alter table public.projects add column if not exists recommended_option_id uuid;
 alter table public.projects add column if not exists option_advice jsonb;
 alter table public.projects add column if not exists chosen_option_id uuid;
 alter table public.projects add column if not exists chosen_option_at timestamptz;
+-- when an alternative was put on the proposal: at once on a quote not yet sent, by a person's click on one the client already has
+alter table public.projects add column if not exists option_ready_at timestamptz;
 create index if not exists projects_alternative_of_idx on public.projects (alternative_of) where alternative_of is not null;
-create index if not exists projects_recommended_option_idx on public.projects (recommended_option_id) where recommended_option_id is not null;
 
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'projects_alternative_not_self') then
@@ -333,24 +337,26 @@ $$;
 revoke execute on function public.get_quote_by_token(text) from public;
 grant execute on function public.get_quote_by_token(text) to anon, authenticated;
 
--- The parts of a quote as one line of text (brand, part number and quantity of each, in order), to
--- tell whether an alternative still has the parts it was copied with. Not the whole snapshot: a
--- CEC tick refreshed on one copy is not a different system.
+-- The parts of a quote as one line of text (brand, part number and quantity of each, in order, exactly
+-- as stored), to tell whether an alternative still has the parts it was copied with. Not the whole
+-- snapshot: a CEC tick refreshed on one copy is not a different system. js/quote-option-pick.js
+-- (pickPartsKey) builds the same text.
 create or replace function public.quote_parts_key(p_parts jsonb)
 returns text
 language sql
 immutable
 set search_path = public
 as $$
-  select coalesce(string_agg(lower(coalesce(x ->> 'brand', '')) || '|' || lower(coalesce(x ->> 'part_number', '')) || '|' || coalesce(x ->> 'qty', ''), ';' order by n), '')
+  select coalesce(string_agg(coalesce(x ->> 'brand', '') || '|' || coalesce(x ->> 'part_number', '') || '|' || coalesce(x ->> 'qty', ''), ';' order by n), '')
   from jsonb_array_elements(case when jsonb_typeof(p_parts) = 'array' then p_parts else '[]'::jsonb end) with ordinality as t(x, n);
 $$;
 revoke execute on function public.quote_parts_key(jsonb) from public, anon, authenticated;
 grant execute on function public.quote_parts_key(jsonb) to service_role;
 
--- Is this alternative on the client's proposal? Only once it has a price and is no longer a plain
--- copy of its main quote: an alternative starts as a copy (same stages, parts and battery size), and
--- one made on a quote the client already has must not show, or be accepted, before it is changed.
+-- Is this alternative on the client's proposal? Only once it has been put there (option_ready_at:
+-- set when it is made on a quote not yet sent, and by a person's click on a quote the client already
+-- has, so a half-changed one never shows), has a price, and is no longer a plain copy of its main
+-- quote (it starts as one: same stages, parts and battery size).
 -- js/quote-option-pick.js (optionOnProposal) has the same rule for the staff's strip.
 create or replace function public.quote_option_on_proposal(p_option_id uuid)
 returns boolean
@@ -359,6 +365,7 @@ stable
 set search_path = public
 as $$
   select o.status <> 'declined'
+    and o.option_ready_at is not null
     and exists (select 1 from cost_centres c where c.project_id = o.id and c.quoted_amount > 0)
     and ((select coalesce(sum(c.quoted_amount), 0) from cost_centres c where c.project_id = o.id)
            is distinct from (select coalesce(sum(c.quoted_amount), 0) from cost_centres c where c.project_id = m.id)
@@ -375,7 +382,8 @@ grant execute on function public.quote_option_on_proposal(uuid) to service_role;
 -- for each option and nothing else. Once one option is approved the others are declined, so an
 -- approved group comes back as that one option. An alternative follows its main quote: main_status
 -- and main_expired (with its valid-until, sent and declined dates) say whether the quote is still
--- open, whichever option's link was opened.
+-- open, whichever option's link was opened. A quote that never had an alternative returns null, so
+-- an ordinary proposal is not built a second time.
 create or replace function public.get_quote_options(p_token text)
 returns json
 language plpgsql
@@ -385,11 +393,20 @@ as $$
 declare
   v_main uuid;
   v_rec uuid;
+  v_key text;
   result jsonb;
 begin
   if p_token is null or length(p_token) < 16 then return null; end if;
   select coalesce(q.alternative_of, q.id) into v_main from projects q where q.quote_token = p_token and q.job_number is null;
-  if v_main is null then return null; end if;
+  if v_main is null or not exists (select 1 from projects o where o.alternative_of = v_main) then return null; end if;
+
+  -- the options the client sees, as one line of text (each one's id, name and parts): the reasons
+  -- are stored with the line they were checked against (js/quote-option-pick.js, optionsKey)
+  select string_agg(o.id::text || '|' || coalesce(o.option_label, '') || '|' || quote_parts_key(o.system_products), '~' order by o.id)
+    into v_key
+  from projects o
+  where (o.id = v_main or o.alternative_of = v_main) and o.job_number is null and o.status <> 'declined'
+    and (o.id = v_main or quote_option_on_proposal(o.id));
 
   -- the option we recommend: the one marked, while the client can still see it, else the main quote
   select coalesce(
@@ -416,9 +433,11 @@ begin
         -- an alternative with no price yet, or still a plain copy of the main quote, is not shown to the client
         and (o.id = m.id or quote_option_on_proposal(o.id))),
     -- the reasons show only once a person has reviewed them, and only while they are about the
-    -- option recommended now (move the mark and they come off by themselves)
+    -- option recommended now and the options as they were when reviewed (move the mark, rename an
+    -- option or change its parts and they come off by themselves)
     'advice', case when m.option_advice ->> 'reviewed_at' is null
-        or (m.option_advice ->> 'recommended_id') is distinct from v_rec::text then null else jsonb_build_object(
+        or (m.option_advice ->> 'recommended_id') is distinct from v_rec::text
+        or (m.option_advice ->> 'options_key') is distinct from v_key then null else jsonb_build_object(
       'why', m.option_advice ->> 'why',
       'points', (
         select coalesce(jsonb_agg(jsonb_build_object('brand', bp.brand, 'side', bp.side, 'point', bp.point)
@@ -436,7 +455,8 @@ end;
 $$;
 
 revoke execute on function public.get_quote_options(text) from public;
-grant execute on function public.get_quote_options(text) to anon, authenticated;
+-- accept-quote (the server) also reads it, to check the client chose an option
+grant execute on function public.get_quote_options(text) to anon, authenticated, service_role;
 
 -- Holds a quote for one of its options, just before the job is made from it. Returns 'ok' when
 -- this option now holds the quote (or the quote has no options), 'taken' when another option has

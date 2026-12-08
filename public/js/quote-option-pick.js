@@ -1,10 +1,11 @@
-// The option pick's shared rules (backlog item 133 part 3): which brand pros and cons belong to
-// the options on a quote, the text the AI is given, and how its answer is tidied before a person
-// sees it.
+// The shared rules for a quote's options (backlog item 133): what an option costs the client, which
+// options the client sees and which carries the Recommended mark, which brand pros and cons belong
+// to them, the text the AI is given, and how its answer is tidied before a person sees it.
 //
-// Who calls it: js/quote-option-advice.js (the review panel on a quote, for which points to list)
-// and netlify/functions/suggest-quote-option.js (the AI call). Pure functions: no page, no
-// database. agents/evals/quote-option-pick/run.js runs its checks.
+// Who calls it: js/quote-options.js (the strip on a quote), js/quote-option-advice.js (the review
+// panel, for which points to list and whether the reasons still match the options) and
+// netlify/functions/suggest-quote-option.js (the AI call). Pure functions: no page, no database.
+// agents/evals/quote-option-pick/run.js runs its checks.
 
 const PICK_SYSTEM_KINDS = ['battery', 'inverter', 'gateway'];
 const PICK_MAX_QUESTIONS = 4;
@@ -26,21 +27,39 @@ function optionPrice(option, company) {
   return Math.max(0, r2(exGst + r2(exGst * 0.10) - withGst(stc) - withGst(Number(option.bstc_total) || 0)));
 }
 
-// Is this option on the client's proposal? The main quote always. An alternative only once it has a
-// price and is no longer a plain copy of the main quote (it starts as one: same stage total, parts
-// and battery size), so one added to a quote the client already has never shows half made. The
-// database has the same rule (quote_option_on_proposal), which is what the proposal itself obeys.
-// Both need: id, status, battery_kwh, system_products, cost_centres: [{ quoted_amount }].
-function optionOnProposal(option, main) {
+// An option's parts as one line of text (brand, part number and quantity of each, in order, exactly
+// as stored). The database builds the same text (quote_parts_key).
+const pickPartsKey = (o) => (Array.isArray(o.system_products) ? o.system_products : [])
+  .map(x => [(x && x.brand) || '', (x && x.part_number) || '', x && x.qty != null ? x.qty : ''].join('|')).join(';');
+
+// Is this option on the client's proposal? The main quote always. An alternative only once it has
+// been put there (option_ready_at: set when it is made on a quote not yet sent, and by "Put it on
+// the proposal" on a quote the client already has, so a half-changed one never shows), has a price,
+// and is no longer a plain copy of the main quote (it starts as one: same stage total, parts and
+// battery size). The database has the same rule (quote_option_on_proposal), which is what the
+// proposal itself obeys. ready: false leaves the first test out (would it show once put there?).
+// Both need: id, status, option_ready_at, battery_kwh, system_products, cost_centres: [{ quoted_amount }].
+function optionOnProposal(option, main, { ready = true } = {}) {
   if (!option || !main) return false;
   if (option.id === main.id) return true;
   const stages = (o) => (o.cost_centres || []);
   const total = (o) => stages(o).reduce((s, c) => s + (Number(c.quoted_amount) || 0), 0);
-  if (option.status === 'declined' || !stages(option).some(c => Number(c.quoted_amount) > 0)) return false;
-  const parts = (o) => (Array.isArray(o.system_products) ? o.system_products : [])
-    .map(x => [String((x && x.brand) || '').toLowerCase(), String((x && x.part_number) || '').toLowerCase(), x && x.qty != null ? String(x.qty) : ''].join('|')).join(';');
-  return Math.round(total(option) * 100) !== Math.round(total(main) * 100) || parts(option) !== parts(main)
+  if (option.status === 'declined' || (ready && !option.option_ready_at) || !stages(option).some(c => Number(c.quoted_amount) > 0)) return false;
+  return Math.round(total(option) * 100) !== Math.round(total(main) * 100) || pickPartsKey(option) !== pickPartsKey(main)
     || (Number(option.battery_kwh) || 0) !== (Number(main.battery_kwh) || 0);
+}
+
+// The options the client sees, of a quote's rows (the main quote and its alternatives), and which
+// of them carries the Recommended mark (the main quote unless the marked one is still shown).
+const optionsShown = (rows, main) => (rows || []).filter(r => r.status !== 'declined' && optionOnProposal(r, main));
+const optionMarked = (shown, main) => (main && shown.some(r => r.id === main.recommended_option_id) ? main.recommended_option_id : main ? main.id : null);
+
+// The options the client sees as one line of text: each one's id, name and parts, in id order.
+// The reviewed reasons are stored with it (option_advice.options_key) and get_quote_options builds
+// the same line, so reasons written for other options come off the proposal by themselves.
+function optionsKey(shown) {
+  return [...(shown || [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map(o => `${o.id}|${o.option_label || ''}|${pickPartsKey(o)}`).join('~');
 }
 
 // The brands an option is built from: its battery, inverter and gateway, and any brand that has
@@ -90,6 +109,17 @@ function pickPromptParts({ options, points, tags, answers, money }) {
   return { optionsText, pointsText, answersText };
 }
 
+// The prompt with its blanks filled. job: what the quote knows about the job, as plain text.
+function pickPrompt(template, { options, points, tags, answers, money, job }) {
+  const t = pickPromptParts({ options, points, tags, answers, money });
+  return template
+    .replace('{{options}}', () => t.optionsText)
+    .replace('{{job}}', () => job)
+    .replace('{{points}}', () => t.pointsText)
+    .replace('{{tags}}', () => Object.entries(tags || {}).map(([k, v]) => `${k} (${v})`).join(', '))
+    .replace('{{answers}}', () => t.answersText || '(none)');
+}
+
 // The AI's answer, made safe to show a person: the letter becomes the option, the codes become
 // point ids (one that is not on the list is dropped), the reason loses any sentence with a dollar
 // figure (the proposal shows the prices, and a price can change after the words are written) and
@@ -111,5 +141,5 @@ function cleanPick(raw, { options, points }) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { PICK_MAX_QUESTIONS, optionPrice, optionOnProposal, optionBrands, pointsForOptions, pickPromptParts, cleanPick };
+  module.exports = { pickLow, optionPrice, optionOnProposal, optionsShown, optionMarked, optionsKey, optionBrands, pointsForOptions, pickPromptParts, pickPrompt, cleanPick };
 }

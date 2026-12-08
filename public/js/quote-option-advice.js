@@ -4,15 +4,17 @@
 // checked brand pros and cons, and saves nothing). A person then edits the reason, ticks the
 // points the client should weigh up, answers anything the AI was not sure of (and asks again),
 // and puts it on the proposal. Nothing here reaches the client until that button is pressed, and
-// the reasons come off by themselves if the Recommended mark is moved to another option
-// (get_quote_options checks both). "Write them yourself" does the same without the AI.
+// the reasons come off by themselves if the Recommended mark is moved to another option, or an
+// option is renamed, swapped or has its parts changed after they were checked (the reasons are
+// stored with optionsKey, the options as they were; get_quote_options checks all of it).
+// "Write them yourself" does the same without the AI.
 //
 // Who calls it: js/quote-options.js, on the main quote, as
 //   mountOptionAdvice(box, { project, options(), marked(), onMark(id) })
-// options() are the options the client sees (the main quote and every priced alternative, each
-// with id, option_label, system_products), marked() the id that carries the Recommended mark,
-// onMark(id) tells the strip the mark moved. Returns { markMoved() } for the strip to call when a
-// person moves the mark there. Reads brand_points; writes projects.option_advice and
+// options() are the options the client sees (the main quote and every alternative on the proposal,
+// each with id, option_label, system_products), marked() the id that carries the Recommended mark,
+// onMark(id) tells the strip the mark moved. Returns { refresh() } for the strip to call when a
+// person moves the mark or renames an option there. Reads brand_points; writes projects.option_advice and
 // projects.recommended_option_id. Needs js/quote-option-pick.js and js/product-sheets.js (loaded
 // here), supabaseClient, escapeHtml, friendlyError, loadJsOnce.
 
@@ -20,12 +22,16 @@ async function mountOptionAdvice(box, ctx) {
   if (!box || !ctx || !ctx.project) return null;
   const project = ctx.project;
   const mainId = project.id;
+  let allPoints;
   try {
-    await loadJsOnce('/js/quote-option-pick.js?v=1', () => typeof pointsForOptions === 'function');
-    await loadJsOnce('/js/product-sheets.js?v=1', () => typeof bstcCount === 'function');
+    const [, , got] = await Promise.all([
+      loadJsOnce('/js/quote-option-pick.js?v=2', () => typeof optionsKey === 'function'),
+      loadJsOnce('/js/product-sheets.js?v=1', () => typeof bstcCount === 'function'),
+      supabaseClient.from('brand_points').select('id, brand, side, point, applies_when, checked, sort_order').order('sort_order').order('created_at'),
+    ]);
+    if (got.error) return null; // the table arrives with migration 20270103000000
+    allPoints = got.data;
   } catch (_) { return null; }
-  const { data: allPoints, error } = await supabaseClient.from('brand_points').select('id, brand, side, point, applies_when, checked, sort_order').order('sort_order').order('created_at');
-  if (error) return null; // the table arrives with migration 20270103000000
 
   let saved = project.option_advice && typeof project.option_advice === 'object' && project.option_advice.recommended_id ? project.option_advice : null;
   let draft = saved;                       // what the panel shows; another object than saved while a new draft waits
@@ -35,8 +41,12 @@ async function mountOptionAdvice(box, ctx) {
   const esc = escapeHtml;
   const points = () => pointsForOptions(allPoints || [], ctx.options());
   const label = (id) => { const list = ctx.options(); const i = list.findIndex(r => r.id === id); return i < 0 ? '' : (list[i].option_label || `Option ${i + 1}`); };
-  const isLive = () => !!(saved && saved.reviewed_at && saved.recommended_id === ctx.marked());
+  // Reviewed reasons are on the proposal while the mark is where they put it and the options are
+  // as they were then. Off it otherwise: the mark moved (stale), or an option changed (changed).
+  const sameOptions = () => (saved.options_key || '') === optionsKey(ctx.options());
+  const isLive = () => !!(saved && saved.reviewed_at && saved.recommended_id === ctx.marked() && sameOptions());
   const isStale = () => !!(saved && saved.reviewed_at && saved.recommended_id !== ctx.marked());
+  const isChanged = () => !!(saved && saved.reviewed_at && saved.recommended_id === ctx.marked() && !sameOptions());
   const waiting = () => !!draft && draft !== saved && isLive(); // a new draft over reasons still on the proposal
   const dayOf = (iso) => new Date(iso).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short' });
   const say = (text, bad) => { const el = box.querySelector('.qa-msg'); if (el) { el.textContent = text || ''; el.style.color = bad ? 'var(--danger, #dc2626)' : ''; } };
@@ -44,7 +54,7 @@ async function mountOptionAdvice(box, ctx) {
 
   async function store(next) {
     const fields = { option_advice: next };
-    if (next && next.reviewed_at) fields.recommended_option_id = next.recommended_id === mainId ? null : next.recommended_id;
+    if (next.reviewed_at) fields.recommended_option_id = next.recommended_id === mainId ? null : next.recommended_id;
     const { error: err } = await supabaseClient.from('projects').update(fields).eq('id', mainId);
     if (err) { say(friendlyError(err), true); return false; }
     Object.assign(project, fields);
@@ -113,10 +123,12 @@ async function mountOptionAdvice(box, ctx) {
 
     const live = isLive() && !waiting();
     const stale = isStale() && draft === saved;
+    const changed = isChanged() && draft === saved;
     const forLabel = label(draft.recommended_id) || 'an option that is no longer on this proposal';
     const moves = draft.recommended_id !== ctx.marked() && !!label(draft.recommended_id);
     const head = live ? `The reasons are on the proposal <span class="subtitle" style="font-size:12px; font-weight:400;">(since ${esc(dayOf(saved.reviewed_at))}: the client reads them under "${esc(forLabel)}")</span>`
       : stale ? `<span style="color:var(--warning, #b45309);">The reasons are off the proposal:</span> <span style="font-weight:400;">they were written for "${esc(forLabel)}" and the Recommended mark is now on "${esc(label(ctx.marked()))}".</span>`
+      : changed ? '<span style="color:var(--warning, #b45309);">The reasons are off the proposal:</span> <span style="font-weight:400;">an option was renamed or had its parts changed after they were checked. Read them again, then put them back.</span>'
       : waiting() ? 'A new draft, not on the proposal yet <span class="subtitle" style="font-size:12px; font-weight:400;">(the client still sees the earlier reasons)</span>'
       : 'Reasons drafted, not on the proposal yet <span class="subtitle" style="font-size:12px; font-weight:400;">(the client sees nothing until you put them there)</span>';
     const on = new Set(draft.points_on || []);
@@ -149,7 +161,7 @@ async function mountOptionAdvice(box, ctx) {
           </div>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px;">
-          ${stale ? btn('qa-retarget', `Rewrite them for "${esc(label(ctx.marked()))}"`) : btn('qa-put', live ? 'Save changes' : 'Put it on the proposal')}
+          ${stale ? btn('qa-retarget', `Rewrite them for "${esc(label(ctx.marked()))}"`) : btn('qa-put', live ? 'Save changes' : changed ? 'Put it back on the proposal' : 'Put it on the proposal')}
           ${pts.length ? btn('qa-ask', (draft.questions || []).length ? 'Ask the AI again with these answers' : 'Ask the AI again', true) : ''}
           ${live ? btn('qa-off', 'Take it off the proposal', true) : ''}
         </div>
@@ -176,8 +188,14 @@ async function mountOptionAdvice(box, ctx) {
       if (!label(next.recommended_id)) { say('That option is no longer on this proposal. Ask the AI again.', true); return; }
       put.disabled = true;
       const { data: { session } } = await supabaseClient.auth.getSession();
-      if (await store({ ...next, reviewed_at: new Date().toISOString(), reviewed_by: session ? session.user.id : null })) { isOpen = false; draw(); say('On the proposal.'); } else put.disabled = false;
+      if (await store({ ...next, reviewed_at: new Date().toISOString(), reviewed_by: session ? session.user.id : null, options_key: optionsKey(ctx.options()) })) { isOpen = false; draw(); say('On the proposal.'); } else put.disabled = false;
     });
+    // reasons on the proposal, then edited: say the client still reads the saved words
+    if (put && isLive() && !waiting()) {
+      const unsaved = () => say('Changed, not saved yet: the client still reads the earlier words until you press Save changes.');
+      box.querySelectorAll('.qa-why').forEach(el => el.addEventListener('input', unsaved));
+      box.querySelectorAll('.qa-point').forEach(el => el.addEventListener('change', unsaved));
+    }
     const off = box.querySelector('.qa-off');
     if (off) off.addEventListener('click', async () => {
       off.disabled = true;
@@ -190,9 +208,10 @@ async function mountOptionAdvice(box, ctx) {
     });
   }
 
-  // The strip moved the Recommended mark: the panel redraws for the new option, keeping whatever is
-  // typed in its boxes and not yet saved (as a draft of its own, so the saved reasons are untouched).
-  function markMoved() {
+  // The strip moved the Recommended mark or renamed an option: the panel redraws for it, keeping
+  // whatever is typed in its boxes and not yet saved (as a draft of its own, so the saved reasons
+  // are untouched).
+  function refresh() {
     if (!draft) return;
     if (box.querySelector('.qa-why')) {
       const typed = readForm();
@@ -203,5 +222,5 @@ async function mountOptionAdvice(box, ctx) {
   }
 
   draw();
-  return { markMoved };
+  return { refresh };
 }

@@ -7,9 +7,10 @@
 // the run, never into the repo. The cases are made up (no real client is in this folder).
 const path = require('path');
 const root = path.join(__dirname, '..', '..', '..');
-const { optionPrice, optionOnProposal, optionBrands, pointsForOptions, pickPromptParts, cleanPick } = require(path.join(root, 'public', 'js', 'quote-option-pick.js'));
+const { optionPrice, optionOnProposal, optionsKey, optionBrands, pointsForOptions, pickPromptParts, pickPrompt, cleanPick } = require(path.join(root, 'public', 'js', 'quote-option-pick.js'));
 const { BRAND_POINT_TAGS } = require(path.join(root, 'public', 'js', 'product-sheets.js'));
 const { quickJson, claudeText } = require(path.join(root, 'netlify', 'functions', '_shared', 'claude-json.js'));
+const { extractJson } = require(path.join(root, 'netlify', 'functions', '_shared', 'meeting-ai.js'));
 const { QUOTE_OPTION_PICK_PROMPT } = require(path.join(__dirname, '..', '..', 'prompts', 'quote-option-pick.js'));
 const set = require('./cases.json');
 
@@ -39,10 +40,14 @@ say(optionPrice({ bstc_total: 0, cost_centres: [stage(10000), { quoted_amount: 9
 
 // which options are on the client's proposal (the database's quote_option_on_proposal has the same rule)
 const mainQ = { id: 'm', status: 'sent', battery_kwh: 27.12, system_products: [{ brand: 'Sigenergy', part_number: 'SIG-BAT-10', qty: 3, cec_checked_on: '2026-12-01' }], cost_centres: [stage(17000)] };
-const copy = (over) => ({ ...mainQ, id: 'a', status: 'draft', system_products: [{ brand: 'sigenergy', part_number: 'SIG-BAT-10', qty: 3, cec_checked_on: '2026-12-08' }], ...over });
+const copy = (over) => ({ ...mainQ, id: 'a', status: 'draft', option_ready_at: '2026-12-08T00:00:00Z', system_products: [{ brand: 'Sigenergy', part_number: 'SIG-BAT-10', qty: 3, cec_checked_on: '2026-12-08' }], ...over });
 say(optionOnProposal(mainQ, mainQ) && !optionOnProposal(copy({}), mainQ), 'shown: a just-made copy of the main quote is not on the proposal');
 say(optionOnProposal(copy({ cost_centres: [stage(14000)] }), mainQ) && optionOnProposal(copy({ battery_kwh: 27.9 }), mainQ) && optionOnProposal(copy({ system_products: [{ brand: 'Fox ESS', part_number: 'EQ4800', qty: 6 }] }), mainQ), 'shown: a changed price, battery size or part puts it there');
 say(!optionOnProposal(copy({ cost_centres: [stage(0)], battery_kwh: 10 }), mainQ) && !optionOnProposal(copy({ status: 'declined', battery_kwh: 10 }), mainQ), 'shown: never without a price, never once declined');
+say(!optionOnProposal(copy({ battery_kwh: 10, option_ready_at: null }), mainQ) && optionOnProposal(copy({ battery_kwh: 10, option_ready_at: null }), mainQ, { ready: false }), 'shown: a changed one made on a sent quote waits until it is put on the proposal');
+const fox = copy({ id: 'b', option_label: 'Fox ESS 27 kWh', system_products: [{ brand: 'Fox ESS', part_number: 'EQ4800', qty: 6 }] });
+say(optionsKey([fox, mainQ]) === 'b|Fox ESS 27 kWh|Fox ESS|EQ4800|6~m||Sigenergy|SIG-BAT-10|3' && optionsKey([mainQ, fox]) === optionsKey([fox, mainQ]), 'key: each shown option\'s id, name and parts, in id order');
+say(optionsKey([mainQ, { ...fox, option_label: 'Fox' }]) !== optionsKey([mainQ, fox]) && optionsKey([mainQ, { ...fox, system_products: [{ brand: 'Fox ESS', part_number: 'EQ4800', qty: 5 }] }]) !== optionsKey([mainQ, fox]) && optionsKey([mainQ]) !== optionsKey([mainQ, fox]), 'key: a new name, a changed part or one option fewer is a different key');
 
 const parts = pickPromptParts({ options: set.options, points, tags: BRAND_POINT_TAGS, answers: [{ ask: 'Generator on site?', answer: 'Yes' }, { ask: 'Blank', answer: ' ' }], money });
 say(/^Option A: "Sigenergy 10s-27" \(the one staff mark as recommended today\)/.test(parts.optionsText) && /Option B: "Fox ESS 27 kWh"\n/.test(parts.optionsText), 'prompt: options go by letter, the marked one says so');
@@ -69,10 +74,7 @@ say(!/\u2014/.test(QUOTE_OPTION_PICK_PROMPT) && ['{{options}}', '{{job}}', '{{po
   }
   const fetch = require(path.join(root, 'node_modules', 'node-fetch'));
   for (const k of set.cases) {
-    const t = pickPromptParts({ options: set.options, points, tags: BRAND_POINT_TAGS, answers: k.answers, money });
-    const prompt = QUOTE_OPTION_PICK_PROMPT
-      .replace('{{options}}', () => t.optionsText).replace('{{job}}', () => k.job).replace('{{points}}', () => t.pointsText)
-      .replace('{{tags}}', () => Object.entries(BRAND_POINT_TAGS).map(([a, b]) => `${a} (${b})`).join(', ')).replace('{{answers}}', () => t.answersText || '(none)');
+    const prompt = pickPrompt(QUOTE_OPTION_PICK_PROMPT, { options: set.options, points, tags: BRAND_POINT_TAGS, answers: k.answers, money, job: k.job });
     let got, detail = '';
     try {
       const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -81,7 +83,7 @@ say(!/\u2014/.test(QUOTE_OPTION_PICK_PROMPT) && ['{{options}}', '{{job}}', '{{po
       });
       if (!res.ok) throw new Error(`API ${res.status} ${(await res.text()).slice(0, 200)}`);
       const raw = claudeText(await res.json());
-      got = cleanPick(JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)), { options: set.options, points });
+      got = cleanPick(extractJson(raw), { options: set.options, points });
     } catch (err) { say(false, `model: ${k.id}`, err.message); continue; }
     const asked = got.questions.map((q) => q.about);
     const wrong = [

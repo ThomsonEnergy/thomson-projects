@@ -4671,12 +4671,15 @@ async function findLinkedSiteInspection(project) {
     if (viaLead) return viaLead;
   }
 
+  // the quote whose options are the group (item 133): this quote's main one, or for a job its source quote's
+  let mainId = project.job_number ? null : (project.alternative_of || project.id);
   if (project.source_quote_id) {
     const { data: viaQuote } = await supabaseClient.from('site_inspections')
       .select('id, status').eq('project_id', project.source_quote_id).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (viaQuote) return viaQuote;
 
-    const { data: quote } = await supabaseClient.from('projects').select('lead_id').eq('id', project.source_quote_id).maybeSingle();
+    const { data: quote } = await supabaseClient.from('projects').select('lead_id, alternative_of').eq('id', project.source_quote_id).maybeSingle();
+    mainId = quote?.alternative_of || project.source_quote_id;
     if (quote?.lead_id) {
       const { data: viaQuoteLead } = await supabaseClient.from('site_inspections')
         .select('id, status').eq('lead_id', quote.lead_id).order('created_at', { ascending: false }).limit(1).maybeSingle();
@@ -4686,16 +4689,10 @@ async function findLinkedSiteInspection(project) {
 
   // A quote with options (item 133): the visit was recorded on one of them (or on that one's lead),
   // and it is the same site for every option and for the job made from any of them.
-  const quoteId = project.source_quote_id || (project.job_number ? null : project.id);
-  if (quoteId) {
-    const { data: near } = await supabaseClient.from('projects').select('id, lead_id, alternative_of').or(`id.eq.${quoteId},alternative_of.eq.${quoteId}`).is('job_number', null);
-    const self = (near || []).find(r => r.id === quoteId);
-    let group = near || [];
-    if (self && self.alternative_of) {
-      const { data: rest } = await supabaseClient.from('projects').select('id, lead_id, alternative_of').or(`id.eq.${self.alternative_of},alternative_of.eq.${self.alternative_of}`).is('job_number', null);
-      group = rest || [];
-    }
-    const others = group.filter(r => r.id !== quoteId);
+  if (mainId) {
+    const quoteId = project.source_quote_id || project.id;
+    const { data: group } = await supabaseClient.from('projects').select('id, lead_id').or(`id.eq.${mainId},alternative_of.eq.${mainId}`).is('job_number', null);
+    const others = (group || []).filter(r => r.id !== quoteId);
     if (others.length) {
       const { data: viaOption } = await supabaseClient.from('site_inspections')
         .select('id, status').in('project_id', others.map(r => r.id)).order('created_at', { ascending: false }).limit(1).maybeSingle();

@@ -251,12 +251,9 @@ async function holdQuoteForOption(supabaseAdmin, quoteId) {
   if (data === 'declined') throw new Error('This quote was declined. Please contact us if you would like to go ahead.');
   if (data !== 'ok') throw new Error('Quote not found');
 }
-async function takeQuoteLead(supabaseAdmin, quoteId) {
-  const { error } = await supabaseAdmin.rpc('quote_option_take_lead', { p_quote_id: quoteId });
-  if (error && !optionsNotThereYet(error)) throw error;
-}
-async function settleQuoteOptions(supabaseAdmin, quoteId) {
-  const { error } = await supabaseAdmin.rpc('settle_quote_options', { p_quote_id: quoteId });
+// One of the options' database steps by name (quote_option_take_lead, settle_quote_options).
+async function optionStep(supabaseAdmin, fn, quoteId) {
+  const { error } = await supabaseAdmin.rpc(fn, { p_quote_id: quoteId });
   if (error && !optionsNotThereYet(error)) throw error;
 }
 
@@ -302,7 +299,7 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
     if (whole || stillBeingMade) {
       if (whole) {
         await markQuoteApproved(supabaseAdmin, quote, approvedBy, approvalNote);
-        await settleQuoteOptions(supabaseAdmin, quoteId);
+        await optionStep(supabaseAdmin, 'settle_quote_options', quoteId);
       }
       return { jobId: existingJob.id, jobNumber: existingJob.job_number, invoiceToken: existingInvoice?.invoice_token || null };
     }
@@ -503,16 +500,16 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
   // A referred quote earns its referrer's lead reward now, the amount fixed (item 74b, lead_reward_earn).
   // Best effort: it never stops a job being made, and calling it twice does nothing. First an accepted
   // alternative takes the quote's lead and referrer (item 133), or the two below would find neither.
-  try { await takeQuoteLead(supabaseAdmin, quoteId); } catch (e) { console.error('create-job-from-quote: the lead did not follow the accepted option', e.message); }
+  try { await optionStep(supabaseAdmin, 'quote_option_take_lead', quoteId); } catch (e) { console.error('create-job-from-quote: the lead did not follow the accepted option', e.message); }
   try { const { error: lrErr } = await supabaseAdmin.rpc('lead_reward_earn', { p_job: job.id }); if (lrErr) throw lrErr; } catch (e) { console.error('create-job-from-quote: lead reward not recorded', e.message); }
   // The same for a quote from a staff member's personal link: their link bonus (item 74b 7a, staff_bonus_earn).
   try { const { error: sbErr } = await supabaseAdmin.rpc('staff_bonus_earn', { p_job: job.id }); if (sbErr) throw sbErr; } catch (e) { console.error('create-job-from-quote: link bonus not recorded', e.message); }
 
   // Last, so a quote still not approved while its job exists marks an attempt that stopped part way.
   await markQuoteApproved(supabaseAdmin, quote, approvedBy, approvalNote);
-  await settleQuoteOptions(supabaseAdmin, quoteId);
+  await optionStep(supabaseAdmin, 'settle_quote_options', quoteId);
 
   return { jobId: job.id, jobNumber: job.job_number, invoiceToken };
 }
 
-module.exports = { createJobFromQuote, holdQuoteForOption };
+module.exports = { createJobFromQuote, holdQuoteForOption, optionsNotThereYet };
