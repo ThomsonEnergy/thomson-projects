@@ -36,7 +36,7 @@ Live progress on the outside accounts (D-U-N-S, Apple, Twilio, Telstra, Google W
 
 ## High lead time, start now
 
-- **Apple Developer organisation account:** D-U-N-S received 17 Oct 2026; enrolment submitted 17 Oct, Apple is verifying. Blocks item 3, and so item 7.
+- **Apple Developer organisation account:** approved and paid 8 Dec 2026 (order W1590102116, A$149 a year). Once the activation email arrives, do the 9 setup steps in `docs/IOS_APP.md` (app ID, push key, App Store Connect listing, GitHub secrets, first TestFlight build). Unblocks item 3, and so item 7.
 - **Twilio:** Business Profile and AU Mobile bundle approved 18 Oct 2026, test number active. Next: port 0455 415 464 from Telstra once the build is tested. Item 7 is built after the native app.
 - **NSW surveillance notice:** get the notice and policy reviewed by Formby or an HR adviser, then 14 days' written notice before AI reading or tracking starts. Blocks AI on chat, email, voice and location (items 2, 5, 6).
 - **BCNSW eCert API access (item 102):** owner to ask BCNSW for API access, the technical pack and test credentials, and whether a fixed IP address is needed (asked for 20 Nov 2026, not yet sent). Blocks item 102 (CCEW sent from the job). Item 116 part A files the finished CCEW from BCNSW's own email without the API, so the API now only saves the typing.
