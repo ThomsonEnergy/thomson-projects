@@ -280,6 +280,7 @@
   <script src="/js/supabase-client.js?v=160"></script>
   <script src="/js/schedule-of-rates.js?v=5"></script>
   <script src="/js/solar-roi.js?v=26"></script>
+  <script src="/js/product-sheets.js?v=1"></script>
   <script>
     const token = new URLSearchParams(window.location.search).get('token');
     // ?variation=<token>: the page a client gets to approve a fixed-price variation - their original
@@ -786,21 +787,27 @@
       // 3a. Your system: the equipment from the Pylon design (solar and battery proposals), with
       // what the battery discount depends on. Only when Pylon has given us real models.
       const pd = project.pylon_data || {};
+      // the exact parts picked on the quote (item 133) print with their part numbers, and stand in
+      // for the Pylon design's row of the same kind
+      const picked = Array.isArray(project.system_products) ? project.system_products.filter(p => p && typeof p === 'object') : [];
+      const pickedKinds = picked.map(p => ({ panel: 'Solar panels', inverter: 'Inverter', battery: 'Battery' })[p.kind]).filter(Boolean);
+      const pickedHtml = picked.length && typeof systemProductsTableHtml === 'function' ? systemProductsTableHtml(picked, esc, Number(project.bstc_total) > 0 ? project.bstc_quantity : 0) : '';
       const equipmentRows = [
         ...(pd.module_types || []).map(m => ({ kind: 'Solar panels', item: m })),
         ...(pd.inverter_types || []).map(m => ({ kind: 'Inverter', item: m })),
         ...(pd.storage_types || []).map(m => ({ kind: 'Battery', item: m })),
-      ].filter(r => r.item && r.item.description);
+      ].filter(r => r.item && r.item.description && !pickedKinds.includes(r.kind));
       // what the battery discount depends on: every Battery proposal (its battery is named on the quote's
       // lines, no Pylon design needed), and a Solar one whose Pylon design has a battery
       const hasBatteryGear = template === 'battery' || (pd.storage_types || []).some(m => m && m.description);
-      const systemHtml = (onSystemPage && (equipmentRows.length || designHtml || picturesHtml || hasBatteryGear)) ? `
+      const systemHtml = (onSystemPage && (pickedHtml || equipmentRows.length || designHtml || picturesHtml || hasBatteryGear)) ? `
         <section class="pg">
           ${slabsSvg('light')}
           ${headHtml}
           <div class="pg-body">
             <h1 class="pg-title">Your<br>system</h1>
             ${pd.summary && pd.summary.dc_output_kw ? `<p class="pg-lead">${esc(String(pd.summary.dc_output_kw))} kW of solar as designed in Pylon.</p>` : ''}
+            ${pickedHtml}
             ${equipmentRows.length ? `
             <table class="split">
               <thead><tr><th>Item</th><th>Equipment</th><th class="num">Qty</th></tr></thead>

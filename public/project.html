@@ -1208,6 +1208,7 @@
             </div>
             <p class="subtitle" id="bc-quoting-note" style="margin:6px 0 0; font-size:12px;"></p>
             <div id="bc-solar-unsaved"></div>
+            <div id="bc-system-products"></div>
           </div>`;
         byId('bc-goto-solar').addEventListener('click', (e) => {
           const el = byId('q-stc-kw');
@@ -1224,6 +1225,9 @@
         const savePrices = () => { autosave('roi_inputs', () => ({ roi_inputs: readRoiInputs(true) }), 900); scheduleRender(); };
         byId('bc-solar-price').addEventListener('input', savePrices);
         byId('bc-battery-price').addEventListener('input', savePrices);
+        // the exact parts (js/quote-system-products.js): they fill the battery kWh above and the BSTC count on step 3
+        loadJsOnce('/js/quote-system-products.js?v=1', () => typeof renderSystemProducts === 'function')
+          .then(() => renderSystemProducts(byId('bc-system-products'), { project, save: (system) => autosave('system_products', () => ({ system_products: system }), 300), batteryKwhBox: 'bc-battery-kwh', bstcBox: 'q-bstc-qty', bstcOffBox: 'q-bstc-none' })).catch(() => {});
       }
       // Labels, hints and the "not saved on step 3" warning, refreshed with the estimate.
       function refreshQuoting() {

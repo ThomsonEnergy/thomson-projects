@@ -99,6 +99,44 @@ create policy "Admin removes brand points" on public.brand_points
 
 revoke all on public.products, public.brand_points from anon;
 
+-- First fill of the brand points: the owner's own points (8 Dec 2026) and what the makers'
+-- Australian documents say, as far as a web search could read them. Every one starts unchecked,
+-- so none can reach a client until an Admin has read it and ticked it. Only when the table is
+-- empty, so a second run adds nothing.
+insert into public.brand_points (brand, side, point, source, source_note, applies_when, sort_order)
+select v.brand, v.side, v.point, v.source, v.source_note, v.applies_when, v.sort_order
+from (values
+  ('Sigenergy', 'pro', 'Takes more solar: the panels can add up to twice the inverter''s size on single phase.', 'maker', 'SigenStor Australian brochure (DC to AC ratio up to 2). No three-phase figure found.', array['big_solar']::text[], 10),
+  ('Sigenergy', 'pro', 'Five layers of protection in every battery pack, and each pack has its own fire suppression.', 'maker', 'SigenStor Australian brochure.', '{}'::text[], 20),
+  ('Sigenergy', 'pro', 'With the Gateway, the backed-up circuits can draw up to 63 A while the grid is on, whatever the inverter size.', 'experience', 'Owner, 8 Dec 2026. Without the grid it is limited to the inverter. Confirm the amps on the Gateway datasheet.', array['backup']::text[], 30),
+  ('Sigenergy', 'pro', 'Starts itself up again after a full shutdown in a blackout (black start), from solar or the battery.', 'maker', 'SigenStor Australian brochure: multi-source black start.', array['backup', 'off_grid']::text[], 40),
+  ('Sigenergy', 'pro', 'Keeps the house running through a fault in the system (bypass).', 'experience', 'Owner, 8 Dec 2026. No maker document found yet.', array['backup']::text[], 50),
+  ('Sigenergy', 'pro', 'Has a generator input.', 'maker', 'Listed by Sigenergy. SolarQuotes doubted how well it works: confirm before promising it on a job.', array['generator', 'off_grid']::text[], 60),
+  ('Sigenergy', 'pro', 'Runs on the grid or fully off-grid (off-grid needs the Gateway).', 'maker', 'SigenStor Australian brochure.', array['off_grid']::text[], 70),
+  ('Sigenergy', 'pro', 'More battery modules, and more whole units, can be added later.', 'maker', 'Stackable modules. A Victorian off-grid job ran seven units in parallel (336 kWh).', array['expand']::text[], 80),
+  ('Sigenergy', 'pro', 'Better Australian support.', 'experience', 'Owner, 8 Dec 2026.', '{}'::text[], 90),
+  ('Sigenergy', 'pro', 'A DC fast charger for an EV can be added to the same stack (12 or 25 kW).', 'maker', 'SigenStor Australian brochure.', array['ev']::text[], 100),
+  ('Sigenergy', 'con', 'Warranty throughput is lower on paper than Fox ESS (about 3.04 MWh for each usable kWh, against about 4.2).', 'maker', 'Warranty documents as found by web search, 8 Dec 2026. Confirm both figures.', '{}'::text[], 110),
+  ('Fox ESS', 'pro', 'Higher warranty throughput on paper (about 19.66 MWh a module).', 'maker', 'EQ4800 warranty as found by web search, 8 Dec 2026. Confirm the figure.', '{}'::text[], 120),
+  ('Fox ESS', 'pro', 'Up to 9 modules in one stack (41.93 kWh).', 'maker', 'EQ4800 Australian datasheet.', array['expand']::text[], 130),
+  ('Fox ESS', 'pro', 'Rated IP65, so it can be installed outside.', 'maker', 'EQ4800 Australian datasheet.', '{}'::text[], 140),
+  ('Fox ESS', 'con', 'One battery stack on an inverter: a second stack cannot be added.', 'experience', 'Owner, 8 Dec 2026. No maker document found either way.', array['expand']::text[], 150),
+  ('Fox ESS', 'con', 'Cannot start itself up again after a full shutdown in a blackout (no black start).', 'experience', 'Owner, 8 Dec 2026. No maker document found either way.', array['backup', 'off_grid']::text[], 160),
+  ('Fox ESS', 'con', 'The backed-up circuits only get what the inverter can carry (about 43 A on the 10 kW), even with the grid on.', 'experience', 'Owner, 8 Dec 2026. Confirm on the KH inverter datasheet.', array['backup']::text[], 170),
+  ('Fox ESS', 'con', 'Australian support is not as strong as Sigenergy''s.', 'experience', 'Owner, 8 Dec 2026.', '{}'::text[], 180),
+  ('Victron', 'pro', 'An inverter charger built to run with or without the grid: inverter, charger and UPS in one.', 'maker', 'MultiPlus-II Australian datasheet.', array['off_grid', 'backup']::text[], 190),
+  ('Victron', 'pro', 'PowerAssist: the battery tops up a weak grid supply or a small generator.', 'maker', 'MultiPlus-II Australian datasheet. Confirm the generator set-up for the job.', array['generator', 'off_grid']::text[], 200),
+  ('Victron', 'pro', 'Units can run in parallel and in three phase for more power.', 'maker', 'MultiPlus-II Australian datasheet.', array['three_phase', 'expand']::text[], 210),
+  ('Victron', 'pro', 'Works with many battery brands, so the battery can be chosen to suit the job.', 'maker', 'Victron publishes a battery compatibility list: confirm the battery quoted is on it.', '{}'::text[], 220),
+  ('Victron', 'pro', 'Remote monitoring through Victron''s VRM portal.', 'maker', 'Victron''s website.', '{}'::text[], 230),
+  ('Victron', 'con', '5 year standard warranty on the inverter charger.', 'maker', 'Victron''s website. Warranty and support go through the wholesaler.', '{}'::text[], 240),
+  ('Victron', 'con', 'Only the MultiPlus-II range is on the CEC approved list for a grid-connected job.', 'maker', 'A reseller''s statement, found by web search 8 Dec 2026. Check the CEC list before relying on it.', '{}'::text[], 250),
+  ('Sungrow', 'pro', 'SBH battery: 20 to 40 kWh in one stack, and up to 4 stacks together (160 kWh).', 'maker', 'Sungrow SBH datasheet and SolarQuotes, found by web search 8 Dec 2026. Confirm on the datasheet.', array['expand']::text[], 260),
+  ('Sungrow', 'pro', 'The SBH pairs with Sungrow''s three-phase hybrid inverters.', 'maker', 'Found by web search 8 Dec 2026. Confirm the inverter model on the SBH compatibility list.', array['three_phase']::text[], 270),
+  ('Sungrow', 'pro', '10 year product warranty on the battery.', 'maker', 'Found by web search 8 Dec 2026. Confirm the capacity guarantee on the current SBH warranty.', '{}'::text[], 280)
+) as v(brand, side, point, source, source_note, applies_when, sort_order)
+where not exists (select 1 from public.brand_points);
+
 alter table public.company_settings add column if not exists bstc_rules jsonb not null default
   '{"factors": [{"from": "2026-05-01", "to": "2026-12-31", "factor": 6.8}, {"from": "2027-01-01", "to": "2027-06-30", "factor": 5.7}],
     "tiers": [{"up_to": 14, "share": 1}, {"up_to": 28, "share": 0.6}, {"up_to": 50, "share": 0.15}]}'::jsonb;

@@ -93,21 +93,25 @@ function bstcCount(usableKwh, rules, date) {
   return { count: Math.floor(weighted * psNum(period.factor) + 1e-9), factor: psNum(period.factor), from: period.from, to: period.to || null, countedKwh: psRound(counted) };
 }
 
-// The proposal's (and the quote page's) table of the parts quoted. esc: the page's own HTML escaper.
-function systemProductsTableHtml(system, esc) {
+// The proposal's table of the parts quoted, with the battery's usable size and its battery STCs
+// under it. esc: the page's own HTML escaper. bstcQty: the count claimed on the quote (0 for none).
+function systemProductsTableHtml(system, esc, bstcQty) {
   const rows = psList(system);
   if (!rows.length) return '';
-  const kwh = (p) => (p.kind === 'battery' && psNum(p.usable_kwh) > 0 ? `${esc(String(psNum(p.usable_kwh)))} kWh usable` : '');
+  const listed = (p) => (p.cec_listed ? 'Listed' : (['battery', 'inverter', 'panel'].includes(p.kind) ? '-' : 'Not needed'));
+  const usable = systemKwh(rows);
+  const stcs = Math.round(psNum(bstcQty));
   return `
     <table class="split">
       <thead><tr><th>Item</th><th>Equipment</th><th>Part number</th><th>CEC approved list</th><th class="num">Qty</th></tr></thead>
       <tbody>${rows.map(p => `<tr>
         <td>${esc(PRODUCT_KINDS[p.kind] || 'Other')}</td>
-        <td>${esc([p.brand, p.name].filter(Boolean).join(' '))}${kwh(p) ? `<br><span class="plan-sub">${kwh(p)}</span>` : ''}</td>
+        <td>${esc([p.brand, p.name].filter(Boolean).join(' '))}${p.kind === 'battery' && psNum(p.usable_kwh) > 0 ? `<br><span style="font-size:12px; opacity:.75;">${esc(String(psNum(p.usable_kwh)))} kWh usable each</span>` : ''}</td>
         <td>${esc(p.part_number || '')}</td>
-        <td>${p.cec_listed ? 'Listed' : (['battery', 'inverter', 'panel'].includes(p.kind) ? '-' : 'Not needed')}</td>
+        <td>${listed(p)}</td>
         <td class="num">${esc(String(psNum(p.qty) || 1))}</td></tr>`).join('')}</tbody>
-    </table>`;
+    </table>
+    ${usable > 0 ? `<p style="margin:8px 0 0; font-size:13px;">Battery: <strong>${esc(String(usable))} kWh usable</strong> in total${stcs > 0 ? `, earning <strong>${esc(String(stcs))} battery STCs</strong> (the federal discount on the Investment summary)` : ''}.</p>` : ''}`;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
