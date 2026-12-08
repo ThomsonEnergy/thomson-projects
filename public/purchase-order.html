@@ -31,9 +31,9 @@
     <div id="po-page" class="page-cols"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=158"></script>
+  <script src="/js/supabase-client.js?v=159"></script>
   <script src="/js/email-compose.js?v=17"></script>
-  <script src="/js/po-bills.js?v=5"></script>
+  <script src="/js/po-bills.js?v=6"></script>
   <script src="/js/po-bills-match.js?v=2"></script>
   <script src="/js/supplier-bill-actions.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -150,7 +150,7 @@
           </div>
         </details>` : ''}
 
-        ${renderPoDeliveries(po)}
+        ${renderPoDeliveries(po, bills)}
 
         <details class="po-fold card" id="po-log">
           <summary>Log <span class="subtitle" style="font-weight:400; font-size:13px; margin-left:auto;">who did what, when</span></summary>
