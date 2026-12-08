@@ -2,7 +2,7 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
-- 8 Dec 2026: backlog 131 planned (new hire join link: one text-able link for name, start date and rate, save-the-app steps, password, onboarding, then Xero). Waiting on the owner's yes. Also `docs/guides/iphone-home-screen.pdf` added.
+- 8 Dec 2026: item 131 built (spec A38): New hire makes a 24 hour join link, they set a password, save the app, onboard; Finance told to do Xero. Replaces invite email and set-password adds. Migration 20270101000000. Guide: `docs/guides/iphone-home-screen.pdf`.
 
 - 8 Dec 2026: one-page staff guide for adding TEops to the iPhone home screen, `docs/guides/iphone-home-screen.pdf` (real iPhone screenshots, 4 steps).
 
