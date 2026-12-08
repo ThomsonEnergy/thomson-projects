@@ -600,70 +600,9 @@
         <div class="settings-panel two-up" id="panel-users">
           <div class="card">
             <h2>Add a staff member</h2>
-            <div class="grid cols-3">
-              <div>
-                <label>Name</label>
-                <input id="invite-name" placeholder="Jordan Smith" />
-              </div>
-              <div>
-                <label>Email</label>
-                <input id="invite-email" type="email" placeholder="jordan@thomsonenergy.com.au" />
-              </div>
-              <div>
-                <label>Role</label>
-                <select id="invite-role">
-                  <option value="staff">Staff</option>
-                  <option value="sales">Sales</option>
-                  <option value="finance">Finance</option>
-                  <option value="admin">Admin</option>
-                </select>
-              </div>
-            </div>
-
-            <label style="margin-top:14px;">How should they get access?</label>
-            <select id="invite-method">
-              <option value="email">Send an invite email (they set their own password)</option>
-              <option value="password">Set a password myself (use this if email delivery isn't working)</option>
-            </select>
-
-            <div id="invite-password-row" style="display:none; margin-top:10px;">
-              <label style="margin-top:0">Password</label>
-              <div style="display:flex; gap:8px;">
-                <input id="invite-password" type="text" placeholder="Set a password to give them directly" style="flex:1;" />
-                <button type="button" class="secondary" id="generate-password-btn">Generate</button>
-              </div>
-              <p class="subtitle" style="margin:4px 0 0;">Give this to them yourself - in person, by phone, however's reliable. They can change it once logged in via password reset.</p>
-            </div>
-
-            <div style="margin-top:20px; padding-top:16px; border-top:0.5px solid var(--border);">
-              <label style="margin-top:0">Rate tier (for quoting - see Settings &gt; Billable Rates)</label>
-              <select id="invite-rate-tier">
-                <option value="">-- None --</option>
-              </select>
-
-              <p class="subtitle" style="margin:14px 0 8px;">Pay rates (optional - can also be set later from their profile).</p>
-              <div class="grid cols-4">
-                <div>
-                  <label style="margin-top:0">Ordinary hours ($/hr)</label>
-                  <input id="invite-rate-ordinary" type="number" step="0.01" />
-                </div>
-                <div>
-                  <label style="margin-top:0">Overtime - first 2hrs ($/hr)</label>
-                  <input id="invite-rate-1-5x" type="number" step="0.01" />
-                </div>
-                <div>
-                  <label style="margin-top:0">Overtime - after that ($/hr)</label>
-                  <input id="invite-rate-2x" type="number" step="0.01" />
-                </div>
-                <div>
-                  <label style="margin-top:0">Public holiday ($/hr)</label>
-                  <input id="invite-rate-2-5x" type="number" step="0.01" />
-                </div>
-              </div>
-            </div>
-
-            <button id="invite-btn" style="margin-top:14px;">Add user</button>
-            <div id="invite-msg"></div>
+            <p class="subtitle" style="margin-bottom:12px;">Type their name, start date and hourly rate, and text them one link. They set their own password, save the app, fill in their details and sign. Finance is told when they finish.</p>
+            <button type="button" id="new-hire-btn">New hire</button>
+            <div id="staff-invites-list"></div>
           </div>
 
           <div class="card">
@@ -815,6 +754,8 @@
 
   <script src="/js/supabase-client.js?v=159"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
+  <script src="/js/new-hire.js?v=1"></script>
+  <script src="/js/staff-xero-link.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let portfolioPhotos = [];
@@ -1237,11 +1178,6 @@
       loadRateCardsPanel();
       const listEl = document.getElementById('rate-tiers-list');
       const { data, error } = await supabaseClient.from('billable_rate_tiers').select('*').order('sort_order');
-
-      const inviteTierSelect = document.getElementById('invite-rate-tier');
-      if (inviteTierSelect) {
-        inviteTierSelect.innerHTML = `<option value="">-- None --</option>${(data || []).map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('')}`;
-      }
 
       if (error) { listEl.innerHTML = `<div class="error-box">${error.message}</div>`; return; }
       if (!data.length) { listEl.innerHTML = `<p class="subtitle">No rate tiers yet - add one below.</p>`; return; }
@@ -1729,9 +1665,8 @@
     // came back with an error last time (shown so it's obvious why -
     // see the function's own error text for the actual reason).
     function onboardingCellHtml(u) {
-      return u.onboarding_completed_at
-        ? `<span class="badge accepted">Complete</span>`
-        : `<span class="badge draft">Not started</span>`;
+      if (!u.onboarding_completed_at) return `<span class="badge draft">Not finished</span>`;
+      return xeroReady(u) ? `<span class="badge sent">Ready for Xero</span>` : `<span class="badge accepted">Complete</span>`;
     }
 
     // The app never creates employees in Xero (that made duplicates and
@@ -2054,79 +1989,14 @@
       }
     }
 
-    document.getElementById('invite-method').addEventListener('change', (e) => {
-      document.getElementById('invite-password-row').style.display = e.target.value === 'password' ? 'block' : 'none';
-    });
-
     function generatePassword() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
       let pw = '';
       for (let i = 0; i < 12; i++) pw += chars[Math.floor(Math.random() * chars.length)];
       return pw;
     }
-    document.getElementById('generate-password-btn').addEventListener('click', () => {
-      document.getElementById('invite-password').value = generatePassword();
-    });
-
-    document.getElementById('invite-btn').addEventListener('click', async () => {
-      const msg = document.getElementById('invite-msg');
-      const name = document.getElementById('invite-name').value.trim();
-      const email = document.getElementById('invite-email').value.trim();
-      const role = document.getElementById('invite-role').value;
-      const method = document.getElementById('invite-method').value;
-      if (!email) {
-        msg.innerHTML = `<div class="error-box">Email is required.</div>`;
-        return;
-      }
-      if (method === 'password' && !document.getElementById('invite-password').value.trim()) {
-        msg.innerHTML = `<div class="error-box">Set a password, or click Generate.</div>`;
-        return;
-      }
-      msg.innerHTML = '';
-      const btn = document.getElementById('invite-btn');
-      btn.disabled = true;
-      const rateFields = {
-        rate_tier_id: document.getElementById('invite-rate-tier').value || null,
-        ordinary_rate: document.getElementById('invite-rate-ordinary').value || null,
-        rate_1_5x: document.getElementById('invite-rate-1-5x').value || null,
-        rate_2x: document.getElementById('invite-rate-2x').value || null,
-        rate_2_5x: document.getElementById('invite-rate-2-5x').value || null,
-      };
-      try {
-        if (method === 'email') {
-          const res = await authedFetch('/.netlify/functions/invite-user', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name: name, email, role, ...rateFields }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Invite failed');
-          msg.innerHTML = `<div class="success-box">Invite sent to ${email}.</div>`;
-        } else {
-          const password = document.getElementById('invite-password').value.trim();
-          const res = await authedFetch('/.netlify/functions/create-user-with-password', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ full_name: name, email, role, password, ...rateFields }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Could not create user');
-          msg.innerHTML = `<div class="success-box">User created. Password: <strong>${password}</strong> - give this to them now, it won't be shown again.</div>`;
-        }
-        document.getElementById('invite-name').value = '';
-        document.getElementById('invite-email').value = '';
-        document.getElementById('invite-password').value = '';
-        document.getElementById('invite-rate-tier').value = '';
-        document.getElementById('invite-rate-ordinary').value = '';
-        document.getElementById('invite-rate-1-5x').value = '';
-        document.getElementById('invite-rate-2x').value = '';
-        document.getElementById('invite-rate-2-5x').value = '';
-        await loadUsers();
-      } catch (err) {
-        msg.innerHTML = `<div class="error-box">${err.message}</div>`;
-      }
-      btn.disabled = false;
-    });
+    // Adding a person is the New hire link (js/new-hire.js).
+    initNewHireCard(document.getElementById('new-hire-btn'), document.getElementById('staff-invites-list'), loadUsers);
 
     // --- Onboarding Documents ---
     function onboardingDocRowHtml(d) {
