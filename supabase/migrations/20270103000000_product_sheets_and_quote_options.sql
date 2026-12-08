@@ -24,7 +24,8 @@
 -- 5. get_quote_by_token also returns system_products, alternative_of and option_label.
 -- 6. get_quote_options(token): for the client's proposal, every open option of the quote's group
 --    (each as get_quote_by_token returns it), which one is recommended, and the reviewed advice
---    with its checked points in words. Public by the quote's own random token, like the proposal.
+--    with its checked points in words (only while it is about the option recommended now: move
+--    the mark and the reasons come off). Public by the quote's own random token, like the proposal.
 -- 7. claim_quote_option(quote) and settle_quote_options(quote): only the server calls them, when a
 --    quote is approved. The first holds the quote for one option (or says another option has it);
 --    the second, once that option is approved, declines the others and makes the approved option
@@ -340,11 +341,18 @@ set search_path = public
 as $$
 declare
   v_main uuid;
+  v_rec uuid;
   result jsonb;
 begin
   if p_token is null or length(p_token) < 16 then return null; end if;
   select coalesce(q.alternative_of, q.id) into v_main from projects q where q.quote_token = p_token and q.job_number is null;
   if v_main is null then return null; end if;
+
+  -- the option we recommend: the one marked, while the client can still see it, else the main quote
+  select coalesce(
+    (select r.id from projects r where r.id = m.recommended_option_id and r.alternative_of = m.id and r.status <> 'declined'
+       and exists (select 1 from cost_centres c where c.project_id = r.id and c.quoted_amount > 0)), m.id)
+    into v_rec from projects m where m.id = v_main;
 
   select jsonb_build_object(
     'main_id', m.id,
@@ -354,9 +362,7 @@ begin
     'main_sent_at', m.sent_at,
     'main_declined_at', m.declined_at,
     'chosen_id', m.chosen_option_id,
-    'recommended_id', coalesce(
-      (select r.id from projects r where r.id = m.recommended_option_id and r.alternative_of = m.id and r.status <> 'declined'
-         and exists (select 1 from cost_centres c where c.project_id = r.id and c.quoted_amount > 0)), m.id),
+    'recommended_id', v_rec,
     'options', (
       select coalesce(jsonb_agg(jsonb_build_object(
           'id', o.id,
@@ -368,7 +374,10 @@ begin
       where (o.id = m.id or o.alternative_of = m.id) and o.job_number is null and o.status <> 'declined'
         -- an alternative with no price yet is not shown to the client
         and (o.id = m.id or exists (select 1 from cost_centres c where c.project_id = o.id and c.quoted_amount > 0))),
-    'advice', case when m.option_advice ->> 'reviewed_at' is null then null else jsonb_build_object(
+    -- the reasons show only once a person has reviewed them, and only while they are about the
+    -- option recommended now (move the mark and they come off by themselves)
+    'advice', case when m.option_advice ->> 'reviewed_at' is null
+        or (m.option_advice ->> 'recommended_id') is distinct from v_rec::text then null else jsonb_build_object(
       'why', m.option_advice ->> 'why',
       'points', (
         select coalesce(jsonb_agg(jsonb_build_object('brand', bp.brand, 'side', bp.side, 'point', bp.point)

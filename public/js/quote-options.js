@@ -8,6 +8,8 @@
 // On an alternative: what it is, a link back to the main quote, its name, and Remove. It is never
 // sent on its own, so its "Email quote to client" button is switched off with the reason.
 // Once the client has accepted an option the strip only says which one.
+// Under the options on the main quote sits the reasons panel (js/quote-option-advice.js, part 3):
+// the AI's draft of which option suits the job and why, reviewed before the client sees it.
 //
 // Who calls it: project.html, render(), as mountQuoteOptions(box, { project, copyBillDocs }) for a
 // quote (not a job) when a pricing role is looking. Reads projects (the quote's options with their
@@ -20,8 +22,8 @@ async function mountQuoteOptions(box, ctx) {
   const project = ctx.project;
   const mainId = project.alternative_of || project.id;
   const isMain = !project.alternative_of;
-  const cols = 'id, option_label, status, alternative_of, recommended_option_id, quote_number, stc_total, bstc_total, client_id, created_at, cost_centres(quoted_amount)';
-  let rows = [], company = false;
+  const cols = 'id, option_label, status, alternative_of, recommended_option_id, quote_number, stc_total, bstc_total, system_products, client_id, created_at, cost_centres(quoted_amount)';
+  let rows = [], company = false, advice = null;
 
   async function load() {
     const [o, c] = await Promise.all([
@@ -41,6 +43,9 @@ async function mountQuoteOptions(box, ctx) {
   };
   const main = () => rows.find(r => r.id === mainId) || null;
   const others = () => rows.filter(r => r.id !== mainId);
+  // What the client sees: the main quote and every priced alternative; and which carries the mark.
+  const shown = () => rows.filter(r => r.status !== 'declined' && (r.id === mainId || price(r).priced));
+  const marked = () => { const m = main(); return m && shown().some(r => r.id === m.recommended_option_id) ? m.recommended_option_id : mainId; };
   const say = (text, bad) => { const el = box.querySelector('.qo-msg'); if (el) { el.textContent = text || ''; el.style.color = bad ? 'var(--danger, #dc2626)' : ''; } };
   async function save(id, fields) {
     const { error } = await supabaseClient.from('projects').update(fields).eq('id', id);
@@ -91,26 +96,35 @@ async function mountQuoteOptions(box, ctx) {
         </div>
         <div class="qo-new"></div>`);
     } else {
-      const recommended = alts.some(a => a.id === m.recommended_option_id) ? m.recommended_option_id : m.id;
+      const recommended = marked();
       box.innerHTML = wrap(`
         <strong>Options on this proposal.</strong> <span class="subtitle" style="font-size:12px;">The client sees each one with its price, saving and payback, and picks one when accepting.</span>
-        <table style="width:100%; font-size:13px; margin-top:4px;"><tbody>
-          ${rows.map(r => { const p = price(r); return `<tr>
-            <td style="white-space:nowrap; width:1%;"><label style="margin:0; font-weight:400; display:flex; gap:6px; align-items:center; cursor:pointer;"><input type="radio" name="qo-rec" class="qo-rec" value="${escapeHtml(r.id)}" ${r.id === recommended ? 'checked' : ''} style="width:auto; margin:0;" /> Recommended</label></td>
-            <td><input type="text" class="qo-label" data-id="${escapeHtml(r.id)}" maxlength="60" value="${escapeHtml(r.option_label || '')}" placeholder="${r.id === mainId ? 'Sigenergy 27 kWh' : 'Fox ESS 27 kWh'}" aria-label="Name on the proposal" style="max-width:260px; padding:4px 8px;" /></td>
-            <td style="white-space:nowrap;">${r.id === project.id ? 'This quote' : `<a class="link-quiet" href="/project.html?id=${encodeURIComponent(r.id)}&tab=quote">Open</a> &middot; <button type="button" class="link-quiet qo-remove" data-id="${escapeHtml(r.id)}" style="background:none; border:0; padding:0; cursor:pointer; font-size:13px; font-weight:400; color:var(--link); min-height:0;">Remove</button>`}</td>
-            <td style="text-align:right; white-space:nowrap;">${p.priced ? `${money(p.net)} after credits` : '<span style="color:var(--warning, #b45309);">Not priced yet: the client does not see it</span>'}</td>
-          </tr>`; }).join('')}
-        </tbody></table>
+        ${rows.map(r => { const p = price(r); return `<div style="display:flex; gap:6px 12px; align-items:center; flex-wrap:wrap; padding:5px 0; border-bottom:1px solid var(--border);">
+            <label style="margin:0; font-weight:400; display:flex; gap:6px; align-items:center; cursor:pointer; white-space:nowrap;"><input type="radio" name="qo-rec" class="qo-rec" value="${escapeHtml(r.id)}" ${r.id === recommended ? 'checked' : ''} style="width:auto; margin:0;" /> Recommended</label>
+            <input type="text" class="qo-label" data-id="${escapeHtml(r.id)}" maxlength="60" value="${escapeHtml(r.option_label || '')}" placeholder="${r.id === mainId ? 'Sigenergy 27 kWh' : 'Fox ESS 27 kWh'}" aria-label="Name on the proposal" style="flex:1 1 180px; max-width:280px; padding:4px 8px;" />
+            <span style="white-space:nowrap;">${r.id === project.id ? 'This quote' : `<a class="link-quiet" href="/project.html?id=${encodeURIComponent(r.id)}&tab=quote">Open</a> &middot; <button type="button" class="link-quiet qo-remove" data-id="${escapeHtml(r.id)}" style="background:none; border:0; padding:0; cursor:pointer; font-size:13px; font-weight:400; color:var(--link); min-height:0;">Remove</button>`}</span>
+            <span style="margin-left:auto; text-align:right;">${p.priced ? `${money(p.net)} after credits` : '<span style="color:var(--warning, #b45309);">Not priced yet: the client does not see it</span>'}</span>
+          </div>`; }).join('')}
         <button type="button" class="secondary qo-add" style="font-size:12px; padding:4px 10px; margin-top:6px;">Add another alternative</button>
-        <div class="qo-new"></div>`);
+        <div class="qo-new"></div>
+        <div class="qo-advice"></div>`);
+      const slot = box.querySelector('.qo-advice');
+      advice = null;
+      loadJsOnce('/js/quote-option-advice.js?v=1', () => typeof mountOptionAdvice === 'function')
+        .then(() => mountOptionAdvice(slot, { project, options: shown, marked, onMark: (id) => {
+          m.recommended_option_id = id === mainId ? null : id;
+          box.querySelectorAll('.qo-rec').forEach(el => { el.checked = el.value === id; });
+        } }))
+        .then((api) => { if (slot.isConnected) advice = api; }).catch(() => {});
     }
     wire();
   }
 
   function wire() {
     box.querySelectorAll('.qo-label').forEach(el => el.addEventListener('change', () => save(el.dataset.id, { option_label: el.value.trim().slice(0, 60) || null })));
-    box.querySelectorAll('.qo-rec').forEach(el => el.addEventListener('change', () => { if (el.checked) save(mainId, { recommended_option_id: el.value === mainId ? null : el.value }); }));
+    box.querySelectorAll('.qo-rec').forEach(el => el.addEventListener('change', async () => {
+      if (el.checked && await save(mainId, { recommended_option_id: el.value === mainId ? null : el.value }) && advice) advice.markMoved();
+    }));
     box.querySelectorAll('.qo-remove').forEach(el => el.addEventListener('click', async () => {
       const row = rows.find(r => r.id === el.dataset.id);
       if (!row || !window.confirm(`Remove the alternative${row.option_label ? ` "${row.option_label}"` : ''}? Its stages and prices are deleted. The main quote is not touched.`)) return;
