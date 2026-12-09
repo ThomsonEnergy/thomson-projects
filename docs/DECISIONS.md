@@ -2,6 +2,20 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 10 Dec 2026: backlog 135 overlap check: build it after PR 779 merges (same Create PO code in `supabase-client.js`); no file shared with item 136; its migration takes 20270105000000. Still waiting on yes.
+
+- 9 Dec 2026: backlog 136 planned (owner's answers in): credit lines, dollar and percent discounts on variations, a variation may go negative while the job has that much left to invoice, credits never move stock. Migration 20270104000000. Waiting on yes.
+
+- 9 Dec 2026: fix (J7081): Create PO from Warehouse stock or a vehicle now adds a typed item that is not in Stock (Needs a price, Left after is its count) instead of refusing it; search matches part numbers. Spec A10.
+
+- 9 Dec 2026: fix (J7081): bill reader does the sums in code (line totals, invoice discounts), a carrier's bill lands on its PO whole, new checks `po_differs` and `already_paid`. PO2026 and PO2065 repaired on production. Spec A11c. Backlog 135 opened (PO materials with no stage).
+
+- 8 Dec 2026: item 133 built, PR 772 into `staging`: product sheets, an alternative on the same proposal, the client picks one (checked on the server too), the AI drafts the reasons for a person to review. Waits on the yes to migration 20270103000000. Spec A39 on the branch.
+
+- 8 Dec 2026: plan download forced again on production (owner's yes): all 7,744 active plans re-read on converter 6 by 2:20pm Sydney. On a quote already ticked (Q1047), untick and re-tick its plan options to pick up the new readings.
+
+- 8 Dec 2026: Apple Developer Program approved and paid (order W1590102116, A$149 a year). Next is the 9 setup steps in `docs/IOS_APP.md`; progress in `docs/EXTERNAL_ACCOUNTS.md`, owner steps in `docs/OWNER_TODOS.md`.
+
 - 8 Dec 2026: one-page accounts guide for setting a new hire up in Xero and linking them in TEops, `docs/guides/xero-new-employee.pdf` (5 steps, spec A38).
 
 - 8 Dec 2026: item 134 released to `main` on the owner's word (PR 764, production migration 20270102000000 after a backup; not clicked through on staging first).
@@ -19,6 +33,10 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
+
+## 9 Dec 2026
+
+- Backlog 122 (the job plan) planned in three parts with the owner's answers: on hold reasons, Undo, likely quotes, drag from Pipeline onto the plan, flexible windows and fixed builder starts, book from the bar. Waiting on yes.
 
 ## 8 Dec 2026
 
@@ -76,20 +94,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Branches older than 3 Dec 2026 that edit the old `IDEAS_BACKLOG.md`, `PROJECT_SPEC.md` or `DECISIONS.md`: on a clash take `main`'s copy of those three and redo the edit in the item or spec file. Detail: `CLAUDE.md` "Docs", built 126.
 - Item 74b point 7 (not built, waiting on yes): reviews are written on Google, TEops asks for no stars or photos, and the $5 is paid only once TEops has read the review from Google. Blocker: Google API access (owner step). Detail: backlog 74.
 - Items 124 and 125 merged into `staging` (PR 692), waiting for release night. Item 124's migration renumbered to 20261229000000 after a clash with PR 691; the naming rule is now in `CLAUDE.md` "Migrations".
-
-## 2 Dec 2026
-
-- Built, PR 692 into `staging`: item 124 (invoice shows the stage name and a description, Show every line tick, migration 20261229000000) and item 125 (meetings and weekly repeats on the Schedule, migration 20261228000000). Detail: backlog 124, 125.
-- Item 121 built, reviewed (8 faults fixed) and merged into `staging` (PR 686), waiting for release night: backup of `materials`, `material_supplier_links`, `price_changes`, `supplier_price_items` first, then migration 20261226000000. Detail: backlog 121.
-- Staging database fixed (bookkeeping only): 4 stray migration versions removed so staging runs migrations by itself again (copy in `backup_20261202.stray_schema_migrations`). The rule is in `CLAUDE.md` "Migrations".
-- Owner's four questions answered: invoicing by the quote's payment schedule is item 123 B2, not 121; items 124 and 125 planned; admin, TAFE and training with no job are already on the Schedule. Detail: backlog 123, 124, 125.
-- Owner and Cooper walked the whole app: 15 bugs, 23 ideas. B1 to B8 planned as item 123 (waiting on yes); the job plan (Gantt) is item 122 (idea); ideas U1 to U23 wait for the owner to read them. Detail: backlog 122, 123.
-- Checked on production, read only (item 100): the hourly cost per person shows low, because company running costs are still $0 and Xero is not linked. Detail: backlog 100, "Checked again 2 Dec 2026".
-- LIVE (straight to `main`): item 99 PR 2, the quote's stages and prices save themselves. Backup in `backup_20261202`, migration 20261216120000. Not clicked on the live site: the owner's first quote is the test. Detail: backlog 99.
-- Bug fix into `main`, no migration: a stage with anything in it always saves (no name saves as "Stage N"), and stages move up and down (`js/stage-order.js`). Q1043's lost "Solar Panel Swap" lines have to be added again.
-
-## 1 Dec 2026
-
-- LIVE (PR 678 into `main`): item 120, job money figures. Migration 20261225000000, backup `backup_20261201.cost_centres`. The owner's steps are in `docs/OWNER_TODOS.md`. Detail: built 120.
-- Owner (item 121): field staff do every purchase order step except closing a PO; closing becomes Admin, Finance and Sales only. Detail: backlog 121, "Staff and purchase orders".
-- Found: Save pricing threw away a stage with no name, without a word (Q1043). Fixed 2 Dec 2026 (above).

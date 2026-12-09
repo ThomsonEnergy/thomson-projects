@@ -52,6 +52,13 @@ function billedNotDelivered(l, b, po) {
   const delivered = group.filter(x => x.received).reduce((s, x) => s + (Number(x.quantity) || 0), 0);
   return billed > delivered + 0.001 ? ` <span style="color:var(--amber);" title="Not all of it has arrived yet">billed ${escapeHtml(poQty(billed))}, delivered ${escapeHtml(poQty(delivered))}</span>` : '';
 }
+// What is wrong with the bill as a whole (not one line): its total against its lines, the PO against its
+// bills, an invoice that says it is already paid, a credit bigger than the bills. Written by the bill check.
+const BILL_WHOLE_ISSUES = ['total_differs', 'po_differs', 'po_total_exceeded', 'already_paid', 'credit_exceeds'];
+function billWholeIssues(b) {
+  if (b.paid) return [];
+  return (b.check_issues || []).filter(i => BILL_WHOLE_ISSUES.includes(i.kind) && (b.kind !== 'credit_note' || i.kind === 'credit_exceeds'));
+}
 function renderPoBills(bills, po, role) {
   if (!bills || !bills.length) return '';
   const canDecide = isPricingRole(role);
@@ -72,7 +79,7 @@ function renderPoBills(bills, po, role) {
             ${canDecide && !b.paid ? `<button type="button" class="secondary btn-sm po-bill-remove-btn" data-bill-id="${b.id}" title="Not ours, paid by the customer, entered twice: take it out of TEops" style="color:var(--red);">Remove</button>` : ''}
           </span>
         </div>
-        ${b.kind === 'credit_note' && (b.check_issues || []).some(i => i.kind === 'credit_exceeds') ? `<div style="font-size:12px; color:var(--red); margin:3px 0 0 8px;">${escapeHtml((b.check_issues || []).find(i => i.kind === 'credit_exceeds').text)}</div>` : ''}
+        ${billWholeIssues(b).map(i => `<div style="font-size:12px; color:var(--red); margin:3px 0 0 8px;">${escapeHtml(i.text)}</div>`).join('')}
         ${(b.supplier_bill_line_items || []).map(l => {
           const st = billLineState(l, b);
           const colour = st.red ? 'var(--red)' : 'var(--green)';

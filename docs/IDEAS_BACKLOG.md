@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-47 open items. Next free item number: **135**.
+49 open items. Next free item number: **137**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -56,9 +56,11 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 117 | [ServiceM8 deposits find their own way onto moved jobs](backlog/117-servicem8-deposits-find-their-own-way-onto-moved.md) | Bug. Step 1 done 24 Nov 2026; steps 2 to 4 waiting on yes. | `sm8-import.js`, `sm8-import-jobs.js`, `sm8-import-lines.js`, `sm8-import.html`, `sm8-deposits-nightly.js`, `netlify.toml` |
 | 119 | [Xero actuals against the forecast](backlog/119-xero-actuals-against-the-forecast.md) | Planned 29 Nov 2026, waiting on yes. | `supabase-client.js`, `forecast.html`, `forecast.js`, `xero-actuals.js`, `sync-xero-actuals-nightly.js`, `sync-xero-actuals.js` +2 more |
 | 121 | [Stock prices keep themselves current; Add to Stock from every screen](backlog/121-stock-prices-keep-themselves-current-add-to.md) | On `staging` 2 Dec 2026 (PR 686), waiting for release night (backup first). | `project.html`, `supabase-client.js`, `purchase-order.html`, `purchase-orders.html`, `stock.html`, `vehicle-stock.html` +14 more |
-| 122 | [The job plan (Gantt) every job goes on](backlog/122-the-job-plan-gantt-every-job-goes-on.md) | Idea 2 Dec 2026, needs its own plan session. | `project.html`, `schedule.html`, `plan-chart.js`, `plan-calc.js`, `job-schedule.js` |
+| 122 | [The job plan (Gantt) every job goes on](backlog/122-the-job-plan-gantt-every-job-goes-on.md) | Planned 9 Dec 2026 (three parts), owner's answers in, waiting on yes. | `project.html`, `supabase-client.js`, `schedule.html`, `plan-chart.js`, `plan-calc.js`, `job-schedule.js` +6 more |
 | 123 | [Walkthrough fixes, B1 to B8](backlog/123-walkthrough-fixes-b1-to-b8.md) | Planned 2 Dec 2026, waiting on yes. | `project.html`, `supabase-client.js`, `invoice-claim.js`, `home.html`, `waiting-on-us.js`, `schedule.html` +10 more |
 | 124 | [Invoice shows the stage name and a description](backlog/124-invoice-shows-the-stage-name-and-a-description.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `project.html`, `invoice-claim.js`, `invoice-actions.js`, `project-invoice-actuals.js`, `invoice.html`, `create-invoice.js` +1 more |
 | 125 | [Schedule: meetings, and bookings that repeat every week](backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `supabase-client.js`, `schedule.html`, `schedule-repeat.js`, `my-day.html`, `ai-actions.js` |
 | 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html`, `home.html`, `my-day.html` +10 more |
+| 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
+| 136 | [Credits and discounts on variations](backlog/136-credits-and-discounts-on-variations.md) | Planned 9 Dec 2026 with the owner's answers, waiting on yes. | `project.html`, `quote.html`, `variation-fixed-editor.js`, `invoice-claim.js`, `stock-picker.js`, `fixed-variation-lines.js` +7 more |
 <!-- index:end -->
