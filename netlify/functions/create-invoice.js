@@ -131,7 +131,9 @@ exports.handler = async (event) => {
       const centre = (allCentres || []).find(cc => cc.id === c.cost_centre_id);
       return (c.labour_amount >= 0 || Number(centre?.estimated_labour_cost) < 0) && (c.material_amount >= 0 || Number(centre?.estimated_material_cost) < 0);
     };
-    if (claimRows.some(c => r2(c.labour_amount + c.material_amount) < 0 || c.stc_amount < 0 || c.bstc_amount < 0 || !partBelowZeroOk(c))) {
+    // A stage priced below zero is a credit: it is never claimed from the panel, it is taken off below.
+    const onCreditStage = (c) => Number((allCentres || []).find(cc => cc.id === c.cost_centre_id)?.quoted_amount) < 0;
+    if (claimRows.some(c => r2(c.labour_amount + c.material_amount) < 0 || c.stc_amount < 0 || c.bstc_amount < 0 || !partBelowZeroOk(c) || onCreditStage(c))) {
       return { statusCode: 400, body: JSON.stringify({ error: 'Claim amounts can not be negative.' }) };
     }
     // Stock / prebuild items added on the invoice are extra on top, so only the typed claim is limited.

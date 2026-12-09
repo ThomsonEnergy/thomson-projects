@@ -47,7 +47,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   const maxPct = Math.max(0, Math.min(100, pctOf(projectRemaining)));
   const mode = opts.preselectCentreId ? 'stage' : 'project';
   // credit variations already approved or priced: stages below $0 that have not come off an invoice yet
-  const waitingCredits = (project.cost_centres || []).map(c => ({ name: c.name, sort: c.sort_order || 0, s: stageClaimSummary(c) }))
+  const waitingCredits = (project.cost_centres || []).filter(c => c.variation_entry_id).map(c => ({ name: c.name, sort: c.sort_order || 0, s: stageClaimSummary(c) }))
     .map(x => ({ name: x.name, sort: x.sort, amount: Math.min(0, Math.round((x.s.quotedAmt - x.s.claimedTotal) * 100) / 100) }))
     .filter(x => x.amount < -0.004).sort((a, b) => a.sort - b.sort);
 

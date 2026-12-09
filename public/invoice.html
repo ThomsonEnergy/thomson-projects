@@ -238,7 +238,7 @@
               const qty = Number(q.quantity) || 0, amt = Number(q.amount) || 0;
               rows.push({ cells: [esc(q.description), q.item_type === 'labour' ? `${qty.toFixed(2)} hrs` : (qty ? qty.toFixed(2) : ''), money(qty ? amt / qty : amt), money(amt)], cls: ['', 'ctr', 'num', 'num'] });
             });
-            if (quoteLines.length) rows.push({ cells: [`This claim: ${pct}% of this stage`, '', '', money(lab + mat)], cls: ['', 'ctr', 'num', 'num'] });
+            if (quoteLines.length) rows.push({ cells: [quoted < 0 ? 'Credit' : `This claim: ${pct}% of this stage`, '', '', money(lab + mat)], cls: ['', 'ctr', 'num', 'num'] });
             items.forEach((it) => {
               if (it.kind === 'labour' && Number(it.unit_price) < 0) rows.push({ cells: [esc(it.description), '', '', money(Number(it.labour_amount) || 0)], cls: ['', 'ctr', 'num', 'num'] });
               else if (it.kind === 'labour') rows.push({ cells: [esc(it.description), `${(Number(it.quantity) || 0).toFixed(2)} hrs`, money(it.unit_price), money((Number(it.quantity) || 0) * (Number(it.unit_price) || 0))], cls: ['', 'ctr', 'num', 'num'] });

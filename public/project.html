@@ -130,7 +130,7 @@
 
     // A stage's quoted hours: the quantities on its labour lines.
     function quotedHoursOf(centre) {
-      return (centre.cost_centre_line_items || []).filter(li => li.item_type === 'labour').reduce((sum, li) => sum + (Number(li.quantity) || 0), 0);
+      return (centre.cost_centre_line_items || []).filter(li => li.item_type === 'labour' && !(Number(li.unit_cost) < 0)).reduce((sum, li) => sum + (Number(li.quantity) || 0), 0); // a discount's labour row is money, not an hour
     }
 
     async function loadProject() {
@@ -6778,7 +6778,7 @@
 
       listEl.querySelectorAll('.var-mat-add').forEach(btn => btn.addEventListener('click', async () => {
         await loadStockPicker();
-        const picked = await openVariationStockPicker(pricingVisible, false, { credit: true }); // the Credit tick (item 136)
+        const picked = await openVariationStockPicker(pricingVisible, false, { credit: pricingVisible }); // the Credit tick, pricing roles (item 136)
         if (!picked) return;
         btn.disabled = true;
         try {

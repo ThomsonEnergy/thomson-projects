@@ -13,13 +13,13 @@ function stageLeft(centre) {
   const quoted = Number(centre?.quoted_amount) || 0;
   const left = r2(quoted - (Number(centre?.invoiced_amount) || 0));
   if (quoted > 0) return Math.max(0, left);
-  if (quoted < 0) return Math.min(0, left);
+  if (quoted < 0) return centre.variation_entry_id ? Math.min(0, left) : 0; // only a variation's stage is a credit that takes itself off
   return 0; // a stage with no price (billed on actuals) has nothing quoted left
 }
 
 // What the job has left to invoice with every waiting credit already taken off.
 async function jobLeftToInvoice(supabaseAdmin, projectId, { exceptCentreId = null } = {}) {
-  const { data, error } = await supabaseAdmin.from('cost_centres').select('id, quoted_amount, invoiced_amount').eq('project_id', projectId);
+  const { data, error } = await supabaseAdmin.from('cost_centres').select('id, quoted_amount, invoiced_amount, variation_entry_id').eq('project_id', projectId);
   if (error) throw error;
   return r2((data || []).filter(c => c.id !== exceptCentreId).reduce((s, c) => s + stageLeft(c), 0));
 }
@@ -53,7 +53,7 @@ function takeWaitingCredits({ centres, claimRows, certificatesIncGst = 0 }) {
     // its own labour and materials shares (either may be above zero on a credit that also carries work)
     const labour = r2((Number(cc.estimated_labour_cost) || 0) * (credit / Number(cc.quoted_amount)));
     rows.push({ cost_centre_id: cc.id, labour_amount: labour, material_amount: r2(credit - labour), stc_amount: 0, bstc_amount: 0, claim_percent: 100, description: null, _items: [] });
-    if (cc.variation_entry_id) entryIds.push(cc.variation_entry_id);
+    entryIds.push(cc.variation_entry_id);
     work = after;
   });
   const leftAfter = r2(list.filter(cc => Number(cc.quoted_amount) > 0).reduce((s, cc) => {

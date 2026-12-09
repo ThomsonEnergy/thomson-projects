@@ -615,6 +615,18 @@
         line_items: clientVarLines(v.lines),
       });
       const storedCentres = data.cost_centres.sort((a, b) => a.sort_order - b.sort_order);
+      // An approved variation's discount sits on its stage as a labour row and a materials row (item 136):
+      // the client reads it as one line with no count.
+      storedCentres.filter(c => c.is_variation).forEach((c) => {
+        const out = [];
+        (c.line_items || []).forEach((li) => {
+          if (!(Number(li.amount) < 0 && Number(li.quantity) > 0)) { out.push(li); return; }
+          const same = out.find(o => o.isDiscount && o.description === li.description);
+          if (same) same.amount = r2(same.amount + Number(li.amount));
+          else out.push({ ...li, quantity: null, isDiscount: true, amount: Number(li.amount) });
+        });
+        c.line_items = out;
+      });
       const thisVariation = vInfo ? vInfo.variation : null;
       if (vInfo) document.title = `Variation ${thisVariation.number || ''}`.trim();
       // On the variation page the original quote is shown as the client accepted it, then the
