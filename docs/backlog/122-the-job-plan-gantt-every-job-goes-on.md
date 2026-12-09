@@ -1,6 +1,6 @@
 # 122. The job plan (Gantt) every job goes on
 
-**Status:** Planned 9 Dec 2026 (three parts), every question answered 10 Dec 2026, waiting on yes.
+**Status:** Building in `claude/gantt-chart-status-6otdme` (part 1, yes given 10 Dec 2026). Planned in three parts, every question answered.
 
 **Summary:** The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window
 
