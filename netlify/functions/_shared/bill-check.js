@@ -8,6 +8,10 @@
 //   denied             a line a person denied: the bill waits until it is sorted with the supplier
 //   over_quantity      more billed for a PO line, across every bill on that PO, than was ordered
 //   po_total_exceeded  every bill on the PO together comes to more than the PO (over 2%)
+//   po_differs         every line on the PO has been billed (or the PO is closed) and the PO's total is not
+//                      what its bills come to, to 5 cents: the job would be costed at the wrong figure
+//   already_paid       the invoice itself says it is paid (read off it by the bill reader) and TEops has it
+//                      unpaid: never approved for payment until a person marks how it was paid
 //   duplicate_number   another bill from the same supplier has the same number
 //   possible_duplicate another bill from the same supplier, same amount, within 3 days
 //   no_lines           no line items were read off the bill: the total has not been checked by anyone
@@ -33,6 +37,12 @@ const isFreight = (s) => /(freight|delivery|deliver|shipping|postage|courier|han
 // to accept, never added to a PO. The bill's own total check still catches a price the reader missed.
 // Same rule as isNoCharge() in supabase-client.js.
 const isNoCharge = (l) => !(Number(l.quantity) > 0) || !(Number(l.unit_cost) > 0);
+// A carrier's bill: every line that charges something is freight or a levy on it. Its lines are what
+// the PO is for, so they go on the PO like any other line instead of waiting for Accept.
+const isFreightBill = (lines) => {
+  const charged = (lines || []).filter(l => !isNoCharge(l));
+  return charged.some(l => isFreight(l.description)) && charged.every(l => isFreight(l.description) || /(levy|surcharge|tailgate|toll)/i.test(String(l.description || '')));
+};
 
 async function checkBill(admin, billId) {
   const { data: bill } = await admin.from('supplier_bills').select('*').eq('id', billId).maybeSingle();
@@ -94,9 +104,18 @@ async function checkBill(admin, billId) {
       }
     });
 
-    const poTotal = po?.po_type === 'open' && po.budget_cap ? Number(po.budget_cap) : poLines.reduce((s, p) => s + (Number(p.quantity) || 0) * (Number(p.unit_cost) || 0), 0);
+    const linesTotal = poLines.reduce((s, p) => s + (Number(p.quantity) || 0) * (Number(p.unit_cost) || 0), 0);
+    const capped = po?.po_type === 'open' && Number(po.budget_cap) > 0;
+    const poTotal = capped ? Number(po.budget_cap) : linesTotal;
     const billedTotal = (allLines || []).reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.unit_cost) || 0), 0);
-    if (bill.kind !== 'credit_note' && poTotal > 0 && billedTotal > poTotal * 1.02 + 0.01) {
+    // the PO against its invoices, to the cent, once nothing more is coming (every line billed in full,
+    // or the PO closed): the job is costed from the PO's lines, so the two must be the same figure
+    const charged = poLines.filter(p => (Number(p.quantity) || 0) * (Number(p.unit_cost) || 0) > 0);
+    const allBilled = charged.length > 0 && charged.every(p => (billedByPoLine[p.id] || 0) >= (Number(p.quantity) || 0) - 0.001);
+    const differs = bill.kind !== 'credit_note' && linesTotal > 0 && billedTotal > 0 && (allBilled || poClosed) && Math.abs(linesTotal - billedTotal) > 0.05;
+    if (differs) {
+      issues.push({ kind: 'po_differs', text: `${po.po_number} is ${money(linesTotal)}, its bills come to ${money(billedTotal)} ex GST (${money(Math.abs(linesTotal - billedTotal))} apart)` });
+    } else if (bill.kind !== 'credit_note' && poTotal > 0 && billedTotal > poTotal * 1.02 + 0.01) {
       issues.push({ kind: 'po_total_exceeded', text: `Bills on ${po.po_number} come to ${money(billedTotal)} ex GST, the PO is ${money(poTotal)}` });
     }
     // a credit note bigger than what the PO's bills (less earlier credits) come to
@@ -121,6 +140,15 @@ async function checkBill(admin, billId) {
     const tolerance = Math.max(1, Math.abs(amount) * 0.001); // rounding on GST per line
     if (Math.abs(linesTotal - amount) > tolerance && Math.abs(incGst - amount) > tolerance) {
       issues.push({ kind: 'total_differs', text: `The lines add up to ${money(linesTotal)} ex GST (${money(incGst)} inc), the bill total is ${money(amount)}` });
+    }
+  }
+
+  // the invoice says it is paid already (a prepaid order, a card at the counter): paying it from the
+  // pay run would pay it twice, so it waits for a person to say how it was paid
+  if (!bill.paid && bill.kind !== 'credit_note') {
+    const { data: read } = await admin.from('supplier_bill_inbox').select('extracted').eq('bill_id', bill.id).limit(1);
+    if (read?.[0]?.extracted?.paid_status === 'paid') {
+      issues.push({ kind: 'already_paid', text: 'The invoice says it is already paid. Mark it paid (Bill checks, or the supplier\'s page) with how it was paid, so it is not paid twice' });
     }
   }
 
@@ -150,4 +178,4 @@ async function checkBillAndSiblings(admin, billId) {
   return r;
 }
 
-module.exports = { checkBill, checkBillAndSiblings, normNum, sydneyToday, isCalendarDate, isFreight, isNoCharge };
+module.exports = { checkBill, checkBillAndSiblings, normNum, sydneyToday, isCalendarDate, isFreight, isNoCharge, isFreightBill };
