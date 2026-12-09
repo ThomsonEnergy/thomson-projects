@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 9 Dec 2026: Bugs & Updates page checked against the code: 5 already built ticked off on production with a note each (Gantt, clock-out slider, overheads calculator, week view, client sites). 21 still open, none approved yet. No code changed.
+
 - 10 Dec 2026: item 133 (battery options on a proposal) merged into `staging` (PR 772), migration 20270103000000 run on the staging database. Production at the next release, backup first. Detail in spec A39.
 
 - 10 Dec 2026: backlog 135 overlap check: build it after PR 779 merges (same Create PO code in `supabase-client.js`); no file shared with item 136; its migration takes 20270105000000. Still waiting on yes.
