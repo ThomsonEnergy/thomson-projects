@@ -38,15 +38,28 @@ Gaps, worst first (none new from item 133, all four on the quote pass the ready-
    Each message names the two numbers.
 3. The job's STC list. A second line of a kind the job already has is refused unless it carries its own Formbay number ("This job's solar STCs are already recorded: edit that line"). A second Formbay form of the same kind takes the form's own count, not the quote's count again.
 
-No migration. No change to invoices, Xero or stock.
+4. The counts fill themselves from the parts picked (owner, 10 Dec 2026: "Can the stcs be put in automatically based on panel and battery size?"). The battery side already does (item 133). The solar side follows the System size box, which comes from Pylon or is typed, because a panel's product sheet holds no wattage.
+   - A panel's sheet gets "Watts per panel" (Settings, Products). Picking 30 x 440 W sets System size to 13.2 kW on step 3, and the count and dollars follow as they do now.
+   - The install year follows the expected install date (today plus the usual lead time), the same date the battery factor uses, not today's calendar year. The line under the count shows the next period too ("Installed from 1 Jan 2027: 72"), because the deeming years step down each 1 January (13.2 kW in zone 3: 91 STCs in 2026, 72 in 2027).
+   - With no panels picked the size stays as now (Pylon's design size, else typed).
+   - Ready-to-send check: a System size that differs from the panels picked is listed with both figures.
+
+**Migration** `20270107000000_product_watts.sql` (one added column, no data change, safe to run twice; 20270103 to 20270106 are taken by items 133, 136, 135 and 100):
+
+```sql
+alter table public.products add column if not exists watts numeric check (watts is null or watts > 0);
+```
+
+No change to invoices, Xero or stock.
 
 **Done means.**
 - A battery-only quote shows no solar STC boxes on step 3.
 - Typing 500 in Number of BSTCs on a 9 kWh battery quote turns the line under it red, and the ready-to-send check lists it with both numbers.
 - Clearing a count clears its dollars. Ticking "No BSTC on this quote" clears the battery count and dollars.
 - The STC total and BSTC total cannot be typed in.
+- Picking 30 panels of 440 W on a solar quote sets System size to 13.2 kW and fills the STC count and dollars, with the 1 January figure under it.
 - On a job with its solar STCs recorded, "+ Add STCs" with Solar again is refused with the message.
 
-**Touches:** `public/project.html` (smaller: the credit sums move out, one-line calls stay), new `public/js/quote-credits.js`, `netlify/functions/_shared/solar-compliance-rules.js`, `netlify/functions/check-solar-compliance.js`, `netlify/functions/_shared/formbay-sync.js`, `public/js/product-sheets.js`. Not `supabase-client.js`. No migration.
+**Touches:** `public/project.html` (smaller: the credit sums move out, one-line calls stay), new `public/js/quote-credits.js`, `netlify/functions/_shared/solar-compliance-rules.js`, `netlify/functions/check-solar-compliance.js`, `netlify/functions/_shared/formbay-sync.js`, `public/js/product-sheets.js`, `public/js/quote-system-products.js`, `public/js/settings-products.js`, migration `20270107000000_product_watts.sql`. Not `supabase-client.js`.
 
 **Overlaps:** PR 629 (item 113, hot water) edits the same "+ Add STCs" line in `project.html` and a line each in `solar-compliance-rules.js` and `formbay-sync.js`; PR 782 (item 136) edits `project.html` in the variations part. Both are drafts. Follows item 133 (same step 3), so it is built in the item 133 chat and goes into `staging`.
