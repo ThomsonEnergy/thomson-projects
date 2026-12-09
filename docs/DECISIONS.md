@@ -36,6 +36,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 10 Dec 2026
 
+- Backlog 122 (owner): TAFE bookings made from the sheet show the unit code on the Schedule ("TAFE: CD0007"). Detail: backlog 122.
 - Backlog 122: a real TAFE sheet read (one per apprentice, weeks down, Mon to Fri across, unit codes mark TAFE days, 40 days in the sample). Reader rules written in the item; no more needed from the owner for the TAFE upload.
 - Backlog 122 (owner's idea): upload TAFE's yearly spreadsheet on the team member and its dates become TAFE bookings, blocking the person and their capacity. Waiting on a real sheet from the owner. Detail: backlog 122.
 - Backlog 122 (owner): TAFE and training come off the plan's capacity from the Schedule's own bookings (the weekly TAFE repeat, item 125), with a flag when the calculator has training days and no TAFE day is booked. Detail: backlog 122.
