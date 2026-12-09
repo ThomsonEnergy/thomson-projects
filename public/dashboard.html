@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=28" />
+<link rel="stylesheet" href="/css/plan.css?v=1" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -38,16 +39,37 @@
     <div id="board" class="pipeline-board fill-board">
       <p class="subtitle">Loading...</p>
     </div>
+
+    <!-- The Plan under the board (item 122): js/pipeline-plan.js draws js/plan-chart.js in here -->
+    <div id="pipeline-plan" class="pipeline-plan" hidden>
+      <div class="pipeline-plan-head">
+        <button type="button" class="secondary btn-sm" id="pp-toggle" aria-expanded="true">Hide the Plan</button>
+        <strong>The Plan</strong>
+        <span class="plan-muted" id="pp-hint"></span>
+        <span style="flex:1"></span>
+        <span class="pp-nav">
+          <button type="button" class="secondary btn-sm" id="pp-prev" title="4 weeks back">&lsaquo;</button>
+          <span id="pp-label"></span>
+          <button type="button" class="secondary btn-sm" id="pp-next" title="4 weeks on">&rsaquo;</button>
+          <button type="button" class="secondary btn-sm" id="pp-today">Today</button>
+        </span>
+        <a class="link-quiet" href="/schedule.html?view=plan">Open on the Schedule</a>
+      </div>
+      <div id="pipeline-plan-body"></div>
+    </div>
   </div>
 
   <script src="/js/supabase-client.js?v=162"></script>
   <script src="/js/theme.js?v=2"></script>
+  <script src="/js/pipeline-plan.js?v=1"></script>
   <script>
     // Board columns in order, shared with the job page's stage badge (supabase-client.js).
     const STAGES = PIPELINE_STAGES;
     // A quote (no J number yet) only moves between the quote stages here: approving it has to go
     // through Mark approved on the quote (or the client signing), which makes the job and deposit.
     const QUOTE_STAGES = ['lead', 'draft_quote', 'quote_sent'];
+    // what a tile needs, and what the Plan under the board needs to put that job or quote on the plan
+    const TILE_COLS = 'id, name, client_name, pipeline_stage, job_number, quote_number, status, expired, sent_at, created_by';
     // Archived sits off-board per the spec - it's a valid stage value but
     // doesn't get its own column here. The scheduled archive-completed-
     // jobs.js function moves a job here 2 days after it hits 'complete';
@@ -106,7 +128,7 @@
 
       const { data: projects, error } = await supabaseClient
         .from('projects')
-        .select('id, name, client_name, pipeline_stage, job_number, quote_number')
+        .select(TILE_COLS)
         .neq('pipeline_stage', 'archived')
         .order('created_at', { ascending: false });
 
@@ -177,7 +199,11 @@
         refreshColumn(fromCol);
         refreshColumn(toCol);
         if (fresh) fresh.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        PipelinePlan.cardMoved(row);
       }
+
+      // the Plan under the board (item 122); the board works without it
+      PipelinePlan.init({ board, projects: projects || [] }).catch((err) => console.error('The Plan could not load:', err));
 
       board.addEventListener('change', async (e) => {
         const sel = e.target.closest('.stage-select');
@@ -199,7 +225,7 @@
           .from('projects')
           .update({ pipeline_stage: newStage })
           .eq('id', card.dataset.id)
-          .select('id, name, client_name, pipeline_stage, job_number, quote_number')
+          .select(TILE_COLS)
           .single();
         if (updateErr || !row) {
           sel.value = oldStage;

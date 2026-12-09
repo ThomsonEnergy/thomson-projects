@@ -1,5 +1,5 @@
 // The job plan's maths (backlog item 92), one copy for the browser and the server:
-// working days, on-site days from labour hours, the crew load per day, the first gap a job
+// working days, on-site days from labour hours, the crew and its load per day, the first gap a job
 // fits in, the wait range to tell a client, and whether a job has slipped past the dates the
 // client was told. Loaded by schedule.html (js/plan-chart.js) and project.html
 // (js/job-window.js), and required by netlify/functions/_shared/job-plan.js, so it stays plain
@@ -43,15 +43,34 @@ const PlanCalc = (() => {
     return load;
   }
 
-  // People on the tools that day: the crew less anyone on approved leave.
-  function capacityOn(ymd, ctx) {
-    const crew = ctx.crew || [];
-    const away = new Set((ctx.leave || []).filter((l) => l.start_date <= ymd && l.end_date >= ymd).map((l) => l.staff_id));
-    return crew.filter((id) => !away.has(id)).length;
+  // The crew the load is measured against, from the database's plan_capacity (one copy of who is on
+  // the tools: the Overheads calculator's Billable tick and Days a week). Each person counts for the
+  // share of a five day week they work; `off` is the share of a day they are booked off the tools
+  // (TAFE, training, admin, a meeting, a site visit), by its hours against a site day.
+  function crewContext(cap, holidays, dayHours) {
+    const hours = Number(dayHours) || 8;
+    const off = new Map();
+    for (const o of (cap && cap.off) || []) off.set(`${o.staff_id}|${o.day}`, Math.min(1, (Number(o.hours) || 0) / hours));
+    return {
+      holidays,
+      crew: ((cap && cap.crew) || []).map((c) => ({ id: c.id, name: c.name || '', share: Math.min(1, (Number(c.days_per_week) || 0) / 5), daysPerWeek: Number(c.days_per_week) || 0, trainingDays: Number(c.training_days) || 0, tafeAhead: Number(c.tafe_ahead) || 0 })),
+      leave: (cap && cap.leave) || [],
+      off,
+    };
   }
 
+  // What one person adds to the crew on a day: nothing on approved leave, otherwise their share
+  // less any time booked off the tools.
+  function personOn(person, ymd, ctx) {
+    if ((ctx.leave || []).some((l) => l.staff_id === person.id && l.start_date <= ymd && l.end_date >= ymd)) return 0;
+    return Math.max(0, person.share - ((ctx.off && ctx.off.get(`${person.id}|${ymd}`)) || 0) * person.share);
+  }
+
+  // People on the tools that day.
+  const capacityOn = (ymd, ctx) => (ctx.crew || []).reduce((sum, p) => sum + personOn(p, ymd, ctx), 0);
+
   // The first run of working days, on or after `earliest`, where the crew fits on every day.
-  // With nobody ticked as on the tools there is nothing to measure against, so the earliest
+  // With nobody marked billable in the Overheads calculator there is nothing to measure against, so the earliest
   // date stands. A job that needs more people than the whole crew takes days with nothing on.
   function firstGap({ days, crew, earliest, load, ctx }) {
     const need = Math.max(1, Number(crew) || 1);
@@ -59,12 +78,13 @@ const PlanCalc = (() => {
     const holidays = ctx.holidays;
     let start = nextWorkDay(earliest, holidays);
     if (!(ctx.crew || []).length) return { start, end: endAfterWorkDays(start, n, holidays), measured: false };
+    const whole = ctx.crew.reduce((sum, p) => sum + p.share, 0);
     for (let tries = 0; tries < 400; tries += 1) {
       const end = endAfterWorkDays(start, n, holidays);
       const clash = workDaysIn(start, end, holidays).find((d) => {
         const cap = capacityOn(d, ctx);
         const used = load.get(d) || 0;
-        return need > cap ? used > 0.01 || cap === 0 : used + need > cap + 0.01;
+        return need > whole ? used > 0.01 || cap === 0 : used + need > cap + 0.01;
       });
       if (!clash) return { start, end, measured: true };
       start = nextWorkDay(addDays(clash, 1), holidays);
@@ -100,12 +120,13 @@ const PlanCalc = (() => {
 
   const fmtDay = (ymd) => toDate(ymd).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
   const fmtRange = (start, end) => (start === end ? fmtDay(start) : `${fmtDay(start)} to ${fmtDay(end)}`);
-  // null on_tools follows the role: Staff are on the tools unless unticked
-  const onTools = (p) => (p.on_tools == null ? p.role === 'staff' : !!p.on_tools);
+  // why a job is on hold (job_windows.hold_reason)
+  const HOLD_REASONS = { client: 'Waiting on client', gear: 'Waiting on gear', approval: 'Waiting on approval', other: 'Other' };
+  const holdLabel = (w) => (w && w.hold_reason ? (w.hold_reason === 'other' && w.hold_note ? w.hold_note : HOLD_REASONS[w.hold_reason] || 'On hold') : '');
   // jobs that still have site work ahead of them
   const ACTIVE_STAGES = ['quote_approved', 'deposit_paid', 'awaiting_action', 'awaiting_client_action', 'ready_to_book', 'job_booked', 'job_not_complete'];
 
-  return { addDays, daysBetween, isWorkDay, nextWorkDay, endAfterWorkDays, workDaysIn, workDaysLate, daysFromHours, buildLoad, capacityOn, firstGap, waitRange, jobSpan, slipFor, fmtDay, fmtRange, onTools, ACTIVE_STAGES };
+  return { addDays, daysBetween, isWorkDay, nextWorkDay, endAfterWorkDays, workDaysIn, workDaysLate, daysFromHours, buildLoad, crewContext, personOn, capacityOn, firstGap, waitRange, jobSpan, slipFor, fmtDay, fmtRange, HOLD_REASONS, holdLabel, ACTIVE_STAGES };
 })();
 
 // Server side (netlify/functions/_shared/job-plan.js) requires this file. Browsers never see this branch.
