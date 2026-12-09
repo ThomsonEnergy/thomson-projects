@@ -26,6 +26,10 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 9 Dec 2026
+
+- Backlog 122 (the job plan) planned in three parts with the owner's answers: on hold reasons, Undo, likely quotes, drag from Pipeline onto the plan, flexible windows and fixed builder starts, book from the bar. Waiting on yes.
+
 ## 8 Dec 2026
 
 - Backlog 100 widened (owner): indirect split between labour and materials sales by what was invoiced, materials sales needed a month for break even, 6% and 12%, net profit from Xero by month, casuals get no leave or public holidays, data from 1 Oct 2026 only. Waiting on yes.
@@ -93,9 +97,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Checked on production, read only (item 100): the hourly cost per person shows low, because company running costs are still $0 and Xero is not linked. Detail: backlog 100, "Checked again 2 Dec 2026".
 - LIVE (straight to `main`): item 99 PR 2, the quote's stages and prices save themselves. Backup in `backup_20261202`, migration 20261216120000. Not clicked on the live site: the owner's first quote is the test. Detail: backlog 99.
 - Bug fix into `main`, no migration: a stage with anything in it always saves (no name saves as "Stage N"), and stages move up and down (`js/stage-order.js`). Q1043's lost "Solar Panel Swap" lines have to be added again.
-
-## 1 Dec 2026
-
-- LIVE (PR 678 into `main`): item 120, job money figures. Migration 20261225000000, backup `backup_20261201.cost_centres`. The owner's steps are in `docs/OWNER_TODOS.md`. Detail: built 120.
-- Owner (item 121): field staff do every purchase order step except closing a PO; closing becomes Admin, Finance and Sales only. Detail: backlog 121, "Staff and purchase orders".
-- Found: Save pricing threw away a stage with no name, without a word (Q1043). Fixed 2 Dec 2026 (above).
