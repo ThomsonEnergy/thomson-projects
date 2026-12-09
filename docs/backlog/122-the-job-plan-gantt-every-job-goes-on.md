@@ -68,6 +68,13 @@ Touches (added): `staff.html` or `js/staff-editor.js` (licence kind), `overhead_
 
 - **The unit shows on the Schedule (owner, 10 Dec 2026: "helpful for us to know").** Each TAFE booking made from the sheet carries the cell's unit code and group as its note, so the Schedule, My Day and Home read "TAFE: CD0007" (or "TAFE: Group 1D, CD0019/CD0020"), and the check list before Save shows the unit beside each date.
 
+## Checked against item 100, the overheads rebuild (10 Dec 2026)
+
+- **TAFE has one source: the Schedule bookings from TAFE's sheet.** The calculator counts today's typed 40 days and the clocked TAFE share on top (a double count, detail on item 100); item 100 changes it to read the Schedule bookings, so the typed box and the "no TAFE day booked" flag both go once every apprentice has a sheet.
+- **Item 100 is built first and provides `overhead_capacity()`** (on the tools, days a week, hours a day, share of time on jobs, training days; nothing about pay). This item calls it and writes no overhead function of its own. Item 100 keeps `overhead_people.billable` (shown as "On the tools") and `days_per_week`.
+- **Capacity should use each person's share of time on jobs** from that function: without it Jasper, Nathan and Cooper count as 5 days a week on the tools unless admin is booked on the Schedule (timesheets: about 37%, 58% and 17% of their time is not on jobs). Owner to confirm.
+- Migration numbers 20270103 to 20270105 are taken (items 133, 136, 135); item 100 takes the next.
+
 ## Last answers (owner, 10 Dec 2026): nothing open
 
 - **The three SAA kinds:** PV (grid connect solar), Battery, and SPS (stand-alone power systems, off-grid). What a job needs is worked out from the job by itself and can be changed on the bar: off-grid needs SPS; grid connect with a battery needs PV and Battery; grid connect solar only needs PV; battery only needs Battery.
