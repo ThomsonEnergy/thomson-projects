@@ -1,6 +1,6 @@
 # 122. The job plan (Gantt) every job goes on
 
-**Status:** Planned 9 Dec 2026 (three parts), owner's answers in, waiting on yes.
+**Status:** Planned 9 Dec 2026 (three parts), every question answered 10 Dec 2026, waiting on yes.
 
 **Summary:** The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window
 
@@ -67,3 +67,12 @@ Touches (added): `staff.html` or `js/staff-editor.js` (licence kind), `overhead_
 - **TAFE sheet format (a real 2026 TAFE Queensland Gold Coast sheet read 10 Dec 2026, one sheet per apprentice, a new version mid-year when a unit is rebooked).** One tab. Row 6 has MONDAY to FRIDAY, each day two columns (AM, PM, merged for a full day); rows 8 and 9 the class times (8:00 to 3:45); from row 10 one row per week, column A the Monday ("Week commencing", the first a real date, the rest `=A10+7`). A cell under a day with a unit code (two letters and four digits, for example CD0007, EL0021, sometimes "Group 1A" above it) is a TAFE day. "TERM BREAK" (merged across the week), "NO TAFE" and public holiday names are not. "ABSENT" after a code is a day already missed. The student number is in A7; the name is only in the file name. The sample gives 40 days: Mondays through the year, one Thursday for a second group, and a four day block in December. Reader rules: a day counts only when the cell holds a unit code; anything else is listed as "not a TAFE day" for the owner to see; AM only or PM only becomes a half day booking; the student number is saved on the person so a sheet dropped on the wrong apprentice is refused; a new version replaces days from today on.
 
 - **The unit shows on the Schedule (owner, 10 Dec 2026: "helpful for us to know").** Each TAFE booking made from the sheet carries the cell's unit code and group as its note, so the Schedule, My Day and Home read "TAFE: CD0007" (or "TAFE: Group 1D, CD0019/CD0020"), and the check list before Save shows the unit beside each date.
+
+## Last answers (owner, 10 Dec 2026): nothing open
+
+- **The three SAA kinds:** PV (grid connect solar), Battery, and SPS (stand-alone power systems, off-grid). What a job needs is worked out from the job by itself and can be changed on the bar: off-grid needs SPS; grid connect with a battery needs PV and Battery; grid connect solar only needs PV; battery only needs Battery.
+- **One holder on site each day is enough** for each ticked need (a licensed electrician, each SAA kind). Assumed, to confirm at build: for a job needing PV and Battery, one person holding both, or two people holding one each, both pass.
+- **"Big Johnny" is an ex employee and should be gone** from the Overheads calculator. Taking him out changes the overhead rates, so it is a production data fix done with the owner's yes at build time (and noted on item 100).
+- **Likely quotes:** a striped extra on the crew load, never counted as real load.
+
+**Part 1 now holds:** count line, Undo and history, find box, on hold, Likely quotes, the Plan on Pipeline with drag, the legend, capacity from the Overheads calculator (non-job time off by its hours, the Crew load panel), and the TAFE sheet upload with unit codes. **Part 2:** flexible windows and fixed starts, who is needed (licence kinds on Staff), Book it, the "On the plan" line. **Part 3:** nearby jobs.
