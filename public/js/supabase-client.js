@@ -6960,9 +6960,10 @@ async function emailPurchaseOrder(po, btn) {
 
 // Stock PO on a job: pull gear from the Warehouse or a vehicle. Each line shows what the app has there
 // and "Left after you take it"; if they take more than the app has they must say how many are left,
-// and that becomes the real count.
+// and that becomes the real count. A typed name that is not in Stock is added to Stock by the save
+// (po_create_stock_pull makes it, flagged Needs a price) with "Left after" as its count.
 async function openStockPullPanel({ projectId, jobLabel, centres, source, vehicleId, vehicleLabel, onDone }) {
-  const { data: materials } = await supabaseClient.from('materials').select('id, name').order('name');
+  const { data: materials } = await supabaseClient.from('materials').select('id, name, part_number').order('name');
   let stockQuery = supabaseClient.from('material_stock_by_location').select('material_id, quantity').eq('location_type', source);
   if (source === 'vehicle') stockQuery = stockQuery.eq('vehicle_id', vehicleId);
   const { data: stockRows } = await stockQuery;
@@ -6985,6 +6986,7 @@ async function openStockPullPanel({ projectId, jobLabel, centres, source, vehicl
     <div id="sp2-msg"></div>`, 600);
 
   const linesEl = overlay.querySelector('#sp2-lines');
+  const stockByName = (name) => { const n = name.trim().toLowerCase(); return n ? (materials || []).find(m => m.name.trim().toLowerCase() === n) : null; };
   function addLine() {
     const row = document.createElement('div');
     row.className = 'sp2-line';
@@ -7008,7 +7010,12 @@ async function openStockPullPanel({ projectId, jobLabel, centres, source, vehicl
     let leftTouched = false;
     const refresh = () => {
       const id = row.dataset.materialId;
-      if (!id) { row.querySelector('.sp2-have').textContent = ''; return; }
+      if (!id) {
+        const typed = search.value.trim();
+        row.querySelector('.sp2-have').textContent = typed.length >= 2 && !stockByName(typed) ? 'Not in Stock yet: it is added when you create the PO. Say how many are left.' : '';
+        if (!leftTouched) leftEl.value = '';
+        return;
+      }
       const h = have[id] || 0;
       const qty = parseFloat(qtyEl.value) || 0;
       row.querySelector('.sp2-have').textContent = `App says ${poQty(h)} in ${place}.${qty > h ? ' Say how many are really left.' : ''}`;
@@ -7019,7 +7026,7 @@ async function openStockPullPanel({ projectId, jobLabel, centres, source, vehicl
       refresh();
       const q = search.value.trim().toLowerCase();
       if (q.length < 2) { results.style.display = 'none'; return; }
-      const matches = (materials || []).filter(m => matchesAllWords(m.name, q)).slice(0, 8);
+      const matches = (materials || []).filter(m => matchesAllWords(`${m.name} ${m.part_number || ''}`, q)).slice(0, 8);
       if (!matches.length) { results.style.display = 'none'; return; }
       results.innerHTML = matches.map(m => `<div class="sp2-pick" data-id="${m.id}" style="padding:8px 10px; cursor:pointer; font-size:13px; border-bottom:1px solid var(--border);">${escapeHtml(m.name)} <span class="subtitle">(${poQty(have[m.id] || 0)} in ${escapeHtml(place)})</span></div>`).join('');
       results.style.display = 'block';
@@ -7032,7 +7039,12 @@ async function openStockPullPanel({ projectId, jobLabel, centres, source, vehicl
         refresh();
       }));
     });
-    search.addEventListener('blur', () => setTimeout(() => { results.style.display = 'none'; }, 200));
+    search.addEventListener('blur', () => setTimeout(() => {
+      results.style.display = 'none';
+      // typed in full instead of tapped: it is still that Stock item
+      const m = !row.dataset.materialId && stockByName(search.value);
+      if (m) { row.dataset.materialId = m.id; refresh(); }
+    }, 200));
     qtyEl.addEventListener('input', refresh);
     leftEl.addEventListener('input', () => { leftTouched = leftEl.value !== ''; });
     row.querySelector('.sp2-remove').addEventListener('click', () => row.remove());
@@ -7044,17 +7056,23 @@ async function openStockPullPanel({ projectId, jobLabel, centres, source, vehicl
     const msg = overlay.querySelector('#sp2-msg');
     const lines = [];
     for (const row of overlay.querySelectorAll('.sp2-line')) {
-      const id = row.dataset.materialId;
       const name = row.querySelector('.sp2-search').value.trim();
-      if (!id) { if (name) { msg.innerHTML = `<div class="error-box">Pick "${escapeHtml(name)}" from the Stock list.</div>`; return; } continue; }
+      const id = row.dataset.materialId || stockByName(name)?.id;
+      if (!id && !name) continue;
       const qty = parseFloat(row.querySelector('.sp2-qty').value) || 0;
       if (qty <= 0) { msg.innerHTML = `<div class="error-box">Enter how many ${escapeHtml(name)} you're taking.</div>`; return; }
       const leftRaw = row.querySelector('.sp2-left').value;
+      if (!id) {
+        // not in Stock: the save makes the item, and "left" is its first count
+        if (leftRaw === '') { msg.innerHTML = `<div class="error-box">${escapeHtml(name)} is not in Stock yet. Say how many are left after you take ${poQty(qty)} and it is added.</div>`; return; }
+        lines.push({ new_name: name, quantity: qty, left_after: Number(leftRaw) });
+        continue;
+      }
       const h = have[id] || 0;
       if (leftRaw === '' && qty > h) { msg.innerHTML = `<div class="error-box">The app says ${poQty(h)} ${escapeHtml(name)} in ${escapeHtml(place)}. Say how many are left after you take ${poQty(qty)}.</div>`; return; }
       lines.push({ material_id: id, quantity: qty, left_after: leftRaw === '' ? null : Number(leftRaw) });
     }
-    if (!lines.length) { msg.innerHTML = `<div class="error-box">Add at least one item from Stock.</div>`; return; }
+    if (!lines.length) { msg.innerHTML = `<div class="error-box">Add at least one item.</div>`; return; }
     const btn = overlay.querySelector('#sp2-save');
     btn.disabled = true;
     const stageEl = overlay.querySelector('#sp2-stage');
@@ -7064,6 +7082,7 @@ async function openStockPullPanel({ projectId, jobLabel, centres, source, vehicl
     });
     if (error) { btn.disabled = false; msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
     overlay.remove();
+    if (data?.needs_price?.length) { if (typeof stockFactsChanged === 'function') stockFactsChanged(); showToast(`${data.needs_price.join(', ')} added to Stock, Admin to price.`); }
     if (onDone) await onDone(data);
   });
 }
