@@ -155,9 +155,6 @@
 
     function reportCardHtml(r, staffName, comments) {
       const typeBadge = r.report_type === 'bug' ? `<span class="badge red">Bug</span>` : `<span class="badge info">Update idea</span>`;
-      const approvedBadge = r.approved_at
-        ? `<span class="badge approved" style="margin-left:6px;">Approved ${new Date(r.approved_at).toLocaleDateString('en-AU')}${r.approved_by ? ' by ' + escapeHtml(staffName(r.approved_by)) : ''}</span>`
-        : (isDevModeActive() ? `<button type="button" class="secondary approve-report-btn" data-id="${r.id}" style="font-size:12px; padding:6px 10px;">Approve</button>` : `<span class="subtitle" style="font-size:12px;">Not approved yet</span>`);
       const reportComments = comments.filter(c => c.report_id === r.id);
       return `
         <div class="report-card" data-id="${r.id}" style="border:1px solid var(--border); border-radius:8px; padding:14px; margin-bottom:12px;">
@@ -172,7 +169,6 @@
           <p style="margin:10px 0 0;">${escapeHtml(r.description)}</p>
           ${r.expected_behavior ? `<p class="subtitle" style="margin:6px 0 0;"><strong>Expected:</strong> ${escapeHtml(r.expected_behavior)}</p>` : ''}
           <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            ${approvedBadge}
             ${r.status !== 'in_progress' ? `<button type="button" class="secondary status-btn" data-id="${r.id}" data-status="in_progress" style="font-size:12px; padding:6px 10px;">Mark in progress</button>` : ''}
             ${r.status !== 'resolved' ? `<button type="button" class="secondary status-btn" data-id="${r.id}" data-status="resolved" style="font-size:12px; padding:6px 10px;">Mark resolved</button>` : ''}
             ${r.status !== 'open' ? `<button type="button" class="secondary status-btn" data-id="${r.id}" data-status="open" style="font-size:12px; padding:6px 10px;">Reopen</button>` : ''}
@@ -232,7 +228,7 @@
       });
       // Edit in place: swaps the card for a small form (type, title, page,
       // description, expected) so a report can be corrected without deleting
-      // and resubmitting it - status, approval and replies are kept.
+      // and resubmitting it - status and replies are kept.
       document.querySelectorAll('.edit-report-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const r = (reports || []).find(x => x.id === btn.dataset.id);
@@ -282,15 +278,6 @@
           if (!confirm('Delete this report permanently?')) return;
           const { error: delErr } = await supabaseClient.from('bug_reports').delete().eq('id', btn.dataset.id);
           if (delErr) { alert(delErr.message); return; }
-          await loadReports();
-          await syncToRepo();
-        });
-      });
-      document.querySelectorAll('.approve-report-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const { data: { user } } = await supabaseClient.auth.getUser();
-          const { error: appErr } = await supabaseClient.from('bug_reports').update({ approved_at: new Date().toISOString(), approved_by: user.id }).eq('id', btn.dataset.id);
-          if (appErr) { alert(appErr.message); return; }
           await loadReports();
           await syncToRepo();
         });
