@@ -1,15 +1,15 @@
 // POST /.netlify/functions/sync-bugs-to-repo
 // Any active logged-in user. Called after every bug/update-idea
-// submission, approval, status change, or comment on the Bugs & Updates
+// submission, status change, or comment on the Bugs & Updates
 // page. Rebuilds BUGS_AND_UPDATES.md in full from the current bug_reports
 // table and commits it straight to the GitHub repo via the Contents API -
 // so a scheduled Claude Code check can just read that file, no database
 // access needed. Requires GITHUB_TOKEN (a token with contents:write on
 // this repo) set as a Netlify environment variable.
 //
-// Only APPROVED reports are included - an unapproved report never shows
-// up here at all, so a scheduled check can never act on something that
-// hasn't actually been reviewed.
+// Every report is included: there is no approval step (owner, 10 Dec 2026).
+// The daily planner reads the reports and writes a plan; nothing is built
+// until the owner says yes to that plan.
 
 const fetch = require('node-fetch');
 const { requireActiveUser } = require('./_shared/require-active-user');
@@ -37,7 +37,6 @@ function buildMarkdown(reports, commentsByReport, profilesById) {
       const lines = [
         `### ${r.report_type === 'bug' ? 'Bug' : 'Update idea'}: ${r.title}`,
         `- **Reported:** ${fmtDate(r.created_at)} by ${named(r)}`,
-        `- **Approved:** ${fmtDate(r.approved_at)}${r.approved_by && profilesById[r.approved_by] ? ' by ' + profilesById[r.approved_by] : ''}`,
       ];
       if (r.page_or_feature) lines.push(`- **Page/feature:** ${r.page_or_feature}`);
       lines.push(`- **${r.report_type === 'bug' ? "What's happening" : 'What they want'}:** ${r.description}`);
@@ -60,11 +59,10 @@ function buildMarkdown(reports, commentsByReport, profilesById) {
 
 Auto-generated from the in-app Bugs & Updates page (/bugs.html) - do not
 edit this file by hand, it gets fully regenerated on every submission,
-approval, status change, or comment. Only APPROVED reports appear here -
-read this when asked to check for bugs or update ideas, and only act on
-what's listed. If something here is ambiguous, leave a comment on the
-report (via add-agent-comment.js) asking for clarification instead of
-guessing, and skip it until it's answered.
+status change, or comment. Every report appears here. The daily planner
+turns open reports into a plan for the owner; nothing is built until the
+owner says yes. If something is ambiguous, leave a comment on the report
+asking for clarification instead of guessing.
 
 ${section('Open', groups.open)}
 ${section('In Progress', groups.in_progress)}
@@ -90,7 +88,6 @@ exports.handler = async (event) => {
     const { data: reports, error } = await auth.supabaseAdmin
       .from('bug_reports')
       .select('*')
-      .not('approved_at', 'is', null)
       .order('created_at', { ascending: false });
     if (error) throw error;
 

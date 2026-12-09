@@ -1,5 +1,7 @@
 # PART M: Bugs & Updates board (open)
 
+**How the board works (owner, 10 Dec 2026):** no approval step. Anyone submits a bug or idea on `bugs.html`; every report counts at once and the page rewrites `BUGS_AND_UPDATES.md` on `main` on every submission, edit, status change and comment (`sync-bugs-to-repo.js`). A Claude scheduled task, **Daily bugs and updates plan** (5:46am Sydney every day, a fresh cloud session, phone notification), reads that file, takes the reports new or commented in the last 24 hours, checks each against the code, groups duplicates and writes one plan with the usual footer, with an "Already built, tick these off" list first. The owner reads it in the Claude app and says yes or asks for changes in that session; nothing is built or changed before that yes. Scheduled tasks cannot carry the Supabase connector in this organisation, so the planner does not write to the database: ticking reports off stays a click on the page (or a chat that has the connector). The `approved_at` and `approved_by` columns on `bug_reports` are kept but no longer used; the old `add-agent-comment.js` function and its `CLAUDE_AGENT_KEY` were removed.
+
 1. **Timesheet approval** (Tier 2): each person's manager approves their timesheets and leave; Finance and above approve all.
 2. **Archive or delete superseded documents** (Tier 2, bug): duplicate signed documents clutter an employee's file.
 3. ~~**Gantt chart** (Tier 3)~~: built as A36 (item 92, 17 Nov 2026).
