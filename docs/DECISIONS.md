@@ -36,6 +36,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 10 Dec 2026
 
+- Backlog 122 (owner): TAFE and training come off the plan's capacity from the Schedule's own bookings (the weekly TAFE repeat, item 125), with a flag when the calculator has training days and no TAFE day is booked. Detail: backlog 122.
 - Backlog 122 (owner): the plan's crew capacity comes from the Overheads calculator (billable people, days a week), the Plan's own on-tools ticks go; a job says who is needed (anyone, licensed electrician, SAA kinds, named staff). Detail: backlog 122.
 
 ## 9 Dec 2026
