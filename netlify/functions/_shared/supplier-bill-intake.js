@@ -34,7 +34,7 @@ const { sharedMailboxId } = require('./mailboxes');
 const { selfBaseUrl } = require('./site-url');
 const { internalHeaders } = require('./require-internal');
 const { extractSupplierInvoiceWithUsage } = require('./supplier-invoice-ai');
-const { checkBillAndSiblings, normNum, isFreight, isNoCharge } = require('./bill-check');
+const { checkBillAndSiblings, normNum, isFreight, isNoCharge, isFreightBill } = require('./bill-check');
 
 const INVOICE_ADDRESS = 'invoice@thomsonenergy.com.au';
 const BILL_LABEL = 'Supplier Bills';
@@ -678,7 +678,7 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
   let po = null;
   if (poId) {
     const { data } = await supabaseAdmin.from('purchase_orders')
-      .select('id, po_number, po_type, closed_at, supplier_id, supplier_name, paid_method, purchase_order_line_items(id, material_id, description, quantity, unit_cost, part_number, price_pending)').eq('id', poId).maybeSingle();
+      .select('id, po_number, po_type, po_kind, project_id, vehicle_id, cost_centre_id, closed_at, supplier_id, supplier_name, paid_method, purchase_order_line_items(id, material_id, description, quantity, unit_cost, part_number, price_pending)').eq('id', poId).maybeSingle();
     if (!data) throw new Error('That PO no longer exists.');
     // a suggested PO can be another supplier's (our PO number on their bill): never save against it (same rule as supplier_bill_save_review)
     if (data.supplier_id !== supplier.id) throw new Error(`${data.po_number || 'That PO'} is for ${data.supplier_name || 'another supplier'}, not ${supplier.name}. Pick one of ${supplier.name}'s POs, or save with no PO.`);
@@ -728,6 +728,10 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
   }
   // an open PO, or one with no lines yet, takes its lines from the bill (item 127: nobody picks a PO type)
   const poOpen = !!po && !po.closed_at && (po.po_type === 'open' || !poLines.length);
+  // a carrier's bill (every charged line is freight or a levy): the lines are what the PO is for, so they
+  // go on it and are costed straight away, as tapping Accept on a freight line does
+  const carrier = !!po && isFreightBill(ex.line_items);
+  const landed = [];
   const lines = [];
   for (const l of (ex.line_items || []).filter(l => l.description)) {
     const unitCost = Number(l.unit_cost) || 0;
@@ -744,7 +748,7 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
       byCode = found || null;
     }
     let flag = null, resolution = null;
-    if (po && isFreight(l.description)) { poLine = null; flag = 'Freight / delivery charge'; }
+    if (po && isFreight(l.description) && !carrier) { poLine = null; flag = 'Freight / delivery charge'; }
     else if (noCharge) { /* a $0 or 0-supplied line: shows as No charge, nothing to accept or add */ }
     else if (po && !poLine && poOpen) {
       // the new PO line carries the Stock item too, so receiving it moves the count (item 57)
@@ -752,6 +756,7 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
         .insert({ po_id: po.id, description: l.description, quantity, unit_cost: unitCost, added_by: userId, material_id: byCode, part_number: partNumber }).select('id, material_id').single();
       if (addErr) throw addErr;
       poLine = added; resolution = 'added';
+      if (carrier) landed.push(added.id);
     }
     else if (po && !poLine) flag = 'Not on the linked PO';
     else if (poLine && poLine.price_pending) { /* the line came from a delivery note with no price: the bill sets it */ }
@@ -772,6 +777,18 @@ async function saveInboxItemAsBill(supabaseAdmin, itemId, { poId = null, userId 
   if (po && lines.length) {
     const { error: settleErr } = await supabaseAdmin.rpc('supplier_bill_settle_lines', { p_bill_id: bill.id });
     if (settleErr) throw settleErr;
+  }
+  // a carrier's lines: nothing arrives to receive, so they are costed now (to the job, vehicle or Warehouse the PO is for)
+  if (landed.length) {
+    const dest = po.po_kind === 'tools' ? null : po.project_id ? 'job' : po.vehicle_id ? 'vehicle' : 'warehouse';
+    for (const id of landed) {
+      const { error: landErr } = dest
+        ? await supabaseAdmin.rpc('_po_line_land', { p_line: id, p_dest: dest, p_job: po.project_id, p_vehicle: po.vehicle_id, p_cost_centre: po.cost_centre_id, p_first_receive: false })
+        : await supabaseAdmin.from('purchase_order_line_items').update({ received: true, received_by: userId, received_at: new Date().toISOString() }).eq('id', id); // freight on a tools PO: nothing to receive
+      if (landErr) throw landErr;
+    }
+    const { error: syncErr } = await supabaseAdmin.rpc('_po_sync_received', { p_po: po.id });
+    if (syncErr) throw syncErr;
   }
   // each line's price lands on its Stock item (one database step; the auto-save, nobody looking, follows the 20% rule)
   const { error: priceErr } = await supabaseAdmin.rpc('supplier_bill_price_lines', { p_bill_id: bill.id, p_checked: !!userId });
