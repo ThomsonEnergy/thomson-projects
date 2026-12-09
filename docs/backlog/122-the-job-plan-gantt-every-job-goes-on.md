@@ -1,6 +1,6 @@
 # 122. The job plan (Gantt) every job goes on
 
-**Status:** Idea 2 Dec 2026, needs its own plan session.
+**Status:** Planned 9 Dec 2026 (three parts), owner's answers in, waiting on yes.
 
 **Summary:** The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window
 
@@ -19,3 +19,33 @@ Owner, 2 Dec 2026, after walking the app with Cooper: the Plan on the Schedule p
 - From the walkthrough, for the same session: a first gap button that leaves time to order gear, Undo on a move, a nudge when another job or site visit is nearby ("book this one while you're there"), and later an AI draft schedule that asks clients and reshuffles (only good on jobs quoted in TEops).
 
 Exists today: `public/js/plan-chart.js`, `public/js/plan-calc.js`, `public/schedule.html` (Plan view), migration 20261207000000 (`job_plan`). Touches (expected): `schedule.html`, `js/plan-chart.js`, `js/plan-calc.js`, `js/job-schedule.js`, `project.html` (wiring only), `quote` steps, a migration. Large; plan it in its own chat.
+
+## The plan (9 Dec 2026, owner's answers in, waiting on yes)
+
+Already live from item 92 (spec A36), not rebuilt: approved jobs go in the first gap after the gear lead time, "No dates yet", drag to move, the order-by mark, the "Nobody booked" chip.
+
+**Part 1: every job on the plan, nothing lost (built and released first)**
+- Count line on top of the Plan: jobs to do, dated, no dates, on hold. Tap a number for that list.
+- Undo after every move, and a who, from and to history on the job's plan panel.
+- A find box (J or Q number jumps to the bar). A bar cannot be dragged off the chart.
+- On hold: a ticked reason (Waiting on client, Waiting on gear, Waiting on approval, Other with a note) and an optional "check back on" date. The 7am run reminds the quoter on that date, or every 2 weeks when there is none. Held jobs sit in their own list and are not in the crew load. This is the only way an approved job is off the chart.
+- Quotes: a "Likely to go ahead" button on the quote puts it on the plan as a dashed bar that holds its place and can be dragged.
+- Pipeline page (owner, 9 Dec): the Plan also shows under the pipeline columns (the same `plan-chart.js`, a fold). Drag a tile down onto a week: the tile stays where it was in the pipeline and a bar appears on the plan. Each tile shows its plan dates or "Not on plan". On a phone the tile has an "Add to plan" button (first gap) instead of a drag.
+- Drag from "No dates yet" or "On hold" onto the chart.
+
+**Part 2: two kinds of booking, and booking from the plan**
+- Owner, 9 Dec, two styles, shown in different colours:
+  - **Flexible window** (the client's): the dates the client is happy with and the gear can be here by. We pick the days inside it by staffing, then either send the client three days that work (the existing client-picks email, item 21) or book a day in that week.
+  - **Fixed start** (a builder's date): "they need us there Monday 31, 4 days on site" goes in as 4 days from that date, tentative, and is confirmed with the builder a week out (a task and a 7am reminder to the quoter 7 days before; one tap marks it confirmed and the bar goes solid).
+- Click the bar: how many people, how many days, "must be there" names (named people only). "Book it" puts the days on the Schedule for the people picked (free people first) through the Schedule tab's booking code; the client email stays a draft a person reads first.
+- The job's Schedule tab and the quote's "When" card show one line: "On the plan: 12 to 14 Jan, 2 people, order gear by 29 Dec".
+
+**Part 3: "book this one while you're there"** (after part 2): when booking, list other unbooked jobs and site visits near that address in the same window.
+
+Not in this item: the AI draft schedule.
+
+Open with the owner: whether likely quotes count in the crew load (suggested: a paler stripe on top, "full if these go ahead").
+
+Done means (parts 1 and 2): (1) drag a bar, Undo puts it back; (2) "J412" in the find box jumps to it; (3) hold a job as Waiting on client: off the chart, under On hold, load drops; (4) on Pipeline drag a quote tile onto a week: the tile stays in its column and a dashed bar shows on the plan; (5) a builder job set to start on a Monday for 4 days shows tentative, and Confirmed makes it solid; (6) click a flexible window, 2 people 2 days with one named, Book it, both days show on the Schedule.
+
+Touches: `schedule.html`, `dashboard.html`, `js/plan-chart.js`, `js/plan-calc.js`, `js/job-schedule.js`, `js/job-window.js`, new `js/plan-window.js` and `js/pipeline-plan.js`, `js/supabase-client.js` (pipeline tiles), `_shared/job-plan.js`, `remind-client-bookings.js`, `project.html` (wiring only), a migration (hold reason and check-back date, window kind and dates, builder confirmed, likely flag, required people, a moves log).
