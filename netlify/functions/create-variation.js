@@ -13,7 +13,8 @@
 // (_shared/fixed-variation-lines.js), never from a figure the browser sends.
 
 const { requireActiveUser } = require('./_shared/require-active-user');
-const { priceFixedLines } = require('./_shared/fixed-variation-lines');
+const { priceFixedLines, r2 } = require('./_shared/fixed-variation-lines');
+const { checkCreditFits } = require('./_shared/credit-room');
 const { rateCardFor } = require('./_shared/rate-cards');
 // the job plan (item 92) is loaded only when used, inside its own try: it can never stop a variation
 const jobPlan = () => require('./_shared/job-plan');
@@ -56,6 +57,15 @@ exports.handler = async (event) => {
       fixedLines = await priceFixedLines(supabaseAdmin, lines, markup, (await rateCardFor(supabaseAdmin, projectId)).factor);
       if (!fixedLines.length) {
         return { statusCode: 400, body: JSON.stringify({ error: 'Add at least one priced line to a fixed-price variation.' }) };
+      }
+      // A total below $0 is a credit (item 136): fine while the job still has that much to invoice.
+      const fixedTotal = r2(fixedLines.reduce((s, l) => s + l.amount, 0));
+      if (fixedTotal === 0) {
+        return { statusCode: 400, body: JSON.stringify({ error: 'This variation comes to $0.00. Change a line so there is something to charge or credit.' }) };
+      }
+      try { await checkCreditFits(supabaseAdmin, projectId, fixedTotal); } catch (e) {
+        if (e.statusCode === 400) return { statusCode: 400, body: JSON.stringify({ error: e.message }) };
+        throw e;
       }
       if (entryId) {
         // Only a draft can be rewritten: once sent, approved or declined the lines are what the client

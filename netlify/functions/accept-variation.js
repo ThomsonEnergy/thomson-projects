@@ -37,6 +37,8 @@ exports.handler = async (event) => {
       await approveVariation(supabaseAdmin, entry, { method: 'online', signedName, signature });
     } catch (e) {
       if (e.statusCode === 409) return { statusCode: 200, body: JSON.stringify({ ok: true, alreadyApproved: true }) }; // a second tap
+      // our own limits (a credit bigger than what is left to invoice, item 136) are not the client's to read
+      if (e.statusCode === 400) return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'This variation needs updating before it can be signed. Please call or email us.' }) };
       throw e;
     }
 

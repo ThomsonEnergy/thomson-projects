@@ -34,6 +34,7 @@ const { rateCardFor } = require('./_shared/rate-cards');
 const { logInvoiceEvent } = require('./_shared/invoice-events');
 const { creditNewInvoice } = require('./_shared/lead-rewards');
 const { forceServicePrices } = require('./_shared/service-jobs');
+const { takeWaitingCredits, moneyText } = require('./_shared/credit-room');
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -54,7 +55,7 @@ exports.handler = async (event) => {
       return { statusCode: 400, body: JSON.stringify({ error: 'projectId and at least one claim are required' }) };
     }
 
-    const { data: allCentres } = await supabaseAdmin.from('cost_centres').select('id, name, sort_order, quoted_amount, invoiced_amount, markup_percent, bill_group').eq('project_id', projectId);
+    const { data: allCentres } = await supabaseAdmin.from('cost_centres').select('id, name, sort_order, quoted_amount, invoiced_amount, estimated_labour_cost, estimated_material_cost, markup_percent, bill_group, variation_entry_id').eq('project_id', projectId);
     if (claims.some(c => c.costCentreId && !(allCentres || []).some(cc => cc.id === c.costCentreId))) {
       return { statusCode: 400, body: JSON.stringify({ error: 'A cost centre on this invoice does not belong to this job.' }) };
     }
@@ -122,9 +123,15 @@ exports.handler = async (event) => {
     if (!claimRows.length) {
       return { statusCode: 400, body: JSON.stringify({ error: 'At least one cost centre needs a non-zero claim amount' }) };
     }
-    // Server-side limits (the panel limits them too): no negative parts, and a quoted stage can't
-    // be claimed past what is left of it (a cent of rounding allowed). Bug review M9.
-    if (claimRows.some(c => c.labour_amount < 0 || c.material_amount < 0 || c.stc_amount < 0 || c.bstc_amount < 0)) {
+    // Server-side limits (the panel limits them too): no claim below zero, and a quoted stage can't
+    // be claimed past what is left of it (a cent of rounding allowed). Bug review M9. One part of a
+    // claim may be below zero only on a stage that carries a credit line or a discount (item 136):
+    // its labour or its materials are themselves below zero.
+    const partBelowZeroOk = (c) => {
+      const centre = (allCentres || []).find(cc => cc.id === c.cost_centre_id);
+      return (c.labour_amount >= 0 || Number(centre?.estimated_labour_cost) < 0) && (c.material_amount >= 0 || Number(centre?.estimated_material_cost) < 0);
+    };
+    if (claimRows.some(c => r2(c.labour_amount + c.material_amount) < 0 || c.stc_amount < 0 || c.bstc_amount < 0 || !partBelowZeroOk(c))) {
       return { statusCode: 400, body: JSON.stringify({ error: 'Claim amounts can not be negative.' }) };
     }
     // Stock / prebuild items added on the invoice are extra on top, so only the typed claim is limited.
@@ -142,25 +149,35 @@ exports.handler = async (event) => {
       }
     }
 
-    const totalLabour = claimRows.reduce((s, c) => s + c.labour_amount, 0);
-    const totalMaterial = claimRows.reduce((s, c) => s + c.material_amount, 0);
     const totalStc = claimRows.reduce((s, c) => s + c.stc_amount, 0);
     const totalBstc = claimRows.reduce((s, c) => s + c.bstc_amount, 0);
-    const totalAmount = totalLabour + totalMaterial;
-
-    // An invoice is work with a credit on it, never a credit on its own, and never less than nothing (Xero
-    // refuses a negative invoice and the pay link would charge a negative balance). Bug review M7.
-    if (r2(totalAmount) <= 0) {
-      return { statusCode: 400, body: JSON.stringify({ error: 'An invoice needs labour or materials on it. A credit on its own is not an invoice.' }) };
-    }
-    // Compared with GST on both sides, the way the invoice totals it (invoice_client_type in the database):
     // the work carries GST for everyone, a certificate credit carries it for a company client only.
     const creditClientId = billToClientId || jobForCap?.client_id || null;
     const { data: creditClient } = creditClientId
       ? await supabaseAdmin.from('clients').select('client_type').eq('id', creditClientId).maybeSingle()
       : { data: null };
     const creditIncGst = (n) => (creditClient?.client_type === 'company' ? r2(n * 1.1) : r2(n));
-    if (r2(creditIncGst(totalStc) + creditIncGst(totalBstc)) > r2(totalAmount * 1.1) + 0.01) {
+    const certificatesIncGst = r2(creditIncGst(totalStc) + creditIncGst(totalBstc));
+
+    // Credit variations (item 136): a stage priced below $0 comes off, whole, the first invoice big
+    // enough to hold it. Nobody ticks it: every waiting credit that still leaves this invoice above $0
+    // (and above its certificate credits) is added here, in stage order (_shared/credit-room.js).
+    const credits = takeWaitingCredits({ centres: allCentres, claimRows, certificatesIncGst });
+    claimRows.push(...credits.rows);
+    // A credit left waiting must still fit on a later invoice: this one may not use up the job.
+    if (capped && credits.stillWaiting < 0 && !(r2(credits.leftAfter + credits.stillWaiting) > 0)) {
+      return { statusCode: 400, body: JSON.stringify({ error: `A credit of ${moneyText(-credits.stillWaiting)} ex GST is waiting to come off this job. This invoice is too small to carry it, and it would leave only ${moneyText(credits.leftAfter)} to invoice afterwards. Claim more than ${moneyText(-credits.stillWaiting)} on this invoice so the credit comes off it, or claim less so it fits on the next one.` }) };
+    }
+
+    const totalLabour = claimRows.reduce((s, c) => s + c.labour_amount, 0);
+    const totalMaterial = claimRows.reduce((s, c) => s + c.material_amount, 0);
+    const totalAmount = totalLabour + totalMaterial;
+    // An invoice is work with a credit on it, never a credit on its own, and never less than nothing (Xero
+    // refuses a negative invoice and the pay link would charge a negative balance). Bug review M7.
+    if (r2(totalAmount) <= 0) {
+      return { statusCode: 400, body: JSON.stringify({ error: 'An invoice needs labour or materials on it. A credit on its own is not an invoice.' }) };
+    }
+    if (certificatesIncGst > r2(totalAmount * 1.1) + 0.01) {
       return { statusCode: 400, body: JSON.stringify({ error: 'The STC and BSTC credits on this claim are more than the work claimed, so the invoice would be negative. Claim more of the stage with the credits, or less credit.' }) };
     }
     // The credits are the quote's (projects.stc_total and bstc_total): a claim can carry at most what is left of
@@ -218,7 +235,8 @@ exports.handler = async (event) => {
     const isFinalClaim = projectTotal > 0 && (allCentres || []).every(c => {
       const claimedForThisCentre = claimRows.find(cr => cr.cost_centre_id === c.id);
       const newInvoiced = (Number(c.invoiced_amount) || 0) + (claimedForThisCentre ? claimedForThisCentre.labour_amount + claimedForThisCentre.material_amount : 0);
-      return newInvoiced >= (Number(c.quoted_amount) || 0) - 0.01;
+      const quoted = Number(c.quoted_amount) || 0;
+      return quoted < 0 ? newInvoiced <= quoted + 0.01 : newInvoiced >= quoted - 0.01; // a credit stage is done once it has come off
     });
 
     const { data: projectRow } = await supabaseAdmin.from('projects').select('client_id').eq('id', projectId).single();
@@ -365,11 +383,12 @@ exports.handler = async (event) => {
     }
 
     // Logged variations (bill-variations.js made each one a stage, claimed above)
-    // are now billed on this invoice.
-    if (Array.isArray(variationEntryIds) && variationEntryIds.length) {
+    // are now billed on this invoice, and so is a credit variation this invoice took off.
+    const billedEntryIdsNow = [...new Set([...(Array.isArray(variationEntryIds) ? variationEntryIds : []), ...credits.entryIds])];
+    if (billedEntryIdsNow.length) {
       await supabaseAdmin.from('job_variation_entries').update({
         status: 'billed', invoice_id: insertedInvoice.id, status_changed_by: user.id, status_changed_at: new Date().toISOString(),
-      }).in('id', variationEntryIds).eq('project_id', projectId);
+      }).in('id', billedEntryIdsNow).eq('project_id', projectId);
     }
 
     // The final claim landing while the job's sitting at Ready to Invoice

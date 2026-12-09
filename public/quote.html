@@ -277,7 +277,7 @@
   </div>
   <div id="approve-bar" class="q-approve-bar"></div>
 
-  <script src="/js/supabase-client.js?v=160"></script>
+  <script src="/js/supabase-client.js?v=161"></script>
   <script src="/js/schedule-of-rates.js?v=5"></script>
   <script src="/js/solar-roi.js?v=26"></script>
   <script>
@@ -600,12 +600,14 @@
             if (!g) { g = { description: l.prebuild_client_description || l.description, amount: 0, quantity: null, item_type: null }; groups[l.prebuild_group_id] = g; out.push(g); }
             g.amount = r2(g.amount + amount);
           } else {
-            out.push({ description: l.description, amount, quantity: l.quantity != null ? Number(l.quantity) : null, item_type: l.item_type, unit_cost: l.item_type === 'labour' ? l.unit_cost : null });
+            // a discount (item 136) is its words and what it takes off, no count
+            out.push({ description: l.description, amount, quantity: l.quantity != null && l.item_type !== 'discount' ? Number(l.quantity) : null, item_type: l.item_type, unit_cost: l.item_type === 'labour' ? l.unit_cost : null });
           }
         });
         return out;
       };
-      const varQtyText = (l) => l.quantity == null ? '' : `${fmtQty(l.quantity, l.item_type)}${l.item_type === 'labour' && l.unit_cost != null ? ` at ${money(l.unit_cost)}/hr` : ''}`;
+      // a minus quantity is a credit line: the count reads as a count, the price carries the minus
+      const varQtyText = (l) => l.quantity == null ? '' : `${fmtQty(Math.abs(l.quantity), l.item_type)}${l.item_type === 'labour' && l.unit_cost != null ? ` at ${money(l.unit_cost)}/hr` : ''}${l.quantity < 0 ? ' credit' : ''}`;
       // A variation shown as a stage row: its priced lines, the reason as its description.
       const varAsCentre = (v) => ({
         name: `Variation ${v.number || ''}: ${v.description}`.replace(/\s+:/, ':'), description: v.reason || '',
@@ -917,7 +919,7 @@
           ${baseCentres.map(c => `<tr><td>${esc(c.name)}, due on completion</td><td class="num">${money(c.quoted_amount * 1.1 * (1 - depositPercent / 100))}</td></tr>`).join('')}
         `;
       // Approved variations are invoiced on their own, once that work is done.
-      const variationScheduleRows = centres.filter(c => c.is_variation).map(c => `<tr><td>${esc(c.name)}, invoiced when the work is done</td><td class="num">${money(c.quoted_amount * 1.1)}</td></tr>`).join('');
+      const variationScheduleRows = centres.filter(c => c.is_variation).map(c => `<tr><td>${esc(c.name)}, ${c.quoted_amount < 0 ? 'a credit that comes off your next invoice' : 'invoiced when the work is done'}</td><td class="num">${money(c.quoted_amount * 1.1)}</td></tr>`).join('');
       const paymentScheduleHtml = template === 'quick_estimate' ? '' : `
         <div class="sec-title ps">Payment schedule</div>
         <table class="qtable split ps">
@@ -1148,6 +1150,7 @@
               <div class="l">This variation (ex GST): ${money(vTotal)}</div>
               <div class="l">GST (10%): ${money(vGst)}</div>
               <div class="big">This variation inc GST: ${money(vTotal + vGst)}</div>
+              ${vTotal < 0 ? '<div class="l">This variation is a credit. It comes off your next invoice.</div>' : ''}
             </div>
             <div class="sec-title">Your contract with this variation</div>
             <table class="qtable">

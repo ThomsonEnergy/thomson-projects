@@ -31,7 +31,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=160"></script>
+  <script src="/js/supabase-client.js?v=161"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
   <script src="/js/solar-roi-staff.js?v=5"></script>
@@ -6625,6 +6625,7 @@
       const linesTotal = (r) => (r.fixed_lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0);
       // How a fixed-price line was priced (item 43): hours at a rate, or quantity at cost plus markup; older lines only say which kind.
       const fixedLineHow = (l) => l.quantity == null ? (l.item_type === 'labour' ? 'labour' : 'materials')
+        : l.item_type === 'discount' ? (l.discount_percent ? `discount, ${qtyText(l.discount_percent)}% off` : 'discount')
         : l.item_type === 'labour' ? `labour, ${qtyText(l.quantity)} hrs at ${money(l.unit_cost)}` : `materials, ${qtyText(l.quantity)} at ${money(l.unit_cost)}${Number(l.markup_percent) ? ' + ' + qtyText(l.markup_percent) + '%' : ''}`;
       const entryStages = (t) => (t.selected_cost_centre_ids && t.selected_cost_centre_ids.length) ? t.selected_cost_centre_ids : (t.cost_centre_id ? [t.cost_centre_id] : []);
 
@@ -6670,8 +6671,8 @@
           <div style="margin-top:12px; padding-top:10px; border-top:0.5px solid var(--border);">
             ${r.reason ? `<p style="margin:0 0 8px; white-space:pre-wrap; font-size:13px;"><strong>Reason:</strong> ${escapeHtml(r.reason)}</p>` : ''}
             ${pricingVisible ? `
-              ${(r.fixed_lines || []).map(l => `<div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:2px 0;"><span>${escapeHtml(l.description)} <span class="subtitle">(${fixedLineHow(l)})</span></span><span>${money(l.amount)}</span></div>`).join('')}
-              <div style="display:flex; justify-content:space-between; font-weight:600; font-size:13px; padding-top:6px; margin-top:4px; border-top:0.5px solid var(--border);"><span>Total ex GST</span><span>${money(linesTotal(r))}</span></div>
+              ${(r.fixed_lines || []).map(l => `<div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:2px 0;"><span>${escapeHtml(l.description)} <span class="subtitle">(${Number(l.quantity) < 0 ? 'credit, ' : ''}${fixedLineHow(l)})</span></span><span${Number(l.amount) < 0 ? ' style="color:var(--red);"' : ''}>${money(l.amount)}</span></div>`).join('')}
+              <div style="display:flex; justify-content:space-between; font-weight:600; font-size:13px; padding-top:6px; margin-top:4px; border-top:0.5px solid var(--border);"><span>Total ex GST${linesTotal(r) < 0 ? ' (a credit, comes off the next invoice)' : ''}</span><span${linesTotal(r) < 0 ? ' style="color:var(--red);"' : ''}>${money(linesTotal(r))}</span></div>
               <div class="subtitle" style="display:flex; justify-content:space-between; font-size:12px;"><span>Inc GST</span><span>${money(linesTotal(r) * 1.1)}</span></div>
             ` : `<p class="subtitle" style="margin:0; font-size:12px;">Fixed-price variation, priced by the office.</p>`}
             ${r.approval_status === 'declined' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px; color:var(--red);">${approvalProofHtml(r)} It won't go on an invoice.</p>` : ''}
@@ -6715,13 +6716,13 @@
             <div style="font-weight:600; font-size:13px; margin-bottom:6px;">Materials</div>
             ${mats.length ? mats.map(m => `
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:3px 0;">
-                <span>${qtyText(m.quantity)} &times; ${escapeHtml(m.description)}${m.kind === 'prebuild' ? ' <span class="subtitle">(prebuild)</span>' : ''}${m.kind === 'other' ? ' <span class="subtitle">(not from Stock)</span>' : ''}</span>
+                <span${m.kind === 'discount' || Number(m.quantity) < 0 ? ' style="color:var(--red);"' : ''}>${m.kind === 'discount' ? `${escapeHtml(m.description)} <span class="subtitle">(${m.discount_percent != null ? qtyText(m.discount_percent) + '% off the total' : money(-m.other_unit_cost) + ' ex GST'})</span>` : `${qtyText(m.quantity)} &times; ${escapeHtml(m.description)}${Number(m.quantity) < 0 ? ' <span class="subtitle">(credit, no stock moved)</span>' : ''}${m.kind === 'prebuild' ? ' <span class="subtitle">(prebuild)</span>' : ''}${m.kind === 'other' ? ' <span class="subtitle">(not from Stock)</span>' : ''}`}</span>
                 ${open && (pricingVisible || m.created_by === user.id) ? `<button type="button" class="secondary var-mat-del" data-id="${m.id}" style="font-size:18px; line-height:1; min-width:40px; min-height:40px; padding:0 10px;" title="Remove" aria-label="Remove">&times;</button>` : ''}
               </div>`).join('') : `<p class="subtitle" style="margin:0; font-size:12px;">None added yet.</p>`}
             ${open ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
                 <button type="button" class="secondary var-mat-add" data-id="${r.id}" style="${btnStyle}">+ Material or prebuild from Stock</button>
-                ${pricingVisible ? `<button type="button" class="secondary var-other-add" data-id="${r.id}" style="${btnStyle}">+ Other item (not in Stock)</button>` : ''}
+                ${pricingVisible ? `<button type="button" class="secondary var-other-add" data-id="${r.id}" style="${btnStyle}">+ Other item (not in Stock)</button><button type="button" class="secondary var-discount-add" data-id="${r.id}" style="${btnStyle}">+ Discount</button>` : ''}
               </div>` : ''}
           </div>`}
         </div>`;
@@ -6777,7 +6778,7 @@
 
       listEl.querySelectorAll('.var-mat-add').forEach(btn => btn.addEventListener('click', async () => {
         await loadStockPicker();
-        const picked = await openVariationStockPicker(pricingVisible);
+        const picked = await openVariationStockPicker(pricingVisible, false, { credit: true }); // the Credit tick (item 136)
         if (!picked) return;
         btn.disabled = true;
         try {
@@ -6804,6 +6805,18 @@
         // Stock goes back on the Warehouse shelf and the row is deleted in one database step, all or nothing.
         const { error: dErr } = await supabaseClient.rpc('variation_material_delete', { p_id: btn.dataset.id });
         if (dErr) { alert('Could not remove it, nothing was changed: ' + friendlyError(dErr)); btn.disabled = false; return; }
+        await reload();
+      }));
+
+      listEl.querySelectorAll('.var-discount-add').forEach(btn => btn.addEventListener('click', async () => {
+        await loadStockPicker(); // js/stock-picker.js: openDiscountPrompt
+        const d = await openDiscountPrompt();
+        if (!d) return;
+        const { error: dErr } = await supabaseClient.from('job_variation_materials').insert({
+          variation_id: btn.dataset.id, project_id: project.id, kind: 'discount', quantity: 1,
+          description: d.description, other_unit_cost: d.dollars, discount_percent: d.percent, created_by: user.id,
+        });
+        if (dErr) { alert(friendlyError(dErr)); return; }
         await reload();
       }));
 
@@ -6906,7 +6919,7 @@
     function openFixedVariationEditor(project, entry, onSaved) {
       if (window.openFixedVariationEditorPanel) return window.openFixedVariationEditorPanel(project, entry, onSaved);
       const s = document.createElement('script');
-      s.src = '/js/variation-fixed-editor.js?v=3';
+      s.src = '/js/variation-fixed-editor.js?v=4';
       s.onload = () => window.openFixedVariationEditorPanel(project, entry, onSaved);
       s.onerror = () => showToast('Could not load the variation editor. Check the connection and try again.', { error: true });
       document.head.appendChild(s);

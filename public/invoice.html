@@ -129,7 +129,7 @@
     <div id="content"><p class="subtitle">Loading your invoice...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=160"></script>
+  <script src="/js/supabase-client.js?v=161"></script>
   <script>
     const token = new URLSearchParams(window.location.search).get('token');
     const isPrint = new URLSearchParams(window.location.search).get('print') === '1';
@@ -249,7 +249,7 @@
             // The claim itself is one line for the client (owner, 4 Nov 2026): the labour / materials
             // split stays on our side (Xero income lines, job costing), never on the invoice.
             const rest = Math.round((lab + mat - itemLab - itemMat) * 100) / 100;
-            if (rest > 0 && !quoteLines.length) rows.push(itemRow(items.length ? c.cost_centre_name : oneLine, rest));
+            if (rest !== 0 && (rest > 0 || quoted < 0) && !quoteLines.length) rows.push(itemRow(items.length ? c.cost_centre_name : oneLine, rest)); // below 0: a credit variation coming off (item 136)
             if (!rows.length) rows.push(itemRow(oneLine, 0));
             // with the lines showing, the description sits under the stage name
             if (quoteLines.length || items.length) note = String(c.description || '').trim();
