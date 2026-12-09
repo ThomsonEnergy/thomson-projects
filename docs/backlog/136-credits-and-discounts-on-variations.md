@@ -1,6 +1,6 @@
 # 136. Credits and discounts on variations
 
-**Status:** Planned 9 Dec 2026 with the owner's answers, waiting on yes.
+**Status:** Yes given 9 Dec 2026. Building in `claude/negative-material-amounts-u5fdum`.
 
 **Summary:** A variation can carry a credit (a material at a minus quantity), a dollar discount or a percentage off its total, and can come out negative overall as long as the job still has that much left to invoice.
 
