@@ -700,7 +700,6 @@ In square brackets: the caller checks the file names (none means it is public by
 - **abn-lookup** [requireActiveUser]: Any active logged-in user. Proxies the free ABN Lookup web service (abr.business.gov.au) so the registered GUID stays server-side. Called by: js/abn-search.js. Shared: abr, require-active-user.
 - **accept-quote**: Public - no staff login, called straight from the client-facing quote page. Security comes from the same random token model already used to view the ... Called by: quote.html. Shared: create-job-from-quote, require-admin, start-finalize-documents.
 - **accept-variation**: Public - no staff login, called from the client-facing variation page. Security comes from the random token, the same model as accept-quote.js. Called by: quote.html. Shared: approve-variation, require-admin.
-- **add-agent-comment**: Not a staff-authenticated endpoint - there's no logged-in user during a scheduled Claude Code check, so this is gated by a shared secret ... Called by: nothing found. Shared: require-admin.
 - **admin-update-time-entry** [requireAdmin]: Lets an admin correct which cost centre(s) a logged time_entry is attributed to, or reclassify it as office/training/other time - for ANY staff ... Called by: js/job-time.js. Shared: require-admin, time-entry-moves.
 - **ai-chat-background** [requireInternal]: The actual "Ask AI" tool-calling loop, run as a Netlify background function (up to 15 minutes) instead of inline in the request the browser made. Called by: fn ai-chat. Shared: ai-actions, claude-json, get-integration-key, polyfill-websocket, require-internal, sparky-tools.
 - **ai-chat-status**: Polled by the "Ask AI" chat widget after ai-chat.js hands back a job id, until status is 'done' or 'error'. Called by: js/supabase-client.js. Shared: polyfill-websocket.
@@ -835,7 +834,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **sweep-licence-expiry** (15 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Licence expiry agent (migration 20261103000000): 1. Called by: nothing found. Shared: agent-log, require-admin.
 - **sweep-quote-expiry** (10 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Quotes and fixed-price variations are valid until a date set when they are ... Called by: nothing found. Shared: agent-log, require-admin.
 - **sweep-schedule-repeats** (20 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. A weekly repeat on the Schedule (TAFE every Tuesday, the Monday meeting, an ... Called by: nothing found. Shared: agent-log, require-admin.
-- **sync-bugs-to-repo** [requireActiveUser]: Any active logged-in user. Called after every bug/update-idea submission, approval, status change, or comment on the Bugs & Updates page. Called by: bugs.html. Shared: require-active-user.
+- **sync-bugs-to-repo** [requireActiveUser]: Any active logged-in user. Called after every bug/update-idea submission, status change, or comment on the Bugs & Updates page. Called by: bugs.html. Shared: require-active-user.
 - **sync-energy-plans-background** [requireInternal]: Downloads every retailer's current electricity market plans on the NSW and QLD networks from the AER's Consumer Data Right product data into ... Called by: fn sync-energy-plans. Shared: energy-plans, require-admin, require-internal.
 - **sync-energy-plans** (*/15 * * * *): Every 15 minutes (netlify.toml): starts the retail plan download (sync-energy-plans-background.js) when the last good one is over 20 hours old and ... Called by: nothing found. Calls: `sync-energy-plans-background`. Shared: agent-log, require-admin, require-internal, site-url.
 - **sync-gmail-now** [requireActiveUser]: the "Sync now" button (Settings and Inbox). Same work as the scheduled sync-gmail.js, but callable over HTTP and limited to signed-in staff. Called by: inbox.html, settings.html. Shared: gmail-sync, require-active-user.
@@ -925,7 +924,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **referrals**: The referral link (backlog item 74b, step 3a: no money). A client's private link refer.html?r=<clients.referral_token> sends us work with no login ... Used by: _shared/portal-data, refer.
 - **regenerate-invoice-pdf**: Asks generate-client-document-pdf to remake an invoice's PDF, so a PDF that was made while the invoice was unpaid gets its PAID stamp as soon as the ... Used by: _shared/lead-rewards, airwallex-webhook, update-invoice-details, xero-webhook. Calls: `generate-client-document-pdf`.
 - **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. running AI extraction on a ... Used by: 37 files.
-- **require-admin**: Shared helper for admin-only Netlify functions. Used by: 75 files.
+- **require-admin**: Shared helper for admin-only Netlify functions. Used by: 74 files.
 - **require-finance-role**: Like requirePricingRole, but narrower - Admin/Finance only, no Sales. Used by: 12 files.
 - **require-internal**: Server-to-server calls between this site's own functions (a sync starting a background worker, the PDF warmer, the chat sweep, the invoice PDF ... Used by: 28 files.
 - **require-pricing-role**: Like requireAdmin, but for actions that any pricing role (Admin/Finance/ Sales) should be able to trigger - pushing an invoice or timesheets to Xero ... Used by: 45 files.
@@ -969,7 +968,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **api_keys**: writes: _shared/gmail-sync, fn google-oauth-callback, fn google-oauth-start, settings.html; reads: _shared/get-integration-key, _shared/push-bill-to-xero, _shared/supplier-bill-intake, fn check-api-keys-status
 - **asset_reminder_log**: writes: js/assets.js; reads: assets.html, home.html
 - **billable_rate_tiers**: writes: settings.html; reads: _shared/compute-labour-cost, _shared/fixed-variation-lines, _shared/invoice-items, _shared/job-actuals, _shared/variation-lines, fn sm8-import-jobs, fn sm8-import-lines, js/rate-cards.js, js/staff-editor.js
-- **bug_report_comments**: writes: bugs.html, fn add-agent-comment; reads: fn sync-bugs-to-repo
+- **bug_report_comments**: writes: bugs.html; reads: fn sync-bugs-to-repo
 - **bug_reports**: writes: bugs.html; reads: fn sync-bugs-to-repo
 - **callback_requests**: writes: home.html, leads.html; reads: fn remind-leads, fn send-notifications, quotes.html
 - **chat_channels**: reads: _shared/chat-ai, js/chat.js
