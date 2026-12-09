@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-48 open items. Next free item number: **135**.
+49 open items. Next free item number: **136**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -62,4 +62,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 125 | [Schedule: meetings, and bookings that repeat every week](backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `supabase-client.js`, `schedule.html`, `schedule-repeat.js`, `my-day.html`, `ai-actions.js` |
 | 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html`, `home.html`, `my-day.html` +10 more |
 | 133 | [Battery options on a proposal: recommended, an alternative, client picks](backlog/133-battery-options-on-a-proposal.md) | Planned 8 Dec 2026, plan widened the same day with the owner's answers, waiting on yes. | `project.html`, `supabase-client.js`, `settings.html`, `quote.html`, `solar-roi.js`, `quote-options.js` +3 more |
+| 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 <!-- index:end -->

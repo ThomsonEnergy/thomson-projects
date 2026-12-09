@@ -1108,7 +1108,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **staff_warnings**: writes: js/hr-shared.js; reads: incident.html, letter.html, settings.html, staff.html
 - **stock_low_flags**: reads: fn ops-digest, ops.html, stock.html
 - **sun_climate**: writes: _shared/sun-climate
-- **supplier_bill_inbox**: writes: _shared/ops-actions, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, fn supplier-bill-inbox; reads: _shared/email-agent, _shared/gmail-sync, _shared/po-delivery, _shared/routing-replies, _shared/supplier-email, fn ops-digest, js/po-bills-match.js, js/supabase-client.js, ops.html, supplier-bills.html, supplier-detail.html
+- **supplier_bill_inbox**: writes: _shared/ops-actions, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, fn supplier-bill-inbox; reads: _shared/bill-check, _shared/email-agent, _shared/gmail-sync, _shared/po-delivery, _shared/routing-replies, _shared/supplier-email, fn ops-digest, js/po-bills-match.js, js/supabase-client.js, ops.html, supplier-bills.html, supplier-detail.html
 - **supplier_bill_line_items**: writes: _shared/supplier-bill-intake; reads: _shared/bill-check, _shared/supplier-email, supplier-detail.html
 - **supplier_bills**: writes: _shared/bill-check, _shared/push-bill-to-xero, _shared/supplier-bill-intake, _shared/supplier-email, fn run-supplier-payments, fn supplier-bill-inbox, fn supplier-checks; reads: _shared/po-delivery, _shared/routing-replies, _shared/statement-intake, fn ops-digest, fn po-from-scan, fn supplier-bill-move, js/supabase-client.js, ops.html, supplier-checks.html, supplier-detail.html
 - **supplier_payments**: writes: fn run-supplier-payments
@@ -1130,6 +1130,8 @@ In square brackets: the caller checks the file names (none means it is public by
 - **_material_by_code**: js/stock-scan.js, supplier-detail.html
 - **_material_for_part**: _shared/supplier-bill-intake, js/po-scan.js
 - **_po_delivery_seen**: _shared/po-delivery
+- **_po_line_land**: _shared/supplier-bill-intake
+- **_po_sync_received**: _shared/supplier-bill-intake
 - **_stock_adjust**: _shared/invoice-items, fn delete-variation
 - **add_invoiced_amount**: _shared/create-job-from-quote, fn create-credit-note, fn create-invoice
 - **book_back_after_clockout**: js/supabase-client.js

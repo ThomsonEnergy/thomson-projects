@@ -2,6 +2,9 @@
 // structured fields. Shared by extract-supplier-invoice.js (manual upload) and
 // the invoice@ bill intake (_shared/supplier-bill-intake.js), so both read
 // bills the same way. Extraction only: nothing is saved here.
+// The sums are done here in code, never left to the reading (settleLineMaths): a line's printed
+// total sets its unit price, and a discount on the whole invoice is spread across the lines so
+// they add up to what the invoice charges.
 
 const fetch = require('node-fetch');
 const { getIntegrationKey } = require('./get-integration-key');
@@ -39,9 +42,11 @@ async function extractSupplierInvoiceWithUsage({ fileBase64, mediaType }) {
   - quantity_ordered: the total ordered for the line when the document has that column ("Total Ordered", "Ordered", "Ord"), as a number, null when not shown
   - quantity_backordered: the back-ordered figure for the line when the document has that column, as a number, null when not shown
   - quantity_already_supplied: what was supplied on earlier deliveries when the document has that column ("Already Supplied", "Prev Supplied"), as a number, null when not shown
-  - unit_cost: the cost per unit, ex-GST if both are shown, as a plain number (no currency symbols)
+  - unit_cost: the cost per unit after any discount shown on that line, ex-GST if both are shown, as a plain number (no currency symbols)
+  - line_total: the line's own total exactly as printed in its Amount, Total or Ext column (after any discount on that line, ex-GST if both are shown), as a plain number, null when the line prints none
   - unit: what the unit price is per, as printed in the line's unit or UOM column (EA, EACH, M, MTR, DRUM, ROLL, COIL, BOX, PK, BAG), null when the invoice shows none
-- subtotal: the subtotal before GST, as a plain number. On a credit note, quantities, unit costs, subtotal, gst and total are the size of the credit as positive numbers (never negative)
+- discount: a discount taken off the whole invoice rather than off one line (a "Discount", "Less discount", "Trade discount", "Promotion" or "Rebate" row or column total, at the foot or among the lines), ex-GST, as a positive plain number; null when there is none. Never list such a discount as a line item, and never take it off the line prices yourself
+- subtotal: the subtotal before GST and after any discount, as a plain number. On a credit note, quantities, unit costs, subtotal, gst and total are the size of the credit as positive numbers (never negative)
 - paid_status: "paid" when the document shows it has already been paid (a PAID or RECEIPT stamp, "amount due $0.00" or "balance $0.00" with payments listed, "paid by card", "tendered", a point-of-sale or counter receipt), "unpaid" when it asks for payment (a due date, "amount due" above zero, "please pay", bank or BPAY details for paying), "unknown" when you cannot tell
 - payment_method: when paid, how: "card", "cash", "bank_transfer" or "other"; null when not paid or not shown
 - amount_due: the amount still owing as printed, as a plain number; 0 when it shows nothing owing; null when not shown
@@ -79,7 +84,42 @@ If a field genuinely isn't visible or determinable, use null rather than guessin
   const data = await res.json();
   const raw = data.content.map((b) => b.text || '').join('').trim();
   const cleaned = raw.replace(/^```json/i, '').replace(/```$/, '').trim();
-  return { extracted: JSON.parse(cleaned), usage: data.usage || {} };
+  return { extracted: settleLineMaths(JSON.parse(cleaned)), usage: data.usage || {} };
+}
+
+const round4 = (n) => Math.round(n * 10000) / 10000;
+const lineSum = (lines) => lines.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.unit_cost) || 0), 0);
+
+// The arithmetic on a reading, done in code. Returns the same object, changed in place.
+//  1. A line whose quantity x unit price is not its printed total: the printed total wins and the
+//     unit price is worked back from it (a discount on the line, or a list price read by mistake).
+//  2. A discount on the whole invoice: when taking it off makes the lines equal what the invoice
+//     charges ex GST, it is spread across the lines in proportion (discount_applied records it).
+//     Any other gap is left alone: the bill check shows it in red (total_differs).
+function settleLineMaths(ex) {
+  if (!ex || !Array.isArray(ex.line_items)) return ex;
+  const lines = ex.line_items.filter(l => l && Number(l.quantity) > 0 && Number(l.unit_cost) > 0);
+  lines.forEach(l => {
+    const q = Number(l.quantity), u = Number(l.unit_cost), t = Number(l.line_total);
+    if (!(t > 0) || Math.abs(q * u - t) <= Math.max(0.02, t * 0.005)) return;
+    if (Math.abs(q * u * 1.1 - t) <= Math.max(0.02, t * 0.005)) return; // the printed total includes GST
+    l.unit_cost = round4(t / q);
+  });
+  const total = Number(ex.total) || 0, gst = Number(ex.gst) || 0, sub = Number(ex.subtotal) || 0;
+  const net = total > 0 && gst > 0 ? Math.round((total - gst) * 100) / 100 : sub; // what the invoice charges ex GST
+  const discount = Math.abs(Number(ex.discount) || 0);
+  const sum = lineSum(lines);
+  const gap = sum - net;
+  const close = (a, b) => Math.abs(a - b) <= Math.max(0.05, net * 0.001);
+  if (net > 0 && discount > 0 && gap > 0.05 && (close(gap, discount) || close(gap, discount / 1.1))) {
+    lines.forEach(l => { l.unit_cost = round4(Number(l.unit_cost) * net / sum); });
+    // rounding left over goes on the biggest line, so the lines add up to the cent
+    const big = lines.reduce((a, b) => (Number(b.quantity) * Number(b.unit_cost) > Number(a.quantity) * Number(a.unit_cost) ? b : a));
+    big.unit_cost = round4(Number(big.unit_cost) + (net - lineSum(lines)) / Number(big.quantity));
+    ex.discount_applied = Math.round(gap * 100) / 100;
+    ex.subtotal = net;
+  }
+  return ex;
 }
 
 async function extractSupplierInvoice(file) {
