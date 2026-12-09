@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 9 Dec 2026: fix (J7081): bill reader does the sums in code (line totals, invoice discounts), a carrier's bill lands on its PO whole, new checks `po_differs` and `already_paid`. PO2026 and PO2065 repaired on production. Spec A11c. Backlog 135 opened (PO materials with no stage).
+
 - 8 Dec 2026: item 133 built, PR 772 into `staging`: product sheets, an alternative on the same proposal, the client picks one (checked on the server too), the AI drafts the reasons for a person to review. Waits on the yes to migration 20270103000000. Spec A39 on the branch.
 
 - 8 Dec 2026: plan download forced again on production (owner's yes): all 7,744 active plans re-read on converter 6 by 2:20pm Sydney. On a quote already ticked (Q1047), untick and re-tick its plan options to pick up the new readings.
@@ -93,9 +95,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Checked on production, read only (item 100): the hourly cost per person shows low, because company running costs are still $0 and Xero is not linked. Detail: backlog 100, "Checked again 2 Dec 2026".
 - LIVE (straight to `main`): item 99 PR 2, the quote's stages and prices save themselves. Backup in `backup_20261202`, migration 20261216120000. Not clicked on the live site: the owner's first quote is the test. Detail: backlog 99.
 - Bug fix into `main`, no migration: a stage with anything in it always saves (no name saves as "Stage N"), and stages move up and down (`js/stage-order.js`). Q1043's lost "Solar Panel Swap" lines have to be added again.
-
-## 1 Dec 2026
-
-- LIVE (PR 678 into `main`): item 120, job money figures. Migration 20261225000000, backup `backup_20261201.cost_centres`. The owner's steps are in `docs/OWNER_TODOS.md`. Detail: built 120.
-- Owner (item 121): field staff do every purchase order step except closing a PO; closing becomes Admin, Finance and Sales only. Detail: backlog 121, "Staff and purchase orders".
-- Found: Save pricing threw away a stage with no name, without a word (Q1043). Fixed 2 Dec 2026 (above).

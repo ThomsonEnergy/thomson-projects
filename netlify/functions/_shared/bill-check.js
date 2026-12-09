@@ -112,9 +112,11 @@ async function checkBill(admin, billId) {
     // or the PO closed): the job is costed from the PO's lines, so the two must be the same figure
     const charged = poLines.filter(p => (Number(p.quantity) || 0) * (Number(p.unit_cost) || 0) > 0);
     const allBilled = charged.length > 0 && charged.every(p => (billedByPoLine[p.id] || 0) >= (Number(p.quantity) || 0) - 0.001);
-    const differs = bill.kind !== 'credit_note' && linesTotal > 0 && billedTotal > 0 && (allBilled || poClosed) && Math.abs(linesTotal - billedTotal) > 0.05;
+    // bills only: a credit note takes money off the supplier's account, the PO's lines stay as ordered
+    const billsOnlyTotal = (allLines || []).filter(l => !creditIds.has(l.bill_id)).reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.unit_cost) || 0), 0);
+    const differs = bill.kind !== 'credit_note' && linesTotal > 0 && billsOnlyTotal > 0 && (allBilled || poClosed) && Math.abs(linesTotal - billsOnlyTotal) > 0.05;
     if (differs) {
-      issues.push({ kind: 'po_differs', text: `${po.po_number} is ${money(linesTotal)}, its bills come to ${money(billedTotal)} ex GST (${money(Math.abs(linesTotal - billedTotal))} apart)` });
+      issues.push({ kind: 'po_differs', text: `${po.po_number} is ${money(linesTotal)}, its bills come to ${money(billsOnlyTotal)} ex GST (${money(Math.abs(linesTotal - billsOnlyTotal))} apart)` });
     } else if (bill.kind !== 'credit_note' && poTotal > 0 && billedTotal > poTotal * 1.02 + 0.01) {
       issues.push({ kind: 'po_total_exceeded', text: `Bills on ${po.po_number} come to ${money(billedTotal)} ex GST, the PO is ${money(poTotal)}` });
     }
