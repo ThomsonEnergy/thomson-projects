@@ -12,3 +12,6 @@
 3. J7081: put PO2026, PO2050, PO2065 and PO2080 on the stages the owner names.
 
 **Touches:** `public/js/project-money.js`, `public/js/po-lines.js`, `public/js/supabase-client.js` (Create PO panel), a small database function to move a PO's costed lines to a stage (migration).
+
+**Overlaps (checked 10 Dec 2026):** PR 779 (`claude/brave-turing-smadcj`, a fix into `main`) edits the Create PO code in `public/js/supabase-client.js` and bumps its `?v=` on every page: build this only after 779 has merged, on a branch cut from it. Item 136 (`claude/negative-material-amounts-u5fdum`) shares no file but holds migration 20270104000000 and item 133 holds 20270103000000: this item takes 20270105000000.
+
