@@ -1,6 +1,6 @@
 # 133. Battery options on a proposal: recommended, an alternative, client picks
 
-**Status:** Built 8 Dec 2026 in three parts (spec A39), branch `claude/item-133-battery-options-1796699223`. Goes to `staging` once migration 20270103000000 has its yes.
+**Status:** Built 8 Dec 2026 in three parts (spec A39), PR 772. On `staging` 10 Dec 2026 with migration 20270103000000 run on the staging database. Goes live at the next release (production migration, backup first).
 
 **Summary:** One proposal shows the recommended battery and an alternative with each price, saving and payback, exact part numbers with CEC listing, usable kWh and STCs, pros and cons per brand, an AI pick for this job, and the client chooses when they accept
 
