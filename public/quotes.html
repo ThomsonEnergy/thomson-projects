@@ -45,7 +45,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=161"></script>
+  <script src="/js/supabase-client.js?v=162"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     (async function () {
@@ -65,11 +65,16 @@
       if (!pricingVisible) document.getElementById('new-quote-btn').style.display = 'none';
       const centreCols = await costCentreColumns();
 
-      const { data: projects, error } = await supabaseClient
+      const { data: allQuotes, error } = await supabaseClient
         .from('projects')
         .select(`*, cost_centres(${centreCols})`)
         .is('job_number', null)
         .order('created_at', { ascending: false });
+      // An alternative (item 133) is an option on another quote's proposal, not a quote of its own:
+      // it is opened from that quote, so it does not get a row here.
+      const projects = (allQuotes || []).filter(p => !p.alternative_of);
+      const optionCount = {}; // main quote id -> its open alternatives
+      (allQuotes || []).forEach(p => { if (p.alternative_of && p.status !== 'declined') optionCount[p.alternative_of] = (optionCount[p.alternative_of] || 0) + 1; });
 
       const list = document.getElementById('list');
       if (error) {
@@ -119,7 +124,7 @@
         return rowProjects.map((p, i) => {
           const stageCount = p.cost_centres.length;
           const stageLabel = `${stageCount} stage${stageCount === 1 ? '' : 's'}`;
-          const nameDisplay = `${p.quote_number ? '#' + p.quote_number + ' - ' : ''}${escapeHtml(p.name)}`;
+          const nameDisplay = `${p.quote_number ? '#' + p.quote_number + ' - ' : ''}${escapeHtml(p.name)}${optionCount[p.id] ? ` <span class="badge draft" title="The client chooses between the options on this proposal">${optionCount[p.id] + 1} options</span>` : ''}`;
           // asked for in the client portal (item 74): who wants it and by when
           const portalChip = p.portal_requested_at && p.status === 'draft' ? ` <span class="badge sent" title="Asked for in the client portal by ${escapeHtml(p.portal_requested_by || '')}">From the portal${p.client_due_date ? `, due ${new Date(p.client_due_date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}</span>` : '';
           const isLast = i === rowProjects.length - 1;

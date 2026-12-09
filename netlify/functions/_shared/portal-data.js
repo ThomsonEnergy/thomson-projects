@@ -51,17 +51,19 @@ const inScope = (scope, p) => scope.clients.some((c) => c.id === p.client_id) ? 
 
 // One project, only if it is in the scope: the client's own (money) or a job they are a contact on.
 async function scopedProject(admin, scope, projectId) {
-  const { data: p } = await admin.from('projects').select(PROJECT_COLS).eq('id', projectId).neq('status', 'merged').maybeSingle();
+  const { data: p } = await admin.from('projects').select(PROJECT_COLS).eq('id', projectId).neq('status', 'merged').is('alternative_of', null).maybeSingle();
   const how = p && inScope(scope, p);
   return how ? { ...p, money: how === 'money' } : null;
 }
 
-// Every project in the scope: the client's own (money) plus the jobs they are a contact on.
+// Every project in the scope: the client's own (money) plus the jobs they are a contact on. An
+// alternative on a quote (item 133) is not a quote of its own to the client: it is an option on
+// the main quote's proposal, so it is never listed or opened here.
 async function scopedProjects(admin, scope) {
   const clientIds = scope.clients.map((c) => c.id);
   const [own, asContact] = await Promise.all([
-    clientIds.length ? admin.from('projects').select(PROJECT_COLS).in('client_id', clientIds).neq('status', 'merged') : Promise.resolve({ data: [] }),
-    scope.contactJobIds.length ? admin.from('projects').select(PROJECT_COLS).in('id', scope.contactJobIds).neq('status', 'merged') : Promise.resolve({ data: [] }),
+    clientIds.length ? admin.from('projects').select(PROJECT_COLS).in('client_id', clientIds).neq('status', 'merged').is('alternative_of', null) : Promise.resolve({ data: [] }),
+    scope.contactJobIds.length ? admin.from('projects').select(PROJECT_COLS).in('id', scope.contactJobIds).neq('status', 'merged').is('alternative_of', null) : Promise.resolve({ data: [] }),
   ]);
   const byId = {};
   (own.data || []).forEach((p) => { byId[p.id] = { ...p, money: true }; });

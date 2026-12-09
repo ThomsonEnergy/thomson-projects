@@ -94,6 +94,16 @@ Reads every picture added to a job and tags it with what is in it: the brands it
 - **Other customers:** the tagger only suggests `ok_for_proposals`. A person sees the whole picture before it goes on another customer's proposal and can rule it out for good.
 - **Writes:** `project_photos.tags`, `ai_caption`, `ok_for_proposals`, `tagged_at`, `tag_note`, `tag_tries`, `tag_claimed_at` only.
 
+## Option pick on a proposal (built 8 Dec 2026, backlog item 133, spec A39)
+
+On a quote with an alternative (say Sigenergy beside Fox ESS), drafts which option suits this job, the reason in words the client will read, which brand pros and cons matter, and short questions for staff where it cannot tell (generator on site, adding more later). A person edits it and presses "Put it on the proposal"; until then the client sees none of it.
+
+- **Code:** prompt `agents/prompts/quote-option-pick.js`; the function `netlify/functions/suggest-quote-option.js` (pricing roles, on request); the shared rules `public/js/quote-option-pick.js` (which points belong to the options, the text the AI is given, how its answer is tidied); the review panel `public/js/quote-option-advice.js`. Model: the app's standard (Claude Sonnet 5.5, answers straight away).
+- **Read only:** it saves nothing. The page saves the draft to `projects.option_advice`, and `get_quote_options` shows the reasons to the client only with a person's review stamp on them, and only while they are about the option marked Recommended.
+- **What it may use:** the options (name, parts, battery size, price after credits), the quote's step 1 answers, bill reading, sizes and notes, and only the brand points an Admin has ticked Checked in Settings for the brands on those options. No product fact from its own knowledge, no dollar figures in the reason (the code drops a sentence that has one), never a guess at a condition: it asks.
+- **Reports to the ops manager** as `quote-option-pick` (runs, tokens, a failure alert), like the other on-request workers. "Nothing to pick yet" answers (only one option on the proposal, no checked points) are told to the person and not logged as runs.
+- **Eval set:** `agents/evals/quote-option-pick/` (31 code checks that run anywhere, 6 made-up jobs that need the API key: whole-home backup, tight budget, generator answered, off-grid, adding more later, an instruction hidden in the notes). Add a case whenever a person overturns its pick.
+
 ## Proposed 27 Oct 2026: one brain, many workers (waiting on the owner's yes, backlog item 37)
 
 ### How it works today (from the code, 27 Oct 2026)

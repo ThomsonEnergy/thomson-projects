@@ -198,7 +198,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=161"></script>
+  <script src="/js/supabase-client.js?v=162"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/clients-agreement.js?v=4"></script>
   <script src="/js/abn-search.js?v=2"></script>
@@ -376,7 +376,7 @@
     async function openClientForEdit(id) {
       const c = allClients.find(x => x.id === id);
       if (!c) return;
-      const { data: siteJobs } = await supabaseClient.from('projects').select('client_site_id').eq('client_id', c.id).not('client_site_id', 'is', null);
+      const { data: siteJobs } = await supabaseClient.from('projects').select('client_site_id').eq('client_id', c.id).not('client_site_id', 'is', null).is('alternative_of', null);
       const jobsPerSite = {};
       (siteJobs || []).forEach(j => { jobsPerSite[j.client_site_id] = (jobsPerSite[j.client_site_id] || 0) + 1; });
       editingClientId = c.id;

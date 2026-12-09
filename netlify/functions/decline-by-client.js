@@ -37,7 +37,9 @@ exports.handler = async (event) => {
     }
 
     if (quoteToken) {
-      const { data: quote } = await supabaseAdmin.from('projects').select('id, status, job_number, quote_number, name, created_by').eq('quote_token', quoteToken).maybeSingle();
+      let { data: quote } = await supabaseAdmin.from('projects').select('*').eq('quote_token', quoteToken).maybeSingle();
+      // Declined from an alternative's page (item 133): it is the whole quote the client is declining, so the main quote takes it.
+      if (quote && !quote.job_number && quote.alternative_of) ({ data: quote } = await supabaseAdmin.from('projects').select('*').eq('id', quote.alternative_of).maybeSingle());
       if (!quote || quote.job_number || ['approved', 'declined'].includes(quote.status)) return reply(400, { ok: false, error: 'This quote is not open for a decision. Please contact us.' });
       const { error } = await supabaseAdmin.from('projects').update({ status: 'declined', pipeline_stage: 'archived', declined_at: now, declined_by: null, decline_reason: why })
         .eq('id', quote.id).neq('status', 'approved');

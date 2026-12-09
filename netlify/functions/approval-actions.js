@@ -103,18 +103,23 @@ exports.handler = async (event) => {
       return { statusCode: 200, body: JSON.stringify({ ok: true }) };
     }
 
-    // quotes
-    const { data: quote } = await supabaseAdmin.from('projects').select('id, status, job_number, quote_number, expired').eq('id', id).maybeSingle();
+    // quotes. An alternative (item 133) is an option on its main quote's proposal, not a quote of its
+    // own: declining, extending or reopening from its page acts on the main quote, as the client's own
+    // decline does. Once another option is approved the main quote is that one, and the rest stay closed.
+    const { data: option } = await supabaseAdmin.from('projects').select('alternative_of').eq('id', id).maybeSingle();
+    const quoteId = (option && option.alternative_of) || id;
+    const { data: quote } = await supabaseAdmin.from('projects').select('id, status, job_number, quote_number, expired').eq('id', quoteId).maybeSingle();
     if (!quote || quote.job_number) return bad('Quote not found', 404);
+    if (quoteId !== id && quote.status === 'approved') return bad('The client accepted another option on this quote, so this one stays closed.');
     const qLabel = quote.quote_number ? `Quote Q${quote.quote_number}` : 'Quote';
     if (action === 'approve') return bad('Use Mark approved on the quote.');
     if (action === 'decline') {
       if (quote.status === 'approved') return bad('This quote is already approved.');
       if (!cleanReason) return bad('Add the reason the client gave.');
-      const thread = await checkThread(supabaseAdmin, emailThreadId, [quote.id]);
+      const thread = await checkThread(supabaseAdmin, emailThreadId, [...new Set([quote.id, id])]);
       const { error } = await supabaseAdmin.from('projects').update({
         status: 'declined', pipeline_stage: 'archived', declined_at: now, declined_by: user.id, decline_reason: cleanReason, approval_email_thread_id: thread,
-      }).eq('id', id).neq('status', 'approved');
+      }).eq('id', quote.id).neq('status', 'approved');
       if (error) throw error;
       await supabaseAdmin.from('activity_log').insert({ entity_type: 'project', entity_id: quote.id, action: 'quote_declined', description: `${qLabel} marked declined: ${cleanReason}`, changed_by: user.id });
       return { statusCode: 200, body: JSON.stringify({ ok: true }) };
@@ -125,7 +130,7 @@ exports.handler = async (event) => {
       if (reopen && !quote.expired) return bad('This quote was declined by the client. Reopen it instead.');
       const { error } = await supabaseAdmin.from('projects').update({
         valid_until: validUntil, ...(reopen ? { status: 'sent', pipeline_stage: 'quote_sent', ...CLEAR_DECLINE } : {}),
-      }).eq('id', id).neq('status', 'approved');
+      }).eq('id', quote.id).neq('status', 'approved');
       if (error) throw error;
       await supabaseAdmin.from('activity_log').insert({ entity_type: 'project', entity_id: quote.id, action: 'quote_extended', description: `${qLabel} extended to ${longDate(validUntil)} by ${byName}${reopen ? ' (reopened after it expired)' : ''}`, changed_by: user.id });
       return { statusCode: 200, body: JSON.stringify({ ok: true, reopened: reopen }) };
@@ -133,7 +138,7 @@ exports.handler = async (event) => {
     if (quote.status !== 'declined') return bad('Only a declined quote can be reopened.');
     const { error } = await supabaseAdmin.from('projects').update({
       status: 'sent', pipeline_stage: 'quote_sent', ...CLEAR_DECLINE, valid_until: await freshValidUntil(supabaseAdmin),
-    }).eq('id', id).eq('status', 'declined');
+    }).eq('id', quote.id).eq('status', 'declined');
     if (error) throw error;
     await supabaseAdmin.from('activity_log').insert({ entity_type: 'project', entity_id: quote.id, action: 'quote_reopened', description: `${qLabel} reopened (back to Sent)`, changed_by: user.id });
     return { statusCode: 200, body: JSON.stringify({ ok: true }) };
