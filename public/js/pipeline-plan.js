@@ -63,7 +63,7 @@ const PipelinePlan = (() => {
     await loadJsOnce('/js/plan-calc.js?v=2', () => typeof PlanCalc !== 'undefined');
     await loadJsOnce('/js/plan-chart.js?v=9', () => typeof PlanChart !== 'undefined');
     ready = true;
-    $('pipeline-plan').hidden = false;
+    $('pipeline-plan').style.display = '';
     $('pp-hint').textContent = canEdit ? 'Drag a tile down onto a week to plan it. The tile stays in its column.' : '';
     $('pp-toggle').addEventListener('click', () => setOpen($('pipeline-plan').classList.contains('shut')));
     $('pp-prev').addEventListener('click', () => PlanChart.shift(-4));

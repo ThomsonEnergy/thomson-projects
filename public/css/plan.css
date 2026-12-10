@@ -3,7 +3,7 @@
    Pipeline). Every colour on the chart has a line in the legend (.plan-key). */
 .plan-top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; font-size:12px; }
 .plan-key { display:flex; align-items:center; gap:6px; flex-wrap:wrap; color:var(--muted); }
-.plan-sw { display:inline-block; width:14px; height:10px; border-radius:3px; margin-left:8px; }
+.plan-sw { display:inline-block; width:14px; height:10px; border-radius:3px; margin:0 4px 0 8px; vertical-align:-1px; }
 .plan-sw.job { background:var(--accent); } .plan-sw.var { background:#f2a53a; }
 .plan-sw.quote { border:1.5px dashed var(--muted); } .plan-sw.booked { background:rgba(0,0,0,0.45); }
 .plan-sw.slip { background:var(--red); }
@@ -67,6 +67,7 @@
 /* the legend: one swatch for every colour on the chart */
 .plan-key { font-size:11px; margin-bottom:6px; row-gap:2px; }
 .plan-key span { white-space:nowrap; }
+.plan-key-break { flex-basis:100%; height:0; }
 .plan-sw.job { background:var(--btn-bg); }
 .plan-sw.likely { background:var(--plan-likely-dim); border:1.5px dashed var(--plan-likely); }
 .plan-sw.order { width:0; height:0; border-radius:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:8px solid var(--red); }
@@ -75,20 +76,21 @@
 .plan-sw.load-ok { background:var(--green-dim); border:1px solid var(--green); }
 .plan-sw.load-warn { background:var(--amber-dim); border:1px solid var(--amber); }
 .plan-sw.load-bad { background:var(--red-dim); border:1px solid var(--red); }
-.plan-sw.load-likely, .plan-load-likely { background:repeating-linear-gradient(135deg, var(--plan-likely) 0 2px, transparent 2px 5px); }
-.plan-load-likely { position:absolute; right:0; top:0; bottom:0; opacity:0.55; }
+.plan-sw.load-likely, .plan-load-likely { background:repeating-linear-gradient(135deg, var(--plan-likely) 0 2px, transparent 2px 4px); }
+/* on a week's load: a strip along the bottom, as wide as the share the likely quotes would add */
+.plan-load-likely { position:absolute; left:0; bottom:0; height:4px; }
 /* the chart with No dates yet and On hold beside it, each scrolling on its own */
 .plan-main { display:flex; gap:10px; align-items:stretch; min-height:0; }
 .plan-main .plan-scroll { flex:1; min-width:0; }
-.plan-side { flex:0 0 250px; width:250px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+.plan-side { flex:0 0 250px; width:250px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-bottom:64px; } /* room for the floating Ask AI button */
 .plan-sidecard { border:1px solid var(--border); border-radius:8px; padding:6px 8px; }
 .plan-sidecard h4 { margin:0; font-size:13px; }
 .plan-sidecard > p { margin:0 0 4px; }
 .plan-sidecard.flash, .plan-divider.flash, .plan-weekhead.flash { outline:2px solid var(--accent); }
-.plan-item { position:relative; border-top:1px solid var(--border); padding:4px 64px 4px 0; cursor:pointer; touch-action:pan-y; }
+.plan-item { display:flex; align-items:center; gap:6px; border-top:1px solid var(--border); padding:4px 0; cursor:pointer; touch-action:pan-y; }
+.plan-item-text { flex:1; min-width:0; }
 .plan-item.focus { box-shadow:inset 3px 0 0 var(--accent); padding-left:6px; }
-.plan-item .btn-sm { position:absolute; right:0; top:5px; }
-.plan-item .plan-muted { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.plan-item .btn-sm { flex:none; }
 @media (pointer:fine) { .plan-item { cursor:grab; } }
 .plan-bar.likely { background:var(--plan-likely-dim); border:1.5px dashed var(--plan-likely); color:var(--text); line-height:17px; }
 .plan-bar.likely .plan-grip { background:var(--plan-likely); opacity:0.5; }
@@ -115,12 +117,12 @@ body.plan-dragging, body.plan-dragging * { cursor:grabbing !important; user-sele
 .plan-crew tfoot td { border-bottom:none; font-weight:600; }
 @media (max-width: 899px) {
   .plan-main { flex-direction:column; }
-  .plan-side { flex:none; width:auto; overflow:visible; }
+  .plan-side { flex:none; width:auto; overflow:visible; padding-bottom:0; }
   #plan-search { flex:1; width:auto; }
 }
 
 /* ---- the Plan under the Pipeline (dashboard.html, js/pipeline-plan.js) ---- */
-.pipeline-plan { flex:0 0 46%; min-height:0; display:flex; flex-direction:column; border-top:2px solid var(--border); padding-top:6px; }
+.pipeline-plan { flex:0 0 50%; min-height:0; display:flex; flex-direction:column; border-top:2px solid var(--border); padding-top:6px; }
 .pipeline-plan.shut { flex:0 0 auto; padding-bottom:8px; }
 .pipeline-plan.shut #pipeline-plan-body, .pipeline-plan.shut .pp-nav, .pipeline-plan.shut #pp-hint { display:none; }
 .pipeline-plan-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; font-size:13px; }

@@ -76,7 +76,7 @@ function openTafeDays(person) {
         ${clashes.length ? `<div class="error-box"><strong>Also booked on a TAFE day (nothing was moved):</strong><ul style="margin:4px 0 0; padding-left:18px;">${clashes.map((c) => `<li>${esc(fmt(c.date))}: ${esc(c.label)}</li>`).join('')}</ul>Move these on the Schedule.</div>` : ''}
         <div style="display:flex; gap:8px; margin-top:10px;"><a class="btn secondary" href="/schedule.html">Open the Schedule</a><button type="button" class="secondary" id="tafe-done">Done</button></div>`;
       out.querySelector('#tafe-done').addEventListener('click', () => overlay.remove());
-      overlay.querySelector('#tafe-file').hidden = true;
+      overlay.querySelector('#tafe-file').style.display = 'none';
     });
   }
 }

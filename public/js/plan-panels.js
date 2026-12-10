@@ -53,7 +53,7 @@ const PlanPanels = (() => {
     else datesHtml = `${editQuote && g.likely ? rowInputs(g.main, 'The place it is holding', true) : ''}<p class="subtitle">${esc(C.daysText(g.main.onsite_days))} on site, crew of ${Number(g.main.crew_size)}, ${Number(g.main.lead_weeks)} week gear lead. Change these on the quote, step 3.</p>`;
 
     const holdForm = S.canEdit && g.isJob ? `
-      <div class="plan-hold" id="plan-hold" ${g.held ? '' : 'hidden'}>
+      <div class="plan-hold" id="plan-hold" ${g.held ? '' : 'style="display:none;"'}>
         <div class="plan-form-title">${g.held ? 'Change the hold' : 'Put on hold: why?'}</div>
         <div class="plan-reasons">${Object.entries(P.HOLD_REASONS).map(([key, label]) => `<label><input type="radio" name="plan-hold-reason" value="${esc(key)}" ${g.main.hold_reason === key ? 'checked' : ''} /> ${esc(label)}</label>`).join('')}</div>
         <div class="plan-form" style="margin-top:6px;">
@@ -181,8 +181,8 @@ const PlanPanels = (() => {
       btn.disabled = true;
       try { await C.call({ action: 'told', projectId }); showToast('Saved: the client knows these dates.'); overlay.remove(); await C.refresh(); } catch (err) { fail(err); btn.disabled = false; }
     });
-    on('#plan-hold-open', (btn) => { $('#plan-hold').hidden = false; btn.hidden = true; $('#plan-hold').scrollIntoView({ block: 'nearest' }); });
-    on('#plan-hold-cancel', () => { $('#plan-hold').hidden = true; $('#plan-hold-open').hidden = false; });
+    on('#plan-hold-open', (btn) => { $('#plan-hold').style.display = ''; btn.style.display = 'none'; $('#plan-hold').scrollIntoView({ block: 'nearest' }); });
+    on('#plan-hold-cancel', () => { $('#plan-hold').style.display = 'none'; $('#plan-hold-open').style.display = ''; });
     on('#plan-hold-save', (btn) => {
       const picked = overlay.querySelector('[name="plan-hold-reason"]:checked');
       const note = $('#plan-hold-note').value.trim();

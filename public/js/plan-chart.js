@@ -203,17 +203,17 @@ const PlanChart = (() => {
   }
 
   // ---------- Undo ----------
-  const SNAP = ['start_date', 'end_date', 'onsite_days', 'hold_reason', 'hold_note', 'hold_check_on', 'held_at', 'held_by', 'likely'];
-  const snap = (w) => Object.fromEntries(SNAP.map((k) => [k, w[k] == null ? (k === 'likely' ? false : null) : w[k]]));
+  const SNAP = ['start_date', 'end_date', 'onsite_days', 'onsite_days_typed', 'crew_size', 'lead_weeks', 'hold_reason', 'hold_note', 'hold_check_on', 'held_at', 'held_by', 'likely'];
+  const snap = (w) => Object.fromEntries(SNAP.map((k) => [k, w[k] == null ? (['likely', 'onsite_days_typed'].includes(k) ? false : null) : w[k]]));
 
   // One change to the plan: remembers how the job's rows stood, runs the change (fn returns the words
   // for the message), redraws, and offers Undo. show: jump the chart to where the job went.
   async function act(g, fn, { show = false } = {}) {
-    await ensureWindow(g);
-    const before = g.rows.filter((w) => w.id).map((w) => ({ id: w.id, was: snap(w) }));
     const projectId = g.project.id;
-    let label;
+    let label, before;
     try {
+      await ensureWindow(g);
+      before = g.rows.filter((w) => w.id).map((w) => ({ id: w.id, was: snap(w) }));
       label = await fn();
     } catch (err) {
       showToast(friendlyError(err), { error: true });
@@ -256,7 +256,7 @@ const PlanChart = (() => {
   }
 
   // ---------- placing ----------
-  const moveLabel = (g, wasStart, start, end) => `${ref(g.project)} ${wasStart ? `moved from ${P.fmtDay(wasStart)} to ${P.fmtDay(start)}` : `planned for ${P.fmtRange(start, end)}`}`;
+  const moveLabel = (g, wasStart, start, end) => `${ref(g.project)} ${wasStart ? `moved from ${P.fmtDay(wasStart)} to ${P.fmtDay(start)}` : `${g.isJob ? 'planned for' : 'is holding'} ${P.fmtRange(start, end)}`}`;
 
   // Put a job (or a quote, which becomes likely) in the first gap that fits.
   function placeInFirstGap(g) {
@@ -330,6 +330,11 @@ const PlanChart = (() => {
   }
   const weekLoads = (from, count) => Array.from({ length: count }, (_, i) => weekSum(P.addDays(from, i * 7)));
 
+  const LOAD_KEY = `<strong>Crew load:</strong>
+    <span><i class="plan-sw load-ok"></i>room</span>
+    <span><i class="plan-sw load-warn"></i>filling (70% or more)</span>
+    <span><i class="plan-sw load-bad"></i>over full</span>
+    <span><i class="plan-sw load-likely"></i>extra if the likely quotes go ahead</span>`;
   const LEGEND = `<div class="plan-key"><strong>Colours:</strong>
     <span><i class="plan-sw job"></i>Job, days planned</span>
     <span><i class="plan-sw booked"></i>People booked</span>
@@ -340,8 +345,10 @@ const PlanChart = (() => {
     <span><i class="plan-sw order"></i>Order gear by</span>
     <span><i class="plan-sw today"></i>Today</span>
     <span><i class="plan-sw off"></i>Weekend or public holiday</span>
-    <span><strong>Crew load:</strong> <i class="plan-sw load-ok"></i>room <i class="plan-sw load-warn"></i>filling (70% or more) <i class="plan-sw load-bad"></i>over full <i class="plan-sw load-likely"></i>extra if the likely quotes go ahead</span>
+    <span class="plan-key-break"></span>${LOAD_KEY}
   </div>`;
+  // a phone shows the plan as a list with no bars, so only the week load needs explaining
+  const PHONE_LEGEND = `<div class="plan-key">${LOAD_KEY}</div>`;
 
   function render() {
     const d = S.data;
@@ -374,11 +381,11 @@ const PlanChart = (() => {
         ${d.ctx.crew.length ? '' : '<span class="plan-chip warn">Nobody is marked Billable on the Overheads page, so the load is not measured</span>'}
         ${S.isAdmin ? '<button type="button" class="secondary btn-sm" id="plan-settings">Plan settings</button>' : ''}
       </div>
-      ${LEGEND}`;
+      ${isPhone() ? PHONE_LEGEND : LEGEND}`;
     const item = (g, sub) => `
       <div class="plan-item" data-item="${esc(g.project.id)}">
-        <div class="plan-name"><strong>${esc(ref(g.project))}</strong> ${esc(g.project.name)}</div>
-        <div class="plan-muted">${sub}</div>
+        <div class="plan-item-text"><div class="plan-name"><strong>${esc(ref(g.project))}</strong> ${esc(g.project.name)}</div>
+        <div class="plan-muted">${sub}</div></div>
         ${S.canEdit ? `<button type="button" class="secondary btn-sm" data-gap="${esc(g.project.id)}">First gap</button>` : ''}
       </div>`;
     const heldSub = (g) => `<span class="plan-chip warn">${esc(P.holdLabel(g.main))}</span> ${g.main.hold_check_on ? `Check back ${esc(P.fmtDay(g.main.hold_check_on))}` : 'Reminder every 2 weeks'}`;
