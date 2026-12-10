@@ -10,8 +10,15 @@ const { checkCreditFits, moneyText } = require('./credit-room');
 // the job plan (item 92) is loaded only when used, inside its own try: it can never stop this path
 const jobPlan = () => require('./job-plan');
 const METHOD_TEXT = { email: 'by email', phone: 'by phone call', in_person: 'in person' };
+// The approval time for a day the client said yes (YYYY-MM-DD, Sydney): today is now, an earlier day is
+// its middle (2am UTC, about midday in Sydney) so it reads as that day wherever it is shown.
+function approvedAtFor(ymd) {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+  return !ymd || ymd >= today ? new Date().toISOString() : `${ymd}T02:00:00Z`;
+}
 
-// how: { method: 'online' | 'email' | 'phone' | 'in_person', signedName, signature, note, approvedBy, emailThreadId }
+// how: { method: 'online' | 'email' | 'phone' | 'in_person', signedName, signature, note, approvedBy, emailThreadId, approvedOn }
+// approvedOn: the day a person says the client agreed (staff approvals); the moment of signing otherwise
 async function approveVariation(supabaseAdmin, entry, how) {
   // The stage carries what the variation was priced with (item 43): labour hours at their rate,
   // materials at cost with the markup, so Edit stages and job costing read like a quoted stage.
@@ -57,7 +64,7 @@ async function approveVariation(supabaseAdmin, entry, how) {
   const howText = online ? `signed by ${how.signedName}` : `${METHOD_TEXT[how.method] || 'manually'}${how.note ? ' (' + how.note + ')' : ''}`;
   const now = new Date().toISOString();
   const { error: upErr } = await supabaseAdmin.from('job_variation_entries').update({
-    approval_status: 'approved', approved_at: now, cost_centre_id: centre.id,
+    approval_status: 'approved', approved_at: approvedAtFor(how.approvedOn), cost_centre_id: centre.id,
     approval_method: how.method, approval_note: how.note || null, approved_by: how.approvedBy || null,
     approval_email_thread_id: how.emailThreadId || null,
     signed_by_name: online ? how.signedName : null, signature_data_url: online ? how.signature : null,
@@ -92,4 +99,4 @@ async function approveVariation(supabaseAdmin, entry, how) {
   return { total, centreId: centre.id };
 }
 
-module.exports = { approveVariation };
+module.exports = { approveVariation, approvedAtFor };

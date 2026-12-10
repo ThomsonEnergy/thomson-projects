@@ -9,6 +9,8 @@
 // (dollars, or a percent of the other lines, never marked up), and the total may come out below $0 (a
 // credit that comes off the job's next invoice). Saving keeps it a draft and goes
 // through /.netlify/functions/create-variation, which prices every line again on the server.
+// An approved variation can be edited too (11 Dec 2026): its stage takes the new price in one step
+// (variation_restage), and the Approved on date can be set there (approval-actions set_approved_on).
 // Downloaded by project.html the first time the editor is opened (openFixedVariationEditor there); needs supabase-client.js (supabaseClient, escapeHtml, money, friendlyError,
 // getPrebuilds, logActivity, loadStockPicker for openVariationStockPicker) and the page's markupOr45.
 (function () {
@@ -20,7 +22,7 @@
   // A Discount line is worked out from the others (discountAmount below), so it is 0 here.
   function lineAmount(l, markup) {
     if (l.item_type === 'discount') return 0;
-    const qty = num(l.quantity) * (l.credit ? -1 : 1), rate = num(l.unit_cost);
+    const qty = Math.abs(num(l.quantity)) * (l.credit ? -1 : 1), rate = num(l.unit_cost); // the same sum the save sends
     return l.item_type === 'labour' ? r2(qty * rate) : r2(qty * rate * (1 + markup / 100));
   }
   // What a Discount line takes off: its dollars, or its percent of the other lines' total.
@@ -55,6 +57,9 @@
     const savedMarkup = saved.find(l => l.item_type !== 'labour' && l.markup_percent != null);
     let markup = savedMarkup ? num(savedMarkup.markup_percent) : markupOr45(cs?.default_markup_percent);
     const lines = saved.length ? saved.map(l => loadLine(l, markup)) : [blankLine()];
+    const approved = !!entry && entry.approval_status === 'approved';
+    const sydneyDay = (d) => (d ? new Date(d) : new Date()).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+    const approvedOn = approved && entry.approved_at ? sydneyDay(entry.approved_at) : '';
 
     // The figures row of each line: four across on a desktop, two by two on a phone.
     if (!document.getElementById('fv-style')) {
@@ -68,7 +73,9 @@
     overlay.innerHTML = `
       <div class="card" style="max-width:680px; width:100%; max-height:90vh; overflow-y:auto;">
         <h2>${entry ? 'Edit fixed-price variation' : 'New fixed-price variation'}</h2>
-        <p class="subtitle" style="margin-bottom:10px;">The client gets this as its own variation document (referencing their original quote), then signs to approve it. Once signed it's added to the job as a stage at this price.</p>
+        ${approved ? `<p class="subtitle" style="margin-bottom:10px;">Approved already: saving changes its stage on the job to the new price. It cannot go below what has already been invoiced on it.</p>
+        <label style="margin-top:0;">Approved on</label><input id="fv-approved-on" type="date" max="${sydneyDay()}" value="${approvedOn}" style="max-width:200px;" />` : ''}
+        <p class="subtitle" style="margin-bottom:10px;${approved ? ' display:none;' : ''}">The client gets this as its own variation document (referencing their original quote), then signs to approve it. Once signed it's added to the job as a stage at this price.</p>
         <label style="margin-top:0;">What is the extra work?</label>
         <input id="fv-desc" value="${esc(entry ? entry.description : '')}" placeholder="e.g. Move meter box and run new sub-main" />
         <label>Reason for the variation (the client reads this)</label>
@@ -86,7 +93,7 @@
         <p style="margin:12px 0 0; font-size:14px;">Total: <strong id="fv-total">$0.00</strong> ex GST <span class="subtitle" id="fv-total-gst"></span></p>
         <p class="subtitle" id="fv-credit-note" style="margin:4px 0 0; font-size:12px; display:none;">This variation is a credit. Once the client approves it, it comes off the job's next invoice by itself.</p>
         <div id="fv-msg"></div>
-        <div style="margin-top:12px;"><button type="button" id="fv-save">Save draft</button> <button type="button" class="secondary" id="fv-cancel">Cancel</button></div>
+        <div style="margin-top:12px;"><button type="button" id="fv-save">${approved ? 'Save changes' : 'Save draft'}</button> <button type="button" class="secondary" id="fv-cancel">Cancel</button></div>
       </div>`;
     document.body.appendChild(overlay);
     const $ = (sel) => overlay.querySelector(sel);
@@ -144,7 +151,16 @@
         if (l.item_type === 'discount') { l.discount_mode = l.discount_mode || 'dollars'; l.discount_value = l.discount_value ?? ''; l.prebuild_group_id = null; l.prebuild_client_description = null; }
         renderLines(); refreshTotal();
       }));
+      // a minus quantity typed on a Materials line is a credit: the line turns into a Credit line by
+      // itself (positive quantity, Credit type), so what is saved is what the total showed
       linesEl.querySelectorAll('.fv-l-qty').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].quantity = el.value; refreshTotal(); }));
+      linesEl.querySelectorAll('.fv-l-qty').forEach(el => el.addEventListener('change', () => {
+        const l = lines[el.dataset.i];
+        if (!(num(el.value) < 0)) return;
+        if (l.item_type === 'labour') { l.quantity = String(Math.abs(num(el.value))); el.value = l.quantity; refreshTotal(); return; }
+        l.quantity = String(Math.abs(num(el.value))); l.credit = true; l.item_type = 'material';
+        renderLines(); refreshTotal();
+      }));
       linesEl.querySelectorAll('.fv-l-dmode').forEach(el => el.addEventListener('change', () => { lines[el.dataset.i].discount_mode = el.value; renderLines(); }));
       linesEl.querySelectorAll('.fv-l-dval').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].discount_value = el.value; refreshTotal(); }));
       linesEl.querySelectorAll('.fv-l-cost').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].unit_cost = el.value; refreshTotal(); }));
@@ -193,8 +209,8 @@
       renderLines();
     });
     $('#fv-cancel').addEventListener('click', () => overlay.remove());
-    $('#fv-save').addEventListener('click', async () => {
-      const msg = $('#fv-msg');
+    // what Save sends, built the same way when the editor opens so a date-only change sends no lines
+    const payload = () => {
       const description = $('#fv-desc').value.trim();
       const reason = $('#fv-reason').value.trim();
       // a Discount goes up as its dollars or its percent: the server works out what it takes off
@@ -207,6 +223,12 @@
         item_type: l.item_type === 'labour' ? 'labour' : 'material', quantity: Math.abs(num(l.quantity)) * (l.credit ? -1 : 1), unit_cost: num(l.unit_cost),
         rate_tier_id: l.rate_tier_id || null, prebuild_group_id: l.prebuild_group_id || null, prebuild_client_description: l.prebuild_client_description || null,
       })).filter(l => l.description && l.quantity !== 0);
+      return { description, reason, discounts, clean };
+    };
+    const opened = JSON.stringify({ ...payload(), markup });
+    $('#fv-save').addEventListener('click', async () => {
+      const msg = $('#fv-msg');
+      const { description, reason, discounts, clean } = payload();
       if (!description) { msg.innerHTML = `<div class="error-box">Say what the extra work is.</div>`; return; }
       if (!reason) { msg.innerHTML = `<div class="error-box">Add the reason, so the client knows why.</div>`; return; }
       if (!clean.length) { msg.innerHTML = `<div class="error-box">Add at least one priced line: a description and hours or a quantity.</div>`; return; }
@@ -214,15 +236,21 @@
       if (discounts.some(l => l.discount_percent) && !(subtotal() > 0)) { msg.innerHTML = `<div class="error-box">A % discount needs lines that add up to more than $0. Use a $ discount instead.</div>`; return; }
       if (sum() === 0) { msg.innerHTML = `<div class="error-box">This comes to $0.00. Change a line so there is something to charge or credit.</div>`; return; }
       const saveBtn = $('#fv-save');
+      const newDate = approved ? $('#fv-approved-on').value : '';
+      if (approved && !/^\d{4}-\d{2}-\d{2}$/.test(newDate)) { msg.innerHTML = `<div class="error-box">Pick the day it was approved.</div>`; return; }
+      const linesChanged = JSON.stringify({ description, reason, discounts, clean, markup }) !== opened;
       saveBtn.disabled = true;
       try {
         const { data: { session } } = await supabaseClient.auth.getSession();
-        const res = await fetch('/.netlify/functions/create-variation', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ projectId: project.id, entryId: entry ? entry.id : null, type: 'fixed', description, reason, lines: [...clean, ...discounts], markupPercent: markup }),
-        });
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok || !d.ok) throw new Error(d.error || 'Could not save it');
+        const call = async (fn, body) => {
+          const res = await fetch(`/.netlify/functions/${fn}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body) });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok || !d.ok) throw new Error(d.error || 'Could not save it');
+          return d;
+        };
+        let d = {};
+        if (!approved || linesChanged) d = await call('create-variation', { projectId: project.id, entryId: entry ? entry.id : null, type: 'fixed', description, reason, lines: [...clean, ...discounts], markupPercent: markup });
+        if (approved && newDate !== approvedOn) await call('approval-actions', { kind: 'variation', id: entry.id, action: 'set_approved_on', approvedOn: newDate });
         if (!entry) await logActivity('project', project.id, 'variation_logged', `Fixed-price variation ${d.number} drafted: ${description}`);
         overlay.remove();
         await onSaved();

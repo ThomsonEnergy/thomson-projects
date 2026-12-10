@@ -4624,6 +4624,7 @@
               <p class="subtitle" style="margin:4px 0 0; font-size:12px;">Emails tagged to this ${project.job_number ? 'job or its quote' : 'quote'}. Not there? Tag it from the Inbox first.</p>`
             : `<p class="subtitle" style="margin:0;">No emails are tagged to this ${project.job_number ? 'job' : 'quote'} yet. Open the client's email in the Inbox, tag it to ${escapeHtml(projectRef(project))}, then come back.</p>`}
           </div>
+          ${isApprove && kind === 'variation' ? `<label style="margin-top:0;">Approved on</label><input id="ap-on" type="date" max="${sydneyYmd()}" value="${sydneyYmd()}" style="max-width:200px;" />` : ''}
           <label id="ap-note-label">${isApprove ? 'Note (who and when)' : 'Reason the client gave'}</label>
           <textarea id="ap-note" style="min-height:70px;" placeholder="${isApprove ? 'e.g. Jane Smith approved by phone, 19 Oct' : 'e.g. Went with another quote, price too high'}"></textarea>
           <div style="margin-top:14px;">
@@ -4660,7 +4661,7 @@
             method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
             body: JSON.stringify(isQuoteApprove
               ? { quoteId: project.id, method: m, note, emailThreadId }
-              : { kind, id: kind === 'quote' ? project.id : entry.id, action: mode, method: m, note, reason: note, emailThreadId }),
+              : { kind, id: kind === 'quote' ? project.id : entry.id, action: mode, method: m, note, reason: note, emailThreadId, approvedOn: overlay.querySelector('#ap-on')?.value || null }),
           });
           const d = await res.json().catch(() => ({}));
           if (!res.ok || !d.ok) throw new Error(d.error || 'Could not save it');
@@ -6679,10 +6680,11 @@
             ${validUntilHtml(r, r.id, pricingVisible)}
             ${r.approval_status === 'approved' && r.approval_method && r.approval_method !== 'online' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">${approvalProofHtml(r)} It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
             ${r.approval_status === 'approved' && !(r.approval_method && r.approval_method !== 'online') ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Signed by ${escapeHtml(r.signed_by_name || '')} on ${new Date(r.approved_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}. It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
+            ${r.approval_status === 'approved' && r.changed_after_approval_at ? `<p class="subtitle" style="margin:4px 0 0; font-size:12px;">Changed after approval on ${new Date(r.changed_after_approval_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}.</p>` : ''}
             ${r.approval_status === 'sent' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Sent ${new Date(r.sent_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} - waiting for the client to sign.</p>` : ''}
             ${pricingVisible ? `
               <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-                ${r.approval_status === 'draft' || !r.approval_status ? `<button type="button" class="secondary var-fixed-edit" data-id="${r.id}" style="${btnStyle}">Edit</button>` : ''}
+                ${r.approval_status === 'draft' || !r.approval_status || r.approval_status === 'approved' ? `<button type="button" class="secondary var-fixed-edit" data-id="${r.id}" style="${btnStyle}">Edit</button>` : ''}
                 ${!['approved', 'declined'].includes(r.approval_status) ? `<button type="button" class="var-fixed-send" data-id="${r.id}" style="${btnStyle}">${r.approval_status === 'sent' ? 'Resend to client...' : 'Email to client...'}</button>` : ''}
                 ${r.approval_status === 'draft' || !r.approval_status ? `<button type="button" class="secondary var-fixed-marksent" data-id="${r.id}" style="${btnStyle}">I've sent it myself</button>` : ''}
                 ${r.approval_status === 'sent' ? `<button type="button" class="secondary var-fixed-withdraw" data-id="${r.id}" style="${btnStyle}">Back to draft</button>` : ''}
@@ -6833,9 +6835,9 @@
       }));
 
       // ----- fixed-price variations -----
-      listEl.querySelectorAll('.var-fixed-edit').forEach(btn => btn.addEventListener('click', () => openFixedVariationEditor(project, rowById(btn.dataset.id), reload)));
+      listEl.querySelectorAll('.var-fixed-edit').forEach(btn => btn.addEventListener('click', () => { const row = rowById(btn.dataset.id); openFixedVariationEditor(project, row, row.approval_status === 'approved' ? async () => location.reload() : reload); })); // an approved one changes its stage: the whole job reloads
       listEl.querySelectorAll('.var-fixed-send').forEach(btn => btn.addEventListener('click', () => sendFixedVariationEmail(project, rowById(btn.dataset.id), reload, btn)));
-      listEl.querySelectorAll('.var-fixed-approve').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'approve', project, entry: rowById(btn.dataset.id), onDone: reload })));
+      listEl.querySelectorAll('.var-fixed-approve').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'approve', project, entry: rowById(btn.dataset.id), onDone: async () => location.reload() /* the approval adds a stage: the whole job reloads so it can be invoiced */ })));
       listEl.querySelectorAll('.var-fixed-decline').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'decline', project, entry: rowById(btn.dataset.id), onDone: reload })));
       wireValidUntil(listEl, project, (key) => ({ kind: 'variation', row: rowById(key) }), reload);
       const extendParam = new URLSearchParams(window.location.search).get('extend');
@@ -6919,7 +6921,7 @@
     function openFixedVariationEditor(project, entry, onSaved) {
       if (window.openFixedVariationEditorPanel) return window.openFixedVariationEditorPanel(project, entry, onSaved);
       const s = document.createElement('script');
-      s.src = '/js/variation-fixed-editor.js?v=4';
+      s.src = '/js/variation-fixed-editor.js?v=6';
       s.onload = () => window.openFixedVariationEditorPanel(project, entry, onSaved);
       s.onerror = () => showToast('Could not load the variation editor. Check the connection and try again.', { error: true });
       document.head.appendChild(s);
