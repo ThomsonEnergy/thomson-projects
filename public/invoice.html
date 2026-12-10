@@ -240,7 +240,7 @@
               const qty = Number(q.quantity) || 0, amt = Number(q.amount) || 0;
               rows.push({ cells: [esc(q.description), q.item_type === 'labour' ? `${qty.toFixed(2)} hrs` : (qty ? qty.toFixed(2) : ''), money(qty ? amt / qty : amt), money(amt)], cls: ['', 'ctr', 'num', 'num'] });
             });
-            if (quoteLines.length) rows.push({ cells: [`This claim: ${pct}% of this stage`, '', '', money(lab + mat)], cls: ['', 'ctr', 'num', 'num'] });
+            if (quoteLines.length) rows.push({ cells: [quoted < 0 ? 'Credit' : `This claim: ${pct}% of this stage`, '', '', money(lab + mat)], cls: ['', 'ctr', 'num', 'num'] });
             items.forEach((it) => {
               if (it.kind === 'labour' && Number(it.unit_price) < 0) rows.push({ cells: [esc(it.description), '', '', money(Number(it.labour_amount) || 0)], cls: ['', 'ctr', 'num', 'num'] });
               else if (it.kind === 'labour') rows.push({ cells: [esc(it.description), `${(Number(it.quantity) || 0).toFixed(2)} hrs`, money(it.unit_price), money((Number(it.quantity) || 0) * (Number(it.unit_price) || 0))], cls: ['', 'ctr', 'num', 'num'] });
@@ -251,7 +251,7 @@
             // The claim itself is one line for the client (owner, 4 Nov 2026): the labour / materials
             // split stays on our side (Xero income lines, job costing), never on the invoice.
             const rest = Math.round((lab + mat - itemLab - itemMat) * 100) / 100;
-            if (rest > 0 && !quoteLines.length) rows.push(itemRow(items.length ? c.cost_centre_name : oneLine, rest));
+            if (rest !== 0 && (rest > 0 || quoted < 0) && !quoteLines.length) rows.push(itemRow(items.length ? c.cost_centre_name : oneLine, rest)); // below 0: a credit variation coming off (item 136)
             if (!rows.length) rows.push(itemRow(oneLine, 0));
             // with the lines showing, the description sits under the stage name
             if (quoteLines.length || items.length) note = String(c.description || '').trim();

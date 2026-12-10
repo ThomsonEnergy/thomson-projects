@@ -9,6 +9,10 @@
 // Item 124: each stage being claimed has an Invoice description (from the stage's description on the
 // quote, typed over for this invoice) and the invoice has one tick, Show every line. Unticked (the
 // default) the client sees each stage's name, its description and the amount.
+// Item 136: a logged variation can carry credit lines (a minus quantity) and discounts, and a variation
+// that comes to less than $0 is a credit. Nobody ticks a credit onto an invoice: create-invoice takes
+// every waiting one off the first invoice big enough to carry it, and this panel shows that
+// (waitingCredits and the "Less" lines under the total) with the same sum.
 // Needs from project.html: stageClaimSummary, quoteCreditSummary, splitLabourMaterial, loadProject,
 // render; from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, shareOrigin,
 // wireInvoiceDueDate, autoGenerateInvoicePdf, loadInvoiceActions (emailInvoiceToClient).
@@ -42,6 +46,10 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   const pctOf = (amt) => projectQuoted > 0 ? Math.round((amt / projectQuoted) * 1000) / 10 : 0;
   const maxPct = Math.max(0, Math.min(100, pctOf(projectRemaining)));
   const mode = opts.preselectCentreId ? 'stage' : 'project';
+  // credit variations already approved or priced: stages below $0 that have not come off an invoice yet
+  const waitingCredits = (project.cost_centres || []).filter(c => c.variation_entry_id).map(c => ({ name: c.name, sort: c.sort_order || 0, s: stageClaimSummary(c) }))
+    .map(x => ({ name: x.name, sort: x.sort, amount: Math.min(0, Math.round((x.s.quotedAmt - x.s.claimedTotal) * 100) / 100) }))
+    .filter(x => x.amount < -0.004).sort((a, b) => a.sort - b.sort);
 
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:16px;';
@@ -104,6 +112,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
         </div>
       </div>
 
+      <div id="inv-credits" class="subtitle" style="margin-top:12px; font-size:13px;"></div>
       <p style="margin-top:14px; font-size:16px;">Total this claim: <strong id="inv-total-display">$0.00</strong></p>
 
       <div style="margin-top:8px;">
@@ -192,17 +201,25 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   // price-variations.js. Ticked ones are turned into their own stages and
   // claimed on this invoice by bill-variations.js when you confirm.
   let varItems = [];
+  let invoiceSubtotal = 0; // ex GST, credits taken off: what refresh() last worked out
   let invClientType = 'individual';
   const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   function varTotals(item) {
     const f = 1 + (Number(item.markup) || 0) / 100;
     let labour = 0, material = 0, missing = 0;
-    item.lines.forEach((l) => {
+    item.lines.filter(l => l.itemType !== 'discount').forEach((l) => {
       if (l.input === '' || l.input == null || Number.isNaN(Number(l.input))) { missing++; return; }
       if (l.itemType === 'labour') labour += r2(l.quantity * Number(l.input));
       else material += r2(l.quantity * Number(l.input) * f);
     });
-    return { labour: r2(labour), material: r2(material), total: r2(labour + material), missing };
+    // discounts: dollars, or a percent of the lines above (the server's sum, _shared/variation-discount.js)
+    const sub = r2(labour + material);
+    const off = {};
+    item.lines.filter(l => l.itemType === 'discount').forEach((l) => {
+      off[l.key] = l.percent ? (sub > 0 ? r2(sub * Math.min(100, Number(l.percent)) / 100) : 0) : Math.abs(r2(l.unitCost));
+    });
+    const discount = r2(Object.values(off).reduce((a, b) => a + b, 0));
+    return { labour: r2(labour), material: r2(material), total: r2(sub - discount), missing, off };
   }
   function renderVarSection() {
     const sec = overlay.querySelector('#inv-variations-section');
@@ -222,8 +239,12 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
               <span class="inv-var-total" style="font-weight:600;"></span>
             </label>
             <div class="subtitle" style="font-size:12px; margin:2px 0 6px;">${new Date(it.workDate + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
-            ${it.lines.length ? it.lines.map((l) => `
-              <div style="display:flex; gap:8px; align-items:center; font-size:13px; margin-top:4px;">
+            ${it.lines.length ? it.lines.map((l) => l.itemType === 'discount' ? `
+              <div style="display:flex; gap:8px; align-items:center; font-size:13px; margin-top:4px; color:var(--red);">
+                <span style="flex:1;">${escapeHtml(l.description)}${l.percent ? ` <span class="subtitle">(${r2(l.percent)}% off)</span>` : ''}</span>
+                <span class="inv-var-off" data-key="${escapeHtml(l.key)}"></span>
+              </div>` : `
+              <div style="display:flex; gap:8px; align-items:center; font-size:13px; margin-top:4px;${l.quantity < 0 ? ' color:var(--red);' : ''}">
                 <span style="flex:1;">${r2(l.quantity)}${l.itemType === 'labour' ? ' hrs' : ' &times;'} ${escapeHtml(l.description)}</span>
                 <span class="subtitle" style="font-size:11px;">${l.itemType === 'labour' ? '$/hr' : 'cost $'}</span>
                 <input type="number" class="inv-var-line" data-key="${escapeHtml(l.key)}" step="0.01" min="0" value="${escapeHtml(l.input)}" placeholder="set" style="width:90px; margin:0;" />
@@ -256,9 +277,23 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
       const t = varTotals(it);
       const el = overlay.querySelector(`.inv-var[data-id="${it.id}"] .inv-var-total`);
       if (el) el.textContent = t.missing ? 'set a price' : money(t.total);
-      if (it.checked && !t.missing) subtotal += t.total;
+      overlay.querySelectorAll(`.inv-var[data-id="${it.id}"] .inv-var-off`).forEach((o) => { o.textContent = money(-(t.off[o.dataset.key] || 0)); });
+      if (it.checked && !t.missing && t.total > 0) subtotal += t.total;
     });
     subtotal = r2(subtotal);
+    // Credits come off by themselves (create-invoice.js): each waiting one, and each ticked variation
+    // that comes to less than $0, while the invoice stays above $0 and above its certificate credits.
+    const stcGst = (n) => (invClientType === 'company' ? r2(n * 1.10) : r2(n));
+    const credits = [...waitingCredits, ...varItems.filter(it => it.checked && !varTotals(it).missing && varTotals(it).total < 0).map(it => ({ name: it.description, amount: varTotals(it).total }))];
+    let waiting = 0;
+    const creditHtml = credits.map((c) => {
+      const after = r2(subtotal + c.amount);
+      const fits = after > 0 && stcGst(stc) <= r2(after * 1.10) + 0.01;
+      if (fits) subtotal = after; else waiting = r2(waiting + c.amount);
+      return `<div style="display:flex; justify-content:space-between; gap:8px;${fits ? ' color:var(--red);' : ''}"><span>${fits ? 'Less credit' : 'Credit waiting'}: ${escapeHtml(c.name)}</span><span>${money(c.amount)}</span></div>`;
+    }).join('');
+    overlay.querySelector('#inv-credits').innerHTML = creditHtml + (waiting < 0 ? `<div>This invoice is too small to carry ${money(-waiting)} of credit, so it waits for the next one. Claim more than that here to take it off now.</div>` : '');
+    invoiceSubtotal = subtotal;
     const stcIncGst = invClientType === 'company' ? r2(stc * 1.10) : r2(stc);
     const total = r2(subtotal + r2(subtotal * 0.10) - stcIncGst);
     overlay.querySelector('#inv-total-display').textContent = `${money(total)} inc GST`;
@@ -291,6 +326,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
     if (!claims.length && !chosenVars.length) { panelMsg.innerHTML = `<div class="error-box">Select at least one stage with a non-zero labour or materials claim (a credit cannot be invoiced on its own), or tick a logged variation.</div>`; return; }
     const unpriced = chosenVars.find(i => varTotals(i).missing);
     if (unpriced) { panelMsg.innerHTML = `<div class="error-box">Set a price for every line of "${escapeHtml(unpriced.description)}", or untick it.</div>`; return; }
+    if (!(invoiceSubtotal > 0)) { panelMsg.innerHTML = `<div class="error-box">This invoice has no work on it. A credit comes off an invoice that carries work: claim a stage or tick a variation with it.</div>`; return; }
 
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'Creating...';
@@ -386,7 +422,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
       varItems = (d.variations || []).map(v => ({
         id: v.id, description: v.description, workDate: v.workDate, markup: d.defaultMarkup,
         checked: v.lines.length > 0,
-        lines: v.lines.map(l => ({ ...l, input: l.unitCost == null ? '' : String(l.unitCost) })),
+        lines: v.lines.map(l => ({ ...l, input: l.unitCost == null ? '' : String(l.unitCost) })), // a discount line has no price box: its figure is worked out
       }));
       renderVarSection();
     } catch (err) {

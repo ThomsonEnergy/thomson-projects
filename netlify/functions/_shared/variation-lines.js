@@ -11,13 +11,14 @@
 //   materials  Stock cost price x (1 + the stage markup), like a quoted stage
 //   prebuilds  each component at the prebuild's own price (labour components are
 //              sell rates, material components get the markup)
+//   discounts  dollars, or a percent of the lines above, never marked up; a minus quantity is a
+//              credit line priced like the charge it takes back (item 136)
 // No prices are stored with those rows - they are worked out here, at billing time,
 // and server side because a person's rate tier sits on their profile.
 
 const { entryHours, entryCentreIds } = require('./compute-labour-cost');
 const { rateCardFor, rateAt } = require('./rate-cards');
-
-const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const { splitDiscount, r2 } = require('./variation-discount');
 
 async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {}) {
   const { data: settings } = await supabaseAdmin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle();
@@ -123,6 +124,13 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
           description: m.description, quantity: qty,
           unitCost: m.other_unit_cost != null ? Number(m.other_unit_cost) : null,
         });
+      } else if (m.kind === 'discount') {
+        const pct = m.discount_percent != null ? Number(m.discount_percent) : null;
+        lines.push({
+          key: `disc:${m.id}`, itemType: 'discount', source: 'discount',
+          description: m.description || (pct ? `Discount ${pct}%` : 'Discount'), quantity: 1,
+          percent: pct, unitCost: pct ? null : Number(m.other_unit_cost) || 0,
+        });
       } else if (m.kind === 'prebuild') {
         const pb = prebuildById[m.prebuild_id];
         const comps = (pb?.prebuild_components || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
@@ -147,7 +155,7 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
       id: e.id, description: e.description, workDate: e.work_date, number: e.variation_number,
       costCentreId: e.cost_centre_id || null,
       // Already priced onto its stage (an earlier attempt priced it but the invoice didn't get made).
-      priced: !!centre && Number(centre.quoted_amount) > 0,
+      priced: !!centre && Number(centre.quoted_amount) !== 0, // below 0 is a credit variation
       lines,
     };
   });
@@ -156,17 +164,28 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
 }
 
 // overrides: { [line key]: unit cost / rate typed in by the person billing }.
+// Discount lines come off what the other lines add up to, split between labour and materials
+// (_shared/variation-discount.js); each one's shares are in discounts, and labour, material,
+// materialCost and total are after them.
 function computeTotals(lines, overrides = {}, markupPercent = 45) {
   const factor = 1 + (Number(markupPercent) || 0) / 100;
   let labour = 0, material = 0, materialCost = 0;
   const missing = [];
-  lines.forEach((l) => {
+  lines.filter(l => l.itemType !== 'discount').forEach((l) => {
     const raw = overrides[l.key] != null && overrides[l.key] !== '' ? Number(overrides[l.key]) : l.unitCost;
     if (raw == null || Number.isNaN(raw)) { missing.push(l); return; }
     if (l.itemType === 'labour') labour += r2(l.quantity * raw);
     else { material += r2(l.quantity * raw * factor); materialCost += r2(l.quantity * raw); }
   });
-  return { labour: r2(labour), material: r2(material), materialCost: r2(materialCost), total: r2(labour + material), missing };
+  const labourSub = r2(labour), materialSub = r2(material);
+  const discounts = [];
+  lines.filter(l => l.itemType === 'discount').forEach((l) => {
+    const d = splitDiscount({ percent: l.percent, dollars: l.unitCost, labourSub, materialSub });
+    if (!d) return;
+    discounts.push({ key: l.key, description: l.description, ...d });
+    labour += d.labour; material += d.material; materialCost += d.material / factor;
+  });
+  return { labour: r2(labour), material: r2(material), materialCost: r2(materialCost), total: r2(labour + material), missing, discounts };
 }
 
 module.exports = { loadVariationLines, computeTotals, r2 };

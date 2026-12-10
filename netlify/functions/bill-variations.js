@@ -7,7 +7,9 @@
 // materials and prebuild items become that stage's line items and its quoted amount. Returns the claim to
 // put on an invoice for it. Because it is a stage, the invoice, the client's
 // invoice page, balance due and the Xero push all work for a variation exactly as
-// they do for any quoted stage. The stage never appears on the client's quote
+// they do for any quoted stage. A variation that comes to less than $0 is a credit (item 136): its
+// stage is priced below zero and no claim comes back for it, because create-invoice.js takes every
+// waiting credit off the invoice by itself. The stage never appears on the client's quote
 // (only approved fixed-price variations do).
 //
 // Safe to repeat: a variation already priced (an earlier attempt priced it but the
@@ -17,6 +19,8 @@
 
 const { requirePricingRole } = require('./_shared/require-pricing-role');
 const { loadVariationLines, computeTotals, r2 } = require('./_shared/variation-lines');
+const { discountRows } = require('./_shared/variation-discount');
+const { checkCreditFits } = require('./_shared/credit-room');
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
@@ -34,8 +38,13 @@ exports.handler = async (event) => {
     const { defaultMarkup, variations } = await loadVariationLines(supabaseAdmin, projectId, { ids });
     const byId = Object.fromEntries(variations.map(v => [v.id, v]));
 
+    const markupOf = (item) => (item.markupPercent != null && item.markupPercent !== '' ? Number(item.markupPercent) : defaultMarkup);
+    const totalOf = (item) => { const v = byId[item.id]; return v && !v.priced ? computeTotals(v.lines, item.overrides || {}, markupOf(item)).total : 0; };
+    // charges before credits, so a credit is checked against a job that already carries this invoice's work
+    const inOrder = items.slice().sort((a, b) => totalOf(b) - totalOf(a));
+
     const claims = [];
-    for (const item of items) {
+    for (const item of inOrder) {
       const v = byId[item.id];
       if (!v) throw new Error('A selected variation was not found, is not a do-and-charge variation, or has already been billed.');
 
@@ -44,20 +53,22 @@ exports.handler = async (event) => {
         const { data: centre } = await supabaseAdmin.from('cost_centres').select('id, quoted_amount, estimated_labour_cost, invoiced_amount').eq('id', v.costCentreId).single();
         const remaining = r2((Number(centre.quoted_amount) || 0) - (Number(centre.invoiced_amount) || 0));
         if (remaining > 0.004) {
-          const labour = Math.min(r2(Number(centre.estimated_labour_cost) || 0), remaining);
+          // untouched: its own labour figure (materials may be below 0 when it carries a credit line); part invoiced: labour first
+          const labour = Number(centre.invoiced_amount) ? Math.min(r2(Number(centre.estimated_labour_cost) || 0), remaining) : r2(Number(centre.estimated_labour_cost) || 0);
           claims.push({ variationId: v.id, costCentreId: centre.id, labourAmount: labour, materialAmount: r2(remaining - labour), claimPercent: 100 });
         }
         continue;
       }
 
-      const markup = item.markupPercent != null && item.markupPercent !== '' ? Number(item.markupPercent) : defaultMarkup;
+      const markup = markupOf(item);
       const totals = computeTotals(v.lines, item.overrides || {}, markup);
       if (totals.missing.length) {
         throw new Error(`"${v.description}": set a price for ${totals.missing.map(l => l.description).join(', ')}.`);
       }
-      if (totals.total <= 0) {
+      if (totals.total === 0) {
         throw new Error(`"${v.description}" has nothing to bill yet - clock time to it or add hours / materials first (or mark it No charge).`);
       }
+      await checkCreditFits(supabaseAdmin, projectId, totals.total, { exceptCentreId: v.costCentreId });
 
       // Its stage normally exists already; make one if an older entry somehow has none.
       let centreId = v.costCentreId;
@@ -84,23 +95,27 @@ exports.handler = async (event) => {
       await supabaseAdmin.from('cost_centre_line_items').delete().eq('cost_centre_id', centreId);
       const ordered = [...v.lines.filter(l => l.itemType === 'labour'), ...v.lines.filter(l => l.itemType !== 'labour')];
       const o = item.overrides || {};
-      const lineRows = ordered.map((l, i) => {
-        const unit = o[l.key] != null && o[l.key] !== '' ? Number(o[l.key]) : l.unitCost;
-        return { cost_centre_id: centreId, description: l.description, item_type: l.itemType, quantity: l.quantity, unit_cost: unit, sort_order: i };
-      });
+      const lineRows = [
+        ...ordered.filter(l => l.itemType !== 'discount').map((l) => {
+          const unit = o[l.key] != null && o[l.key] !== '' ? Number(o[l.key]) : l.unitCost;
+          return { description: l.description, item_type: l.itemType, quantity: l.quantity, unit_cost: unit };
+        }),
+        ...totals.discounts.flatMap(d => discountRows(d, markup)),
+      ].map((r, i) => ({ cost_centre_id: centreId, ...r, sort_order: i }));
       const { error: liErr } = await supabaseAdmin.from('cost_centre_line_items').insert(lineRows);
       if (liErr) throw liErr;
 
       // Stock materials were already taken out of the warehouse when they were added
       // to the variation - record the real cost against the job now, as for any
       // other material drawn from stock.
-      const usageRows = v.lines.filter(l => l.source === 'material' && l.materialId).map(l => ({
+      const usageRows = v.lines.filter(l => l.source === 'material' && l.materialId && l.quantity > 0).map(l => ({
         project_id: projectId, cost_centre_id: centreId, material_id: l.materialId,
         quantity: l.quantity, unit_cost: l.unitCost ?? 0, source: 'from_stock', created_by: user.id,
       }));
       if (usageRows.length) await supabaseAdmin.from('job_material_usage').insert(usageRows);
 
-      claims.push({ variationId: v.id, costCentreId: centreId, labourAmount: totals.labour, materialAmount: totals.material, claimPercent: 100 });
+      // a credit has no claim of its own: create-invoice.js takes it off the invoice
+      if (totals.total > 0) claims.push({ variationId: v.id, costCentreId: centreId, labourAmount: totals.labour, materialAmount: totals.material, claimPercent: 100 });
     }
 
     return { statusCode: 200, body: JSON.stringify({ ok: true, claims }) };
