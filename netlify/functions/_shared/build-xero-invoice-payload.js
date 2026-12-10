@@ -137,7 +137,8 @@ async function buildXeroInvoicePayload(supabaseAdmin, invoiceId) {
       const stageName = c.cost_centres?.name || 'Stage';
       // A $0 Labour line only when the stage has nothing else (e.g. a
       // do-and-charge invoice that's only Stock added in the builder skips it).
-      if (Number(c.labour_amount) > 0 || !(Number(c.material_amount) > 0 || Number(c.stc_amount) > 0 || Number(c.bstc_amount) > 0)) {
+      // A credit or a discount on a variation (item 136) is a minus line: Xero takes one while the invoice stays above $0.
+      if (Number(c.labour_amount) !== 0 || !(Number(c.material_amount) !== 0 || Number(c.stc_amount) > 0 || Number(c.bstc_amount) > 0)) {
         lineItems.push({
           Description: `${stageName} - Labour`,
           Quantity: 1,
@@ -146,7 +147,7 @@ async function buildXeroInvoicePayload(supabaseAdmin, invoiceId) {
           TaxType: labourMap.xero_tax_type,
         });
       }
-      if (Number(c.material_amount) > 0) {
+      if (Number(c.material_amount) !== 0) {
         lineItems.push({
           Description: `${stageName} - Materials`,
           Quantity: 1,

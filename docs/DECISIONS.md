@@ -4,6 +4,8 @@ Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every
 
 - 11 Dec 2026: backlog 138 live (owner: "build, go to main"): the bell clears itself every minute (replaced, dealt with by anyone, past its date, a week old); tags, comments and money owed stay. "Order gear" no longer notifies. Migration 20270108000000. Spec A20.
 
+- 10 Dec 2026: item 136 live on the owner's word ("push it to main"): credit lines, dollar and percent discounts on variations, a credit variation comes off the next invoice. Production migration 20270104000000 after a backup; not clicked through on staging. Spec A03.
+
 - 10 Dec 2026: fix: invoice, PO and statement links on a phone (SI3047): tables stay tables and iPhone text resizing is off inside the shrunk A4 sheet. CSS only, `public/invoice.html`, `po.html`, `statement.html`.
 
 - 10 Dec 2026: backlog 138 planned (owner: 254 on the bell): notifications remove themselves once replaced, resolved by anyone, past their date or a week old news; "Order gear" PO check leaves the bell. Migration 20270108000000. Waiting on yes.
@@ -52,6 +54,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 10 Dec 2026
 
+- Backlog 100 (owner): exact, not averages. Labour sales priced shift by shift with the invoice code, labour targets per person at their own rate, materials in markup dollars, forecasts only where unknowable and labelled. Detail in the item.
+- Backlog 100 (owner): a monthly report of minimum billable hours and materials sales for break even, 6% and 12%, with actuals from job data (hours clocked at sell rate, gear put on jobs), never invoices; Xero beside it as a lagging check. Run on the 1st. Waiting on yes.
 - Backlog 100 model settled (owner): indirect labour is the same dollars on every job hour; every business cost is a line with a "to overheads %" (the rest is indirect labour, out of labour sales; overheads come out of materials sales). Final plan in the item, waiting on yes to build.
 - Backlog 100 (owner): wages are a forecast from today's team, never Xero history; Xero only for non-wage running costs. Proposed, not agreed: each indirect line carries a "covered by materials %", rates held by the month, a missed TAFE day flagged for rebooking.
 - Backlog 100 checked against 122: TAFE is counted twice in the calculator today (typed days plus clocked share); one source agreed, the Schedule bookings. 100 builds first and provides `overhead_capacity()` for the plan; the On the tools tick stays. Owner to upload Xero reports.

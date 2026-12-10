@@ -65,7 +65,9 @@ function stockFactsLineHtml(facts, material, { per = 1, showPrices = true } = {}
 // item), or null if cancelled. Costs and supplier prices only show to pricing roles. priceOnly: the
 // caller only wants a price, so there is no low-stock question. title: the panel's heading.
 // onNewPrebuild(qty): shows "+ New prebuild" and hands over to the caller when it is pressed.
-async function openVariationStockPicker(pricingVisible, priceOnly, { title = 'Add from Stock', onNewPrebuild = null } = {}) {
+// credit: shows the "Credit" tick (a variation, item 136); ticked, the quantity comes back below zero
+// and there is no low-stock question, because a credit takes nothing off the shelf.
+async function openVariationStockPicker(pricingVisible, priceOnly, { title = 'Add from Stock', onNewPrebuild = null, credit = false } = {}) {
   const [{ data: materialsData }, prebuilds, facts] = await Promise.all([
     supabaseClient.from('materials').select('id, name, category, cost_price, quantity_on_hand, part_number').order('name'),
     getPrebuilds(),
@@ -81,6 +83,7 @@ async function openVariationStockPicker(pricingVisible, priceOnly, { title = 'Ad
         <h2>${escapeHtml(title)}</h2>
         <label style="margin-top:0">Quantity</label>
         <input id="vsp-qty" type="number" value="1" min="0.01" step="0.01" style="margin-bottom:12px;" />
+        ${credit ? '<label style="display:flex; align-items:center; gap:8px; margin:0 0 12px;"><input id="vsp-credit" type="checkbox" style="width:auto; margin:0;" /> Credit: take this off the price (nothing moves in Stock)</label>' : ''}
         <label>Search</label>
         <input id="vsp-search" placeholder="Name, part number, category..." autocomplete="off" />
         <div id="vsp-results" style="margin-top:8px;"></div>
@@ -125,13 +128,15 @@ async function openVariationStockPicker(pricingVisible, priceOnly, { title = 'Ad
       resultsEl.querySelectorAll('.vsp-row').forEach(row => row.addEventListener('click', () => {
         const qty = parseFloat(overlay.querySelector('#vsp-qty').value) || 0;
         if (!(qty > 0)) { alert('Enter a quantity first.'); return; }
+        const isCredit = !!overlay.querySelector('#vsp-credit')?.checked;
+        const signed = isCredit ? -qty : qty;
         if (row.dataset.kind === 'material') {
           const m = materials.find(x => x.id === row.dataset.id);
-          if (!priceOnly && Number(m.quantity_on_hand) < qty && !confirm(`Only ${qtyOnHand(m)} of ${m.name} in stock. Add ${qty} anyway? Stock will go to zero.`)) return;
-          done({ kind: 'material', id: m.id, name: m.name, quantity: qty, costPrice: Number(m.cost_price) || 0 });
+          if (!priceOnly && !isCredit && Number(m.quantity_on_hand) < qty && !confirm(`Only ${qtyOnHand(m)} of ${m.name} in stock. Add ${qty} anyway? Stock will go to zero.`)) return;
+          done({ kind: 'material', id: m.id, name: m.name, quantity: signed, costPrice: Number(m.cost_price) || 0 });
         } else {
           const p = prebuilds.find(x => x.id === row.dataset.id);
-          done({ kind: 'prebuild', id: p.id, name: p.name, quantity: qty });
+          done({ kind: 'prebuild', id: p.id, name: p.name, quantity: signed });
         }
       }));
     };
@@ -227,6 +232,31 @@ async function addTypedItemToStock(overlay, prefix, { name, cost = null, quantit
   if (error) throw error;
   stockFactsChanged();
   return data;
+}
+
+// "+ Discount" on a do-and-charge variation (pricing roles, item 136): dollars ex GST, or a percent of
+// what the variation comes to when it is billed. Resolves to { description, percent, dollars } (one of
+// the two figures, the other null) or null.
+function openDiscountPrompt() {
+  return new Promise((resolve) => {
+    const overlay = openModal(`
+        <h2>Discount</h2>
+        <p class="subtitle" style="margin-bottom:10px;">Comes off this variation when it is invoiced. No markup is added to a discount.</p>
+        <label style="margin-top:0;">What the client reads (optional)</label><input id="vd-desc" placeholder="e.g. Loyalty discount" />
+        <div class="grid cols-2"><div><label>Kind</label><select id="vd-mode"><option value="dollars">$ off (ex GST)</option><option value="percent">% off the variation's total</option></select></div>
+        <div><label>Amount</label><input id="vd-val" type="number" min="0" step="0.01" inputmode="decimal" /></div></div>
+        <div id="vd-msg"></div>
+        <div style="margin-top:12px;"><button type="button" id="vd-ok">Add</button> <button type="button" class="secondary" id="vd-cancel">Cancel</button></div>`, { maxWidth: 420, zIndex: 110 });
+    const done = (val) => { overlay.remove(); resolve(val); };
+    overlay.querySelector('#vd-cancel').addEventListener('click', () => done(null));
+    overlay.querySelector('#vd-ok').addEventListener('click', () => {
+      const percent = overlay.querySelector('#vd-mode').value === 'percent';
+      const value = parseFloat(overlay.querySelector('#vd-val').value);
+      if (!(value > 0) || (percent && value > 100)) { overlay.querySelector('#vd-msg').innerHTML = `<div class="error-box">${percent ? 'Enter a percent from 1 to 100.' : 'Enter the dollars to take off.'}</div>`; return; }
+      const typed = overlay.querySelector('#vd-desc').value.trim();
+      done({ description: typed || (percent ? `Discount ${value}%` : 'Discount'), percent: percent ? value : null, dollars: percent ? null : value });
+    });
+  });
 }
 
 // "+ Other item (not in Stock)" on a variation (pricing roles): something bought in for it, with its

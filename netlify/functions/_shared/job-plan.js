@@ -75,7 +75,7 @@ async function notify(admin, userIds, { title, body, projectId, dedupe, actorId 
   }
 }
 
-const labourHours = (stages) => (stages || []).reduce((sum, s) => sum + (s.cost_centre_line_items || []).filter((li) => li.item_type === 'labour').reduce((h, li) => h + (Number(li.quantity) || 0), 0), 0);
+const labourHours = (stages) => (stages || []).reduce((sum, s) => sum + (s.cost_centre_line_items || []).filter((li) => li.item_type === 'labour' && !(Number(li.unit_cost) < 0)).reduce((h, li) => h + (Number(li.quantity) || 0), 0), 0);
 
 // A quote was approved. quote carries cost_centres(cost_centre_line_items); job is the new row.
 // Safe to call twice: a job that already has its window is left alone.

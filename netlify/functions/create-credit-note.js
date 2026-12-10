@@ -112,6 +112,16 @@ exports.handler = async (event) => {
       }
     }
 
+    // An invoice that took a credit variation off (item 136) holds a claim below zero, so its stages add
+    // up to more than the invoice does: every credit note on it together can give back at most its work total.
+    const sumWork = (rows) => (rows || []).reduce((s, r) => s + (Number(r.labour ?? r.labour_amount) || 0) + (Number(r.material ?? r.material_amount) || 0), 0);
+    const invoiceWork = sumWork(Object.values(originalByCentre));
+    const creditedWork = sumWork(priorCredits) + sumWork(claimRows);
+    if (creditedWork > invoiceWork + 0.01) {
+      const room = Math.max(0, Math.round((invoiceWork - sumWork(priorCredits)) * 100) / 100);
+      return { statusCode: 400, body: JSON.stringify({ ok: false, error: `This invoice carries a credit, so at most $${room.toFixed(2)} ex GST of it can be credited back. Lower the amounts to that.` }) };
+    }
+
     // A credit note only ever lowers what the client owes. One that mostly takes back an STC or BSTC credit
     // would raise it (and Xero refuses a credit note with a negative total), so the app and Xero would
     // disagree until fixed by hand: that is a new invoice, not a credit note. Bug review M24. The total is

@@ -119,8 +119,8 @@ const PlanChart = (() => {
   // When card works them out), the usual crew, and no gear lead time (it is already a job).
   async function ensureWindow(g) {
     if (!g.main.virtual) return g.main;
-    const { data: centres } = await supabaseClient.from('cost_centres').select('cost_centre_line_items(item_type, quantity)').eq('project_id', g.project.id);
-    const hours = (centres || []).reduce((sum, c) => sum + (c.cost_centre_line_items || []).filter((li) => li.item_type === 'labour').reduce((h, li) => h + (Number(li.quantity) || 0), 0), 0);
+    const { data: centres } = await supabaseClient.from('cost_centres').select('cost_centre_line_items(item_type, quantity, unit_cost)').eq('project_id', g.project.id);
+    const hours = (centres || []).reduce((sum, c) => sum + (c.cost_centre_line_items || []).filter((li) => li.item_type === 'labour' && !(Number(li.unit_cost) < 0)).reduce((h, li) => h + (Number(li.quantity) || 0), 0), 0);
     const days = P.daysFromHours(hours, S.data.settings.crew, S.data.settings.dayHours);
     const { data, error } = await supabaseClient.from('job_windows').insert({ project_id: g.project.id, onsite_days: days, crew_size: S.data.settings.crew, lead_weeks: 0, updated_by: S.myId }).select('*').single();
     if (error) throw error;

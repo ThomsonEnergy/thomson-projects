@@ -6818,9 +6818,9 @@ const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof
 const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=13', () => typeof openInvoiceActualCostsPanel === 'function');
 // Picking or adding a Stock item (js/stock-picker.js): the Stock / prebuild picker on variations and
 // invoices, what a picker shows beside an item, and the Add to Stock panel and tick (item 121).
-const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=2', () => typeof openVariationStockPicker === 'function');
+const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof openVariationStockPicker === 'function');
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
-const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=1', () => typeof openInvoiceProjectPanel === 'function');
+const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=2', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=17', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),

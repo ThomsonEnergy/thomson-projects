@@ -29,7 +29,7 @@ exports.handler = async (event) => {
         const t = computeTotals(v.lines, {}, defaultMarkup);
         return {
           id: v.id, description: v.description, workDate: v.workDate,
-          lines: v.lines.map(l => ({ key: l.key, itemType: l.itemType, source: l.source, description: l.description, quantity: l.quantity, unitCost: l.unitCost })),
+          lines: v.lines.map(l => ({ key: l.key, itemType: l.itemType, source: l.source, description: l.description, quantity: l.quantity, unitCost: l.unitCost, percent: l.percent ?? null })),
           totals: { labour: t.labour, material: t.material, total: t.total },
         };
       });
