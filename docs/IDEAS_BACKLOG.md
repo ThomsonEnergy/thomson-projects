@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-51 open items. Next free item number: **139**.
+50 open items. Next free item number: **139**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -64,5 +64,4 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 133 | [Battery options on a proposal: recommended, an alternative, client picks](backlog/133-battery-options-on-a-proposal.md) | Planned 8 Dec 2026, plan widened the same day with the owner's answers, waiting on yes. | `project.html`, `supabase-client.js`, `settings.html`, `quote.html`, `solar-roi.js`, `quote-options.js` +3 more |
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js`, `check-solar-compliance.js`, `formbay-sync.js` +4 more |
-| 138 | [The bell shows only what still needs doing](backlog/138-bell-shows-only-what-still-needs-doing.md) | Planned 10 Dec 2026, waiting on yes. | `20270108000000_tidy_notifications.sql`, `send-notifications.js`, `job-plan.js`, `notifications.js`, `A20-notifications.md` |
 <!-- index:end -->

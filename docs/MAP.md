@@ -813,7 +813,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **save-email-attachment** [requireActiveUser]: Saves one attachment of a received email onto a job it is tagged to (backlog item 53): photos -> site-photos/<job id>/<ts>-<name> + a project_photos ... Called by: js/email-job-files.js. Shared: email-attachment-files, gmail-sync, google-client, mailboxes, require-active-user, require-admin, require-pricing-role, supplier-quote-intake.
 - **schedule-client** [requireActiveUser]: The job Schedule tab's server side. Any active staff member may read; Admin, Finance and Sales (the roles that may book, same as the ... Called by: js/job-schedule.js. Shared: portal-mail, require-active-user, schedule-emails, send-recorded-email, site-url.
 - **send-gmail** [requireActiveUser]: Any active staff member. Sends as sales@thomsonenergy.com.au (or, for a reply in your own My inbox or with your own mailboxId, as your own address) ... Called by: js/assets.js, js/email-compose.js. Shared: build-email-signature, google-client, invoice-events, mailboxes, push-invoice-to-xero, require-active-user, require-pricing-role, send-recorded-email.
-- **send-notifications** (* * * * *): Runs every minute (netlify.toml). Two jobs: 1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time has come becomes a ... Called by: nothing found. Shared: agent-log, push, require-admin.
+- **send-notifications** (* * * * *): Runs every minute (netlify.toml). Three jobs: 1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time has come becomes a ... Called by: nothing found. Shared: agent-log, push, require-admin.
 - **service-booking**: the booking questions for one job The roofer's link to the booking questions on a disconnect and reconnect job (backlog item 109). Called by: booking-questions.html. Shared: require-admin, service-jobs.
 - **service-job** [requireActiveUser]: Price list jobs (disconnect and reconnect, backlog item 109). Called by: job-sheet.html, js/job-service.js, js/job-type.js, js/service-prices.js, js/supabase-client.js. Shared: require-active-user, service-jobs, site-url.
 - **service-prices**: The disconnect and reconnect price list page (service-prices.html, backlog item 109). Called by: service-prices.html. Shared: require-admin, service-jobs.
@@ -1262,6 +1262,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **supplier_names**: js/supabase-client.js, project.html, purchase-orders.html, stock.html, vehicle-stock.html
 - **supplier_quote_approve**: js/supplier-quotes.js
 - **sweep_job_booked**: fn sweep-job-booked
+- **tidy_notifications**: fn send-notifications
 - **time_offer_option_status**: fn get-time-offer
 - **tool_create**: tools.html
 - **tool_update**: tools.html
