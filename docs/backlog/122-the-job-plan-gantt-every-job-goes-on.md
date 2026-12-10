@@ -1,6 +1,6 @@
 # 122. The job plan (Gantt) every job goes on
 
-**Status:** Building in `claude/gantt-chart-status-6otdme` (part 1, yes given 10 Dec 2026). Planned in three parts, every question answered.
+**Status:** Part 1 built 10 Dec 2026 in `claude/gantt-chart-status-6otdme`, draft PR 813 into `staging`: waiting on the owner's yes to the SQL (migration 20270109000000) and his answer on the order with item 100. Parts 2 and 3 still to build.
 
 **Summary:** The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window
 
@@ -73,7 +73,14 @@ Touches (added): `staff.html` or `js/staff-editor.js` (licence kind), `overhead_
 - **TAFE has one source: the Schedule bookings from TAFE's sheet.** The calculator counts today's typed 40 days and the clocked TAFE share on top (a double count, detail on item 100); item 100 changes it to read the Schedule bookings, so the typed box and the "no TAFE day booked" flag both go once every apprentice has a sheet.
 - **Item 100 is built first and provides `overhead_capacity()`** (on the tools, days a week, hours a day, share of time on jobs, training days; nothing about pay). This item calls it and writes no overhead function of its own. Item 100 keeps `overhead_people.billable` (shown as "On the tools") and `days_per_week`.
 - **Capacity should use each person's share of time on jobs** from that function: without it Jasper, Nathan and Cooper count as 5 days a week on the tools unless admin is booked on the Schedule (timesheets: about 37%, 58% and 17% of their time is not on jobs). Owner to confirm.
-- Migration numbers 20270103 to 20270105 are taken (items 133, 136, 135); item 100 takes the next.
+- Migration numbers 20270103 to 20270108 are taken (items 133, 136, 135, 100, 137, 138); this item's part 1 is 20270109000000.
+- **Part 1 was built before item 100 (owner's yes to build, 10 Dec 2026), so it reads the calculator's tables itself:** `plan_capacity(from, to)` uses `overhead_people.billable`, `days_per_week`, `training_days` and `overhead_settings.default_days_per_week`, all columns item 100 keeps. It does not take a share of time on jobs. When item 100 lands, `plan_capacity` is the one function to point at `overhead_capacity()`. Asked of the owner 10 Dec: release part 1 like this, or hold it until item 100 is built.
+
+## Part 1 as built (10 Dec 2026, PR 813)
+
+What it does is in spec A36. Differences from the plan above: the colour cut-offs stay at 70% and 100% (no editing screen); site visits and inspections come off capacity with the other non-job bookings; `profiles.on_tools` is no longer read but the column is dropped in the next plan migration; the student number is readable only by `tafe_days_save` (no column grant). Big Johnny needed nothing: his login is inactive, so the calculator and the Plan already skip him. On-tools ticks against Billable ticks on production (10 Dec, read only): no active person differs.
+
+Touches: `public/schedule.html`, `public/dashboard.html`, `public/staff.html`, `public/project.html` (one `?v=`), `public/css/plan.css`, `public/js/plan-chart.js`, `public/js/plan-calc.js`, `public/js/plan-panels.js`, `public/js/pipeline-plan.js`, `public/js/job-window.js`, `public/js/tafe-days.js`, `netlify/functions/read-tafe-sheet.js`, `netlify/functions/_shared/tafe-sheet.js`, `netlify/functions/_shared/job-plan.js`, `supabase/migrations/20270109000000_job_plan_every_job.sql`.
 
 ## Last answers (owner, 10 Dec 2026): nothing open
 

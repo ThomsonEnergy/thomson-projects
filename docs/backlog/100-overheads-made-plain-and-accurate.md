@@ -61,7 +61,7 @@ Done means, added: (7) A casual's row shows 0 leave and public holiday hours and
 - **Casuals:** Levi Brown (casual, active) is costed today with 320 hours of leave and public holidays. "Big Johnny" is no longer in the list.
 - **A check each month** on the month table: what the rates recovered (job hours x the hourly figure plus materials sold x the materials figure) against what Xero says was spent, so drift shows in dollars.
 - **Asked of the owner (uploads to the chat):** Xero Profit and Loss by month for the last 12 months, Balance Sheet, Payroll Activity Summary by employee from 1 Oct 2026, the workers compensation premium notice. Questions: leave loading (0% typed, the award is 17.5%), 38 or 40 ordinary hours a week, sick leave basis, Sean's TAFE, and the two open from 8 Dec (the split, Xero expense accounts before October).
-- **Order:** item 100 first, then item 122 part 1 on top of it.
+- **Order:** item 100 first, then item 122 part 1 on top of it. **Update 10 Dec 2026 (item 122 chat):** part 1 of item 122 was built first on the owner's yes (draft PR 813, migration 20270109000000). It added `plan_capacity(from, to)`, which reads only `billable`, `days_per_week`, `training_days` and `default_days_per_week` (all kept here) and no share of time on jobs. This build points `plan_capacity` at `overhead_capacity()` rather than adding a second reader. The owner has been asked whether PR 813 releases before or after this item.
 
 Done means, added: (11) An apprentice with 40 TAFE days booked on the Schedule shows 40 training days in the calculator, with no typed figure and nothing added from timesheets. (12) The month table's check line shows recovered against spent for November.
 

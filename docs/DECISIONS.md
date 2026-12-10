@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 10 Dec 2026: item 122 part 1 built, draft PR 813 into `staging`: every job on the Plan, hold, likely quotes, Undo, the Plan under the Pipeline, TAFE sheet upload, crew load from Overheads (`plan_capacity`). Migration 20270109000000 waits on the yes; order with item 100 asked. Spec A36.
+
 - 10 Dec 2026: fix: invoice, PO and statement links on a phone (SI3047): tables stay tables and iPhone text resizing is off inside the shrunk A4 sheet. CSS only, `public/invoice.html`, `po.html`, `statement.html`.
 
 - 10 Dec 2026: backlog 138 planned (owner: 254 on the bell): notifications remove themselves once replaced, resolved by anyone, past their date or a week old news; "Order gear" PO check leaves the bell. Migration 20270108000000. Waiting on yes.
