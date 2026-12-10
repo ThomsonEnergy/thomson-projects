@@ -226,15 +226,16 @@ async function planReminders(admin) {
     byJob.set(w.project_id, g);
   }
   const ids = [...byJob.keys()];
-  if (!ids.length) return { count: 0, lines: [] };
+  // no job has a plan row yet: nothing to chase below, and the count of jobs with no dates still runs
+  const none = Promise.resolve({ data: [] });
   const [{ data: pos }, { data: bookings }, { data: shifts }, { data: managerRow }] = await Promise.all([
-    admin.from('purchase_orders').select('project_id').in('project_id', ids),
+    ids.length ? admin.from('purchase_orders').select('project_id').in('project_id', ids) : none,
     // bookings from 90 days back on (a request returns at most 1,000 rows: old bookings are not needed)
-    admin.from('schedule_assignments').select('project_id, assignment_date').in('project_id', ids).eq('block_type', 'job').gte('assignment_date', P.addDays(today, -90)),
+    ids.length ? admin.from('schedule_assignments').select('project_id, assignment_date').in('project_id', ids).eq('block_type', 'job').gte('assignment_date', P.addDays(today, -90)) : none,
     // only whether a job whose planned start has passed has any shift at all: one row each is enough
     (() => {
       const late = [...byJob.entries()].filter(([, g]) => { const sp = P.jobSpan(g.rows); return sp && sp.start < today; }).map(([id]) => id);
-      return late.length ? admin.from('time_entries').select('project_id').in('project_id', late) : Promise.resolve({ data: [] });
+      return late.length ? admin.from('time_entries').select('project_id').in('project_id', late) : none;
     })(),
     admin.from('company_settings').select('ops_manager_user_ids').eq('id', 1).maybeSingle(),
   ]);

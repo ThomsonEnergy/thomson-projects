@@ -6,7 +6,7 @@
 // Admin, Finance and Sales. Reads through the read-tafe-sheet function; writes through tafe_days_save
 // (schedule_assignments, schedule_repeats, profiles.tafe_student_number).
 
-function openTafeDays(person) {
+function openTafeDays(person, { isAdmin = false } = {}) {
   const esc = (s) => escapeHtml(s);
   const today = sydneyDateKey(new Date());
   const fmt = (ymd) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).replace(',', '');
@@ -56,7 +56,7 @@ function openTafeDays(person) {
     const leftText = [...groups.entries()].map(([text, dates]) => `${esc(text)} (${dates.length > 3 ? `${dates.length} days` : dates.map(short).map(esc).join(', ')})`).join(', ');
     const time = (d) => `${esc(d.start)} to ${esc(d.end)}`;
     out.innerHTML = `
-      ${sheet.unread.length ? `<div class="error-box"><strong>Check these: the app could not read them, so they are not booked.</strong><ul style="margin:4px 0 0; padding-left:18px;">${sheet.unread.map((u) => `<li>${esc(fmt(u.date))}: ${esc(u.text)}</li>`).join('')}</ul>Book any that are TAFE days on the Schedule by hand.</div>` : ''}
+      ${sheet.unread.length ? `<div class="error-box"><strong>Check these: the app could not read them, so they are not booked.</strong><ul style="margin:4px 0 0; padding-left:18px;">${sheet.unread.map((u) => `<li>${u.date ? `${esc(fmt(u.date))}: ` : ''}${esc(u.text)}</li>`).join('')}</ul>Book any that are TAFE days on the Schedule by hand.</div>` : ''}
       <p style="margin:0 0 6px;"><strong>${coming.length} TAFE day${coming.length === 1 ? '' : 's'}</strong> from today on${sheet.student ? `, student ${esc(sheet.student)}` : ''}.${past ? ` ${past} already past ${past === 1 ? 'is' : 'are'} left as ${past === 1 ? 'it is' : 'they are'}.` : ''}</p>
       ${coming.length ? `<div style="max-height:38vh; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
         <table><thead><tr><th>Day</th><th>Unit</th><th>Time</th></tr></thead>
@@ -66,10 +66,19 @@ function openTafeDays(person) {
       <div style="display:flex; gap:8px; margin-top:10px;"><button type="button" id="tafe-save" ${coming.length ? '' : 'disabled'}>Save ${coming.length} TAFE day${coming.length === 1 ? '' : 's'}</button><button type="button" class="secondary" id="tafe-cancel">Cancel</button></div>
       <div id="tafe-msg"></div>`;
     out.querySelector('#tafe-cancel').addEventListener('click', () => overlay.remove());
-    out.querySelector('#tafe-save').addEventListener('click', async (e) => {
-      e.target.disabled = true;
-      const { data, error } = await supabaseClient.rpc('tafe_days_save', { p_staff: person.id, p_student: sheet.student || null, p_days: coming });
-      if (error) { out.querySelector('#tafe-msg').innerHTML = `<div class="error-box" style="margin-top:8px;">${esc(friendlyError(error))}</div>`; e.target.disabled = false; return; }
+    const saveBtn = out.querySelector('#tafe-save');
+    const save = async (replaceStudent) => {
+      saveBtn.disabled = true;
+      const { data, error } = await supabaseClient.rpc('tafe_days_save', { p_staff: person.id, p_student: sheet.student || null, p_days: coming, p_replace_student: replaceStudent });
+      if (error) {
+        // TAFE1: the person has a different student number saved. An Admin who has checked the sheet can say it is theirs.
+        const canReplace = error.code === 'TAFE1' && isAdmin;
+        out.querySelector('#tafe-msg').innerHTML = `<div class="error-box" style="margin-top:8px;">${esc(friendlyError(error))}${canReplace ? '<div style="margin-top:6px;"><button type="button" class="secondary btn-sm" id="tafe-replace">It is their sheet: save the new student number</button></div>' : error.code === 'TAFE1' ? ' An Admin can replace the saved number.' : ''}</div>`;
+        const replace = out.querySelector('#tafe-replace');
+        if (replace) replace.addEventListener('click', () => save(true));
+        saveBtn.disabled = false;
+        return;
+      }
       const clashes = (data && data.clashes) || [];
       out.innerHTML = `
         <div class="success-box"><strong>${Number(data.added)} TAFE day${Number(data.added) === 1 ? '' : 's'}</strong> on the Schedule${Number(data.removed) ? `, replacing ${Number(data.removed)} booked before` : ''}${Number(data.repeats_stopped) ? '. The weekly TAFE repeat has stopped: the sheet has the days now' : ''}. ${esc(person.full_name || 'They')} has been told once.</div>
@@ -77,6 +86,7 @@ function openTafeDays(person) {
         <div style="display:flex; gap:8px; margin-top:10px;"><a class="btn secondary" href="/schedule.html">Open the Schedule</a><button type="button" class="secondary" id="tafe-done">Done</button></div>`;
       out.querySelector('#tafe-done').addEventListener('click', () => overlay.remove());
       overlay.querySelector('#tafe-file').style.display = 'none';
-    });
+    };
+    saveBtn.addEventListener('click', () => save(false));
   }
 }

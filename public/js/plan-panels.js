@@ -169,9 +169,14 @@ const PlanPanels = (() => {
         return main.start_date ? C.moveLabel(g, g.main.start_date === main.start_date ? null : g.main.start_date, main.start_date, main.end_date) : `${ref} dates taken off`;
       }, { show: true });
     });
-    on('#plan-gap', () => { overlay.remove(); C.placeInFirstGap(g); });
-    on('#plan-unhold', () => { overlay.remove(); C.placeInFirstGap(g); });
-    on('#plan-likely', () => { overlay.remove(); C.placeInFirstGap(g); });
+    const firstGap = async () => {
+      overlay.remove();
+      const now = (await C.placeInFirstGap(g)) && C.find(projectId);
+      if (now && now.slip) openDetail(projectId);
+    };
+    on('#plan-gap', firstGap);
+    on('#plan-unhold', firstGap);
+    on('#plan-likely', firstGap);
     on('#plan-unlikely', (btn) => change(btn, async () => {
       await C.saveWindow(g.main.id, { likely: false, start_date: null, end_date: null });
       return `${ref} is no longer holding a place`;

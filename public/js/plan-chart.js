@@ -181,7 +181,7 @@ const PlanChart = (() => {
   // The first gap this job or quote fits, measured without its own days so it can move into its own space.
   function firstGapFor(g) {
     const { ctx, today: t, jobs } = S.data;
-    const others = P.buildLoad(jobs.filter((o) => o !== g).flatMap((o) => o.rows), ctx.holidays);
+    const others = P.buildLoad(jobs.filter((o) => o.project.id !== g.project.id).flatMap((o) => o.rows), ctx.holidays);
     return P.firstGap({ days: g.main.onsite_days, crew: g.main.crew_size, earliest: P.addDays(t, Number(g.main.lead_weeks) * 7), load: others, ctx });
   }
 
@@ -350,22 +350,29 @@ const PlanChart = (() => {
   // a phone shows the plan as a list with no bars, so only the week load needs explaining
   const PHONE_LEGEND = `<div class="plan-key">${LOAD_KEY}</div>`;
 
+  // the find box: job or quote number, job name or client
+  const findWords = () => String(S.q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (g, words) => !words.length || words.every((w) => `${ref(g.project)} ${g.project.name || ''} ${g.project.client_name || ''}`.toLowerCase().includes(w));
+  // Typed words that match one job or quote outside the weeks on screen: the chart jumps to it. Only
+  // when the words change, so Prev, Next and Today still move the chart while they are in the box.
+  function jumpToMatch() {
+    const words = findWords();
+    if (!words.length) return;
+    const found = everything().filter((g) => matches(g, words));
+    const one = found.length === 1 && !found[0].held && found[0].span ? found[0] : null;
+    if (one && (one.span.start < S.start || one.span.start > viewEnd())) S.start = mondayOf(one.span.start);
+  }
+
   function render() {
     const d = S.data;
     if (S.onLabel) S.onLabel(`${P.fmtDay(S.start).replace(/^\S+ /, '')} to ${P.fmtDay(viewEnd()).replace(/^\S+ /, '')} ${viewEnd().slice(0, 4)}`, S.start);
-    // the find box: job or quote number, job name or client, as you type
-    const words = String(S.q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const hit = (g) => !words.length || words.every((w) => `${ref(g.project)} ${g.project.name || ''} ${g.project.client_name || ''}`.toLowerCase().includes(w));
+    const words = findWords();
+    const hit = (g) => matches(g, words);
     const undated = d.jobs.filter((g) => !g.span && hit(g));
     const dated = d.jobs.filter((g) => g.span && hit(g));
     const held = d.held.filter(hit);
     const quotesShown = d.quotes.filter(hit);
     const found = dated.length + undated.length + held.length + quotesShown.length;
-    // one match that sits outside the weeks on screen: the chart jumps to it
-    if (words.length && found === 1) {
-      const one = dated[0] || quotesShown[0];
-      if (one && (one.span.start < S.start || one.span.start > viewEnd())) { S.start = mondayOf(one.span.start); render(); return; }
-    }
     const total = d.jobs.length + d.held.length;
     const nLikely = d.quotes.filter((g) => g.likely).length;
     const noTafe = S.canEdit ? d.ctx.crew.filter((p) => p.trainingDays > 0 && !p.tafeAhead) : [];
@@ -645,7 +652,7 @@ const PlanChart = (() => {
     if (search) {
       if (S.searchFocus) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
       let t = null;
-      search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { S.q = search.value; S.searchFocus = true; render(); }, 200); });
+      search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { S.q = search.value; S.searchFocus = true; jumpToMatch(); render(); }, 200); });
       search.addEventListener('blur', () => { S.searchFocus = false; });
       // Enter on a single match opens it
       search.addEventListener('keydown', (e) => {

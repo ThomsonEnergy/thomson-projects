@@ -38,7 +38,7 @@ function timeOf(cell) {
 const unitLabel = (s) => s.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !/^group\b/i.test(l)).join(' ').replace(/\s+/g, ' ').slice(0, 120);
 
 // buffer: the .xls or .xlsx file. Returns
-//   { student, days: [{ date, start, end, unit }], left: [{ date, text }], unread: [{ date, text }] }
+//   { student, days: [{ date, start, end, unit }], left: [{ date, text }], unread: [{ date or null, text }] }
 // days: one per date, in date order. left: cells that are not TAFE days (breaks, holidays, absent).
 // unread: cells the reader could not place, for a person to check. Throws when it is not a TAFE timetable.
 function readTafeSheet(buffer) {
@@ -65,12 +65,16 @@ function readTafeSheet(buffer) {
   cols.forEach((col, i) => { const next = cols[i + 1] ? cols[i + 1].am : col.am + 2; col.pm = next - col.am >= 2 ? col.am + 1 : null; });
   const dateCol = Math.max(range.s.c, cols[0].am - 1);
 
-  // the student number sits above the weeks, in the first column
+  // the student number: the digits in the cell that says "Student", or in the cell beside or under it
+  // (never a phone number from somewhere else on the sheet)
   let student = null;
-  for (let r = range.s.r; r <= headRow + 4 && !student; r += 1) {
-    for (let c = range.s.c; c <= cols[0].am && !student; c += 1) {
-      const m = /\b(\d{7,10})\b/.exec(text(at(r, c)).replace(/\s/g, ''));
-      if (m && !isDateSerial(Number(m[1]))) student = m[1];
+  const digits = (cell) => { const m = /^\D*(\d{6,12})\D*$/.exec(text(cell).replace(/\s/g, '')); return m ? m[1] : null; };
+  for (let r = range.s.r; r <= Math.min(range.e.r, headRow + 6) && !student; r += 1) {
+    for (let c = range.s.c; c <= range.e.c && !student; c += 1) {
+      const label = text(at(r, c));
+      if (!/student/i.test(label)) continue;
+      const own = /student\D*(\d{6,12})\b/i.exec(label.replace(/[ \t]/g, ''));
+      student = (own && own[1]) || digits(at(r, c + 1)) || digits(at(r + 1, c));
     }
   }
 
@@ -105,9 +109,12 @@ function readTafeSheet(buffer) {
     const dc = at(r, dateCol);
     if (dc && isDateSerial(dc.v)) monday = serialToYmd(dc.v);
     else if (dc && dc.f && monday) monday = addDays(monday, 7); // a date worked out from the row above with no saved value
-    else if (!dc || dc.v == null || dc.v === '') { if (!cols.some((col) => text(at(r, col.am)) || (col.pm != null && text(at(r, col.pm))))) continue; monday = monday ? addDays(monday, 7) : null; }
-    else continue; // a line of notes under the weeks
-    if (!monday) continue;
+    else {
+      // a row with no week date (a key of unit names, notes): never given a date. One that names a
+      // unit is handed back for a person to check.
+      for (const col of cols) for (const c of [col.am, col.pm]) { const words = c == null ? '' : text(at(r, c)); if (UNIT.test(words.toUpperCase())) unread.push({ date: null, text: `A row with no week date: ${unitLabel(words)}` }); }
+      continue;
+    }
     if (new Date(`${monday}T00:00:00Z`).getUTCDay() !== 1) { unread.push({ date: monday, text: 'This week does not start on a Monday' }); continue; }
     for (const col of cols) {
       for (const half of ['am', 'pm']) {
@@ -133,7 +140,7 @@ function readTafeSheet(buffer) {
   }
   const days = [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([date, d]) => ({ date, start: d.start, end: d.end, unit: d.units.join(', ').slice(0, 120) }));
   if (!days.length && !unread.length) throw new Error('No TAFE days were found in that sheet.');
-  const byDay = (a, b) => a.date.localeCompare(b.date);
+  const byDay = (a, b) => String(a.date || '9').localeCompare(String(b.date || '9'));
   return { student, days, left: left.sort(byDay), unread: unread.sort(byDay) };
 }
 

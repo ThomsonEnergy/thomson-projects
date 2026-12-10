@@ -42,13 +42,17 @@ async function initJobWindow(project) {
       days: row ? Number(row.onsite_days) : 1,
     };
 
-    const work = () => {
-      if (!state.typed) state.days = P.daysFromHours(hours, state.crew, dayHours);
-      const gap = P.firstGap({ days: state.days, crew: state.crew, earliest: P.addDays(today, state.lead * 7), load, ctx });
-      return { gap, wait: P.waitRange(today, gap.start) };
-    };
     // the place a likely quote is holding on the plan
     const held = () => (row && row.likely && row.start_date ? { start: row.start_date, end: row.end_date } : null);
+    // where the job would run: the place it is holding while that is still ahead (approval puts the job
+    // there), otherwise the first gap. The wait the client is told follows the same dates.
+    const work = () => {
+      if (!state.typed) state.days = P.daysFromHours(hours, state.crew, dayHours);
+      const first = P.firstGap({ days: state.days, crew: state.crew, earliest: P.addDays(today, state.lead * 7), load, ctx });
+      const spot = held();
+      const gap = spot && spot.start > today ? spot : first;
+      return { gap, first, wait: P.waitRange(today, gap.start) };
+    };
     const setLikely = async (patch) => {
       await saving;
       if (!row) throw new Error('The card has not saved yet. Try again in a moment.');
@@ -61,11 +65,15 @@ async function initJobWindow(project) {
     let saving = Promise.resolve();
     const save = (wait) => {
       const want = { onsite_days: state.days, onsite_days_typed: state.typed, crew_size: state.crew, lead_weeks: state.lead, wait_text: wait.text };
-      // a place held on the plan stays as long as the job is
-      if (held()) want.end_date = P.endAfterWorkDays(row.start_date, state.days, ctx.holidays);
       if (row && Object.keys(want).every((k) => String(row[k]) === String(want[k]))) return;
       saving = saving.then(async () => {
         const stamp = { ...want, updated_by: user && user.id, updated_at: new Date().toISOString() };
+        // the days changed here: a place held on the plan grows or shrinks with them, from where the
+        // bar is now (it may have been moved on the Plan since this page opened)
+        if (row && row.likely && Number(row.onsite_days) !== Number(want.onsite_days)) {
+          const { data: now } = await supabaseClient.from('job_windows').select('likely, start_date').eq('id', row.id).maybeSingle();
+          if (now && now.likely && now.start_date) { stamp.start_date = now.start_date; stamp.end_date = P.endAfterWorkDays(now.start_date, state.days, ctx.holidays); }
+        }
         const res = row
           ? await supabaseClient.from('job_windows').update(stamp).eq('id', row.id).select('*').single()
           : await supabaseClient.from('job_windows').insert({ ...stamp, project_id: project.id, quoter_id: project.created_by || (user && user.id) }).select('*').single();
@@ -75,7 +83,7 @@ async function initJobWindow(project) {
     };
 
     const draw = () => {
-      const { gap, wait } = work();
+      const { gap, first, wait } = work();
       const load1 = ctx.crew.length ? '' : ' Nobody is ticked Billable on the Overheads page yet, so this is the gear lead time only.';
       const spot = held();
       host.innerHTML = `
@@ -89,7 +97,7 @@ async function initJobWindow(project) {
           </div>
           ${state.typed ? '<p class="subtitle" style="margin:6px 0 0;">Days typed by hand. <a href="#" id="jw-reset">Go back to the labour hours</a></p>' : ''}
           <p style="margin:10px 0 2px; font-size:15px;">Tell the client: <strong>${esc(wait.text)}</strong></p>
-          <p class="subtitle" style="margin:0;">If approved today it would run ${esc(P.fmtRange(gap.start, gap.end))}.${gap.full ? ' The plan is full for the next year: check it.' : ''}${load1} The proposal says "Estimated start: ${esc(wait.text)} from acceptance". <a href="/schedule.html?view=plan&quote=${esc(project.id)}">See it on the Plan</a></p>
+          <p class="subtitle" style="margin:0;">${spot && spot.start > today ? 'Approved, it takes the place it is holding:' : 'If approved today it would run'} ${esc(P.fmtRange(gap.start, gap.end))}.${gap.full ? ' The plan is full for the next year: check it.' : ''}${load1} The proposal says "Estimated start: ${esc(wait.text)} from acceptance". <a href="/schedule.html?view=plan&quote=${esc(project.id)}">See it on the Plan</a></p>
           <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px;">
             ${spot
               ? `<span style="font-size:14px;">Likely to go ahead: holding <strong>${esc(P.fmtRange(spot.start, spot.end))}</strong> on the Plan.</span><button type="button" class="secondary btn-sm" id="jw-unlikely">Not likely any more</button>`
@@ -108,8 +116,8 @@ async function initJobWindow(project) {
       likelyBtn.addEventListener('click', async () => {
         likelyBtn.disabled = true;
         try {
-          await setLikely(spot ? { likely: false, start_date: null, end_date: null } : { likely: true, start_date: gap.start, end_date: gap.end });
-          showToast(spot ? 'Taken off the Plan.' : `Holding ${P.fmtRange(gap.start, gap.end)} on the Plan. Drag the bar there to change it.`);
+          await setLikely(spot ? { likely: false, start_date: null, end_date: null } : { likely: true, start_date: first.start, end_date: first.end });
+          showToast(spot ? 'Taken off the Plan.' : `Holding ${P.fmtRange(first.start, first.end)} on the Plan. Drag the bar there to change it.`);
           draw();
         } catch (err) { host.querySelector('#jw-msg').innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; likelyBtn.disabled = false; }
       });

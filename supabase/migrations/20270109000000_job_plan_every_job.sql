@@ -135,11 +135,14 @@ grant execute on function public.trg_notify_schedule() to service_role;
 
 -- The sheet is the truth from today on. In one go: the person's coming TAFE days (from an earlier
 -- sheet, or a weekly TAFE repeat) come off, the sheet's days from today on go on, and any weekly TAFE
--- repeat stops. Days already past are left as they are. p_days is a list of
+-- repeat stops. A TAFE day booked by hand on one of the sheet's dates is replaced too, so no day is
+-- booked twice. Days already past are left as they are. p_days is a list of
 -- { "date": "2027-02-01", "start": "08:00", "end": "15:45", "unit": "CD0007" }, one per date.
+-- A sheet with a different student number from the one saved on the person is refused (error code
+-- TAFE1); an Admin who has checked it is the right person passes p_replace_student to save the new number.
 -- Returns { added, removed, repeats_stopped, clashes: [{ date, label }] } where a clash is something
 -- else the person is already booked on that day (shown to whoever uploaded, nothing is moved).
-create or replace function public.tafe_days_save(p_staff uuid, p_student text, p_days jsonb)
+create or replace function public.tafe_days_save(p_staff uuid, p_student text, p_days jsonb, p_replace_student boolean default false)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   v_today date := sydney_today();
@@ -158,7 +161,11 @@ begin
   select full_name, tafe_student_number into v_name, v_saved from profiles where id = p_staff and active for update;
   if not found then raise exception 'That person is not on the team any more.'; end if;
   if v_saved is not null and v_student is not null and v_saved <> v_student then
-    raise exception 'This sheet is for student %, and % is student %. Check it is the right person.', v_student, coalesce(v_name, 'this person'), v_saved;
+    if not (coalesce(p_replace_student, false) and is_admin()) then
+      raise exception 'This sheet is for student %, and % is student %. Check it is the right person.', v_student, coalesce(v_name, 'this person'), v_saved
+        using errcode = 'TAFE1';
+    end if;
+    v_saved := null; -- an Admin has said this is their sheet: the new number is saved below
   end if;
   if v_student is not null then
     select full_name into v_other from profiles where tafe_student_number = v_student and id <> p_staff limit 1;
@@ -173,7 +180,7 @@ begin
     raise exception 'The same date is in that sheet twice.';
   end if;
 
-  if v_student is not null and v_saved is null then update profiles set tafe_student_number = v_student where id = p_staff; end if;
+  if v_student is not null and v_saved is distinct from v_student then update profiles set tafe_student_number = v_student where id = p_staff; end if;
 
   -- the repeats are stopping and the sheet's days are told once below: no need to remember each date
   perform set_config('teops.repeat_fill', 'on', true);
@@ -181,7 +188,8 @@ begin
    where staff_id = p_staff and block_type = 'tafe' and (until is null or until >= v_today);
   get diagnostics v_stopped = row_count;
   delete from schedule_assignments
-   where staff_id = p_staff and block_type = 'tafe' and assignment_date >= v_today and (tafe_sheet or repeat_id is not null);
+   where staff_id = p_staff and block_type = 'tafe' and assignment_date >= v_today
+     and (tafe_sheet or repeat_id is not null or assignment_date in (select (x ->> 'date')::date from jsonb_array_elements(p_days) x));
   get diagnostics v_removed = row_count;
 
   insert into schedule_assignments (staff_id, project_id, assignment_date, start_time, end_time, block_type, note, tafe_sheet, created_by)
@@ -206,14 +214,14 @@ begin
   return jsonb_build_object('added', v_added, 'removed', v_removed, 'repeats_stopped', v_stopped, 'clashes', v_clashes);
 end;
 $$;
-revoke all on function public.tafe_days_save(uuid, text, jsonb) from public, anon;
-grant execute on function public.tafe_days_save(uuid, text, jsonb) to authenticated;
+revoke all on function public.tafe_days_save(uuid, text, jsonb, boolean) from public, anon;
+grant execute on function public.tafe_days_save(uuid, text, jsonb, boolean) to authenticated;
 
 -- ---------------------------------------------------------------------------------------------------
 -- 4. Crew capacity from the Overheads calculator
 -- ---------------------------------------------------------------------------------------------------
 -- Who counts in the plan's crew load and by how much, in one place: the Overheads calculator's people
--- (the Billable tick and Days a week, with the calculator's own defaults). Returns
+-- (the Billable tick, Days a week and Training days, with the calculator's own defaults). Returns
 --   crew:  [{ id, name, days_per_week, training_days, tafe_ahead }]   tafe_ahead: TAFE or training days booked from today
 --   leave: [{ staff_id, start_date, end_date }]                       approved whole days for the crew
 --   off:   [{ staff_id, day, hours }]                                 time booked that is not a job (TAFE, training,
@@ -235,7 +243,7 @@ begin
   with crew as (
     select p.id, p.full_name,
       least(coalesce(op.days_per_week, s.default_days_per_week, 5), 5) as dpw,
-      case when op.training_days > 0 then op.training_days else 0 end as training_days
+      greatest(coalesce(op.training_days, s.default_training_days, 0), 0) as training_days
     from profiles p
     left join overhead_people op on op.profile_id = p.id
     where p.active

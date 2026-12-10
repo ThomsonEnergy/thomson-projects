@@ -232,7 +232,7 @@
         // item 122: TAFE's own sheet becomes TAFE days on the Schedule (js/tafe-days.js, loaded on the click)
         document.getElementById('head-tafe').addEventListener('click', async () => {
           await loadJsOnce('/js/tafe-days.js?v=1', () => typeof openTafeDays === 'function');
-          openTafeDays(person);
+          openTafeDays(person, { isAdmin: HR.myRole === 'admin' });
         });
       }
       document.getElementById('new-warning-btn').addEventListener('click', newLetter);
