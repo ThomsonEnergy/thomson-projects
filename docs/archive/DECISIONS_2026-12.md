@@ -2,6 +2,10 @@
 
 Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
+## 5 Dec 2026
+
+- Company Vehicle Policy drafted (Claude Doc, waiting on owner's answers and adviser review): driver pays the excess if at fault, weekly clean and stocktake in paid time, fuel card work vehicle only. Detail in backlog 9.
+
 ## 4 Dec 2026
 
 - Data fix on production: Variation 4 ($964.76) taken off SI3047 (J7002, billed by mistake), back to to bill and unpriced; SI3047 now Fitout claim only, $27,446.00 + GST, PDF rebuilds. No code change. The app has no way to remove a claim from a progress claim yet.

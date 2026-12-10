@@ -2,6 +2,10 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 10 Dec 2026: fix: invoice, PO and statement links on a phone (SI3047): tables stay tables and iPhone text resizing is off inside the shrunk A4 sheet. CSS only, `public/invoice.html`, `po.html`, `statement.html`.
+
+- 10 Dec 2026: backlog 138 planned (owner: 254 on the bell): notifications remove themselves once replaced, resolved by anyone, past their date or a week old news; "Order gear" PO check leaves the bell. Migration 20270108000000. Waiting on yes.
+
 - 10 Dec 2026: backlog 137 grows (owner asked): STC counts fill from the parts picked. Panels get watts on their product sheet (migration 20270107000000, one column), the install year follows the expected install date. Waiting on yes.
 
 - 10 Dec 2026: STC double-entry check done (read only): invoices, Xero, the proposal and options are safe; six gaps on the quote's credits and the job's STC list. Fix planned as backlog 137, waiting on yes.
@@ -95,7 +99,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Item 127 has its yes (owner: "yes to all build now"): a PO closes itself when all arrived and the bill matches, a note with no PO makes one to Stock, sure bills save themselves. Building in `claude/delivery-note-po-workflow-e16r3x`. Detail: backlog 127.
 - Item 127 added to (owner): tick lines and send them to another job, Stock or a van in one go; tap a quantity to split it (2 here, 5 there, the rest fills itself). Same control on Create PO, Gear arrived and the PO page. Detail: backlog 127, C2.
 - Item 127 planned (waiting on yes and 3 answers): a photo of the delivery note receives the PO, marks back orders and links the invoice; one PO for several jobs and Stock; fixed or open PO and the Close step go. Detail: backlog 127.
-
-## 5 Dec 2026
-
-- Company Vehicle Policy drafted (Claude Doc, waiting on owner's answers and adviser review): driver pays the excess if at fault, weekly clean and stocktake in paid time, fuel card work vehicle only. Detail in backlog 9.
