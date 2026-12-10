@@ -16,7 +16,7 @@
 //            (back to Sent) at the same time. Migration 20261030000000.
 
 const { requirePricingRole } = require('./_shared/require-pricing-role');
-const { approveVariation } = require('./_shared/approve-variation');
+const { approveVariation, approvedAtFor } = require('./_shared/approve-variation');
 
 const METHODS = ['email', 'phone', 'in_person'];
 const sydneyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
@@ -44,8 +44,10 @@ exports.handler = async (event) => {
   const { supabaseAdmin, user } = auth;
 
   try {
-    const { kind, id, action, method, note, emailThreadId, reason, validUntil } = JSON.parse(event.body || '{}');
-    if (!id || !['quote', 'variation'].includes(kind) || !['approve', 'decline', 'reopen', 'extend'].includes(action)) return bad('kind, id and action are required');
+    const { kind, id, action, method, note, emailThreadId, reason, validUntil, approvedOn } = JSON.parse(event.body || '{}');
+    if (!id || !['quote', 'variation'].includes(kind) || !['approve', 'decline', 'reopen', 'extend', 'set_approved_on'].includes(action)) return bad('kind, id and action are required');
+    // the day the client said yes (a variation agreed on the phone on install day, entered later): never after today
+    if (approvedOn != null && approvedOn !== '' && !(/^\d{4}-\d{2}-\d{2}$/.test(approvedOn) && approvedOn <= sydneyToday())) return bad('Pick the day it was approved, today or before.');
     if (action === 'extend' && !(/^\d{4}-\d{2}-\d{2}$/.test(validUntil || '') && validUntil >= sydneyToday())) return bad('Pick a date from today on.');
     const { data: actor } = await supabaseAdmin.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
     const byName = actor?.full_name || 'someone';
@@ -67,8 +69,16 @@ exports.handler = async (event) => {
         if (method !== 'email' && !cleanNote) return bad('Add a note: who approved it and when.');
         const thread = await checkThread(supabaseAdmin, emailThreadId, projectIds);
         await approveVariation(supabaseAdmin, { ...entry, client_name: job.client_name }, {
-          method, note: cleanNote, approvedBy: user.id, emailThreadId: thread, fromStatuses: ['draft', 'sent', 'declined'],
+          method, note: cleanNote, approvedBy: user.id, emailThreadId: thread, fromStatuses: ['draft', 'sent', 'declined'], approvedOn: approvedOn || null,
         });
+        return { statusCode: 200, body: JSON.stringify({ ok: true }) };
+      }
+      if (action === 'set_approved_on') {
+        if (entry.approval_status !== 'approved') return bad('Only an approved variation has an approval date.');
+        if (!approvedOn) return bad('Pick the day it was approved, today or before.');
+        const { error } = await supabaseAdmin.from('job_variation_entries').update({ approved_at: approvedAtFor(approvedOn) }).eq('id', id).eq('approval_status', 'approved');
+        if (error) throw error;
+        await supabaseAdmin.from('activity_log').insert({ entity_type: 'project', entity_id: entry.project_id, action: 'variation_approved_on', description: `${label}: approval date set to ${longDate(approvedOn)} by ${byName}`, changed_by: user.id });
         return { statusCode: 200, body: JSON.stringify({ ok: true }) };
       }
       if (action === 'decline') {

@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 11 Dec 2026: fix (J7081 Variation 1): approved variations can be edited (stage re-priced in one step, migration 20270110000000 on production after a backup), Approved on date, a minus quantity becomes a Credit line, the job reloads after approval. Spec A03.
+
 - 11 Dec 2026: backlog 138 live (owner: "build, go to main"): the bell clears itself every minute (replaced, dealt with by anyone, past its date, a week old); tags, comments and money owed stay. "Order gear" no longer notifies. Migration 20270108000000. Spec A20.
 
 - 10 Dec 2026: item 136 live on the owner's word ("push it to main"): credit lines, dollar and percent discounts on variations, a credit variation comes off the next invoice. Production migration 20270104000000 after a backup; not clicked through on staging. Spec A03.
@@ -85,16 +87,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Backlog 129 gains parts 8 to 10 (owner): invoice and packing slip pair both ways and pick the PO, "Don't know" receives gear as Unallocated for the office, "Not for TEops" removes an emailed bill from a PO. Plan only.
 - Backlog 129 gains part 7 (owner): the same packing slip cannot be received twice. Checked at the photo across the supplier's POs, same file caught, extras over the order need a tick, database enforces it. Needs a migration.
 - Backlog 129 planned (owner, after PO2075): a PO shows where every item went in items and dollars, one visible Split, Send asks how many, a job shows only its own share. No migration. Waiting on the yes.
-
-## 7 Dec 2026
-
-- NSW VPP incentive is not ours to claim: Formbay does not cover BESS1 or BESS2, the VPP retailer pays it (GloBird via MAC Trade Services). Fox ESS: GloBird, Origin Loop, Amber, CovaU, ENGIE listed. Item 130 part C is now words on the proposal, no credit. Detail: backlog 130.
-- VPP (Q1047): plan data already holds VPP plans (52 of 1,296 on Essential) but unmarked and under-costed; NSW VPP incentive is about $55 a kWh, first 28 kWh, via certificates. Item 130 planned, waiting on yes and two answers. Detail: backlog 130.
-- Item 128 follow-up (owner could not find the ticks): they now sit on the quote's bill card under What we are quoting, plus a tick per stage to leave it out of the payback price (switchboard upgrade). LIVE (PR 732, owner: yes). Detail: spec A03.
-- Xero Mapping (owner: "do I choose the tax rate in the app?"): picking an account now fills its tax type from Xero's default, differences flagged, and code-less bank accounts no longer offered. LIVE, no migration.
-- Release 7 Dec 2026 (PR 726): Gear arrived (127), savings estimate ticks (128), job Summary layout. Migration 20261230000000 on production after a backup (`backups.r20261207_*`). Deploy 8fe3fc46 live.
-- Job Summary tab (owner: gaps between cards, long cards): cards now pack upward in columns and long text folds with "Show all"; drag and resize left out. On `staging`, no migration. Detail: spec A17.
-- Xero Mapping fix LIVE (owner: "I can't read these"): the Account and Tax type dropdowns were squashed to two letters; each category is now one full-width line, key under the label. `settings.html` only, no migration.
-- Item 128 LIVE (owner: "Push to main", no migration): two ticks on a quote's Savings assumptions page, hot water off the controlled load circuit and off-grid figures (no bill, kWh a generator covers shown). Q1047 off-grid: $1,108 saved. Detail: spec A03.
-- Q1047 (owner: should run off-grid at no cost): the estimate always keeps the supply charge and buys the hot water (controlled load) from the grid. Item 128 planned, waiting on yes: a "Goes off-grid" answer makes the bill $0. Detail: backlog 128.
-- Timesheet push still refused 7 Dec: mapping still holds Office pay item `10a6124a`, nothing in Xero since 23 Nov for 9 staff (all with non-job hours). Owner re-picks Ord. Office in Xero Mapping; plan offered (not built) for the push to check pay items first and say which is wrong.

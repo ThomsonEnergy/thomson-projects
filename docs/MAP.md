@@ -690,7 +690,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 9 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 50 pages, scripts and functions.
 - **used-stock.js**: Used stock on a job (Stock from My Day, spec A12; docs/PO_REVIEW.md delivery 3). Loaded by: supabase-client.js.
-- **variation-fixed-editor.js**: The fixed-price variation editor (backlog item 43, docs/PROJECT_SPEC.md "Variations"): pricing roles set up, or rewrite the draft of, a fixed-price ... Loaded by: project.html. Calls: `create-variation`.
+- **variation-fixed-editor.js**: The fixed-price variation editor (backlog item 43, docs/PROJECT_SPEC.md "Variations"): pricing roles set up, or rewrite the draft of, a fixed-price ... Loaded by: project.html. Calls: `approval-actions`, `create-variation`.
 - **writing-help.js**: Spell check and Polish on every multi-line text box (docs/PROJECT_SPEC.md A33). Loaded by: supabase-client.js. Calls: `polish-text`.
 
 ## Netlify functions (`netlify/functions/`)
@@ -708,7 +708,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **airwallex-webhook**: Configured in Airwallex web app > Settings > Developer > Webhooks, subscribed to the single event payment_link.paid. Called by: nothing found. Shared: advance-job-stage, get-integration-key, interest-invoice, invoice-events, regenerate-invoice-pdf, require-admin.
 - **analyze-csv-columns** [requirePricingRole]: Uses the Anthropic API to work out which CSV column is which (name, email, phone, address) - handles arbitrary, oddly-named, or combined columns ... Called by: clients.html. Shared: claude-json, get-integration-key, require-pricing-role.
 - **analyze-meeting-background** [requireActiveUser]: background function (up to 15 minutes), so the page does not wait on it: it sets meetings.ai_status to 'analyzing', and to 'ready' (with the draft in ... Called by: js/meeting-recorder.js. Shared: claude-json, get-integration-key, meeting-ai, require-active-user.
-- **approval-actions** [requirePricingRole]: Pricing roles only. Records what the client said outside the app: approve a fixed-price variation approved by email, phone or in person (quotes are ... Called by: project.html. Shared: approve-variation, require-pricing-role.
+- **approval-actions** [requirePricingRole]: Pricing roles only. Records what the client said outside the app: approve a fixed-price variation approved by email, phone or in person (quotes are ... Called by: js/variation-fixed-editor.js, project.html. Shared: approve-variation, require-pricing-role.
 - **archive-completed-jobs** (@daily): Scheduled function (see netlify.toml - runs @daily, no manual trigger or UI step needed, Netlify enables scheduled functions by default). This app's ... Called by: nothing found. Shared: agent-log, require-admin.
 - **bill-variations** [requirePricingRole]: Pricing roles only. Prices each chosen do-and-charge variation onto its own stage (cost centre, created when the variation was logged - it is what ... Called by: js/invoice-claim.js. Shared: credit-room, require-pricing-role, variation-discount, variation-lines.
 - **chat-after-send** [requireActiveUser]: called by chat.html right after it sends 1. Pushes the notifications for those messages straight away, instead of waiting up to a minute for ... Called by: js/chat.js. Calls: `chat-ai-background`. Shared: polyfill-websocket, push, require-active-user, require-internal, site-url.
@@ -1269,4 +1269,5 @@ In square brackets: the caller checks the file names (none means it is public by
 - **tour_done**: js/app-tour.js
 - **variation_material_add**: project.html
 - **variation_material_delete**: project.html
+- **variation_restage**: fn create-variation
 - **withdraw_consent**: settings.html

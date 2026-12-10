@@ -2,6 +2,19 @@
 
 Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
+## 7 Dec 2026
+
+- NSW VPP incentive is not ours to claim: Formbay does not cover BESS1 or BESS2, the VPP retailer pays it (GloBird via MAC Trade Services). Fox ESS: GloBird, Origin Loop, Amber, CovaU, ENGIE listed. Item 130 part C is now words on the proposal, no credit. Detail: backlog 130.
+- VPP (Q1047): plan data already holds VPP plans (52 of 1,296 on Essential) but unmarked and under-costed; NSW VPP incentive is about $55 a kWh, first 28 kWh, via certificates. Item 130 planned, waiting on yes and two answers. Detail: backlog 130.
+- Item 128 follow-up (owner could not find the ticks): they now sit on the quote's bill card under What we are quoting, plus a tick per stage to leave it out of the payback price (switchboard upgrade). LIVE (PR 732, owner: yes). Detail: spec A03.
+- Xero Mapping (owner: "do I choose the tax rate in the app?"): picking an account now fills its tax type from Xero's default, differences flagged, and code-less bank accounts no longer offered. LIVE, no migration.
+- Release 7 Dec 2026 (PR 726): Gear arrived (127), savings estimate ticks (128), job Summary layout. Migration 20261230000000 on production after a backup (`backups.r20261207_*`). Deploy 8fe3fc46 live.
+- Job Summary tab (owner: gaps between cards, long cards): cards now pack upward in columns and long text folds with "Show all"; drag and resize left out. On `staging`, no migration. Detail: spec A17.
+- Xero Mapping fix LIVE (owner: "I can't read these"): the Account and Tax type dropdowns were squashed to two letters; each category is now one full-width line, key under the label. `settings.html` only, no migration.
+- Item 128 LIVE (owner: "Push to main", no migration): two ticks on a quote's Savings assumptions page, hot water off the controlled load circuit and off-grid figures (no bill, kWh a generator covers shown). Q1047 off-grid: $1,108 saved. Detail: spec A03.
+- Q1047 (owner: should run off-grid at no cost): the estimate always keeps the supply charge and buys the hot water (controlled load) from the grid. Item 128 planned, waiting on yes: a "Goes off-grid" answer makes the bill $0. Detail: backlog 128.
+- Timesheet push still refused 7 Dec: mapping still holds Office pay item `10a6124a`, nothing in Xero since 23 Nov for 9 staff (all with non-job hours). Owner re-picks Ord. Office in Xero Mapping; plan offered (not built) for the push to check pay items first and say which is wrong.
+
 ## 6 Dec 2026
 
 - Item 127 built (PR 717 into staging): Gear arrived photo receives the PO, tick and send, split a quantity, PO closes itself. Migration 20261230000000 on staging, production waits for the yes. Spec A10, backlog 127.
