@@ -9,6 +9,23 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: AI summary at the top of the job feed
+- **Reported:** 10 Dec 2026, 03:14 am by Cooper McGrath
+- **Page/feature:** job card feed
+- **What they want:** What's sticky: On bigger jobs the feed gets long. When invoicing or checking where a job is at, I have to scroll and read the whole feed to find the important bits, like hold-ups from other trades, variations, client requests and what's still outstanding. It's slow and easy to miss something.
+
+Idea: A summary box at the top of each job's feed. Either a "Summarise" button, or a running summary that updates each time a new post goes in. It would pull out:
+- Delays or hold-ups caused by other trades (with dates)
+- Variations or extra work requested
+- Client or builder requests and decisions
+- Work completed so far
+- Anything still outstanding or to return for
+
+Why it helps: Faster, more accurate invoicing, and strong records for when we need to charge for delays or overtime (Red Shed is a good example). Anyone picking up the job gets up to speed in seconds.
+
+Note: It only reads the feed and doesn't change anything, so it fits with keeping the AI in read-only mode for now. have the items it talks about clickable so it will take you to the exact post it is referencing for if you need more detail
+- **Record id:** 44a768a7-ba3d-49ee-b370-b1d2a61db77d
+
 ### Bug: notification bell shows count
 - **Reported:** 10 Dec 2026, 02:48 am by Cooper McGrath
 - **Page/feature:** notification bell
