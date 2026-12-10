@@ -9,6 +9,16 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: Shortcut to the job you're clocked into
+- **Reported:** 10 Dec 2026, 03:15 am by Cooper McGrath
+- **Page/feature:** homepage
+- **What they want:** What's sticky: When I'm clocked in, the app shows the job number (e.g. J7117) but I can't tap it. To open the job I have to go to the search bar, type the job number, then open it. It's several steps every time I want to add a photo, a note or a PO while on site.
+
+Idea: Make the "clocked into" job tappable, or add a "Go to job" button next to it, so one tap opens that job.
+
+Why it helps: It makes it quicker to put info in while on site, which is exactly what we want the team doing before they clock out (gear on the PO, notes in the feed, tasks added). Less friction means more of it gets done.
+- **Record id:** 255e7506-d281-4520-97c1-458177cf8971
+
 ### Update idea: AI summary at the top of the job feed
 - **Reported:** 10 Dec 2026, 03:14 am by Cooper McGrath
 - **Page/feature:** job card feed
