@@ -20,7 +20,7 @@
   // A Discount line is worked out from the others (discountAmount below), so it is 0 here.
   function lineAmount(l, markup) {
     if (l.item_type === 'discount') return 0;
-    const qty = num(l.quantity) * (l.credit ? -1 : 1), rate = num(l.unit_cost);
+    const qty = Math.abs(num(l.quantity)) * (l.credit ? -1 : 1), rate = num(l.unit_cost); // the same sum the save sends
     return l.item_type === 'labour' ? r2(qty * rate) : r2(qty * rate * (1 + markup / 100));
   }
   // What a Discount line takes off: its dollars, or its percent of the other lines' total.
@@ -144,7 +144,16 @@
         if (l.item_type === 'discount') { l.discount_mode = l.discount_mode || 'dollars'; l.discount_value = l.discount_value ?? ''; l.prebuild_group_id = null; l.prebuild_client_description = null; }
         renderLines(); refreshTotal();
       }));
+      // a minus quantity typed on a Materials line is a credit: the line turns into a Credit line by
+      // itself (positive quantity, Credit type), so what is saved is what the total showed
       linesEl.querySelectorAll('.fv-l-qty').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].quantity = el.value; refreshTotal(); }));
+      linesEl.querySelectorAll('.fv-l-qty').forEach(el => el.addEventListener('change', () => {
+        const l = lines[el.dataset.i];
+        if (!(num(el.value) < 0)) return;
+        if (l.item_type === 'labour') { l.quantity = String(Math.abs(num(el.value))); el.value = l.quantity; refreshTotal(); return; }
+        l.quantity = String(Math.abs(num(el.value))); l.credit = true; l.item_type = 'material';
+        renderLines(); refreshTotal();
+      }));
       linesEl.querySelectorAll('.fv-l-dmode').forEach(el => el.addEventListener('change', () => { lines[el.dataset.i].discount_mode = el.value; renderLines(); }));
       linesEl.querySelectorAll('.fv-l-dval').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].discount_value = el.value; refreshTotal(); }));
       linesEl.querySelectorAll('.fv-l-cost').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].unit_cost = el.value; refreshTotal(); }));

@@ -6835,7 +6835,7 @@
       // ----- fixed-price variations -----
       listEl.querySelectorAll('.var-fixed-edit').forEach(btn => btn.addEventListener('click', () => openFixedVariationEditor(project, rowById(btn.dataset.id), reload)));
       listEl.querySelectorAll('.var-fixed-send').forEach(btn => btn.addEventListener('click', () => sendFixedVariationEmail(project, rowById(btn.dataset.id), reload, btn)));
-      listEl.querySelectorAll('.var-fixed-approve').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'approve', project, entry: rowById(btn.dataset.id), onDone: reload })));
+      listEl.querySelectorAll('.var-fixed-approve').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'approve', project, entry: rowById(btn.dataset.id), onDone: async () => location.reload() /* the approval adds a stage: the whole job reloads so it can be invoiced */ })));
       listEl.querySelectorAll('.var-fixed-decline').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'decline', project, entry: rowById(btn.dataset.id), onDone: reload })));
       wireValidUntil(listEl, project, (key) => ({ kind: 'variation', row: rowById(key) }), reload);
       const extendParam = new URLSearchParams(window.location.search).get('extend');
@@ -6919,7 +6919,7 @@
     function openFixedVariationEditor(project, entry, onSaved) {
       if (window.openFixedVariationEditorPanel) return window.openFixedVariationEditorPanel(project, entry, onSaved);
       const s = document.createElement('script');
-      s.src = '/js/variation-fixed-editor.js?v=4';
+      s.src = '/js/variation-fixed-editor.js?v=5';
       s.onload = () => window.openFixedVariationEditorPanel(project, entry, onSaved);
       s.onerror = () => showToast('Could not load the variation editor. Check the connection and try again.', { error: true });
       document.head.appendChild(s);
