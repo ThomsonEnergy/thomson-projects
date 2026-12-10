@@ -19,7 +19,8 @@
      sheet, and the totals and "How to pay" block close the last sheet. */
   @page { size: A4; margin: 0; }
   body { background: #e6e9ef; }
-  .inv-sheets { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* The sheet is shrunk to fit a phone: stop iPhone Safari resizing its text and the phone rule in style.css turning its tables into swipe boxes. */
+  .inv-sheets { -webkit-print-color-adjust: exact; print-color-adjust: exact; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .inv-sheet {
     position: relative; width: 794px; height: 1123px; margin: 0 auto 22px; overflow: hidden;
     background: #fff; color: #000; box-shadow: 0 6px 28px rgba(15, 23, 42, 0.18);
@@ -50,6 +51,7 @@
   .inv-sec h3 { margin: 0 0 4px; font-size: 13px; font-weight: 700; }
   .inv-notes p { margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
   .inv-sheet table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; border: none; margin: 0; }
+  .inv-sheet table { display: table; overflow: visible; }
   .inv-sheet th { background: #98989d; color: #fff; font-weight: 700; font-size: 13px; padding: 2px 6px; text-align: center; border: none; text-transform: none; letter-spacing: 0; }
   .inv-sheet th:first-child { border-top-left-radius: 6px; }
   .inv-sheet th:last-child { border-top-right-radius: 6px; }
