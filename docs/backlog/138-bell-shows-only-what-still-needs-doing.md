@@ -1,6 +1,6 @@
 # 138. The bell shows only what still needs doing
 
-**Status:** Planned 10 Dec 2026, waiting on yes.
+**Status:** Yes 10 Dec 2026 (owner: "build, go to main"). Building in `claude/quirky-lamport-vta2c7`.
 
 **Why (owner, 10 Dec 2026):** 254 unread on his bell. "Once someone else has done something or the date is passed or it's resolved then remove the notification so it's only showing urgent ones. Also checking up on a PO is not notification worthy."
 
