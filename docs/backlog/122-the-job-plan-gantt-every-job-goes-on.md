@@ -1,6 +1,6 @@
 # 122. The job plan (Gantt) every job goes on
 
-**Status:** Part 1 built 10 Dec 2026 in `claude/gantt-chart-status-6otdme`, draft PR 813 into `staging`: waiting on the owner's yes to the SQL (migration 20270109000000) and his answer on the order with item 100. Parts 2 and 3 still to build.
+**Status:** Part 1 built 10 Dec 2026, draft PR 813 into `staging`, waiting on yes to the SQL (20270109000000). Parts 2 and 3 to build.
 
 **Summary:** The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window
 
