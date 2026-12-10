@@ -139,6 +139,7 @@
           ${selfView ? '' : `<div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="secondary" id="head-new-letter">New letter</button>
             <button type="button" class="secondary" id="head-new-incident">Log incident</button>
+            <button type="button" class="secondary" id="head-tafe" title="Upload the timetable TAFE sent for this apprentice">TAFE days</button>
             ${HR.myRole === 'admin' ? '<button type="button" id="head-edit">Edit employee</button>' : ''}
           </div>`}
         </div>
@@ -228,6 +229,11 @@
       if (!selfView) {
         document.getElementById('head-new-letter').addEventListener('click', newLetter);
         document.getElementById('head-new-incident').addEventListener('click', () => hrNewIncident({ preselect: [staffId] }));
+        // item 122: TAFE's own sheet becomes TAFE days on the Schedule (js/tafe-days.js, loaded on the click)
+        document.getElementById('head-tafe').addEventListener('click', async () => {
+          await loadJsOnce('/js/tafe-days.js?v=2', () => typeof openTafeDays === 'function');
+          openTafeDays(person, { isAdmin: HR.myRole === 'admin' });
+        });
       }
       document.getElementById('new-warning-btn').addEventListener('click', newLetter);
       document.getElementById('new-incident-btn').addEventListener('click', () => hrNewIncident({ preselect: [staffId] }));

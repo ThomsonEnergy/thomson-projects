@@ -6,7 +6,8 @@
 //   markClientTold      the client was told the dates, by email or by phone (plan-email.js)
 //   draftClientEmail    the email text for a first confirmation or a change of dates
 //   planReminders       the 7am run: slipped jobs, dates not confirmed, order gear, book people,
-//                       jobs that did not start (remind-client-bookings.js)
+//                       jobs that did not start, jobs still on hold, jobs with no dates
+//                       (remind-client-bookings.js)
 // The maths is public/js/plan-calc.js, the same copy the Plan view and the quote's When card use.
 // Writes job_windows, job_tasks, activity_log and notifications (through create_notification).
 
@@ -15,27 +16,25 @@ const E = require('./schedule-emails');
 
 const PRICING_ROLES = ['admin', 'finance', 'sales']; // the same roles as is_pricing_role()
 const CONFIRM_TASK = 'Confirm the dates with the client (Schedule, Plan view)';
-const planLink = (projectId) => `/schedule.html?view=plan&job=${projectId}`;
+const planLink = (projectId) => `/schedule.html?view=plan${projectId ? `&job=${projectId}` : ''}`;
 const JOB_COLS = 'id, name, job_number, quote_number, client_name, client_email, client_address, job_contact_id, pipeline_stage, source_quote_id';
 
-// Settings, public holidays, who is on the tools and approved leave: what every placement needs.
+// Settings, public holidays and the crew (who is on the tools, their leave and the time they are
+// booked off the tools, from plan_capacity): what every placement needs.
 async function planContext(admin) {
   const today = E.sydneyToday();
-  const [settings, holidays, people, leave] = await Promise.all([
+  const [settings, holidays, cap] = await Promise.all([
     admin.from('company_settings').select('plan_day_hours, plan_crew_size, plan_lead_weeks, plan_slip_days').eq('id', 1).maybeSingle(),
     admin.from('public_holidays').select('holiday_date').gte('holiday_date', today),
-    admin.from('profiles').select('id, role, on_tools').eq('active', true),
-    admin.from('leave_requests').select('staff_id, start_date, end_date').eq('status', 'approved').is('hours', null).gte('end_date', today),
+    admin.rpc('plan_capacity', { p_from: today, p_to: P.addDays(today, 420) }),
   ]);
+  if (cap.error) throw cap.error;
   const s = settings.data || {};
+  const dayHours = Number(s.plan_day_hours) || 8;
   return {
     today,
-    settings: { dayHours: Number(s.plan_day_hours) || 8, crew: Number(s.plan_crew_size) || 2, leadWeeks: s.plan_lead_weeks == null ? 2 : Number(s.plan_lead_weeks), slipDays: s.plan_slip_days == null ? 2 : Number(s.plan_slip_days) },
-    ctx: {
-      holidays: new Set((holidays.data || []).map((h) => h.holiday_date)),
-      crew: (people.data || []).filter(P.onTools).map((p) => p.id),
-      leave: leave.data || [],
-    },
+    settings: { dayHours, crew: Number(s.plan_crew_size) || 2, leadWeeks: s.plan_lead_weeks == null ? 2 : Number(s.plan_lead_weeks), slipDays: s.plan_slip_days == null ? 2 : Number(s.plan_slip_days) },
+    ctx: P.crewContext(cap.data, new Set((holidays.data || []).map((h) => h.holiday_date)), dayHours),
   };
 }
 
@@ -75,20 +74,19 @@ async function notify(admin, userIds, { title, body, projectId, dedupe, actorId 
   }
 }
 
-const labourHours = (stages) => (stages || []).reduce((sum, s) => sum + (s.cost_centre_line_items || []).filter((li) => li.item_type === 'labour').reduce((h, li) => h + (Number(li.quantity) || 0), 0), 0);
-
 // A quote was approved. quote carries cost_centres(cost_centre_line_items); job is the new row.
 // Safe to call twice: a job that already has its window is left alone.
 async function placeJobWindow(admin, { quote, job }) {
   const have = await jobWindows(admin, job.id);
   if (have.main) return have.main;
   const plan = await planContext(admin);
-  const { data: qw } = await admin.from('job_windows').select('onsite_days, onsite_days_typed, crew_size, lead_weeks').eq('project_id', quote.id).is('cost_centre_id', null).maybeSingle();
+  const { data: qw } = await admin.from('job_windows').select('onsite_days, onsite_days_typed, crew_size, lead_weeks, likely, start_date, end_date').eq('project_id', quote.id).is('cost_centre_id', null).maybeSingle();
   const crew = (qw && qw.crew_size) || plan.settings.crew;
-  const days = qw ? Number(qw.onsite_days) : P.daysFromHours(labourHours(quote.cost_centres), crew, plan.settings.dayHours);
+  const days = qw ? Number(qw.onsite_days) : P.daysFromHours(P.labourHours(quote.cost_centres), crew, plan.settings.dayHours);
   const leadWeeks = qw ? qw.lead_weeks : plan.settings.leadWeeks;
   const load = P.buildLoad((await activeWindows(admin)).filter((w) => w.start_date), plan.ctx.holidays);
-  const gap = P.firstGap({ days, crew, earliest: P.addDays(plan.today, leadWeeks * 7), load, ctx: plan.ctx });
+  // a quote marked likely to go ahead was holding a place on the plan: the job takes that place
+  const gap = P.heldPlace(qw, plan.today) || P.firstGap({ days, crew, earliest: P.addDays(plan.today, leadWeeks * 7), load, ctx: plan.ctx });
   const { data: win, error } = await admin.from('job_windows').insert({
     project_id: job.id, onsite_days: days, onsite_days_typed: !!(qw && qw.onsite_days_typed), crew_size: crew, lead_weeks: leadWeeks,
     start_date: gap.start, end_date: gap.end, quoter_id: quote.created_by || null,
@@ -225,15 +223,16 @@ async function planReminders(admin) {
     byJob.set(w.project_id, g);
   }
   const ids = [...byJob.keys()];
-  if (!ids.length) return { count: 0, lines: [] };
+  // no job has a plan row yet: nothing to chase below, and the count of jobs with no dates still runs
+  const none = Promise.resolve({ data: [] });
   const [{ data: pos }, { data: bookings }, { data: shifts }, { data: managerRow }] = await Promise.all([
-    admin.from('purchase_orders').select('project_id').in('project_id', ids),
+    ids.length ? admin.from('purchase_orders').select('project_id').in('project_id', ids) : none,
     // bookings from 90 days back on (a request returns at most 1,000 rows: old bookings are not needed)
-    admin.from('schedule_assignments').select('project_id, assignment_date').in('project_id', ids).eq('block_type', 'job').gte('assignment_date', P.addDays(today, -90)),
+    ids.length ? admin.from('schedule_assignments').select('project_id, assignment_date').in('project_id', ids).eq('block_type', 'job').gte('assignment_date', P.addDays(today, -90)) : none,
     // only whether a job whose planned start has passed has any shift at all: one row each is enough
     (() => {
       const late = [...byJob.entries()].filter(([, g]) => { const sp = P.jobSpan(g.rows); return sp && sp.start < today; }).map(([id]) => id);
-      return late.length ? admin.from('time_entries').select('project_id').in('project_id', late) : Promise.resolve({ data: [] });
+      return late.length ? admin.from('time_entries').select('project_id').in('project_id', late) : none;
     })(),
     admin.from('company_settings').select('ops_manager_user_ids').eq('id', 1).maybeSingle(),
   ]);
@@ -244,8 +243,23 @@ async function planReminders(admin) {
   for (const [projectId, g] of byJob) {
     const main = g.rows.find((w) => !w.cost_centre_id);
     const span = P.jobSpan(g.rows);
-    if (!main || !span) continue;
     const title = E.jobTitle(g.job);
+    // On hold: the quoter is asked on the check back date, or every two weeks when there is none,
+    // so a parked job cannot be forgotten. Nothing else is chased while it is held.
+    if (main && main.hold_reason) {
+      const heldOn = main.held_at ? new Date(main.held_at).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) : today;
+      const from = main.hold_check_on || P.addDays(heldOn, 14);
+      if (from <= today) {
+        await notify(admin, await chasers(admin, main.quoter_id), {
+          title: `Still on hold? ${title}`,
+          body: `On hold since ${P.fmtDay(heldOn)}: ${P.holdLabel(main)}. Put it back on the Plan when it can go ahead, or set a new check back date.`,
+          projectId, dedupe: `plan-hold:${projectId}:${from}:${Math.floor(P.daysBetween(from, today) / 14)}`,
+        });
+        lines.push(`${title}: still on hold`);
+      }
+      continue;
+    }
+    if (!main || !span) continue;
     const client = g.job.client_name || 'the client';
     const booked = (bookings || []).filter((b) => b.project_id === projectId && b.assignment_date >= span.start && b.assignment_date <= span.end);
     const slip = P.slipFor(main, g.rows, settings.slipDays, ctx.holidays);
@@ -294,7 +308,22 @@ async function planReminders(admin) {
       lines.push(`${title}: nobody booked`);
     }
   }
+  // Every job is on the plan: once a week the ops managers hear how many have no dates and no hold reason.
+  const { data: activeJobs } = await admin.from('projects').select('id').not('job_number', 'is', null).in('pipeline_stage', P.ACTIVE_STAGES);
+  const undated = (activeJobs || []).filter((j) => {
+    const g = byJob.get(j.id);
+    const main = g && g.rows.find((w) => !w.cost_centre_id);
+    return !(main && (main.hold_reason || main.start_date));
+  });
+  if (undated.length) {
+    await notify(admin, managers, {
+      title: `${undated.length} job${undated.length === 1 ? ' has' : 's have'} no dates on the Plan`,
+      body: 'Open the Plan and look under No dates yet: give each one dates, or put it on hold with a reason.',
+      projectId: null, dedupe: `plan-undated:${P.mondayOf(today)}`,
+    });
+    lines.push(`${undated.length} job${undated.length === 1 ? '' : 's'} with no dates`);
+  }
   return { count: lines.length, lines };
 }
 
-module.exports = { placeJobWindow, addVariationWindow, draftClientEmail, markClientTold, planReminders, labourHours };
+module.exports = { placeJobWindow, addVariationWindow, draftClientEmail, markClientTold, planReminders, labourHours: P.labourHours };
