@@ -699,7 +699,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 50 pages, scripts and functions.
 - **used-stock.js**: Used stock on a job (Stock from My Day, spec A12; docs/PO_REVIEW.md delivery 3). Loaded by: supabase-client.js.
-- **variation-fixed-editor.js**: The fixed-price variation editor (backlog item 43, docs/PROJECT_SPEC.md "Variations"): pricing roles set up, or rewrite the draft of, a fixed-price ... Loaded by: project.html. Calls: `create-variation`.
+- **variation-fixed-editor.js**: The fixed-price variation editor (backlog item 43, docs/PROJECT_SPEC.md "Variations"): pricing roles set up, or rewrite the draft of, a fixed-price ... Loaded by: project.html. Calls: `approval-actions`, `create-variation`.
 - **writing-help.js**: Spell check and Polish on every multi-line text box (docs/PROJECT_SPEC.md A33). Loaded by: supabase-client.js. Calls: `polish-text`.
 
 ## Netlify functions (`netlify/functions/`)
@@ -717,7 +717,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **airwallex-webhook**: Configured in Airwallex web app > Settings > Developer > Webhooks, subscribed to the single event payment_link.paid. Called by: nothing found. Shared: advance-job-stage, get-integration-key, interest-invoice, invoice-events, regenerate-invoice-pdf, require-admin.
 - **analyze-csv-columns** [requirePricingRole]: Uses the Anthropic API to work out which CSV column is which (name, email, phone, address) - handles arbitrary, oddly-named, or combined columns ... Called by: clients.html. Shared: claude-json, get-integration-key, require-pricing-role.
 - **analyze-meeting-background** [requireActiveUser]: background function (up to 15 minutes), so the page does not wait on it: it sets meetings.ai_status to 'analyzing', and to 'ready' (with the draft in ... Called by: js/meeting-recorder.js. Shared: claude-json, get-integration-key, meeting-ai, require-active-user.
-- **approval-actions** [requirePricingRole]: Pricing roles only. Records what the client said outside the app: approve a fixed-price variation approved by email, phone or in person (quotes are ... Called by: project.html. Shared: approve-variation, require-pricing-role.
+- **approval-actions** [requirePricingRole]: Pricing roles only. Records what the client said outside the app: approve a fixed-price variation approved by email, phone or in person (quotes are ... Called by: js/variation-fixed-editor.js, project.html. Shared: approve-variation, require-pricing-role.
 - **archive-completed-jobs** (@daily): Scheduled function (see netlify.toml - runs @daily, no manual trigger or UI step needed, Netlify enables scheduled functions by default). This app's ... Called by: nothing found. Shared: agent-log, require-admin.
 - **bill-variations** [requirePricingRole]: Pricing roles only. Prices each chosen do-and-charge variation onto its own stage (cost centre, created when the variation was logged - it is what ... Called by: js/invoice-claim.js. Shared: credit-room, require-pricing-role, variation-discount, variation-lines.
 - **chat-after-send** [requireActiveUser]: called by chat.html right after it sends 1. Pushes the notifications for those messages straight away, instead of waiting up to a minute for ... Called by: js/chat.js. Calls: `chat-ai-background`. Shared: polyfill-websocket, push, require-active-user, require-internal, site-url.
@@ -822,7 +822,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **save-email-attachment** [requireActiveUser]: Saves one attachment of a received email onto a job it is tagged to (backlog item 53): photos -> site-photos/<job id>/<ts>-<name> + a project_photos ... Called by: js/email-job-files.js. Shared: email-attachment-files, gmail-sync, google-client, mailboxes, require-active-user, require-admin, require-pricing-role, supplier-quote-intake.
 - **schedule-client** [requireActiveUser]: The job Schedule tab's server side. Any active staff member may read; Admin, Finance and Sales (the roles that may book, same as the ... Called by: js/job-schedule.js. Shared: portal-mail, require-active-user, schedule-emails, send-recorded-email, site-url.
 - **send-gmail** [requireActiveUser]: Any active staff member. Sends as sales@thomsonenergy.com.au (or, for a reply in your own My inbox or with your own mailboxId, as your own address) ... Called by: js/assets.js, js/email-compose.js. Shared: build-email-signature, google-client, invoice-events, mailboxes, push-invoice-to-xero, require-active-user, require-pricing-role, send-recorded-email.
-- **send-notifications** (* * * * *): Runs every minute (netlify.toml). Two jobs: 1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time has come becomes a ... Called by: nothing found. Shared: agent-log, push, require-admin.
+- **send-notifications** (* * * * *): Runs every minute (netlify.toml). Three jobs: 1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time has come becomes a ... Called by: nothing found. Shared: agent-log, push, require-admin.
 - **service-booking**: the booking questions for one job The roofer's link to the booking questions on a disconnect and reconnect job (backlog item 109). Called by: booking-questions.html. Shared: require-admin, service-jobs.
 - **service-job** [requireActiveUser]: Price list jobs (disconnect and reconnect, backlog item 109). Called by: job-sheet.html, js/job-service.js, js/job-type.js, js/service-prices.js, js/supabase-client.js. Shared: require-active-user, service-jobs, site-url.
 - **service-prices**: The disconnect and reconnect price list page (service-prices.html, backlog item 109). Called by: service-prices.html. Shared: require-admin, service-jobs.
@@ -1277,10 +1277,12 @@ In square brackets: the caller checks the file names (none means it is public by
 - **supplier_names**: js/supabase-client.js, project.html, purchase-orders.html, stock.html, vehicle-stock.html
 - **supplier_quote_approve**: js/supplier-quotes.js
 - **sweep_job_booked**: fn sweep-job-booked
+- **tidy_notifications**: fn send-notifications
 - **time_offer_option_status**: fn get-time-offer
 - **tool_create**: tools.html
 - **tool_update**: tools.html
 - **tour_done**: js/app-tour.js
 - **variation_material_add**: project.html
 - **variation_material_delete**: project.html
+- **variation_restage**: fn create-variation
 - **withdraw_consent**: settings.html
