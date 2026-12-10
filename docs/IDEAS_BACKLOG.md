@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-51 open items. Next free item number: **139**.
+50 open items. Next free item number: **139**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
