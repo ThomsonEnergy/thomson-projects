@@ -9,6 +9,13 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: notification bell shows count
+- **Reported:** 10 Dec 2026, 02:48 am by Cooper McGrath
+- **Page/feature:** notification bell
+- **What's happening:** notification bell is showing a red count of 33 but all the notifications have been read
+- **Expected instead:** the bell should show all read and have no red count on it
+- **Record id:** 035b239f-5bc5-4397-983b-98d32cad313f
+
 ### Update idea: names show on likes
 - **Reported:** 10 Dec 2026, 12:36 am by Cooper McGrath
 - **Page/feature:** company feed
