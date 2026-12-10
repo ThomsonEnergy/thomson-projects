@@ -212,8 +212,10 @@ async function markClientTold(admin, { projectId, userId, how }) {
 }
 
 // The 7am run. One notification per job per reason; the dedupe keys keep a reason from repeating
-// until something about it changes, except a slipped job and a job that did not start, which
-// repeat every day until someone acts.
+// until something about it changes, except a slipped job, dates not confirmed and a job that did not
+// start, which are made again every day until someone acts. tidy_notifications() (migration
+// 20270108000000, run every minute by send-notifications.js) removes yesterday's copy and any that
+// someone has dealt with.
 async function planReminders(admin) {
   const plan = await planContext(admin);
   const { today, ctx, settings } = plan;
@@ -275,14 +277,10 @@ async function planReminders(admin) {
     }
     if (span.start < today) continue;
     const orderBy = P.addDays(main.start_date || span.start, -(Number(main.lead_weeks) || 0) * 7);
+    // gear to order: listed in this run's details on the Ops page only, never a notification (owner,
+    // 10 Dec 2026: checking up on a PO is not notification worthy, backlog 138)
     if (!hasPo.has(projectId) && Number(main.lead_weeks) > 0 && P.daysBetween(today, orderBy) <= 7) {
-      const due = orderBy <= today;
-      await notify(admin, managers, {
-        title: `Order gear for ${title} ${due ? 'now' : `by ${P.fmtDay(orderBy)}`}`,
-        body: `Starts ${P.fmtDay(span.start)} with a ${main.lead_weeks} week lead time and no purchase order on the job yet.`,
-        projectId, dedupe: `plan-order:${projectId}:${orderBy}:${due ? 'due' : 'soon'}`,
-      });
-      lines.push(`${title}: order gear`);
+      lines.push(`${title}: order gear ${orderBy <= today ? 'now' : `by ${P.fmtDay(orderBy)}`}`);
     }
     const toStart = P.daysBetween(today, span.start);
     if (!booked.length && toStart <= 14) {

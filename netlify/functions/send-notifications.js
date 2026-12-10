@@ -2,11 +2,13 @@ const { getAdminClient } = require('./_shared/require-admin');
 const { deliverPending } = require('./_shared/push');
 const { runAgent } = require('./_shared/agent-log');
 
-// Runs every minute (netlify.toml). Two jobs:
+// Runs every minute (netlify.toml). Three jobs:
 //  1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time
 //     has come becomes a "task_reminder" notification for whoever it is assigned to.
 //  2. Phone push: sends every new notification row to its owner's subscribed
 //     devices. (Rows themselves are made by database triggers when things happen.)
+//  3. Tidy (backlog 138): tidy_notifications() removes bell rows nobody needs any more:
+//     replaced by a newer one, dealt with by anyone, past their date, or news a week old.
 
 async function createDueReminders(admin) {
   const now = new Date();
@@ -75,8 +77,10 @@ exports.handler = () => runAgent('send-notifications', async () => {
   const reminders = await createDueReminders(admin);
   const callReminders = await createDueCallReminders(admin);
   const pushed = await deliverPending(admin);
+  const { data: tidied, error: tidyErr } = await admin.rpc('tidy_notifications');
+  if (tidyErr) throw tidyErr;
   // housekeeping: read notifications older than 60 days, any older than 180
   await admin.from('notifications').delete().lt('created_at', new Date(Date.now() - 180 * 86400000).toISOString());
   await admin.from('notifications').delete().not('read_at', 'is', null).lt('created_at', new Date(Date.now() - 60 * 86400000).toISOString());
-  return { quiet: true, response: { statusCode: 200, body: JSON.stringify({ ok: true, reminders, callReminders, pushed }) } };
+  return { quiet: true, response: { statusCode: 200, body: JSON.stringify({ ok: true, reminders, callReminders, pushed, tidied }) } };
 });

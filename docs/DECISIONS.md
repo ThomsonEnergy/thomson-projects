@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 11 Dec 2026: backlog 138 live (owner: "build, go to main"): the bell clears itself every minute (replaced, dealt with by anyone, past its date, a week old); tags, comments and money owed stay. "Order gear" no longer notifies. Migration 20270108000000. Spec A20.
+
 - 10 Dec 2026: fix: invoice, PO and statement links on a phone (SI3047): tables stay tables and iPhone text resizing is off inside the shrunk A4 sheet. CSS only, `public/invoice.html`, `po.html`, `statement.html`.
 
 - 10 Dec 2026: backlog 138 planned (owner: 254 on the bell): notifications remove themselves once replaced, resolved by anyone, past their date or a week old news; "Order gear" PO check leaves the bell. Migration 20270108000000. Waiting on yes.
@@ -92,10 +94,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Item 128 LIVE (owner: "Push to main", no migration): two ticks on a quote's Savings assumptions page, hot water off the controlled load circuit and off-grid figures (no bill, kWh a generator covers shown). Q1047 off-grid: $1,108 saved. Detail: spec A03.
 - Q1047 (owner: should run off-grid at no cost): the estimate always keeps the supply charge and buys the hot water (controlled load) from the grid. Item 128 planned, waiting on yes: a "Goes off-grid" answer makes the bill $0. Detail: backlog 128.
 - Timesheet push still refused 7 Dec: mapping still holds Office pay item `10a6124a`, nothing in Xero since 23 Nov for 9 staff (all with non-job hours). Owner re-picks Ord. Office in Xero Mapping; plan offered (not built) for the push to check pay items first and say which is wrong.
-
-## 6 Dec 2026
-
-- Item 127 built (PR 717 into staging): Gear arrived photo receives the PO, tick and send, split a quantity, PO closes itself. Migration 20261230000000 on staging, production waits for the yes. Spec A10, backlog 127.
-- Item 127 has its yes (owner: "yes to all build now"): a PO closes itself when all arrived and the bill matches, a note with no PO makes one to Stock, sure bills save themselves. Building in `claude/delivery-note-po-workflow-e16r3x`. Detail: backlog 127.
-- Item 127 added to (owner): tick lines and send them to another job, Stock or a van in one go; tap a quantity to split it (2 here, 5 there, the rest fills itself). Same control on Create PO, Gear arrived and the PO page. Detail: backlog 127, C2.
-- Item 127 planned (waiting on yes and 3 answers): a photo of the delivery note receives the PO, marks back orders and links the invoice; one PO for several jobs and Stock; fixed or open PO and the Close step go. Detail: backlog 127.

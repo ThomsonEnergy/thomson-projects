@@ -1,10 +1,10 @@
 # 138. The bell shows only what still needs doing
 
-**Status:** Yes 10 Dec 2026 (owner: "build, go to main"). Building in `claude/quirky-lamport-vta2c7`.
+**Status:** Built 11 Dec 2026, live (spec A20).
 
 **Why (owner, 10 Dec 2026):** 254 unread on his bell. "Once someone else has done something or the date is passed or it's resolved then remove the notification so it's only showing urgent ones. Also checking up on a PO is not notification worthy."
 
-**What the 254 were (production, read only, 10 Dec 2026):** 116 booking reminders (the 7am plan run makes a new row per job per day: "Tell the client", "Dates not confirmed", "Did not start", "Client still waiting"), 44 morning digests (one a day, never replaced), 21 bookings (most in the past), 10 quote expiry, 8 Knowledge Base reads from October, 7 leads, 5 supplier quotes, 5 weekly licence rows about the same licence, 24 tags, 8 tasks. Nothing is ever removed except by age (read rows at 60 days, all at 180). Every other person has the same pattern (Nathan 140, Guy 111).
+**What the 254 were (production, read only, 10 Dec 2026; dry run 11 Dec: the owner 259 to 57, 24 of them tags):** 116 booking reminders (the 7am plan run makes a new row per job per day: "Tell the client", "Dates not confirmed", "Did not start", "Client still waiting"), 44 morning digests (one a day, never replaced), 21 bookings (most in the past), 10 quote expiry, 8 Knowledge Base reads from October, 7 leads, 5 supplier quotes, 5 weekly licence rows about the same licence, 24 tags, 8 tasks. Nothing is ever removed except by age (read rows at 60 days, all at 180). Every other person has the same pattern (Nathan 140, Guy 111).
 
 ## Plan
 
@@ -17,7 +17,7 @@ One database function, `tidy_notifications()`, run every minute by `send-notific
 
 Never removed by the tidy: tags, comments and tasks still open. They stay until read or done.
 
-**PO check off the bell:** "Order gear for J..." (job starts soon, no purchase order yet) stops making a notification. It stays as a line in the 5am digest.
+**PO check off the bell:** "Order gear for J..." (job starts soon, no purchase order yet) stops making a notification. It stays listed in the 7am run's details on the Ops page.
 
 The rules read the row's `dedupe_key` (it already carries the job, lead, quote or task id) and the live tables, so no new column and no change to the places that make notifications. First run clears the backlog on production by itself.
 
@@ -29,4 +29,4 @@ The rules read the row's `dedupe_key` (it already carries the job, lead, quote o
 5. Next morning: one digest and one row per job per reason, not two.
 6. No new "Order gear" notification after the 7am run.
 
-Touches: `supabase/migrations/20270108000000_tidy_notifications.sql` (new), `netlify/functions/send-notifications.js`, `netlify/functions/_shared/job-plan.js`, `public/js/notifications.js` (label only), `docs/spec/A20-notifications.md`.
+Touches: `supabase/migrations/20270108000000_tidy_notifications.sql` (new), `netlify/functions/send-notifications.js`, `netlify/functions/_shared/job-plan.js`, `docs/spec/A20-notifications.md`.
