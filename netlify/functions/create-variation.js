@@ -7,13 +7,15 @@
 // variation (a price agreed up front, sent to the client to sign): it is saved as a
 // draft with its priced lines and only becomes a stage on the job once the client
 // approves it (accept-variation.js). With entryId, a fixed-price draft is rewritten
-// instead (same checks; only a draft can change).
+// instead (same checks). An approved one can be rewritten too (owner, 11 Dec 2026): its stage
+// takes the new price, labour, materials and lines in one database step (variation_restage), never
+// below what the stage has already invoiced.
 // A server function because staff cannot create cost centres themselves, and the
 // fixed-price lines are priced here from the Schedule of Rates and the markup
 // (_shared/fixed-variation-lines.js), never from a figure the browser sends.
 
 const { requireActiveUser } = require('./_shared/require-active-user');
-const { priceFixedLines, r2 } = require('./_shared/fixed-variation-lines');
+const { priceFixedLines, stageFromFixedLines, r2 } = require('./_shared/fixed-variation-lines');
 const { checkCreditFits } = require('./_shared/credit-room');
 const { rateCardFor } = require('./_shared/rate-cards');
 // the job plan (item 92) is loaded only when used, inside its own try: it can never stop a variation
@@ -63,9 +65,21 @@ exports.handler = async (event) => {
       if (fixedTotal === 0) {
         return { statusCode: 400, body: JSON.stringify({ error: 'This variation comes to $0.00. Change a line so there is something to charge or credit.' }) };
       }
-      try { await checkCreditFits(supabaseAdmin, projectId, fixedTotal); } catch (e) {
+      // an approved one: its own stage is left out of what the job has left (it is being replaced)
+      const { data: current } = entryId ? await supabaseAdmin.from('job_variation_entries').select('id, approval_status, cost_centre_id').eq('id', entryId).eq('project_id', projectId).maybeSingle() : { data: null };
+      const isApproved = current?.approval_status === 'approved';
+      try { await checkCreditFits(supabaseAdmin, projectId, fixedTotal, isApproved ? { exceptCentreId: current.cost_centre_id } : undefined); } catch (e) {
         if (e.statusCode === 400) return { statusCode: 400, body: JSON.stringify({ error: e.message }) };
         throw e;
+      }
+      if (entryId && isApproved) {
+        const { rows, labour, materialCost, markup: stageMarkup, total } = stageFromFixedLines(fixedLines);
+        const { error: rErr } = await supabaseAdmin.rpc('variation_restage', {
+          p_entry_id: entryId, p_actor: user.id, p_description: desc, p_reason: String(reason || '').trim(), p_fixed_lines: fixedLines,
+          p_labour: labour, p_material_cost: materialCost, p_markup: stageMarkup, p_total: total, p_rows: rows,
+        });
+        if (rErr) return { statusCode: 400, body: JSON.stringify({ error: rErr.message }) };
+        return { statusCode: 200, body: JSON.stringify({ ok: true, id: entryId }) };
       }
       if (entryId) {
         // Only a draft can be rewritten: once sent, approved or declined the lines are what the client
