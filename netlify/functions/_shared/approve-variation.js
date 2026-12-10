@@ -6,6 +6,7 @@
 
 const { startFinalizeDocuments } = require('./start-finalize-documents');
 const { stageFromFixedLines } = require('./fixed-variation-lines');
+const { checkCreditFits, moneyText } = require('./credit-room');
 // the job plan (item 92) is loaded only when used, inside its own try: it can never stop this path
 const jobPlan = () => require('./job-plan');
 const METHOD_TEXT = { email: 'by email', phone: 'by phone call', in_person: 'in person' };
@@ -16,7 +17,9 @@ async function approveVariation(supabaseAdmin, entry, how) {
   // materials at cost with the markup, so Edit stages and job costing read like a quoted stage.
   // Lines from before 4 Nov 2026 are sell amounts at markup 0.
   const { rows, labour, materialCost, markup, total } = stageFromFixedLines(entry.fixed_lines);
-  if (!(total > 0)) { const e = new Error('This variation has no price on it.'); e.statusCode = 400; throw e; }
+  if (total === 0) { const e = new Error('This variation has no price on it.'); e.statusCode = 400; throw e; }
+  // below $0 it is a credit (item 136): it comes off the next invoice, so the job must still have that much to invoice
+  await checkCreditFits(supabaseAdmin, entry.project_id, total);
 
   // Claim it first: only one approval can move it to approved, so two at the same moment (client
   // signs while staff mark it approved, or a double tap) can't add two stages. Bug review M4.
@@ -73,12 +76,12 @@ async function approveVariation(supabaseAdmin, entry, how) {
 
   await supabaseAdmin.from('activity_log').insert({
     entity_type: 'project', entity_id: entry.project_id, action: 'variation_approved',
-    description: `${name2} approved ${howText} ($${total.toFixed(2)} ex GST)`, changed_by: how.approvedBy || null,
+    description: `${name2} approved ${howText} (${moneyText(total)} ex GST)`, changed_by: how.approvedBy || null,
   });
   if (entry.created_by && entry.created_by !== how.approvedBy) {
     await supabaseAdmin.rpc('create_notification', {
       p_user: entry.created_by, p_kind: 'variation', p_title: `Variation approved: ${entry.description}`,
-      p_body: `${who} approved it ($${total.toFixed(2)} ex GST). It is now a stage on the job.`,
+      p_body: `${who} approved it (${moneyText(total)} ex GST). ${total < 0 ? 'The credit comes off the next invoice.' : 'It is now a stage on the job.'}`,
       p_link: `/project.html?id=${entry.project_id}&tab=variations`, p_actor: how.approvedBy || null, p_dedupe: `variation-approved-${entry.id}`,
     });
   }
