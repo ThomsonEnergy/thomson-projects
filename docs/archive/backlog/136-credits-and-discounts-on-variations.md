@@ -1,6 +1,6 @@
 # 136. Credits and discounts on variations
 
-**Status:** Planned 9 Dec 2026 with the owner's answers, waiting on yes.
+**Status:** Live 10 Dec 2026 (owner: "push it to main"), PR 782, production migration 20270104000000 after a backup (`backup_20261210_variation_materials`, `backup_20261210_variation_entries`). Not clicked through on staging first.
 
 **Summary:** A variation can carry a credit (a material at a minus quantity), a dollar discount or a percentage off its total, and can come out negative overall as long as the job still has that much left to invoice.
 
@@ -15,7 +15,9 @@
 4. Invoicing a credit stage. Nothing to tick: the credit comes off, in full, the first invoice on the job big enough to hold it, and always off the final one. An invoice still never totals $0 or less. Xero gets it as a minus line on that invoice.
 5. Minus lines show in red with a minus sign in the editor, the Variations tab, the client's variation page, the PDFs and the invoice.
 
-**Migration** `20270104000000_variation_credits.sql`: `job_variation_materials` quantity check becomes `<> 0`, kind gains `discount`, new column `discount_percent`; `variation_material_add` allows a minus quantity and skips the stock step for it. Money and stock: backup before production.
+**Migration** `20270104000000_variation_credits.sql`: `job_variation_materials` quantity check becomes `<> 0`, kind gains `discount`, new column `discount_percent` with a check; added during the build and waiting on the owner's yes: the insert, update and delete policies let staff outside the pricing roles write Stock and prebuild rows at a quantity above zero only (a discount or a credit is Admin, Finance or Sales only), a check that a credit row never counts as having taken stock, and `job_material_costs` leaves credit lines out of the job's cost; `variation_material_add` allows a minus quantity and skips the stock step for it. Money and stock: backup before production.
+
+**How it was built (differences from the plan):** the minus is a line type, not a typed minus sign (a phone's number pad has none): "Credit" in the fixed-price editor, a "Credit" tick in the Stock picker. A credit stage always comes off whole. Tested 9 Dec 2026 with 12 unit checks on the sums, 18 database checks on a scratch Postgres with every migration applied, and the editor in a real browser; not yet clicked through on staging.
 
 **Done means**
 1. Fixed-price variation with 10 x cable and -2 x isolator: the total drops by the isolators' sell price and the client page shows the minus line.
@@ -24,4 +26,4 @@
 4. The same variation on a job with less than $1,000 left to invoice is refused with a plain message.
 5. Do-and-charge: add -1 of a Stock item, the Warehouse count does not move; remove it, still no move. A plus quantity takes stock out as today.
 
-Touches: `project.html`, `quote.html`, `js/variation-fixed-editor.js`, `js/invoice-claim.js`, `js/stock-picker.js`, `_shared/fixed-variation-lines.js`, `_shared/variation-lines.js`, `_shared/approve-variation.js`, `_shared/build-xero-invoice-payload.js`, `create-variation.js`, `bill-variations.js`, `create-invoice.js`, migration `20270104000000_variation_credits.sql`.
+Touches: `project.html`, `quote.html`, `invoice.html`, `js/supabase-client.js` (version numbers only), `js/variation-fixed-editor.js`, `js/invoice-claim.js`, `js/stock-picker.js`, `_shared/fixed-variation-lines.js`, `_shared/variation-lines.js`, `_shared/approve-variation.js`, `_shared/build-xero-invoice-payload.js`, `_shared/variation-discount.js` (new), `_shared/credit-room.js` (new), `_shared/job-plan.js`, `accept-variation.js`, `price-variations.js`, `create-variation.js`, `bill-variations.js`, `create-invoice.js`, migration `20270104000000_variation_credits.sql`.

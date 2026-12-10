@@ -4,7 +4,10 @@
 // Rates (billable_rate_tiers) and hours (a typed rate when no tier fits); a Materials line is quantity
 // x cost price, marked up by the variation's one Markup box (default from Settings > Company).
 // "+ From Stock or prebuild" adds Stock at its cost price and a prebuild's components grouped under
-// the prebuild's name, which the client's document shows as one line. Saving keeps it a draft and goes
+// the prebuild's name, which the client's document shows as one line. Item 136: a line's type can also
+// be Credit (a Materials line that comes off the price: its quantity is saved below zero) or Discount
+// (dollars, or a percent of the other lines, never marked up), and the total may come out below $0 (a
+// credit that comes off the job's next invoice). Saving keeps it a draft and goes
 // through /.netlify/functions/create-variation, which prices every line again on the server.
 // Downloaded by project.html the first time the editor is opened (openFixedVariationEditor there); needs supabase-client.js (supabaseClient, escapeHtml, money, friendlyError,
 // getPrebuilds, logActivity, loadStockPicker for openVariationStockPicker) and the page's markupOr45.
@@ -14,16 +17,24 @@
   const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
 
   // A line's sell amount, the same sum the server does (_shared/fixed-variation-lines.js).
+  // A Discount line is worked out from the others (discountAmount below), so it is 0 here.
   function lineAmount(l, markup) {
-    const qty = num(l.quantity), rate = num(l.unit_cost);
+    if (l.item_type === 'discount') return 0;
+    const qty = num(l.quantity) * (l.credit ? -1 : 1), rate = num(l.unit_cost);
     return l.item_type === 'labour' ? r2(qty * rate) : r2(qty * rate * (1 + markup / 100));
+  }
+  // What a Discount line takes off: its dollars, or its percent of the other lines' total.
+  function discountAmount(l, subtotal) {
+    const v = Math.abs(num(l.discount_value));
+    return -(l.discount_mode === 'percent' ? (subtotal > 0 ? r2(subtotal * Math.min(100, v) / 100) : 0) : r2(v));
   }
 
   // Lines saved before 4 Nov 2026 have only { description, item_type, amount }: the amount is the sell
   // price. Loaded as quantity 1 at that price (materials taken back to cost so the markup box leaves
   // the total as it was).
   function loadLine(l, markup) {
-    if (l.quantity != null) return { ...l };
+    if (l.item_type === 'discount') return { description: l.description || '', item_type: 'discount', discount_mode: l.discount_percent ? 'percent' : 'dollars', discount_value: l.discount_percent ? num(l.discount_percent) : Math.abs(num(l.amount)) };
+    if (l.quantity != null) return { ...l, quantity: Math.abs(num(l.quantity)), credit: num(l.quantity) < 0 };
     const amount = num(l.amount);
     return {
       description: l.description || '', item_type: l.item_type === 'labour' ? 'labour' : 'material', quantity: 1,
@@ -70,50 +81,72 @@
         <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
           <button type="button" class="secondary" id="fv-add-line" style="font-size:12px; padding:6px 10px;">+ Add a line</button>
           <button type="button" class="secondary" id="fv-add-stock" style="font-size:12px; padding:6px 10px;">+ From Stock or prebuild</button>
+          <button type="button" class="secondary" id="fv-add-discount" style="font-size:12px; padding:6px 10px;">+ Discount</button>
         </div>
         <p style="margin:12px 0 0; font-size:14px;">Total: <strong id="fv-total">$0.00</strong> ex GST <span class="subtitle" id="fv-total-gst"></span></p>
+        <p class="subtitle" id="fv-credit-note" style="margin:4px 0 0; font-size:12px; display:none;">This variation is a credit. Once the client approves it, it comes off the job's next invoice by itself.</p>
         <div id="fv-msg"></div>
         <div style="margin-top:12px;"><button type="button" id="fv-save">Save draft</button> <button type="button" class="secondary" id="fv-cancel">Cancel</button></div>
       </div>`;
     document.body.appendChild(overlay);
     const $ = (sel) => overlay.querySelector(sel);
     const linesEl = $('#fv-lines');
-    const sum = () => lines.reduce((s, l) => s + lineAmount(l, markup), 0);
+    const subtotal = () => r2(lines.reduce((s, l) => s + lineAmount(l, markup), 0));
+    const amountOf = (l) => (l.item_type === 'discount' ? discountAmount(l, subtotal()) : lineAmount(l, markup));
+    const sum = () => r2(lines.reduce((s, l) => s + amountOf(l), 0));
     const refreshTotal = () => {
-      $('#fv-total').textContent = money(sum());
-      $('#fv-total-gst').textContent = `(${money(sum() * 1.1)} inc GST)`;
-      lines.forEach((l, i) => { const el = linesEl.querySelector(`.fv-l-amt[data-i="${i}"]`); if (el) el.textContent = money(lineAmount(l, markup)); });
+      const total = sum();
+      $('#fv-total').textContent = money(total);
+      $('#fv-total').style.color = total < 0 ? 'var(--red)' : '';
+      $('#fv-total-gst').textContent = `(${money(total * 1.1)} inc GST)`;
+      $('#fv-credit-note').style.display = total < 0 ? '' : 'none';
+      lines.forEach((l, i) => {
+        const el = linesEl.querySelector(`.fv-l-amt[data-i="${i}"]`);
+        if (el) { const amt = amountOf(l); el.textContent = money(amt); el.style.color = amt < 0 ? 'var(--red)' : ''; }
+      });
     };
 
     const tierOptions = (l) => `<option value="">Rate typed below</option>${TIERS.map(t => `<option value="${esc(t.id)}" ${l.rate_tier_id === t.id ? 'selected' : ''}>${esc(t.name)} (${money(t.sell_rate)}/hr)</option>`).join('')}`;
     const renderLines = () => {
       let lastGroup = null;
       linesEl.innerHTML = lines.map((l, i) => {
-        const isLabour = l.item_type === 'labour';
+        const isLabour = l.item_type === 'labour', isDiscount = l.item_type === 'discount';
+        const typeValue = isDiscount ? 'discount' : l.credit ? 'credit' : l.item_type;
         const groupHead = l.prebuild_group_id && l.prebuild_group_id !== lastGroup
           ? `<p class="subtitle" style="margin:8px 0 4px; font-size:12px;">Prebuild: <b>${esc(l.prebuild_client_description || '')}</b> (the client sees it as one line)</p>` : '';
         lastGroup = l.prebuild_group_id || null;
         return `${groupHead}
           <div style="display:grid; grid-template-columns:1fr 110px auto; gap:6px; margin-bottom:4px; align-items:center; ${l.prebuild_group_id ? 'padding-left:12px; border-left:2px solid var(--border);' : ''}">
-            <input class="fv-l-desc" data-i="${i}" value="${esc(l.description)}" placeholder="${isLabour ? 'Optional - defaults to the rate tier name' : 'Description'}" style="margin:0;" />
-            <select class="fv-l-type" data-i="${i}" style="margin:0;"><option value="labour" ${isLabour ? 'selected' : ''}>Labour</option><option value="material" ${!isLabour ? 'selected' : ''}>Materials</option></select>
+            <input class="fv-l-desc" data-i="${i}" value="${esc(l.description)}" placeholder="${isLabour ? 'Optional - defaults to the rate tier name' : isDiscount ? 'Optional - e.g. Loyalty discount' : l.credit ? 'What is coming off, e.g. Isolator not needed' : 'Description'}" style="margin:0;" />
+            <select class="fv-l-type" data-i="${i}" style="margin:0;">${[['labour', 'Labour'], ['material', 'Materials'], ['credit', 'Credit'], ['discount', 'Discount']].map(([v, t]) => `<option value="${v}" ${typeValue === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
             <button type="button" class="secondary fv-l-del" data-i="${i}" style="font-size:12px; padding:4px 9px;">&times;</button>
           </div>
+          ${isDiscount ? `<div class="fv-row2">
+            <select class="fv-l-dmode" data-i="${i}" style="margin:0;"><option value="dollars" ${l.discount_mode === 'percent' ? '' : 'selected'}>$ off</option><option value="percent" ${l.discount_mode === 'percent' ? 'selected' : ''}>% off</option></select>
+            <span class="subtitle" style="font-size:12px;">${l.discount_mode === 'percent' ? 'of the other lines, ex GST' : 'ex GST, no markup'}</span>
+            <input class="fv-l-dval" data-i="${i}" type="number" min="0" step="0.01" inputmode="decimal" value="${l.discount_value === '' ? '' : num(l.discount_value)}" placeholder="${l.discount_mode === 'percent' ? '%' : '$'}" style="margin:0;" />
+            <span class="fv-l-amt" data-i="${i}"></span>
+          </div>` : `
           <div class="fv-row2" style="${l.prebuild_group_id ? 'padding-left:12px; border-left:2px solid var(--border);' : ''}">
             <input class="fv-l-qty" data-i="${i}" type="number" min="0" step="0.01" inputmode="decimal" value="${l.quantity === '' ? '' : num(l.quantity)}" placeholder="${isLabour ? 'Hours' : 'Qty'}" style="margin:0;" />
             ${isLabour ? `<select class="fv-l-tier" data-i="${i}" style="margin:0; min-width:0;">${tierOptions(l)}</select>` : `<span class="subtitle" style="font-size:12px;">at cost each + ${num(markup)}%</span>`}
             <input class="fv-l-cost" data-i="${i}" type="number" min="0" step="0.01" inputmode="decimal" value="${l.unit_cost === '' ? '' : num(l.unit_cost)}" placeholder="${isLabour ? '$/hr' : 'Cost $'}" style="margin:0;" ${isLabour && l.rate_tier_id ? 'readonly' : ''} />
             <span class="fv-l-amt" data-i="${i}"></span>
-          </div>`;
+          </div>`}`;
       }).join('');
       linesEl.querySelectorAll('.fv-l-desc').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].description = el.value; }));
       linesEl.querySelectorAll('.fv-l-type').forEach(el => el.addEventListener('change', () => {
         const l = lines[el.dataset.i];
-        l.item_type = el.value;
-        if (l.item_type === 'material') l.rate_tier_id = '';
+        // Credit is a Materials line that comes off; Discount keeps only its words
+        l.item_type = el.value === 'credit' ? 'material' : el.value;
+        l.credit = el.value === 'credit';
+        if (l.item_type !== 'labour') l.rate_tier_id = '';
+        if (l.item_type === 'discount') { l.discount_mode = l.discount_mode || 'dollars'; l.discount_value = l.discount_value ?? ''; l.prebuild_group_id = null; l.prebuild_client_description = null; }
         renderLines(); refreshTotal();
       }));
       linesEl.querySelectorAll('.fv-l-qty').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].quantity = el.value; refreshTotal(); }));
+      linesEl.querySelectorAll('.fv-l-dmode').forEach(el => el.addEventListener('change', () => { lines[el.dataset.i].discount_mode = el.value; renderLines(); }));
+      linesEl.querySelectorAll('.fv-l-dval').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].discount_value = el.value; refreshTotal(); }));
       linesEl.querySelectorAll('.fv-l-cost').forEach(el => el.addEventListener('input', () => { lines[el.dataset.i].unit_cost = el.value; refreshTotal(); }));
       linesEl.querySelectorAll('.fv-l-tier').forEach(el => el.addEventListener('change', () => {
         const l = lines[el.dataset.i];
@@ -128,6 +161,7 @@
     renderLines();
     $('#fv-markup').addEventListener('input', () => { markup = Math.max(0, num($('#fv-markup').value)); renderLines(); });
     $('#fv-add-line').addEventListener('click', () => { lines.push(blankLine()); renderLines(); });
+    $('#fv-add-discount').addEventListener('click', () => { lines.push({ description: '', item_type: 'discount', discount_mode: 'dollars', discount_value: '' }); renderLines(); });
 
     // Priced like a quote stage: Stock at its cost price (the markup box marks it up), a prebuild's
     // components one line each (its labour at the prebuild's own rate, its materials at cost), grouped
@@ -163,22 +197,29 @@
       const msg = $('#fv-msg');
       const description = $('#fv-desc').value.trim();
       const reason = $('#fv-reason').value.trim();
-      const clean = lines.map(l => ({
+      // a Discount goes up as its dollars or its percent: the server works out what it takes off
+      const discounts = lines.filter(l => l.item_type === 'discount' && Math.abs(num(l.discount_value)) > 0).map(l => ({
+        description: String(l.description || '').trim(), item_type: 'discount',
+        ...(l.discount_mode === 'percent' ? { discount_percent: Math.min(100, Math.abs(num(l.discount_value))) } : { amount: Math.abs(num(l.discount_value)) }),
+      }));
+      const clean = lines.filter(l => l.item_type !== 'discount').map(l => ({
         description: String(l.description || '').trim() || (l.item_type === 'labour' && tierById(l.rate_tier_id) ? tierById(l.rate_tier_id).name : ''),
-        item_type: l.item_type === 'labour' ? 'labour' : 'material', quantity: num(l.quantity), unit_cost: num(l.unit_cost),
+        item_type: l.item_type === 'labour' ? 'labour' : 'material', quantity: Math.abs(num(l.quantity)) * (l.credit ? -1 : 1), unit_cost: num(l.unit_cost),
         rate_tier_id: l.rate_tier_id || null, prebuild_group_id: l.prebuild_group_id || null, prebuild_client_description: l.prebuild_client_description || null,
-      })).filter(l => l.description && l.quantity > 0);
+      })).filter(l => l.description && l.quantity !== 0);
       if (!description) { msg.innerHTML = `<div class="error-box">Say what the extra work is.</div>`; return; }
       if (!reason) { msg.innerHTML = `<div class="error-box">Add the reason, so the client knows why.</div>`; return; }
       if (!clean.length) { msg.innerHTML = `<div class="error-box">Add at least one priced line: a description and hours or a quantity.</div>`; return; }
       if (clean.some(l => !(l.unit_cost > 0))) { msg.innerHTML = `<div class="error-box">Every line needs a rate tier or rate (labour) or a cost each (materials).</div>`; return; }
+      if (discounts.some(l => l.discount_percent) && !(subtotal() > 0)) { msg.innerHTML = `<div class="error-box">A % discount needs lines that add up to more than $0. Use a $ discount instead.</div>`; return; }
+      if (sum() === 0) { msg.innerHTML = `<div class="error-box">This comes to $0.00. Change a line so there is something to charge or credit.</div>`; return; }
       const saveBtn = $('#fv-save');
       saveBtn.disabled = true;
       try {
         const { data: { session } } = await supabaseClient.auth.getSession();
         const res = await fetch('/.netlify/functions/create-variation', {
           method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-          body: JSON.stringify({ projectId: project.id, entryId: entry ? entry.id : null, type: 'fixed', description, reason, lines: clean, markupPercent: markup }),
+          body: JSON.stringify({ projectId: project.id, entryId: entry ? entry.id : null, type: 'fixed', description, reason, lines: [...clean, ...discounts], markupPercent: markup }),
         });
         const d = await res.json().catch(() => ({}));
         if (!res.ok || !d.ok) throw new Error(d.error || 'Could not save it');
