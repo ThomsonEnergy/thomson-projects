@@ -9,6 +9,7 @@
 // nothing is guessed.
 
 const XLSX = require('xlsx');
+const { addDays } = require('../../../public/js/plan-calc.js');
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 const UNIT = /[A-Z]{2,}\d{4}\b/;
@@ -20,7 +21,6 @@ const text = (cell) => (cell && cell.v != null ? String(cell.w != null && cell.t
 // a spreadsheet's day number to a date: day 1 is 31 Dec 1899
 const serialToYmd = (n) => new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000).toISOString().slice(0, 10);
 const isDateSerial = (n) => typeof n === 'number' && n > 40000 && n < 62000; // 2009 to 2069
-const addDays = (ymd, n) => { const d = new Date(`${ymd}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // a time of day cell (a fraction of a day) or typed text like 8:00 or 3.45pm
 function timeOf(cell) {
   if (!cell || cell.v == null) return null;
@@ -125,15 +125,16 @@ function readTafeSheet(buffer) {
         const words = text(at(r, c));
         if (!words) continue;
         // every day this cell covers (a join across the week is a block or a break)
-        const covered = cols.filter((o) => (m ? o.am >= m.s.c && o.am <= m.e.c : o === col) || o === col);
+        const covered = cols.filter((o) => o === col || (m && o.am >= m.s.c && o.am <= m.e.c));
         const wholeDay = half === 'am' && m && col.pm != null && m.e.c >= col.pm;
+        // a unit code is a TAFE day; ABSENT, a break or a holiday is left out; anything else is checked by a person
+        const label = unitLabel(words);
+        const absent = /absent/i.test(words);
+        const kind = UNIT.test(words.toUpperCase()) && !absent ? 'tafe' : absent || NOT_TAFE.test(words) ? 'left' : 'unread';
         for (const o of covered) {
           const date = addDays(monday, o.day);
-          const part = o === col ? (wholeDay ? 'all' : half) : 'all';
-          if (UNIT.test(words.toUpperCase()) && !/absent/i.test(words)) put(date, part, o, unitLabel(words));
-          else if (/absent/i.test(words)) left.push({ date, text: unitLabel(words) });
-          else if (NOT_TAFE.test(words)) left.push({ date, text: unitLabel(words) });
-          else unread.push({ date, text: unitLabel(words) });
+          if (kind === 'tafe') put(date, o === col ? (wholeDay ? 'all' : half) : 'all', o, label);
+          else (kind === 'left' ? left : unread).push({ date, text: label });
         }
       }
     }

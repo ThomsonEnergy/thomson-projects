@@ -2,9 +2,9 @@
    (js/plan-panels.js). Loaded by schedule.html (the Plan view) and dashboard.html (the Plan under the
    Pipeline). Every colour on the chart has a line in the legend (.plan-key). */
 .plan-top { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px; font-size:12px; }
-.plan-key { display:flex; align-items:center; gap:6px; flex-wrap:wrap; color:var(--muted); }
+.plan-key { display:flex; align-items:center; gap:6px; row-gap:2px; flex-wrap:wrap; color:var(--muted); font-size:11px; margin-bottom:6px; }
 .plan-sw { display:inline-block; width:14px; height:10px; border-radius:3px; margin:0 4px 0 8px; vertical-align:-1px; }
-.plan-sw.job { background:var(--accent); } .plan-sw.var { background:#f2a53a; }
+.plan-sw.job { background:var(--btn-bg); } .plan-sw.var { background:#f2a53a; }
 .plan-sw.quote { border:1.5px dashed var(--muted); } .plan-sw.booked { background:rgba(0,0,0,0.45); }
 .plan-sw.slip { background:var(--red); }
 .plan-muted { color:var(--muted); font-size:12px; }
@@ -65,10 +65,8 @@
 .plan-pill:focus-visible { outline:2px solid var(--accent); }
 #plan-search { width:230px; max-width:100%; margin:0; padding:4px 8px; font-size:13px; }
 /* the legend: one swatch for every colour on the chart */
-.plan-key { font-size:11px; margin-bottom:6px; row-gap:2px; }
 .plan-key span { white-space:nowrap; }
 .plan-key-break { flex-basis:100%; height:0; }
-.plan-sw.job { background:var(--btn-bg); }
 .plan-sw.likely { background:var(--plan-likely-dim); border:1.5px dashed var(--plan-likely); }
 .plan-sw.order { width:0; height:0; border-radius:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:8px solid var(--red); }
 .plan-sw.today { width:2px; height:12px; border-radius:0; background:var(--red); }
@@ -110,10 +108,10 @@ body.plan-dragging, body.plan-dragging * { cursor:grabbing !important; user-sele
 .plan-history { margin-top:12px; font-size:12px; }
 .plan-history ul { margin:2px 0 0; padding-left:16px; max-height:130px; overflow-y:auto; }
 .plan-crew-scroll { max-height:46vh; overflow:auto; border:1px solid var(--border); border-radius:8px; }
-.plan-crew { width:100%; border-collapse:collapse; font-size:13px; }
-.plan-crew th, .plan-crew td { padding:3px 8px; border-bottom:1px solid var(--border); text-align:right; }
+/* the site's table, tighter, numbers to the right */
+.plan-crew th, .plan-crew td { padding:3px 8px; text-align:right; }
 .plan-crew th:first-child, .plan-crew td:first-child { text-align:left; }
-.plan-crew th { position:sticky; top:0; background:var(--surface); font-size:11px; color:var(--muted); font-weight:600; }
+.plan-crew th { position:sticky; top:0; background:var(--surface); }
 .plan-crew tfoot td { border-bottom:none; font-weight:600; }
 @media (max-width: 899px) {
   .plan-main { flex-direction:column; }

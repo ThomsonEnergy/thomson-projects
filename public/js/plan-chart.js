@@ -16,9 +16,9 @@ const PlanChart = (() => {
   const LABEL_W = 250;
   const SIDE_W = 250;
   const WEEKS = 12;
-  const S = { el: null, canEdit: false, isAdmin: false, role: 'staff', myId: null, start: null, focus: null, data: null, onLabel: null, onChange: null, undo: null };
+  const S = { el: null, canEdit: false, role: 'staff', myId: null, start: null, focus: null, q: '', data: null, fixed: null, byId: new Map(), dayW: 0, onLabel: null, onChange: null, undo: null };
   const today = () => sydneyDateKey(new Date());
-  const mondayOf = (ymd) => { const dow = new Date(ymd + 'T00:00:00Z').getUTCDay(); return P.addDays(ymd, dow === 0 ? -6 : 1 - dow); };
+  const mondayOf = P.mondayOf;
   const ref = (p) => (p.job_number ? `J${p.job_number}` : `Q${p.quote_number || ''}`);
   const isPhone = () => window.innerWidth < 900;
   const daysText = (n) => `${Number(n)} day${Number(n) === 1 ? '' : 's'}`;
@@ -27,41 +27,45 @@ const PlanChart = (() => {
   const OFF_HOLD = { hold_reason: null, hold_note: null, hold_check_on: null, held_at: null, held_by: null };
   const PROJECT_COLS = 'id, name, job_number, quote_number, client_name, pipeline_stage, status, sent_at, expired, created_by';
 
-  async function call(body) {
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    const res = await fetch('/.netlify/functions/plan-email', {
-      method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) throw new Error(data.error || `Failed (${res.status})`);
-    return data;
-  }
-
   // ---------- data ----------
   const virtualMain = (p, crew) => ({ id: null, virtual: true, project_id: p.id, cost_centre_id: null, onsite_days: 1, crew_size: crew, lead_weeks: 0, start_date: null, end_date: null, hold_reason: null, likely: false });
 
-  async function load() {
-    const t = today();
+  const q = (p) => p.then(({ data, error }) => { if (error) throw error; return data || []; });
+
+  // What a move cannot change: the plan settings, public holidays, names and the crew. Read once when
+  // the plan opens, and again after the plan settings are saved.
+  async function loadFixed(t) {
     const from = P.addDays(t, -60);
-    const q = (p) => p.then(({ data, error }) => { if (error) throw error; return data || []; });
-    const W = 'job_windows';
-    const WCOLS = `*, projects!inner(${PROJECT_COLS}), cost_centres(name)`;
-    const [settings, holidays, people, cap, jobWins, quoteWins, likelyWins, focusWins] = await Promise.all([
+    const [settings, holidays, people, cap] = await Promise.all([
       q(supabaseClient.from('company_settings').select('plan_day_hours, plan_crew_size, plan_lead_weeks, plan_slip_days').eq('id', 1)),
       q(supabaseClient.from('public_holidays').select('holiday_date').gte('holiday_date', from)),
       q(supabaseClient.from('profiles').select('id, full_name')),
       q(supabaseClient.rpc('plan_capacity', { p_from: from, p_to: P.addDays(t, 420) })),
+    ]);
+    const s = settings[0] || {};
+    const settingsOut = { dayHours: Number(s.plan_day_hours) || 8, crew: Number(s.plan_crew_size) || 2, leadWeeks: s.plan_lead_weeks == null ? 2 : Number(s.plan_lead_weeks), slipDays: s.plan_slip_days == null ? 2 : Number(s.plan_slip_days) };
+    return { today: t, settings: settingsOut, cap, holidays: new Set(holidays.map((h) => h.holiday_date)), names: new Map(people.map((p) => [p.id, p.full_name || ''])) };
+  }
+
+  async function load() {
+    const t = today();
+    if (!S.fixed || S.fixed.today !== t) S.fixed = await loadFixed(t);
+    const { settings: settingsOut, names } = S.fixed;
+    const W = 'job_windows';
+    const WCOLS = `*, projects!inner(${PROJECT_COLS}), cost_centres(name)`;
+    const [jobWins, quoteWins, likelyWins, focusWins, activeJobs] = await Promise.all([
       // only the rows the plan draws (a request returns at most 1,000 rows, and every quote opened
-      // keeps one): jobs with site work ahead, sent quotes, likely quotes, and the one it was opened on
+      // keeps one): jobs with site work ahead, sent quotes, likely quotes still open, and the one it was opened on
       q(supabaseClient.from(W).select(WCOLS).not('projects.job_number', 'is', null).in('projects.pipeline_stage', P.ACTIVE_STAGES)),
       q(supabaseClient.from(W).select(WCOLS).is('projects.job_number', null).eq('projects.status', 'sent').eq('projects.expired', false)),
-      q(supabaseClient.from(W).select(WCOLS).is('projects.job_number', null).eq('likely', true)),
+      q(supabaseClient.from(W).select(WCOLS).is('projects.job_number', null).eq('likely', true).eq('projects.expired', false).not('projects.status', 'in', '(approved,declined)')),
       S.focus ? q(supabaseClient.from(W).select(WCOLS).eq('project_id', S.focus)) : Promise.resolve([]),
+      // every job with site work ahead is on the plan, even one made without a quote (a direct job, a job
+      // from a lead, a portal book-in): with no plan row yet it sits in No dates yet until it is placed
+      q(supabaseClient.from('projects').select(PROJECT_COLS).not('job_number', 'is', null).in('pipeline_stage', P.ACTIVE_STAGES)),
     ]);
     const seen = new Set();
     const windows = [...jobWins, ...quoteWins, ...likelyWins, ...focusWins].filter((w) => !seen.has(w.id) && seen.add(w.id));
-    const s = settings[0] || {};
     const openQuote = (p) => !p.expired && !['approved', 'declined'].includes(p.status);
     const live = windows.filter((w) => {
       const p = w.projects;
@@ -75,8 +79,7 @@ const PlanChart = (() => {
       // a client's open ask for a date from the portal (item 74 point 9a)
       q(supabaseClient.from('portal_booking_requests').select('project_id, ask_date, ask_time').in('project_id', jobIds).is('answered_at', null).is('withdrawn_at', null)),
     ]) : [[], [], []];
-    const settingsOut = { dayHours: Number(s.plan_day_hours) || 8, crew: Number(s.plan_crew_size) || 2, leadWeeks: s.plan_lead_weeks == null ? 2 : Number(s.plan_lead_weeks), slipDays: s.plan_slip_days == null ? 2 : Number(s.plan_slip_days) };
-    const ctx = P.crewContext(Array.isArray(cap) ? null : cap, new Set(holidays.map((h) => h.holiday_date)), settingsOut.dayHours);
+    const ctx = P.crewContext(S.fixed.cap, S.fixed.holidays, settingsOut.dayHours);
 
     // one entry per job or quote: its own window, its variations, bookings and orders
     const byProject = new Map();
@@ -85,9 +88,6 @@ const PlanChart = (() => {
       if (w.cost_centre_id) g.variations.push(w); else g.main = w;
       byProject.set(w.project_id, g);
     }
-    // every job with site work ahead is on the plan, even one made without a quote (a direct job, a job
-    // from a lead, a portal book-in): with no plan row yet it sits in No dates yet until it is placed
-    const activeJobs = await q(supabaseClient.from('projects').select(PROJECT_COLS).not('job_number', 'is', null).in('pipeline_stage', P.ACTIVE_STAGES));
     for (const p of activeJobs) {
       const g = byProject.get(p.id);
       if (g && g.main) continue;
@@ -124,16 +124,16 @@ const PlanChart = (() => {
     }
     const byStart = (a, b) => ((a.span && a.span.start) || '9').localeCompare((b.span && b.span.start) || '9') || ref(a.project).localeCompare(ref(b.project), undefined, { numeric: true });
     S.data = {
-      settings: settingsOut, ctx, load, likelyLoad, today: t,
-      names: new Map(people.map((p) => [p.id, p.full_name || ''])),
+      settings: settingsOut, ctx, load, likelyLoad, today: t, names,
       jobs: allJobs.filter((g) => !g.held).sort(byStart),
       held: allJobs.filter((g) => g.held).sort(byStart),
       quotes: items.filter((g) => !g.isJob).sort(byStart),
     };
+    S.byId = new Map(items.map((g) => [g.project.id, g]));
   }
 
   const everything = () => (S.data ? [...S.data.jobs, ...S.data.held, ...S.data.quotes] : []);
-  const find = (projectId) => everything().find((g) => g.project.id === projectId);
+  const find = (projectId) => S.byId.get(projectId);
   // The plan's entry for a job or quote. projectRow is a Pipeline tile's own row, for one the plan
   // has not drawn (a quote not sent yet): it gets a plan row the moment it is placed.
   function groupFor(projectId, projectRow) {
@@ -150,7 +150,7 @@ const PlanChart = (() => {
     if (!g) return null;
     if (g.held) return { kind: 'held', tone: 'warn', text: `On hold: ${P.holdLabel(g.main)}` };
     if (g.isJob) return g.span ? { kind: 'dated', tone: g.slip ? 'bad' : g.bookedDays.length ? 'ok' : '', text: P.fmtRange(g.span.start, g.span.end).replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) /g, '') } : { kind: 'undated', tone: 'bad', text: 'No dates yet' };
-    return g.likely ? { kind: 'likely', tone: 'likely', text: `Likely: ${P.fmtDay(g.span.start).replace(/^\S+ /, '')}` } : { kind: 'quote', tone: '', text: 'Not on plan' };
+    return g.likely ? { kind: 'likely', tone: 'likely', text: `Likely: ${P.fmtDay(g.span.start).replace(/^\S+ /, '')}` } : null;
   }
 
   // ---------- writes ----------
@@ -166,7 +166,7 @@ const PlanChart = (() => {
     if (!g.main.virtual) return g.main;
     const { settings } = S.data;
     const { data: centres } = await supabaseClient.from('cost_centres').select('variation_entry_id, cost_centre_line_items(item_type, quantity)').eq('project_id', g.project.id);
-    const hours = (centres || []).filter((c) => g.isJob || !c.variation_entry_id).reduce((sum, c) => sum + (c.cost_centre_line_items || []).filter((li) => li.item_type === 'labour').reduce((h, li) => h + (Number(li.quantity) || 0), 0), 0);
+    const hours = P.labourHours((centres || []).filter((c) => g.isJob || !c.variation_entry_id));
     const row = { project_id: g.project.id, onsite_days: P.daysFromHours(hours, settings.crew, settings.dayHours), crew_size: settings.crew, lead_weeks: g.isJob ? 0 : settings.leadWeeks, updated_by: S.myId };
     if (!g.isJob) row.quoter_id = g.project.created_by || S.myId;
     let { data, error } = await supabaseClient.from('job_windows').insert(row).select('*').single();
@@ -185,26 +185,34 @@ const PlanChart = (() => {
     return P.firstGap({ days: g.main.onsite_days, crew: g.main.crew_size, earliest: P.addDays(t, Number(g.main.lead_weeks) * 7), load: others, ctx });
   }
 
+  // A quote's own row also keeps the wait its proposal shows ("Estimated start"), so moving the place
+  // it holds, or letting it go, changes what the client reads.
+  const waitFor = (start) => P.waitRange(S.data.today, start).text;
+
   // Give the main bar these dates. A job comes off hold; a quote becomes likely. Variations that had
   // dates keep their distance from the job; ones with none follow straight after it.
   async function placeWindows(g, start, end) {
     const { holidays } = S.data.ctx;
     const was = g.main.start_date;
-    await saveWindow(g.main.id, { start_date: start, end_date: end, ...(g.isJob ? OFF_HOLD : { likely: true }) });
+    const saves = [saveWindow(g.main.id, { start_date: start, end_date: end, ...(g.isJob ? OFF_HOLD : { likely: true, wait_text: waitFor(start) }) })];
     let after = end;
     for (const v of g.variations) {
-      let vs;
-      if (v.start_date && was) vs = P.nextWorkDay(P.addDays(v.start_date, P.daysBetween(was, start)), holidays);
-      else vs = P.nextWorkDay(P.addDays(after, 1), holidays);
-      const ve = P.endAfterWorkDays(vs, v.start_date ? Math.max(1, P.workDaysIn(v.start_date, v.end_date, holidays).length) : v.onsite_days, holidays);
-      await saveWindow(v.id, { start_date: vs, end_date: ve });
+      const vs = P.nextWorkDay(v.start_date && was ? P.addDays(v.start_date, P.daysBetween(was, start)) : P.addDays(after, 1), holidays);
+      const ve = P.keepLength(v, vs, holidays);
+      saves.push(saveWindow(v.id, { start_date: vs, end_date: ve }));
       if (ve > after) after = ve;
     }
+    await Promise.all(saves);
   }
 
   // ---------- Undo ----------
-  const SNAP = ['start_date', 'end_date', 'onsite_days', 'onsite_days_typed', 'crew_size', 'lead_weeks', 'hold_reason', 'hold_note', 'hold_check_on', 'held_at', 'held_by', 'likely'];
+  const SNAP = ['start_date', 'end_date', 'onsite_days', 'onsite_days_typed', 'crew_size', 'lead_weeks', 'hold_reason', 'hold_note', 'hold_check_on', 'held_at', 'held_by', 'likely', 'wait_text'];
   const snap = (w) => Object.fromEntries(SNAP.map((k) => [k, w[k] == null ? (['likely', 'onsite_days_typed'].includes(k) ? false : null) : w[k]]));
+
+  // Bring a job's place into the weeks on screen (not one on hold, which is off the chart).
+  function jumpTo(g) {
+    if (g && g.span && !g.held && (g.span.start < S.start || g.span.start > viewEnd())) S.start = mondayOf(g.span.start);
+  }
 
   // One change to the plan: remembers how the job's rows stood, runs the change (fn returns the words
   // for the message), redraws, and offers Undo. show: jump the chart to where the job went.
@@ -216,15 +224,14 @@ const PlanChart = (() => {
       before = g.rows.filter((w) => w.id).map((w) => ({ id: w.id, was: snap(w) }));
       label = await fn();
     } catch (err) {
+      // a change that stopped part way can still be put back as it was
+      if (before) S.undo = { projectId, label: `${ref(g.project)}: the change that did not finish`, before };
       showToast(friendlyError(err), { error: true });
       await refresh();
       return false;
     }
     S.undo = { projectId, label, before };
-    await refresh();
-    const now = find(projectId);
-    if (show && now && now.span && (now.span.start < S.start || now.span.start > viewEnd())) { S.start = mondayOf(now.span.start); render(); }
-    if (show) { S.focus = projectId; render(); }
+    await refresh(() => { if (show) { S.focus = projectId; jumpTo(find(projectId)); } });
     toastUndo(label);
     return true;
   }
@@ -246,11 +253,9 @@ const PlanChart = (() => {
     if (!u) return;
     S.undo = null;
     try {
-      for (const r of u.before) await saveWindow(r.id, r.was);
+      await Promise.all(u.before.map((r) => saveWindow(r.id, r.was)));
       S.focus = u.projectId;
-      await refresh();
-      const now = find(u.projectId);
-      if (now && now.span && (now.span.start < S.start || now.span.start > viewEnd())) { S.start = mondayOf(now.span.start); render(); }
+      await refresh(() => jumpTo(find(u.projectId)));
       showToast(`Undone: ${u.label}`);
     } catch (err) { showToast(friendlyError(err), { error: true }); await refresh(); }
   }
@@ -277,7 +282,7 @@ const PlanChart = (() => {
     if (!g) return;
     S.q = '';
     S.focus = projectId;
-    if (g.span && !g.held && (g.span.start < S.start || g.span.start > viewEnd())) S.start = mondayOf(g.span.start);
+    jumpTo(g);
     render();
   }
 
@@ -289,8 +294,7 @@ const PlanChart = (() => {
       const { holidays } = S.data.ctx;
       const wasStart = g.main.start_date;
       const start = P.nextWorkDay(ymd, holidays);
-      const days = wasStart ? Math.max(1, P.workDaysIn(g.main.start_date, g.main.end_date, holidays).length) : g.main.onsite_days;
-      const end = P.endAfterWorkDays(start, days, holidays);
+      const end = P.keepLength(g.main, start, holidays);
       await placeWindows(g, start, end);
       return moveLabel(g, wasStart, start, end);
     }, { show: true });
@@ -298,7 +302,7 @@ const PlanChart = (() => {
 
   // ---------- drawing ----------
   function statusChip(g) {
-    if (g.likely) return `<span class="plan-chip likely">Likely</span>${g.span.start < S.data.today ? '<span class="plan-chip bad">Its dates have passed: move it</span>' : `<span class="plan-chip">Holding ${esc(P.fmtDay(g.span.start))}</span>`}`;
+    if (g.likely) return `<span class="plan-chip likely">Likely</span>${!P.heldPlace(g.main, S.data.today) ? '<span class="plan-chip bad">Its dates have passed: move it</span>' : `<span class="plan-chip">Holding ${esc(P.fmtDay(g.span.start))}</span>`}`;
     if (!g.isJob) return `<span class="plan-chip">Tell the client: ${esc(g.wait.text)}</span>`;
     if (g.held) return `<span class="plan-chip warn">${esc(P.holdLabel(g.main))}</span>`;
     if (!g.span) return '<span class="plan-chip warn">No dates yet</span>';
@@ -318,7 +322,7 @@ const PlanChart = (() => {
     const sum = (m) => days.reduce((n, d) => n + (m.get(d) || 0), 0);
     const round = (n) => Math.round(n * 10) / 10;
     const people = ctx.crew.map((p) => {
-      const leave = days.filter((d) => (ctx.leave || []).some((l) => l.staff_id === p.id && l.start_date <= d && l.end_date >= d)).length;
+      const leave = days.filter((d) => P.onLeave(p.id, d, ctx)).length;
       const off = days.reduce((n, d) => n + ((ctx.off.get(`${p.id}|${d}`)) || 0), 0);
       return { ...p, leave, off: round(off), days: round(days.reduce((n, d) => n + P.personOn(p, d, ctx), 0)) };
     });
@@ -351,23 +355,19 @@ const PlanChart = (() => {
   const PHONE_LEGEND = `<div class="plan-key">${LOAD_KEY}</div>`;
 
   // the find box: job or quote number, job name or client
-  const findWords = () => String(S.q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = (g, words) => !words.length || words.every((w) => `${ref(g.project)} ${g.project.name || ''} ${g.project.client_name || ''}`.toLowerCase().includes(w));
+  const hit = (g) => matchesAllWords(`${ref(g.project)} ${g.project.name || ''} ${g.project.client_name || ''}`, S.q || '');
   // Typed words that match one job or quote outside the weeks on screen: the chart jumps to it. Only
   // when the words change, so Prev, Next and Today still move the chart while they are in the box.
   function jumpToMatch() {
-    const words = findWords();
-    if (!words.length) return;
-    const found = everything().filter((g) => matches(g, words));
-    const one = found.length === 1 && !found[0].held && found[0].span ? found[0] : null;
-    if (one && (one.span.start < S.start || one.span.start > viewEnd())) S.start = mondayOf(one.span.start);
+    if (!String(S.q || '').trim()) return;
+    const found = everything().filter(hit);
+    if (found.length === 1) jumpTo(found[0]);
   }
 
   function render() {
     const d = S.data;
     if (S.onLabel) S.onLabel(`${P.fmtDay(S.start).replace(/^\S+ /, '')} to ${P.fmtDay(viewEnd()).replace(/^\S+ /, '')} ${viewEnd().slice(0, 4)}`, S.start);
-    const words = findWords();
-    const hit = (g) => matches(g, words);
+    const searching = !!String(S.q || '').trim();
     const undated = d.jobs.filter((g) => !g.span && hit(g));
     const dated = d.jobs.filter((g) => g.span && hit(g));
     const held = d.held.filter(hit);
@@ -381,12 +381,12 @@ const PlanChart = (() => {
       <div class="plan-top">
         <span class="plan-count"><strong>${total} job${total === 1 ? '' : 's'} to do</strong>${pill('dated', d.jobs.filter((g) => g.span).length, 'dated', '')}${pill('undated', d.jobs.filter((g) => !g.span).length, 'no dates', 'bad')}${pill('held', d.held.length, 'on hold', 'warn')}${pill('likely', nLikely, `likely quote${nLikely === 1 ? '' : 's'}`, 'likely')}</span>
         <input type="search" id="plan-search" placeholder="Find a job: number, name or client" value="${esc(S.q || '')}" />
-        ${words.length ? `<span class="plan-muted">${found} found${!found ? '. Only jobs with site work ahead (Quote approved to Job not complete) are on the plan: move a job back on the Job Pipeline to bring it here.' : ''}</span>` : ''}
+        ${searching ? `<span class="plan-muted">${found} found${!found ? '. Only jobs with site work ahead (Quote approved to Job not complete) are on the plan: move a job back on the Job Pipeline to bring it here.' : ''}</span>` : ''}
         <span style="flex:1"></span>
         ${S.undo ? `<button type="button" class="secondary btn-sm" id="plan-undo" title="${esc(S.undo.label)}">Undo last change</button>` : ''}
         ${noTafe.map((p) => `<span class="plan-chip warn" title="The Overheads calculator has training days for this person, and no TAFE or training day is booked on the Schedule. Upload their TAFE sheet on their Team page.">${esc(p.name)}: ${p.trainingDays} training days, no TAFE day booked</span>`).join('')}
         ${d.ctx.crew.length ? '' : '<span class="plan-chip warn">Nobody is marked Billable on the Overheads page, so the load is not measured</span>'}
-        ${S.isAdmin ? '<button type="button" class="secondary btn-sm" id="plan-settings">Plan settings</button>' : ''}
+        ${S.role === 'admin' ? '<button type="button" class="secondary btn-sm" id="plan-settings">Plan settings</button>' : ''}
       </div>
       ${isPhone() ? PHONE_LEGEND : LEGEND}`;
     const item = (g, sub) => `
@@ -402,8 +402,7 @@ const PlanChart = (() => {
         ${held.length ? `<div class="plan-sidecard" data-list="held"><h4>On hold (${held.length})</h4><p class="plan-muted">Off the chart and out of the crew load until put back.</p>${held.map((g) => item(g, heldSub(g))).join('')}</div>` : ''}
       </div>` : '';
     const nothing = !dated.length && !d.quotes.length && !undated.length && !held.length;
-    S.side = !!side && !isPhone();
-    S.el.innerHTML = `${head}<div class="plan-main">${isPhone() ? side + listHtml(dated, quotesShown) : chartHtml(dated, quotesShown) + side}</div>${nothing ? '<p class="subtitle" style="padding:16px;">Nothing on the plan yet. A job appears here when its quote is approved, and a quote when it is sent or marked likely.</p>' : ''}`;
+    S.el.innerHTML = `${head}<div class="plan-main">${isPhone() ? side + listHtml(dated, quotesShown) : chartHtml(dated, quotesShown, !!side) + side}</div>${nothing ? '<p class="subtitle" style="padding:16px;">Nothing on the plan yet. A job appears here when its quote is approved, and a quote when it is sent or marked likely.</p>' : ''}`;
     wire();
     if (S.focus) {
       const row = S.el.querySelector(`[data-row="${S.focus}"], [data-item="${S.focus}"]`);
@@ -411,12 +410,12 @@ const PlanChart = (() => {
     }
   }
 
-  function chartHtml(jobs, quotes) {
+  // side: the No dates yet and On hold lists sit beside the chart
+  function chartHtml(jobs, quotes, side) {
     const d = S.data;
-    const width = Math.max(600, S.el.clientWidth - LABEL_W - (S.side ? SIDE_W + 10 : 0) - 4);
+    const width = Math.max(600, S.el.clientWidth - LABEL_W - (side ? SIDE_W + 10 : 0) - 4);
     const dayW = width / (WEEKS * 7);
     S.dayW = dayW;
-    S.width = width;
     const x = (ymd) => P.daysBetween(S.start, ymd) * dayW;
     const inView = (a, b) => b >= S.start && a <= viewEnd();
     const weeks = weekLoads(S.start, WEEKS);
@@ -505,7 +504,7 @@ const PlanChart = (() => {
     let startX = 0, mode = null, moved = 0;
     const leftPx = parseFloat(barEl.style.left), widthPx = parseFloat(barEl.style.width);
     // a bar cannot be dragged off the weeks on screen, so it cannot be lost
-    const lo = Math.ceil(-leftPx / S.dayW), hi = Math.floor((S.width - S.dayW - leftPx) / S.dayW);
+    const lo = Math.ceil(-leftPx / S.dayW), hi = Math.floor((S.dayW * (WEEKS * 7 - 1) - leftPx) / S.dayW);
     const onMove = (e) => {
       moved = Math.round((e.clientX - startX) / S.dayW);
       if (mode === 'move') { moved = Math.max(lo, Math.min(hi, moved)); barEl.style.left = `${leftPx + moved * S.dayW}px`; }
@@ -518,17 +517,15 @@ const PlanChart = (() => {
       if (!moved) { PlanPanels.openDetail(g.project.id); return; }
       const { holidays } = S.data.ctx;
       const ok = await act(g, async () => {
-        if (mode === 'move' && !w.cost_centre_id) {
-          // the same number of working days, so a move never ends on a weekend or holiday
-          const start = P.nextWorkDay(P.addDays(w.start_date, moved), holidays);
-          const end = P.endAfterWorkDays(start, Math.max(1, P.workDaysIn(w.start_date, w.end_date, holidays).length), holidays);
-          await placeWindows(g, start, end);
-          return moveLabel(g, w.start_date, start, end);
-        }
         if (mode === 'move') {
           const start = P.nextWorkDay(P.addDays(w.start_date, moved), holidays);
-          await saveWindow(w.id, { start_date: start, end_date: P.endAfterWorkDays(start, Math.max(1, P.workDaysIn(w.start_date, w.end_date, holidays).length), holidays) });
-          return `${ref(g.project)} variation moved to ${P.fmtDay(start)}`;
+          const end = P.keepLength(w, start, holidays);
+          if (w.cost_centre_id) {
+            await saveWindow(w.id, { start_date: start, end_date: end });
+            return `${ref(g.project)} variation moved to ${P.fmtDay(start)}`;
+          }
+          await placeWindows(g, start, end);
+          return moveLabel(g, w.start_date, start, end);
         }
         const end = P.addDays(w.end_date, moved) < w.start_date ? w.start_date : P.addDays(w.end_date, moved);
         const patch = { end_date: end };
@@ -668,33 +665,38 @@ const PlanChart = (() => {
   }
 
   // ---------- the page's handle ----------
-  async function refresh() {
+  // Reads the plan again and draws it once. before(): set where the chart looks (S.start, S.focus)
+  // from the fresh data, before the draw. full: also read the settings, holidays and crew again.
+  async function refresh(before, { full = false } = {}) {
     try {
+      if (full) S.fixed = null;
       await load();
+      if (before) before();
       render();
       if (S.onChange) S.onChange();
     } catch (err) { S.el.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; }
   }
 
-  // opts: el, canEdit, isAdmin, role, myId, focus (a job or quote id to open on), onLabel(text, startYmd),
+  // opts: el, canEdit, role, myId, focus (a job or quote id to open on), onLabel(text, startYmd),
   // onChange() after every load (the Pipeline redraws its tiles' plan chips)
   async function show(opts) {
-    Object.assign(S, opts);
+    Object.assign(S, opts, { fixed: null });
     if (!S.start) S.start = mondayOf(today());
     S.el.innerHTML = '<p class="subtitle" style="padding:16px;">Loading the plan...</p>';
-    await loadJsOnce('/js/plan-panels.js?v=1', () => typeof PlanPanels !== 'undefined');
-    await refresh();
-    const g = S.focus && S.data && find(S.focus);
-    if (g && g.span && (g.span.start < S.start || g.span.start > viewEnd())) { S.start = mondayOf(g.span.start); render(); }
+    // the popups are only needed when one opens, so they load beside the data
+    await Promise.all([loadJsOnce('/js/plan-panels.js?v=2', () => typeof PlanPanels !== 'undefined'), refresh(() => jumpTo(S.focus && find(S.focus)))]);
+    const g = S.focus && find(S.focus);
     if (g && g.isJob) PlanPanels.openDetail(S.focus);
   }
   const shift = (weeks) => { S.start = P.addDays(S.start, weeks * 7); S.focus = null; if (S.data) render(); };
   const goTo = (ymd) => { S.start = mondayOf(ymd); S.focus = null; if (S.data) render(); };
+  // draw again at the size the plan has now (the Pipeline's plan was folded away)
+  const redraw = () => { if (S.data) render(); };
 
   let resizeTimer = null;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (S.el && S.data && S.el.offsetParent) render(); }, 200); });
 
   // what js/plan-panels.js builds its popups from
-  const core = { S, OFF_HOLD, ref, daysText, find, call, saveWindow, ensureWindow, firstGapFor, placeWindows, placeInFirstGap, act, refresh, render, weekSum, mondayOf, poChip, moveLabel };
-  return { show, shift, goTo, refresh, placeAt, addToPlan, showJob, dragFrom, stateOf, core };
+  const core = { S, ref, daysText, find, saveWindow, ensureWindow, firstGapFor, waitFor, placeInFirstGap, act, refresh, weekSum, poChip, moveLabel };
+  return { show, shift, goTo, redraw, refresh, addToPlan, showJob, dragFrom, stateOf, core };
 })();

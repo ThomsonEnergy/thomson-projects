@@ -2,7 +2,8 @@
 // loads this file: one job or quote (dates, on hold, likely to go ahead, the move history), the email
 // that tells the client the dates, how a week's crew load is worked out, and the plan's settings.
 // Every change goes through PlanChart.core.act, so it can be undone.
-// Reads job_window_moves. Writes job_windows, projects.pipeline_stage and company_settings.
+// Reads job_window_moves. Writes job_windows, projects.pipeline_stage and company_settings; the
+// client email and "told by phone" go through the plan-email function.
 
 const PlanPanels = (() => {
   const P = PlanCalc;
@@ -11,6 +12,21 @@ const PlanPanels = (() => {
   const esc = (s) => escapeHtml(s);
   const errBox = (err) => `<div class="error-box">${esc(friendlyError(err))}</div>`;
   const stampDay = (iso) => P.fmtDay(sydneyDateKey(new Date(iso)));
+  const varName = (v) => (v.cost_centres && v.cost_centres.name) || 'Variation';
+
+  async function call(body) {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const res = await fetch('/.netlify/functions/plan-email', {
+      method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || `Failed (${res.status})`);
+    return data;
+  }
+
+  // After a change: a job that slipped past what the client was told opens again so they can be told.
+  const reopenIfSlipped = (ok, projectId) => { const now = ok && C.find(projectId); if (now && now.slip) openDetail(projectId); };
 
   // ---------- one job or quote ----------
   async function openDetail(projectId) {
@@ -46,7 +62,6 @@ const PlanPanels = (() => {
         ${w.cost_centre_id ? '' : `<label>Gear lead (weeks)<input type="number" min="0" max="52" step="1" data-f="lead_weeks" value="${Number(w.lead_weeks)}" /></label>`}`}
       </div>`;
     const readOnly = (w, label) => `<p class="subtitle" style="margin:6px 0 0;"><strong>${esc(label)}:</strong> ${w.start_date ? esc(P.fmtRange(w.start_date, w.end_date)) : 'no dates'}, ${esc(C.daysText(w.onsite_days))} on site, crew of ${Number(w.crew_size)}</p>`;
-    const varName = (v) => (v.cost_centres && v.cost_centres.name) || 'Variation';
     let datesHtml;
     if (g.isJob && edit) datesHtml = rowInputs(g.main, 'The job') + g.variations.map((v) => rowInputs(v, varName(v))).join('');
     else if (g.isJob) datesHtml = readOnly(g.main, 'The job') + g.variations.map((v) => readOnly(v, varName(v))).join('');
@@ -81,7 +96,7 @@ const PlanPanels = (() => {
       </div>
       ${g.isJob ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
         <label style="margin:0; font-size:13px;">Pipeline stage</label>
-        <select id="plan-stage" style="width:auto;" ${S.canEdit ? '' : 'disabled'}>${PIPELINE_STAGES.filter((st) => !['lead', 'draft_quote', 'quote_sent'].includes(st.key)).map((st) => `<option value="${esc(st.key)}" ${st.key === p.pipeline_stage ? 'selected' : ''}>${esc(st.label)}</option>`).join('')}</select>
+        <select id="plan-stage" style="width:auto;" ${S.canEdit ? '' : 'disabled'}>${PIPELINE_STAGES.filter((st) => !P.QUOTE_STAGES.includes(st.key)).map((st) => `<option value="${esc(st.key)}" ${st.key === p.pipeline_stage ? 'selected' : ''}>${esc(st.label)}</option>`).join('')}</select>
         <span class="plan-muted">From Client handover on, the job leaves the plan.</span>
       </div>` : ''}
       ${statusHtml}
@@ -100,9 +115,7 @@ const PlanPanels = (() => {
     const change = async (btn, fn, opts) => {
       btn.disabled = true;
       overlay.remove();
-      const ok = await C.act(g, fn, opts);
-      const now = ok && C.find(projectId);
-      if (now && now.slip) openDetail(projectId);
+      reopenIfSlipped(await C.act(g, fn, opts), projectId);
     };
     on('[data-close]', () => overlay.remove());
     history(overlay, g);
@@ -136,7 +149,7 @@ const PlanPanels = (() => {
         if (!f('start_date').value) return;
         const start = P.nextWorkDay(f('start_date').value, d.ctx.holidays);
         f('start_date').value = start;
-        f('end_date').value = w.start_date && w.end_date ? P.endAfterWorkDays(start, Math.max(1, P.workDaysIn(w.start_date, w.end_date, d.ctx.holidays).length), d.ctx.holidays) : P.endAfterWorkDays(start, days(), d.ctx.holidays);
+        f('end_date').value = w.start_date && w.end_date ? P.keepLength(w, start, d.ctx.holidays) : P.endAfterWorkDays(start, days(), d.ctx.holidays);
       });
       if (f('onsite_days')) f('onsite_days').addEventListener('change', () => {
         if (f('start_date').value) f('end_date').value = P.endAfterWorkDays(f('start_date').value, days(), d.ctx.holidays);
@@ -154,6 +167,7 @@ const PlanPanels = (() => {
           if (start && end < start) throw new Error('The finish is before the start.');
           if (!g.isJob && !start) throw new Error('A likely quote holds a place, so it needs dates. Use Not likely any more to take it off.');
           const patch = { start_date: start, end_date: end };
+          if (!g.isJob) patch.wait_text = C.waitFor(start); // the proposal's Estimated start follows the place held
           if (v('onsite_days') != null) {
             patch.onsite_days = Math.max(0.5, Number(v('onsite_days')) || 1);
             patch.crew_size = Math.max(1, Math.min(20, parseInt(v('crew_size'), 10) || 1));
@@ -164,27 +178,27 @@ const PlanPanels = (() => {
         }
       } catch (err) { fail(err); return; }
       change(btn, async () => {
-        for (const { id, patch } of patches) await C.saveWindow(id, patch);
+        await Promise.all(patches.map(({ id, patch }) => C.saveWindow(id, patch)));
         const main = patches[0].patch;
         return main.start_date ? C.moveLabel(g, g.main.start_date === main.start_date ? null : g.main.start_date, main.start_date, main.end_date) : `${ref} dates taken off`;
       }, { show: true });
     });
     const firstGap = async () => {
       overlay.remove();
-      const now = (await C.placeInFirstGap(g)) && C.find(projectId);
-      if (now && now.slip) openDetail(projectId);
+      reopenIfSlipped(await C.placeInFirstGap(g), projectId);
     };
     on('#plan-gap', firstGap);
     on('#plan-unhold', firstGap);
     on('#plan-likely', firstGap);
     on('#plan-unlikely', (btn) => change(btn, async () => {
-      await C.saveWindow(g.main.id, { likely: false, start_date: null, end_date: null });
+      // back to the first gap for the wait the proposal shows
+      await C.saveWindow(g.main.id, { likely: false, start_date: null, end_date: null, wait_text: C.waitFor(C.firstGapFor(g).start) });
       return `${ref} is no longer holding a place`;
     }));
     on('#plan-email', () => { overlay.remove(); openEmail(projectId); });
     on('#plan-told', async (btn) => {
       btn.disabled = true;
-      try { await C.call({ action: 'told', projectId }); showToast('Saved: the client knows these dates.'); overlay.remove(); await C.refresh(); } catch (err) { fail(err); btn.disabled = false; }
+      try { await call({ action: 'told', projectId }); showToast('Saved: the client knows these dates.'); overlay.remove(); await C.refresh(); } catch (err) { fail(err); btn.disabled = false; }
     });
     on('#plan-hold-open', (btn) => { $('#plan-hold').style.display = ''; btn.style.display = 'none'; $('#plan-hold').scrollIntoView({ block: 'nearest' }); });
     on('#plan-hold-cancel', () => { $('#plan-hold').style.display = 'none'; $('#plan-hold-open').style.display = ''; });
@@ -197,11 +211,13 @@ const PlanPanels = (() => {
       if (check && check < d.today) { fail(new Error('The check back date is in the past.')); return; }
       change(btn, async () => {
         // the variations come off the chart with the job; Undo puts every date back
-        for (const v of g.variations) if (v.start_date) await C.saveWindow(v.id, { start_date: null, end_date: null });
-        await C.saveWindow(g.main.id, {
-          start_date: null, end_date: null, hold_reason: picked.value, hold_note: note || null, hold_check_on: check,
-          held_at: g.held ? g.main.held_at : new Date().toISOString(), held_by: g.held ? g.main.held_by : S.myId,
-        });
+        await Promise.all([
+          ...g.variations.filter((v) => v.start_date).map((v) => C.saveWindow(v.id, { start_date: null, end_date: null })),
+          C.saveWindow(g.main.id, {
+            start_date: null, end_date: null, hold_reason: picked.value, hold_note: note || null, hold_check_on: check,
+            held_at: g.held ? g.main.held_at : new Date().toISOString(), held_by: g.held ? g.main.held_by : S.myId,
+          }),
+        ]);
         return `${ref} on hold: ${picked.value === 'other' ? note : P.HOLD_REASONS[picked.value]}`;
       });
     });
@@ -220,7 +236,7 @@ const PlanPanels = (() => {
         ? (m.from_start ? `moved from ${P.fmtRange(m.from_start, m.from_end)} to ${P.fmtRange(m.to_start, m.to_end)}` : `planned for ${P.fmtRange(m.to_start, m.to_end)}`)
         : (m.from_start ? `dates taken off (was ${P.fmtRange(m.from_start, m.from_end)})` : '');
       const who = (m.moved_by && S.data.names.get(m.moved_by)) || 'TEops';
-      return `<li><span class="plan-muted">${esc(stampDay(m.moved_at))}, ${esc(who)}:</span> ${variation ? `${esc((variation.cost_centres && variation.cost_centres.name) || 'Variation')} ` : ''}${esc([m.note, what].filter(Boolean).join(', '))}</li>`;
+      return `<li><span class="plan-muted">${esc(stampDay(m.moved_at))}, ${esc(who)}:</span> ${variation ? `${esc(varName(variation))} ` : ''}${esc([m.note, what].filter(Boolean).join(', '))}</li>`;
     };
     host.innerHTML = `<div class="plan-form-title">Moves</div><ul>${data.map(line).join('')}</ul>`;
   }
@@ -230,7 +246,7 @@ const PlanPanels = (() => {
     const overlay = openModal('<p class="subtitle">Writing the email...</p>', { maxWidth: 620 });
     const card = overlay.querySelector('.card');
     try {
-      const { draft } = await C.call({ action: 'draft', projectId });
+      const { draft } = await call({ action: 'draft', projectId });
       card.innerHTML = `
         <h2 style="margin-top:0;">${draft.kind === 'change' ? 'Email the client the new dates' : 'Email the client the dates'}</h2>
         <label>To${draft.source && draft.source !== 'none' ? ` (the ${esc(draft.source)})` : ''}</label><input type="email" id="pe-to" value="${esc(draft.to)}" />
@@ -243,7 +259,7 @@ const PlanPanels = (() => {
       card.querySelector('#pe-send').addEventListener('click', async (e) => {
         e.target.disabled = true;
         try {
-          await C.call({ action: 'send', projectId, to: card.querySelector('#pe-to').value, subject: card.querySelector('#pe-subject').value, body: card.querySelector('#pe-body').value });
+          await call({ action: 'send', projectId, to: card.querySelector('#pe-to').value, subject: card.querySelector('#pe-subject').value, body: card.querySelector('#pe-body').value });
           overlay.remove();
           showToast('Sent. The client has these dates.');
           await C.refresh();
@@ -273,7 +289,7 @@ const PlanPanels = (() => {
         <tbody>${rows}</tbody>
         <tfoot><tr><td colspan="4">The crew has</td><td><strong>${w.free}</strong></td></tr></tfoot>
       </table></div>` : '<div class="plan-note warn">Nobody is ticked Billable on the Overheads page, so there is no crew to measure against.</div>'}
-      <div class="plan-note ${w.tone === 'ok' ? 'ok' : w.tone === 'warn' ? 'warn' : 'bad'}"><strong>${w.planned}</strong> person days of jobs planned against <strong>${w.free}</strong> the crew has: <strong>${w.free ? `${pct}%` : 'no crew'}</strong> (${w.tone === 'bad' ? 'over full' : w.tone === 'warn' ? 'filling' : 'room'}).${w.likely ? ` The likely quotes would add <strong>${w.likely}</strong> more (${w.free ? `${Math.round(((w.planned + w.likely) / w.free) * 100)}%` : 'no crew'}).` : ''}</div>
+      <div class="plan-note ${w.tone}"><strong>${w.planned}</strong> person days of jobs planned against <strong>${w.free}</strong> the crew has: <strong>${w.free ? `${pct}%` : 'no crew'}</strong> (${w.tone === 'bad' ? 'over full' : w.tone === 'warn' ? 'filling' : 'room'}).${w.likely ? ` The likely quotes would add <strong>${w.likely}</strong> more (${w.free ? `${Math.round(((w.planned + w.likely) / w.free) * 100)}%` : 'no crew'}).` : ''}</div>
       <p class="plan-muted" style="margin:6px 0 0;">Green under 70%, amber from 70%, red over 100%. A person day is one person on site for one day: a 3 day job with a crew of 2 is 6.</p>
       ${seesOverheads ? '<p style="margin:10px 0 0;"><a class="btn secondary" href="/overheads.html">Change who counts on the Overheads page</a></p>' : ''}`, { maxWidth: 680, closeOnBackdrop: true });
     overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
@@ -304,10 +320,10 @@ const PlanPanels = (() => {
         }).eq('id', 1);
         if (error) throw error;
         overlay.remove();
-        await C.refresh();
+        await C.refresh(null, { full: true });
       } catch (err) { overlay.querySelector('#ps-msg').innerHTML = errBox(err); e.target.disabled = false; }
     });
   }
 
-  return { openDetail, openEmail, openCrew, openSettings };
+  return { openDetail, openCrew, openSettings };
 })();

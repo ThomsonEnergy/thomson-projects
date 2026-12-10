@@ -26,9 +26,17 @@ const PlanCalc = (() => {
   };
   // how many working days `to` is after `from` (0 when the same day or earlier)
   const workDaysLate = (from, to, holidays) => (to > from ? workDaysIn(addDays(from, 1), to, holidays).length : 0);
+  // the Monday of the week a date is in
+  const mondayOf = (ymd) => { const dow = toDate(ymd).getUTCDay(); return addDays(ymd, dow === 0 ? -6 : 1 - dow); };
+  // The finish for a window moved to a new start: the same number of working days it has now (so a
+  // move never ends on a weekend or holiday), or its days on site when it has no dates yet.
+  const keepLength = (w, start, holidays) => endAfterWorkDays(start, w.start_date && w.end_date ? Math.max(1, workDaysIn(w.start_date, w.end_date, holidays).length) : w.onsite_days, holidays);
 
   // On-site days for a quote: labour hours shared between the crew, whole days, at least one.
   const daysFromHours = (hours, crew, dayHours) => Math.max(1, Math.ceil((Number(hours) || 0) / (Math.max(1, Number(crew) || 1) * (Number(dayHours) || 8))));
+  // The labour hours on a quote or job: every labour line on these stages (cost_centres with
+  // cost_centre_line_items). The caller picks the stages (a quote leaves its variations out).
+  const labourHours = (stages) => (stages || []).reduce((sum, s) => sum + (s.cost_centre_line_items || []).filter((li) => li.item_type === 'labour').reduce((h, li) => h + (Number(li.quantity) || 0), 0), 0);
 
   // People planned per day. A window longer than its on-site days spreads them evenly.
   function buildLoad(windows, holidays) {
@@ -51,23 +59,33 @@ const PlanCalc = (() => {
     const hours = Number(dayHours) || 8;
     const off = new Map();
     for (const o of (cap && cap.off) || []) off.set(`${o.staff_id}|${o.day}`, Math.min(1, (Number(o.hours) || 0) / hours));
+    const leave = new Map(); // staff id -> their approved leave
+    for (const l of (cap && cap.leave) || []) leave.set(l.staff_id, [...(leave.get(l.staff_id) || []), l]);
     return {
       holidays,
       crew: ((cap && cap.crew) || []).map((c) => ({ id: c.id, name: c.name || '', share: Math.min(1, (Number(c.days_per_week) || 0) / 5), daysPerWeek: Number(c.days_per_week) || 0, trainingDays: Number(c.training_days) || 0, tafeAhead: Number(c.tafe_ahead) || 0 })),
-      leave: (cap && cap.leave) || [],
+      leave,
       off,
+      perDay: new Map(), // capacityOn's answers: the crew does not change while one context is in use
     };
   }
+
+  const onLeave = (personId, ymd, ctx) => ((ctx.leave && ctx.leave.get(personId)) || []).some((l) => l.start_date <= ymd && l.end_date >= ymd);
 
   // What one person adds to the crew on a day: nothing on approved leave, otherwise their share
   // less any time booked off the tools.
   function personOn(person, ymd, ctx) {
-    if ((ctx.leave || []).some((l) => l.staff_id === person.id && l.start_date <= ymd && l.end_date >= ymd)) return 0;
+    if (onLeave(person.id, ymd, ctx)) return 0;
     return Math.max(0, person.share - ((ctx.off && ctx.off.get(`${person.id}|${ymd}`)) || 0) * person.share);
   }
 
   // People on the tools that day.
-  const capacityOn = (ymd, ctx) => (ctx.crew || []).reduce((sum, p) => sum + personOn(p, ymd, ctx), 0);
+  function capacityOn(ymd, ctx) {
+    if (ctx.perDay && ctx.perDay.has(ymd)) return ctx.perDay.get(ymd);
+    const n = (ctx.crew || []).reduce((sum, p) => sum + personOn(p, ymd, ctx), 0);
+    if (ctx.perDay) ctx.perDay.set(ymd, n);
+    return n;
+  }
 
   // The first run of working days, on or after `earliest`, where the crew fits on every day.
   // With nobody marked billable in the Overheads calculator there is nothing to measure against, so the earliest
@@ -91,6 +109,10 @@ const PlanCalc = (() => {
     }
     return { start, end: endAfterWorkDays(start, n, holidays), measured: true, full: true };
   }
+
+  // The place a likely quote is holding, while it is still ahead (approval puts the job there; one
+  // that has started or passed is not held any more and the job goes in the first gap).
+  const heldPlace = (w, today) => (w && w.likely && w.start_date && w.start_date > today ? { start: w.start_date, end: w.end_date } : null);
 
   // What to tell the client: whole weeks from today to the start, as a range.
   function waitRange(today, start) {
@@ -125,8 +147,10 @@ const PlanCalc = (() => {
   const holdLabel = (w) => (w && w.hold_reason ? (w.hold_reason === 'other' && w.hold_note ? w.hold_note : HOLD_REASONS[w.hold_reason] || 'On hold') : '');
   // jobs that still have site work ahead of them
   const ACTIVE_STAGES = ['quote_approved', 'deposit_paid', 'awaiting_action', 'awaiting_client_action', 'ready_to_book', 'job_booked', 'job_not_complete'];
+  // a quote's stages on the Pipeline, before it is a job
+  const QUOTE_STAGES = ['lead', 'draft_quote', 'quote_sent'];
 
-  return { addDays, daysBetween, isWorkDay, nextWorkDay, endAfterWorkDays, workDaysIn, workDaysLate, daysFromHours, buildLoad, crewContext, personOn, capacityOn, firstGap, waitRange, jobSpan, slipFor, fmtDay, fmtRange, HOLD_REASONS, holdLabel, ACTIVE_STAGES };
+  return { addDays, daysBetween, isWorkDay, nextWorkDay, endAfterWorkDays, workDaysIn, workDaysLate, mondayOf, keepLength, daysFromHours, labourHours, buildLoad, crewContext, onLeave, personOn, capacityOn, firstGap, heldPlace, waitRange, jobSpan, slipFor, fmtDay, fmtRange, HOLD_REASONS, holdLabel, ACTIVE_STAGES, QUOTE_STAGES };
 })();
 
 // Server side (netlify/functions/_shared/job-plan.js) requires this file. Browsers never see this branch.

@@ -23,13 +23,6 @@ function openTafeDays(person, { isAdmin = false } = {}) {
   overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
   const fail = (err) => { out.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; };
 
-  const toBase64 = (file) => new Promise((ok, bad) => {
-    const r = new FileReader();
-    r.onload = () => ok(String(r.result).split(',')[1] || '');
-    r.onerror = () => bad(new Error('That file could not be read.'));
-    r.readAsDataURL(file);
-  });
-
   overlay.querySelector('#tafe-file').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -37,9 +30,10 @@ function openTafeDays(person, { isAdmin = false } = {}) {
     try {
       if (file.size > 3 * 1024 * 1024) throw new Error('That file is too big to be a TAFE timetable.');
       const { data: { session } } = await supabaseClient.auth.getSession();
+      const file64 = await fileToBase64(file).catch(() => { throw new Error('That file could not be read.'); });
       const res = await fetch('/.netlify/functions/read-tafe-sheet', {
         method: 'POST', headers: { Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ file: await toBase64(file) }),
+        body: JSON.stringify({ file: file64 }),
       });
       const sheet = await res.json().catch(() => ({}));
       if (!res.ok || !sheet.ok) throw new Error(sheet.error || `Could not read the sheet (${res.status})`);

@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=28" />
-<link rel="stylesheet" href="/css/plan.css?v=1" />
+<link rel="stylesheet" href="/css/plan.css?v=2" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -1196,10 +1196,10 @@
     async function showPlan() {
       document.getElementById('period-badges').innerHTML = '';
       try {
-        await loadJsOnce('/js/plan-calc.js?v=2', () => typeof PlanCalc !== 'undefined');
-        await loadJsOnce('/js/plan-chart.js?v=9', () => typeof PlanChart !== 'undefined');
+        await loadJsOnce('/js/plan-calc.js?v=3', () => typeof PlanCalc !== 'undefined');
+        await loadJsOnce('/js/plan-chart.js?v=10', () => typeof PlanChart !== 'undefined');
         await PlanChart.show({
-          el: document.getElementById('plan-view'), canEdit: canEditSchedule(), isAdmin: myRole === 'admin', role: myRole, myId, focus: planFocus,
+          el: document.getElementById('plan-view'), canEdit: canEditSchedule(), role: myRole, myId, focus: planFocus,
           onLabel: (text, start) => { document.getElementById('period-label').textContent = text; document.getElementById('period-jump').value = start; },
         });
         planFocus = null;

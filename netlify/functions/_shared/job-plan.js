@@ -16,7 +16,7 @@ const E = require('./schedule-emails');
 
 const PRICING_ROLES = ['admin', 'finance', 'sales']; // the same roles as is_pricing_role()
 const CONFIRM_TASK = 'Confirm the dates with the client (Schedule, Plan view)';
-const planLink = (projectId) => `/schedule.html?view=plan&job=${projectId}`;
+const planLink = (projectId) => `/schedule.html?view=plan${projectId ? `&job=${projectId}` : ''}`;
 const JOB_COLS = 'id, name, job_number, quote_number, client_name, client_email, client_address, job_contact_id, pipeline_stage, source_quote_id';
 
 // Settings, public holidays and the crew (who is on the tools, their leave and the time they are
@@ -74,8 +74,6 @@ async function notify(admin, userIds, { title, body, projectId, dedupe, actorId 
   }
 }
 
-const labourHours = (stages) => (stages || []).reduce((sum, s) => sum + (s.cost_centre_line_items || []).filter((li) => li.item_type === 'labour').reduce((h, li) => h + (Number(li.quantity) || 0), 0), 0);
-
 // A quote was approved. quote carries cost_centres(cost_centre_line_items); job is the new row.
 // Safe to call twice: a job that already has its window is left alone.
 async function placeJobWindow(admin, { quote, job }) {
@@ -84,12 +82,11 @@ async function placeJobWindow(admin, { quote, job }) {
   const plan = await planContext(admin);
   const { data: qw } = await admin.from('job_windows').select('onsite_days, onsite_days_typed, crew_size, lead_weeks, likely, start_date, end_date').eq('project_id', quote.id).is('cost_centre_id', null).maybeSingle();
   const crew = (qw && qw.crew_size) || plan.settings.crew;
-  const days = qw ? Number(qw.onsite_days) : P.daysFromHours(labourHours(quote.cost_centres), crew, plan.settings.dayHours);
+  const days = qw ? Number(qw.onsite_days) : P.daysFromHours(P.labourHours(quote.cost_centres), crew, plan.settings.dayHours);
   const leadWeeks = qw ? qw.lead_weeks : plan.settings.leadWeeks;
   const load = P.buildLoad((await activeWindows(admin)).filter((w) => w.start_date), plan.ctx.holidays);
   // a quote marked likely to go ahead was holding a place on the plan: the job takes that place
-  const held = qw && qw.likely && qw.start_date && qw.start_date > plan.today;
-  const gap = held ? { start: qw.start_date, end: qw.end_date } : P.firstGap({ days, crew, earliest: P.addDays(plan.today, leadWeeks * 7), load, ctx: plan.ctx });
+  const gap = P.heldPlace(qw, plan.today) || P.firstGap({ days, crew, earliest: P.addDays(plan.today, leadWeeks * 7), load, ctx: plan.ctx });
   const { data: win, error } = await admin.from('job_windows').insert({
     project_id: job.id, onsite_days: days, onsite_days_typed: !!(qw && qw.onsite_days_typed), crew_size: crew, lead_weeks: leadWeeks,
     start_date: gap.start, end_date: gap.end, quoter_id: quote.created_by || null,
@@ -318,19 +315,15 @@ async function planReminders(admin) {
     const main = g && g.rows.find((w) => !w.cost_centre_id);
     return !(main && (main.hold_reason || main.start_date));
   });
-  const dow = new Date(today + 'T00:00:00Z').getUTCDay();
-  const monday = P.addDays(today, dow === 0 ? -6 : 1 - dow);
   if (undated.length) {
-    for (const uid of managers) {
-      await admin.rpc('create_notification', {
-        p_user: uid, p_kind: 'booking_reminder', p_title: `${undated.length} job${undated.length === 1 ? ' has' : 's have'} no dates on the Plan`,
-        p_body: 'Open the Plan and look under No dates yet: give each one dates, or put it on hold with a reason.',
-        p_link: '/schedule.html?view=plan', p_actor: null, p_dedupe: `plan-undated:${monday}`,
-      });
-    }
+    await notify(admin, managers, {
+      title: `${undated.length} job${undated.length === 1 ? ' has' : 's have'} no dates on the Plan`,
+      body: 'Open the Plan and look under No dates yet: give each one dates, or put it on hold with a reason.',
+      projectId: null, dedupe: `plan-undated:${P.mondayOf(today)}`,
+    });
     lines.push(`${undated.length} job${undated.length === 1 ? '' : 's'} with no dates`);
   }
   return { count: lines.length, lines };
 }
 
-module.exports = { placeJobWindow, addVariationWindow, draftClientEmail, markClientTold, planReminders, labourHours };
+module.exports = { placeJobWindow, addVariationWindow, draftClientEmail, markClientTold, planReminders, labourHours: P.labourHours };

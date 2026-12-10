@@ -231,7 +231,7 @@
         document.getElementById('head-new-incident').addEventListener('click', () => hrNewIncident({ preselect: [staffId] }));
         // item 122: TAFE's own sheet becomes TAFE days on the Schedule (js/tafe-days.js, loaded on the click)
         document.getElementById('head-tafe').addEventListener('click', async () => {
-          await loadJsOnce('/js/tafe-days.js?v=1', () => typeof openTafeDays === 'function');
+          await loadJsOnce('/js/tafe-days.js?v=2', () => typeof openTafeDays === 'function');
           openTafeDays(person, { isAdmin: HR.myRole === 'admin' });
         });
       }
