@@ -1,6 +1,6 @@
 # 136. Credits and discounts on variations
 
-**Status:** Built 9 Dec 2026, draft PR 782 into `staging`, not merged: waiting on the owner's yes to the SQL added in the build. Spec A03.
+**Status:** Live 10 Dec 2026 (owner: "push it to main"), PR 782, production migration 20270104000000 after a backup (`backup_20261210_variation_materials`, `backup_20261210_variation_entries`). Not clicked through on staging first.
 
 **Summary:** A variation can carry a credit (a material at a minus quantity), a dollar discount or a percentage off its total, and can come out negative overall as long as the job still has that much left to invoice.
 

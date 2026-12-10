@@ -2,9 +2,27 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
-- 9 Dec 2026: item 136 built, draft PR 782 into `staging`: credit lines, $ and % discounts, credit variations that come off the next invoice by themselves. Waits on the owner's yes to the SQL added to migration 20270104000000 in the build. Spec A03.
+- 10 Dec 2026: item 136 live on the owner's word ("push it to main"): credit lines, dollar and percent discounts on variations, a credit variation comes off the next invoice. Production migration 20270104000000 after a backup; not clicked through on staging. Spec A03.
+
+- 10 Dec 2026: fix: invoice, PO and statement links on a phone (SI3047): tables stay tables and iPhone text resizing is off inside the shrunk A4 sheet. CSS only, `public/invoice.html`, `po.html`, `statement.html`.
+
+- 10 Dec 2026: backlog 138 planned (owner: 254 on the bell): notifications remove themselves once replaced, resolved by anyone, past their date or a week old news; "Order gear" PO check leaves the bell. Migration 20270108000000. Waiting on yes.
+
+- 10 Dec 2026: backlog 137 grows (owner asked): STC counts fill from the parts picked. Panels get watts on their product sheet (migration 20270107000000, one column), the install year follows the expected install date. Waiting on yes.
+
+- 10 Dec 2026: STC double-entry check done (read only): invoices, Xero, the proposal and options are safe; six gaps on the quote's credits and the job's STC list. Fix planned as backlog 137, waiting on yes.
+
+- 9 Dec 2026: Bugs & Updates page checked against the code: 5 already built ticked off on production with a note each (Gantt, clock-out slider, overheads calculator, week view, client sites). 21 still open, none approved yet. No code changed.
+
+- 10 Dec 2026: Bugs & Updates approval step removed (owner); a daily scheduled Claude task now reads open reports and writes a plan for the owner's yes. Spec part M.
+
+- 10 Dec 2026: item 133 (battery options on a proposal) merged into `staging` (PR 772), migration 20270103000000 run on the staging database. Production at the next release, backup first. Detail in spec A39.
+
+- 10 Dec 2026: backlog 135 overlap check: build it after PR 779 merges (same Create PO code in `supabase-client.js`); no file shared with item 136; its migration takes 20270105000000. Still waiting on yes.
 
 - 9 Dec 2026: backlog 136 planned (owner's answers in): credit lines, dollar and percent discounts on variations, a variation may go negative while the job has that much left to invoice, credits never move stock. Migration 20270104000000. Waiting on yes.
+
+- 9 Dec 2026: fix (J7081): Create PO from Warehouse stock or a vehicle now adds a typed item that is not in Stock (Needs a price, Left after is its count) instead of refusing it; search matches part numbers. Spec A10.
 
 - 9 Dec 2026: fix (J7081): bill reader does the sums in code (line totals, invoice discounts), a carrier's bill lands on its PO whole, new checks `po_differs` and `already_paid`. PO2026 and PO2065 repaired on production. Spec A11c. Backlog 135 opened (PO materials with no stage).
 
@@ -31,6 +49,20 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
+
+## 10 Dec 2026
+
+- Backlog 100 (owner): exact, not averages. Labour sales priced shift by shift with the invoice code, labour targets per person at their own rate, materials in markup dollars, forecasts only where unknowable and labelled. Detail in the item.
+- Backlog 100 (owner): a monthly report of minimum billable hours and materials sales for break even, 6% and 12%, with actuals from job data (hours clocked at sell rate, gear put on jobs), never invoices; Xero beside it as a lagging check. Run on the 1st. Waiting on yes.
+- Backlog 100 model settled (owner): indirect labour is the same dollars on every job hour; every business cost is a line with a "to overheads %" (the rest is indirect labour, out of labour sales; overheads come out of materials sales). Final plan in the item, waiting on yes to build.
+- Backlog 100 (owner): wages are a forecast from today's team, never Xero history; Xero only for non-wage running costs. Proposed, not agreed: each indirect line carries a "covered by materials %", rates held by the month, a missed TAFE day flagged for rebooking.
+- Backlog 100 checked against 122: TAFE is counted twice in the calculator today (typed days plus clocked share); one source agreed, the Schedule bookings. 100 builds first and provides `overhead_capacity()` for the plan; the On the tools tick stays. Owner to upload Xero reports.
+- Backlog 122: every question answered (SAA kinds are PV, Battery and SPS, worked out from the job; one holder a day is enough; Big Johnny is an ex employee to come out of Overheads; likely quotes a striped extra). Waiting on the owner's yes to build part 1.
+- Backlog 122 (owner): TAFE bookings made from the sheet show the unit code on the Schedule ("TAFE: CD0007"). Detail: backlog 122.
+- Backlog 122: a real TAFE sheet read (one per apprentice, weeks down, Mon to Fri across, unit codes mark TAFE days, 40 days in the sample). Reader rules written in the item; no more needed from the owner for the TAFE upload.
+- Backlog 122 (owner's idea): upload TAFE's yearly spreadsheet on the team member and its dates become TAFE bookings, blocking the person and their capacity. Waiting on a real sheet from the owner. Detail: backlog 122.
+- Backlog 122 (owner): TAFE and training come off the plan's capacity from the Schedule's own bookings (the weekly TAFE repeat, item 125), with a flag when the calculator has training days and no TAFE day is booked. Detail: backlog 122.
+- Backlog 122 (owner): the plan's crew capacity comes from the Overheads calculator (billable people, days a week), the Plan's own on-tools ticks go; a job says who is needed (anyone, licensed electrician, SAA kinds, named staff). Detail: backlog 122.
 
 ## 9 Dec 2026
 
@@ -64,31 +96,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Item 128 LIVE (owner: "Push to main", no migration): two ticks on a quote's Savings assumptions page, hot water off the controlled load circuit and off-grid figures (no bill, kWh a generator covers shown). Q1047 off-grid: $1,108 saved. Detail: spec A03.
 - Q1047 (owner: should run off-grid at no cost): the estimate always keeps the supply charge and buys the hot water (controlled load) from the grid. Item 128 planned, waiting on yes: a "Goes off-grid" answer makes the bill $0. Detail: backlog 128.
 - Timesheet push still refused 7 Dec: mapping still holds Office pay item `10a6124a`, nothing in Xero since 23 Nov for 9 staff (all with non-job hours). Owner re-picks Ord. Office in Xero Mapping; plan offered (not built) for the push to check pay items first and say which is wrong.
-
-## 6 Dec 2026
-
-- Item 127 built (PR 717 into staging): Gear arrived photo receives the PO, tick and send, split a quantity, PO closes itself. Migration 20261230000000 on staging, production waits for the yes. Spec A10, backlog 127.
-- Item 127 has its yes (owner: "yes to all build now"): a PO closes itself when all arrived and the bill matches, a note with no PO makes one to Stock, sure bills save themselves. Building in `claude/delivery-note-po-workflow-e16r3x`. Detail: backlog 127.
-- Item 127 added to (owner): tick lines and send them to another job, Stock or a van in one go; tap a quantity to split it (2 here, 5 there, the rest fills itself). Same control on Create PO, Gear arrived and the PO page. Detail: backlog 127, C2.
-- Item 127 planned (waiting on yes and 3 answers): a photo of the delivery note receives the PO, marks back orders and links the invoice; one PO for several jobs and Stock; fixed or open PO and the Close step go. Detail: backlog 127.
-
-## 5 Dec 2026
-
-- Company Vehicle Policy drafted (Claude Doc, waiting on owner's answers and adviser review): driver pays the excess if at fault, weekly clean and stocktake in paid time, fuel card work vehicle only. Detail in backlog 9.
-
-## 4 Dec 2026
-
-- Data fix on production: Variation 4 ($964.76) taken off SI3047 (J7002, billed by mistake), back to to bill and unpriced; SI3047 now Fitout claim only, $27,446.00 + GST, PDF rebuilds. No code change. The app has no way to remove a claim from a progress claim yet.
-- Google reviews Part A live (item 74b point 7, PR 691 via 707): My review link and QR on Home > My link, review page is one button to Google, migration 20261227000000 on production. Detail: backlog 74, spec A21.
-- Release: items 121, 124, 125 live (PR 701). Migrations 20261226000000, 20261228000000, 20261229000000 run on production; backup of the touched tables in schema `backup_20261204` (drop once happy).
-- LIVE (straight to `main`, owner: "straight to live"), PR 705, no migration: the Schedule opens on a Week view (Mon to Fri), a click opens the job, right click has the menu, click and hold moves a booking to another day. Detail: spec A37.
-- Bug fix into `main`: the wheel did nothing over wide tables, clipped cards and short lists because `style.css` told every box to hold the scroll. Now only boxes that really scroll hold it (comment in `style.css`, `?v=26`).
-
-## 3 Dec 2026
-
-- Address suggestions stopped on 26 Nov 2026: Google refuses both Maps keys (TEops and the website) with BillingNotEnabledMapError. No code fault. Owner turns billing back on in Google Cloud. Steps: `docs/OWNER_TODOS.md`.
-- Found (read only): the 30 Nov timesheet push skipped 6 staff (week 23 to 29 Nov, about 240 h not in Xero) because Xero refused the Ordinary Hours (Office) pay item `10a6124a`. Same code pushed fine 23 Nov, so the item changed in Xero. Owner fixes the item or the mapping, then pushes again.
-- Docs reshaped so chats read less (owner: "Yes build"): decisions are short lines, one file per backlog item (`docs/backlog/`) and spec section (`docs/spec/`), a code map (`docs/MAP.md`), all kept by `npm run docs` and checked by `npm run check`. Detail: `CLAUDE.md` "Docs", built 126.
-- Branches older than 3 Dec 2026 that edit the old `IDEAS_BACKLOG.md`, `PROJECT_SPEC.md` or `DECISIONS.md`: on a clash take `main`'s copy of those three and redo the edit in the item or spec file. Detail: `CLAUDE.md` "Docs", built 126.
-- Item 74b point 7 (not built, waiting on yes): reviews are written on Google, TEops asks for no stars or photos, and the $5 is paid only once TEops has read the review from Google. Blocker: Google API access (owner step). Detail: backlog 74.
-- Items 124 and 125 merged into `staging` (PR 692), waiting for release night. Item 124's migration renumbered to 20261229000000 after a clash with PR 691; the naming rule is now in `CLAUDE.md` "Migrations".

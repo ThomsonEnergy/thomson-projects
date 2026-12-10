@@ -2,15 +2,245 @@
 
 Auto-generated from the in-app Bugs & Updates page (/bugs.html) - do not
 edit this file by hand, it gets fully regenerated on every submission,
-approval, status change, or comment. Only APPROVED reports appear here -
-read this when asked to check for bugs or update ideas, and only act on
-what's listed. If something here is ambiguous, leave a comment on the
-report (via add-agent-comment.js) asking for clarification instead of
-guessing, and skip it until it's answered.
+status change, or comment. Every report appears here. The daily planner
+turns open reports into a plan for the owner; nothing is built until the
+owner says yes. If something is ambiguous, leave a comment on the report
+asking for clarification instead of guessing.
 
 ## Open
 
-None.
+### Update idea: Shortcut to the job you're clocked into
+- **Reported:** 10 Dec 2026, 03:15 am by Cooper McGrath
+- **Page/feature:** homepage
+- **What they want:** What's sticky: When I'm clocked in, the app shows the job number (e.g. J7117) but I can't tap it. To open the job I have to go to the search bar, type the job number, then open it. It's several steps every time I want to add a photo, a note or a PO while on site.
+
+Idea: Make the "clocked into" job tappable, or add a "Go to job" button next to it, so one tap opens that job.
+
+Why it helps: It makes it quicker to put info in while on site, which is exactly what we want the team doing before they clock out (gear on the PO, notes in the feed, tasks added). Less friction means more of it gets done.
+- **Record id:** 255e7506-d281-4520-97c1-458177cf8971
+
+### Update idea: AI summary at the top of the job feed
+- **Reported:** 10 Dec 2026, 03:14 am by Cooper McGrath
+- **Page/feature:** job card feed
+- **What they want:** What's sticky: On bigger jobs the feed gets long. When invoicing or checking where a job is at, I have to scroll and read the whole feed to find the important bits, like hold-ups from other trades, variations, client requests and what's still outstanding. It's slow and easy to miss something.
+
+Idea: A summary box at the top of each job's feed. Either a "Summarise" button, or a running summary that updates each time a new post goes in. It would pull out:
+- Delays or hold-ups caused by other trades (with dates)
+- Variations or extra work requested
+- Client or builder requests and decisions
+- Work completed so far
+- Anything still outstanding or to return for
+
+Why it helps: Faster, more accurate invoicing, and strong records for when we need to charge for delays or overtime (Red Shed is a good example). Anyone picking up the job gets up to speed in seconds.
+
+Note: It only reads the feed and doesn't change anything, so it fits with keeping the AI in read-only mode for now. have the items it talks about clickable so it will take you to the exact post it is referencing for if you need more detail
+- **Record id:** 44a768a7-ba3d-49ee-b370-b1d2a61db77d
+
+### Bug: notification bell shows count
+- **Reported:** 10 Dec 2026, 02:48 am by Cooper McGrath
+- **Page/feature:** notification bell
+- **What's happening:** notification bell is showing a red count of 33 but all the notifications have been read
+- **Expected instead:** the bell should show all read and have no red count on it
+- **Record id:** 035b239f-5bc5-4397-983b-98d32cad313f
+
+### Update idea: names show on likes
+- **Reported:** 10 Dec 2026, 12:36 am by Cooper McGrath
+- **Page/feature:** company feed
+- **What they want:** on the company feed when you hit the like button it should show who has like the post.
+- **Record id:** 84b73783-fa37-4db7-9541-00cb54b70f5b
+
+### Update idea: schedule meeting
+- **Reported:** 9 Dec 2026, 10:01 pm by Cooper McGrath
+- **Page/feature:** meetings
+- **What they want:** meetings need to have the ability to be scheduled. would be beneficial if they were a different colour to jobs so they can be easily identified
+- **Record id:** 1640e37d-eac7-441a-9df8-738cc221afd2
+
+### Update idea: Pipeline tile timers (stale job indicator)
+- **Reported:** 9 Dec 2026, 07:38 pm by Cooper McGrath
+- **Page/feature:** pipeline
+- **What they want:** Problem
+Jobs can sit in a pipeline column with nothing happening and nobody notices until a client chases us. We need a clear visual cue on the pipeline so no job falls through the cracks.
+
+How it should work
+
+Day counter on each tile
+Each job tile shows a small number badge in the top corner with the number of days the job has been in its current column.
+When the job moves to a different column, the counter resets to 0.
+Inactivity colour
+The badge stays neutral while the job is active.
+After 3 days with no activity, the badge turns red. Amber at day 2 as an early warning would be good too.
+Any activity on the job clears the red and restarts the inactivity clock. The column day count keeps going.
+Business days only
+All counters and reminder limits count business days (Monday to Friday). Weekends and public holidays are skipped, so a job won't turn red just because nothing happened over a weekend or a long weekend.
+What counts as activity
+An email to or from the client linked to the job
+Someone posting in the job feed (notes, photos, comments)
+Updates to job details, quotes, variations or purchase orders
+Staff clocking on to the job
+A booking or schedule change for the job
+Opening or viewing the job does not count.
+Custom reminder length, extend and hold
+Some jobs will sit in "Job not complete" for months, e.g. a new house build with rough in and fit off spread over a long period. For these we need options on each job:
+Custom reminder length: set this job's inactivity limit in business days, e.g. 10 or 20 business days instead of 3
+Extend: push the current reminder out by a set number of business days as a one-off
+On hold: pause the counter until a chosen date, or until it's taken off hold, with a short reason (e.g. "Waiting on builder for fit off, approx. March"). Held tiles show a pause icon and grey badge instead of red.
+Moving the job to a new column cancels any extend or hold and goes back to the default for that column.
+Nice to haves
+A default inactivity limit for each column (e.g. Quote sent 3 business days, Scheduled 7, Job not complete 7), so we don't have to change every job by hand
+A filter or sort on the pipeline to show overdue (red) jobs first
+A record in each job's history of how long it spent in each column, for later reporting on where jobs get held up
+
+Goal
+Anyone looking at the pipeline can see straight away which jobs need follow up, without long running jobs cluttering the view with false alarms.
+- **Record id:** 274a4fcd-bca8-419a-bfc7-39d28144bb5e
+
+### Bug: job linked to client not bringing over site address
+- **Reported:** 9 Dec 2026, 03:07 am by Cooper McGrath
+- **Page/feature:** new job
+- **What's happening:** i created a job from an email. at the top it said it had linked it to the client so i saved the job but it didnt carry over the site address or contact. it only carried over the client name
+- **Expected instead:** all details related to the client should be carried over to the newly created job
+- **Record id:** 46da8cb6-173d-4f6a-aadb-0638ac373ada
+
+### Update idea: jobs in client card
+- **Reported:** 9 Dec 2026, 02:55 am by Cooper McGrath
+- **Page/feature:** client card
+- **What they want:** When? Opening a clients card I would like to be able to see which jobs they have so I can find a job easily if I only know the name of the client.
+- **Record id:** dfe06cd4-5d83-4b16-bd86-48074be0f795
+
+### Update idea: company feed edit post
+- **Reported:** 8 Dec 2026, 03:21 am by Cooper McGrath
+- **Page/feature:** edit button on a company feed post
+- **What they want:** i need an edit button in the company feed for when a post has been made but has something wrong in it
+- **Record id:** df7f115b-674a-4bea-b9cf-76fe1a6ee361
+
+### Update idea: compact, expandable tiles on the mobile home page
+- **Reported:** 6 Dec 2026, 11:32 pm by Cooper McGrath
+- **Page/feature:** homepage needs attention tile and company feed
+- **What they want:** compact, expandable tiles on the mobile home page
+
+On mobile, the home page stacks every section on top of each other, so you have to scroll too far to reach the company feed. The "Needs attention" tile is the main cause because it shows its full list by default.
+
+Please change the mobile layout so that:
+
+- The "Needs attention" tile shows as a small tile by default, the same size as the other tiles.
+- The small tile gives a short summary so you get a rough idea of what's in there at a glance (for example, the number of items and the top one or two).
+- Tapping the tile expands it to show the full list, and tapping again minimises it.
+- The company feed gets the same expand and minimise behaviour, with a short preview (such as the latest post or two) when minimised.
+
+The aim is to keep the mobile home page short, so everything, including the company feed, can be reached with little or no scrolling.
+- **Record id:** 9a702b7c-5025-4425-b0d4-716d494cf5fc
+
+### Update idea: make booking notes obvious on the job summary page
+- **Reported:** 6 Dec 2026, 11:27 pm by Cooper McGrath
+- **Page/feature:** job card summary
+- **What they want:** When someone is booked to a job and notes are added at the time of booking, those notes are currently hidden away in the schedule and easy to miss.
+
+Please add a clear alert to the job summary page whenever a booking has notes attached:
+
+Show a bold, coloured banner near the top of the summary page (red or green, so it stands out from everything else on the page), saying something like "Booking notes attached: read before starting this job".
+Tapping the banner should open the notes, or show them directly under the banner.
+Only show the banner when notes have actually been added at booking, so it doesn't become something people learn to ignore.
+It should appear for every staff member booked to that job.
+
+The aim is that anyone booked to a job can't miss that there are notes they need to read as part of being booked in.
+
+If you want proof that staff have read the notes, the banner could also have a "Mark as read" button.
+- **Record id:** e2eb29cf-f2dd-4868-8bbc-031b38476042
+
+### Update idea: client/site contacts
+- **Reported:** 6 Dec 2026, 10:56 pm by Cooper McGrath
+- **Page/feature:** job car adding contacts for the job
+- **What they want:** when choosing the role for the contact i want to be able to choose custom and fill in my own description of the persons role. i also want the option to choose tenant
+- **Record id:** 33947059-063e-4487-9815-e77841cb3ef5
+
+### Update idea: add extra booking
+- **Reported:** 4 Dec 2026, 03:25 am by Cooper McGrath
+- **Page/feature:** job card scheduling
+- **What they want:** when scheduling people from the job card, give the option to add another booking so i can book people over multiple days with a gap in between. currently i can only book people in over consecutive days.
+- **Record id:** c4e4d280-3fa8-4a68-a6ea-594a9136dc1a
+
+### Update idea: text box drop into multiple lines
+- **Reported:** 4 Dec 2026, 12:50 am by Cooper McGrath
+- **Page/feature:** job card tasks tab
+- **What they want:** when editing a task allow the task box above notes to drop to multiple lines when entering text. or just allow the title of the task to be clickable and editable and remove the separate task editor box
+- **Record id:** 79c81e01-175f-4295-a1d3-4e7a3a4b2163
+
+### Update idea: photo zoom
+- **Reported:** 3 Dec 2026, 01:55 am by Cooper McGrath
+- **Page/feature:** job card site photos
+- **What they want:** when looking at photos on a job on the computer give the option to zoom into the image. currently there is no way to zoom unless you zoom your whole browser
+- **Record id:** e00de6fb-8957-4873-9047-b4e9a51e8294
+
+### Update idea: google review request
+- **Reported:** 3 Dec 2026, 01:46 am by Cooper McGrath
+- **Page/feature:** on completion of job
+- **What they want:** when sending final invoice to client, have a button to give the option to send a request for google review
+- **Record id:** 55cb3ad8-54e3-4a85-acec-a0ea9041e8c9
+
+### Update idea: pipeline day sitting counter
+- **Reported:** 3 Dec 2026, 12:10 am by Cooper McGrath
+- **Page/feature:** job pipeline
+- **What they want:** on the job pipeline have a counter on each tile to show how many days it has been sitting in the column. it will restart the count each time it moves to a different column. you could also have the tile change coulour if it has been there for over X period of time
+- **Record id:** 57fb08f3-ffda-4336-9c40-5be0e7c83d27
+
+### Update idea: quotes timed in gantt
+- **Reported:** 3 Dec 2026, 12:08 am by Cooper McGrath
+- **Page/feature:** gantt chart
+- **What they want:** A Gantt chart similar to the job Gantt chart, so we can see when leads come into the system. Let’s say we only want a one-week lead time to get them a quote. Once they’re quoted, they leave the Gantt chart, so our job is done and we’re just waiting for them to get back to us.
+
+If they approve the quote, then it goes into the job Gantt chart. But I think the guys who are quoting should have full visibility of how long somebody has been sitting and waiting for a quote.
+- **Record id:** b31d18fe-d032-40c3-a390-9a9bab447791
+
+### Update idea: job list on client card
+- **Reported:** 2 Dec 2026, 07:45 pm by Cooper McGrath
+- **Page/feature:** client job card
+- **What they want:** when opening a clients job card i want to be able to see all their jobs, active and completed
+- **Record id:** 727922d2-6578-4717-aa00-cba423d27241
+
+### Update idea: scrolling
+- **Reported:** 2 Dec 2026, 02:32 am by Cooper McGrath
+- **Page/feature:** all pages
+- **What they want:** allow scrolling to happen anywhere in the page not just when hovering over the scroll slider
+- **Record id:** 78368d6e-e737-4e17-9ef1-bcf18e8e9b35
+
+### Update idea: date invoice sent
+- **Reported:** 2 Dec 2026, 02:31 am by Cooper McGrath
+- **Page/feature:** job page invoice sent tab
+- **What they want:** another column with the date the invoice was sent to the client. also when scrolling down the page, make the column title stay visible so you dont have to scroll back up to the top to see the title of the column you are looking at
+- **Record id:** 2bd64d67-dcc0-4d09-907c-e535bf3c194e
+
+### Update idea: Edit post in feed
+- **Reported:** 30 Nov 2026, 01:47 am by Cooper McGrath
+- **Page/feature:** Job card - Feed
+- **What they want:** When posting into the feed from a job I want there to be an edit button so I can adjust it after it has been posted
+- **Record id:** b02c3e40-67d7-421a-b380-4dc7be826960
+
+### Update idea: Currently clocked into
+- **Reported:** 29 Nov 2026, 11:14 pm by Cooper McGrath
+- **Page/feature:** Main homepage
+- **What they want:** When I’m on the main homepage and I’m copped into a job, there’s a little one-line description there that says I’m clocked into job X. It would be convenient to have that as a little tile showing which job I am currently clocked into that I can tap into it and it takes me directly to that job without having to go back to the search bar and find the job again
+- **Record id:** e66dd28c-7a92-4444-a09e-323cff7016f8
+
+### Update idea: tabs in job card
+- **Reported:** 29 Nov 2026, 10:33 pm by Cooper McGrath
+- **Page/feature:** job card
+- **What they want:** under the options for Summary, Contacts, Cost Centres, Purchase Orders, Supplier quotes etc. give me the option to have tabs. for example i want to be able to have the summary open and then be able to see the cost centres tab open next to it by splitting the page in half.
+- **Record id:** 5e3299c8-d88b-4853-9bf1-17003cfef1c9
+
+### Bug: Overheads
+- **Reported:** 17 Oct 2026, 01:33 pm by Jasper Thomson
+- **What's happening:** lets go over the overheads in more detail. direct overheads should be calculated per employee so different amount each (sick, annual,training, super, workers comp) all of those are direct to thay employee. indirect overhead - cars, non billable hours, staff ammentities, chrismas party (anything that is assisting employees) calced and split over the billable hours and employees evenly. then the rest of the company costs should go on reports thay we run monthly and quarterly jobs should show gross profit and not have the company costs on it jsut have the direct and indirect overehads on labour. rest of company costs will come out of the gross profit shown on the jobs and we cna report on it in the reports tab or overheads tab
+- **Record id:** 1f36b797-e154-45fc-8418-1bf010bd914f
+
+### Bug: Archive or delete superseded documents
+- **Reported:** 13 Oct 2026, 09:15 am by Jasper Thomson
+- **What's happening:** Employees have multiple of the same doc signed and it clutters up their file. Put them in an archived file or if they’re identical eg they signed same doc twice then delete them
+- **Record id:** b73985f5-8e67-4c66-ad90-4c2952fd1167
+
+### Update idea: Timesheet approval
+- **Reported:** 13 Oct 2026, 09:08 am by Jasper Thomson
+- **What they want:** We need to be able to set a manager for each person and that manager approves the employees timesheets under them. Finance and above can approve all timesheets but all staff under finance will require a staff member to approve their timesheets at he end of the week. Goes for leave too.
+- **Record id:** 9ac224e8-0140-49e8-94ac-b1c22c1634ff
 
 ## In Progress
 
@@ -18,9 +248,171 @@ None.
 
 ## Resolved
 
+### Update idea: site address
+- **Reported:** 6 Dec 2026, 11:07 pm by Cooper McGrath
+- **Page/feature:** job card
+- **What they want:** need the ability to add a separate site address to a clients job card. some clients have tenants and this means they will have multiple addresses spanning multiple different jobs under the one client
+- **Record id:** dae31d85-f2f8-4349-a071-b26056c2b4f7
+- **Comments:**
+  - *Claude, 9 Dec 2026, 10:58 pm:* Built and live: each client has a Sites list (Clients page, the client's card) and every job can sit on its own site address, so a landlord with tenants keeps one client with many addresses. A new site address typed on a job is added to the client's list by itself.
+
+### Update idea: week view
+- **Reported:** 4 Dec 2026, 01:48 am by Cooper McGrath
+- **Page/feature:** schedule
+- **What they want:** i need a week view available in the gantt, and schedule
+- **Record id:** 7932ef5d-3a99-4f52-b43f-22e40f71b232
+- **Comments:**
+  - *Claude, 9 Dec 2026, 10:58 pm:* Built and live 4 Dec 2026: the Schedule page now opens on a Week view (one row per person, Monday to Friday, drag a booking to another day). The job plan (Gantt) already lays jobs out week by week. Spec A37.
+
+### Update idea: Gant chart
+- **Reported:** 13 Oct 2026, 05:57 pm by Jasper Thomson
+- **What they want:** Based on the hours and stages and timeline, each 
+Job should get a window it appears on the gant chart. Based from that we know when to schedule the job and when to order specific materials. 
+Eg. Solar install might have 2 days for 3 staff and we’ve given the client a 4-6week timeline for install so we would need to make sure 2 days are scheduled in that 4-6week window and that all the gear is ordered at the optimal time(we don’t want expensive products waiting on the shelf too long but don’t want job to be held up waiting for gear) 
+Eg. New build electrical might be 200hrs but split up stage 1 will be 1-2 days getting site power on then 4-6weeks later we rough in (3-4days) then 2-6weeks later we fit off 2-3days. Those timelines would need to be flexible and we would want to be able to send out the schedule to the client/ builder so they can tell us if they are running behind or in front. 
+Might be a nice thing for all our jobs to show the window it’s scheduled and how w plan to do the install over many days
+- **Record id:** 5f849438-0b32-45f0-9227-51c4dec14342
+- **Comments:**
+  - *Claude, 9 Dec 2026, 10:58 pm:* Built and live: the job plan (Gantt) on the Schedule page shows each job's window, wait times between stages and client dates (spec A36, live 18 Nov 2026). The next step, every job on the plan with materials ordered at the right time, is backlog item 122, planned and waiting on a yes.
+
+### Update idea: Clock in function
+- **Reported:** 13 Oct 2026, 09:06 am by Jasper Thomson
+- **What they want:** Need to be able to use the slider when clocking out to choose the correct amount of hours between cost centers. So we don’t have to fix it up in timesheets each time
+- **Record id:** db12cfbe-28cc-4157-8aec-4f2529ad6a0e
+- **Comments:**
+  - *Claude, 9 Dec 2026, 10:58 pm:* Built and live: clocking out now has the slider to split the hours between cost centres, so timesheets no longer need fixing by hand (spec A1).
+
+### Update idea: Overheads calculator
+- **Reported:** 13 Oct 2026, 07:30 am by Jasper Thomson
+- **Page/feature:** Settings
+- **What they want:** Build an overheads calculator only finance and above can see that adds the overhead cost onto our employees hourly rate. We will have 1 for employee direct costs and 1 for company direct costs. Then based on materials and labour we can figure out our net profit per job rather than gross. I’d like to be able to sync it to Xero against our p/l report so it stays live and changes as the company changes.
+- **Record id:** d0b4d623-a4a6-458e-bdf2-d8739d9cc4c2
+- **Comments:**
+  - *Claude, 9 Dec 2026, 10:58 pm:* Built and live: the overheads calculator (Finance and above) adds overheads onto each person's hourly rate and jobs show net profit (spec A24). The more detailed overheads rework is its own open report, planned as backlog item 100.
+
+### Update idea: Link in email have it as a button
+- **Reported:** 9 Oct 2026, 10:21 pm by remove
+- **What they want:** Rather than showing the link have a button rendered in the email that says click to view your quote online
+- **Record id:** 573512b1-2c71-4c62-9c80-da63cf4e03a3
+
+### Update idea: Email signature
+- **Reported:** 9 Oct 2026, 10:20 pm by remove
+- **What they want:** Always have email signature show sales@thomsonenergy.com.au and 0455415464 for the number not their personal ones
+- **Record id:** 7e05811c-859d-4ba1-9aed-52f513bfd29b
+
+### Update idea: email clients for a google reveiw
+- **Reported:** 8 Oct 2026, 08:28 pm by Jasper Thomson
+- **What they want:** haev a checkbox if we want to send this customer a request for a google rebiew and mkae a link they can put hte review to if they dont ahve a google account
+- **Record id:** 1bb31da7-f516-47b8-9eed-090c666dd0f3
+
+### Update idea: notifcations
+- **Reported:** 8 Oct 2026, 08:06 pm by Jasper Thomson
+- **Page/feature:** notifcation icon next to calendar
+- **What they want:** anything that is a notification eg someone tagged in a job, post, task, email ect. shows up there. also have it show up as a notification on our phone lock screen.
+- **Record id:** 52fd9c8e-8a2f-4502-8600-51a311018caf
+
+### Update idea: Have a schedule button in each quote and job
+- **Reported:** 8 Oct 2026, 11:00 am by Jasper Thomson
+- **What they want:** A schedule button so when inside the quote or job we can schedule staff to attend site pick the time and date too
+- **Record id:** 1e0606d6-f85c-4579-b538-eaf3aac9e91f
+
+### Update idea: Company Feed per job
+- **Reported:** 8 Oct 2026, 10:36 am by Jasper Thomson
+- **What they want:** The company feed we have where we can say something and others can like and comment. Let’s make that in each job, so someone can write in a note about the job and others can like and comment and when they write it they can also tick post to home page and it shows in the job and on the home page with the job number that guys can click on. Also allow guys to tag others in the post to keep them in the loop and have it show up as a notification on their home page
+- **Record id:** ac6a27f2-fceb-43e1-b4d6-fd865e8ab860
+
+### Update idea: Customer asset list
+- **Reported:** 3 Oct 2026, 12:22 am by Jasper Thomson
+- **What they want:** When we sell a solar system or generator or anything needing maintenance have it added to our asset list and setup reminders that email customers suggesting to book us in for a panel clean or service ect. Also have it note what we installed and it’s warranty so we can inform them of warranty running out and any product updates eg if they purchased a hybrid inverter then email them when batteries have a price drop or just before storm season
+- **Record id:** 9ffe95b8-0169-435f-b592-3a5226c09729
+
+### Bug: cant view staff licenses
+- **Reported:** 27 Sept 2026, 08:52 pm by Nathan Hicks
+- **Page/feature:** licenses
+- **What's happening:** For company licneses we can view the photo or file that was uploaded, staff we cant.
+- **Expected instead:** we should be able to click on the licnese and see the uploaded photo or file.
+- **Record id:** 3263d061-b811-46b3-8c31-959e295228c2
+- **Comments:**
+  - *Nathan Hicks, 27 Sept 2026, 08:56 pm:* also we should be abel to download licenses per employee and all to share with builders when requested. I think it hsould work like download > select company and employees you want included > then select hte licneses in that group (have them all selected and we de-select the ones we dont want to share) > then download as a zip file or a link (link could be one that stays active and gets updated everytime we update a licnese)
+
+### Bug: No search button on knowledge
+- **Reported:** 23 Sept 2026, 11:46 pm by Cooper McGrath
+- **Page/feature:** Knowledge page
+- **What's happening:** When using the search or filter in the knowledge page I type in what I want to search for but then there isn’t a button to actually search for the item
+- **Expected instead:** There should be a search or enter button to hit once I have typed in what I want to find
+- **Record id:** 4d0cad9b-13fa-42c3-b271-0c088d664dba
+
+### Update idea: Recent jobs tab
+- **Reported:** 20 Sept 2026, 07:23 pm by Cooper McGrath
+- **Page/feature:** Job card
+- **What they want:** When clocked into a particular job and looking at that job card, it would be convenient to have a tab or some place in that job where you could access recent jobs from that client, so that if there is multiple jobs on a site, it’s easy to jump between the different jobs and look at them if you need information or even clock into the other job without having to go back and search for the job or look in your schedule
+- **Record id:** 4cdd7ba7-1270-4427-a41a-f2a9b50257d6
+
+### Update idea: Meeting notes and follow up
+- **Reported:** 20 Sept 2026, 05:55 am by Cooper McGrath
+- **What they want:** I section where meeting notes can be reversed and added to checklists or something similar and a way that you can confirm it has been followed up. Maybe you could allocate the checklists to a team member for them to follow up and tick off when completed. Also the ability to put a reminder or timer on there so it doesn’t get forgotten about. It should have the ability to be added to the calendar
+- **Record id:** 200d2e9c-d6f0-48e4-a886-ac2c77d9fc2c
+
+### Bug: timesheet hours aren't feeding into non billable cost of training and office hours
+- **Reported:** 14 Sept 2026, 01:02 am by Jade Thomson
+- **Page/feature:** timesheets
+- **What's happening:** timesheet office admin hours are not getting calculated into the Real cost of training and office time in Non-billable time
+- **Expected instead:** admin time logged in timesheets need to be calculated into the Non-billable time
+- **Record id:** 44aff898-21be-4481-8f3c-6c0f349a5b38
+
+### Update idea: Variations tab
+- **Reported:** 14 Sept 2026, 12:47 am by Cooper McGrath
+- **Page/feature:** Job card
+- **What they want:** When in a job if you do some work that is outside of scope / a variation, it would be good to have a spot / tab in the job where you could record how much time and or materials have been used. So when the job goes to billing then it is clear if there was an variation and it doesn’t get missed
+- **Record id:** c378fed6-6f5b-4de0-b2f2-bd3d78a0b5d9
+
+### Update idea: Edit existing submitted bug or update ideas
+- **Reported:** 10 Sept 2026, 10:35 pm by Cooper McGrath
+- **Page/feature:** Bug and updates
+- **What they want:** When I have submitted a bug or update ticket and I may get something wrong or add something I have to delete and resubmit a new one. I want an edit button on there so I can can quickly adjust it without going through the whole delete and resubmit process. You could add the button next to the other buttons that are there, mark in progress, mark resolved and delete
+- **Record id:** 1dea7158-d4c7-470f-800c-619fe75a270e
+
+### Update idea: Google tasks
+- **Reported:** 10 Sept 2026, 10:31 pm by Cooper McGrath
+- **Page/feature:** Job card
+- **What they want:** Look at google tasks and incorporate its checklist/tasks features into the job card
+- **Record id:** 8481c6d1-df94-4dad-8288-a454eb510fea
+
+### Bug: Ai search failed
+- **Reported:** 10 Sept 2026, 10:18 pm by Cooper McGrath
+- **Page/feature:** Ai search
+- **What's happening:** I asked it to find a job with a switchboard and I received this message Sorry, couldn't get an answer - Node.js detected but native WebSocket not found.
+
+Suggested solution: Ensure you are running Node.js 22+ or provide a WebSocket implementation via the transport option.
+- **Expected instead:** It should have searched the job database and found a job that had a switchboard in it
+- **Record id:** 45eea2da-b078-41bd-b327-c3242fcc276f
+
+### Update idea: Search bar within jobs
+- **Reported:** 10 Sept 2026, 09:48 pm by Cooper McGrath
+- **Page/feature:** Job card
+- **What they want:** When looking at a job I want to be able to search for things inside that job. Eg if I want to find a document that I have uploaded for ceiling fans I can jump into the search bar, type ceiling fan and it will show me the document I uploaded
+- **Record id:** 70c652ba-6dbb-4d47-8a6d-e8572ad13be0
+
+### Update idea: Tech support numbers
+- **Reported:** 10 Sept 2026, 05:23 am by Cooper McGrath
+- **What they want:** Have a section like the knowledge where we have a list of tech support phone numbers
+- **Record id:** a5baed9f-b1d0-4d28-8640-5cfd747dfdc4
+
+### Bug: Timesheets
+- **Reported:** 9 Sept 2026, 10:10 pm by Jasper Thomson
+- **Page/feature:** Timesheets
+- **What's happening:** If you manually add a timesheet you can overlap the same time and have 2 timesheets for the same period of time
+- **Expected instead:** Need to have a warning flag up on the home page and timesheets page saying timesheets overlap and make the user fix it
+- **Record id:** dc259330-36f9-4776-b77f-cc6ce6dd55c3
+
+### Update idea: Installer job card quote summary
+- **Reported:** 9 Sept 2026, 01:58 am by Cooper McGrath
+- **Page/feature:** Job card
+- **What they want:** Once a proposal/quote is created it would be convenient for the ai to read over the scope of works and create a summary that goes into the job card for the installer on the day to look over and understand the inclusions and exclusions without have to read all the other jargon from the scope of works
+- **Record id:** 9cbfe34b-09d6-459d-a8ac-a376711f39da
+
 ### Bug: Calender isnt putting jobs on
 - **Reported:** 4 Sept 2026, 05:12 am by Nathan Hicks
-- **Approved:** 7 Sept 2026, 10:58 am by Jasper Thomson
 - **What's happening:** Jobs cant be dragged onto the schedule
 - **Record id:** 70b1f34a-ffcd-4684-98f7-19ada1d6aa69
 - **Comments:**
@@ -28,7 +420,6 @@ None.
 
 ### Update idea: Credit notes
 - **Reported:** 4 Sept 2026, 04:40 am by Nathan Hicks
-- **Approved:** 7 Sept 2026, 10:58 am by Jasper Thomson
 - **Page/feature:** jobs
 - **What they want:** Have an option to create a credit note for an invcoice, and push to xero
 - **Record id:** 5e2b56ca-2cbc-477f-8eeb-3daeaec28535
@@ -37,9 +428,15 @@ None.
 
 ### Update idea: job search
 - **Reported:** 3 Sept 2026, 08:54 pm by Nathan Hicks
-- **Approved:** 7 Sept 2026, 10:58 am by Jasper Thomson
 - **Page/feature:** my day
 - **What they want:** when im clocked into a job have a search bar for any other jobs so we cna clock into anothe rjob without clocking out.
 - **Record id:** 0207bcdc-1208-46e5-ade6-7468d1a5aeb9
 - **Comments:**
   - *Claude, 14 Sept 2026, 05:32 am:* Checking before marking this resolved: My Day already has a "Switch job" button + search bar while clocked in (never returns you to the idle "Clock in" screen in between - you go straight from job A to job B). It does still show a "Confirm clock-out" step first (clock-out time, and which stage(s) the time counts against) before starting the new job, since that's needed for accurate payroll/Xero reporting on the job you're leaving. Is that what you had in mind, or were you after something with no confirmation step at all in between? Leaving this open until you confirm.
+
+### Update idea: Invoice structure
+- **Reported:** 28 Aug 2026, 11:28 pm by Jasper Thomson
+- **What they want:** Invoice should say Deposit on it when it’s a deposit invoice. Also in phone view the words run off the page
+- **Record id:** 0562c371-eecf-440b-8fdc-ad9e4b1de2cd
+- **Comments:**
+  - *Claude, 27 Sept 2026, 11:49 pm:* Checked this before deleting it as "fixed" along with the other resolved items - couldn't find evidence either part is actually done. The client invoice page (public/invoice.html) still hardcodes the heading "Tax Invoice" with no distinction for a deposit invoice, and there's no is_deposit/invoice_type field anywhere in the schema to drive that. Didn't see a mobile-overflow fix on that page either. Left this one in place (not deleted) since it doesn't look actually resolved - worth a look, or reopen it if so.

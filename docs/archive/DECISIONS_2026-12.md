@@ -2,8 +2,33 @@
 
 Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
+## 6 Dec 2026
+
+- Item 127 built (PR 717 into staging): Gear arrived photo receives the PO, tick and send, split a quantity, PO closes itself. Migration 20261230000000 on staging, production waits for the yes. Spec A10, backlog 127.
+- Item 127 has its yes (owner: "yes to all build now"): a PO closes itself when all arrived and the bill matches, a note with no PO makes one to Stock, sure bills save themselves. Building in `claude/delivery-note-po-workflow-e16r3x`. Detail: backlog 127.
+- Item 127 added to (owner): tick lines and send them to another job, Stock or a van in one go; tap a quantity to split it (2 here, 5 there, the rest fills itself). Same control on Create PO, Gear arrived and the PO page. Detail: backlog 127, C2.
+- Item 127 planned (waiting on yes and 3 answers): a photo of the delivery note receives the PO, marks back orders and links the invoice; one PO for several jobs and Stock; fixed or open PO and the Close step go. Detail: backlog 127.
+
+## 5 Dec 2026
+
+- Company Vehicle Policy drafted (Claude Doc, waiting on owner's answers and adviser review): driver pays the excess if at fault, weekly clean and stocktake in paid time, fuel card work vehicle only. Detail in backlog 9.
+
+## 4 Dec 2026
+
+- Data fix on production: Variation 4 ($964.76) taken off SI3047 (J7002, billed by mistake), back to to bill and unpriced; SI3047 now Fitout claim only, $27,446.00 + GST, PDF rebuilds. No code change. The app has no way to remove a claim from a progress claim yet.
+- Google reviews Part A live (item 74b point 7, PR 691 via 707): My review link and QR on Home > My link, review page is one button to Google, migration 20261227000000 on production. Detail: backlog 74, spec A21.
+- Release: items 121, 124, 125 live (PR 701). Migrations 20261226000000, 20261228000000, 20261229000000 run on production; backup of the touched tables in schema `backup_20261204` (drop once happy).
+- LIVE (straight to `main`, owner: "straight to live"), PR 705, no migration: the Schedule opens on a Week view (Mon to Fri), a click opens the job, right click has the menu, click and hold moves a booking to another day. Detail: spec A37.
+- Bug fix into `main`: the wheel did nothing over wide tables, clipped cards and short lists because `style.css` told every box to hold the scroll. Now only boxes that really scroll hold it (comment in `style.css`, `?v=26`).
+
 ## 3 Dec 2026
 
+- Address suggestions stopped on 26 Nov 2026: Google refuses both Maps keys (TEops and the website) with BillingNotEnabledMapError. No code fault. Owner turns billing back on in Google Cloud. Steps: `docs/OWNER_TODOS.md`.
+- Found (read only): the 30 Nov timesheet push skipped 6 staff (week 23 to 29 Nov, about 240 h not in Xero) because Xero refused the Ordinary Hours (Office) pay item `10a6124a`. Same code pushed fine 23 Nov, so the item changed in Xero. Owner fixes the item or the mapping, then pushes again.
+- Docs reshaped so chats read less (owner: "Yes build"): decisions are short lines, one file per backlog item (`docs/backlog/`) and spec section (`docs/spec/`), a code map (`docs/MAP.md`), all kept by `npm run docs` and checked by `npm run check`. Detail: `CLAUDE.md` "Docs", built 126.
+- Branches older than 3 Dec 2026 that edit the old `IDEAS_BACKLOG.md`, `PROJECT_SPEC.md` or `DECISIONS.md`: on a clash take `main`'s copy of those three and redo the edit in the item or spec file. Detail: `CLAUDE.md` "Docs", built 126.
+- Item 74b point 7 (not built, waiting on yes): reviews are written on Google, TEops asks for no stars or photos, and the $5 is paid only once TEops has read the review from Google. Blocker: Google API access (owner step). Detail: backlog 74.
+- Items 124 and 125 merged into `staging` (PR 692), waiting for release night. Item 124's migration renumbered to 20261229000000 after a clash with PR 691; the naming rule is now in `CLAUDE.md` "Migrations".
 - Owner, 3 Dec 2026 (item 74b point 7, not built, waiting on yes): "Photos and reviews in Google not our app but our app needs to confirm the review on Google for the payout." **This settles the review page:** the personal review link (and the emailed Ask for a review link) goes to Google in one tap, the customer writes the stars, the words and adds the photos there, and TEops asks for no stars, comment or photos of its own (the 25 Nov "final shape" with in-app stars and a photo bucket is dropped; Part A as written stands). **The $5 is paid only when TEops has read the review from Google** (Part B: Google Business Profile connected, review matched to the tap), never on the tap alone. Blocker: Google must approve API access to the profile first, an owner step. Detail: `docs/IDEAS_BACKLOG.md` item 74b point 7.
 - On `staging` 3 Dec 2026 (owner: "Yes to all"): **items 124 and 125 merged into `staging` (PR 692), waiting for release night** (migrations 20261228000000 and 20261229000000 on production then; neither touches money, stock or payroll). Item 124's migration was renumbered from 20261227000000 to **20261229000000**: PR 691 (item 74b, into `main`) had taken 20261227000000 and recorded it on the staging database, so staging skipped item 124's file of the same number without a word. **Rule for every chat, before naming a migration: `git fetch` and look at the migration names on `origin/main`, `origin/staging` AND every open PR's branch (`gh api repos/ThomsonEnergy/thomson-projects/pulls?state=open`), and take a number none of them has.** And a number recorded by hand on the staging database for a branch that is not merged yet stops staging running any other migration by itself until that branch lands ("Remote migration versions not found in local migrations directory"): test SQL on staging without recording its number, and write every migration so it is safe to run twice.
 
