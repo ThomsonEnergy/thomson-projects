@@ -247,7 +247,9 @@ function markPoLinesNotOnBill(containerEl, po, bills, role, onComplete) {
   (po.purchase_order_line_items || []).filter(li => canDeletePoLine(li, po, bills)).forEach(li => {
     const row = [...containerEl.querySelectorAll('.po-line')].find(r => r.dataset.lineId === li.id);
     if (!row) return;
-    row.querySelector('.po-line-desc').insertAdjacentHTML('beforeend', ' <span class="badge draft" title="No bill on this PO charges for this line">Not on a bill</span>');
+    // the item's name sits in its group's heading (lines are grouped by item), one badge per heading
+    const desc = row.closest('.po-line-group')?.querySelector('.po-line-desc') || row.querySelector('.po-line-desc');
+    if (desc && !desc.querySelector('.po-not-on-bill')) desc.insertAdjacentHTML('beforeend', ' <span class="badge draft po-not-on-bill" title="No bill on this PO charges for this line">Not on a bill</span>');
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'secondary btn-sm po-line-delete';
@@ -257,6 +259,6 @@ function markPoLinesNotOnBill(containerEl, po, bills, role, onComplete) {
       btn.disabled = true;
       try { await deletePoLine(li, po, bills, onComplete); } finally { btn.disabled = false; }
     });
-    row.insertBefore(btn, row.querySelector('.po-line-more'));
+    row.insertBefore(btn, row.querySelector('.po-line-more')); // null puts it at the end
   });
 }
