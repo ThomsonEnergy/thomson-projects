@@ -9,6 +9,12 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: Urgent attention feed
+- **Reported:** 11 Dec 2026, 03:01 am by Nathan Hicks
+- **Page/feature:** Feed, tasks, chats
+- **What they want:** you lose important messages in amongst 1000 non important tagged messages. Maybe we have a feature for Urgent Attention required messages
+- **Record id:** 7b1d988a-6a86-420b-b1a8-5664782300b3
+
 ### Update idea: Shortcut to the job you're clocked into
 - **Reported:** 10 Dec 2026, 03:15 am by Cooper McGrath
 - **Page/feature:** homepage
