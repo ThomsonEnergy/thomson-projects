@@ -13,9 +13,40 @@
 // that comes to less than $0 is a credit. Nobody ticks a credit onto an invoice: create-invoice takes
 // every waiting one off the first invoice big enough to carry it, and this panel shows that
 // (waitingCredits and the "Less" lines under the total) with the same sum.
+// Fix 15 Dec 2026 (J7122, backlog 123 B2): the panel opens on the quote's payment schedule (deposit,
+// then each payment_milestones row, the same rows and sums as the proposal in quote.html) with the
+// next row picked; the last row takes everything left, so the STC and BSTC credits come off it. The
+// credits always show as a line, and "Other amount" takes a % or a $ figure inc GST.
 // Needs from project.html: stageClaimSummary, quoteCreditSummary, splitLabourMaterial, loadProject,
 // render; from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, shareOrigin,
 // wireInvoiceDueDate, autoGenerateInvoicePdf, loadInvoiceActions (emailInvoiceToClient).
+
+// The quote's payment schedule as claim rows: the deposit (unless the milestones already start with
+// their own deposit row or add up to 100% on their own, the same rule as the proposal in quote.html),
+// then each milestone. Each row: { label, percent, done, amount, own, last }. amount (ex GST) is what
+// picking the row claims: everything up to its running total, so a row picked while an earlier one is
+// still open takes that one in too; own is the row's own share, shown beside it. A row is done once the
+// quoted stages have been claimed up to its running total.
+function paymentScheduleRows(project, baseQuoted, baseClaimed, baseRemaining) {
+  const milestones = (project.payment_milestones || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  if (!milestones.length || !(baseQuoted > 0)) return [];
+  const depositPercent = Number(project.deposit_percent) || 0;
+  const ownDepositRow = /^deposit\b/i.test(String(milestones[0].label || '').trim())
+    || Math.round(milestones.reduce((t, m) => t + (Number(m.percent) || 0), 0)) === 100;
+  const rows = (ownDepositRow || !(depositPercent > 0) ? [] : [{ label: 'Deposit', percent: depositPercent }])
+    .concat(milestones.map(m => ({ label: String(m.label || 'Payment'), percent: Number(m.percent) || 0 })));
+  let cum = 0;
+  return rows.map((r, i) => {
+    const before = baseQuoted * Math.min(100, cum) / 100;
+    cum += r.percent;
+    const last = i === rows.length - 1;
+    const upTo = baseQuoted * Math.min(100, cum) / 100;
+    const done = baseClaimed >= upTo - 0.05 && !(last && baseRemaining > 0.004);
+    const amount = last ? baseRemaining : Math.max(0, Math.min(baseRemaining, Math.round((upTo - baseClaimed) * 100) / 100));
+    const own = Math.max(0, Math.min(amount, Math.round((amount - Math.max(0, before - baseClaimed)) * 100) / 100));
+    return { ...r, done, amount, own, last };
+  });
+}
 
 // One invoice, multiple stage-claim lines: either a single % of the
 // whole project's contract value (distributed across every stage in
@@ -26,6 +57,7 @@
 // point from a single stage's own "Create & send next claim" button.
 function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   if (document.getElementById('inv-confirm-btn')) return; // already open (a double tap while the file was loading)
+  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const credit = quoteCreditSummary(project);
   const centres = (project.cost_centres || []).map(c => ({
     centre: c, ...stageClaimSummary(c),
@@ -45,7 +77,25 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   const projectClaimed = allStages.reduce((s, x) => s + x.claimedTotal, 0);
   const pctOf = (amt) => projectQuoted > 0 ? Math.round((amt / projectQuoted) * 1000) / 10 : 0;
   const maxPct = Math.max(0, Math.min(100, pctOf(projectRemaining)));
-  const mode = opts.preselectCentreId ? 'stage' : 'project';
+  // The quote's payment schedule, worked out on the quoted stages only (variations are invoiced on
+  // their own), the same rows the proposal prints: the deposit, then each milestone. A row is invoiced
+  // once the claims reach its running total; the last row takes whatever is left.
+  const baseStages = (project.cost_centres || []).filter(c => !c.variation_entry_id).map(c => stageClaimSummary(c));
+  const baseQuoted = baseStages.reduce((s, x) => s + x.quotedAmt, 0);
+  const baseClaimed = baseStages.reduce((s, x) => s + x.claimedTotal, 0);
+  const baseRemaining = centres.filter(x => !x.centre.variation_entry_id).reduce((s, x) => s + x.remaining, 0);
+  const schedule = paymentScheduleRows(project, baseQuoted, baseClaimed, baseRemaining);
+  const nextRow = schedule.find(r => !r.done && r.amount > 0.004);
+  const lastRowLabel = schedule.length ? schedule[schedule.length - 1].label : '';
+  // a row's own share inc GST; the last row also shows the quote's credits coming off it (ex GST for a
+  // person, plus GST for a company: the client type is not loaded yet, the total below is exact)
+  const certLeft = credit.stcRemaining + credit.bstcRemaining;
+  const schedAmountText = (r) => {
+    const inc = r2(r.own * 1.1);
+    return r.last && certLeft > 0.004 ? `${money(inc)} less ${credit.bstcRemaining > 0.004 ? 'BSTC' : 'STC'}${credit.stcRemaining > 0.004 && credit.bstcRemaining > 0.004 ? ' and STC' : ''} credit ${money(certLeft)} = ${money(r2(inc - certLeft))} inc GST` : `${money(inc)} inc GST`;
+  };
+  const mode = opts.preselectCentreId ? 'stage' : (nextRow && !opts.variationsOnly ? 'schedule' : 'project');
+  let projectTarget = opts.variationsOnly ? 0 : projectRemaining; // "Other amount", ex GST: set by its % or $ box
   // credit variations already approved or priced: stages below $0 that have not come off an invoice yet
   const waitingCredits = (project.cost_centres || []).filter(c => c.variation_entry_id).map(c => ({ name: c.name, sort: c.sort_order || 0, s: stageClaimSummary(c) }))
     .map(x => ({ name: x.name, sort: x.sort, amount: Math.min(0, Math.round((x.s.quotedAmt - x.s.claimedTotal) * 100) / 100) }))
@@ -59,14 +109,29 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
       <p class="subtitle" style="margin-bottom:12px;">${centres.length ? `${money(projectRemaining)} remaining to claim across ${centres.length} stage${centres.length === 1 ? '' : 's'}.${projectClaimed > 0 ? ` Claimed so far: ${money(projectClaimed)} (${pctOf(projectClaimed)}% of ${money(projectQuoted)}).` : ''}` : 'No quoted stages left to claim.'}</p>
 
       <div id="inv-stage-part" style="${centres.length ? '' : 'display:none;'}">
-      <div style="display:flex; gap:16px; margin-bottom:14px;">
-        <label style="display:flex; align-items:center; gap:6px; margin-top:0;"><input type="radio" name="inv-mode" value="project" ${mode === 'project' ? 'checked' : ''} style="width:auto;" /> Whole project %</label>
+      <div style="display:flex; gap:16px; margin-bottom:14px; flex-wrap:wrap;">
+        ${schedule.length ? `<label style="display:flex; align-items:center; gap:6px; margin-top:0;"><input type="radio" name="inv-mode" value="schedule" ${mode === 'schedule' ? 'checked' : ''} ${nextRow ? '' : 'disabled'} style="width:auto;" /> Payment schedule</label>` : ''}
+        <label style="display:flex; align-items:center; gap:6px; margin-top:0;"><input type="radio" name="inv-mode" value="project" ${mode === 'project' ? 'checked' : ''} style="width:auto;" /> Other amount</label>
         <label style="display:flex; align-items:center; gap:6px; margin-top:0;"><input type="radio" name="inv-mode" value="stage" ${mode === 'stage' ? 'checked' : ''} style="width:auto;" /> Choose per stage</label>
       </div>
 
+      <div id="inv-mode-schedule" style="${mode === 'schedule' ? '' : 'display:none;'}">
+        ${schedule.map((r, i) => `
+          <label style="display:flex; align-items:center; gap:8px; margin:0 0 6px; font-weight:400;${r.done ? ' color:var(--muted, #808080);' : ''}">
+            <input type="radio" name="inv-sched" value="${i}" ${r === nextRow ? 'checked' : ''} ${r.done || !(r.amount > 0.004) ? 'disabled' : ''} style="width:auto;" />
+            <span style="flex:1;">${escapeHtml(r.label)} (${r.percent}%)${r.done ? ' <strong>Invoiced</strong>' : ''}</span>
+            <span style="text-align:right;">${r.done ? '' : schedAmountText(r)}</span>
+          </label>`).join('')}
+        <p class="subtitle" id="inv-sched-note" style="margin:4px 0 0; font-size:12px;"></p>
+      </div>
+
       <div id="inv-mode-project" style="${mode === 'project' ? '' : 'display:none;'}">
-        <label style="margin-top:0">Claim this % of the contract value${projectClaimed > 0 ? ` (up to ${maxPct}%, the rest is already claimed)` : ''}</label>
-        <input type="number" id="inv-project-pct" min="0" max="${maxPct}" step="0.1" inputmode="decimal" value="${opts.variationsOnly ? 0 : maxPct}" />
+        <label style="margin-top:0">Claim a % of the contract value or a $ amount inc GST${projectClaimed > 0 ? ` (up to ${maxPct}% or ${money(r2(projectRemaining * 1.1))}, the rest is already claimed)` : ''}</label>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="number" id="inv-project-pct" min="0" max="${maxPct}" step="0.1" inputmode="decimal" value="${opts.variationsOnly ? 0 : maxPct}" style="width:110px; margin:0;" aria-label="Percent of the contract value" /> <span>%</span>
+          <span class="subtitle">or</span>
+          <span>$</span><input type="number" id="inv-project-amt" min="0" step="0.01" inputmode="decimal" value="${opts.variationsOnly ? 0 : r2(projectRemaining * 1.1)}" style="width:140px; margin:0;" aria-label="Amount inc GST" /> <span class="subtitle">inc GST</span>
+        </div>
         <p class="subtitle" id="inv-project-preview" style="margin-top:8px;"></p>
       </div>
 
@@ -122,42 +187,37 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
       <div id="inv-panel-msg"></div>
     </div>`;
 
+  // Spreads an amount (ex GST) over the stages in proportion to what each has left, capped at each
+  // stage's remaining balance and waterfalled onto stages with room left.
+  function allocateClaim(targetTotal, list) {
+    const pool = list.map(x => ({ id: x.centre.id, cap: x.remaining, given: 0 }));
+    let toDistribute = Math.min(targetTotal, pool.reduce((s, p) => s + p.cap, 0));
+    const target = toDistribute;
+    for (let pass = 0; pass < 3 && toDistribute > 0.004 && pool.some(p => p.given < p.cap); pass++) {
+      const headroomTotal = pool.reduce((s, p) => s + (p.cap - p.given), 0);
+      if (headroomTotal <= 0) break;
+      pool.forEach(p => { p.given += Math.min((p.cap - p.given) / headroomTotal * toDistribute, p.cap - p.given); });
+      toDistribute = target - pool.reduce((s, p) => s + p.given, 0);
+    }
+    return Object.fromEntries(pool.map(p => [p.id, Math.round(p.given * 100) / 100]));
+  }
+
   // Returns the current claim per stage, as {costCentreId, labourAmount,
   // materialAmount, stcAmount, claimPercent}[] - the single source both
   // the live preview and the submit handler read from, so what's shown
   // is always exactly what gets sent.
   function computeClaims() {
     const selectedMode = overlay.querySelector('input[name="inv-mode"]:checked').value;
-    if (selectedMode === 'project') {
-      const pct = Math.max(0, Math.min(maxPct, parseFloat(overlay.querySelector('#inv-project-pct').value) || 0));
-      const allocated = {};
-      if (pct >= maxPct) {
-        // Exactly 100% - claim each stage's remaining balance verbatim,
-        // no proportional split or rounding involved. Matters because
-        // the STC pickup below needs amt to land EXACTLY on x.remaining
-        // (not a cent or two short from waterfall rounding), otherwise
-        // a "final claim" can silently leave the STC credit unclaimed.
-        centres.forEach(x => { allocated[x.centre.id] = x.remaining; });
+    if (selectedMode === 'project' || selectedMode === 'schedule') {
+      let allocated;
+      if (selectedMode === 'schedule') {
+        // a schedule row claims the quoted stages only; the last row takes all of them to 100%
+        const row = schedule[Number(overlay.querySelector('input[name="inv-sched"]:checked')?.value)];
+        const base = centres.filter(x => !x.centre.variation_entry_id);
+        allocated = !row ? {} : row.last ? Object.fromEntries(base.map(x => [x.centre.id, x.remaining])) : allocateClaim(row.amount, base);
       } else {
-        let targetTotal = Math.min(projectRemaining, projectQuoted * (pct / 100));
-        // Proportional-to-remaining, capped per stage, waterfalled: any
-        // amount a stage can't absorb (because pct x its remaining alone
-        // would be fine, but rounding/edge cases could push it over) is
-        // redistributed across stages that still have headroom.
-        let pool = centres.map(x => ({ id: x.centre.id, cap: x.remaining, given: 0 }));
-        let toDistribute = targetTotal;
-        for (let pass = 0; pass < 3 && toDistribute > 0.004 && pool.some(p => p.given < p.cap); pass++) {
-          const headroomTotal = pool.reduce((s, p) => s + (p.cap - p.given), 0);
-          if (headroomTotal <= 0) break;
-          pool.forEach(p => {
-            const share = (p.cap - p.given) / headroomTotal * toDistribute;
-            const give = Math.min(share, p.cap - p.given);
-            p.given += give;
-          });
-          const given = pool.reduce((s, p) => s + p.given, 0);
-          toDistribute = targetTotal - given;
-        }
-        pool.forEach(p => { allocated[p.id] = Math.round(p.given * 100) / 100; });
+        // Everything left: each stage's remaining balance exactly, so the credits on it are picked up
+        allocated = projectTarget >= projectRemaining - 0.01 ? Object.fromEntries(centres.map(x => [x.centre.id, x.remaining])) : allocateClaim(projectTarget, centres);
       }
       return centres.map(x => {
         const amt = allocated[x.centre.id] || 0;
@@ -203,7 +263,6 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   let varItems = [];
   let invoiceSubtotal = 0; // ex GST, credits taken off: what refresh() last worked out
   let invClientType = 'individual';
-  const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   function varTotals(item) {
     const f = 1 + (Number(item.markup) || 0) / 100;
     let labour = 0, material = 0, missing = 0;
@@ -292,14 +351,21 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
       if (fits) subtotal = after; else waiting = r2(waiting + c.amount);
       return `<div style="display:flex; justify-content:space-between; gap:8px;${fits ? ' color:var(--red);' : ''}"><span>${fits ? 'Less credit' : 'Credit waiting'}: ${escapeHtml(c.name)}</span><span>${money(c.amount)}</span></div>`;
     }).join('');
-    overlay.querySelector('#inv-credits').innerHTML = creditHtml + (waiting < 0 ? `<div>This invoice is too small to carry ${money(-waiting)} of credit, so it waits for the next one. Claim more than that here to take it off now.</div>` : '');
+    // The quote's STC and BSTC credits always show: on this invoice, or still to come off the last claim
+    const certLine = (kind, left, on) => left > 0.004 ? `<div style="display:flex; justify-content:space-between; gap:8px;${on ? ' color:var(--red);' : ''}"><span>${on ? `Less ${kind} credit` : `${kind} credit ${money(stcGst(left))}: comes off the final claim${lastRowLabel ? ` (${escapeHtml(lastRowLabel)})` : ''}`}</span><span>${on ? money(-stcGst(on)) : ''}</span></div>` : '';
+    const stcOn = claims.reduce((s, c) => s + c.stcAmount, 0), bstcOn = claims.reduce((s, c) => s + (c.bstcAmount || 0), 0);
+    const certHtml = certLine('STC', credit.stcRemaining, stcOn) + certLine('BSTC', credit.bstcRemaining, bstcOn);
+    overlay.querySelector('#inv-credits').innerHTML = certHtml + creditHtml + (waiting < 0 ? `<div>This invoice is too small to carry ${money(-waiting)} of credit, so it waits for the next one. Claim more than that here to take it off now.</div>` : '');
     invoiceSubtotal = subtotal;
     const stcIncGst = invClientType === 'company' ? r2(stc * 1.10) : r2(stc);
     const total = r2(subtotal + r2(subtotal * 0.10) - stcIncGst);
     overlay.querySelector('#inv-total-display').textContent = `${money(total)} inc GST`;
+    const pickedRow = Number(overlay.querySelector('input[name="inv-sched"]:checked')?.value);
+    const openBefore = schedule.filter((r, i) => i < pickedRow && !r.done && r.amount > 0.004).map(r => r.label);
+    const schedNote = overlay.querySelector('#inv-sched-note');
+    if (schedNote) schedNote.textContent = openBefore.length ? `Takes in ${openBefore.join(', ')} too, not invoiced yet.` : '';
     const pctPreview = overlay.querySelector('#inv-project-preview');
     if (pctPreview) {
-      const pct = Math.max(0, Math.min(maxPct, parseFloat(overlay.querySelector('#inv-project-pct').value) || 0));
       const thisClaim = claims.reduce((s, c) => s + c.labourAmount + c.materialAmount, 0);
       pctPreview.textContent = `This claim ${money(thisClaim)} across ${claims.length} stage${claims.length === 1 ? '' : 's'}${projectQuoted > 0 ? `, taking the job to ${pctOf(projectClaimed + thisClaim)}% claimed` : ''}.`;
     }
@@ -308,10 +374,24 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   overlay.querySelectorAll('input[name="inv-mode"]').forEach(r => r.addEventListener('change', () => {
     const selectedMode = overlay.querySelector('input[name="inv-mode"]:checked').value;
     overlay.querySelector('#inv-mode-project').style.display = selectedMode === 'project' ? '' : 'none';
+    overlay.querySelector('#inv-mode-schedule').style.display = selectedMode === 'schedule' ? '' : 'none';
     overlay.querySelector('#inv-mode-stage').style.display = selectedMode === 'stage' ? '' : 'none';
     refresh();
   }));
-  overlay.querySelector('#inv-project-pct').addEventListener('input', refresh);
+  // "Other amount": the % and the $ (inc GST) boxes fill each other in; projectTarget (ex GST) is what is claimed
+  const pctBox = overlay.querySelector('#inv-project-pct'), amtBox = overlay.querySelector('#inv-project-amt');
+  pctBox.addEventListener('input', () => {
+    const pct = Math.max(0, Math.min(maxPct, parseFloat(pctBox.value) || 0));
+    projectTarget = pct >= maxPct ? projectRemaining : Math.min(projectRemaining, projectQuoted * pct / 100);
+    amtBox.value = r2(projectTarget * 1.1);
+    refresh();
+  });
+  amtBox.addEventListener('input', () => {
+    projectTarget = Math.max(0, Math.min(projectRemaining, r2((parseFloat(amtBox.value) || 0) / 1.1)));
+    pctBox.value = pctOf(projectTarget);
+    refresh();
+  });
+  overlay.querySelectorAll('input[name="inv-sched"]').forEach(r => r.addEventListener('change', refresh));
   overlay.querySelectorAll('.inv-stage-check').forEach(cb => cb.addEventListener('change', refresh));
   overlay.querySelectorAll('.inv-stage-pct').forEach(inp => inp.addEventListener('input', () => { refreshStageDollarFromPct(inp.dataset.id); refresh(); }));
   overlay.querySelectorAll('.inv-stage-amt').forEach(inp => inp.addEventListener('input', () => { refreshStagePctFromDollar(inp.dataset.id); refresh(); }));
