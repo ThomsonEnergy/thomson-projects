@@ -32,6 +32,8 @@
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) throw new Error(data.error || `Failed (${res.status})`);
+    // a sent email can change who the job's booking emails go to (the job remembers): read it again
+    if (['email_booking', 'move', 'cancel', 'offer'].includes(body.action)) S.recipient = null;
     return data;
   }
   const errBox = (el, msg) => { el.innerHTML = `<div class="error-box">${esc(msg)}</div>`; };
@@ -75,7 +77,7 @@
     }
     if (recEl) {
       recEl.innerHTML = S.recipient && S.recipient.to
-        ? `Client emails go to <b>${esc(S.recipient.to)}</b> (${esc(S.recipient.source)}${S.recipient.name ? ', ' + esc(S.recipient.name) : ''}).`
+        ? `Booking emails go to <b>${esc(S.recipient.to)}</b> (${esc(S.recipient.source === 'bookings' ? 'ticked Bookings on Contacts' : S.recipient.source)}${S.recipient.name && S.recipient.source !== 'bookings' ? ', ' + esc(S.recipient.name) : ''}).`
         : '<span style="color:var(--red);">No client email on this job: add one under Details (or a job contact) before emailing.</span>';
     }
   }
@@ -224,6 +226,10 @@
     </div>`).join('');
   }
 
+  async function ensureRecipient() {
+    if (!S.recipient) { try { S.recipient = await call({ action: 'recipient' }); } catch (e) { S.recipient = { to: '', list: [], people: [], source: 'none' }; } }
+  }
+
   // ---------- overlays ----------
   function overlay(html, z = 150) {
     const o = document.createElement('div');
@@ -232,14 +238,43 @@
     document.body.appendChild(o);
     return o;
   }
-  const emailFields = (to, subject, body, toNote) => `
-    <label>To</label><input class="js-to" type="email" value="${esc(to || '')}" placeholder="client@example.com" />
-    ${toNote ? `<p class="subtitle" style="margin:2px 0 0; font-size:12px;">${esc(toNote)}</p>` : ''}
+  // Who the email goes to (backlog item 140): a tickbox for everyone on the job with an email, the
+  // job's Bookings people ticked, and a box for anyone else (several, comma separated). The server
+  // checks every address and the job remembers who it went to.
+  const emailFields = (subject, body) => {
+    const rec = S.recipient || { people: [], list: [] };
+    const ticked = new Set((rec.list || []).map((a) => a.toLowerCase()));
+    const people = [...(rec.people || [])];
+    (rec.list || []).forEach((a) => { if (!people.some((p) => p.email.toLowerCase() === a.toLowerCase())) people.unshift({ name: a, email: a, label: '' }); });
+    const label = (l) => ({ client_email: 'client email on the job' }[l] || String(l || '').replace(/^(client|site|saved):/, '').replace(/_/g, ' '));
+    return `
+    <label>To</label>
+    <div class="js-people" style="display:flex; flex-direction:column; gap:2px;">
+      ${people.map((p) => `<label style="display:flex; align-items:center; gap:8px; margin:0; font-weight:400; font-size:13px;"><input type="checkbox" class="js-person" value="${esc(p.email)}" data-name="${esc(p.name)}" ${ticked.has(p.email.toLowerCase()) ? 'checked' : ''} style="width:auto;" /> <span><b>${esc(p.name)}</b> ${p.name !== p.email ? `${esc(p.email)} ` : ''}${p.label ? `<span class="subtitle">(${esc(label(p.label))})</span>` : ''}</span></label>`).join('') || '<p class="subtitle" style="margin:0; font-size:12px;">Nobody on this job has an email yet: type one below, or add them on the Contacts tab.</p>'}
+    </div>
+    <input class="js-to-extra" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Anyone else: type an email (separate several with commas)" style="margin-top:6px;" />
     <label>Subject</label><input class="js-subject" value="${esc(subject || '')}" />
     <label>Message <span class="subtitle" style="font-weight:400;">(your name and signature are added on sending)</span></label>
     <textarea class="js-body" rows="12" style="font-size:13px;" placeholder="${esc(body || 'The email is written from the booking details once they are filled in.')}"></textarea>
     <div style="display:flex; justify-content:flex-end;"><button type="button" class="js-refresh" style="all:unset; cursor:pointer; font-size:12px; color:var(--link); text-decoration:underline;">Rewrite from the booking details</button></div>`;
-  const toNoteFor = () => (S.recipient && S.recipient.to ? `${S.recipient.source === 'job contact' ? 'The job contact' : 'The client email on the job'}${S.recipient.name ? ' (' + S.recipient.name + ')' : ''}.` : 'No client email on this job yet, type one in.');
+  };
+  const toList = (ov) => {
+    const extra = ov.querySelector('.js-to-extra').value.split(/[,;\s]+/).map((a) => a.trim()).filter(Boolean);
+    return [...new Set([...[...ov.querySelectorAll('.js-person:checked')].map((c) => c.value), ...extra])];
+  };
+  // "Hi Matt," for one person ticked, "Hi all," for several: the greeting follows the ticks.
+  function greetingFollowsTicks(ov) {
+    const fix = () => {
+      const bodyEl = ov.querySelector('.js-body');
+      const picked = [...ov.querySelectorAll('.js-person:checked')];
+      const n = toList(ov).length;
+      const first = n > 1 ? 'all' : picked.length === 1 ? ((picked[0].dataset.name || '').trim().split(/\s+/)[0] || 'there') : null;
+      if (first && /^Hi [^,\n]*,/.test(bodyEl.value)) bodyEl.value = bodyEl.value.replace(/^Hi [^,\n]*,/, `Hi ${first},`);
+    };
+    ov.querySelectorAll('.js-person').forEach((c) => c.addEventListener('change', fix));
+    ov.querySelector('.js-to-extra').addEventListener('change', fix);
+    return fix;
+  }
 
   // Keeps a drafted email fresh while the booking details change, unless the person edited it
   // (typing, or Polish and Fix spelling from writing-help.js: any input event counts). Only the
@@ -249,6 +284,7 @@
     const subjEl = ov.querySelector('.js-subject');
     const msgEl = ov.querySelector('.js-msg');
     let edited = false, subjectEdited = false, ready = false, seq = 0;
+    const fixGreeting = greetingFollowsTicks(ov);
     bodyEl.addEventListener('input', () => { edited = true; ready = !!bodyEl.value.trim(); });
     subjEl.addEventListener('input', () => { subjectEdited = true; });
     const refresh = async (force) => {
@@ -260,8 +296,7 @@
         bodyEl.value = d.body;
         if (!subjectEdited || force) subjEl.value = d.subject;
         edited = false; subjectEdited = subjectEdited && !force; ready = true;
-        const toEl = ov.querySelector('.js-to');
-        if (toEl && !toEl.value) toEl.value = d.to || '';
+        fixGreeting();
         if (msgEl) msgEl.innerHTML = '';
       } catch (err) {
         if (mine !== seq) return;
@@ -274,7 +309,7 @@
     return refresh;
   }
   const notReady = (msg) => errBox(msg, 'The email has not been written yet. Press "Rewrite from the booking details", or type it.');
-  const readEmail = (ov) => ({ to: ov.querySelector('.js-to').value.trim(), subject: ov.querySelector('.js-subject').value.trim(), body: ov.querySelector('.js-body').value });
+  const readEmail = (ov) => ({ to: toList(ov).join(', '), subject: ov.querySelector('.js-subject').value.trim(), body: ov.querySelector('.js-body').value });
 
   // Email client booking: pick the days, check the text, send. `preselect` are booking ids just made.
   async function openEmailBookingOverlay(project, preselect) {
@@ -283,7 +318,7 @@
       const { data } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, client_informed_at, time_offer_id, profiles(full_name)').eq('project_id', project.id).order('assignment_date').order('start_time');
       S.rows = data || [];
     }
-    if (!S.recipient) { try { S.recipient = await call({ action: 'recipient' }); } catch (e) { S.recipient = { to: '', source: 'none' }; } }
+    await ensureRecipient();
     const t = today();
     const groups = dayGroups(S.rows).filter((g) => g.date >= t);
     if (!groups.length) { alert('Nothing is booked from today on. Book people first.'); return; }
@@ -293,7 +328,7 @@
       <p class="subtitle" style="margin-bottom:10px;">Goes from sales@ in your name with your signature, and is kept on the job. Those days are then marked "Client informed".</p>
       <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Days to include</p>
       ${groups.map((g) => `<label style="display:flex; align-items:center; gap:8px; margin:0 0 4px; font-weight:400; font-size:13px;"><input type="checkbox" class="js-day" value="${g.date}" ${tick(g) ? 'checked' : ''} style="width:auto;" /> ${esc(fmtDay(g.date))}, ${esc(fmt12(g.rows[0].start_time))} to ${esc(fmt12(g.rows[0].end_time))}: ${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}${g.rows.every((r) => r.client_informed_at) ? ' <span class="badge accepted" style="font-size:9px;">informed</span>' : ''}</label>`).join('')}
-      ${emailFields(S.recipient.to, '', 'Tick the days and the email is written from them.', toNoteFor())}
+      ${emailFields('', 'Tick the days and the email is written from them.')}
       <div class="js-msg"></div>
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-send">Send</button><button type="button" class="secondary js-close">Cancel</button></div>`);
     const ids = () => groups.filter((g) => ov.querySelector(`.js-day[value="${g.date}"]`).checked).flatMap((g) => g.rows.map((r) => r.id));
@@ -323,8 +358,9 @@
     try { await call({ action: 'mark_informed', assignmentIds: ids, how: /person/i.test(how) ? 'in_person' : 'phone' }); loadJobSchedule(S.project); } catch (err) { alert(err.message); }
   }
 
-  function openMoveOverlay(g) {
+  async function openMoveOverlay(g) {
     const informed = g.rows.some((r) => r.client_informed_at);
+    await ensureRecipient();
     const ov = overlay(`<h2>Move ${esc(fmtDay(g.date))}</h2>
       <p class="subtitle" style="margin-bottom:10px;">${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}. Everyone booked that day moves together; the staff get a phone notification.</p>
       <div class="grid cols-3">
@@ -333,7 +369,7 @@
         <div><label style="margin-top:0;">Finish</label><input type="time" class="js-end" value="${hhmm(g.rows[0].end_time)}" /></div>
       </div>
       <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px;"><input type="checkbox" class="js-email" ${informed ? 'checked' : ''} style="width:auto;" /> Email the client the new time${informed ? ' (they were told the old one)' : ' (they have not been told about this day, so it reads as a first confirmation)'}</label>
-      <div class="js-email-box">${emailFields(S.recipient ? S.recipient.to : '', '', 'Pick the new day and the email is written from it.', toNoteFor())}</div>
+      <div class="js-email-box">${emailFields('', 'Pick the new day and the email is written from it.')}</div>
       <p class="subtitle js-no-email" style="display:none; font-size:12px;">Without an email the day shows as "Client not informed" until you email or mark it as told.</p>
       <div class="js-msg"></div>
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-go">Move</button><button type="button" class="secondary js-close">Keep as is</button></div>`);
@@ -461,7 +497,7 @@
 
   async function openAskClientOverlay(project, pre) {
     S.project = project;
-    if (!S.recipient) { try { S.recipient = await call({ action: 'recipient' }); } catch (e) { S.recipient = { to: '', source: 'none' }; } }
+    await ensureRecipient();
     if (project.job_number) {
       const blocking = await requiredTasksBlockingSchedule(project.id);
       if (blocking.length) { alert(`This job can't be booked yet - required task${blocking.length > 1 ? 's' : ''} not done: ${blocking.join('; ')}`); return; }
@@ -470,7 +506,7 @@
     const ov = overlay(`<h2>Ask the client to pick a time</h2>
       <p class="subtitle" style="margin-bottom:6px;">The client gets an email with a private link, picks one of the dates, and everyone is booked for it on the spot (already marked client informed). You get a phone notification either way.</p>
       ${offerFormHtml(staff, pre || {})}
-      ${emailFields(S.recipient.to, '', 'Pick the people and dates and the email is written from them.', toNoteFor())}
+      ${emailFields('', 'Pick the people and dates and the email is written from them.')}
       <div class="js-msg"></div>
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-send">Send the options</button><button type="button" class="secondary js-close">Cancel</button></div>`);
     const refresh = draftKeeper(ov, () => ({ kind: 'time_offer', offer: readOfferForm(ov) }));
@@ -498,6 +534,7 @@
 
   async function openCancelOverlay(g) {
     const informed = g.rows.some((r) => r.client_informed_at);
+    await ensureRecipient();
     const staff = await staffList();
     const ov = overlay(`<h2>Cancel ${esc(fmtDay(g.date))}</h2>
       <p class="subtitle" style="margin-bottom:10px;">${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))} come off the schedule for that day; they get a phone notification.</p>
@@ -505,7 +542,7 @@
       <div class="js-email-box">
         <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:6px;"><input type="checkbox" class="js-offer" style="width:auto;" /> Offer new times in the same email (the client picks one on a private link)</label>
         <div class="js-offer-box" style="display:none;">${offerFormHtml(staff, { staffIds: g.rows.map((r) => r.staff_id), start: hhmm(g.rows[0].start_time), end: hhmm(g.rows[0].end_time) })}</div>
-        ${emailFields(S.recipient ? S.recipient.to : '', '', 'Tick "Email the client" and the email is written.', toNoteFor())}
+        ${emailFields('', 'Tick "Email the client" and the email is written.')}
       </div>
       <div class="js-msg"></div>
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="danger js-go">Cancel the booking</button><button type="button" class="secondary js-close">Keep it</button></div>`);
