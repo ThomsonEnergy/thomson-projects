@@ -240,14 +240,6 @@ If they approve the quote, then it goes into the job Gantt chart. But I think th
 
 ## In Progress
 
-### Update idea: change booking email address
-- **Reported:** 13 Dec 2026, 07:29 pm by Cooper McGrath
-- **Page/feature:** Email booking to the client popup when scheduling
-- **What they want:** when booking a client and sending an email it could be useful to have some check boxes at the top of the email with the associated contacts on that page so you can check them off and include them in the booking emails or completely change who the email is going to
-- **Record id:** 4c7de764-8c33-4819-a58d-664f823fbf57
-- **Comments:**
-  - *Claude, 14 Dec 2026, 07:21 pm:* Built (backlog 140, on the test site now, live on the next release): booking emails show a tickbox for everyone on the job with an email, with the right people ticked from the client card, plus a box to type any other address. Tick several and one email goes to all of them. The job remembers who you sent it to.
-
 ### Update idea: Shortcut to the job you're clocked into
 - **Reported:** 10 Dec 2026, 03:15 am by Cooper McGrath
 - **Page/feature:** homepage
@@ -259,6 +251,14 @@ Why it helps: It makes it quicker to put info in while on site, which is exactly
 - **Record id:** 255e7506-d281-4520-97c1-458177cf8971
 
 ## Resolved
+
+### Update idea: change booking email address
+- **Reported:** 13 Dec 2026, 07:29 pm by Cooper McGrath
+- **Page/feature:** Email booking to the client popup when scheduling
+- **What they want:** when booking a client and sending an email it could be useful to have some check boxes at the top of the email with the associated contacts on that page so you can check them off and include them in the booking emails or completely change who the email is going to
+- **Record id:** 4c7de764-8c33-4819-a58d-664f823fbf57
+- **Comments:**
+  - *Claude, 14 Dec 2026, 07:21 pm:* Built (backlog 140, on the test site now, live on the next release): booking emails show a tickbox for everyone on the job with an email, with the right people ticked from the client card, plus a box to type any other address. Tick several and one email goes to all of them. The job remembers who you sent it to.
 
 ### Update idea: site address
 - **Reported:** 6 Dec 2026, 11:07 pm by Cooper McGrath
