@@ -349,6 +349,7 @@ async function emailInvoiceToClient(invoiceId, project, { btn, msgEl, reminder =
       subject,
       body,
       projectId: project ? project.id : undefined, tagKind: 'client',
+      jobRecipients: !inv.bill_to_client_id, // a warranty job billed to the manufacturer goes to them
       quoteLink: { url: `${shareOrigin()}/invoice.html?token=${inv.invoice_token}`, label: 'Include a button to view and pay the invoice online', buttonText: 'View and pay your invoice', checked: true },
       attachOptions: [{ group: 'Invoice', label: fileName, bucket: 'project-documents', path: inv.pdf_path, name: fileName, checked: true }],
       invoiceEvent: { invoiceId, kind: reminder ? 'reminder' : 'emailed' },

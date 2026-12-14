@@ -16,7 +16,7 @@ const { draftClientEmail, markClientTold } = require('./_shared/job-plan');
 
 const json = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
+const E = require('./_shared/schedule-emails');
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
@@ -32,10 +32,11 @@ exports.handler = async (event) => {
       return json(200, { ok: true, span });
     }
     if (body.action === 'send') {
-      const to = String(body.to || '').trim();
+      const { list, bad } = E.addressList(body.to);
+      const to = list.join(', ');
       const subject = String(body.subject || '').trim().slice(0, 200);
       const text = String(body.body || '').trim();
-      if (!EMAIL.test(to)) return json(400, { ok: false, error: 'Add the client\'s email address.' });
+      if (!list.length || bad) return json(400, { ok: false, error: bad ? `That email address does not look right: ${bad}` : 'Add the client\'s email address.' });
       if (!subject || !text) return json(400, { ok: false, error: 'The email needs a subject and some text.' });
       await draftClientEmail(admin, body.projectId); // refuses a job with no dates before anything is sent
       await sendAsUser(admin, { userId: user.id, to, subject, bodyText: text, tagProjectId: body.projectId, tagKind: 'client' });

@@ -116,6 +116,19 @@ async function emailUploadFiles(files) {
   return out;
 }
 
+// To and Cc from the job's contacts, unless the person has already started typing in them.
+async function fillJobRecipients(overlay, opts) {
+  const toEl = overlay.querySelector('#ec-to');
+  const ccEl = overlay.querySelector('#ec-cc');
+  const { data, error } = await supabaseClient.rpc('job_email_recipients', { p_project_id: opts.projectId });
+  if (error || !data || !(data.to || []).length) return;
+  if (toEl.value.trim() !== String(opts.to || '').trim() || ccEl.value.trim() !== String(opts.cc || '').trim()) return;
+  toEl.value = data.to.join(', ');
+  const cc = [...new Set([...String(opts.cc || '').split(',').map((a) => a.trim()).filter(Boolean), ...(data.cc || [])])];
+  ccEl.value = cc.join(', ');
+  toEl.insertAdjacentHTML('beforebegin', '<p class="subtitle" style="margin:0 0 2px; font-size:11px;">From the job\'s Contacts tab (ticked Quotes &amp; invoices).</p>');
+}
+
 const emailAction = (action, body) => emailPostFn('email-actions', { action, ...(body || {}) }, 'That did not work');
 const emailSendNow = (payload) => emailPostFn('send-gmail', payload, 'The email did not go');
 
@@ -125,7 +138,12 @@ const emailSendNow = (payload) => emailPostFn('send-gmail', payload, 'The email 
 //         mailbox: { id, address, kind } (send from My inbox instead of sales@), draftId (a saved draft: Save draft
 //         button, and the draft is cleared once sent), onDraftSaved(),
 //         invoiceEvent: { invoiceId, kind: 'emailed' | 'reminder' } (js/invoice-actions.js: the send goes in the invoice's history),
-//         onClose() (Cancel pressed, nothing sent) }
+//         onClose() (Cancel pressed, nothing sent),
+//         jobRecipients: false (keep opts.to as it is; by default a new client email about a job, see below) }
+// A new email to the client about a job (projectId, tagKind 'client', not a reply or a draft) starts
+// To the people ticked "Quotes & invoices" on the job's Contacts tab and Cc the ones marked Cc, which
+// fill themselves in from the client card (backlog item 140, database function job_email_recipients).
+// Nobody ticked: opts.to as given (the client email on the job).
 function openEmailComposer(opts) {
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:120; padding:16px;';
@@ -160,6 +178,7 @@ function openEmailComposer(opts) {
       <div id="ec-msg" style="margin-top:8px;"></div>
     </div>`;
   document.body.appendChild(overlay);
+  if (opts.projectId && opts.tagKind === 'client' && !opts.replyToThreadId && !opts.draftId && opts.jobRecipients !== false) fillJobRecipients(overlay, opts);
   const ticked = () => [...overlay.querySelectorAll('.ec-opt:checked')].map(c => options[Number(c.dataset.i)]);
   const picker = emailLocalFilePicker(overlay.querySelector('#ec-picker'), {
     jobs: opts.projectId ? [{ id: opts.projectId }] : [],
