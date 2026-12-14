@@ -2,7 +2,7 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
-- 15 Dec 2026: backlog 140 building (owner): who gets each email follows the client card (site bookings contact, CC on quotes and invoices, job Contacts fill themselves in). Daily planner now adds to plans in progress, spec part M.
+- 15 Dec 2026: backlog 140 live (owner: straight to main): who gets each email follows the client card (site bookings contact, Cc on quotes and invoices, job Contacts fill themselves in). Daily planner now adds to plans in progress, spec part M. Spec A34.
 
 - 11 Dec 2026: idea parked (owner): Thomson Energy Wrapped, a year-in-numbers Instagram carousel, waits for Dec 2027 when the whole year is in TEops. Fuel is the one gap (no fuel data in TEops). Backlog 139.
 
