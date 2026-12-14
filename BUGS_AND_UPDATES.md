@@ -15,16 +15,6 @@ asking for clarification instead of guessing.
 - **What they want:** you lose important messages in amongst 1000 non important tagged messages. Maybe we have a feature for Urgent Attention required messages
 - **Record id:** 7b1d988a-6a86-420b-b1a8-5664782300b3
 
-### Update idea: Shortcut to the job you're clocked into
-- **Reported:** 10 Dec 2026, 03:15 am by Cooper McGrath
-- **Page/feature:** homepage
-- **What they want:** What's sticky: When I'm clocked in, the app shows the job number (e.g. J7117) but I can't tap it. To open the job I have to go to the search bar, type the job number, then open it. It's several steps every time I want to add a photo, a note or a PO while on site.
-
-Idea: Make the "clocked into" job tappable, or add a "Go to job" button next to it, so one tap opens that job.
-
-Why it helps: It makes it quicker to put info in while on site, which is exactly what we want the team doing before they clock out (gear on the PO, notes in the feed, tasks added). Less friction means more of it gets done.
-- **Record id:** 255e7506-d281-4520-97c1-458177cf8971
-
 ### Update idea: AI summary at the top of the job feed
 - **Reported:** 10 Dec 2026, 03:14 am by Cooper McGrath
 - **Page/feature:** job card feed
@@ -257,6 +247,16 @@ If they approve the quote, then it goes into the job Gantt chart. But I think th
 - **Record id:** 4c7de764-8c33-4819-a58d-664f823fbf57
 - **Comments:**
   - *Claude, 14 Dec 2026, 07:21 pm:* Built (backlog 140, on the test site now, live on the next release): booking emails show a tickbox for everyone on the job with an email, with the right people ticked from the client card, plus a box to type any other address. Tick several and one email goes to all of them. The job remembers who you sent it to.
+
+### Update idea: Shortcut to the job you're clocked into
+- **Reported:** 10 Dec 2026, 03:15 am by Cooper McGrath
+- **Page/feature:** homepage
+- **What they want:** What's sticky: When I'm clocked in, the app shows the job number (e.g. J7117) but I can't tap it. To open the job I have to go to the search bar, type the job number, then open it. It's several steps every time I want to add a photo, a note or a PO while on site.
+
+Idea: Make the "clocked into" job tappable, or add a "Go to job" button next to it, so one tap opens that job.
+
+Why it helps: It makes it quicker to put info in while on site, which is exactly what we want the team doing before they clock out (gear on the PO, notes in the feed, tasks added). Less friction means more of it gets done.
+- **Record id:** 255e7506-d281-4520-97c1-458177cf8971
 
 ## Resolved
 
