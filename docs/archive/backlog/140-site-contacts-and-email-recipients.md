@@ -1,6 +1,6 @@
 # 140. Who gets each email follows the client card (site contacts, CC)
 
-**Status:** Built, on staging from 15 Dec 2026 (PR into `staging`), goes live on release night. Covers Cooper's "change booking email address".
+**Status:** Built and live 15 Dec 2026 (owner: straight to main). Covers Cooper's "change booking email address".
 
 **Why (owner, 14 Dec 2026):** one client, several sites, different people. Zask: Steve (general manager, pays the invoices) gets quotes and invoices on every site and bookings at Wollumbin St and Brisbane St. Matt Macaffe (their builder, runs the Red Shed project) is copied on Red Shed quotes and invoices and is the only one told about Red Shed bookings. Set it once on the client card, every job fills itself in.
 
