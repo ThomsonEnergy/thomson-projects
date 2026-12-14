@@ -81,7 +81,8 @@
             <button id="clock-in-btn" style="width:100%; margin-top:14px;">Clock in</button>
           </div>
           <div id="clock-active" style="display:none;">
-            <p class="subtitle" style="margin-bottom:10px;">Clocked in to <strong id="active-project-name"></strong> since <strong id="active-since"></strong> (<span id="active-elapsed"></span>)</p>
+            <p class="subtitle" style="margin-bottom:10px;"><strong id="active-project-name"></strong> since <strong id="active-since"></strong> (<span id="active-elapsed"></span>)</p>
+            <div id="clock-activity-row" style="display:none; margin-bottom:10px;"></div>
             <div style="display:flex; gap:8px;">
               <button class="danger" id="clock-out-btn" style="flex:1;">Clock out</button>
               <button type="button" class="secondary" id="switch-job-btn" style="flex:1;">Switch job</button>
@@ -120,8 +121,9 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=162"></script>
+  <script src="/js/supabase-client.js?v=163"></script>
   <script src="/js/leave-hours.js?v=1"></script>
+  <script src="/js/clock-activity.js?v=1"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -183,7 +185,9 @@
         document.getElementById('clock-heading').textContent = 'Clocked in';
         document.getElementById('clock-idle').style.display = 'none';
         document.getElementById('clock-active').style.display = 'block';
-        document.getElementById('active-project-name').textContent = data.projects ? projectRef(data.projects) : 'General / Office';
+        // "Travelling to J7102 ..." with the Packing, Travelling, On site buttons under it (item 141)
+        document.getElementById('active-project-name').textContent = data.projects ? clockActivityPhrase(data, projectRef(data.projects)) : 'Clocked in to General / Office';
+        renderClockActivityButtons(document.getElementById('clock-activity-row'), data, checkActiveClock);
         document.getElementById('active-since').textContent = fmtDateTime(data.clock_in);
         const update = () => { document.getElementById('active-elapsed').textContent = fmtDuration(Date.now() - new Date(data.clock_in).getTime()); };
         update();

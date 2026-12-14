@@ -1,13 +1,16 @@
 // The job page's Time tab and its accrued cost pop-up (backlog item 42, docs/PROJECT_SPEC.md A13d).
 // Downloaded the first time either is opened (withJobTime in project.html). The Time tab: every clocked shift on the job,
 // grouped by day, with start, finish, break, paid hours, stage, a ServiceM8 badge, a "Long shift" badge on
-// anything over 12 hours, and an SI badge when an invoice line already bills it. Totals per person on top. Cost per shift for Admin and Finance only
+// anything over 12 hours, and an SI badge when an invoice line already bills it. Totals per person on top, and
+// (item 141) a Packing or Travelling tag on a shift that was not on site with the three totals under the people. Cost per shift for Admin and Finance only
 // (from get-itemised-labour-cost). Admin can fix a shift's stage or category, fix or delete a ServiceM8
 // shift, and move one or more shifts to another job; every write goes through
 // /.netlify/functions/admin-update-time-entry (requireAdmin, server checks in _shared/time-entry-moves.js).
 // Staff see only their own shifts (time_entries RLS). Loaded by project.html; needs supabase-client.js
 // (supabaseClient, escapeHtml, money, friendlyError, getMyRole, timeCategoryLabel, timeCategoryOptionsHtml, NONJOB_TIME_CATEGORIES,
-// sydneyOffsetMinutesAt) and the page's entryHours, loadProject and render.
+// loadJsOnce,
+// sydneyOffsetMinutesAt) and the page's entryHours, loadProject and render; fetches js/clock-activity.js
+// (SHIFT_ACTIVITIES, shiftActivityTagHtml) the first time the tab opens.
 (function () {
   const SYD = 'Australia/Sydney';
   const esc = (s) => escapeHtml(s);
@@ -55,8 +58,9 @@
     const body = document.getElementById('job-time-body');
     if (!body) return;
     if (!S.role) S.role = await getMyRole();
+    try { await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftActivityTagHtml === 'function'); } catch (err) { body.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; return; }
     const { data, error } = await supabaseClient.from('time_entries')
-      .select('id, staff_id, clock_in, clock_out, break_minutes, cost_centre_id, selected_cost_centre_ids, time_category, sm8_activity_uuid, profiles(full_name)')
+      .select('id, staff_id, project_id, clock_in, clock_out, break_minutes, cost_centre_id, selected_cost_centre_ids, time_category, activity, sm8_activity_uuid, profiles(full_name)')
       .eq('project_id', S.project.id).order('clock_in', { ascending: false });
     if (error) { body.innerHTML = `<div class="error-box">${esc(friendlyError(error))}</div>`; return; }
     S.entries = data || [];
@@ -104,6 +108,19 @@
         <tfoot><tr><td style="font-weight:600;">Total</td><td class="num">${S.entries.length}</td><td class="num" style="font-weight:600;">${totalH.toFixed(2)}</td>${seesCost() ? `<td class="num" style="font-weight:600;">${money(totalC)}</td>` : ''}</tr></tfoot>
       </table>`;
 
+    // Packing, Travelling and On site (item 141): one line of totals, only once a shift on this job
+    // is tagged something other than On site.
+    const byActivity = new Map(SHIFT_ACTIVITIES.map((a) => [a.value, { hours: 0, cost: 0 }]));
+    for (const e of S.entries) {
+      const a = byActivity.get(e.activity) || byActivity.get('onsite');
+      a.hours += hoursOf(e) || 0; a.cost += S.cost.get(e.id) || 0;
+    }
+    const activityLine = S.entries.some((e) => e.activity && e.activity !== 'onsite') ? `
+      <p id="jt-activity-totals" style="margin:-8px 0 16px;">${SHIFT_ACTIVITIES.map((a) => {
+        const t = byActivity.get(a.value);
+        return `<span style="white-space:nowrap; margin-right:14px;"><b>${esc(a.label)}</b> ${t.hours.toFixed(2)}h${seesCost() ? ` <span class="subtitle">${money(t.cost)}</span>` : ''}</span>`;
+      }).join('')}</p>` : '';
+
     const days = [];
     for (const e of S.entries) {
       const k = sydKey(e.clock_in);
@@ -117,7 +134,7 @@
       </div>
       <div id="jt-move-panel"></div>` : '';
 
-    body.innerHTML = summary + bar + days.map((d) => `
+    body.innerHTML = summary + activityLine + bar + days.map((d) => `
       <h3 style="margin:16px 0 6px;">${esc(d.label)}</h3>
       ${d.rows.map((e) => {
         const h = hoursOf(e);
@@ -130,6 +147,7 @@
             <div style="font-weight:600;">${esc(e.profiles?.full_name || 'Unknown')}</div>
             <div class="meta">${fmtTime(e.clock_in)} to ${e.clock_out ? fmtTime(e.clock_out) : 'still clocked in'}${Number(e.break_minutes) ? ` &middot; ${Number(e.break_minutes)} min break` : ''} &middot; ${esc(stageLabel(e))}</div>
             <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;">
+              ${shiftActivityTagHtml(e)}
               ${e.sm8_activity_uuid ? '<span class="badge draft">ServiceM8, already paid</span>' : ''}
               ${h !== null && h > LONG_SHIFT_HOURS ? `<span class="badge amber" title="Over ${LONG_SHIFT_HOURS} hours in one shift: check the finish time (a clock-out that was missed counts as real time in the job's cost)">Long shift, check the finish</span>` : ''}
               ${billed ? `<span class="badge approved" title="Billed on an invoice: it stays on this job">billed on ${esc(billed)}</span>` : ''}
@@ -297,6 +315,8 @@
           ${timeCategoryOptionsHtml(category)}
         </select>
         <div class="jt-stage-section" style="margin-top:8px; ${category === 'job' ? '' : 'display:none;'}">
+          <label>Spent on</label>
+          <select class="jt-activity">${SHIFT_ACTIVITIES.map((a) => `<option value="${a.value}" ${a.value === (entry.activity || 'onsite') ? 'selected' : ''}>${esc(a.label)}</option>`).join('')}</select>
           <label>Stage(s) - tick every stage this shift's hours count against</label>
           ${centres().map((c) => `
             <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:6px;">
@@ -330,6 +350,7 @@
       try {
         await call({
           ...times, entryId: entry.id, time_category: cat,
+          activity: cat === 'job' ? $('.jt-activity').value : 'onsite',
           project_id: cat === 'job' ? S.project.id : null,
           cost_centre_id: cat === 'job' && ids.length === 1 ? ids[0] : null,
           selected_cost_centre_ids: cat === 'job' && ids.length > 1 ? ids : null,

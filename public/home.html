@@ -66,7 +66,8 @@
           <button type="button" class="secondary" id="switch-job-btn" style="display:none; white-space:nowrap;">Switch job</button>
           <button type="button" id="clock-btn" class="btn" style="white-space:nowrap;">Clock in</button>
         </div>
-        <div id="clocked-into-line" class="subtitle" style="display:none; margin-top:6px; font-size:12px;"></div>
+        <div id="clocked-into-line" class="subtitle" style="display:none; margin-top:6px; font-size:13px;"></div>
+        <div id="clock-activity-row" style="display:none; margin-top:6px; min-width:min(280px, 100%);"></div>
       </div>
     </div>
 
@@ -121,9 +122,10 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=162"></script>
+  <script src="/js/supabase-client.js?v=163"></script>
   <script src="/js/feed.js?v=11"></script>
   <script src="/js/my-link.js?v=3"></script>
+  <script src="/js/clock-activity.js?v=1"></script>
   <script src="/js/app-tour.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/circuit-background.js?v=17"></script>
@@ -141,7 +143,7 @@
       const switchBtn = document.getElementById('switch-job-btn');
       const { data } = await supabaseClient
         .from('time_entries')
-        .select('id, staff_id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, clock_in, projects(name, job_number, quote_number)')
+        .select('id, staff_id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, projects(name, job_number, quote_number)')
         .eq('staff_id', myUserId)
         .is('clock_out', null)
         .order('clock_in', { ascending: false })
@@ -154,9 +156,13 @@
         btn.onclick = () => openClockOutModal(data, refreshClockButton);
         switchBtn.style.display = '';
         switchBtn.onclick = () => openJobSwitchModal(data, refreshClockButton);
-        const jobLabel = data.projects ? projectRef(data.projects) : 'General / Office';
-        lineEl.innerHTML = `Clocked into: ${escapeHtml(jobLabel)}`;
+        // The job is a link to its page; under it, Packing, Travelling or On site (item 141).
+        const jobLabel = data.projects ? projectRef(data.projects) : (timeCategoryLabel(data.time_category) || 'General / Office');
+        lineEl.innerHTML = data.project_id
+          ? `Clocked into: <a href="/project.html?id=${escapeHtml(data.project_id)}" style="font-weight:600;">${escapeHtml(jobLabel)}</a>`
+          : `Clocked into: ${escapeHtml(jobLabel)}`;
         lineEl.style.display = 'block';
+        renderClockActivityButtons(document.getElementById('clock-activity-row'), data, refreshClockButton);
       } else {
         btn.textContent = 'Clock in';
         btn.classList.remove('danger');
@@ -164,6 +170,7 @@
         btn.onclick = () => { window.location.href = '/my-day.html'; };
         switchBtn.style.display = 'none';
         lineEl.style.display = 'none';
+        renderClockActivityButtons(document.getElementById('clock-activity-row'), null);
       }
     }
 
