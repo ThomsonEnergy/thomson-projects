@@ -9,12 +9,6 @@ asking for clarification instead of guessing.
 
 ## Open
 
-### Update idea: change booking email address
-- **Reported:** 13 Dec 2026, 07:29 pm by Cooper McGrath
-- **Page/feature:** Email booking to the client popup when scheduling
-- **What they want:** when booking a client and sending an email it could be useful to have some check boxes at the top of the email with the associated contacts on that page so you can check them off and include them in the booking emails or completely change who the email is going to
-- **Record id:** 4c7de764-8c33-4819-a58d-664f823fbf57
-
 ### Update idea: Urgent attention feed
 - **Reported:** 11 Dec 2026, 03:01 am by Nathan Hicks
 - **Page/feature:** Feed, tasks, chats
@@ -256,7 +250,13 @@ If they approve the quote, then it goes into the job Gantt chart. But I think th
 
 ## In Progress
 
-None.
+### Update idea: change booking email address
+- **Reported:** 13 Dec 2026, 07:29 pm by Cooper McGrath
+- **Page/feature:** Email booking to the client popup when scheduling
+- **What they want:** when booking a client and sending an email it could be useful to have some check boxes at the top of the email with the associated contacts on that page so you can check them off and include them in the booking emails or completely change who the email is going to
+- **Record id:** 4c7de764-8c33-4819-a58d-664f823fbf57
+- **Comments:**
+  - *Claude, 14 Dec 2026, 07:21 pm:* Built (backlog 140, on the test site now, live on the next release): booking emails show a tickbox for everyone on the job with an email, with the right people ticked from the client card, plus a box to type any other address. Tick several and one email goes to all of them. The job remembers who you sent it to.
 
 ## Resolved
 
