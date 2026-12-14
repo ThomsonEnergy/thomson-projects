@@ -42,7 +42,7 @@ exports.handler = async (event) => {
         if (rec.to) {
           await sendAsUser(admin, {
             userId: user.id, to: rec.to, subject: `${E.jobTitle(project)}: a message from us`,
-            bodyText: `Hi ${rec.first},\n\n${text}${await portalLine(admin, rec.to)}`, tagProjectId: project.id, tagKind: 'client',
+            bodyText: `Hi ${rec.first},\n\n${text}${await portalLine(admin, rec.list[0])}`, tagProjectId: project.id, tagKind: 'client',
           });
           emailed = true;
         } else warning = 'Saved in the portal, but there is no client email on this job, so no email went.';
@@ -68,7 +68,7 @@ exports.handler = async (event) => {
       if (rec.to) {
         await sendAsUser(admin, {
           userId: user.id, to: rec.to, subject: `${E.jobTitle(project)}: your quote is now due ${E.fmtDay(date)}`,
-          bodyText: `Hi ${rec.first},\n\nWe need a little longer on your quote for ${E.jobTitle(project)}. It is now due ${E.fmtDay(date)}${was ? ` (it was ${E.fmtDay(was)})` : ''}.\n\n${reason}\n\nSorry for the wait.${await portalLine(admin, rec.to)}`,
+          bodyText: `Hi ${rec.first},\n\nWe need a little longer on your quote for ${E.jobTitle(project)}. It is now due ${E.fmtDay(date)}${was ? ` (it was ${E.fmtDay(was)})` : ''}.\n\n${reason}\n\nSorry for the wait.${await portalLine(admin, rec.list[0])}`,
           tagProjectId: project.id, tagKind: 'client',
         });
         emailed = true;

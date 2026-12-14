@@ -47,21 +47,73 @@ function whenLines(rows) {
   return lines;
 }
 
-// The job's own client-side contact with an email (Contacts tab: job contact, then site manager,
-// then project manager), else the old job contact link, else the client email on the job.
+// Who a booking email goes to (backlog item 140): the people ticked Bookings on the job's Contacts
+// tab, which fill themselves in from the client card and the job's site (database function
+// job_email_recipients). When nobody is ticked: the job's own client-side contact with an email
+// (job contact, then site manager, then project manager), else the old job contact link, else the
+// client email on the job. Also returns people: everyone on the job with an email, for the tickboxes.
+// `to` is a comma separated list; first is the greeting name ("all" when there are several).
 const CLIENT_ROLE_ORDER = ['job_contact', 'site_manager', 'project_manager'];
 const CLIENT_ROLE_SOURCE = { job_contact: 'job contact', site_manager: 'client site manager', project_manager: 'client project manager' };
 async function recipientFor(admin, project) {
+  const { data: picks, error } = await admin.rpc('job_email_recipients', { p_project_id: project.id });
+  if (error) console.error('job_email_recipients failed:', error.message);
+  const people = (picks && picks.people) || [];
+  const ticked = (picks && picks.bookings) || [];
+  if (ticked.length) {
+    const named = ticked.map((e) => people.find((p) => p.email.toLowerCase() === e.toLowerCase()));
+    const name = ticked.length === 1 && named[0] ? named[0].name : '';
+    return { to: ticked.join(', '), list: ticked, people, name: name || project.client_name || '', first: ticked.length > 1 ? 'all' : firstName(name || project.client_name), source: 'bookings' };
+  }
+  const one = (to, name, source) => ({ to, list: to ? [to] : [], people, name, first: firstName(name), source });
   const { data: contacts } = await admin.from('job_contacts').select('role, name, email').eq('project_id', project.id).eq('side', 'client');
   const pick = (contacts || []).filter((c) => c.email && c.email.trim() && CLIENT_ROLE_ORDER.includes(c.role))
     .sort((a, b) => CLIENT_ROLE_ORDER.indexOf(a.role) - CLIENT_ROLE_ORDER.indexOf(b.role))[0];
-  if (pick) return { to: pick.email.trim(), name: pick.name || project.client_name || '', first: firstName(pick.name || project.client_name), source: CLIENT_ROLE_SOURCE[pick.role] };
+  if (pick) return one(pick.email.trim(), pick.name || project.client_name || '', CLIENT_ROLE_SOURCE[pick.role]);
   if (project.job_contact_id) {
     const { data: c } = await admin.from('client_contacts').select('name, email').eq('id', project.job_contact_id).maybeSingle();
-    if (c && c.email) return { to: c.email, name: c.name || project.client_name || '', first: firstName(c.name || project.client_name), source: 'job contact' };
+    if (c && c.email) return one(c.email, c.name || project.client_name || '', 'job contact');
   }
-  if (project.client_email) return { to: project.client_email, name: project.client_name || '', first: firstName(project.client_name), source: 'client' };
-  return { to: '', name: project.client_name || '', first: firstName(project.client_name), source: 'none' };
+  if (project.client_email) return one(project.client_email, project.client_name || '', 'client');
+  return one('', project.client_name || '', 'none');
+}
+
+// A typed To line ("a@x.com, b@y.com") as a list. bad is the first address that does not look right.
+const ONE_EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
+function addressList(to) {
+  const list = [...new Set(String(to || '').split(/[,;\s]+/).map((a) => a.trim()).filter(Boolean))];
+  return { list, bad: list.find((a) => !ONE_EMAIL.test(a)) || (list.length ? null : '') };
+}
+
+// After a booking email: the job remembers who it went to (backlog item 140). Anyone not on the
+// job's Contacts tab is added (from the client's saved contacts when the address is there), and the
+// job's Bookings ticks match who was sent to, so the next booking email starts the same way. Left
+// alone when the email went to exactly who the app suggested.
+async function rememberBookingRecipients(admin, project, sentList, suggested) {
+  const norm = (a) => String(a || '').trim().toLowerCase();
+  const sent = new Set(sentList.map(norm));
+  if (!sent.size || (sent.size === (suggested || []).length && (suggested || []).every((a) => sent.has(norm(a))))) return;
+  const { data: rows } = await admin.from('job_contacts').select('id, email, gets_bookings, side').eq('project_id', project.id).in('side', ['client', 'site']);
+  const onJob = rows || [];
+  for (const r of onJob) {
+    const want = sent.has(norm(r.email));
+    if (r.email && want !== !!r.gets_bookings) await admin.from('job_contacts').update({ gets_bookings: want, ticks_by_hand: true }).eq('id', r.id);
+  }
+  const missing = [...sent].filter((a) => !onJob.some((r) => norm(r.email) === a));
+  if (!missing.length) return;
+  const { data: p } = await admin.from('projects').select('client_id').eq('id', project.id).maybeSingle();
+  const { data: saved } = p && p.client_id ? await admin.from('client_contacts').select('id, contact_type, name, phone, email').eq('client_id', p.client_id) : { data: [] };
+  const ROLE = { project_manager: 'project_manager', site: 'site_manager', job: 'job_contact', accounts: 'accounts', sales: 'sales' };
+  const add = missing.map((a) => {
+    const c = (saved || []).find((x) => norm(x.email) === a);
+    return {
+      project_id: project.id, side: 'client', role: (c && ROLE[c.contact_type]) || 'other',
+      name: (c && (c.name || '').trim()) || a, phone: (c && c.phone) || null, email: (c && c.email) || a,
+      client_contact_id: c ? c.id : null, gets_bookings: true, ticks_by_hand: true, sort_order: 60, created_by: null,
+    };
+  });
+  const { error } = await admin.from('job_contacts').insert(add);
+  if (error) console.error('rememberBookingRecipients:', error.message);
 }
 
 async function companyPhone(admin) {
@@ -191,6 +243,6 @@ async function notifyStaff(admin, rows, { title, body, actorId }) {
 
 module.exports = {
   sydneyToday, fmtDay, fmtTime, addDays, jobRef, jobTitle, firstName, listNames, whenLines, optionDates, optionLabel,
-  recipientFor, companyPhone, whoOn, namesFor, subjectFor, notifyStaff,
+  recipientFor, addressList, rememberBookingRecipients, companyPhone, whoOn, namesFor, subjectFor, notifyStaff,
   bookingConfirmedBody, bookingMovedBody, bookingCancelledBody, timeOfferBody, timeOfferPickedBody,
 };

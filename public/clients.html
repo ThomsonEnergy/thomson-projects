@@ -133,11 +133,12 @@
             <textarea id="c-notes" style="min-height:70px;"></textarea>
 
             <label>Contacts</label>
+            <p class="subtitle" style="margin:0 0 6px; font-size:11px;">Tick who gets the quotes and invoices and who gets the booking emails. Every job for this client fills its Contacts tab and its emails from these.</p>
             <div id="contacts-rows"></div>
             <button type="button" class="secondary" id="add-contact-btn" style="font-size:12px; padding:6px 12px;">+ Add contact</button>
 
             <label>Sites</label>
-            <p class="subtitle" style="margin:0 0 6px; font-size:11px;">Places this client has work done, other than the office address. A new site address on a job is added here by itself. Removing a site keeps the address on its jobs.</p>
+            <p class="subtitle" style="margin:0 0 6px; font-size:11px;">Places this client has work done, other than the office address. A new site address on a job is added here by itself. Removing a site keeps the address on its jobs. A site can send its bookings to one person instead, and copy one person on its quotes and invoices; every job there follows.</p>
             <div id="sites-rows"></div>
             <button type="button" class="secondary" id="add-site-btn" style="font-size:12px; padding:6px 12px;">+ Add site</button>
 
@@ -245,13 +246,16 @@
     const loadClientPortalJs = () => loadJsOnce('/js/clients-portal.js?v=6', () => typeof renderClientPortal === 'function');
     const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=3', () => typeof renderClientStatement === 'function');
 
-    function addContactRow({ id = null, contact_type = 'job', name = '', phone = '', email = '', portal_access = false } = {}) {
+    // gets_paperwork / gets_bookings (backlog item 140): who gets the quotes and invoices and who gets
+    // the booking emails on every job for this client; a site can change that below.
+    function addContactRow({ id = null, contact_type = 'job', name = '', phone = '', email = '', portal_access = false, gets_paperwork = false, gets_bookings = false } = {}) {
       contactCount++;
       const row = document.createElement('div');
       row.className = 'contact-row';
       // Existing contacts keep their id on save, so job_contacts and the projects contact columns stay linked (F45)
       if (id) row.dataset.id = id;
-      row.style.cssText = 'display:grid; grid-template-columns:1fr 1.4fr 1fr 1.4fr auto auto; gap:8px; margin-bottom:6px; align-items:center;';
+      row.dataset.key = id || `new${contactCount}`; // the sites' pickers point at a contact by this until it is saved
+      row.style.cssText = 'display:grid; grid-template-columns:1fr 1.4fr 1fr 1.4fr auto auto auto auto; gap:8px; margin-bottom:6px; align-items:center;';
       row.innerHTML = `
         <select class="ct-type" style="font-size:13px;">
           <option value="job" ${contact_type === 'job' ? 'selected' : ''}>Job contact</option>
@@ -263,6 +267,8 @@
         <input class="ct-name" placeholder="Name" value="${escapeHtml(name)}" style="font-size:13px;" />
         <input class="ct-phone" type="tel" placeholder="Phone" value="${escapeHtml(phone)}" style="font-size:13px;" />
         <input class="ct-email" type="email" autocapitalize="off" placeholder="Email" value="${escapeHtml(email)}" style="font-size:13px;" />
+        <label title="Gets every quote, variation and invoice (To)" style="display:flex; align-items:center; gap:4px; font-size:12px; white-space:nowrap; margin:0;"><input type="checkbox" class="ct-paper" ${gets_paperwork ? 'checked' : ''} style="margin:0;" /> Quotes &amp; invoices</label>
+        <label title="Gets the booking emails (a site can send its bookings to someone else)" style="display:flex; align-items:center; gap:4px; font-size:12px; white-space:nowrap; margin:0;"><input type="checkbox" class="ct-book" ${gets_bookings ? 'checked' : ''} style="margin:0;" /> Bookings</label>
         <label title="This person can log in to the client portal with this email" style="display:flex; align-items:center; gap:4px; font-size:12px; white-space:nowrap; margin:0;"><input type="checkbox" class="ct-portal" ${portal_access ? 'checked' : ''} style="margin:0;" /> Portal</label>
         <button type="button" class="secondary ct-remove" style="padding:6px 10px; font-size:12px;">x</button>
       `;
@@ -272,15 +278,22 @@
     document.getElementById('add-contact-btn').addEventListener('click', () => addContactRow());
 
     // --- sites sub-form (client_sites) ---
-    function addSiteRow({ id = '', label = '', address = '', jobs = 0 } = {}) {
+    // A site's own people (backlog item 140): its bookings can go to one contact instead of the
+    // client's Bookings people, and one contact can be copied on its quotes and invoices.
+    const contactOptions = (chosen, blank) => `<option value="">${blank}</option>` + [...document.querySelectorAll('.contact-row')]
+      .map(r => ({ key: r.dataset.key, name: r.querySelector('.ct-name').value.trim() || r.querySelector('.ct-email').value.trim() }))
+      .filter(c => c.name).map(c => `<option value="${escapeHtml(c.key)}" ${c.key === chosen ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+    function addSiteRow({ id = '', label = '', address = '', jobs = 0, bookings_contact_id = '', cc_contact_id = '' } = {}) {
       const row = document.createElement('div');
       row.className = 'site-row';
       row.dataset.id = id;
       row.dataset.jobs = jobs;
-      row.style.cssText = 'display:grid; grid-template-columns:1fr 2.4fr auto auto; gap:8px; margin-bottom:6px; align-items:center;';
+      row.style.cssText = 'display:grid; grid-template-columns:1fr 2.4fr 1.2fr 1.2fr auto auto; gap:8px; margin-bottom:6px; align-items:center;';
       row.innerHTML = `
         <input class="st-label" placeholder="Label (e.g. Warehouse)" value="${escapeHtml(label)}" style="font-size:13px;" />
         <input class="st-address" data-address placeholder="Site address" value="${escapeHtml(address)}" style="font-size:13px;" />
+        <select class="st-bookings" title="Bookings at this site go to" style="font-size:12px;">${contactOptions(bookings_contact_id || '', 'Bookings: as ticked above')}</select>
+        <select class="st-cc" title="Also copied on this site's quotes, variations and invoices" style="font-size:12px;">${contactOptions(cc_contact_id || '', 'Cc on quotes: nobody')}</select>
         <span class="subtitle" style="font-size:12px; white-space:nowrap;">${jobs ? jobs + ' job' + (jobs === 1 ? '' : 's') : ''}</span>
         <button type="button" class="secondary st-remove" style="padding:6px 10px; font-size:12px;">x</button>
       `;
@@ -288,6 +301,11 @@
         if (jobs && !confirm(`${jobs} job${jobs === 1 ? ' uses' : 's use'} this site. The jobs keep their address; the site just drops off this list. Remove it?`)) return;
         row.remove();
       });
+      // names typed in the contacts above show up in the pickers when opened
+      row.querySelectorAll('.st-bookings, .st-cc').forEach(sel => sel.addEventListener('focus', () => {
+        const keep = sel.value;
+        sel.innerHTML = contactOptions(keep, sel.classList.contains('st-cc') ? 'Cc on quotes: nobody' : 'Bookings: as ticked above');
+      }));
       document.getElementById('sites-rows').appendChild(row);
     }
     document.getElementById('add-site-btn').addEventListener('click', () => addSiteRow());
@@ -399,7 +417,7 @@
       if (!(c.client_contacts || []).length) addContactRow();
       document.getElementById('sites-rows').innerHTML = '';
       (c.client_sites || []).slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
-        .forEach(st => addSiteRow({ id: st.id, label: st.label || '', address: st.address || '', jobs: jobsPerSite[st.id] || 0 }));
+        .forEach(st => addSiteRow({ id: st.id, label: st.label || '', address: st.address || '', jobs: jobsPerSite[st.id] || 0, bookings_contact_id: st.bookings_contact_id || '', cc_contact_id: st.cc_contact_id || '' }));
       document.getElementById('delete-client-btn').style.display = 'inline-flex';
       document.getElementById('merge-client-btn').style.display = myRoleIsAdmin ? 'inline-flex' : 'none'; // Admin only (item 110)
       document.getElementById('save-client-msg').innerHTML = '';
@@ -445,6 +463,9 @@
       // point at them): existing rows are updated in place, new rows added, rows taken off the form deleted.
       const contacts = [...document.querySelectorAll('.contact-row')].map((row, i) => ({
         id: row.dataset.id || null,
+        key: row.dataset.key,
+        gets_paperwork: row.querySelector('.ct-paper').checked,
+        gets_bookings: row.querySelector('.ct-book').checked,
         client_id: clientId,
         contact_type: row.querySelector('.ct-type').value,
         name: row.querySelector('.ct-name').value.trim(),
@@ -461,12 +482,13 @@
         const { error: delErr } = await supabaseClient.from('client_contacts').delete().in('id', removedContactIds);
         if (delErr) contactErrors.push(delErr.message);
       }
+      const contactIdFor = {}; // row key -> saved id, for the sites' pickers
       for (const c of contacts) {
-        const { id, ...fields } = c;
-        const { error: contactErr } = id
-          ? await supabaseClient.from('client_contacts').update(fields).eq('id', id)
-          : await supabaseClient.from('client_contacts').insert(fields);
-        if (contactErr) contactErrors.push(contactErr.message);
+        const { id, key, ...fields } = c;
+        const { data: saved, error: contactErr } = id
+          ? await supabaseClient.from('client_contacts').update(fields).eq('id', id).select('id').single()
+          : await supabaseClient.from('client_contacts').insert(fields).select('id').single();
+        if (contactErr) contactErrors.push(contactErr.message); else contactIdFor[key] = saved.id;
       }
       if (contactErrors.length) { msg.innerHTML = `<div class="error-box">Client saved, but a contact did not: ${escapeHtml(contactErrors.join('; '))}</div>`; await loadClients(); return; }
       // Sites keep their ids (jobs link to them): existing rows are updated, new rows added,
@@ -476,6 +498,7 @@
         id: row.dataset.id || null,
         label: row.querySelector('.st-label').value.trim() || null,
         address: row.querySelector('.st-address').value.trim(),
+        people: { bookings_contact_id: contactIdFor[row.querySelector('.st-bookings').value] || null, cc_contact_id: contactIdFor[row.querySelector('.st-cc').value] || null },
         // the address in parts, from Google's lookup (item 103); a site left as it was keeps its own
         parts: await (async (b) => addressColumnsFor(row.querySelector('.st-address'), b ? b.address : undefined, !!(b && b.address_parts)))(row.dataset.id ? before.find(x => x.id === row.dataset.id) : null),
       })))).filter(st => st.address);
@@ -488,8 +511,8 @@
       }
       for (const st of siteRows) {
         const { error } = st.id
-          ? await supabaseClient.from('client_sites').update({ label: st.label, address: st.address, ...st.parts }).eq('id', st.id)
-          : await supabaseClient.from('client_sites').insert({ client_id: clientId, label: st.label, address: st.address, ...st.parts });
+          ? await supabaseClient.from('client_sites').update({ label: st.label, address: st.address, ...st.people, ...st.parts }).eq('id', st.id)
+          : await supabaseClient.from('client_sites').insert({ client_id: clientId, label: st.label, address: st.address, ...st.people, ...st.parts });
         if (error) siteErrors.push(/client_sites_client_address_uidx/.test(error.message) ? `"${st.address}" is already a site for this client.` : error.message);
       }
       if (siteErrors.length) { msg.innerHTML = `<div class="error-box">Client saved, but a site did not: ${escapeHtml(siteErrors.join('; '))}</div>`; await loadClients(); return; }

@@ -5,19 +5,25 @@
 // 20261121000000). The Thomson Energy site manager is the one asked "How's the job?" at
 // clock-out. Also fills the "Key people" card on the Summary tab. Loaded by project.html;
 // needs supabase-client.js (supabaseClient, escapeHtml, logActivity).
+// Who gets the emails (backlog item 140): each client and site person with an email has two ticks,
+// Quotes & invoices (To or Cc) and Bookings. The tab fills itself in on opening (fill_job_contacts):
+// the client card's ticked people, who wrote the quote, the most senior person booked. Those rows
+// show "auto"; changing a tick here makes it this job's own (ticks_by_hand). "Save to client" puts
+// a person typed in here on the client card.
 (function () {
   const esc = (s) => escapeHtml(s);
   const attr = (s) => esc(s).replace(/"/g, '&quot;');
   const SIDES = [
     { key: 'site', title: 'On site', blurb: 'The people at the site: who lets us in and who the work is for.',
       roles: [['owner', 'Owner'], ['renter', 'Renter'], ['builder', 'Builder'], ['other_trade', 'Other trade'], ['real_estate', 'Real estate agent'], ['strata', 'Strata'], ['other', 'Other']] },
-    { key: 'client', title: 'Client', blurb: "The client's people. Booking emails go to the job contact, then the site manager, then the project manager.",
+    { key: 'client', title: 'Client', blurb: "The client's people. Tick who gets the quotes and invoices (To or Cc) and who gets the booking emails; the client card fills these in by itself.",
       roles: [['project_manager', 'Project manager'], ['site_manager', 'Site manager'], ['job_contact', 'Job contact'], ['accounts', 'Accounts'], ['sales', 'Sales'], ['other', 'Other']] },
     { key: 'thomson', title: 'Thomson Energy', blurb: 'Our people on this job. The site manager is asked "How\'s the job?" at clock-out (when they have not clocked in that day, the highest site rank on the job is).',
       roles: [['site_manager', 'Site manager'], ['project_manager', 'Project manager'], ['sales_manager', 'Sales manager'], ['other', 'Other']] },
   ];
   // The client's saved contact types map onto the client-side roles.
   const CLIENT_TYPE_TO_ROLE = { project_manager: 'project_manager', site: 'site_manager', job: 'job_contact', accounts: 'accounts', sales: 'sales' };
+  const ROLE_TO_CLIENT_TYPE = { project_manager: 'project_manager', site_manager: 'site', job_contact: 'job', accounts: 'accounts', sales: 'sales' };
   const S = { project: null, canPickClientContacts: false, rows: [], staff: null, loaded: false };
 
   const sideOf = (key) => SIDES.find((s) => s.key === key);
@@ -46,8 +52,10 @@
 
   async function loadJobContacts(project) {
     S.project = project; S.loaded = true;
+    // the client card, the quote's writer and the bookings first (a failure just shows what is there)
+    await supabaseClient.rpc('fill_job_contacts', { p_project_id: project.id }).then(() => {}, () => {});
     const { data, error } = await supabaseClient.from('job_contacts')
-      .select('id, side, role, name, company, phone, email, notes, profile_id, client_contact_id, sort_order, created_at, profiles!job_contacts_profile_id_fkey(full_name, mobile_number)')
+      .select('id, side, role, name, company, phone, email, notes, profile_id, client_contact_id, sort_order, created_at, paperwork, gets_bookings, auto, ticks_by_hand, profiles!job_contacts_profile_id_fkey(full_name, mobile_number)')
       .eq('project_id', project.id).order('sort_order').order('created_at');
     if (error) { errBox(document.getElementById('job-contacts-sections'), error.message); return; }
     S.rows = data || [];
@@ -102,19 +110,63 @@
           ${rows.length ? rows.map((r) => `
             <div class="js-row" data-id="${r.id}" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:8px 0; border-top:1px solid var(--border);">
               <div style="min-width:0;">
-                <div><span class="badge draft" style="font-size:10px; margin-right:6px;">${esc(roleLabel(r.side, r.role))}</span><b>${esc(nameOf(r))}</b></div>
+                <div><span class="badge draft" style="font-size:10px; margin-right:6px;">${esc(roleLabel(r.side, r.role))}</span><b>${esc(nameOf(r))}</b>${r.auto ? ' <span class="subtitle" style="font-size:10px;" title="Added by the app from the client card, the quote or the bookings">auto</span>' : ''}</div>
                 ${contactLine(r) ? `<div style="font-size:13px; margin-top:2px;">${contactLine(r)}</div>` : ''}
+                ${emailTicks(r)}
                 ${r.notes ? `<div class="subtitle" style="font-size:12px; margin-top:2px; white-space:pre-wrap;">${esc(r.notes)}</div>` : ''}
               </div>
               <button type="button" class="secondary js-edit" data-id="${r.id}" style="font-size:12px; padding:4px 10px; flex-shrink:0;">Edit</button>
             </div>`).join('') : `<p class="subtitle" style="font-size:12px; margin:0;">Nobody yet.</p>`}
         </div>`;
     }).join('');
+    el.querySelectorAll('.js-paper').forEach((sel) => sel.addEventListener('change', () => saveTick(sel.dataset.id, { paperwork: sel.value || null })));
+    el.querySelectorAll('.js-book').forEach((c) => c.addEventListener('change', () => saveTick(c.dataset.id, { gets_bookings: c.checked })));
+    el.querySelectorAll('.js-save-client').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); saveToClient(a.dataset.id, a); }));
     el.querySelectorAll('.js-add').forEach((b) => b.addEventListener('click', () => openContactForm(b.dataset.side, null)));
     el.querySelectorAll('.js-edit').forEach((b) => b.addEventListener('click', () => {
       const row = S.rows.find((r) => r.id === b.dataset.id);
       if (row) openContactForm(row.side, row);
     }));
+  }
+
+  // Quotes & invoices (To / Cc / no) and Bookings, for a client or site person with an email.
+  function emailTicks(r) {
+    if (r.side === 'thomson' || !r.email) return '';
+    const p = r.paperwork || '';
+    const saveLink = r.side === 'client' && !r.client_contact_id && S.canPickClientContacts
+      ? `<a href="#" class="link-quiet js-save-client" data-id="${r.id}">Save to client</a>` : '';
+    return `<div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:12px; margin-top:4px;">
+      <label style="display:flex; align-items:center; gap:4px; margin:0; font-weight:400;">Quotes &amp; invoices
+        <select class="js-paper" data-id="${r.id}" style="width:auto; padding:2px 6px; font-size:12px;">
+          <option value="" ${p === '' ? 'selected' : ''}>No</option><option value="to" ${p === 'to' ? 'selected' : ''}>To</option><option value="cc" ${p === 'cc' ? 'selected' : ''}>Cc</option>
+        </select></label>
+      <label style="display:flex; align-items:center; gap:4px; margin:0; font-weight:400;"><input type="checkbox" class="js-book" data-id="${r.id}" ${r.gets_bookings ? 'checked' : ''} style="width:auto;" /> Bookings</label>
+      ${saveLink}
+    </div>`;
+  }
+
+  // A tick changed on this job: it is this job's own from now on (the client card no longer moves it).
+  async function saveTick(id, patch) {
+    const row = S.rows.find((r) => r.id === id);
+    const { error } = await supabaseClient.from('job_contacts').update({ ...patch, ticks_by_hand: true }).eq('id', id);
+    if (error) { showToast(error.message, { error: true }); loadJobContacts(S.project); return; }
+    if (row) Object.assign(row, patch, { ticks_by_hand: true });
+    const what = 'paperwork' in patch ? `quotes and invoices ${patch.paperwork ? patch.paperwork === 'to' ? 'To' : 'Cc' : 'off'}` : `bookings ${patch.gets_bookings ? 'on' : 'off'}`;
+    await logActivity('project', S.project.id, 'contact_ticks', `${row ? nameOf(row) : 'Contact'}: ${what}`);
+  }
+
+  // Puts a person typed in on this job onto the client card, so every job for this client can use them.
+  async function saveToClient(id, a) {
+    const row = S.rows.find((r) => r.id === id);
+    if (!row || !S.project.client_id) return;
+    a.textContent = 'Saving...';
+    const { data: c, error } = await supabaseClient.from('client_contacts')
+      .insert({ client_id: S.project.client_id, contact_type: ROLE_TO_CLIENT_TYPE[row.role] || 'job', name: row.name, phone: row.phone, email: row.email })
+      .select('id').single();
+    if (error) { showToast(error.message, { error: true }); a.textContent = 'Save to client'; return; }
+    await supabaseClient.from('job_contacts').update({ client_contact_id: c.id }).eq('id', id);
+    showToast(`${row.name} saved on the client card. Tick what they get there (Clients page).`);
+    loadJobContacts(S.project);
   }
 
   // Summary tab: the three numbers a tradie reaches for. Hidden when the job has no contacts.
@@ -231,6 +283,7 @@
       btn.disabled = true; btn.textContent = 'Saving...';
       try {
         if (row) {
+          fields.auto = false; // edited by a person: the app leaves this row alone from now on
           const { error } = await supabaseClient.from('job_contacts').update(fields).eq('id', row.id);
           if (error) throw error;
         } else {

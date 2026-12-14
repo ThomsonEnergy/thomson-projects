@@ -6822,9 +6822,9 @@ const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
 const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=2', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
-  loadJsOnce('/js/email-compose.js?v=17', () => typeof openEmailComposer === 'function'),
+  loadJsOnce('/js/email-compose.js?v=18', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
-  loadJsOnce('/js/invoice-actions.js?v=10', () => typeof openInvoicePanel === 'function'),
+  loadJsOnce('/js/invoice-actions.js?v=11', () => typeof openInvoicePanel === 'function'),
 ]);
 
 // Warehouse-or-van buttons for the stock panels (Used stock, Scan a part). place = { type, vehicleId }.
