@@ -9,6 +9,13 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: multiple lines show when editing tasks
+- **Reported:** 14 Dec 2026, 09:41 pm by Cooper McGrath
+- **Page/feature:** job card - tasks
+- **What's happening:** when editing the title of a task it doesn't drop to multiple lines so i can see all that has been written
+- **Expected instead:** drop the text bubble to multiple lines when editing text
+- **Record id:** 6ac4da1d-5153-478a-8057-c3222d17da84
+
 ### Bug: task required before scheduling
 - **Reported:** 14 Dec 2026, 09:32 pm by Cooper McGrath
 - **Page/feature:** tasks on job
