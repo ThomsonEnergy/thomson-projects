@@ -1,6 +1,6 @@
 # 141. Packing, travelling or on site: every shift says which
 
-**Status:** Planned 14 Dec 2026, waiting on yes (and one answer: is travel and packing charged at the same rate as on site).
+**Status:** Yes 15 Dec 2026 (owner: "Yes charge it normally but allow the invoicer to delete that time if needed"). Building in `claude/youthful-gates-kdtr9x`.
 
 Owner's ask (14 Dec 2026): "a simple way to distinguish packing for a job, traveling to a job and working onsite at a job." Today a shift on a job is just hours on the job (`time_entries`: job, stages, in, out), so loading the ute, the drive and the work on site all read the same on the job's Time tab, the timesheet and Invoice actual costs.
 
@@ -15,7 +15,7 @@ The plan (owner's design, 14 Dec 2026: "On the home page, show the job you're cl
 - **Unchanged:** pay, Xero timesheets, LAHA nights, breaks. Hours are hours. The build checks the break prompt and the overnight question look at the whole day, not each shorter shift.
 - **Later, in the native app (Capacitor):** arriving on site can light On site by itself; same field, no rework.
 
-Open question for the owner: is travel and packing charged to the client at the job's normal rate (the plan's default, shown as their own lines), or at a different rate, or not at all?
+Owner's answer (15 Dec 2026): travel and packing are charged at the job's normal rate, and whoever builds the invoice can take that time off it.
 
 Done means:
 1. staff@staging.test, clock in to a job, open Home: "Clocked into J..." at the top; tap it, the job opens.
