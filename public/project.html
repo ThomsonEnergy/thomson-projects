@@ -31,7 +31,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=161"></script>
+  <script src="/js/supabase-client.js?v=162"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
   <script src="/js/solar-roi-staff.js?v=5"></script>
@@ -2430,7 +2430,9 @@
       const centres = (project.cost_centres || []).slice().sort((a, b) => a.sort_order - b.sort_order);
       let stcApplied = 0, bstcApplied = 0;
       centres.forEach(c => { const s = stageClaimSummary(c); stcApplied += s.stcApplied; bstcApplied += s.bstcApplied; });
-      const last = centres[centres.length - 1];
+      // the last quoted stage, never a variation (J7122: a $0 variation added last swallowed the BSTC credit)
+      const quoted = centres.filter(c => !c.variation_entry_id);
+      const last = quoted[quoted.length - 1] || centres[centres.length - 1];
       // the chosen stage is a plain id (no foreign key, see migration 20261117000000): a stage that
       // has since been removed falls back to the last stage
       const stageOrLast = (id) => (id && centres.some(c => c.id === id)) ? id : ((last && last.id) || null);
