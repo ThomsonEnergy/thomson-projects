@@ -1,7 +1,7 @@
 // POST /.netlify/functions/schedule-client   (docs/PROJECT_SPEC.md A34)
 // The job Schedule tab's server side. Any active staff member may read; Admin, Finance and Sales
 // (the roles that may book, same as the schedule_assignments policy) may change things.
-//   { action: 'recipient', projectId }                      who a client email goes to
+//   { action: 'recipient', projectId }   who a client email goes to (to, list) and who could (people)
 //   { action: 'draft', projectId, kind, assignmentIds, move, offer }   the editable email text
 //   { action: 'email_booking', projectId, assignmentIds, to, subject, body }
 //        sends the booking to the client from sales@ in the sender's name, marks those bookings
@@ -27,7 +27,6 @@ const { portalLine } = require('./_shared/portal-mail');
 const json = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
 const PRICING = ['admin', 'finance', 'sales'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
 const TIME = /^\d{2}:\d{2}(:\d{2})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const hhmm = (t) => String(t).slice(0, 5);
@@ -93,8 +92,8 @@ async function draftFor(admin, project, body, user) {
     text = E.timeOfferBody({ first, project, start: o.start, end: o.end, days: o.days, weekdaysOnly: o.weekdaysOnly, optionDatesList: o.optionDates, who, message: o.message, phone });
   } else throw new Refused('Unknown email kind.');
   // a client who can log in to the portal is pointed at it (item 74 PR 2)
-  if (rec.to) text += await portalLine(admin, rec.to);
-  return { to: rec.to, toName: rec.name, source: rec.source, subject: E.subjectFor(kind, project), body: text };
+  if (rec.to) text += await portalLine(admin, rec.list[0]);
+  return { to: rec.to, toName: rec.name, source: rec.source, people: rec.people, subject: E.subjectFor(kind, project), body: text };
 }
 
 function cleanBody(body) {
@@ -104,10 +103,20 @@ function cleanBody(body) {
   // the pick-a-time button is added by the server, never typed in
   return text.split('\n').filter((l) => !/^\s*\[\[button:/i.test(l)).join('\n');
 }
+// One address or several, comma separated (backlog item 140): returned as "a@x.com, b@y.com".
 function cleanTo(to) {
-  const addr = String(to || '').trim();
-  if (!EMAIL.test(addr)) throw new Refused('That email address does not look right.');
-  return addr;
+  const { list, bad } = E.addressList(to);
+  if (!list.length) throw new Refused('Tick someone or type an email address.');
+  if (bad) throw new Refused(`That email address does not look right: ${bad}`);
+  if (list.length > 10) throw new Refused('Send to 10 people at most.');
+  return list.join(', ');
+}
+// The job remembers who a booking email went to; never stops the send that already happened.
+async function remember(admin, project, to) {
+  try {
+    const rec = await E.recipientFor(admin, project);
+    await E.rememberBookingRecipients(admin, project, E.addressList(to).list, rec.list);
+  } catch (err) { console.error('remember recipients failed:', err.message); }
 }
 function cleanSubject(subject, fallback) {
   return String(subject || '').replace(/\u2014/g, ',').replace(/[\r\n]+/g, ' ').trim().slice(0, 200) || fallback;
@@ -145,7 +154,7 @@ exports.handler = async (event) => {
 
     if (action === 'recipient') {
       const rec = await E.recipientFor(admin, project);
-      return json(200, { ok: true, to: rec.to, name: rec.name, source: rec.source });
+      return json(200, { ok: true, to: rec.to, list: rec.list, people: rec.people, name: rec.name, source: rec.source });
     }
     if (action === 'draft') return json(200, { ok: true, ...(await draftFor(admin, project, body, user)) });
 
@@ -159,6 +168,7 @@ exports.handler = async (event) => {
       await admin.from('schedule_assignments').update({ client_informed_at: new Date().toISOString(), client_informed_email_id: sent.emailId }).in('id', ids);
       await admin.from('schedule_emails').insert({ project_id: project.id, kind: 'booking_confirmed', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.thread.id, assignment_ids: ids, sent_by: user.id });
       await log(admin, project.id, 'booking_client_informed', `Booking emailed to the client (${to}): ${E.whenLines(rows).join('; ')}`, user.id);
+      await remember(admin, project, to);
       return json(200, { ok: true, threadId: sent.thread.id });
     }
 
@@ -194,6 +204,7 @@ exports.handler = async (event) => {
       const { error } = await admin.from('schedule_assignments').update(patch).in('id', ids);
       if (error) throw new Refused(`${sent ? 'The client was emailed the new time but the bookings could not be moved' : 'The bookings could not be moved'}: ${error.message}. Reload and try again.`, 500);
       const newRows = rows.map((r) => ({ ...r, ...patch }));
+      if (sent) await remember(admin, project, to);
       await E.notifyStaff(admin, rows, { title: `Booking moved: ${E.jobTitle(project)}`, body: `Now ${E.whenLines(newRows).join('; ')} (was ${E.whenLines(rows).join('; ')})`, actorId: user.id });
       await log(admin, project.id, 'booking_moved', `Booking moved to ${E.whenLines(newRows).join('; ')} (was ${E.whenLines(rows).join('; ')})${sent ? `, client emailed (${to})` : wasInformed ? ', client not yet told' : ''}`, user.id);
       return json(200, { ok: true });
@@ -223,6 +234,7 @@ exports.handler = async (event) => {
         }
         if (offer) await admin.from('schedule_time_offers').update({ email_id: sent.emailId }).eq('id', offer.id);
         // on record straight away, before the delete below
+        await remember(admin, project, to);
         await admin.from('schedule_emails').insert({ project_id: project.id, kind: offer ? 'time_offer' : 'booking_cancelled', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.thread.id, assignment_ids: ids, offer_id: offer ? offer.id : null, sent_by: user.id });
       }
       const { error } = await admin.from('schedule_assignments').delete().in('id', ids);
@@ -247,6 +259,7 @@ exports.handler = async (event) => {
       }
       await admin.from('schedule_time_offers').update({ email_id: sent.emailId }).eq('id', offer.id);
       await admin.from('schedule_emails').insert({ project_id: project.id, kind: 'time_offer', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.thread.id, offer_id: offer.id, sent_by: user.id });
+      await remember(admin, project, to);
       await log(admin, project.id, 'time_offer_sent', `Time options sent to the client (${to}): ${o.optionDates.map((d) => E.optionLabel(d, o.days, o.weekdaysOnly)).join(', ')}`, user.id);
       return json(200, { ok: true, offerId: offer.id, url: offerUrl(offer) });
     }

@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-49 open items. Next free item number: **139**.
+51 open items. Next free item number: **141**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -63,4 +63,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html`, `home.html`, `my-day.html` +10 more |
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js`, `check-solar-compliance.js`, `formbay-sync.js` +4 more |
+| 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built. | not listed |
+| 140 | [Who gets each email follows the client card (site contacts, CC)](backlog/140-site-contacts-and-email-recipients.md) | Built, on staging from 15 Dec 2026 (PR into `staging`), goes live on release night. Covers Cooper's "change booking email address". | `project.html`, `supabase-client.js`, `clients.html`, `job-contacts.js`, `job-schedule.js`, `invoice-actions.js` +5 more |
 <!-- index:end -->

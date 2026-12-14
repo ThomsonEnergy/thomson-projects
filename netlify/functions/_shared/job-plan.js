@@ -187,7 +187,7 @@ async function draftClientEmail(admin, projectId) {
   const kind = main.promised_start ? 'change' : 'confirm';
   const text = clientEmailText({ kind, first: rec.first, job, main, rows, phone });
   // a client who can log in to the portal is pointed at it, where these dates show too (item 74 PR 2)
-  if (rec.to) text.body += await require('./portal-mail').portalLine(admin, rec.to);
+  if (rec.to) text.body += await require('./portal-mail').portalLine(admin, rec.list[0]);
   return { kind, to: rec.to, toName: rec.name, source: rec.source, ...text };
 }
 
