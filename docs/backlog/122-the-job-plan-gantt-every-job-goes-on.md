@@ -82,6 +82,17 @@ What it does is in spec A36. Differences from the plan above: the colour cut-off
 
 Touches: `public/schedule.html`, `public/dashboard.html`, `public/staff.html`, `public/project.html` (one `?v=`), `public/css/plan.css`, `public/js/plan-chart.js`, `public/js/plan-calc.js`, `public/js/plan-panels.js`, `public/js/pipeline-plan.js`, `public/js/job-window.js`, `public/js/tafe-days.js`, `netlify/functions/read-tafe-sheet.js`, `netlify/functions/_shared/tafe-sheet.js`, `netlify/functions/_shared/job-plan.js`, `supabase/migrations/20270117000000_job_plan_every_job.sql`.
 
+## Fresh review before it went on `staging` (15 Dec 2026)
+
+Fixed in PR 853: a TAFE cell joined down over several weeks was read for its first week only; a bar shortened by its grip lost its days the next time the quote was opened; a do and charge variation moved off the day it was worked when its job was first dated; a variation with its own bar was counted in the main bar too; `tafe_days_save` now refuses a sheet with no day from today on. A one-day bar could not be dragged (the stretch grip covered it): the grip now takes a third of the bar at most.
+
+Known and left, to weigh in parts 2 and 3:
+- **First gap needs the whole crew free on every day of the run.** TAFE and office days now come off capacity, so a job that needs everyone can jump to the next term break. Look at it once the real TAFE sheets are loaded.
+- **A job on hold keeps the dates the client was told.** The portal shows those dates until someone tells the client (the same rule as a moved job); nothing prompts "tell the client it is parked".
+- Stretching a bar does not snap to a working day (a bar can finish on a Saturday).
+- Undo works from the page's memory: tapped in the half second a change is still saving it undoes the change before, and it can write over a change someone else made since the page last loaded.
+- The 7am summary lists "still on hold" every day after the check date (the bell is fortnightly); `plan-hold` and `plan-undated` notifications are never tidied away.
+
 ## Last answers (owner, 10 Dec 2026): nothing open
 
 - **The three SAA kinds:** PV (grid connect solar), Battery, and SPS (stand-alone power systems, off-grid). What a job needs is worked out from the job by itself and can be changed on the bar: off-grid needs SPS; grid connect with a battery needs PV and Battery; grid connect solar only needs PV; battery only needs Battery.
