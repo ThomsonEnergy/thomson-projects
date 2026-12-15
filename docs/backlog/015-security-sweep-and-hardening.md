@@ -2,6 +2,8 @@
 
 **Status:** Planned: last step, once major additions stop.
 
+**Stage:** planned
+
 **Summary:** Security sweep and hardening
 
 **High lead time:** N · **Depends on:** Build sequence finished

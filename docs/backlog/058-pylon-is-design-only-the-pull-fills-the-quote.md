@@ -2,6 +2,8 @@
 
 **Status:** Planned 6 Nov 2026, waiting on yes.
 
+**Stage:** waiting on you
+
 **Was headed:** Pylon is design only: the pull fills the quote, the layout goes on the proposal, battery STCs worked out from usable kWh (planned 6 Nov 2026, waiting on the owner's yes)
 
 Owner, 6 Nov 2026, after the first real pull (Q for 5 Matilda Road, Gaven, design `Voh4FslpnQ`): "It pulled it from Pylon but didn't put the STC amounts or the inverter or panels into the quote." Then: the ROI is worked out in our app (the savings page already does it); Pylon is only for the design; the only parts of the Pylon link anyone looks at are the layout, the warranty documents and the data sheets; pricing and terms live in our app; and if Pylon cannot give the battery STC count, work it out from the usable kWh on the design.

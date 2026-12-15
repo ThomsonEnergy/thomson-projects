@@ -2,6 +2,8 @@
 
 **Status:** Planned 24 Nov 2026, five answers in, waiting on the yes to build (draft PR 607).
 
+**Stage:** waiting on you
+
 **Summary:** Leave ServiceM8 for good: every Work Order job, every quote and every Completed job brought across in one run (Completed ones land Archived under their old ServiceM8 number with photos, documents, labour, notes and line items), a check report that proves nothing is missing, then cancel ServiceM8
 
 **Status in full (as written 3 Dec 2026):** Planned 24 Nov 2026, five answers in, waiting on the yes to build

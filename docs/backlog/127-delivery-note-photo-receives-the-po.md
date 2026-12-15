@@ -2,6 +2,8 @@
 
 **Status:** Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot.
 
+**Stage:** planned
+
 **Summary:** Gear arrives, the apprentice photographs the delivery note: the app finds the PO, receives what came, marks the rest back ordered, files the note and links the invoice named on it. One PO can be for several jobs and Stock. Fixed or open PO, marking back orders by hand and the separate Close step go.
 
 **Owner, 6 Dec 2026** (with a photo of a Tradezone note, "Delivery for Invoice N52559"): "When gear comes into the shed the apprentices need to say the gear has been delivered and assign to stock or PO. We receive these delivery notes with all gear. We should be able to take a pic of a delivery note and attach it to the PO and then it shows what's delivered and what's back ordered. Assigns the matching supplier invoice automatically. Plan how this will work and check the whole PO process and make it user friendly and delete parts that make it more difficult than it needs to be. Note that a PO to a supplier will be made that could be needed at 3 or 4 different jobs and some will go to stock, so a way that does that simply would be good."

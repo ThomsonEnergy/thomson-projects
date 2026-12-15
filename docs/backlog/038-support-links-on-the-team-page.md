@@ -2,6 +2,8 @@
 
 **Status:** Idea 28 Oct 2026, waiting on yes.
 
+**Stage:** waiting on you
+
 **Was headed:** Support links on the Team page (idea 28 Oct 2026, waiting on the owner's yes)
 
 Owner's ask: a Support section on `public/team.html` for anyone struggling, with links and phone numbers to TIACS (This Is A Conversation Starter, free mental health support for tradies, 0488 846 988) and other services (Lifeline 13 11 14, Beyond Blue 1300 22 4636, MATES in Construction 1300 642 111, 13YARN 13 92 76, and 000 in an emergency). Tap to call or open. Visible to every signed-in user, no admin gate. Admin can edit the list (a `company_settings` entry or a small `support_links` table), with a plain line that the links are confidential and outside the app, nothing is logged. Check each number before shipping.

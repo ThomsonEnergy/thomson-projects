@@ -2,6 +2,8 @@
 
 **Status:** Idea 9 Nov 2026, waiting on yes.
 
+**Stage:** waiting on you
+
 **Was headed:** simPRO quote into a TEops job (idea 9 Nov 2026, waiting on the owner's yes; was numbered 66 for a few hours, 66 is the interest item)
 
 Owner, 9 Nov 2026: "Is there a way to get a quote out of simPRO and fill out a job in TEops with the quote data?" Yes. TEops already does this for ServiceM8 (spec A27): a review screen shows each quote or job as it would come across (client match, site, name, lines, quoted amount), the admin ticks the rows, and `sm8-import-jobs.js` makes the job the same way an approved quote does (one stage, labour lines on the matching rate tier at sell, materials at cost, the markup worked out so the stage sells for exactly the quoted figure, `stageFromLines`). A simPRO import is that same screen fed from simPRO instead. Two ways in, cheapest first:

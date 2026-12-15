@@ -2527,6 +2527,7 @@ const MAIN_NAV_ITEMS = [
   { key: 'bugs', label: 'Updates and ideas', href: '/bugs.html', icon: '&#128030;', group: 'office' },
   { key: 'dnsp', label: 'DNSP', href: '/dnsp.html', icon: '&#9889;', group: 'office' },
   { key: 'logs', label: 'Logs', href: '/logs.html', icon: '&#128209;', group: 'office', adminOnly: true },
+  { key: 'build-board', label: 'Build board', href: '/build-board.html', icon: '&#128204;', group: 'office', adminOnly: true },
   { key: 'settings', label: 'Settings', href: '/settings.html', icon: '&#9881;', group: 'office' },
   // Top bar icon only (renderMainNav adds it), never in a menu group
   { key: 'job-pipeline', label: 'Pipeline', href: '/dashboard.html', icon: '&#128203;' },

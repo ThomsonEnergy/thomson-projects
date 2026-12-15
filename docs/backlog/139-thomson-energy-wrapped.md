@@ -2,6 +2,8 @@
 
 **Status:** Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built.
 
+**Stage:** idea
+
 **Summary:** A "year wrapped" Instagram carousel (about 15 slides, 1080 x 1350, navy, blue and orange) built from TEops numbers, posted each December. Inspired by another electrical contractor's 2026 wrap the owner shared; ours uses our own look and adds solar stats they cannot show.
 
 **Slides planned:** hours on the tools (tradie vs apprentice), most hours by person, overtime (days over 8 hours, longest day), nights away on remote jobs (`time_entries.stayed_overnight`), jobs completed, the biggest job by hours, project of the year, top cables in metres, greatest hits (downlights, RCBOs, smoke alarms, batteries, panels), kW of solar and kWh of batteries installed, STCs created, fuel (litres, fills, dollars, thirstiest vehicle: Bruce, Elliot, Smith, Walker), new to the crew, team photo and thanks.

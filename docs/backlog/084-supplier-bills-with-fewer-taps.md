@@ -2,6 +2,8 @@
 
 **Status:** Reviewed 13 Nov 2026, waiting on yes (first slice in PR 475). Build after item 121.
 
+**Stage:** waiting on you
+
 **Summary:** Supplier bills with fewer taps: confident bills and credit notes save themselves, Accept all on a bill, no total prompt when the reader got it, uploads through the same path as emails, the Stock match default leaves junk out, Sales get the bills-to-match push
 
 **Status in full (as written 3 Dec 2026):** Reviewed 13 Nov 2026, waiting on yes

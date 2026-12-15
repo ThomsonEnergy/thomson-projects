@@ -2,6 +2,8 @@
 
 **Status:** Planned 14 Nov 2026, waiting on yes.
 
+**Stage:** waiting on you
+
 **Summary:** Sparky changes things from the app: knows the page you are on, one edit tool over a field registry (jobs, quotes, clients, contacts, suppliers, tasks, leads, materials, assets, fleet; never money, stock, status or settings), every change proposed then confirmed, Undo for 24 hours, the same powers for @Sparky in team chat
 
 **High lead time:** N · **Depends on:** None

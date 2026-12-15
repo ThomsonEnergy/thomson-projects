@@ -2,6 +2,8 @@
 
 **Status:** Deliveries 1 to 4 live 19 to 20 Oct 2026; delivery 5 next (`docs/UX_REVIEW.md`).
 
+**Stage:** planned
+
 **Summary:** User-friendliness upgrades (whole-app review)
 
 **Status in full (as written 3 Dec 2026):** Owner said build all 168 in six deliveries; deliveries 1 to 4 (items 1 to 109) LIVE 19 to 20 Oct 2026, next delivery 5 (`docs/UX_REVIEW.md`)

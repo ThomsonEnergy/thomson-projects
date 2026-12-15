@@ -2,6 +2,8 @@
 
 **Status:** Battery and solar forms live 20 Nov 2026; hot water and PV-only forms wait for a first form to map from.
 
+**Stage:** planned
+
 **Was headed:** Formbay both ways: create the form, follow its stage, bring back serials, photos and equipment (owner's "Yes let's build", 20 Nov 2026)
 
 Building in: `claude/optimistic-einstein-m5mio8` (a cloud session pushes one branch). **Step 1 first half is live (20 Nov 2026):** `netlify/functions/formbay-read-background.js` runs every 15 minutes, read only (GET requests), and keeps Formbay's documentation, the form lists, each recent form with its documents and the newer API's links as they came in `formbay_webhook_events` (`read.doc`, `read.trading`, `read.api`); no migration, nothing on any page yet. **Steps 1 to 4 built 20 Nov 2026 for battery (BSTC) forms** (detail and the changes from this plan in `docs/PROJECT_SPEC.md` A25 and `docs/DECISIONS.md`): live 20 Nov 2026 (PR 527, migration 20261216000000 on production). Owner to do: link J7009 (Find this job in Formbay), create J7081's form. **Solar and solar with battery forms built 20 Nov 2026** (mapped from J7088's form 1303287; live, PR 529). Owner to do: link J7088 (Find this job in Formbay). Hot water (SWH) forms wait for the first one on the account. Still open: solar (PV) forms, once the account has one to map from. The eCert side (item 102) is another chat's.
