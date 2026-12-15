@@ -124,7 +124,7 @@
   .mobile-entry.tentative { border-left-style: dashed; }
   /* grey "Not available" time (item 145): striped, never mistaken for work */
   .day-block.away, .wk-chip.away, .cal-chip.away {
-    background: repeating-linear-gradient(135deg, var(--surface-1) 0 6px, var(--surface-2) 6px 12px);
+    background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, var(--border) 5px 8px);
     color: var(--muted); border: 1px solid var(--border);
   }
   .mobile-entry.away { border-left-color: var(--border); color: var(--muted); font-style: italic; }
@@ -417,7 +417,7 @@
             if (!g.names.includes(first)) g.names.push(first);
           });
           const chips = dayLeave.map(l => `<span class="cal-chip leave">${escapeHtml((l.profiles && l.profiles.full_name) || 'Staff')} (${LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' ' : ''}leave)</span>`).join('')
-            + [...groups.values()].map(g => {
+            + [...groups.values()].sort((x, y) => x.away - y.away).map(g => { // work first, grey time last
               const text = `${g.label} \u00b7 ${g.names.join(', ')}`;
               return `<span class="cal-chip${g.away ? ' away' : ''}" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
             }).join('');
