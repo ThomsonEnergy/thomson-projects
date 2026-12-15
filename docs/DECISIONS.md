@@ -2,9 +2,16 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 16 Dec 2026: backlog 147 built (owner: yes), on `staging`: Sign on this device for any variation, Schedule of rates variations get an estimate and a client signature, email to sign, "not signed" in red. Migration 20270119000000 needs a yes for production. Spec A03.
+
 - 16 Dec 2026: backlog 145 built, on `staging` (PR 868): Not available on the Schedule (grey, striped, "Not in till 9am"), repeats weekly, every booking screen asks before booking over it, nobody is notified. Migration 20270118000000 needs production at release. Spec A41.
 
 - 16 Dec 2026: backlog 146 built, on `staging` (owner asked): White Card required for everyone (office too), electrical licence for electricians (not apprentices); red bar until added, rows ready in My licences, red tags on Team. No migration. Spec part B.
+- 16 Dec 2026: bug fix (owner asked): Settings works on a phone again; the tab strip was pushing every panel 1,400px wide, so cards were cut off and half the tabs could not be tapped. Now one column the width of the screen, tabs scroll sideways.
+
+- 15 Dec 2026: backlog 148 researched (owner asked): Sigenergy sites read straight from the Sigen Cloud API onto Customer equipment, no Node-RED; VRM the same way later. Waiting on the owner to apply for developer access (OWNER_TODOS).
+
+- 15 Dec 2026: backlog 147 planned (owner asked): client signs variations on site on the tech's device or by email; "Schedule of rates" (estimate, billed on actuals) or "Quoted price". Waiting on yes and two questions.
 
 - 16 Dec 2026: bug fix (owner asked): your own staff page now has Add or update my licences, opening Settings > My licences; the empty Licences card no longer sends staff to the Team page, where only admin can add. Spec part B.
 

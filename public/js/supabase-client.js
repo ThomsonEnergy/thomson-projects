@@ -6927,7 +6927,7 @@ const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=14
 // invoices, what a picker shows beside an item, and the Add to Stock panel and tick (item 121).
 const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof openVariationStockPicker === 'function');
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
-const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=3', () => typeof openInvoiceProjectPanel === 'function');
+const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=4', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=19', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),

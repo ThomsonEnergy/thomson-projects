@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=29" />
+<link rel="stylesheet" href="/css/style.css?v=30" />
 <link rel="stylesheet" href="/css/job.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
@@ -31,7 +31,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=167"></script>
+  <script src="/js/supabase-client.js?v=168"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
   <script src="/js/solar-roi-staff.js?v=5"></script>
@@ -60,6 +60,7 @@
   <script src="/js/assets.js?v=4"></script>
   <script src="/js/electrical-symbols.js?v=4"></script>
   <script src="/js/card-fold.js?v=1"></script>
+  <script src="/js/variation-sign.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
@@ -3777,10 +3778,10 @@
             <div class="settings-panel${!editMode ? ' job-card-grid' : ''}" id="panel-variations">
               <div class="card">
                 <h2>Variations - work outside the scope</h2>
-                <p class="subtitle" style="margin-bottom:6px;"><strong>Do and charge:</strong> log it here, then clock time to it on My Day (it shows up like a stage) and add materials from Stock as you use them. It's billed for what it took.</p>
-                ${pricingVisible ? `<p class="subtitle" style="margin-bottom:12px;"><strong>Fixed price:</strong> quote an amount up front. It's emailed to the client with the original quote, they sign it, and it's added to the job.</p>
-                <button type="button" id="var-fixed-new-btn" class="secondary" style="margin-bottom:14px;">+ Fixed-price variation (quote it)</button>` : '<div style="height:6px;"></div>'}
-                <h3 style="margin:0 0 4px; font-size:15px;">Log a do-and-charge variation</h3>
+                <p class="subtitle" style="margin-bottom:6px;"><strong>Schedule of rates:</strong> log it here, then hand your phone to the client to sign it (Sign on this device). Clock time to it on My Day and add materials from Stock as you go. It's billed for what it takes.</p>
+                ${pricingVisible ? `<p class="subtitle" style="margin-bottom:12px;"><strong>Quoted price:</strong> price it up front. The client signs it on your device or by email, and it's added to the job.</p>
+                <button type="button" id="var-fixed-new-btn" class="secondary" style="margin-bottom:14px;">+ Quoted price variation</button>` : '<div style="height:6px;"></div>'}
+                <h3 style="margin:0 0 4px; font-size:15px;">Log a schedule of rates variation</h3>
                 <label style="margin-top:0;">What was the extra work?</label>
                 <input id="var-desc" placeholder="e.g. Moved the meter box 2m left at the builder's request" />
                 <div class="grid cols-3">
@@ -3789,7 +3790,7 @@
                 </div>
                 <label>Notes (optional)</label>
                 <textarea id="var-materials" style="min-height:60px;" placeholder="Anything else worth knowing. Add materials from Stock after you've logged it."></textarea>
-                <button type="button" id="var-add-btn" style="margin-top:10px;">Log do-and-charge variation</button>
+                <button type="button" id="var-add-btn" style="margin-top:10px; min-height:44px;">Log variation</button>
                 <div id="var-msg"></div>
               </div>
               <div class="card">
@@ -6491,7 +6492,7 @@
       listEl.innerHTML = (rows || []).length ? rows.map(r => {
         const isFixed = r.variation_type === 'fixed';
         const badge = isFixed && r.status === 'to_bill' ? APPROVAL[r.approval_status || 'draft'] : STATUS[r.status];
-        const kindText = `Variation ${r.variation_number || ''} &middot; ${isFixed ? 'Fixed price' : 'Do and charge'}`;
+        const kindText = `Variation ${r.variation_number || ''} &middot; ${isFixed ? 'Quoted price' : 'Schedule of rates'}`;
         const hrs = (hourRows || []).filter(h => h.variation_id === r.id);
         const mats = (matRows || []).filter(m => m.variation_id === r.id);
         const clocks = (clockRows || []).filter(t => r.cost_centre_id && entryStages(t).includes(r.cost_centre_id));
@@ -6533,11 +6534,12 @@
               ${(r.fixed_lines || []).map(l => `<div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:2px 0;"><span>${escapeHtml(l.description)} <span class="subtitle">(${Number(l.quantity) < 0 ? 'credit, ' : ''}${fixedLineHow(l)})</span></span><span${Number(l.amount) < 0 ? ' style="color:var(--red);"' : ''}>${money(l.amount)}</span></div>`).join('')}
               <div style="display:flex; justify-content:space-between; font-weight:600; font-size:13px; padding-top:6px; margin-top:4px; border-top:0.5px solid var(--border);"><span>Total ex GST${linesTotal(r) < 0 ? ' (a credit, comes off the next invoice)' : ''}</span><span${linesTotal(r) < 0 ? ' style="color:var(--red);"' : ''}>${money(linesTotal(r))}</span></div>
               <div class="subtitle" style="display:flex; justify-content:space-between; font-size:12px;"><span>Inc GST</span><span>${money(linesTotal(r) * 1.1)}</span></div>
-            ` : `<p class="subtitle" style="margin:0; font-size:12px;">Fixed-price variation, priced by the office.</p>`}
+            ` : `<p class="subtitle" style="margin:0; font-size:12px;">Quoted price variation, priced by the office.</p>`}
+            ${variationSignHtml(r, pricingVisible)}
             ${r.approval_status === 'declined' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px; color:var(--red);">${approvalProofHtml(r)} It won't go on an invoice.</p>` : ''}
             ${validUntilHtml(r, r.id, pricingVisible)}
             ${r.approval_status === 'approved' && r.approval_method && r.approval_method !== 'online' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">${approvalProofHtml(r)} It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
-            ${r.approval_status === 'approved' && !(r.approval_method && r.approval_method !== 'online') ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Signed by ${escapeHtml(r.signed_by_name || '')} on ${new Date(r.approved_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}. It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
+            ${r.approval_status === 'approved' && !(r.approval_method && r.approval_method !== 'online') ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Signed by ${escapeHtml(r.signed_by_name || '')}${r.on_site_by ? ' on site' : ''} on ${new Date(r.approved_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}. It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
             ${r.approval_status === 'approved' && r.changed_after_approval_at ? `<p class="subtitle" style="margin:4px 0 0; font-size:12px;">Changed after approval on ${new Date(r.changed_after_approval_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}.</p>` : ''}
             ${r.approval_status === 'sent' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Sent ${new Date(r.sent_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} - waiting for the client to sign.</p>` : ''}
             ${pricingVisible ? `
@@ -6554,6 +6556,7 @@
                 <a class="btn secondary" target="_blank" href="${linkFor(r)}" style="${btnStyle}">${r.approval_status === 'approved' ? 'View approved copy' : 'Preview as client'}</a>
               </div>` : ''}
           </div>` : `
+          ${variationSignHtml(r, pricingVisible)}
           <div style="margin-top:12px; padding-top:10px; border-top:0.5px solid var(--border);">
             <div style="font-weight:600; font-size:13px; margin-bottom:6px;">Hours${hoursTotal ? ` <span class="subtitle" style="font-weight:400;">(${qtyText(hoursTotal)} total)</span>` : ''}</div>
             ${Object.keys(clockedByStaff).length ? Object.entries(clockedByStaff).map(([name, h]) => `<div style="font-size:13px; padding:3px 0;">Clocked: ${escapeHtml(name)} &middot; ${qtyText(h)} hrs</div>`).join('') : ''}
@@ -6735,6 +6738,8 @@
         try { await navigator.clipboard.writeText(btn.dataset.link); btn.textContent = 'Copied'; } catch (e) { prompt('Copy this link:', btn.dataset.link); }
       }));
 
+      wireVariationSign(listEl, { project, rowById, reload, openEditor: openFixedVariationEditor, sendEmail: sendFixedVariationEmail }); // js/variation-sign.js (item 147)
+
       const fixedNewBtn = document.getElementById('var-fixed-new-btn');
       if (fixedNewBtn && !fixedNewBtn.dataset.wired) {
         fixedNewBtn.dataset.wired = '1';
@@ -6776,11 +6781,11 @@
 
     // The fixed-price variation editor lives in js/variation-fixed-editor.js (backlog item 43), downloaded
     // the first time it is opened, like the Time tab, so the job page itself stays light.
-    function openFixedVariationEditor(project, entry, onSaved) {
-      if (window.openFixedVariationEditorPanel) return window.openFixedVariationEditorPanel(project, entry, onSaved);
+    function openFixedVariationEditor(project, entry, onSaved, opts) {
+      if (window.openFixedVariationEditorPanel) return window.openFixedVariationEditorPanel(project, entry, onSaved, opts);
       const s = document.createElement('script');
-      s.src = '/js/variation-fixed-editor.js?v=6';
-      s.onload = () => window.openFixedVariationEditorPanel(project, entry, onSaved);
+      s.src = '/js/variation-fixed-editor.js?v=7';
+      s.onload = () => window.openFixedVariationEditorPanel(project, entry, onSaved, opts);
       s.onerror = () => showToast('Could not load the variation editor. Check the connection and try again.', { error: true });
       document.head.appendChild(s);
     }
@@ -6816,12 +6821,12 @@
         title: `Email ${vName} to the client`,
         to: project.client_email || '',
         subject: `${vName}${qRef} for approval - ${projectRef(project)}: ${entry.description}`,
-        body: `Hi ${first},\n\nWhile working on ${project.name} some extra work has come up that wasn't in the original quote: ${entry.description}.\n\n${entry.reason ? entry.reason + '\n\n' : ''}The price for this is ${money(total)} ex GST (${money(total * 1.1)} inc GST). ${vName}${qRef} is attached.\n\nYou can approve it by signing online at the link below.\n\nLet me know if you have any questions.`,
+        body: `Hi ${first},\n\nWhile working on ${project.name} some extra work has come up that wasn't in the original quote: ${entry.description}.\n\n${entry.reason ? entry.reason + '\n\n' : ''}${entry.variation_type === 'do_and_charge' ? `It is charged at our schedule of rates for the time and materials it takes${total ? `, estimated at ${money(total)} ex GST (${money(total * 1.1)} inc GST)` : ''}.` : `The price for this is ${money(total)} ex GST (${money(total * 1.1)} inc GST).`} ${vName}${qRef} is attached.\n\nYou can approve it by signing online at the link below.\n\nLet me know if you have any questions.`,
         projectId: project.id, tagKind: 'client',
         quoteLink: { url: `${shareOrigin()}/quote.html?variation=${entry.variation_token}`, label: 'Include a button to view and sign the variation online', buttonText: 'Click to view and sign your variation', checked: true },
         attachOptions: [{ group: 'Variation', label: fileName, bucket: 'project-documents', path: pdfPath, name: fileName, checked: true }],
         onSent: async () => {
-          await supabaseClient.from('job_variation_entries').update({ approval_status: 'sent', sent_at: new Date().toISOString() }).eq('id', entry.id).neq('approval_status', 'approved');
+          await supabaseClient.from('job_variation_entries').update({ approval_status: 'sent', sent_at: new Date().toISOString(), on_site_by: null }).eq('id', entry.id).neq('approval_status', 'approved');
           await logActivity('project', project.id, 'variation_sent', `${vName} emailed to the client: ${entry.description}`);
           await onDone();
         },

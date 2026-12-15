@@ -61,7 +61,7 @@ async function approveVariation(supabaseAdmin, entry, how) {
 
   const online = how.method === 'online';
   const who = online ? how.signedName : (entry.client_name || 'the client');
-  const howText = online ? `signed by ${how.signedName}` : `${METHOD_TEXT[how.method] || 'manually'}${how.note ? ' (' + how.note + ')' : ''}`;
+  const howText = online ? `signed by ${how.signedName}${entry.on_site_by ? ' on site' : ''}` : `${METHOD_TEXT[how.method] || 'manually'}${how.note ? ' (' + how.note + ')' : ''}`;
   const now = new Date().toISOString();
   const { error: upErr } = await supabaseAdmin.from('job_variation_entries').update({
     approval_status: 'approved', approved_at: approvedAtFor(how.approvedOn), cost_centre_id: centre.id,
@@ -99,4 +99,35 @@ async function approveVariation(supabaseAdmin, entry, how) {
   return { total, centreId: centre.id };
 }
 
-module.exports = { approveVariation, approvedAtFor };
+// Item 147: a schedule of rates (do and charge) variation, signed by the client. It already has its
+// stage and is billed on the hours and materials logged, so signing only records the client's yes:
+// their name and signature, the day, and whether it was on a staff member's device (on_site_by).
+// Claimed from 'sent' in one write, so a double tap signs once. The signed PDF is made in the
+// background (finalize-quote-documents-background.js, 'variation_signed').
+async function signScheduleOfRates(supabaseAdmin, entry, how) {
+  const { data: claimed, error } = await supabaseAdmin.from('job_variation_entries').update({
+    approval_status: 'approved', approved_at: new Date().toISOString(), approval_method: 'online',
+    signed_by_name: how.signedName, signature_data_url: how.signature,
+    declined_at: null, declined_by: null, decline_reason: null, expired: false,
+  }).eq('id', entry.id).eq('variation_type', 'do_and_charge').eq('approval_status', 'sent').select('id');
+  if (error) throw error;
+  if (!claimed || !claimed.length) { const e = new Error('This variation is already signed or is no longer open.'); e.statusCode = 409; throw e; }
+
+  const label = `Variation ${entry.variation_number || ''}: ${entry.description}`.replace(/\s+:/, ':').slice(0, 90);
+  const estimate = (entry.fixed_lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0);
+  const where = entry.on_site_by ? ' on site' : '';
+  await supabaseAdmin.from('activity_log').insert({
+    entity_type: 'project', entity_id: entry.project_id, action: 'variation_approved',
+    description: `${label} signed by ${how.signedName}${where}: charged at the schedule of rates${estimate ? `, estimate ${moneyText(estimate)} ex GST` : ''}`, changed_by: null,
+  });
+  if (entry.created_by && entry.created_by !== entry.on_site_by) {
+    await supabaseAdmin.rpc('create_notification', {
+      p_user: entry.created_by, p_kind: 'variation', p_title: `Variation signed: ${entry.description}`,
+      p_body: `${how.signedName} signed it${where}. It is charged at the schedule of rates for what it takes.`,
+      p_link: `/project.html?id=${entry.project_id}&tab=variations`, p_actor: null, p_dedupe: `variation-approved-${entry.id}`,
+    });
+  }
+  await startFinalizeDocuments({ kind: 'variation_signed', variationId: entry.id });
+}
+
+module.exports = { approveVariation, approvedAtFor, signScheduleOfRates };
