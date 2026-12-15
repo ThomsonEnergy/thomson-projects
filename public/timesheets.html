@@ -1288,6 +1288,7 @@
       try {
       const part = await leaveHoursFor(myUserId, start_date, end_date, 'leave-hours');
       if (part.problem) { msg.innerHTML = `<div class="error-box">${escapeHtml(part.problem)}</div>`; return; }
+      if (part.hours == null && LeaveForm.workDaysMissing('leave')) { msg.innerHTML = `<div class="error-box">Type how many days you would have worked.</div>`; return; }
       const row = { staff_id: myUserId, start_date, end_date, leave_type, notes, hours: part.hours };
       if (part.hours == null && LeaveForm.workDays('leave') != null) row.work_days = LeaveForm.workDays('leave');
       const { error } = await supabaseClient.from('leave_requests').insert(row);
@@ -1404,9 +1405,11 @@
     const LEAVE_BADGE = { pending: 'amber', approved: 'accepted', declined: 'declined' };
     function nextDayKey(key) { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
     function leaveSpanLabel(l) { return l.start_date === l.end_date ? dayKeyLabel(l.start_date) : `${dayKeyLabel(l.start_date)} to ${dayKeyLabel(l.end_date)}`; }
-    // Xero holds different hours from the app's count for a whole-day request (item 143).
+    // Xero holds different hours from the app's count for a whole-day request (item 143). Someone
+    // with no fixed days who was not asked for their days is left as Xero worked it out.
     function xeroHoursOff(l) {
       if (LeaveHours.isPartDay(l) || !(Number(l.xero_units) > 0)) return false;
+      if (l.work_days == null && LeaveHours.noFixedDays(l.profiles && l.profiles.employment_type)) return false;
       return Math.abs(Number(l.xero_units) - LeaveHours.breakdown(l, LeaveForm.map).leaveHours) > 0.01;
     }
     function leaveDecidedLabel(l) {
@@ -1549,6 +1552,7 @@
         if (dateProblem) { msg.innerHTML = `<div class="error-box">${dateProblem}</div>`; return; }
         const part = await leaveHoursFor(staff_id, start_date, end_date, 'add-leave-hours');
         if (part.problem) { msg.innerHTML = `<div class="error-box">${escapeHtml(part.problem)}</div>`; return; }
+        if (part.hours == null && LeaveForm.workDaysMissing('add-leave')) { msg.innerHTML = `<div class="error-box">Type how many days they would have worked.</div>`; return; }
         const row = { staff_id, start_date, end_date, leave_type, notes, hours: part.hours };
         if (part.hours == null && LeaveForm.workDays('add-leave') != null) row.work_days = LeaveForm.workDays('add-leave');
         if (approved) Object.assign(row, { status: 'approved', decided_by: myUserId, decided_at: new Date().toISOString() });
@@ -1582,7 +1586,7 @@
       const since = new Date(); since.setDate(since.getDate() - 60);
       let q = supabaseClient
         .from('leave_requests')
-        .select('*, profiles!leave_requests_staff_id_fkey(full_name), decider:profiles!leave_requests_decided_by_fkey(full_name)')
+        .select('*, profiles!leave_requests_staff_id_fkey(full_name, employment_type), decider:profiles!leave_requests_decided_by_fkey(full_name)')
         .order('start_date', { ascending: false });
       if (!leaveFilter.older) q = q.gte('end_date', sydneyDateKey(since));
       const [{ data: all, error }, balances] = await Promise.all([q, loadLeaveBalances(), LeaveForm.holidays()]);
