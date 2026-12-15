@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script>document.documentElement.setAttribute('data-theme', localStorage.getItem('te-theme') || (matchMedia('(pointer: coarse)').matches ? 'dark' : 'navy'));</script>
+<title>How leave works - Thomson Energy</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#12161c" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/css/style.css?v=29" />
+<script src="/js/vendor/supabase-2.js?v=1"></script>
+</head>
+<body>
+  <div class="topbar">
+    <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="document.getElementById('mobile-menu-dropdown').classList.toggle('open')">&#9776;</button>
+    <div class="mobile-menu-dropdown" id="mobile-menu-dropdown"></div>
+    <nav class="topbar-tabs" id="topbar-tabs"></nav>
+    <div class="topbar-right">
+      <a href="/settings.html" class="topbar-icon-link" title="Settings">&#9881;</a>
+      <a href="#" id="logout-link" class="topbar-icon-link" title="Log out">&#9099;</a>
+      <a href="/home.html" class="topbar-logo"><img src="/icons/logo-wordmark-full.png" alt="Thomson Energy" /></a>
+    </div>
+  </div>
+
+  <!-- How leave works (item 143): the walk-through linked from the leave form on Timesheets.
+       Three columns: the steps, a worked example drawn from the real public holidays
+       (LeaveHours.breakdown, the same count the form and payroll use), and the questions people ask.
+       Reads public_holidays. Writes nothing. -->
+  <div class="wrap fill">
+    <div class="page-head">
+      <div>
+        <h1>How leave works</h1>
+        <p class="subtitle">Put in your whole time away. Only your working days come off your leave.</p>
+      </div>
+      <a href="/timesheets.html"><button type="button">Request leave</button></a>
+    </div>
+
+    <div class="page-cols">
+      <div class="page-col"><div class="card">
+        <h2>The five steps</h2>
+        <ol class="lg-steps">
+          <li><strong>Open Timesheets</strong> and find <strong>Request leave</strong>.</li>
+          <li><strong>Pick your first day away and your last day away.</strong> Put in the whole time, weekends and public holidays included. Your first day back at work is the day after the end date.</li>
+          <li><strong>Pick the type:</strong> annual, sick or unpaid.</li>
+          <li><strong>Read the box that appears.</strong> It tells you how many days and hours of leave this uses, which public holidays are inside it, and what will be left of your balance.</li>
+          <li><strong>Press Request.</strong> It shows under My leave requests as Waiting for approval, then Approved or Declined. Once approved it goes to payroll by itself.</li>
+        </ol>
+        <h2 style="margin-top:14px;">What counts as leave</h2>
+        <table class="lg-table">
+          <tr><td><span class="lg-dot lg-leave"></span>A working day (Monday to Friday)</td><td>7.6 hours of leave</td></tr>
+          <tr><td><span class="lg-dot lg-holiday"></span>A public holiday</td><td>No leave used. Full-timers are paid the holiday.</td></tr>
+          <tr><td><span class="lg-dot lg-weekend"></span>A Saturday or Sunday</td><td>Not counted</td></tr>
+        </table>
+      </div></div>
+
+      <div class="page-col"><div class="card">
+        <h2 id="lg-example-title">An example</h2>
+        <div id="lg-example"><p class="subtitle">Loading...</p></div>
+      </div></div>
+
+      <div class="page-col"><div class="card">
+        <h2>Questions</h2>
+        <details class="lg-q" open><summary>Why put in the weekends and public holidays?</summary><p>So the Schedule shows you away for the whole time and nobody books you on a job. They never come off your leave.</p></details>
+        <details class="lg-q"><summary>Is sick leave counted the same way?</summary><p>Yes. Annual, sick and unpaid leave all count working days only, 7.6 hours a day.</p></details>
+        <details class="lg-q"><summary>I only need a few hours off.</summary><p>Make the start and end date the same day and type the hours in the Hours box. Hours worked plus leave is 8 at most for the day.</p></details>
+        <details class="lg-q"><summary>I work part time and my days change.</summary><p>The form asks for <strong>Days you would have worked</strong>. Type how many of those days you would have been at work. That many days of leave are used, 7.6 hours each.</p></details>
+        <details class="lg-q"><summary>Where does my balance come from?</summary><p>From Xero payroll, refreshed every night. The form also takes off other leave you have booked that is still to come.</p></details>
+        <details class="lg-q"><summary>What if I do not have enough leave?</summary><p>The box says so in red before you press Request. You can still send it, and the office will talk to you about it.</p></details>
+        <details class="lg-q"><summary>Where do I see public holidays?</summary><p>On the Schedule, each one is named on its day. They also show on Home and My Day in the week they fall.</p></details>
+      </div></div>
+    </div>
+  </div>
+
+  <style>
+    .lg-steps { margin: 0; padding-left: 20px; line-height: 1.5; }
+    .lg-steps li { margin-bottom: 8px; }
+    .lg-table { width: 100%; font-size: 13px; }
+    .lg-table td { padding: 5px 4px; border-bottom: 1px solid var(--border); }
+    .lg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+    .lg-leave { background: var(--red); }
+    .lg-holiday { background: #eab308; }
+    .lg-weekend { background: var(--border); }
+    .lg-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 10px 0; }
+    .lg-cal div { border-radius: 6px; padding: 5px 2px; text-align: center; font-size: 11px; line-height: 1.25; min-height: 44px; }
+    .lg-cal .lg-h { min-height: 0; font-weight: 600; opacity: 0.7; padding: 0; }
+    .lg-cal .lg-out { opacity: 0.35; }
+    .lg-cal .lg-leave { color: #fff; }
+    .lg-cal .lg-holiday { color: #422006; }
+    .lg-cal b { display: block; font-size: 13px; }
+    .lg-sum { font-size: 14px; line-height: 1.6; }
+    .lg-q { border-bottom: 1px solid var(--border); padding: 8px 0; }
+    .lg-q summary { cursor: pointer; font-weight: 600; }
+    .lg-q p { margin: 6px 0 0; line-height: 1.5; }
+  </style>
+
+  <script src="/js/supabase-client.js?v=164"></script>
+  <script src="/js/leave-hours.js?v=2"></script>
+  <script src="/js/theme.js?v=2"></script>
+  <script>
+    // The example is this Christmas break, 24 December to 10 January, counted with the real
+    // public holidays (the one just gone while it is still early January).
+    async function drawExample() {
+      const box = document.getElementById('lg-example');
+      const today = sydneyDateKey(new Date());
+      const year = Number(today.slice(0, 4)) - (today.slice(5) <= '01-10' ? 1 : 0);
+      const leave = { start_date: `${year}-12-24`, end_date: `${year + 1}-01-10` };
+      const { data, error } = await supabaseClient.from('public_holidays').select('holiday_date, name').gte('holiday_date', `${year}-12-01`).lte('holiday_date', `${year + 1}-01-31`);
+      if (error) { box.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
+      const names = Object.fromEntries((data || []).map(h => [h.holiday_date, h.name || 'Public holiday']));
+      const b = LeaveHours.breakdown(leave, names);
+      const day = (ymd, opts) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-AU', { timeZone: 'UTC', ...opts }).replace(',', '');
+      document.getElementById('lg-example-title').textContent = `An example: Christmas ${year}`;
+
+      // A calendar from the Monday before the first day to the Sunday after the last.
+      let from = leave.start_date;
+      while (new Date(`${from}T12:00:00Z`).getUTCDay() !== 1) { const d = new Date(`${from}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); from = d.toISOString().slice(0, 10); }
+      let cells = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(n => `<div class="lg-h">${n}</div>`).join('');
+      for (let d = from, n = 0; n < 42 && (d <= leave.end_date || new Date(`${d}T12:00:00Z`).getUTCDay() !== 1); d = LeaveHours.addDay(d), n++) {
+        const inside = d >= leave.start_date && d <= leave.end_date;
+        const kind = !inside ? 'lg-out' : !LeaveHours.isWeekday(d) ? 'lg-weekend' : names[d] ? 'lg-holiday' : 'lg-leave';
+        const says = !inside ? '' : kind === 'lg-leave' ? '7.6h' : kind === 'lg-holiday' ? 'Holiday' : '';
+        cells += `<div class="${kind}"><b>${day(d, { day: 'numeric' })}</b>${says}</div>`;
+      }
+      box.innerHTML = `
+        <p class="subtitle" style="margin:0;">Away from ${day(leave.start_date, { weekday: 'long', day: 'numeric', month: 'long' })} to ${day(leave.end_date, { weekday: 'long', day: 'numeric', month: 'long' })}, back at work the next day.</p>
+        <div class="lg-cal">${cells}</div>
+        <div class="lg-sum">
+          <strong>${b.leaveDays} days of annual leave, ${b.leaveHours} hours.</strong><br>
+          ${b.daysAway} days away in all.<br>
+          ${b.publicHolidays.length} public holiday${b.publicHolidays.length === 1 ? '' : 's'}, no leave used: ${b.publicHolidays.map(h => `${escapeHtml(h.name)} (${day(h.date, { weekday: 'short', day: 'numeric', month: 'short' })})`).join(', ')}.<br>
+          ${b.weekendDays} weekend days, not counted.
+        </div>
+        <p class="subtitle" style="margin:10px 0 0;">The form shows these same lines for your own dates before you press Request.</p>`;
+    }
+
+    (async function () {
+      const session = await requireLogin();
+      if (!session) return;
+      syncThemeFromProfile();
+      renderMainNav('timesheets');
+      document.getElementById('logout-link').addEventListener('click', async (e) => {
+        e.preventDefault();
+        await supabaseClient.auth.signOut();
+        window.location.href = '/login.html';
+      });
+      await drawExample();
+    })();
+  </script>
+</body>
+</html>

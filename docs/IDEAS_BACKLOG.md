@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-51 open items. Next free item number: **145**.
+50 open items. Next free item number: **145**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -56,7 +56,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 117 | [ServiceM8 deposits find their own way onto moved jobs](backlog/117-servicem8-deposits-find-their-own-way-onto-moved.md) | Bug. Step 1 done 24 Nov 2026; steps 2 to 4 waiting on yes. | `sm8-import.js`, `sm8-import-jobs.js`, `sm8-import-lines.js`, `sm8-import.html`, `sm8-deposits-nightly.js`, `netlify.toml` |
 | 119 | [Xero actuals against the forecast](backlog/119-xero-actuals-against-the-forecast.md) | Planned 29 Nov 2026, waiting on yes. | `supabase-client.js`, `forecast.html`, `forecast.js`, `xero-actuals.js`, `sync-xero-actuals-nightly.js`, `sync-xero-actuals.js` +2 more |
 | 121 | [Stock prices keep themselves current; Add to Stock from every screen](backlog/121-stock-prices-keep-themselves-current-add-to.md) | On `staging` 2 Dec 2026 (PR 686), waiting for release night (backup first). | `project.html`, `supabase-client.js`, `purchase-order.html`, `purchase-orders.html`, `stock.html`, `vehicle-stock.html` +14 more |
-| 122 | [The job plan (Gantt) every job goes on](backlog/122-the-job-plan-gantt-every-job-goes-on.md) | Part 1 built 10 Dec 2026, draft PR 813 into `staging`, waiting on yes to the SQL (20270116000000). Parts 2 and 3 to build. | `project.html`, `supabase-client.js`, `schedule.html`, `plan-chart.js`, `plan-calc.js`, `job-schedule.js` +14 more |
+| 122 | [The job plan (Gantt) every job goes on](backlog/122-the-job-plan-gantt-every-job-goes-on.md) | Part 1 built 10 Dec 2026, draft PR 813 into `staging`, waiting on yes to the SQL (20270117000000). Parts 2 and 3 to build. | `project.html`, `supabase-client.js`, `schedule.html`, `plan-chart.js`, `plan-calc.js`, `job-schedule.js` +14 more |
 | 123 | [Walkthrough fixes, B1 to B8](backlog/123-walkthrough-fixes-b1-to-b8.md) | Planned 2 Dec 2026, waiting on yes. | `project.html`, `supabase-client.js`, `invoice-claim.js`, `home.html`, `waiting-on-us.js`, `schedule.html` +10 more |
 | 124 | [Invoice shows the stage name and a description](backlog/124-invoice-shows-the-stage-name-and-a-description.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `project.html`, `invoice-claim.js`, `invoice-actions.js`, `project-invoice-actuals.js`, `invoice.html`, `create-invoice.js` +1 more |
 | 125 | [Schedule: meetings, and bookings that repeat every week](backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `supabase-client.js`, `schedule.html`, `schedule-repeat.js`, `my-day.html`, `ai-actions.js` |
@@ -64,5 +64,4 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js`, `check-solar-compliance.js`, `formbay-sync.js` +4 more |
 | 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built. | not listed |
-| 143 | [Leave counts working days only, public holidays shown](backlog/143-leave-counts-working-days-and-public-holidays.md) | Planned 15 Dec 2026, waiting on yes. | `timesheets.html`, `schedule.html`, `my-day.html`, `home.html`, `leave-hours.js`, `schedule-week.js` +3 more |
 <!-- index:end -->
