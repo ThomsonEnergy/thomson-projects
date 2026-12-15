@@ -1,6 +1,6 @@
 # 147. Variations signed on site: estimate at schedule of rates or a quoted price
 
-**Status:** Built 16 Dec 2026 (owner: yes), on `staging`; migration 20270119000000 needs a yes before production at release. Spec A03 "Variations signed on site".
+**Status:** Built 16 Dec 2026 (owner: yes), PR into `staging` from `claude/variations-signed-on-site-17973716206051`; migration 20270119000000 needs a yes before production at release. Spec A03 "Variations signed on site".
 
 **Summary:** The client signs a variation on the spot on the tech's phone or tablet, or by email; two kinds: an estimate billed at our schedule of rates, or a quoted price.
 
