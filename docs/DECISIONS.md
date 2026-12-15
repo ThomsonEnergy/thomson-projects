@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 16 Dec 2026: release live (PR 858, `main` at ba16343c): items 122 part 1, 133, 141, 144. Production migrations 20270103000000, 20270115000000, 20270117000000 run and recorded, each matching staging; backup `backups.r20261216_*`. Server parts clicked on the release preview first.
+
 - 15 Dec 2026: item 122 part 1 (the job plan) on `staging`, PR 853 replaced draft PR 813: owner's yes to the SQL, migration now 20270117000000 (20270116 went to item 143), one-day bars drag again. Owner chose it ahead of item 100. Spec A36.
 
 - 15 Dec 2026: bug fix (4 Bugs & Updates reports): job from email fills blanks from the client card (J7123 fixed), one line per signed document and no re-signing unchanged ones (31 repeats deleted, backup kept), booking notes banner, Book people takes several dates. Specs A17, A18, A26, A34.
@@ -112,4 +114,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Backlog 100 (owner): a monthly report of minimum billable hours and materials sales for break even, 6% and 12%, with actuals from job data (hours clocked at sell rate, gear put on jobs), never invoices; Xero beside it as a lagging check. Run on the 1st. Waiting on yes.
 - Backlog 100 model settled (owner): indirect labour is the same dollars on every job hour; every business cost is a line with a "to overheads %" (the rest is indirect labour, out of labour sales; overheads come out of materials sales). Final plan in the item, waiting on yes to build.
 - Backlog 100 (owner): wages are a forecast from today's team, never Xero history; Xero only for non-wage running costs. Proposed, not agreed: each indirect line carries a "covered by materials %", rates held by the month, a missed TAFE day flagged for rebooking.
-- Backlog 100 checked against 122: TAFE is counted twice in the calculator today (typed days plus clocked share); one source agreed, the Schedule bookings. 100 builds first and provides `overhead_capacity()` for the plan; the On the tools tick stays. Owner to upload Xero reports.

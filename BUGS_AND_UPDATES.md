@@ -9,6 +9,15 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: choose site on job card
+- **Reported:** 15 Dec 2026, 07:02 pm by Cooper McGrath
+- **Page/feature:** job card
+- **What's happening:** currently there is nowhere to choose and/or add the address of a site in the job card
+- **Expected instead:** From inside the job card, I need to be able to choose the site address for the job. Some clients have more than one site, so selecting the address should open a carousel of that client's sites, letting me allocate the correct one to the job.
+
+When I'm in a client card adding a new site, I should also be able to allocate that site to a job from there. This could work with a search bar for the client's jobs, plus a carousel of their jobs to choose from.
+- **Record id:** de935551-0913-4d35-b4f4-61d834402f1b
+
 ### Bug: multiple lines show when editing tasks
 - **Reported:** 14 Dec 2026, 09:41 pm by Cooper McGrath
 - **Page/feature:** job card - tasks
@@ -19,7 +28,7 @@ asking for clarification instead of guessing.
 ### Bug: task required before scheduling
 - **Reported:** 14 Dec 2026, 09:32 pm by Cooper McGrath
 - **Page/feature:** tasks on job
-- **What's happening:** i cant remove a required before scheduling task
+- **What's happening:** i cant remove a required task before scheduling task
 - **Expected instead:** i should be able to remove the required before scheduling or bypass it somehow without deleting the whole task
 - **Record id:** 5f17d69b-4760-46ea-b2cc-d1ea15dcbd83
 
@@ -91,13 +100,6 @@ Goal
 Anyone looking at the pipeline can see straight away which jobs need follow up, without long running jobs cluttering the view with false alarms.
 - **Record id:** 274a4fcd-bca8-419a-bfc7-39d28144bb5e
 
-### Bug: job linked to client not bringing over site address
-- **Reported:** 9 Dec 2026, 03:07 am by Cooper McGrath
-- **Page/feature:** new job
-- **What's happening:** i created a job from an email. at the top it said it had linked it to the client so i saved the job but it didnt carry over the site address or contact. it only carried over the client name
-- **Expected instead:** all details related to the client should be carried over to the newly created job
-- **Record id:** 46da8cb6-173d-4f6a-aadb-0638ac373ada
-
 ### Update idea: jobs in client card
 - **Reported:** 9 Dec 2026, 02:55 am by Cooper McGrath
 - **Page/feature:** client card
@@ -127,34 +129,11 @@ Please change the mobile layout so that:
 The aim is to keep the mobile home page short, so everything, including the company feed, can be reached with little or no scrolling.
 - **Record id:** 9a702b7c-5025-4425-b0d4-716d494cf5fc
 
-### Update idea: make booking notes obvious on the job summary page
-- **Reported:** 6 Dec 2026, 11:27 pm by Cooper McGrath
-- **Page/feature:** job card summary
-- **What they want:** When someone is booked to a job and notes are added at the time of booking, those notes are currently hidden away in the schedule and easy to miss.
-
-Please add a clear alert to the job summary page whenever a booking has notes attached:
-
-Show a bold, coloured banner near the top of the summary page (red or green, so it stands out from everything else on the page), saying something like "Booking notes attached: read before starting this job".
-Tapping the banner should open the notes, or show them directly under the banner.
-Only show the banner when notes have actually been added at booking, so it doesn't become something people learn to ignore.
-It should appear for every staff member booked to that job.
-
-The aim is that anyone booked to a job can't miss that there are notes they need to read as part of being booked in.
-
-If you want proof that staff have read the notes, the banner could also have a "Mark as read" button.
-- **Record id:** e2eb29cf-f2dd-4868-8bbc-031b38476042
-
 ### Update idea: client/site contacts
 - **Reported:** 6 Dec 2026, 10:56 pm by Cooper McGrath
 - **Page/feature:** job car adding contacts for the job
 - **What they want:** when choosing the role for the contact i want to be able to choose custom and fill in my own description of the persons role. i also want the option to choose tenant
 - **Record id:** 33947059-063e-4487-9815-e77841cb3ef5
-
-### Update idea: add extra booking
-- **Reported:** 4 Dec 2026, 03:25 am by Cooper McGrath
-- **Page/feature:** job card scheduling
-- **What they want:** when scheduling people from the job card, give the option to add another booking so i can book people over multiple days with a gap in between. currently i can only book people in over consecutive days.
-- **Record id:** c4e4d280-3fa8-4a68-a6ea-594a9136dc1a
 
 ### Update idea: text box drop into multiple lines
 - **Reported:** 4 Dec 2026, 12:50 am by Cooper McGrath
@@ -217,11 +196,6 @@ If they approve the quote, then it goes into the job Gantt chart. But I think th
 - **Page/feature:** job card
 - **What they want:** under the options for Summary, Contacts, Cost Centres, Purchase Orders, Supplier quotes etc. give me the option to have tabs. for example i want to be able to have the summary open and then be able to see the cost centres tab open next to it by splitting the page in half.
 - **Record id:** 5e3299c8-d88b-4853-9bf1-17003cfef1c9
-
-### Bug: Archive or delete superseded documents
-- **Reported:** 13 Oct 2026, 09:15 am by Jasper Thomson
-- **What's happening:** Employees have multiple of the same doc signed and it clutters up their file. Put them in an archived file or if they’re identical eg they signed same doc twice then delete them
-- **Record id:** b73985f5-8e67-4c66-ad90-4c2952fd1167
 
 ### Update idea: Timesheet approval
 - **Reported:** 13 Oct 2026, 09:08 am by Jasper Thomson
