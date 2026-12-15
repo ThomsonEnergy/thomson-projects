@@ -197,8 +197,8 @@
 
   <script src="/js/supabase-client.js?v=162"></script>
   <script src="/js/split-sliders.js?v=2"></script>
-  <script src="/js/leave-hours.js?v=2"></script>
-  <script src="/js/leave-form.js?v=1"></script>
+  <script src="/js/leave-hours.js?v=3"></script>
+  <script src="/js/leave-form.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let myUserId = null;
@@ -1288,7 +1288,6 @@
       try {
       const part = await leaveHoursFor(myUserId, start_date, end_date, 'leave-hours');
       if (part.problem) { msg.innerHTML = `<div class="error-box">${escapeHtml(part.problem)}</div>`; return; }
-      if (part.hours == null && LeaveForm.workDaysMissing('leave')) { msg.innerHTML = `<div class="error-box">Type how many days you would have worked.</div>`; return; }
       const row = { staff_id: myUserId, start_date, end_date, leave_type, notes, hours: part.hours };
       if (part.hours == null && LeaveForm.workDays('leave') != null) row.work_days = LeaveForm.workDays('leave');
       const { error } = await supabaseClient.from('leave_requests').insert(row);
@@ -1369,7 +1368,7 @@
         <div class="project-list-item">
           <div>
             <div class="name">${LEAVE_TYPE_LABEL[l.leave_type] || 'Leave'} &middot; ${leaveSpanLabel(l)}</div>
-            <div class="meta">${LeaveForm.label(l)}${l.notes ? ' &middot; ' + escapeHtml(l.notes) : ''}${leaveDecidedLabel(l)}${l.xero_pushed_at ? ' &middot; In Xero payroll' + (Number(l.xero_units) > 0 ? ` (${Number(l.xero_units)}h)` : '') : ''}</div>
+            <div class="meta">${LeaveForm.label(l, myEmploymentType)}${l.notes ? ' &middot; ' + escapeHtml(l.notes) : ''}${leaveDecidedLabel(l)}${l.xero_pushed_at ? ' &middot; In Xero payroll' + (Number(l.xero_units) > 0 ? ` (${Number(l.xero_units)}h)` : '') : ''}</div>
           </div>
           <span class="badge ${LEAVE_BADGE[l.status] || 'draft'}">${LEAVE_STATUS_LABEL[l.status] || l.status}</span>
         </div>`).join('');
@@ -1405,12 +1404,10 @@
     const LEAVE_BADGE = { pending: 'amber', approved: 'accepted', declined: 'declined' };
     function nextDayKey(key) { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
     function leaveSpanLabel(l) { return l.start_date === l.end_date ? dayKeyLabel(l.start_date) : `${dayKeyLabel(l.start_date)} to ${dayKeyLabel(l.end_date)}`; }
-    // Xero holds different hours from the app's count for a whole-day request (item 143). Someone
-    // with no fixed days who was not asked for their days is left as Xero worked it out.
+    // Xero holds different hours from the app's count for a whole-day request (item 143).
     function xeroHoursOff(l) {
       if (LeaveHours.isPartDay(l) || !(Number(l.xero_units) > 0)) return false;
-      if (l.work_days == null && LeaveHours.noFixedDays(l.profiles && l.profiles.employment_type)) return false;
-      return Math.abs(Number(l.xero_units) - LeaveHours.breakdown(l, LeaveForm.map).leaveHours) > 0.01;
+      return Math.abs(Number(l.xero_units) - LeaveHours.breakdown(LeaveHours.forPerson(l, l.profiles && l.profiles.employment_type), LeaveForm.map).leaveHours) > 0.01;
     }
     function leaveDecidedLabel(l) {
       if (l.status === 'pending' || !l.decided_at) return '';
@@ -1552,7 +1549,6 @@
         if (dateProblem) { msg.innerHTML = `<div class="error-box">${dateProblem}</div>`; return; }
         const part = await leaveHoursFor(staff_id, start_date, end_date, 'add-leave-hours');
         if (part.problem) { msg.innerHTML = `<div class="error-box">${escapeHtml(part.problem)}</div>`; return; }
-        if (part.hours == null && LeaveForm.workDaysMissing('add-leave')) { msg.innerHTML = `<div class="error-box">Type how many days they would have worked.</div>`; return; }
         const row = { staff_id, start_date, end_date, leave_type, notes, hours: part.hours };
         if (part.hours == null && LeaveForm.workDays('add-leave') != null) row.work_days = LeaveForm.workDays('add-leave');
         if (approved) Object.assign(row, { status: 'approved', decided_by: myUserId, decided_at: new Date().toISOString() });
@@ -1626,7 +1622,7 @@
                 <td data-label="Who"><strong>${escapeHtml(who(l))}</strong><div class="subtitle small">${balanceLine(balances[l.staff_id])}</div>${l.notes ? `<div class="subtitle small">${escapeHtml(l.notes)}</div>` : ''}</td>
                 <td data-label="Leave">${l.leave_type === 'sick' ? '<span style="color:var(--red);">' : ''}${LEAVE_TYPE_LABEL[l.leave_type] || 'Leave'}${l.leave_type === 'sick' ? '</span>' : ''}</td>
                 <td data-label="When">${leaveSpanLabel(l)}</td>
-                <td data-label="Leave used">${LeaveHours.isPartDay(l) ? LeaveHours.label(l) : LeaveForm.label(l)}</td>
+                <td data-label="Leave used">${LeaveHours.isPartDay(l) ? LeaveHours.label(l) : LeaveForm.label(l, l.profiles && l.profiles.employment_type)}</td>
                 <td data-label="Status"><span class="badge ${LEAVE_BADGE[l.status] || 'draft'}">${LEAVE_STATUS_LABEL[l.status] || l.status}</span>${leaveDecidedLabel(l) ? `<div class="subtitle small">${leaveDecidedLabel(l).replace(/^ &middot; /, '')}</div>` : ''}</td>
                 <td data-label="Xero">${l.xero_pushed_at ? `Sent${Number(l.xero_units) > 0 ? ` (${Number(l.xero_units)}h)` : ''}${xeroHoursOff(l) ? '<div class="subtitle small" style="color:var(--red);">Not the hours above: fix it in Xero</div>' : ''}` : (l.status === 'approved' ? '<span class="subtitle">With the next push</span>' : '<span class="subtitle">-</span>')}</td>
                 <td>${l.status === 'pending' ? `

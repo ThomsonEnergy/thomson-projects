@@ -3,14 +3,14 @@
 // name, the weekend days, and what is left of the balance. The count itself is
 // LeaveHours.breakdown (js/leave-hours.js); this file only draws it.
 // A person with no fixed days (part time, casual) also gets one box, "Days you would have
-// worked", because the app cannot know which weekdays those were.
+// worked", filled with every weekday in the request (their public holidays count as leave),
+// which they can lower.
 // Loaded by timesheets.html. Reads public_holidays, leave_requests, leave_balances. Writes nothing:
 // the page saves the request and asks workDays() for the box's number.
 //   LeaveForm.holidays()        { 'YYYY-MM-DD': name }, loaded once
 //   LeaveForm.wire(opts)        keep the summary under one form up to date
 //   LeaveForm.workDays(prefix)  the "Days you would have worked" number, or null when not asked
-//   LeaveForm.workDaysMissing(prefix)  true while that box is showing and empty
-//   LeaveForm.label(l)          "9 days, 68.4h + 3 public holidays" for a list (after holidays())
+//   LeaveForm.label(l, type)    "9 days, 68.4h + 3 public holidays" for a list (after holidays()); type = employment_type
 const LeaveForm = {
   map: {},
   _loading: null,
@@ -30,19 +30,14 @@ const LeaveForm = {
     return new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '');
   },
 
-  label(l) {
+  label(l, employmentType) {
     if (LeaveHours.isPartDay(l)) return `${LeaveHours.label(l)} of the day`;
-    return LeaveHours.shortLabel(LeaveHours.breakdown(l, LeaveForm.map));
+    return LeaveHours.shortLabel(LeaveHours.breakdown(LeaveHours.forPerson(l, employmentType), LeaveForm.map));
   },
 
   workDays(prefix) {
     const s = LeaveForm._state[prefix];
     return s && s.asked ? s.workDays : null;
-  },
-  // The box is showing and still empty: the request cannot be sent yet.
-  workDaysMissing(prefix) {
-    const s = LeaveForm._state[prefix];
-    return !!(s && s.asked && s.workDays == null);
   },
 
   // opts: { prefix, person: () => ({ id, employment_type }) or null, balances: async () => ({ [profileId]: row }) }
@@ -69,37 +64,37 @@ const LeaveForm = {
       ]);
       if (run !== state.run) return;
 
-      const whole = LeaveHours.breakdown({ start_date: start, end_date: end }, map);
+      const whole = LeaveHours.breakdown(LeaveHours.forPerson({ start_date: start, end_date: end }, person.employment_type), map);
       const typedHours = el('hours').value.trim();
       const key = `${person.id}|${start}|${end}`;
-      // More than one day: the box starts empty, so nobody sends every weekday by leaving it alone.
-      if (key !== state.key) { state.key = key; state.workDays = whole.workDates.length === 1 ? 1 : null; }
+      // The box starts at every weekday in the request (owner, 15 Dec 2026); they can lower it.
+      if (key !== state.key) { state.key = key; state.workDays = whole.workDates.length; }
       state.asked = LeaveHours.noFixedDays(person.employment_type) && !typedHours && whole.workDates.length > 0;
-      const b = LeaveHours.breakdown({
+      const b = LeaveHours.breakdown(LeaveHours.forPerson({
         start_date: start, end_date: end,
         hours: typedHours && start === end && Number(typedHours) > 0 ? Number(typedHours) : null,
         work_days: state.asked ? state.workDays : null,
-      }, map);
+      }, person.employment_type), map);
 
       const lines = [];
       if (!whole.workDates.length) {
         lines.push('<strong>No working days in those dates, so there is no leave to take.</strong>');
-      } else if (state.asked && state.workDays == null) {
-        lines.push(`<strong>Type how many of the ${whole.workDates.length} working days you would have worked.</strong> ${plural(b.daysAway, 'day')} away in all.`);
       } else if (LeaveHours.isPartDay({ hours: typedHours || null }) && start === end) {
         lines.push(`<strong>${b.leaveHours}h of ${KIND[kind] || 'leave'}.</strong>`);
       } else {
         lines.push(`<strong>${plural(b.leaveDays, 'day')} of ${KIND[kind] || 'leave'}, ${b.leaveHours}h.</strong> ${plural(b.daysAway, 'day')} away in all.`);
       }
       if (b.publicHolidays.length) {
-        const paid = person.employment_type !== 'full_time' ? 'no leave used' : `paid as ${b.publicHolidays.length === 1 ? 'a public holiday' : 'public holidays'}, no leave used`;
+        const paid = b.holidaysAreLeave
+          ? `counted as leave (part time and casual staff are not paid public holidays, so ${b.publicHolidays.length === 1 ? 'it is a day of leave' : 'they are days of leave'})`
+          : `paid as ${b.publicHolidays.length === 1 ? 'a public holiday' : 'public holidays'}, no leave used`;
         lines.push(`${plural(b.publicHolidays.length, 'public holiday')}, ${paid}: ${b.publicHolidays.map((h) => `${escapeHtml(h.name)} (${LeaveForm.dayLabel(h.date)})`).join(', ')}.`);
       }
       if (b.weekendDays) lines.push(`${plural(b.weekendDays, 'weekend day')}, not counted.`);
       const balance = (balances || {})[person.id];
       const have = balance && (kind === 'annual' ? balance.annual_leave_hours : kind === 'sick' ? balance.sick_leave_hours : null);
-      if (have != null && b.leaveHours > 0 && !(state.asked && state.workDays == null)) {
-        const other = LeaveHours.round2(booked.reduce((sum, l) => sum + LeaveHours.breakdown(l, map).leaveHours, 0));
+      if (have != null && b.leaveHours > 0) {
+        const other = LeaveHours.round2(booked.reduce((sum, l) => sum + LeaveHours.breakdown(LeaveHours.forPerson(l, person.employment_type), map).leaveHours, 0));
         const left = LeaveHours.round2(Number(have) - other - b.leaveHours);
         lines.push(`Balance in Xero ${Number(have).toFixed(1)}h${other ? `, other ${KIND[kind]} already booked ${other}h` : ''}. `
           + (left >= 0 ? `<strong>${left}h left after this.</strong>` : `<strong style="color:var(--red);">This is ${LeaveHours.round2(-left)}h more than the balance.</strong>`));
@@ -107,13 +102,13 @@ const LeaveForm = {
 
       const ask = state.asked ? `
         <label style="margin-top:0">Days you would have worked (of ${whole.workDates.length})</label>
-        <input type="number" id="${opts.prefix}-work-days" min="0" max="${whole.workDates.length}" step="0.5" inputmode="decimal" value="${state.workDays == null ? '' : state.workDays}" placeholder="How many days" style="margin-bottom:8px;" />` : '';
+        <input type="number" id="${opts.prefix}-work-days" min="0" max="${whole.workDates.length}" step="0.5" inputmode="decimal" value="${state.workDays}" style="margin-bottom:8px;" />` : '';
       box.innerHTML = `<div style="margin-top:10px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; line-height:1.5;">${ask}<div class="leave-summary-lines">${lines.join('<br>')}</div></div>`;
       const days = el('work-days');
       if (days) {
         days.addEventListener('change', () => {
           const n = Math.round(Number(days.value) * 2) / 2;
-          state.workDays = days.value.trim() === '' || !Number.isFinite(n) ? null : Math.max(0, Math.min(n, whole.workDates.length));
+          state.workDays = days.value.trim() === '' || !Number.isFinite(n) ? whole.workDates.length : Math.max(0, Math.min(n, whole.workDates.length));
           render();
         });
       }
