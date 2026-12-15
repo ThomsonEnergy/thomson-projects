@@ -5618,8 +5618,8 @@
       { key: 'prejob', label: 'Prejob / office', types: ['prejob', 'quote'] },
       { key: 'onsite', label: 'Onsite', types: ['onsite'] },
       { key: 'handover', label: 'Handover (STC/compliance paperwork)', types: ['handover'] },
-      // Backlog 142: seen on site, for next time. Copied onto the next job at this address by the database.
-      { key: 'next_visit', label: 'Next visit at this site (goes onto the next job here)', types: [] },
+      // Backlog 142: seen on site, for next time. Copied onto every open and future job at this address by the database.
+      { key: 'next_visit', label: 'Next visit at this site (goes onto every open and future job here)', types: [] },
     ];
 
     const jtGroupOf = (t) => t.for_next_visit ? 'next_visit' : (JT_GROUPS.find(g => g.types.includes(t.task_type)) || JT_GROUPS[0]).key;
@@ -6065,7 +6065,7 @@
             <option value="prejob">Prejob - office / before install</option>
             <option value="onsite">Onsite</option>
             <option value="handover">Handover - STC/compliance paperwork after install</option>
-            <option value="next_visit">Next visit - seen on site, goes onto the next job at this address</option>
+            <option value="next_visit">Next visit - seen on site, goes onto every open and future job at this address</option>
           </select>
           <label>Assign to</label>
           <select id="at-assign-type">
