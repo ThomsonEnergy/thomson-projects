@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-51 open items. Next free item number: **144**.
+52 open items. Next free item number: **145**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -65,4 +65,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js`, `check-solar-compliance.js`, `formbay-sync.js` +4 more |
 | 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built. | not listed |
 | 143 | [Leave counts working days only, public holidays shown](backlog/143-leave-counts-working-days-and-public-holidays.md) | Planned 15 Dec 2026, waiting on yes. | `timesheets.html`, `schedule.html`, `my-day.html`, `home.html`, `leave-hours.js`, `schedule-week.js` +3 more |
+| 144 | [Asked to update a licence: a red bar on every page until it is in](backlog/144-licence-update-banner.md) | Planned 15 Dec 2026, waiting on yes. | `supabase-client.js` |
 <!-- index:end -->
