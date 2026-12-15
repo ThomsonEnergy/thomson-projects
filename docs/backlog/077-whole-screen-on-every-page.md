@@ -2,6 +2,8 @@
 
 **Status:** On `staging` 13 Nov 2026 (PR 431), waiting for release.
 
+**Stage:** on staging
+
 **Summary:** Whole screen on every page (owner's rule 12 Nov 2026): existing pages move to edge-to-edge columns as they are touched, the job Summary tab first (Tasks far left, summary in the middle)
 
 **Status in full (as written 3 Dec 2026):** On `staging` 13 Nov 2026 (PR 431, every staff page), waiting for release

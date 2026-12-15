@@ -2,6 +2,8 @@
 
 **Status:** Planned 21 Nov 2026, waiting on yes.
 
+**Stage:** waiting on you
+
 **Summary:** Formbay payments post themselves to Xero (Part L phase 3): importing a Payment Advice makes the one Xero entry that matches the bank line, 2003 cleared at the booked price, the gain to 2003-1, the fee to 2003-2 with its GST
 
 **High lead time:** Y (Xero ids on the advice, a fee mapping row) · **Depends on:** Accountant confirms the method and tax codes

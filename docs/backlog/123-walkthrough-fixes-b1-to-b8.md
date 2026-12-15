@@ -2,6 +2,8 @@
 
 **Status:** Planned 2 Dec 2026, waiting on yes.
 
+**Stage:** waiting on you
+
 **Summary:** Walkthrough fixes (B1 to B8): pipeline moves by the database (item 62), the invoice follows the quote's payment schedule, call requests and unanswered Priority emails stay in front of people, Schedule page clocked-in line, Open PO the default, the Formbay task before the job, Polish Undo stays
 
 **High lead time:** Y (item 62's, PR B only) · **Depends on:** None

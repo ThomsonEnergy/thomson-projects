@@ -2,6 +2,8 @@
 
 **Status:** Planned 24 Nov 2026, answers in, waiting on yes (draft PR 629).
 
+**Stage:** waiting on you
+
 **Summary:** Hot Water quote type: STCs set from the unit, other rebates (ESCs, PRCs) from a Settings list, and the saving off the bill for a timer, a solar diverter (CatchPower) or a daytime plan, with or without solar, and the hot water form made in Formbay the same as solar
 
 **Status in full (as written 3 Dec 2026):** Planned 24 Nov 2026, answers in 24 Nov 2026, waiting on yes

@@ -2,6 +2,8 @@
 
 **Status:** Planned 21 Nov 2026, waiting on yes.
 
+**Stage:** waiting on you
+
 **Summary:** Greentech STC catch-up for Xero: read every MMEM statement and tax invoice for account 248045 from March 2026, work out the bills, the STC payments and the GST credits by BAS quarter, give the accountant a report and Xero a bills file
 
 **High lead time:** N · **Depends on:** Accountant (Adrian) confirms the GST treatment; owner says how the old customer invoices show the STC

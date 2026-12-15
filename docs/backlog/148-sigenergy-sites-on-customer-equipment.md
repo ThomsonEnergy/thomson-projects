@@ -2,6 +2,8 @@
 
 **Status:** Researched 15 Dec 2026, waiting on the owner to apply for Sigenergy developer access.
 
+**Stage:** waiting on you
+
 The step is in `docs/OWNER_TODOS.md`. The detailed plan is written once the key arrives and the open questions below are answered from the real documents.
 
 **Summary:** TEops reads every Sigenergy site straight from Sigenergy's cloud and shows it on the customer's equipment (Assets): online or not, battery level, faults. A fault raises itself on the job. No Node-RED, no box on site.

@@ -2,6 +2,8 @@
 
 **Status:** Partly built. Needs the Airwallex read-only key and accountant sign-off.
 
+**Stage:** waiting on you
+
 **Summary:** Payment reconciliation, receipts, tools register
 
 **Status in full (as written 3 Dec 2026):** Partly built

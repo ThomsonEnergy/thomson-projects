@@ -23,6 +23,11 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - Loads: `supabase-client.js`, `theme.js`
 - Calls functions: `sync-bugs-to-repo`
 
+### build-board.html: Build board - Thomson Energy
+
+- Loads: `supabase-client.js`, `theme.js`
+- Calls functions: `get-build-board`
+
 ### chat.html: Chat - TEops
 
 - Loads: `supabase-client.js`, `theme.js`, `chat.js`
@@ -428,7 +433,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **stock-panels.js**: Stocktake and Move stock panels (spec A12). Loaded on demand by supabase-client.js (loadStockPanels) from the Stock page (Stocktake (Warehouse)) and ... Loaded by: supabase-client.js.
 - **stock-picker.js**: Picking or adding a Stock item, the same on every screen (backlog item 121). Loaded by: supabase-client.js.
 - **stock-scan.js**: Scan a part into Stock (docs/IDEAS_BACKLOG.md item 44, spec A12). Loaded by: supabase-client.js. Calls: `read-part-label`.
-- **supabase-client.js**: Fill these in with your own Supabase project values (Settings > API in Supabase). Loaded by: 60 pages, scripts and functions. Calls: `ai-chat`, `ai-chat-status`, `ai-run-action`, `check-solar-compliance`, `extract-credential-doc`, `extract-supplier-invoice`, `generate-client-document-pdf`, `generate-installer-summary`, `generate-solar-tasks`, `price-list-inbox`, `service-job`, `suggest-stage-prebuilds`, `supplier-checks`, `tag-photos-background`.
+- **supabase-client.js**: Fill these in with your own Supabase project values (Settings > API in Supabase). Loaded by: 61 pages, scripts and functions. Calls: `ai-chat`, `ai-chat-status`, `ai-run-action`, `check-solar-compliance`, `extract-credential-doc`, `extract-supplier-invoice`, `generate-client-document-pdf`, `generate-installer-summary`, `generate-solar-tasks`, `price-list-inbox`, `service-job`, `suggest-stage-prebuilds`, `supplier-checks`, `tag-photos-background`.
   - Its top-level functions, in order (one a line, so two branches adding one each do not clash):
     - goToLogin
     - checkSessionAlive
@@ -719,7 +724,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **supplier-quotes.js**: Supplier quotes tab on a quote or a job (backlog item 81). Loaded by: project.html. Calls: `generate-client-document-pdf`, `read-supplier-quote`.
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
-- **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 51 pages, scripts and functions.
+- **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
 - **used-stock.js**: Used stock on a job (Stock from My Day, spec A12; docs/PO_REVIEW.md delivery 3). Loaded by: supabase-client.js.
 - **variation-fixed-editor.js**: The fixed-price (quoted price) variation editor, also the estimate on a schedule of rates one (item 147) (backlog item 43, docs/PROJECT_SPEC.md ... Loaded by: project.html. Calls: `approval-actions`, `create-variation`.
 - **variation-sign.js**: Variations signed by the client (backlog item 147, docs/spec "Variations"): the signing part of each card on the job page's Variations tab. Loaded by: project.html. Calls: `variation-sign`.
@@ -782,6 +787,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **generate-solar-tasks** [requireActiveUser]: Client-facing wrapper around _shared/word-solar-tasks.js, used from the quote page's compliance checklist panel to turn the missing items from ... Called by: js/supabase-client.js. Shared: require-active-user, word-solar-tasks.
 - **generate-sow** [requirePricingRole]: Drafts a full scope-of-works document from a brief, the stage names/ descriptions already generated, and optionally the actual content of uploaded ... Called by: project.html. Shared: claude-json, get-integration-key, require-pricing-role.
 - **get-accrued-labour-cost** [requireActiveUser]: Any active logged-in user (the labour-budget %, shown to every role, is derived from this even though the $ figure itself is only ever displayed to ... Called by: project.html, projects.html. Shared: compute-labour-cost, require-active-user.
+- **get-build-board** [requireAdmin]: Admin only. The Build board page (build-board.html, backlog item 149): what is waiting on the owner, building or on staging, planned, and live. Called by: build-board.html. Shared: build-board, require-admin.
 - **get-email-attachment** [requireActiveUser]: returns one attachment (or inline image) of an email in the Sales inbox or a My inbox as base64, fetched from Gmail on demand. Called by: js/email-compose.js. Shared: google-client, mailboxes, require-active-user.
 - **get-invoiceable-actuals** [requirePricingRole]: Pricing roles only - same audience as raising any invoice. A job with no quote behind it (proposal_template 'direct_job', see dashboard.html's "+ New ... Called by: js/project-invoice-actuals.js, project.html. Shared: job-actuals, require-pricing-role.
 - **get-itemised-labour-cost** [requireFinanceRole]: Admin/Finance only - narrower than the pricing-role gate used for aggregate cost figures elsewhere. Returns cost per individual time_entries row ... Called by: js/job-time.js. Shared: compute-labour-cost, require-finance-role.
@@ -901,6 +907,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **approve-variation**: Shared by accept-variation.js (the client signs on the variation page) and variation-approval.js (staff record an approval by email, phone or in ... Used by: accept-variation, approval-actions.
 - **auth-users**: Every login in Supabase Auth (email lives only there, not on profiles), paged: listUsers gives 50 a page by default, so past 50 accounts people ... Used by: _shared/portal-session, list-staff-emails, list-users, sm8-staff.
 - **bill-check**: Checks a supplier bill against its PO, line by line (spec A11c, migration 20261019030000). Used by: 8 files.
+- **build-board**: The Build board (backlog item 149): turns the docs every chat already keeps (the backlog index, the built list, the owner to-dos) into the four ... Used by: get-build-board.
 - **build-email-signature**: Builds the HTML (and plain-text fallback) email signature appended to everything sent from the shared inbox. Used by: _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, preview-email-signature, send-gmail.
 - **build-mime-message**: Builds an RFC 2822 message for Gmail's users.messages.send. With bodyHtml it is multipart/alternative (plain text + HTML, so clients that can't or ... Used by: _shared/mailbox-cleanup, _shared/mailboxes, _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, _shared/supplier-email.
 - **build-xero-credit-note-payload**: Shared by push-credit-note-to-xero.js - builds a Xero CreditNotes (ACCRECCREDIT) payload from a credit_notes row. Used by: create-credit-note, push-credit-note-to-xero.
@@ -961,7 +968,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **referrals**: The referral link (backlog item 74b, step 3a: no money). A client's private link refer.html?r=<clients.referral_token> sends us work with no login ... Used by: _shared/portal-data, refer.
 - **regenerate-invoice-pdf**: Asks generate-client-document-pdf to remake an invoice's PDF, so a PDF that was made while the invoice was unpaid gets its PAID stamp as soon as the ... Used by: _shared/lead-rewards, airwallex-webhook, update-invoice-details, xero-webhook. Calls: `generate-client-document-pdf`.
 - **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. running AI extraction on a ... Used by: 38 files.
-- **require-admin**: Shared helper for admin-only Netlify functions. Used by: 74 files.
+- **require-admin**: Shared helper for admin-only Netlify functions. Used by: 75 files.
 - **require-finance-role**: Like requirePricingRole, but narrower - Admin/Finance only, no Sales. Used by: 12 files.
 - **require-internal**: Server-to-server calls between this site's own functions (a sync starting a background worker, the PDF warmer, the chat sweep, the invoice PDF ... Used by: 28 files.
 - **require-pricing-role**: Like requireAdmin, but for actions that any pricing role (Admin/Finance/ Sales) should be able to trigger - pushing an invoice or timesheets to Xero ... Used by: 47 files.

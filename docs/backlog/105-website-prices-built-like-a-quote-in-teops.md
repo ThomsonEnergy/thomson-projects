@@ -2,6 +2,8 @@
 
 **Status:** Part 1 live; parts 2 and 3 paused in draft PR 560, waiting on yes to the SQL.
 
+**Stage:** waiting on you
+
 **Summary:** Website prices built like a quote in TEops: each website package is made from Stock items, prebuilds and labour with the STC and battery STC credits worked out, the public website rebuilds itself, and prices move by themselves when an item's cost, the STC price or the battery STC factor changes
 
 **Status in full (as written 3 Dec 2026):** Part 1 live; parts 2 and 3 paused in draft PR 560, waiting on the owner's yes to the SQL; picked up by `claude/friendly-fermat-c0wd24` (22 Nov 2026)

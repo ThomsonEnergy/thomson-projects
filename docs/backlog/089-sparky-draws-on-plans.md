@@ -2,6 +2,8 @@
 
 **Status:** Planned 14 Nov 2026, waiting on yes; parts moved to items 114 and 115. Item 90 first.
 
+**Stage:** waiting on you
+
 **Summary:** Sparky draws on plans: markup saved as objects that reopen and move, Sparky reads the plan and drafts an aircon, battery or rough-in layout from a one-line brief, people move, delete and add, ask Sparky to add more or clean up, the symbol schedule becomes quote lines
 
 **Status in full (as written 3 Dec 2026):** Planned 14 Nov 2026, waiting on yes; from 24 Nov 2026 its parts 1 and 5 are in item 114, its aircon layout in 114 stage 2 and its rough-in layout in item 115, leaving Sparky reading a plan in chat and the battery layout

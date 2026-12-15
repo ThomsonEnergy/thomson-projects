@@ -2,6 +2,8 @@
 
 **Status:** Planned 10 Dec 2026 after a read-only check, waiting on yes.
 
+**Stage:** waiting on you
+
 **Summary:** A quote can no longer be sent with a certificate credit that is doubled, left over or bigger than the system earns, and a job's STC list cannot hold the same certificates twice.
 
 **Asked by the owner (10 Dec 2026):** "Check that stcs aren't able to be put in more than once accidentally."

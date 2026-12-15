@@ -2,6 +2,8 @@
 
 **Status:** Planned 24 Nov 2026, answers in, waiting on yes. Item 114 first.
 
+**Stage:** waiting on you
+
 **Summary:** New Build quote: upload the plan, Sparky counts the electrical already drawn on it (a mark on each point) or puts points in the suggested spots from a standard in Settings, people edit and add, the schedule becomes quote lines
 
 **Status in full (as written 3 Dec 2026):** Planned 24 Nov 2026, answers in 24 Nov 2026, waiting on yes

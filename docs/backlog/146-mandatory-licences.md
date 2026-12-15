@@ -2,6 +2,8 @@
 
 **Status:** Built 16 Dec 2026, on `staging`, waiting for release night. No migration.
 
+**Stage:** on staging
+
 **Summary:** Anyone missing a required licence gets the red licence bar on every page until they add it; Admin sees red "No White Card" / "No electrical licence" tags.
 
 Owner, 16 Dec 2026: "Make white card mandatory for everyone so if they don't have one it shows up red asking them to add it", "Also make electrical license mandatory for electricians", "office staff too".

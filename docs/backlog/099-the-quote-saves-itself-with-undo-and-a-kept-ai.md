@@ -2,6 +2,8 @@
 
 **Status:** Live 2 Dec 2026 (PR 1 and PR 2).
 
+**Stage:** planned
+
 **Summary:** The quote saves itself: every box on the quote steps saves as you type, Undo back to the last save point, the AI scope prompt is kept and can be re-run
 
 **Status in full (as written 3 Dec 2026):** **Live 2 Dec 2026** (PR 1 and PR 2: every box, stages and prices included, saves itself). Was: PR 1 built 18 Nov 2026, on `staging` (`docs/PROJECT_SPEC.md`, "The quote steps save themselves"); PR 2 (the stage table) waiting on yes to its SQL

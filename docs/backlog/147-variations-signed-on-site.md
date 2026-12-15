@@ -2,6 +2,8 @@
 
 **Status:** Built 16 Dec 2026, PR 871 into `staging`. Migration 20270119000000 needs a yes for production. Spec A03.
 
+**Stage:** on staging
+
 **Summary:** The client signs a variation on the spot on the tech's phone or tablet, or by email; two kinds: an estimate billed at our schedule of rates, or a quoted price.
 
 Owner, 15 Dec 2026: "Need the ability to have the client sign variations onsite give them a estimate but billed per our schedule of rates or quoted we can email for them to sign or they can sign in the app".

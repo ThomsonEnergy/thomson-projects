@@ -2,6 +2,8 @@
 
 **Status:** Part A planned 24 Nov 2026, waiting on yes; part B waiting on the portal's form questions.
 
+**Stage:** waiting on you
+
 **Summary:** Network applications and CCEWs follow themselves: TEops reads the Essential Connections and BCNSW eCert emails it already holds, so the job's network application (reference, status, approval PDF) and its CCEW file themselves; then a ready to lodge sheet for the Essential Connections form
 
 **High lead time:** Y · **Depends on:** None for part A

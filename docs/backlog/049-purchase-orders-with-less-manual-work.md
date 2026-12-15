@@ -2,6 +2,8 @@
 
 **Status:** Matcher fix live 5 Nov 2026; the rest planned, waiting on yes.
 
+**Stage:** waiting on you
+
 **Was headed:** Purchase orders with less manual work: bills link by themselves, open POs accept their charges, extras on a fixed PO flagged red with tick-and-act (planned 5 Nov 2026, revised the same day, waiting on the owner's yes)
 
 Built first, 5 Nov 2026 (bug fix, PR into `main`): the emailed bill matcher in `supplier-bill-intake.js` links by part number first, then by description at 75% or better, and never to a PO line already billed in full. Auto-accept on open POs (below) relies on it: with the old 50% rule a wrong link would have been accepted with nobody looking.
