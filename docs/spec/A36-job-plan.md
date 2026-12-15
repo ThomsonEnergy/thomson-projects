@@ -11,7 +11,7 @@
 - **Client portal** (`_shared/portal-data.js` `planFor`, `js/portal.js`): "Your dates" on the overview and "Dates" on a job, a small chart of the promised dates only (the job, its variations in orange by number, booked days, today). Dates not yet told read "Dates to be confirmed"; a moved job shows its new dates only after the change email or phone call. Never the crew load, other clients' jobs, order marks or unconfirmed dates.
 - **Jobs that were running when this went in:** the migration gave each approved, unfinished job a window from its first to last booking (promised when every booking was already Client informed); jobs with no bookings sit in "No dates yet".
 
-## Item 122 part 1: every job on the plan (built 10 Dec 2026, migration 20270117000000, on `staging` after the yes to the SQL)
+## Item 122 part 1: every job on the plan (built 10 Dec 2026, migration 20270117000000, on `staging` 15 Dec 2026, PR 853)
 
 - **Every job is in one of three places:** on the chart, in **No dates yet**, or **On hold**. The top line counts them ("6 jobs to do: 4 dated, 1 no dates, 1 on hold, 1 likely quote"); a pill jumps to its list. The find box filters as you type and jumps the chart to a single match outside the weeks on screen. The legend names every colour and is always on screen (a phone, which shows a list with no bars, gets the crew load key only).
 - **Undo.** Every change (a drag, a stretch, Save dates, First gap, a hold, likely) goes through `act()` in `js/plan-chart.js`, which remembers how the job's rows stood and offers Undo on the message and on the top line. A bar cannot be dragged off the weeks on screen.

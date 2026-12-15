@@ -1,6 +1,6 @@
 # 122. The job plan (Gantt) every job goes on
 
-**Status:** Part 1 built 10 Dec 2026, draft PR 813 into `staging`, waiting on yes to the SQL (20270117000000). Parts 2 and 3 to build.
+**Status:** Part 1 built 10 Dec 2026, on `staging` 15 Dec 2026 (PR 853, which replaced draft PR 813; migration 20270117000000), live at the next release. Parts 2 and 3 to build.
 
 **Summary:** The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window
 
@@ -76,7 +76,7 @@ Touches (added): `staff.html` or `js/staff-editor.js` (licence kind), `overhead_
 - Migration numbers 20270103 to 20270108 are taken (items 133, 136, 135, 100, 137, 138); this item's part 1 is 20270117000000.
 - **Part 1 was built before item 100 (owner's yes to build, 10 Dec 2026), so it reads the calculator's tables itself:** `plan_capacity(from, to)` uses `overhead_people.billable`, `days_per_week`, `training_days` and `overhead_settings.default_days_per_week`, all columns item 100 keeps. It does not take a share of time on jobs. When item 100 lands, `plan_capacity` is the one function to point at `overhead_capacity()`. Asked of the owner 10 Dec: release part 1 like this, or hold it until item 100 is built.
 
-## Part 1 as built (10 Dec 2026, PR 813)
+## Part 1 as built (10 Dec 2026, PR 813; onto `staging` 15 Dec 2026 as PR 853)
 
 What it does is in spec A36. Differences from the plan above: the colour cut-offs stay at 70% and 100% (no editing screen); site visits and inspections come off capacity with the other non-job bookings; `profiles.on_tools` is no longer read but the column is dropped in the next plan migration; the student number is readable only by `tafe_days_save` (no column grant). Big Johnny needed nothing: his login is inactive, so the calculator and the Plan already skip him. On-tools ticks against Billable ticks on production (10 Dec, read only): no active person differs.
 
