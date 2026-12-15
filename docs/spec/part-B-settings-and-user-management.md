@@ -27,3 +27,4 @@
 
 ### B5. Custom domain (built)
 - `projects.thomsonenergy.com.au` is primary (Netlify DNS, CNAME to `thomsonprojects.netlify.app`). Client links use `shareOrigin()` / `publicBaseUrl()`; server self-calls use `selfBaseUrl()` so PDFs survive a DNS fault.
+- **Settings on a phone (bug fix, 16 Dec 2026):** below 800px wide the page is one column the width of the screen (`minmax(0,1fr)` in `style.css`) and the tab strip scrolls sideways on its own; before, the strip pushed every panel about 1,400px wide, so cards were cut off and the later tabs could not be tapped.
