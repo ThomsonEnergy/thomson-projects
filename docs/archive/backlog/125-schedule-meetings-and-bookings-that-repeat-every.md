@@ -1,6 +1,6 @@
 # 125. Schedule: meetings, and bookings that repeat every week
 
-**Status:** Built 2 Dec 2026, on `staging` (PR 692), waiting for release night.
+**Status:** Live 4 Dec 2026 (PR 692, in the 4 Dec 2026 release, migration 20261228000000).
 
 **Summary:** Schedule: meetings beside admin, TAFE and training (no job needed, built already), and any of them repeating every week
 

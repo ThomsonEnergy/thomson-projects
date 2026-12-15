@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-50 open items. Next free item number: **145**.
+50 open items. Next free item number: **146**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -59,9 +59,9 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 122 | [The job plan (Gantt) every job goes on](backlog/122-the-job-plan-gantt-every-job-goes-on.md) | Part 1 live 16 Dec 2026 (PR 853, release PR 858, migration 20270117000000). Parts 2 and 3 to build. | `project.html`, `supabase-client.js`, `schedule.html`, `plan-chart.js`, `plan-calc.js`, `job-schedule.js` +14 more |
 | 123 | [Walkthrough fixes, B1 to B8](backlog/123-walkthrough-fixes-b1-to-b8.md) | Planned 2 Dec 2026, waiting on yes. | `project.html`, `supabase-client.js`, `invoice-claim.js`, `home.html`, `waiting-on-us.js`, `schedule.html` +10 more |
 | 124 | [Invoice shows the stage name and a description](backlog/124-invoice-shows-the-stage-name-and-a-description.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `project.html`, `invoice-claim.js`, `invoice-actions.js`, `project-invoice-actuals.js`, `invoice.html`, `create-invoice.js` +1 more |
-| 125 | [Schedule: meetings, and bookings that repeat every week](backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `supabase-client.js`, `schedule.html`, `schedule-repeat.js`, `my-day.html`, `ai-actions.js` |
 | 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html`, `home.html`, `my-day.html` +10 more |
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js`, `check-solar-compliance.js`, `formbay-sync.js` +4 more |
 | 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built. | not listed |
+| 145 | [Schedule: grey a person out (Not available)](backlog/145-schedule-not-available-grey-time.md) | Planned 16 Dec 2026, waiting on the owner's yes to the plan and the SQL. | `schedule.html`, `schedule-repeat.js`, `schedule-week.js`, `schedule-menu.js`, `book-people.js`, `job-schedule.js` +5 more |
 <!-- index:end -->
