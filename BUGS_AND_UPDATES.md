@@ -9,6 +9,20 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: multiple lines show when editing tasks
+- **Reported:** 14 Dec 2026, 09:41 pm by Cooper McGrath
+- **Page/feature:** job card - tasks
+- **What's happening:** when editing the title of a task it doesn't drop to multiple lines so i can see all that has been written
+- **Expected instead:** drop the text bubble to multiple lines when editing text
+- **Record id:** 6ac4da1d-5153-478a-8057-c3222d17da84
+
+### Bug: task required before scheduling
+- **Reported:** 14 Dec 2026, 09:32 pm by Cooper McGrath
+- **Page/feature:** tasks on job
+- **What's happening:** i cant remove a required before scheduling task
+- **Expected instead:** i should be able to remove the required before scheduling or bypass it somehow without deleting the whole task
+- **Record id:** 5f17d69b-4760-46ea-b2cc-d1ea15dcbd83
+
 ### Update idea: Urgent attention feed
 - **Reported:** 11 Dec 2026, 03:01 am by Nathan Hicks
 - **Page/feature:** Feed, tasks, chats
@@ -32,24 +46,11 @@ Why it helps: Faster, more accurate invoicing, and strong records for when we ne
 Note: It only reads the feed and doesn't change anything, so it fits with keeping the AI in read-only mode for now. have the items it talks about clickable so it will take you to the exact post it is referencing for if you need more detail
 - **Record id:** 44a768a7-ba3d-49ee-b370-b1d2a61db77d
 
-### Bug: notification bell shows count
-- **Reported:** 10 Dec 2026, 02:48 am by Cooper McGrath
-- **Page/feature:** notification bell
-- **What's happening:** notification bell is showing a red count of 33 but all the notifications have been read
-- **Expected instead:** the bell should show all read and have no red count on it
-- **Record id:** 035b239f-5bc5-4397-983b-98d32cad313f
-
 ### Update idea: names show on likes
 - **Reported:** 10 Dec 2026, 12:36 am by Cooper McGrath
 - **Page/feature:** company feed
 - **What they want:** on the company feed when you hit the like button it should show who has like the post.
 - **Record id:** 84b73783-fa37-4db7-9541-00cb54b70f5b
-
-### Update idea: schedule meeting
-- **Reported:** 9 Dec 2026, 10:01 pm by Cooper McGrath
-- **Page/feature:** meetings
-- **What they want:** meetings need to have the ability to be scheduled. would be beneficial if they were a different colour to jobs so they can be easily identified
-- **Record id:** 1640e37d-eac7-441a-9df8-738cc221afd2
 
 ### Update idea: Pipeline tile timers (stale job indicator)
 - **Reported:** 9 Dec 2026, 07:38 pm by Cooper McGrath
@@ -211,22 +212,11 @@ If they approve the quote, then it goes into the job Gantt chart. But I think th
 - **What they want:** When posting into the feed from a job I want there to be an edit button so I can adjust it after it has been posted
 - **Record id:** b02c3e40-67d7-421a-b380-4dc7be826960
 
-### Update idea: Currently clocked into
-- **Reported:** 29 Nov 2026, 11:14 pm by Cooper McGrath
-- **Page/feature:** Main homepage
-- **What they want:** When I’m on the main homepage and I’m copped into a job, there’s a little one-line description there that says I’m clocked into job X. It would be convenient to have that as a little tile showing which job I am currently clocked into that I can tap into it and it takes me directly to that job without having to go back to the search bar and find the job again
-- **Record id:** e66dd28c-7a92-4444-a09e-323cff7016f8
-
 ### Update idea: tabs in job card
 - **Reported:** 29 Nov 2026, 10:33 pm by Cooper McGrath
 - **Page/feature:** job card
 - **What they want:** under the options for Summary, Contacts, Cost Centres, Purchase Orders, Supplier quotes etc. give me the option to have tabs. for example i want to be able to have the summary open and then be able to see the cost centres tab open next to it by splitting the page in half.
 - **Record id:** 5e3299c8-d88b-4853-9bf1-17003cfef1c9
-
-### Bug: Overheads
-- **Reported:** 17 Oct 2026, 01:33 pm by Jasper Thomson
-- **What's happening:** lets go over the overheads in more detail. direct overheads should be calculated per employee so different amount each (sick, annual,training, super, workers comp) all of those are direct to thay employee. indirect overhead - cars, non billable hours, staff ammentities, chrismas party (anything that is assisting employees) calced and split over the billable hours and employees evenly. then the rest of the company costs should go on reports thay we run monthly and quarterly jobs should show gross profit and not have the company costs on it jsut have the direct and indirect overehads on labour. rest of company costs will come out of the gross profit shown on the jobs and we cna report on it in the reports tab or overheads tab
-- **Record id:** 1f36b797-e154-45fc-8418-1bf010bd914f
 
 ### Bug: Archive or delete superseded documents
 - **Reported:** 13 Oct 2026, 09:15 am by Jasper Thomson
@@ -249,6 +239,17 @@ Idea: Make the "clocked into" job tappable, or add a "Go to job" button next to 
 
 Why it helps: It makes it quicker to put info in while on site, which is exactly what we want the team doing before they clock out (gear on the PO, notes in the feed, tasks added). Less friction means more of it gets done.
 - **Record id:** 255e7506-d281-4520-97c1-458177cf8971
+
+### Update idea: Currently clocked into
+- **Reported:** 29 Nov 2026, 11:14 pm by Cooper McGrath
+- **Page/feature:** Main homepage
+- **What they want:** When I’m on the main homepage and I’m copped into a job, there’s a little one-line description there that says I’m clocked into job X. It would be convenient to have that as a little tile showing which job I am currently clocked into that I can tap into it and it takes me directly to that job without having to go back to the search bar and find the job again
+- **Record id:** e66dd28c-7a92-4444-a09e-323cff7016f8
+
+### Bug: Overheads
+- **Reported:** 17 Oct 2026, 01:33 pm by Jasper Thomson
+- **What's happening:** lets go over the overheads in more detail. direct overheads should be calculated per employee so different amount each (sick, annual,training, super, workers comp) all of those are direct to thay employee. indirect overhead - cars, non billable hours, staff ammentities, chrismas party (anything that is assisting employees) calced and split over the billable hours and employees evenly. then the rest of the company costs should go on reports thay we run monthly and quarterly jobs should show gross profit and not have the company costs on it jsut have the direct and indirect overehads on labour. rest of company costs will come out of the gross profit shown on the jobs and we cna report on it in the reports tab or overheads tab
+- **Record id:** 1f36b797-e154-45fc-8418-1bf010bd914f
 
 ## Resolved
 

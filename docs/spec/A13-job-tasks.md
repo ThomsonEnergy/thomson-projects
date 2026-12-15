@@ -6,3 +6,4 @@
 - Take photo on any task (open the task): saved as a site photo captioned "#task <task>" (`project_photos.task_id`), thumbnails and count on the task. Ticked tasks show who ticked them and when.
 - A task can only be ticked once all its subtasks are ticked (database trigger, migration 20261025000001); ticking a task no longer ticks its subtasks.
 - Move a subtask to another task or out on its own, or put a task (with no subtasks) under another task: "Move to" in the open task.
+- **Next visit (backlog 142, migration 20270113000000):** a task in the "Next visit at this site" group (or type Next visit in Add task) is for the next job at that address, not this one, so it never counts as open here. When a job is made at the same saved site or address, the database copies it on as "From J<number>: ..." with the original's notes and photos; ticking the copy ticks the original. Clients list shows "N for next visit".
