@@ -64,6 +64,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A37. Schedule: Week view, the booking menu, drag to another day (4 Dec 2026, PR 705)](spec/A37-schedule-week-view-and-booking-menu.md)
 - [A38. New hire join link](spec/A38-new-hire-join-link.md)
 - [A39. Battery options on a proposal](spec/A39-battery-options-on-a-proposal.md)
+- [A40. Packing, travelling or on site](spec/A40-packing-travelling-on-site.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 
