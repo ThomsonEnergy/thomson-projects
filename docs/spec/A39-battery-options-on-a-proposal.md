@@ -1,6 +1,6 @@
 # A39. Battery options on a proposal
 
-Built 8 Dec 2026 (item 133, migration 20270103000000). One proposal shows the system we recommend and an alternative, each with its own price, saving and payback, the exact parts, and why we recommend the one we do. The client picks one when accepting.
+Built 8 Dec 2026 (item 133, migration 20270103000000), live 16 Dec 2026. One proposal shows the system we recommend and an alternative, each with its own price, saving and payback, the exact parts, and why we recommend the one we do. The client picks one when accepting.
 
 **Product sheets (Settings, `js/settings-products.js`, table `products`).** One row a part: brand, exact part number, the name a client reads, what it is (battery, inverter, gateway, panel, EV charger, other), nominal and usable kWh, on the CEC approved list (ticking it stamps the Sydney date it was checked). Staff read, Admin writes.
 

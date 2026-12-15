@@ -1,6 +1,6 @@
 # 141. Packing, travelling or on site: every shift says which
 
-**Status:** Built 15 Dec 2026, on `staging` (PR 838, migration 20270115000000). What was built: spec A40.
+**Status:** Built 15 Dec 2026 (PR 838, migration 20270115000000), live 16 Dec 2026 (release PR 858). What was built: spec A40.
 
 Owner's ask (14 Dec 2026): "a simple way to distinguish packing for a job, traveling to a job and working onsite at a job." Today a shift on a job is just hours on the job (`time_entries`: job, stages, in, out), so loading the ute, the drive and the work on site all read the same on the job's Time tab, the timesheet and Invoice actual costs.
 

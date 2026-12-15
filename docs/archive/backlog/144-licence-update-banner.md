@@ -1,6 +1,6 @@
 # 144. Asked to update a licence: a red bar on every page until it is in
 
-**Status:** Built 15 Dec 2026 (PR into `staging`), spec part B.
+**Status:** Built 15 Dec 2026 (PR 850), live 16 Dec 2026 (release PR 858), spec part B.
 
 Owner (15 Dec 2026): "When the company asks you to update your licence make it in your face so they remember to do it, leave a banner up somewhere so they always see it til they put it in."
 
