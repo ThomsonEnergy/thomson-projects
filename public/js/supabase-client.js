@@ -3456,7 +3456,7 @@ async function clockOutActiveEntry(entry, opts = {}) {
 
   const { error } = await supabaseClient.from('time_entries')
     .update({ clock_out: segments[0].clock_out, ...carryFields, ...onceFields })
-    .eq('id', entry.id).is('clock_out', null);
+    .eq('id', entry.id);
   if (error) return { error };
 
   if (segments.length > 1) {
@@ -3780,7 +3780,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
     // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
-    let saveError = await beforeClockOutSave(entry, runRows, state.outIso, onceFields, chosenCentres);
+    let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
 
     if (saveError) {
       // nothing else is written
@@ -3822,7 +3822,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const { error: upErr } = await supabaseClient.from('time_entries').update({
         cost_centre_id: rows[0].cost_centre_id, selected_cost_centre_ids: null,
         clock_in: rows[0].clock_in, clock_out: rows[0].clock_out, ...otherOnce, ...(breakRow === 0 ? breakFields : {}),
-      }).eq('id', entry.id).is('clock_out', null);
+      }).eq('id', entry.id);
       if (upErr) saveError = upErr;
 
       const inserts = rows.slice(1).map((r, j) => ({

@@ -122,42 +122,47 @@ function shiftRunRows(entry, recentEntries) {
   return run;
 }
 
-// The earlier piece this clock-out window has put a break on, per open shift, so an answer changed
-// after a failed save takes the first one back off.
-var clockOutBreakPiece = new Map();
-
 // Runs first when the clock-out steps save, before the closing shift is written. Returns an error
-// to stop the save, or null.
+// to stop the save, or null. `state` is the clock-out window's own state (outIso, and two notes
+// kept here between taps of its save button: closeTried and breakPiece).
 //   1. The shift must still be open: a page left open from before a Packing, Travelling, On site
-//      or Stage change still holds the piece that change ended.
+//      or Stage change still holds the piece that change ended. Checked on the window's first save
+//      only: after a save that failed part way the shift may already be closed, and tapping again
+//      is how the rest gets written.
 //   2. Earlier pieces of the run with no stage (clocked in by Switch job, which asks at clock-out)
 //      take the stage picked now (`chosenStageIds`).
 //   3. A break taken during the run goes on the piece it started in when that piece is long enough
 //      to hold it, else the longest piece, so it always comes off in full (the same rule as the
 //      stage split at clock-out). When that is an earlier piece it is saved on that row here and
 //      its fields are taken out of `onceFields` (what the closing row is about to be saved with).
-async function beforeClockOutSave(entry, runRows, clockOutIso, onceFields, chosenStageIds) {
+//      An answer changed after a failed save in the same window takes the first one back off.
+async function beforeClockOutSave(entry, runRows, state, onceFields, chosenStageIds) {
   const table = () => supabaseClient.from('time_entries');
-  const { data: stillOpen, error: openErr } = await table().select('id').eq('id', entry.id).is('clock_out', null).maybeSingle();
-  if (openErr) return openErr;
-  if (!stillOpen) return new Error('This shift was already ended from another page. Reload this page to see what you are clocked into now.');
-  if (!runRows.length) return null;
-
+  if (!state.closeTried) {
+    const { data: stillOpen, error: openErr } = await table().select('id').eq('id', entry.id).is('clock_out', null).maybeSingle();
+    if (openErr) return openErr;
+    if (!stillOpen) return new Error('This shift was already ended from another page. Reload this page to see what you are clocked into now.');
+  }
+  const error = runRows.length ? await saveClockOutRunFixes(entry, runRows, state, onceFields, chosenStageIds) : null;
+  if (!error) state.closeTried = true; // the caller writes the closing shift next
+  return error;
+}
+async function saveClockOutRunFixes(entry, runRows, state, onceFields, chosenStageIds) {
+  const table = () => supabaseClient.from('time_entries');
   if (chosenStageIds && chosenStageIds.length) {
     const stage = chosenStageIds.length === 1 ? { cost_centre_id: chosenStageIds[0] } : { selected_cost_centre_ids: chosenStageIds };
     const { error } = await table().update(stage).in('id', runRows.map(r => r.id)).is('cost_centre_id', null).is('selected_cost_centre_ids', null);
     if (error) return error;
   }
 
-  const before = clockOutBreakPiece.get(entry.id);
-  if (before) {
-    const { error } = await table().update({ break_taken: null, break_start: null, break_minutes: null }).eq('id', before);
+  if (state.breakPiece) {
+    const { error } = await table().update({ break_taken: null, break_start: null, break_minutes: null }).eq('id', state.breakPiece);
     if (error) return error;
-    clockOutBreakPiece.delete(entry.id);
+    state.breakPiece = null;
   }
   if (onceFields.break_taken !== true) return null;
   const ms = (iso) => new Date(iso).getTime();
-  const pieces = [...runRows.map(r => ({ id: r.id, from: ms(r.clock_in), to: ms(r.clock_out) })), { id: entry.id, from: ms(entry.clock_in), to: ms(clockOutIso) }];
+  const pieces = [...runRows.map(r => ({ id: r.id, from: ms(r.clock_in), to: ms(r.clock_out) })), { id: entry.id, from: ms(entry.clock_in), to: ms(state.outIso) }];
   const startMs = ms(onceFields.break_start), needMs = onceFields.break_minutes * 60000;
   const pick = pieces.find(x => startMs >= x.from && startMs < x.to && x.to - x.from >= needMs)
     || pieces.reduce((best, x) => (x.to - x.from > best.to - best.from ? x : best));
@@ -165,7 +170,7 @@ async function beforeClockOutSave(entry, runRows, clockOutIso, onceFields, chose
   const fields = { break_taken: true, break_start: onceFields.break_start, break_minutes: onceFields.break_minutes };
   const { error } = await table().update(fields).eq('id', pick.id);
   if (error) return error;
-  clockOutBreakPiece.set(entry.id, pick.id);
+  state.breakPiece = pick.id;
   delete onceFields.break_taken; delete onceFields.break_start; delete onceFields.break_minutes;
   return null;
 }
