@@ -98,7 +98,7 @@ async function requireLogin() {
     checkSessionAlive(),
     getMyProfile(),
     gated ? supabaseClient.rpc('my_pending_documents') : Promise.resolve(null),
-    gated ? licenceUpdatesAsked(session.user.id) : Promise.resolve([]),
+    gated ? myLicenceAlerts(session.user.id) : Promise.resolve(null),
   ]);
   if (!alive) return null;
   showLicenceUpdateBar(asked);
@@ -142,19 +142,40 @@ function policyUpdateDeferred(session) {
 // Item 144: Admin pressed "Ask to update" on one of this person's licences. A red bar
 // sits on top of every page, with no way to close it, until they save the new expiry
 // date or file (the database clears the request then, trigger trg_licence_stamp).
-// A failed read shows nothing and never blocks the page.
-async function licenceUpdatesAsked(userId) {
-  try {
-    const { data } = await supabaseClient.from('profile_licences')
-      .select('id, licence_name').eq('profile_id', userId)
-      .not('update_requested_at', 'is', null).order('update_requested_at');
-    return data || [];
-  } catch (e) { return []; }
+// Item 146: it also asks for a required licence not added yet (one with a number,
+// expiry or file counts). A failed read shows nothing and never blocks the page.
+const REQUIRED_LICENCES = [
+  { label: 'White Card', name: 'White Card (General Construction Induction)',
+    match: /white\s*card|construction induction/i, neededBy: () => true },
+  { label: 'electrical licence', name: 'Electrical licence',
+    match: /electric/i, neededBy: (p) => /electrician/i.test(p.job_title || '') && !/apprentice/i.test(p.job_title || '') },
+];
+function missingLicences(profile, licences) {
+  if (!profile || profile.active === false) return [];
+  const held = (licences || []).filter(l => l.licence_number || l.file_path || l.expiry_date);
+  return REQUIRED_LICENCES.filter(r => r.neededBy(profile) && !held.some(l => r.match.test(l.licence_name || '')));
 }
-function showLicenceUpdateBar(asked) {
+function missingLicenceTags(profile, licences) {
+  return missingLicences(profile, licences)
+    .map(r => `<span class="badge declined" style="margin:2px 4px 2px 0;">No ${escapeHtml(r.label)}</span>`).join('');
+}
+async function myLicenceAlerts(userId) {
+  try {
+    const [profile, { data, error }] = await Promise.all([
+      getMyProfile(),
+      supabaseClient.from('profile_licences')
+        .select('id, licence_name, licence_number, expiry_date, file_path, update_requested_at').eq('profile_id', userId).order('update_requested_at'),
+    ]);
+    if (error || !data) return null;
+    return { asked: data.filter(l => l.update_requested_at), missing: missingLicences(profile, data) };
+  } catch (e) { return null; }
+}
+function showLicenceUpdateBar(alerts) {
   const root = document.documentElement;
   let bar = document.getElementById('licence-update-bar');
-  if (!asked || !asked.length) {
+  const asked = (alerts && alerts.asked) || [];
+  const missing = (alerts && alerts.missing) || [];
+  if (!asked.length && !missing.length) {
     if (bar) bar.remove();
     root.classList.remove('has-alert-bar');
     return;
@@ -168,11 +189,14 @@ function showLicenceUpdateBar(asked) {
     if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); else window.addEventListener('resize', fit);
     root.classList.add('has-alert-bar');
   }
-  bar.href = '/settings.html?licence=' + encodeURIComponent(asked[0].id);
-  const what = asked.length === 1
-    ? `your ${escapeHtml(asked[0].licence_name || 'licence')}`
-    : `${asked.length} licences: ${asked.map(l => escapeHtml(l.licence_name || 'licence')).join(', ')}`;
-  bar.innerHTML = `<span>Please update ${what}.</span><span class="licence-update-go">Update now</span>`;
+  bar.href = asked.length && !missing.length
+    ? '/settings.html?licence=' + encodeURIComponent(asked[0].id)
+    : '/settings.html#my-licences';
+  const parts = [];
+  if (missing.length) parts.push(`add your ${missing.map(r => escapeHtml(r.label)).join(' and ')}`);
+  if (asked.length === 1) parts.push(`update your ${escapeHtml(asked[0].licence_name || 'licence')}`);
+  else if (asked.length) parts.push(`update ${asked.length} licences: ${asked.map(l => escapeHtml(l.licence_name || 'licence')).join(', ')}`);
+  bar.innerHTML = `<span>Please ${parts.join(', and ')}.</span><span class="licence-update-go">${missing.length ? 'Add now' : 'Update now'}</span>`;
   root.style.setProperty('--alert-h', bar.offsetHeight + 'px');
 }
 
@@ -295,7 +319,7 @@ async function saveLicenceRows(oldIds, rows) {
   }
   // The red "please update" bar goes as soon as the asked-for licence is in.
   const { data: { session } } = await supabaseClient.auth.getSession();
-  if (session) showLicenceUpdateBar(await licenceUpdatesAsked(session.user.id));
+  if (session) showLicenceUpdateBar(await myLicenceAlerts(session.user.id));
 }
 
 async function runCredentialExtraction(file) {
@@ -2161,7 +2185,7 @@ async function getMyRole() {
 // for painting, anything that decides access waits for getMyProfile().
 // Returns null when there is no session, no row, or the read failed.
 const PROFILE_CACHE_KEY = 'te-profile';
-const MY_PROFILE_COLS = 'id, role, full_name, theme, home_shortcuts, onboarding_completed_at, active';
+const MY_PROFILE_COLS = 'id, role, full_name, theme, home_shortcuts, onboarding_completed_at, active, job_title';
 let _profilePromise = null;
 let _myProfile;
 function getMyProfile() {

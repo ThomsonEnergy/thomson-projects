@@ -93,7 +93,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=166"></script>
+  <script src="/js/supabase-client.js?v=167"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/licence-share.js?v=1"></script>
   <script src="/js/new-hire.js?v=1"></script>
@@ -598,6 +598,7 @@
             ${teamCanEditTitles ? `<button type="button" class="secondary edit-title-btn" style="font-size:11px; padding:3px 8px; margin-bottom:6px;">Edit title</button>` : ''}
             ${p.mobile_number ? `<p class="subtitle" style="margin:0 0 4px; font-size:12px;"><a class="link-quiet" href="tel:${escapeHtml(p.mobile_number)}">${escapeHtml(p.mobile_number)}</a></p>` : ''}
             ${email ? `<p class="subtitle" style="margin:0 0 6px; font-size:12px;"><a class="link-quiet" href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a></p>` : ''}
+            ${missingLicenceTags(p, myLicences)}
             ${myLicences.length ? `
               <div style="text-align:left; margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
                 ${myLicences.map(l => `<p style="margin:0 0 4px; font-size:11px;">${escapeHtml(l.licence_name)}: ${l.licence_number ? escapeHtml(l.licence_number) : '<span class="subtitle">no number set</span>'}</p>`).join('')}

@@ -754,7 +754,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=166"></script>
+  <script src="/js/supabase-client.js?v=167"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
   <script src="/js/new-hire.js?v=1"></script>
   <script src="/js/staff-xero-link.js?v=1"></script>
@@ -1370,7 +1370,8 @@
 
     function myLicenceRowHtml(l) {
       return `
-        <div class="my-licence-row" data-id="${escapeHtml(l.id || '')}" data-file-path="${escapeHtml(l.file_path || '')}" data-file-name="${escapeHtml(l.file_name || '')}" style="margin-bottom:12px; padding:10px; background:var(--surface-2); border-radius:8px;">
+        <div class="my-licence-row" data-id="${escapeHtml(l.id || '')}" data-file-path="${escapeHtml(l.file_path || '')}" data-file-name="${escapeHtml(l.file_name || '')}" ${l.required ? 'data-required="1"' : ''} style="margin-bottom:12px; padding:10px; background:var(--surface-2); border-radius:8px;">
+          ${l.required ? `<div class="error-box" style="margin:0 0 8px; font-size:13px;">Required: add the number and a photo of your card, then Save licences.</div>` : ''}
           ${l.update_requested_at ? `<div class="error-box" style="margin:0 0 8px; font-size:13px;">Please update this licence: upload the current one and its expiry date, then Save licences.</div>` : ''}
           <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
             <input class="my-licence-name" value="${escapeHtml(l.licence_name || '')}" placeholder="Licence name" style="flex:2; margin:0;" />
@@ -1459,12 +1460,15 @@
       document.getElementById('my-rate-2-5x').textContent = rates?.rate_2_5x != null ? money(rates.rate_2_5x) : 'Not set';
 
       myLicenceIds = (licences || []).map(l => l.id);
-      document.getElementById('my-licence-rows').innerHTML = (licences || []).map(myLicenceRowHtml).join('');
+      // Item 146: a required licence they have not added yet is already in the list, ready to fill.
+      const required = missingLicences(await getMyProfile(), licences).map(r => ({ licence_name: r.name, required: true }));
+      document.getElementById('my-licence-rows').innerHTML = [...required, ...(licences || [])].map(myLicenceRowHtml).join('');
       wireMyLicenceRows();
       // ?licence=<id>: from an "update your licence" notification
       const askedLicence = new URLSearchParams(location.search).get('licence');
       const askedRow = askedLicence && [...document.querySelectorAll('.my-licence-row')].find(r => r.dataset.id === askedLicence);
       if (askedRow) { askedRow.style.outline = '2px solid var(--accent)'; askedRow.scrollIntoView({ block: 'center' }); }
+      else if (location.hash === '#my-licences') (document.querySelector('.my-licence-row[data-required]') || document.getElementById('my-licences')).scrollIntoView({ block: 'center' });
 
       await Promise.all([loadMySignedDocs(userId), loadMyLetters(userId), loadMyConsent(userId)]);
     }
@@ -1643,7 +1647,10 @@
       const msg = document.getElementById('my-licences-msg');
       try {
         // Rows keep their id, so notes, update requests and reminders stay with the licence.
+        // A required row left empty is not saved (it stays on the list until filled).
+        const filled = (row) => ['.my-licence-number', '.my-licence-expiry'].some(c => row.querySelector(c).value.trim()) || row.dataset.filePath;
         const rows = [...document.querySelectorAll('.my-licence-row')]
+          .filter(row => !row.dataset.required || filled(row))
           .map(row => ({
             id: row.dataset.id || null,
             profile_id: myProfileUserId,

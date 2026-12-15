@@ -42,7 +42,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=166"></script>
+  <script src="/js/supabase-client.js?v=167"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/hr-templates.js?v=3"></script>
   <script src="/js/hr-shared.js?v=4"></script>
@@ -231,7 +231,7 @@
         document.getElementById('head-new-incident').addEventListener('click', () => hrNewIncident({ preselect: [staffId] }));
         // item 122: TAFE's own sheet becomes TAFE days on the Schedule (js/tafe-days.js, loaded on the click)
         document.getElementById('head-tafe').addEventListener('click', async () => {
-          await loadJsOnce('/js/tafe-days.js?v=2', () => typeof openTafeDays === 'function');
+          await loadJsOnce('/js/tafe-days.js?v=3', () => typeof openTafeDays === 'function');
           openTafeDays(person, { isAdmin: HR.myRole === 'admin' });
         });
       }
@@ -385,6 +385,7 @@
             <h2 style="margin:0;">Licences</h2>
             ${ownPage ? '<a class="btn secondary" href="/settings.html#my-licences" style="font-size:12px; padding:4px 10px;">Add or update my licences</a>' : ''}
           </div>
+          ${missingLicenceTags(p, p.licences) ? `<div style="margin-top:8px;">${missingLicenceTags(p, p.licences)}</div>` : ''}
           ${p.licences.length ? `<table class="responsive-stack"><thead><tr><th>Licence</th><th>Number</th><th>Expiry</th><th></th></tr></thead><tbody>
             ${p.licences.map(l => `<tr>
               <td data-label="Licence">${escapeHtml(l.licence_name)}${licenceNoteHtml(l, p.names)}</td>
