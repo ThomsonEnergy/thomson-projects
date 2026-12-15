@@ -78,6 +78,7 @@
       <div class="page-col">
       <div class="card">
         <h2>Request leave</h2>
+        <p class="subtitle" style="margin-bottom:10px;">Put in your whole time away, weekends and public holidays included. Only your working days come off your leave. <a href="/leave-guide.html" class="link-quiet">How leave works</a></p>
         <div class="grid cols-2">
           <div>
             <label style="margin-top:0">Start date</label>
@@ -101,6 +102,7 @@
             <input type="number" id="leave-hours" min="0.25" max="7.75" step="0.25" inputmode="decimal" placeholder="Whole day" />
           </div>
         </div>
+        <div id="leave-summary"></div>
         <label>Notes (optional)</label>
         <input id="leave-notes" placeholder="Anything worth flagging" />
         <button id="request-leave-btn" style="width:100%; margin-top:8px;">Request</button>
@@ -142,6 +144,7 @@
               <input type="number" id="add-leave-hours" min="0.25" max="7.75" step="0.25" inputmode="decimal" placeholder="Whole day" />
             </div>
           </div>
+          <div id="add-leave-summary"></div>
           <label>Notes (optional)</label>
           <input id="add-leave-notes" placeholder="Anything worth flagging" />
           <label style="display:flex; align-items:center; gap:8px; margin-top:8px;"><input type="checkbox" id="add-leave-approved" checked style="width:auto;" /> Mark approved now</label>
@@ -194,11 +197,13 @@
 
   <script src="/js/supabase-client.js?v=162"></script>
   <script src="/js/split-sliders.js?v=2"></script>
-  <script src="/js/leave-hours.js?v=1"></script>
+  <script src="/js/leave-hours.js?v=2"></script>
+  <script src="/js/leave-form.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let myUserId = null;
     let myProfileName = '';
+    let myEmploymentType = null;
 
     function fmtDuration(ms) {
       const totalMin = Math.floor(ms / 60000);
@@ -1283,7 +1288,9 @@
       try {
       const part = await leaveHoursFor(myUserId, start_date, end_date, 'leave-hours');
       if (part.problem) { msg.innerHTML = `<div class="error-box">${escapeHtml(part.problem)}</div>`; return; }
-      const { error } = await supabaseClient.from('leave_requests').insert({ staff_id: myUserId, start_date, end_date, leave_type, notes, hours: part.hours });
+      const row = { staff_id: myUserId, start_date, end_date, leave_type, notes, hours: part.hours };
+      if (part.hours == null && LeaveForm.workDays('leave') != null) row.work_days = LeaveForm.workDays('leave');
+      const { error } = await supabaseClient.from('leave_requests').insert(row);
       msg.innerHTML = error
         ? `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`
         : `<div class="success-box">Requested. You'll see it below once it's actioned.</div>`;
@@ -1292,6 +1299,7 @@
         document.getElementById('leave-end').value = '';
         document.getElementById('leave-hours').value = '';
         document.getElementById('leave-notes').value = '';
+        drawMyLeaveSummary();
         await loadMyLeave();
       }
       } finally {
@@ -1341,6 +1349,8 @@
       [startId, endId].forEach(id => document.getElementById(id).addEventListener('change', sync));
     }
     wireLeaveHoursBox('leave-start', 'leave-end', 'leave-hours');
+    // What the request comes to, drawn under the form as the dates are picked (item 143).
+    const drawMyLeaveSummary = LeaveForm.wire({ prefix: 'leave', person: () => (myUserId ? { id: myUserId, employment_type: myEmploymentType } : null), balances: () => loadLeaveBalances() });
     wireLeaveHoursBox('add-leave-start', 'add-leave-end', 'add-leave-hours');
 
     async function loadMyLeave() {
@@ -1351,14 +1361,14 @@
         .eq('staff_id', myUserId)
         .order('start_date', { ascending: false });
       if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-      const balances = await loadLeaveBalances();
+      const [balances] = await Promise.all([loadLeaveBalances(), LeaveForm.holidays()]);
       const mine = `<p class="subtitle" style="margin:0 0 10px;">Your balance from Xero payroll: ${balanceLine(balances[myUserId])}</p>`;
       if (!data.length) { listEl.innerHTML = mine + `<p class="subtitle">No leave requests yet. Use the form above, and you will see here whether each one is approved.</p>`; return; }
       listEl.innerHTML = mine + data.map(l => `
         <div class="project-list-item">
           <div>
             <div class="name">${LEAVE_TYPE_LABEL[l.leave_type] || 'Leave'} &middot; ${leaveSpanLabel(l)}</div>
-            <div class="meta">${leaveDaysLabel(l)}${l.notes ? ' &middot; ' + escapeHtml(l.notes) : ''}${leaveDecidedLabel(l)}${l.xero_pushed_at ? ' &middot; In Xero payroll' + (Number(l.xero_units) > 0 ? ` (${Number(l.xero_units)}h)` : '') : ''}</div>
+            <div class="meta">${LeaveForm.label(l)}${l.notes ? ' &middot; ' + escapeHtml(l.notes) : ''}${leaveDecidedLabel(l)}${l.xero_pushed_at ? ' &middot; In Xero payroll' + (Number(l.xero_units) > 0 ? ` (${Number(l.xero_units)}h)` : '') : ''}</div>
           </div>
           <span class="badge ${LEAVE_BADGE[l.status] || 'draft'}">${LEAVE_STATUS_LABEL[l.status] || l.status}</span>
         </div>`).join('');
@@ -1394,13 +1404,11 @@
     const LEAVE_BADGE = { pending: 'amber', approved: 'accepted', declined: 'declined' };
     function nextDayKey(key) { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
     function leaveSpanLabel(l) { return l.start_date === l.end_date ? dayKeyLabel(l.start_date) : `${dayKeyLabel(l.start_date)} to ${dayKeyLabel(l.end_date)}`; }
-    // Weekdays in the request (public holidays not taken off: Xero decides those)
-    function leaveWeekdays(l) {
-      let n = 0;
-      for (let d = l.start_date; d <= l.end_date && n < 400; d = nextDayKey(d)) { const dow = new Date(`${d}T12:00:00Z`).getUTCDay(); if (dow >= 1 && dow <= 5) n++; }
-      return n;
+    // Xero holds different hours from the app's count for a whole-day request (item 143).
+    function xeroHoursOff(l) {
+      if (LeaveHours.isPartDay(l) || !(Number(l.xero_units) > 0)) return false;
+      return Math.abs(Number(l.xero_units) - LeaveHours.breakdown(l, LeaveForm.map).leaveHours) > 0.01;
     }
-    function leaveDaysLabel(l) { if (LeaveHours.isPartDay(l)) return `${LeaveHours.label(l)} of the day`; const n = leaveWeekdays(l); return `${n} working day${n === 1 ? '' : 's'}`; }
     function leaveDecidedLabel(l) {
       if (l.status === 'pending' || !l.decided_at) return '';
       const who = l.decider && l.decider.full_name ? ` by ${escapeHtml(l.decider.full_name)}` : '';
@@ -1521,7 +1529,9 @@
     async function initAddLeave(myRole) {
       if (myRole !== 'admin' && myRole !== 'finance') return;
       const staffSel = document.getElementById('add-leave-staff');
-      const { data: staff, error } = await supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name');
+      const { data: staff, error } = await supabaseClient.from('profiles').select('id, full_name, employment_type').eq('active', true).order('full_name');
+      const drawAddLeaveSummary = LeaveForm.wire({ prefix: 'add-leave', person: () => (staff || []).find(p => p.id === staffSel.value) || null, balances: loadLeaveBalances });
+      staffSel.addEventListener('change', drawAddLeaveSummary);
       staffSel.innerHTML = error
         ? '<option value="">Could not load staff</option>'
         : '<option value="">Pick a person</option>' + (staff || []).map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name || 'No name')}</option>`).join('');
@@ -1540,6 +1550,7 @@
         const part = await leaveHoursFor(staff_id, start_date, end_date, 'add-leave-hours');
         if (part.problem) { msg.innerHTML = `<div class="error-box">${escapeHtml(part.problem)}</div>`; return; }
         const row = { staff_id, start_date, end_date, leave_type, notes, hours: part.hours };
+        if (part.hours == null && LeaveForm.workDays('add-leave') != null) row.work_days = LeaveForm.workDays('add-leave');
         if (approved) Object.assign(row, { status: 'approved', decided_by: myUserId, decided_at: new Date().toISOString() });
         btn.disabled = true;
         btn.textContent = 'Adding...';
@@ -1549,6 +1560,7 @@
           if (insErr) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(insErr))}</div>`; return; }
           msg.innerHTML = `<div class="success-box">Added: ${escapeHtml(name)}, ${LEAVE_TYPE_LABEL[leave_type] || 'leave'} ${leaveSpanLabel(row)}${LeaveHours.isPartDay(row) ? ' (' + LeaveHours.label(row) + ')' : ''}${approved ? ', approved.' + (leave_type !== 'other' ? ' It goes to Xero with the next timesheet push.' : '') : ', waiting for approval.'}</div>`;
           ['add-leave-start', 'add-leave-end', 'add-leave-hours', 'add-leave-notes'].forEach(id => { document.getElementById(id).value = ''; });
+          drawAddLeaveSummary();
           await loadApprovals(myRole);
           if (staff_id === myUserId) await loadMyLeave();
         } finally {
@@ -1573,7 +1585,7 @@
         .select('*, profiles!leave_requests_staff_id_fkey(full_name), decider:profiles!leave_requests_decided_by_fkey(full_name)')
         .order('start_date', { ascending: false });
       if (!leaveFilter.older) q = q.gte('end_date', sydneyDateKey(since));
-      const [{ data: all, error }, balances] = await Promise.all([q, loadLeaveBalances()]);
+      const [{ data: all, error }, balances] = await Promise.all([q, loadLeaveBalances(), LeaveForm.holidays()]);
       if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
       const pendingCount = (all || []).filter(l => l.status === 'pending').length;
       const chip = (key, value, label) => `<button type="button" class="${leaveFilter[key] === value ? '' : 'secondary'} leave-filter" data-key="${key}" data-value="${value}" style="padding:4px 10px; font-size:12px;">${label}</button>`;
@@ -1603,16 +1615,16 @@
       listEl.innerHTML = `
         <div style="overflow-x:auto;">
         <table class="responsive-stack">
-          <thead><tr><th>Who</th><th>Leave</th><th>When</th><th class="num">Days</th><th>Status</th><th>Xero</th><th></th></tr></thead>
+          <thead><tr><th>Who</th><th>Leave</th><th>When</th><th>Leave used</th><th>Status</th><th>Xero</th><th></th></tr></thead>
           <tbody>
             ${data.map(l => `
               <tr data-id="${l.id}">
                 <td data-label="Who"><strong>${escapeHtml(who(l))}</strong><div class="subtitle small">${balanceLine(balances[l.staff_id])}</div>${l.notes ? `<div class="subtitle small">${escapeHtml(l.notes)}</div>` : ''}</td>
                 <td data-label="Leave">${l.leave_type === 'sick' ? '<span style="color:var(--red);">' : ''}${LEAVE_TYPE_LABEL[l.leave_type] || 'Leave'}${l.leave_type === 'sick' ? '</span>' : ''}</td>
                 <td data-label="When">${leaveSpanLabel(l)}</td>
-                <td class="num" data-label="Days">${LeaveHours.isPartDay(l) ? LeaveHours.label(l) : leaveWeekdays(l)}</td>
+                <td data-label="Leave used">${LeaveHours.isPartDay(l) ? LeaveHours.label(l) : LeaveForm.label(l)}</td>
                 <td data-label="Status"><span class="badge ${LEAVE_BADGE[l.status] || 'draft'}">${LEAVE_STATUS_LABEL[l.status] || l.status}</span>${leaveDecidedLabel(l) ? `<div class="subtitle small">${leaveDecidedLabel(l).replace(/^ &middot; /, '')}</div>` : ''}</td>
-                <td data-label="Xero">${l.xero_pushed_at ? `Sent${Number(l.xero_units) > 0 ? ` (${Number(l.xero_units)}h)` : ''}` : (l.status === 'approved' ? '<span class="subtitle">With the next push</span>' : '<span class="subtitle">-</span>')}</td>
+                <td data-label="Xero">${l.xero_pushed_at ? `Sent${Number(l.xero_units) > 0 ? ` (${Number(l.xero_units)}h)` : ''}${xeroHoursOff(l) ? '<div class="subtitle small" style="color:var(--red);">Not the hours above: fix it in Xero</div>' : ''}` : (l.status === 'approved' ? '<span class="subtitle">With the next push</span>' : '<span class="subtitle">-</span>')}</td>
                 <td>${l.status === 'pending' ? `
                   <button class="secondary approve-leave-btn" data-id="${l.id}" style="font-size:12px; padding:4px 8px;">Approve</button>
                   <button class="secondary danger decline-leave-btn" data-id="${l.id}" style="font-size:12px; padding:4px 8px;">Decline</button>` : ''}
@@ -1679,11 +1691,12 @@
       // Belt and braces: time_entries/leave_requests now have a foreign key
       // to profiles, and theme.js's own profile-creation is fire-and-forget.
       // Make sure the row actually exists before anything here can insert.
-      const { data: existingProfile } = await supabaseClient.from('profiles').select('id, full_name').eq('id', myUserId).maybeSingle();
+      const { data: existingProfile } = await supabaseClient.from('profiles').select('id, full_name, employment_type').eq('id', myUserId).maybeSingle();
       if (!existingProfile) {
         await supabaseClient.from('profiles').upsert({ id: myUserId, theme: 'dark' });
       } else {
         myProfileName = existingProfile.full_name || '';
+        myEmploymentType = existingProfile.employment_type || null;
       }
       syncThemeFromProfile(); // cosmetic, never holds up the cards
       renderMainNav('timesheets');
