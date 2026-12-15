@@ -3,8 +3,11 @@
 // than a full day (8 hours), so leave cannot push a day into overtime.
 // Counting a leave request (item 143): staff put in the whole time away, weekends and public
 // holidays included; only weekdays that are not public holidays come off their leave, at 7.6
-// hours a day. A part-timer with no fixed days says how many of those days they would have
-// worked (leave_requests.work_days). breakdown() is the one place that count is made.
+// hours a day. Someone who is not paid public holidays (part time, casual: only full-timers
+// are) has them counted as leave days like any other weekday (owner, 15 Dec 2026: "if they
+// wanted to be paid for that public holiday, it would be annual leave"). A part-timer with no
+// fixed days can lower the days (leave_requests.work_days). breakdown() is the one place that
+// count is made; forPerson() says whose leave it is.
 // Used by timesheets.html, schedule.html, my-day.html and js/leave-form.js (window.LeaveHours)
 // and by netlify/functions/push-timesheets-to-xero.js (module.exports). Plain script plus the
 // module.exports guard at the bottom: no DOM access, no database.
@@ -14,7 +17,12 @@ const LeaveHours = {
   // Hours in one day of leave, and in a public holiday not worked: the contracts' 38 ordinary
   // hours a week (40 including 2 additional hours), the same 7.6 Xero uses.
   DAY_HOURS: 7.6,
-  // People whose days are not fixed, so they say how many days they would have worked.
+  // Only full-timers are paid a public holiday they do not work (the same test as the push).
+  paidPublicHolidays(employmentType) { return employmentType === 'full_time'; },
+  // A leave request with whose it is: for someone not paid public holidays, a weekday public
+  // holiday is a day of leave. Every count of a real request goes through this.
+  forPerson(l, employmentType) { return { ...l, holidays_are_leave: !LeaveHours.paidPublicHolidays(employmentType) }; },
+  // People whose days are not fixed, so they can say how many days they would have worked.
   noFixedDays(employmentType) { return employmentType === 'part_time' || employmentType === 'casual'; },
 
   addDay(ymd) {
@@ -23,20 +31,23 @@ const LeaveHours = {
     return d.toISOString().slice(0, 10);
   },
 
-  // What a request comes to. `l` is { start_date, end_date, hours, work_days }; `holidays` is
-  // { 'YYYY-MM-DD': name } (or a Set of dates). Returns the calendar days away, the weekdays
-  // that could be leave (workDates), the days and hours of leave, the weekday public holidays
-  // inside it and the weekend days. Between two dates only (`from`, `to`) when given.
+  // What a request comes to. `l` is { start_date, end_date, hours, work_days } (from forPerson
+  // when it is a real request); `holidays` is { 'YYYY-MM-DD': name } (or a Set of dates).
+  // Returns the calendar days away, the weekdays that could be leave (workDates), the days and
+  // hours of leave, the weekday public holidays inside it (counted as leave or not:
+  // holidaysAreLeave) and the weekend days. Between two dates only (`from`, `to`) when given.
   breakdown(l, holidays, from, to) {
     const nameOf = (d) => (holidays instanceof Set ? (holidays.has(d) ? 'Public holiday' : null) : ((holidays || {})[d] || null));
-    const out = { daysAway: 0, workDates: [], publicHolidays: [], weekendDays: 0, leaveDays: 0, leaveHours: 0 };
+    const out = { daysAway: 0, workDates: [], publicHolidays: [], holidaysAreLeave: !!(l && l.holidays_are_leave), weekendDays: 0, leaveDays: 0, leaveHours: 0 };
     if (!l || !l.start_date || !l.end_date || l.end_date < l.start_date) return out;
     for (let d = l.start_date, n = 0; d <= l.end_date && n < 400; d = LeaveHours.addDay(d), n++) {
       if ((from && d < from) || (to && d > to)) continue;
       out.daysAway++;
       if (!LeaveHours.isWeekday(d)) out.weekendDays++;
-      else if (nameOf(d)) out.publicHolidays.push({ date: d, name: nameOf(d) });
-      else out.workDates.push(d);
+      else {
+        if (nameOf(d)) out.publicHolidays.push({ date: d, name: nameOf(d) });
+        if (!nameOf(d) || out.holidaysAreLeave) out.workDates.push(d);
+      }
     }
     if (LeaveHours.isPartDay(l)) {
       out.leaveHours = out.workDates.length ? LeaveHours.round2(l.hours) : 0;
@@ -55,17 +66,20 @@ const LeaveHours = {
   hoursByPeriod(l, holidays, periods) {
     let left = LeaveHours.breakdown(l, holidays).leaveDays;
     return periods.map((p) => {
-      const days = Math.min(left, LeaveHours.breakdown({ start_date: l.start_date, end_date: l.end_date }, holidays, p.start, p.end).workDates.length);
+      const days = Math.min(left, LeaveHours.breakdown({ start_date: l.start_date, end_date: l.end_date, holidays_are_leave: l.holidays_are_leave }, holidays, p.start, p.end).workDates.length);
       left = LeaveHours.round2(left - days);
       return LeaveHours.round2(days * LeaveHours.DAY_HOURS);
     });
   },
 
-  // "9 days, 68.4h" for a list, with the public holidays when there are any.
+  // "9 days, 68.4h + 3 public holidays" for a list ("12 days, 91.2h, including 3 public holidays"
+  // for someone whose public holidays are leave).
   shortLabel(b) {
     const n = b.leaveDays;
     const ph = b.publicHolidays.length;
-    return `${n} day${n === 1 ? '' : 's'}, ${b.leaveHours}h${ph ? ` + ${ph} public holiday${ph === 1 ? '' : 's'}` : ''}`;
+    const days = `${n} day${n === 1 ? '' : 's'}, ${b.leaveHours}h`;
+    if (!ph) return days;
+    return b.holidaysAreLeave ? `${days}, including ${ph} public holiday${ph === 1 ? '' : 's'}` : `${days} + ${ph} public holiday${ph === 1 ? '' : 's'}`;
   },
 
   isPartDay(l) { return !!l && l.hours != null; },

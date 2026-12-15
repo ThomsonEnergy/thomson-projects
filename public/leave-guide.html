@@ -52,22 +52,23 @@
         <h2 style="margin-top:14px;">What counts as leave</h2>
         <table class="lg-table">
           <tr><td><span class="lg-dot lg-leave"></span>A working day (Monday to Friday)</td><td>7.6 hours of leave</td></tr>
-          <tr><td><span class="lg-dot lg-holiday"></span>A public holiday</td><td>No leave used. Full-timers are paid the holiday.</td></tr>
+          <tr><td><span class="lg-dot lg-holiday"></span>A public holiday, full time</td><td>No leave used. You are paid the holiday.</td></tr>
+          <tr><td><span class="lg-dot lg-leave"></span>A public holiday, part time or casual</td><td>7.6 hours of leave. You are not paid public holidays, so it counts like any working day.</td></tr>
           <tr><td><span class="lg-dot lg-weekend"></span>A Saturday or Sunday</td><td>Not counted</td></tr>
         </table>
       </div></div>
 
       <div class="page-col"><div class="card">
-        <h2 id="lg-example-title">An example</h2>
+        <h2 id="lg-example-title">An example (full time)</h2>
         <div id="lg-example"><p class="subtitle">Loading...</p></div>
       </div></div>
 
       <div class="page-col"><div class="card">
         <h2>Questions</h2>
-        <details class="lg-q" open><summary>Why put in the weekends and public holidays?</summary><p>So the Schedule shows you away for the whole time and nobody books you on a job. They never come off your leave.</p></details>
+        <details class="lg-q" open><summary>Why put in the weekends and public holidays?</summary><p>So the Schedule shows you away for the whole time and nobody books you on a job. Weekends never come off your leave. Public holidays do not come off a full-timer's leave.</p></details>
         <details class="lg-q"><summary>Is sick leave counted the same way?</summary><p>Yes. Annual, sick and unpaid leave all count working days only, 7.6 hours a day.</p></details>
         <details class="lg-q"><summary>I only need a few hours off.</summary><p>Make the start and end date the same day and type the hours in the Hours box. Hours worked plus leave is 8 at most for the day.</p></details>
-        <details class="lg-q"><summary>I work part time and my days change.</summary><p>The form asks for <strong>Days you would have worked</strong>. Type how many of those days you would have been at work. That many days of leave are used, 7.6 hours each.</p></details>
+        <details class="lg-q"><summary>I work part time and my days change.</summary><p>The form shows <strong>Days you would have worked</strong>, filled in with every weekday you are away, public holidays included (part time and casual staff are not paid public holidays, so a public holiday is a day of leave if you want to be paid for it). Lower the number if you would have worked fewer days. That many days of leave are used, 7.6 hours each.</p></details>
         <details class="lg-q"><summary>Where does my balance come from?</summary><p>From Xero payroll, refreshed every night. The form also takes off other leave you have booked that is still to come.</p></details>
         <details class="lg-q"><summary>What if I do not have enough leave?</summary><p>The box says so in red before you press Request. You can still send it, and the office will talk to you about it.</p></details>
         <details class="lg-q"><summary>Where do I see public holidays?</summary><p>On the Schedule, each one is named on its day. They also show on Home and My Day in the week they fall.</p></details>
@@ -98,7 +99,7 @@
   </style>
 
   <script src="/js/supabase-client.js?v=164"></script>
-  <script src="/js/leave-hours.js?v=2"></script>
+  <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     // The example is this Christmas break, 24 December to 10 January, counted with the real
@@ -113,7 +114,7 @@
       const names = Object.fromEntries((data || []).map(h => [h.holiday_date, h.name || 'Public holiday']));
       const b = LeaveHours.breakdown(leave, names);
       const day = (ymd, opts) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-AU', { timeZone: 'UTC', ...opts }).replace(',', '');
-      document.getElementById('lg-example-title').textContent = `An example: Christmas ${year}`;
+      document.getElementById('lg-example-title').textContent = `An example: Christmas ${year}, full time`;
 
       // A calendar from the Monday before the first day to the Sunday after the last.
       let from = leave.start_date;

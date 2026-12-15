@@ -6,7 +6,7 @@
 // caller records the hours that come back.
 // Called by: push-timesheets-to-xero.js. Plain inputs (the Xero caller is passed in), so it can
 // be run against a pretend Xero.
-//   matchLeaveHours({ xeroRequest, application, body, leave, holidays })
+//   matchLeaveHours({ xeroRequest, application, body, leave, holidays })   leave from LeaveHours.forPerson
 //     -> { units, corrected, from, fix }   fix = what to change by hand when Xero would not take it
 const LeaveHours = require('../../../public/js/leave-hours.js');
 
