@@ -222,7 +222,7 @@
 
       const [{ data: project }, { data: tasks }] = await Promise.all([
         supabaseClient.from('projects').select('id, name, job_number, quote_number, sow_text, installer_summary, notes, proposal_template, template_answers, service_price_job, service_state').eq('id', projectId).maybeSingle(),
-        supabaseClient.from('job_tasks').select('id, description, task_type').eq('project_id', projectId).eq('completed', false).order('created_at'),
+        supabaseClient.from('job_tasks').select('id, description, task_type').eq('project_id', projectId).eq('completed', false).eq('for_next_visit', false).order('created_at'),
       ]);
       if (!project) { cardEl.style.display = 'none'; cardEl.innerHTML = ''; return; }
 
@@ -875,6 +875,7 @@
         .from('job_tasks')
         .select('*, projects(name, job_number, quote_number), meetings(id, title)')
         .eq('completed', false)
+        .eq('for_next_visit', false) // backlog 142: waits for the next job at that site
         .order('created_at', { ascending: true });
 
       if (error) {

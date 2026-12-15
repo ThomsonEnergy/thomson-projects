@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 15 Dec 2026: backlog 142 live (owner: straight to main): Next visit tasks on the job Tasks tab copy onto the next job at the same site or address as "From J...", with photos; ticking the copy ticks the original. Migration 20270113000000. Spec A13.
+
 - 15 Dec 2026: Bugs & Updates tidy (owner): deleted 2 built and live (bell count, item 138; schedule meetings, item 125); Overheads (item 100) and the clocked-in shortcut (item 141, PR 838) in progress; 23 left open with no plan.
 
 - 14 Dec 2026: backlog 141 re-planned to the owner's design: Home shows the job you are clocked into (tap to open it) with three buttons, Packing, Travelling, On site; same row on My Day. No location used. Still waiting on yes.
@@ -90,19 +92,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 9 Dec 2026
 
 - Backlog 122 (the job plan) planned in three parts with the owner's answers: on hold reasons, Undo, likely quotes, drag from Pipeline onto the plan, flexible windows and fixed builder starts, book from the bar. Waiting on yes.
-
-## 8 Dec 2026
-
-- Backlog 100 widened (owner): indirect split between labour and materials sales by what was invoiced, materials sales needed a month for break even, 6% and 12%, net profit from Xero by month, casuals get no leave or public holidays, data from 1 Oct 2026 only. Waiting on yes.
-- Item 133: on Q1047 the Sigenergy option against the Fox 27 kWh is "10s-27" (10 kW energy controller, 3 of the 10 kWh modules). No open questions left; waiting on the owner's yes to build.
-- Item 133: "throughput" means grid pass-through to the backup side, not warranty: Sigenergy Gateway 63 A whatever the inverter, Fox limited to its inverter (43 A on 10 kW). Recorded as a brand point in the item file.
-- Backlog 133 widened (owner's answers): three parts, product sheets (part numbers, CEC listed, usable kWh, STCs) and brand pros and cons in Settings, options the client picks on the proposal, then a read-only AI pick per job. Waiting on yes.
-- Backlog 133 planned (owner, Q1047): one proposal shows the recommended battery (Sigenergy) and an alternative (Fox ESS) with price, saving and payback, why we recommend it, and the client picks when accepting. Migration, touches accepted price. Waiting on yes.
-- Fix (item 132): plan credits are counted only when the words are about a bill credit; points, gifts, vouchers, refer a friend and donations stay in words; yearly only when the period sits beside the amount; biggest of each kind, not the sum. Converter 6. Spec A03.
-- Item 132 live (owner: push to main): a plan's published credits are read into dollars and counted on plan options, NSW VPP incentive shown as first year only, and the proposal says we only read public information, have no affiliation and cannot help with a VPP. Spec A03.
-- Backlog 129 parts 7 to 9 built (migration 20261231000000): same packing slip refused on any PO, extras need a tick, slip and invoice pick the PO, Don't know leaves gear Unallocated. Live (owner yes, straight to main, backup first). Detail in spec A10.
-- Item 130 live (owner: push to main): plan finder marks VPP and battery plans, a tick shows only those, a plan's evening export window is costed with a battery, NSW VPP incentive is a line on the proposal. A typed export window now sells below the buy rate too. Spec A03.
-- Backlog 129 first drop live (owner: straight to main): PO lines show items and dollars per place, place totals, Split button, Send asks how many, job shows its share in items, Not for TEops. No migration. Parts 7 to 9 next.
-- Backlog 129 gains parts 8 to 10 (owner): invoice and packing slip pair both ways and pick the PO, "Don't know" receives gear as Unallocated for the office, "Not for TEops" removes an emailed bill from a PO. Plan only.
-- Backlog 129 gains part 7 (owner): the same packing slip cannot be received twice. Checked at the photo across the supplier's POs, same file caught, extras over the order need a tick, database enforces it. Needs a migration.
-- Backlog 129 planned (owner, after PO2075): a PO shows where every item went in items and dollars, one visible Split, Send asks how many, a job shows only its own share. No migration. Waiting on the yes.
