@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 15 Dec 2026: bug fix (4 Bugs & Updates reports): job from email fills blanks from the client card (J7123 fixed), one line per signed document and no re-signing unchanged ones (31 repeats deleted, backup kept), booking notes banner, Book people takes several dates. Specs A17, A18, A26, A34.
+
 - 15 Dec 2026: backlog 143 live (owner: yes): leave counts working days only, released on its own ahead of the rest of `staging`. Migration 20270116000000 is on production before 20270115000000 (item 141, still on `staging`): the next release applies 15 out of order.
 
 - 15 Dec 2026: backlog 143 built: leave counts working days only (7.6h), form names the public holidays and the hours, push makes Xero match, Schedule names holidays, How leave works page. Migration 20270116000000 needs a yes before production. Spec A01.
@@ -112,5 +114,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Backlog 100 model settled (owner): indirect labour is the same dollars on every job hour; every business cost is a line with a "to overheads %" (the rest is indirect labour, out of labour sales; overheads come out of materials sales). Final plan in the item, waiting on yes to build.
 - Backlog 100 (owner): wages are a forecast from today's team, never Xero history; Xero only for non-wage running costs. Proposed, not agreed: each indirect line carries a "covered by materials %", rates held by the month, a missed TAFE day flagged for rebooking.
 - Backlog 100 checked against 122: TAFE is counted twice in the calculator today (typed days plus clocked share); one source agreed, the Schedule bookings. 100 builds first and provides `overhead_capacity()` for the plan; the On the tools tick stays. Owner to upload Xero reports.
-- Backlog 122: every question answered (SAA kinds are PV, Battery and SPS, worked out from the job; one holder a day is enough; Big Johnny is an ex employee to come out of Overheads; likely quotes a striped extra). Waiting on the owner's yes to build part 1.
-- Backlog 122 (owner): TAFE bookings made from the sheet show the unit code on the Schedule ("TAFE: CD0007"). Detail: backlog 122.

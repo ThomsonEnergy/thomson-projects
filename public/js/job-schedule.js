@@ -2,7 +2,7 @@
 // badges, Move and Cancel per day, Email client booking, Ask client to pick a time, the time
 // options sent and every schedule email. Loaded by project.html; needs supabase-client.js
 // (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule) and the page's own
-// openScheduleStaffPanel(project) for Book people. Writes go through
+// openScheduleStaffPanel(project) for Book people (js/book-people.js, loadBookPeople). Writes go through
 // /.netlify/functions/schedule-client (Admin, Finance, Sales), reads straight from the tables.
 (function () {
   const SYD = 'Australia/Sydney';
@@ -47,7 +47,7 @@
     const load = () => { if (!S.loaded) { S.loaded = true; loadJobSchedule(project); } };
     tab.addEventListener('click', load);
     const wire = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener('click', fn); };
-    wire('job-sched-book-btn', () => openScheduleStaffPanel(project));
+    wire('job-sched-book-btn', () => loadBookPeople().then(() => openScheduleStaffPanel(project)).catch(err => alert(err.message)));
     wire('job-sched-email-btn', () => openEmailBookingOverlay(project));
     wire('job-sched-ask-btn', () => openAskClientOverlay(project));
     if (new URLSearchParams(window.location.search).get('tab') === 'schedule') tab.click();
@@ -117,7 +117,7 @@
       </div>`;
     el.querySelectorAll('.job-sched-ask-book').forEach((btn) => btn.addEventListener('click', () => {
       const pick = days[Number(btn.dataset.i)];
-      openScheduleStaffPanel(project);
+      loadBookPeople().then(() => openScheduleStaffPanel(project)).catch(err => alert(err.message));
       // fill the Book people form once it has drawn (it loads the staff list first)
       const fill = () => {
         const date = document.getElementById('sched-date');

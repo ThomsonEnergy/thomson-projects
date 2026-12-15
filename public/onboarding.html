@@ -46,7 +46,7 @@
     <div id="ob-content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=164"></script>
+  <script src="/js/supabase-client.js?v=165"></script>
   <script src="/js/document-signing.js?v=2"></script>
   <script src="/js/save-app-step.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -208,11 +208,17 @@
     // current pass. First-timers have no cycle start yet, so every past
     // signature counts (there aren't any anyway). A signature also has to
     // be for the document's current version ("Publish new version" in
-    // Settings bumps it).
+    // Settings bumps it). A signature from before the re-issue still counts
+    // when what they signed is word for word what they would sign now (fix
+    // 15 Dec 2026: a re-issue had everyone sign every unchanged document
+    // again, five copies of one contract in a staff file); consent forms are
+    // always asked again, their answer can change.
     function signatureFor(doc) {
       const cycleStart = new Date(profile.onboarding_cycle_started_at || 0);
+      const current = (s) => (s.document_version || 1) >= (doc.version || 1);
+      const sameWords = (s) => !doc.consent_type && !(doc.is_contract && !(contract && contract.generated_body)) && s.document_body_snapshot != null && s.document_body_snapshot === documentTextFor(doc);
       return signatures
-        .filter(s => s.document_id === doc.id && new Date(s.signed_at) >= cycleStart && (s.document_version || 1) >= (doc.version || 1))
+        .filter(s => s.document_id === doc.id && current(s) && (new Date(s.signed_at) >= cycleStart || sameWords(s)))
         .sort((a, b) => new Date(b.signed_at) - new Date(a.signed_at))[0] || null;
     }
     function isSigned(doc) { return !!signatureFor(doc); }
@@ -406,7 +412,7 @@
         supabaseClient.from('profiles_sensitive_secure').select('*').eq('id', myUserId).maybeSingle(),
         supabaseClient.from('profiles_pay_rates_secure').select('*').eq('id', myUserId).maybeSingle(),
         supabaseClient.from('onboarding_documents').select('*').order('sort_order'),
-        supabaseClient.from('onboarding_document_signatures').select('id, document_id, signed_at, document_version, response').eq('profile_id', myUserId),
+        supabaseClient.from('onboarding_document_signatures').select('id, document_id, signed_at, document_version, response, document_body_snapshot').eq('profile_id', myUserId),
         supabaseClient.from('employee_contracts').select('*').eq('profile_id', myUserId).maybeSingle(),
       ]);
       profile = p || {};
