@@ -1,6 +1,6 @@
 # A40. Packing, travelling or on site
 
-Built 15 Dec 2026 (item 141, migration 20270115000000), on `staging`. Every shift on a job says what it was spent on, so loading the ute, the drive and the work on site no longer read the same, and a person changes that, or the stage they are on, without clocking out.
+Built 15 Dec 2026 (item 141, migration 20270115000000), live 16 Dec 2026. Every shift on a job says what it was spent on, so loading the ute, the drive and the work on site no longer read the same, and a person changes that, or the stage they are on, without clocking out.
 
 **The field.** `time_entries.activity`: `packing`, `travel` or `onsite`, default `onsite`. Every older shift, every ServiceM8 shift and every clock-in nobody tags is On site. Only time on a job carries one; office, TAFE and training time shows no buttons and is saved as `onsite`.
 
