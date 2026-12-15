@@ -165,8 +165,10 @@ const PlanChart = (() => {
   async function ensureWindow(g) {
     if (!g.main.virtual) return g.main;
     const { settings } = S.data;
-    const { data: centres } = await supabaseClient.from('cost_centres').select('variation_entry_id, cost_centre_line_items(item_type, quantity, unit_cost)').eq('project_id', g.project.id);
-    const hours = P.labourHours((centres || []).filter((c) => g.isJob || !c.variation_entry_id));
+    const { data: centres } = await supabaseClient.from('cost_centres').select('id, variation_entry_id, cost_centre_line_items(item_type, quantity, unit_cost)').eq('project_id', g.project.id);
+    // a variation with its own bar is not counted in the main bar as well
+    const ownBar = new Set(g.variations.map((v) => v.cost_centre_id));
+    const hours = P.labourHours((centres || []).filter((c) => (g.isJob ? !ownBar.has(c.id) : !c.variation_entry_id)));
     const row = { project_id: g.project.id, onsite_days: P.daysFromHours(hours, settings.crew, settings.dayHours), crew_size: settings.crew, lead_weeks: g.isJob ? 0 : settings.leadWeeks, updated_by: S.myId };
     if (!g.isJob) row.quoter_id = g.project.created_by || S.myId;
     let { data, error } = await supabaseClient.from('job_windows').insert(row).select('*').single();
@@ -190,14 +192,16 @@ const PlanChart = (() => {
   const waitFor = (start) => P.waitRange(S.data.today, start).text;
 
   // Give the main bar these dates. A job comes off hold; a quote becomes likely. Variations that had
-  // dates keep their distance from the job; ones with none follow straight after it.
+  // dates keep their distance from the job; ones with none follow straight after it. A variation
+  // with dates on a job that had none (do and charge work, on the day it was done) stays where it is.
   async function placeWindows(g, start, end) {
     const { holidays } = S.data.ctx;
     const was = g.main.start_date;
     const saves = [saveWindow(g.main.id, { start_date: start, end_date: end, ...(g.isJob ? OFF_HOLD : { likely: true, wait_text: waitFor(start) }) })];
     let after = end;
     for (const v of g.variations) {
-      const vs = P.nextWorkDay(v.start_date && was ? P.addDays(v.start_date, P.daysBetween(was, start)) : P.addDays(after, 1), holidays);
+      if (v.start_date && !was) continue;
+      const vs = P.nextWorkDay(v.start_date ? P.addDays(v.start_date, P.daysBetween(was, start)) : P.addDays(after, 1), holidays);
       const ve = P.keepLength(v, vs, holidays);
       saves.push(saveWindow(v.id, { start_date: vs, end_date: ve }));
       if (ve > after) after = ve;
@@ -531,7 +535,7 @@ const PlanChart = (() => {
         const patch = { end_date: end };
         // a window squeezed below its on-site days: the days come down to what fits
         const fits = P.workDaysIn(w.start_date, end, holidays).length;
-        if (fits && fits < Number(w.onsite_days)) patch.onsite_days = fits;
+        if (fits && fits < Number(w.onsite_days)) { patch.onsite_days = fits; patch.onsite_days_typed = true; }
         await saveWindow(w.id, patch);
         return `${ref(g.project)} now finishes ${P.fmtDay(end)}`;
       });

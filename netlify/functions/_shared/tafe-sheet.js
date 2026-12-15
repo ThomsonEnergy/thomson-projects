@@ -121,8 +121,9 @@ function readTafeSheet(buffer) {
         const c = half === 'am' ? col.am : col.pm;
         if (c == null) continue;
         const m = mergeAt(r, c);
-        if (m && (m.s.r !== r || m.s.c !== c)) continue; // the cell's words sit in the join's first cell
-        const words = text(at(r, c));
+        if (m && m.s.c !== c) continue; // the cell's words sit in the join's first column
+        // a cell joined down over two or more weeks (a block release) says the same for each of them
+        const words = text(m ? at(m.s.r, m.s.c) : at(r, c));
         if (!words) continue;
         // every day this cell covers (a join across the week is a block or a break)
         const covered = cols.filter((o) => o === col || (m && o.am >= m.s.c && o.am <= m.e.c));

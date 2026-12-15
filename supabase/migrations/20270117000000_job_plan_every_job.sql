@@ -173,6 +173,10 @@ begin
   end if;
   if p_days is null or jsonb_typeof(p_days) <> 'array' or jsonb_array_length(p_days) = 0 then raise exception 'There are no TAFE days in that sheet.'; end if;
   if jsonb_array_length(p_days) > 400 then raise exception 'That is more TAFE days than a year holds. Check the sheet.'; end if;
+  -- checked here too, not only on the page: a sheet of past days would clear the coming TAFE days and add none
+  if not exists (select 1 from jsonb_array_elements(p_days) x where (x ->> 'date')::date >= v_today) then
+    raise exception 'Every TAFE day in that sheet has passed. Upload this year''s sheet.';
+  end if;
   if exists (select 1 from jsonb_array_elements(p_days) x where (x ->> 'start')::time >= (x ->> 'end')::time) then
     raise exception 'A TAFE day in that sheet finishes before it starts.';
   end if;
