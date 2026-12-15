@@ -32,4 +32,11 @@ Touches: `public/timesheets.html`, `public/schedule.html`, `public/my-day.html`,
 
 Overlaps: item 141 (PR 838, `timesheets.html`, `my-day.html`, `home.html`, different parts of each); item 108 (`push-timesheets-to-xero.js`, planned, no branch).
 
-Open questions for the owner: public holiday pay is pushed as 8h but a leave day is 7.6h, which is right; Jayse's unpaid leave (25 Dec to 3 Jan) covers three public holidays and the push will still pay him for them unless told otherwise.
+## Hours in a day (owner, 15 Dec 2026: "7.6 for all", checked against the contracts)
+
+- Every full-time contract (clause 3.1) says 40 hours a week "inclusive of two (2) reasonable Additional Hours": 38 ordinary hours, so 7.6h a day for leave and for a public holiday not worked. Xero already uses 7.6.
+- The push pays an unworked public holiday as 8h (`FULL_TIME_PUBLIC_HOLIDAY_HOURS`). This build changes it to 7.6h. No public holiday has been pushed yet (`public_holiday_pay_pushes` is empty on production), so nobody has been paid at 8h.
+- Jade is part time: her contract says 30 hours a week, Monday to Friday (6h a day), but Xero took 7.6h for each of her leave days in November and December. Owner to check her hours in Xero.
+- Jade's contract is ready to sign, Jayse's and Sean's are still drafts: none of the three is signed.
+
+Open question for the owner: Jayse's unpaid leave (25 Dec to 3 Jan) covers three public holidays and the push will still pay him for them unless told otherwise.
