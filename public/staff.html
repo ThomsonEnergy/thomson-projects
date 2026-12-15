@@ -328,6 +328,7 @@
       const contractBadge = contractHtml(p);
       const live = letters.filter(w => w.letter_type !== 'counselling' && warningIsLive(w));
       const unsigned = letters.filter(w => w.status === 'issued' && !w.employee_signed_at && !w.refused_to_sign).length;
+      const ownPage = p.id === HR.me.id; // a person adds their own licences in Settings > My licences
       document.getElementById('panel-overview').innerHTML = `
         <div class="staff-cols">
           <div class="card" style="margin:0;">
@@ -380,14 +381,17 @@
             </dl>
           </div>
         <div class="card">
-          <h2>Licences</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 style="margin:0;">Licences</h2>
+            ${ownPage ? '<a class="btn secondary" href="/settings.html#my-licences" style="font-size:12px; padding:4px 10px;">Add or update my licences</a>' : ''}
+          </div>
           ${p.licences.length ? `<table class="responsive-stack"><thead><tr><th>Licence</th><th>Number</th><th>Expiry</th><th></th></tr></thead><tbody>
             ${p.licences.map(l => `<tr>
               <td data-label="Licence">${escapeHtml(l.licence_name)}${licenceNoteHtml(l, p.names)}</td>
               <td data-label="Number">${escapeHtml(l.licence_number || '-')}</td>
               <td data-label="Expiry">${expiryBadge(l.expiry_date)}</td>
               <td data-label="">${l.file_path ? `<button type="button" class="secondary lic-view" data-path="${escapeHtml(l.file_path)}" data-title="${escapeHtml(l.licence_name)}" style="font-size:12px; padding:4px 10px;">View file</button>` : '<span class="subtitle" style="font-size:12px;">No file</span>'}${HR.myRole === 'admin' ? ` <button type="button" class="secondary lic-ask" data-id="${l.id}" style="font-size:12px; padding:4px 10px;">Ask to update</button>` : ''}</td>
-            </tr>`).join('')}</tbody></table>` : '<p class="subtitle">No licences recorded. Add them on the Team page.</p>'}
+            </tr>`).join('')}</tbody></table>` : `<p class="subtitle">No licences recorded. ${ownPage ? 'Add yours with the button above.' : 'Add them on the Team page.'}</p>`}
         </div>
         </div>`;
       wireContractPdf(document.getElementById('panel-overview'));
