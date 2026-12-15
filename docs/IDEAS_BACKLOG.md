@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-51 open items. Next free item number: **147**.
+50 open items. Next free item number: **147**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -63,6 +63,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js`, `check-solar-compliance.js`, `formbay-sync.js` +4 more |
 | 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built. | not listed |
-| 145 | [Schedule: grey a person out (Not available)](backlog/145-schedule-not-available-grey-time.md) | Planned 16 Dec 2026, waiting on the owner's yes to the plan and the SQL. | `schedule.html`, `schedule-repeat.js`, `schedule-week.js`, `schedule-menu.js`, `book-people.js`, `job-schedule.js` +5 more |
 | 146 | [Mandatory licences: White Card for everyone, electrical licence for electricians](backlog/146-mandatory-licences.md) | Built 16 Dec 2026, on `staging`, waiting for release night. No migration. | `supabase-client.js`, `settings.html`, `team.html`, `staff.html` |
 <!-- index:end -->

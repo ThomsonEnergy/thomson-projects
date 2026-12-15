@@ -90,7 +90,7 @@
     <div id="mt-detail-view" style="display:none;"></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=166"></script>
+  <script src="/js/supabase-client.js?v=167"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/meeting-recorder.js?v=2"></script>
   <script>
@@ -200,7 +200,10 @@
       const sch = o.querySelector('#cal-schedule');
       if (sch) sch.addEventListener('click', async () => {
         sch.disabled = true; sch.textContent = 'Adding...';
-        try { await opts.schedule.run(); o.remove(); showToast('Added to the Schedule'); }
+        try {
+          if (await opts.schedule.run() === false) { sch.disabled = false; sch.textContent = `Put on ${opts.schedule.staffName}'s Schedule`; return; } // said no to booking over grey time
+          o.remove(); showToast('Added to the Schedule');
+        }
         catch (err) { sch.disabled = false; sch.textContent = 'Try again'; alert('Could not add it: ' + err.message); }
       });
     }
@@ -347,11 +350,13 @@
         staffName: nameOf(t.assigned_to_user_id) || 'their',
         date: t.due_date,
         run: async () => {
-          const { data, error } = await supabaseClient.from('schedule_assignments').insert({
+          const booking = {
             staff_id: t.assigned_to_user_id, project_id: null, block_type: 'office',
             note: `Follow up: ${t.description}`.slice(0, 200), assignment_date: t.due_date,
             start_time: `${pad2(h)}:${pad2(m)}`, end_time: `${pad2(endH)}:${pad2(m)}`,
-          }).select('id').single();
+          };
+          if (!(await confirmClearOfAway([booking]))) return false; // on their grey "Not available" time (item 145): asked first
+          const { data, error } = await supabaseClient.from('schedule_assignments').insert(booking).select('id').single();
           if (error) throw error;
           await supabaseClient.from('job_tasks').update({ schedule_assignment_id: data.id }).eq('id', t.id);
           await refresh();

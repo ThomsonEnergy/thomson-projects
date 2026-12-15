@@ -684,6 +684,10 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - setStockCount
     - timeCategoryLabel
     - timeCategoryOptionsHtml
+    - scheduleAwayLabel
+    - scheduleAwayOn
+    - scheduleAwayOverlaps
+    - confirmClearOfAway
     - createTafeDay
     - pipelineStageLabel
     - projectRef
@@ -710,6 +714,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - loadStockPicker
     - loadInvoiceClaim
     - loadInvoiceActions
+    - scheduleAwayLower
 - **supplier-bill-actions.js**: Move to another PO, Remove bill and Refunded on a supplier bill or credit note (items 82 and 83 part B). Loaded by: purchase-order.html, supplier-detail.html. Calls: `run-supplier-payments`, `supplier-bill-inbox`, `supplier-bill-move`, `supplier-checks`.
 - **supplier-quotes.js**: Supplier quotes tab on a quote or a job (backlog item 81). Loaded by: project.html. Calls: `generate-client-document-pdf`, `read-supplier-quote`.
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.

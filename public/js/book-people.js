@@ -6,7 +6,8 @@
 // Loaded on demand by loadBookPeople (js/supabase-client.js); opened from the Summary's Schedule
 // staff button and the job's Schedule tab (js/job-schedule.js, which fills #sched-date for a client's
 // asked-for day). Needs supabase-client.js: supabaseClient, escapeHtml, friendlyError, projectRef,
-// requiredTasksBlockingSchedule, logActivity, loadFormbayNote; js/job-schedule.js for
+// requiredTasksBlockingSchedule, logActivity, loadFormbayNote, SCHEDULE_AWAY, scheduleAwayLower (grey
+// "Not available" time, item 145, is named as such in the clash question); js/job-schedule.js for
 // loadJobSchedule and openEmailBookingOverlay (window).
 
 // "Schedule staff" - book people onto this quote (a site visit) or job
@@ -134,14 +135,14 @@ async function openScheduleStaffPanel(project) {
           if (blocking.length) throw new Error(`This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done: ${blocking.join('; ')}`);
         }
         const { data: existing } = await supabaseClient.from('schedule_assignments')
-          .select('staff_id, assignment_date, start_time, end_time, profiles(full_name), projects(name, job_number)')
+          .select('staff_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name), projects(name, job_number)')
           .in('staff_id', staffIds).gte('assignment_date', dates[0]).lte('assignment_date', dates[dates.length - 1]);
         const clashes = [];
         staffIds.forEach(sid => dates.forEach(d => {
           (existing || []).filter(e => e.staff_id === sid && e.assignment_date === d && toSec(e.start_time) < toSec(end) && toSec(start) < toSec(e.end_time))
-            .forEach(e => clashes.push(`${(e.profiles && e.profiles.full_name) || 'Someone'} on ${fmtDay(d)}: already booked ${hhmm(e.start_time)}-${hhmm(e.end_time)}${e.projects ? ' (' + (e.projects.name || 'job') + ')' : ''}`));
+            .forEach(e => clashes.push(`${(e.profiles && e.profiles.full_name) || 'Someone'} on ${fmtDay(d)}: ${e.block_type === SCHEDULE_AWAY ? scheduleAwayLower(e) : `already booked ${hhmm(e.start_time)}-${hhmm(e.end_time)}${e.projects ? ' (' + (e.projects.name || 'job') + ')' : ''}`}`));
         }));
-        if (clashes.length && !confirm(`Some of these are already booked:\n\n${clashes.slice(0, 8).join('\n')}${clashes.length > 8 ? '\n...' : ''}\n\nBook anyway?`)) {
+        if (clashes.length && !confirm(`Some of these are already booked or not available:\n\n${clashes.slice(0, 8).join('\n')}${clashes.length > 8 ? '\n...' : ''}\n\nBook anyway?`)) {
           bookBtn.disabled = false; bookBtn.textContent = 'Book';
           return;
         }

@@ -4020,10 +4020,12 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
         const { data: existingOnBackDay } = await supabaseClient
           .from('schedule_assignments')
-          .select('id, project_id, projects(name, job_number)')
+          .select('id, project_id, block_type, start_time, end_time, note, projects(name, job_number)')
           .eq('staff_id', entry.staff_id)
           .eq('assignment_date', backKey);
-        const doubleBooked = (existingOnBackDay || []).filter(a => a.project_id !== project.id);
+        // Grey "Not available" time (item 145) is not another job: it is said as itself when it falls in the 7 to 3 day booked here.
+        const greyOnBackDay = (existingOnBackDay || []).filter(a => a.block_type === SCHEDULE_AWAY && String(a.start_time).slice(0, 5) < '15:00' && String(a.end_time).slice(0, 5) > '07:00');
+        const doubleBooked = (existingOnBackDay || []).filter(a => a.project_id !== project.id && a.block_type !== SCHEDULE_AWAY);
         let alreadyHere = (existingOnBackDay || []).some(a => a.project_id === project.id);
 
         // Server function: Staff-role tradies cannot write schedule_assignments directly
@@ -4044,13 +4046,17 @@ async function openClockOutModal(entry, onDone, opts = {}) {
         }
         await logActivity('project', project.id, 'job_not_complete', `Not complete at clock-out - ${alreadyHere ? 'already booked' : 'booked back in'} for ${backKey}`);
 
-        if (doubleBooked.length) {
-          await logActivity('project', project.id, 'schedule_conflict', `Also booked on ${backKey} against: ${doubleBooked.map(a => a.projects?.name || 'another job').join(', ')}`);
+        if (doubleBooked.length || greyOnBackDay.length) {
+          if (doubleBooked.length) await logActivity('project', project.id, 'schedule_conflict', `Also booked on ${backKey} against: ${doubleBooked.map(a => a.projects?.name || 'another job').join(', ')}`);
           const others = doubleBooked.map(a => a.projects ? projectRef(a.projects) : 'another job').join(', ');
+          const said = [
+            doubleBooked.length ? `you're already booked that day on ${escapeHtml(others)} too` : '',
+            ...greyOnBackDay.map(g => `that day your Schedule says "${escapeHtml(scheduleAwayLabel(g))}"`),
+          ].filter(Boolean).join(', and ');
           // Hide the choices: the booking is already in, nothing else to tap.
           overlay.querySelector('#cko-job-status-buttons').style.display = 'none';
           overlay.querySelector('#cko-job-no-book').style.display = 'none';
-          msgEl.innerHTML = `<div class="error-box">Heads up: you're booked back on this job for ${backLabel}, but you're already booked that day on ${escapeHtml(others)} too. Let your PM know.</div><button type="button" id="cko-job-status-continue" style="width:100%; margin-top:10px;">Continue</button>`;
+          msgEl.innerHTML = `<div class="error-box">Heads up: you're booked back on this job for ${backLabel}, but ${said}. Let your PM know.</div><button type="button" id="cko-job-status-continue" style="width:100%; margin-top:10px;">Continue</button>`;
           overlay.querySelector('#cko-job-status-continue').addEventListener('click', renderStep3);
         } else {
           renderStep3();
@@ -4879,6 +4885,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     }
     const labelFor = (a) => a.block_type === 'site_inspection' ? 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '')
       : a.projects ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`
+      : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a)
       : `${{ training: 'Training', tafe: 'TAFE', meeting: 'Meeting', office: 'Office / admin', other: 'Other' }[a.block_type] || 'Office / admin'}${a.note ? ' - ' + a.note : ''}`;
     previewEl.innerHTML = existing.map(a => `<p style="margin:2px 0;">${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)} &middot; ${escapeHtml(labelFor(a))}</p>`).join('');
   }
@@ -4893,6 +4900,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     const startTime = overlay.querySelector('#si-start').value;
     const endTime = overlay.querySelector('#si-end').value;
     if (!startTime || !endTime || endTime <= startTime) { msg.innerHTML = `<div class="error-box">Pick a valid start/end time.</div>`; return; }
+    if (!(await confirmClearOfAway([{ staff_id: overlay.querySelector('#si-staff').value, assignment_date: overlay.querySelector('#si-date').value, start_time: startTime, end_time: endTime, block_type: 'site_inspection' }]))) return; // grey time (item 145)
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'Scheduling...';
     try {
@@ -6906,7 +6914,7 @@ async function addressColumnsFor(input, was, has = false) {
     return !cols.address_parts && same ? {} : cols;
   } catch (err) { return {}; }   // no lookup: the text still saves
 }
-const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=1', () => typeof openScheduleStaffPanel === 'function');
+const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=2', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
 const loadUsedStock = () => loadJsOnce('/js/used-stock.js?v=2', () => typeof openUsedStockPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
@@ -7617,6 +7625,53 @@ function timeCategoryLabel(cat) {
 function timeCategoryOptionsHtml(selected) {
   const sel = selected === 'office' || selected === 'other' ? 'admin' : selected;
   return NONJOB_TIME_CATEGORIES.map(c => `<option value="${c.value}" ${c.value === sel ? 'selected' : ''}>${c.label}</option>`).join('');
+}
+
+// "Not available" on the Schedule (backlog item 145; owner, 16 Dec 2026: "grey someone out of the
+// schedule eg if they don't start til 9 on thursdays"): a booking kind with no job for time a person is
+// not at work. Drawn grey, never clocked, nobody is told about it, and booking over it asks first.
+// Its words say what it means: "Not in till 9am", "Gone from 2pm", "Not available all day" or "Not
+// available 11am to 1pm", then the note. Starting by 7am counts from the start of the working day and
+// finishing from 3:30pm to the end of it (the day TAFE_DAY below keeps). Used by the Schedule, Home,
+// My Day and the job's Book people and time offers.
+const SCHEDULE_AWAY = 'unavailable';
+function scheduleAwayLabel(a) {
+  const hm = (t) => String(t || '').slice(0, 5);
+  const t12 = (t) => { const [h, m] = hm(t).split(':').map(Number); return `${h % 12 === 0 ? 12 : h % 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h >= 12 ? 'pm' : 'am'}`; };
+  const fromStart = hm(a.start_time) <= '07:00', toEnd = hm(a.end_time) >= '15:30';
+  const words = fromStart && toEnd ? 'Not available all day'
+    : fromStart ? `Not in till ${t12(a.end_time)}`
+      : toEnd ? `Gone from ${t12(a.start_time)}`
+        : `Not available ${t12(a.start_time)} to ${t12(a.end_time)}`;
+  return words + (a.note ? ' - ' + a.note : '');
+}
+// The same words lower case to sit inside a sentence: only the first letter, so a typed note keeps its own.
+const scheduleAwayLower = (a) => { const t = scheduleAwayLabel(a); return t.charAt(0).toLowerCase() + t.slice(1); };
+
+// The one overlap check for grey time, used wherever a booking is made or moved (Schedule, job page
+// Move, inspections, Meetings follow-ups). bookings: [{ id?, staff_id, assignment_date, start_time,
+// end_time, block_type }]. Grey time itself is never checked. Asks once for all of them; true when
+// nothing lands on grey time or the person said Book anyway. A failed read does not stop the booking.
+async function scheduleAwayOn(staffIds, dates) {
+  const { data, error } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, note, profiles(full_name)')
+    .eq('block_type', SCHEDULE_AWAY).in('staff_id', [...new Set(staffIds)]).in('assignment_date', [...new Set(dates)]);
+  if (error) throw error;
+  return data || [];
+}
+function scheduleAwayOverlaps(g, b) {
+  const hm = (t) => String(t || '').slice(0, 5);
+  return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date && hm(g.start_time) < hm(b.end_time) && hm(b.start_time) < hm(g.end_time);
+}
+async function confirmClearOfAway(bookings) {
+  const want = (bookings || []).filter(b => b.staff_id && b.block_type !== SCHEDULE_AWAY);
+  if (!want.length) return true;
+  let grey;
+  try { grey = await scheduleAwayOn(want.map(b => b.staff_id), want.map(b => b.assignment_date)); } catch (e) { return true; }
+  const hits = grey.filter(g => want.some(b => scheduleAwayOverlaps(g, b)));
+  if (!hits.length) return true;
+  const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const lines = [...new Set(hits.map(g => `${(g.profiles && g.profiles.full_name) || 'This person'} on ${day(g.assignment_date)}: ${scheduleAwayLower(g)}`))];
+  return confirm(`${lines.slice(0, 8).join('\n')}${lines.length > 8 ? '\n...' : ''}\n\nBook anyway?`);
 }
 
 // A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid

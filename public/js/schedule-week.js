@@ -10,7 +10,9 @@
 //                       menuOpts() })  draws the week that holds `date`
 //   ScheduleWeek.reload()             draws it again after a change
 // Reads schedule_assignments, leave_requests, public_holidays; writes through ScheduleMenu.change.
-// Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, sydneyDateKey; ScheduleMenu; LeaveHours.
+// Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, sydneyDateKey, SCHEDULE_AWAY;
+// ScheduleMenu; LeaveHours. Grey "Not available" time (item 145) is a grey chip; dropping a booking on it asks
+// first (ScheduleMenu.change).
 
 const ScheduleWeek = (() => {
   let cfg = null;
@@ -32,7 +34,8 @@ const ScheduleWeek = (() => {
   function chipClass(a, today) {
     const visit = a.block_type === 'site_visit' || a.block_type === 'site_inspection';
     const tentative = a.project_id && !a.client_informed_at && a.block_type !== 'site_inspection' && a.assignment_date >= today;
-    return `${visit ? ' site-visit' : ''}${!a.project_id && !visit ? ' no-job' : ''}${tentative ? ' tentative' : ''}${a.assignment_date < today ? ' past' : ''}`;
+    const away = a.block_type === SCHEDULE_AWAY; // grey "Not available" time (item 145)
+    return `${visit ? ' site-visit' : ''}${away ? ' away' : !a.project_id && !visit ? ' no-job' : ''}${tentative ? ' tentative' : ''}${a.assignment_date < today ? ' past' : ''}`;
   }
 
   async function show(options) {
