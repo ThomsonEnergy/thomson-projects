@@ -1,6 +1,6 @@
 # 143. Leave counts working days only, public holidays shown
 
-**Status:** Planned 15 Dec 2026, waiting on yes.
+**Status:** Built 15 Dec 2026, on `staging` (spec A01, "Leave counts working days only"). Migration 20270116000000 (one column) still needs the owner's yes before production.
 
 Owner (15 Dec 2026): staff put in the whole time they are away, weekends and public holidays included; only working days come off annual leave; the form shows the hours it will use and how many public holidays are inside it; a walk-through guide; the Schedule shows public holidays.
 
@@ -28,7 +28,7 @@ Done means:
 - Schedule month view for December shows "Christmas Day" and "Boxing Day (additional day)" on the right days.
 - "How leave works" opens from the form on a phone.
 
-Touches: `public/timesheets.html`, `public/schedule.html`, `public/my-day.html`, `public/home.html`, `public/js/leave-hours.js`, `public/js/schedule-week.js`, `netlify/functions/push-timesheets-to-xero.js`, new `public/leave-guide.html`, `docs/spec/A01-time-tracking-and-payroll.md`. No migration.
+Touches: `public/timesheets.html`, `public/schedule.html`, `public/my-day.html`, `public/home.html`, `public/js/leave-hours.js`, `public/js/schedule-week.js`, `netlify/functions/push-timesheets-to-xero.js`, new `public/leave-guide.html`, new `public/js/leave-form.js`, new `netlify/functions/_shared/leave-hours-in-xero.js`, `public/settings.html` (one sentence), `docs/spec/A01-time-tracking-and-payroll.md`. Migration `20270116000000_leave_work_days.sql` (the part-timer box needs one column, added after the plan said no migration).
 
 Overlaps: item 141 (PR 838, `timesheets.html`, `my-day.html`, `home.html`, different parts of each); item 108 (`push-timesheets-to-xero.js`, planned, no branch).
 
@@ -36,7 +36,7 @@ Overlaps: item 141 (PR 838, `timesheets.html`, `my-day.html`, `home.html`, diffe
 
 - Every full-time contract (clause 3.1) says 40 hours a week "inclusive of two (2) reasonable Additional Hours": 38 ordinary hours, so 7.6h a day for leave and for a public holiday not worked. Xero already uses 7.6.
 - The push pays an unworked public holiday as 8h (`FULL_TIME_PUBLIC_HOLIDAY_HOURS`). This build changes it to 7.6h. No public holiday has been pushed yet (`public_holiday_pay_pushes` is empty on production), so nobody has been paid at 8h.
-- Jade is part time with no fixed days (owner, 15 Dec 2026: "only works 2-3 days a week, or 30 hours, but any day Mon-Fri"). The app cannot know which days she would have worked, so for a part-timer the form prefills the working days in the period and has one box, "Days you would have worked", that she or the approver can lower; hours are that many days at 7.6h. It cannot be automatic because her days are not fixed. A public holiday is not paid to her by itself (the push already only flags it). The 7.6h Xero took for each of her single leave days is right.
+- Jade is part time with no fixed days (owner, 15 Dec 2026: "only works 2-3 days a week, or 30 hours, but any day Mon-Fri"). The app cannot know which days she would have worked, so for a part-timer the form has one box, "Days you would have worked" (as built it starts empty for more than one day and must be filled, after review found a prefilled box would send every weekday if left alone); hours are that many days at 7.6h. It cannot be automatic because her days are not fixed. A public holiday is not paid to her by itself (the push already only flags it). The 7.6h Xero took for each of her single leave days is right.
 - Jade's contract is ready to sign, Jayse's and Sean's are still drafts: none of the three is signed.
 
 Answered (owner, 15 Dec 2026): Jayse is still paid the three public holidays inside his unpaid leave (25 Dec to 3 Jan), so the push pays public holidays inside unpaid leave as it does now.

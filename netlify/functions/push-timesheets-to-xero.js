@@ -39,6 +39,10 @@
 // Approved leave requests that fall in the period go to Xero too, as
 // leave applications (annual, sick, unpaid), once each: the Xero id is
 // kept on the request, and one Xero no longer holds is sent again.
+// Only working days are leave (item 143): weekdays that are not public
+// holidays, 7.6 hours each (LeaveHours.breakdown). Xero works the hours
+// out from the dates first; when its figure differs (it counted a public
+// holiday), the same push corrects it (_shared/leave-hours-in-xero.js).
 // Leave by the hour (leave_requests.hours, item 118) goes with its hours
 // stated, cut back here so hours worked plus leave is 8 at most for the
 // day (LeaveHours.topUp), and only once that day is over.
@@ -56,6 +60,7 @@ const { xeroRequest } = require('./_shared/xero-client');
 const { getOrCreateTrackingOptionId } = require('./_shared/xero-tracking');
 const { dayBands, localDateKey, entryHours } = require('./_shared/compute-labour-cost');
 const LeaveHours = require('../../public/js/leave-hours.js');
+const { matchLeaveHours, xeroDateToYmd } = require('./_shared/leave-hours-in-xero');
 
 const BAND_LABELS = ['ordinary', 'ot1', 'ot2', 'publicHoliday'];
 const BAND_NAMES = { ordinary: 'Ordinary Hours', ot1: 'OT1 (1.5x)', ot2: 'OT2 (2x)', publicHoliday: 'Public holiday penalty' };
@@ -99,14 +104,7 @@ const round2 = (n) => Math.round(n * 100) / 100;
 const fmtYmd = (ymd) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 // Payroll AU 1.0 returns dates as "/Date(1760313600000+0000)/" (UTC
-// midnight of the calendar date); plain ISO is accepted too.
-function xeroDateToYmd(v) {
-  if (typeof v !== 'string') return null;
-  const m = v.match(/\/Date\((-?\d+)/);
-  if (m) return new Date(Number(m[1])).toISOString().slice(0, 10);
-  const iso = v.match(/^(\d{4}-\d{2}-\d{2})/);
-  return iso ? iso[1] : null;
-}
+// midnight of the calendar date); plain ISO is accepted too: xeroDateToYmd.
 
 // A timesheet Xero still holds (or has paid). Anything not known to be
 // dead counts as held: the cost of guessing wrong here is paying twice.
@@ -247,10 +245,11 @@ exports.handler = async (event) => {
     // Public holidays are paid as base + penalty (migration 152). The base
     // (ordinary rate, overhead account) is owed to full-time staff for a
     // weekday public holiday even if they don't work it, so those days are
-    // pushed below as 8 base hours. public_holiday_pay_pushes stops a re-run
+    // pushed below as a day of base hours (7.6, the same as a day of leave:
+    // owner, 15 Dec 2026). public_holiday_pay_pushes stops a re-run
     // paying the same day twice. Part-timers' hours vary, so they're listed
     // as a warning to add by hand in Xero instead.
-    const FULL_TIME_PUBLIC_HOLIDAY_HOURS = 8;
+    const FULL_TIME_PUBLIC_HOLIDAY_HOURS = LeaveHours.DAY_HOURS;
     const weekdayHolidaysInRange = [...holidaySet].filter(d => d >= startDate && d <= endDate)
       .filter(d => { const dow = new Date(`${d}T12:00:00Z`).getUTCDay(); return dow >= 1 && dow <= 5; });
     let paidHolidayRowsInRange = [];
@@ -573,7 +572,7 @@ exports.handler = async (event) => {
     // it touches is pushed.
     const leaveSent = [];
     const { data: leaveRows, error: leaveErr } = await supabaseAdmin.from('leave_requests')
-      .select('id, staff_id, leave_type, start_date, end_date, hours, notes, created_at, xero_leave_application_id, xero_units')
+      .select('*')
       .eq('status', 'approved').lte('start_date', endDate).gte('end_date', startDate)
       .order('created_at');
     if (leaveErr) throw leaveErr;
@@ -610,7 +609,11 @@ exports.handler = async (event) => {
       if (workedOnLeave.length && !partDay) warnings.push(`${staffName} also clocked ${round2(workedOnLeave.reduce((s, e) => s + entryHours(e), 0))}h on ${title} days (${span}): check the leave hours in Xero.`);
       const holidaysInLeave = leaveDays.filter(d => holidaySet.has(d) && isWeekday(d));
       if (partDay && lr.xero_leave_application_id && Number(lr.xero_units) > partUnits) warnings.push(`${staffName}: ${asked} is in Xero as ${round2(lr.xero_units)}h, but ${workedHours}h is now clocked that day so only ${partUnits}h fits in ${LeaveHours.FULL_DAY} hours. Change the leave in Xero.`);
-      if (holidaysInLeave.length) warnings.push(`${staffName}: ${holidaysInLeave.map(fmtYmd).join(', ')} is a public holiday inside their ${title}, check Xero pays it as the holiday, not leave.`);
+      // What a whole-day request comes to: working days only, 7.6h each. Someone with no fixed
+      // days who was not asked for their days (a request from before item 143) is left as Xero
+      // works it out: the app cannot know which weekdays they would have worked.
+      const count = LeaveHours.breakdown(lr, holidaySet);
+      const countKnown = !partDay && !(lr.work_days == null && LeaveHours.noFixedDays(profile.employment_type));
 
       if (lr.leave_type === 'other') { warnings.push(`${staffName}: "other" leave ${span} is approved but has no Xero leave type, add it in Xero by hand if it is paid.`); continue; }
       if (!profile.xero_employee_id) { skipped.push(`${staffName}: ${title} ${span} not sent, no Xero Employee ID set (Settings > Users & Roles)`); continue; }
@@ -622,7 +625,12 @@ exports.handler = async (event) => {
           if (/404|not found/i.test(err.message)) stillThere = false;
           else { warnings.push(`${staffName}: could not check Xero for their ${title} ${span} (${err.message}), left as sent.`); leaveInXero.push(thisLeave); continue; }
         }
-        if (stillThere) { held.push(`${staffName}: ${title} ${span} already in Xero${lr.xero_units ? ` (${round2(lr.xero_units)}h)` : ''}.`); leaveInXero.push(thisLeave); continue; }
+        if (stillThere) {
+          held.push(`${staffName}: ${title} ${span} already in Xero${lr.xero_units ? ` (${round2(lr.xero_units)}h)` : ''}.`);
+          if (countKnown && Number(lr.xero_units) > 0 && Math.abs(Number(lr.xero_units) - count.leaveHours) > 0.01) warnings.push(`${staffName}: ${title} ${span} is in Xero as ${round2(lr.xero_units)}h, it should be ${count.leaveHours}h (${count.leaveDays} working day${count.leaveDays === 1 ? '' : 's'}). Change it in Xero: Payroll > Employees > ${staffName} > Leave.`);
+          leaveInXero.push(thisLeave);
+          continue;
+        }
       }
       if (leaveInXero.some(l => sameLeave(l, thisLeave))) {
         warnings.push(`${staffName}: a second approved ${title} request covers ${span}, not sent. Decline the duplicate on the Leave card.`);
@@ -634,31 +642,33 @@ exports.handler = async (event) => {
         if (lr.start_date >= localDateKey(new Date().toISOString())) { held.push(`${staffName}: ${asked} waits until the day is over, so it can be set against the hours worked.`); continue; }
         if (!(partUnits > 0)) { skipped.push(`${staffName}: ${asked} not sent, ${workedHours}h was worked that day so there is no room for leave (${LeaveHours.FULL_DAY} hours in the day).`); continue; }
       }
+      if (!partDay && !count.workDates.length) { skipped.push(`${staffName}: ${title} ${span} not sent, there are no working days in it (weekends and public holidays only).`); continue; }
       let leaveTypeId;
       try { leaveTypeId = await leaveTypeIdFor(lr.leave_type); }
       catch (err) { skipped.push(`${staffName}: ${title} ${span} not sent, could not read Xero's leave types (${err.message})`); continue; }
       if (!leaveTypeId) { skipped.push(`${staffName}: ${title} ${span} not sent, no Xero leave type set for ${lr.leave_type} leave (Settings > Xero Mapping, Look up IDs)`); continue; }
       let app;
+      const leaveBody = {
+        EmployeeID: profile.xero_employee_id,
+        LeaveTypeID: leaveTypeId,
+        StartDate: lr.start_date,
+        EndDate: lr.end_date,
+        Title: `${LEAVE_TITLES[lr.leave_type]} (TEops)`,
+        Description: String(lr.notes || '').slice(0, 200) || undefined,
+      };
       try {
         const result = await xeroRequest('payroll.au', 'LeaveApplications', {
           method: 'POST',
-          body: [{
-            EmployeeID: profile.xero_employee_id,
-            LeaveTypeID: leaveTypeId,
-            StartDate: lr.start_date,
-            EndDate: lr.end_date,
-            Title: `${LEAVE_TITLES[lr.leave_type]} (TEops)`,
-            Description: String(lr.notes || '').slice(0, 200) || undefined,
-            // Stated hours need the pay period's own dates, or Xero works the hours out itself.
-            LeavePeriods: partDay ? [{ PayPeriodStartDate: startDate, PayPeriodEndDate: endDate, NumberOfUnits: partUnits }] : undefined,
-          }],
+          // Stated hours need the pay period's own dates, or Xero works the hours out itself.
+          body: [{ ...leaveBody, LeavePeriods: partDay ? [{ PayPeriodStartDate: startDate, PayPeriodEndDate: endDate, NumberOfUnits: partUnits }] : undefined }],
         });
         app = result?.LeaveApplications?.[0] || {};
       } catch (err) {
         skipped.push(`${staffName}: ${title} ${span}: ${err.message}`);
         continue;
       }
-      const units = round2((app.LeavePeriods || []).reduce((s, p) => s + (Number(p.NumberOfUnits) || 0), 0));
+      let units = round2((app.LeavePeriods || []).reduce((s, p) => s + (Number(p.NumberOfUnits) || 0), 0));
+      // Recorded before anything else is asked of Xero, so a push that stops here cannot send it twice.
       const { error: saveErr } = await supabaseAdmin.from('leave_requests')
         .update({ xero_leave_application_id: app.LeaveApplicationID || null, xero_pushed_at: new Date().toISOString(), xero_units: units })
         .eq('id', lr.id);
@@ -669,7 +679,24 @@ exports.handler = async (event) => {
         warnings.push(`${staffName}: ${title} ${span} went to Xero (id ${app.LeaveApplicationID || '?'}) but the app could not record it (${saveErr.message}). Do not push again until that is fixed, or it goes twice.`);
         continue;
       }
-      leaveSent.push(`${staffName}: ${title} ${span} sent to Xero, ${units}h.${partDay && partUnits < Number(lr.hours) ? ` Asked for ${LeaveHours.label(lr)}, worked ${workedHours}h, so ${partUnits}h tops the day up to ${LeaveHours.FULL_DAY}.` : ''}`);
+      // A whole-day request: Xero's hours are made to match the working days (item 143).
+      let hoursNote = '';
+      if (countKnown) {
+        let matched;
+        try { matched = await matchLeaveHours({ xeroRequest, application: app, body: leaveBody, leave: lr, holidays: holidaySet }); }
+        catch (err) { matched = { units, corrected: false, fix: `Xero has ${units}h, it should be ${count.leaveHours}h, and the check stopped (${err.message})` }; }
+        if (matched.corrected) {
+          hoursNote = ` Xero worked out ${matched.from}h, corrected to ${matched.units}h.`;
+          const { error: unitsErr } = await supabaseAdmin.from('leave_requests').update({ xero_units: matched.units }).eq('id', lr.id);
+          if (unitsErr) warnings.push(`${staffName}: ${title} ${span} is ${matched.units}h in Xero but the app still shows ${units}h (${unitsErr.message}).`);
+        }
+        units = matched.units;
+        if (matched.fix) warnings.push(`${staffName}: ${title} ${span}: ${matched.fix}. Change it in Xero: Payroll > Employees > ${staffName} > Leave.`);
+        if (count.publicHolidays.length) hoursNote += ` ${count.publicHolidays.length} public holiday${count.publicHolidays.length === 1 ? '' : 's'} inside it, not counted as leave.`;
+      } else if (!partDay && count.publicHolidays.length) {
+        warnings.push(`${staffName}: ${title} ${span} has ${count.publicHolidays.length} public holiday${count.publicHolidays.length === 1 ? '' : 's'} inside it and their days are not fixed, so Xero's ${units}h was left as it is. Check it in Xero: Payroll > Employees > ${staffName} > Leave.`);
+      }
+      leaveSent.push(`${staffName}: ${title} ${span} sent to Xero, ${units}h.${hoursNote}${partDay && partUnits < Number(lr.hours) ? ` Asked for ${LeaveHours.label(lr)}, worked ${workedHours}h, so ${partUnits}h tops the day up to ${LeaveHours.FULL_DAY}.` : ''}`);
       if (partDay && Math.abs(units - partUnits) > 0.01) warnings.push(`${staffName}: Xero recorded ${units}h for ${asked}, not the ${partUnits}h sent. Change it in Xero: Payroll > Employees > ${staffName} > Leave.`);
       else if (!(units > 0)) warnings.push(`${staffName}: Xero worked out 0 hours for that leave. Check their hours per day in Xero (Payroll > Employees > Employment) and the leave application.`);
     }

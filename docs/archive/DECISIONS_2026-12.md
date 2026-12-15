@@ -2,6 +2,10 @@
 
 Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
+## 9 Dec 2026
+
+- Backlog 122 (the job plan) planned in three parts with the owner's answers: on hold reasons, Undo, likely quotes, drag from Pipeline onto the plan, flexible windows and fixed builder starts, book from the bar. Waiting on yes.
+
 ## 8 Dec 2026
 
 - Backlog 100 widened (owner): indirect split between labour and materials sales by what was invoiced, materials sales needed a month for break even, 6% and 12%, net profit from Xero by month, casuals get no leave or public holidays, data from 1 Oct 2026 only. Waiting on yes.

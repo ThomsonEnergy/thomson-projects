@@ -49,13 +49,14 @@ const ScheduleWeek = (() => {
     const [aRes, lRes, hRes] = await Promise.all([
       supabaseClient.from('schedule_assignments').select('*, profiles(id, full_name), projects(id, name, job_number, quote_number)').gte('assignment_date', from).lte('assignment_date', to).order('start_time'),
       supabaseClient.from('leave_requests').select('staff_id, start_date, end_date, hours, leave_type').eq('status', 'approved').lte('start_date', to).gte('end_date', from),
-      supabaseClient.from('public_holidays').select('holiday_date').gte('holiday_date', from).lte('holiday_date', to),
+      supabaseClient.from('public_holidays').select('holiday_date, name').gte('holiday_date', from).lte('holiday_date', to),
     ]);
     const err = [aRes, lRes].find(r => r.error);
     if (err) throw err.error;
     if (mine !== seq) return; // a newer week took over
     const bookings = aRes.data || [], leave = lRes.data || [];
-    const holidays = new Set((hRes.data || []).map(h => h.holiday_date));
+    const holidays = new Map((hRes.data || []).map(h => [h.holiday_date, h.name || 'Public holiday']));
+    const holidayBadge = (ds) => (holidays.has(ds) ? ` <span class="holiday-badge" title="Public holiday">${escapeHtml(holidays.get(ds))}</span>` : '');
     const today = sydneyDateKey(new Date());
     // Monday to Friday, and the weekend only in a week that has something booked on it
     const weekend = bookings.some(a => a.assignment_date === key(days[5]) || a.assignment_date === key(days[6]));
@@ -71,7 +72,7 @@ const ScheduleWeek = (() => {
 
     const head = `<div class="wk-corner"></div>` + shown.map(d => {
       const ds = key(d);
-      return `<div class="wk-head${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}" data-date="${ds}">${d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}${holidays.has(ds) ? ' <span class="holiday-badge">Public holiday</span>' : ''}</div>`;
+      return `<div class="wk-head${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}" data-date="${ds}">${d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}${holidayBadge(ds)}</div>`;
     }).join('');
     const rows = cfg.staffList.map(s => `<div class="wk-name">${escapeHtml(s.full_name || 'Unnamed')}${s.id === cfg.myId ? '<span class="you-tag">(you)</span>' : ''}</div>` + shown.map(d => {
       const ds = key(d), l = leaveOn(s.id, ds);
@@ -90,7 +91,7 @@ const ScheduleWeek = (() => {
           ${mineHere.map(a => `<div class="mobile-entry${chipClass(a, today)}" data-id="${escapeHtml(a.id)}"><span>${escapeHtml(label(a))}</span><span class="me-time">${short(a.start_time)}-${short(a.end_time)}</span></div>`).join('')}</div>`;
       }).join('');
       return `<div class="mobile-staff-block${ds === today ? ' today' : ''}">
-        <div class="msb-name wk-m-day" data-date="${ds}">${d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}${holidays.has(ds) ? ' <span class="holiday-badge">Public holiday</span>' : ''} &rsaquo;</div>
+        <div class="msb-name wk-m-day" data-date="${ds}">${d.toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}${holidayBadge(ds)} &rsaquo;</div>
         ${people || '<p class="subtitle" style="margin:0;">Nothing scheduled.</p>'}</div>`;
     }).join('');
 
