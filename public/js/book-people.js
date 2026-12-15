@@ -6,7 +6,7 @@
 // Loaded on demand by loadBookPeople (js/supabase-client.js); opened from the Summary's Schedule
 // staff button and the job's Schedule tab (js/job-schedule.js, which fills #sched-date for a client's
 // asked-for day). Needs supabase-client.js: supabaseClient, escapeHtml, friendlyError, projectRef,
-// requiredTasksBlockingSchedule, logActivity, loadFormbayNote, SCHEDULE_AWAY, scheduleAwayLabel (grey
+// requiredTasksBlockingSchedule, logActivity, loadFormbayNote, SCHEDULE_AWAY, scheduleAwayLower (grey
 // "Not available" time, item 145, is named as such in the clash question); js/job-schedule.js for
 // loadJobSchedule and openEmailBookingOverlay (window).
 
@@ -140,7 +140,7 @@ async function openScheduleStaffPanel(project) {
         const clashes = [];
         staffIds.forEach(sid => dates.forEach(d => {
           (existing || []).filter(e => e.staff_id === sid && e.assignment_date === d && toSec(e.start_time) < toSec(end) && toSec(start) < toSec(e.end_time))
-            .forEach(e => clashes.push(`${(e.profiles && e.profiles.full_name) || 'Someone'} on ${fmtDay(d)}: ${e.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(e).toLowerCase() : `already booked ${hhmm(e.start_time)}-${hhmm(e.end_time)}${e.projects ? ' (' + (e.projects.name || 'job') + ')' : ''}`}`));
+            .forEach(e => clashes.push(`${(e.profiles && e.profiles.full_name) || 'Someone'} on ${fmtDay(d)}: ${e.block_type === SCHEDULE_AWAY ? scheduleAwayLower(e) : `already booked ${hhmm(e.start_time)}-${hhmm(e.end_time)}${e.projects ? ' (' + (e.projects.name || 'job') + ')' : ''}`}`));
         }));
         if (clashes.length && !confirm(`Some of these are already booked or not available:\n\n${clashes.slice(0, 8).join('\n')}${clashes.length > 8 ? '\n...' : ''}\n\nBook anyway?`)) {
           bookBtn.disabled = false; bookBtn.textContent = 'Book';

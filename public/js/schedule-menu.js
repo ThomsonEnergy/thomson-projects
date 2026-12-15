@@ -5,8 +5,6 @@
 //   ScheduleMenu.open(assignment, opts)   the menu at the mouse (opts.at = { x, y }) or, with no
 //                                         opts.at (a tap on a phone), the same choices as a card
 //   ScheduleMenu.change(assignment, patch, opts)  move or re-time a booking, with Undo
-//   ScheduleMenu.clearOfAway(bookings)    true when none of these lands on someone's grey "Not
-//                                         available" time (item 145), or the person said Book anyway
 //   ScheduleMenu.toast(message, onUndo)   the Undo toast
 //   ScheduleMenu.edgeScroller(boxes, onScrolled)  scrolls the boxes while a drag is held near an edge
 // opts: { canEdit, locked (a past day or paid hours: no Adjust time or Book more people),
@@ -14,7 +12,8 @@
 //         staffList, onChanged(), remove(assignment) }
 // Writes schedule_assignments (RLS: admin, finance and sales only; everyone else gets Open and Clock in).
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, projectRef,
-// sydneyDateKey, SCHEDULE_AWAY, scheduleAwayLabel; from leave-hours.js: LeaveHours.
+// sydneyDateKey, SCHEDULE_AWAY, scheduleAwayLabel, scheduleAwayLower, scheduleAwayOn,
+// scheduleAwayOverlaps, confirmClearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
 
 const ScheduleMenu = (() => {
   const hhmm = (t) => String(t || '').slice(0, 5);
@@ -53,31 +52,6 @@ const ScheduleMenu = (() => {
     return new Set((data || []).filter(l => !LeaveHours.isPartDay(l)).map(l => l.staff_id));
   }
 
-  // The grey "Not available" time (item 145) on these people's days: one read for the lot.
-  async function awayOn(staffIds, dates) {
-    const { data, error } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, note, profiles(full_name)')
-      .eq('block_type', SCHEDULE_AWAY).in('staff_id', [...new Set(staffIds)]).in('assignment_date', [...new Set(dates)]);
-    if (error) throw error;
-    return data || [];
-  }
-  const overlaps = (g, b) => g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date
-    && hhmm(g.start_time) < hhmm(b.end_time) && hhmm(b.start_time) < hhmm(g.end_time);
-  const lower = (text) => text.charAt(0).toLowerCase() + text.slice(1);
-  const awayLine = (g) => `${(g.profiles && g.profiles.full_name) || 'This person'}: ${lower(scheduleAwayLabel(g))} on ${dayLabel(g.assignment_date)}`;
-
-  // bookings: [{ id?, staff_id, assignment_date, start_time, end_time, block_type }]. Grey time itself
-  // is never checked. Asks once for all of them. A failed read does not stop the booking.
-  async function clearOfAway(bookings) {
-    const want = (bookings || []).filter(b => b.block_type !== SCHEDULE_AWAY);
-    if (!want.length) return true;
-    let grey;
-    try { grey = await awayOn(want.map(b => b.staff_id), want.map(b => b.assignment_date)); } catch (e) { return true; }
-    const hits = grey.filter(g => want.some(b => overlaps(g, b)));
-    if (!hits.length) return true;
-    const lines = [...new Set(hits.map(awayLine))];
-    return confirm(`${lines.slice(0, 8).join('\n')}${lines.length > 8 ? '\n...' : ''}\n\nBook anyway?`);
-  }
-
   // Move or re-time one booking. patch: any of staff_id, assignment_date, start_time, end_time.
   // The client was told the old day and times, so a new day or time is tentative again until they
   // hear it (job page Schedule tab). Returns true when saved.
@@ -90,7 +64,7 @@ const ScheduleMenu = (() => {
     const moved = retimed || (next.staff_id && next.staff_id !== a.staff_id);
     if (!moved) return false;
     if (retimed && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
-    if (!(await clearOfAway([{ ...a, ...next }]))) return false;
+    if (!(await confirmClearOfAway([{ ...a, ...next }]))) return false;
     const { error } = await supabaseClient.from('schedule_assignments').update(next).eq('id', a.id);
     if (error) { alert(friendlyError(error)); return false; }
     const after = { ...a, ...next };
@@ -156,13 +130,13 @@ const ScheduleMenu = (() => {
       let same = supabaseClient.from('schedule_assignments').select('staff_id').eq('assignment_date', a.assignment_date);
       same = a.project_id ? same.eq('project_id', a.project_id) : same.is('project_id', null).eq('block_type', a.block_type).eq('start_time', a.start_time).eq('end_time', a.end_time);
       const ids = (opts.staffList || []).map(s => s.id);
-      const [{ data: there, error }, away, grey] = await Promise.all([same, onLeave(a.assignment_date), a.block_type === SCHEDULE_AWAY || !ids.length ? [] : awayOn(ids, [a.assignment_date])]);
+      const [{ data: there, error }, away, grey] = await Promise.all([same, onLeave(a.assignment_date), a.block_type === SCHEDULE_AWAY || !ids.length ? [] : scheduleAwayOn(ids, [a.assignment_date])]);
       if (error) throw error;
       const booked = new Set((there || []).map(r => r.staff_id));
-      const greyFor = (id) => grey.find(g => overlaps(g, { ...a, id: null, staff_id: id })); // their grey time over these hours (item 145)
+      const greyFor = (id) => grey.find(g => scheduleAwayOverlaps(g, { ...a, id: null, staff_id: id })); // their grey time over these hours (item 145)
       list.innerHTML = (opts.staffList || []).map(s => {
         const g = greyFor(s.id);
-        const state = booked.has(s.id) ? 'already booked' : (away.has(s.id) ? 'on leave' : g ? lower(scheduleAwayLabel({ ...g, note: null })) : '');
+        const state = booked.has(s.id) ? 'already booked' : (away.has(s.id) ? 'on leave' : g ? scheduleAwayLower({ ...g, note: null }) : '');
         return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin:0; padding:5px 0; ${state ? 'opacity:0.5;' : ''}">
           <input type="checkbox" value="${escapeHtml(s.id)}" style="width:auto;" ${state ? 'disabled' : ''} />
           <span>${escapeHtml(s.full_name || 'Unnamed')}${state ? ` (${state})` : ''}</span></label>`;
@@ -286,5 +260,5 @@ const ScheduleMenu = (() => {
     };
   }
 
-  return { open, close, change, clearOfAway, toast, edgeScroller, title, onLeave };
+  return { open, close, change, toast, edgeScroller, title, onLeave };
 })();

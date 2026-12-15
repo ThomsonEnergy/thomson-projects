@@ -765,7 +765,7 @@
             insert.block_type = overlay.querySelector('#mobile-add-category').value;
             insert.note = overlay.querySelector('#mobile-add-note').value.trim() || null;
           }
-          if (!(await ScheduleMenu.clearOfAway([insert]))) return; // on their grey "Not available" time: asked first
+          if (!(await confirmClearOfAway([insert]))) return; // on their grey "Not available" time: asked first
 
           const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(insert).select('id').single();
           if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
@@ -857,7 +857,7 @@
             block_type: isSiteVisit ? 'site_visit' : 'job',
             assignment_date: dateToStr(dayViewDate), start_time: startTime, end_time: endTime,
           };
-          if (!(await ScheduleMenu.clearOfAway([booking]))) return; // on their grey "Not available" time: asked first
+          if (!(await confirmClearOfAway([booking]))) return; // on their grey "Not available" time: asked first
           const { error } = await supabaseClient.from('schedule_assignments').insert(booking);
           if (error) { alert(friendlyError(error)); return; }
           // The database moves Ready to Book to Job Booked on this booking (migration 20261023000000).
@@ -877,7 +877,7 @@
             staff_id: timeline.dataset.staffId, project_id: null, block_type: category.type, note: category.note,
             assignment_date: dateToStr(dayViewDate), start_time: category.start, end_time: category.end,
           };
-          if (!(await ScheduleMenu.clearOfAway([booking]))) return;
+          if (!(await confirmClearOfAway([booking]))) return;
           const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(booking).select('id').single();
           if (error) { alert(friendlyError(error)); return; }
           try { await makeBookingRepeat(added.id, category.repeat); } catch (err) { alert(`Booked for the day, but it could not be made to repeat: ${friendlyError(err)}`); }
