@@ -4,6 +4,12 @@ Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every
 
 - 15 Dec 2026: bug fix (4 Bugs & Updates reports): job from email fills blanks from the client card (J7123 fixed), one line per signed document and no re-signing unchanged ones (31 repeats deleted, backup kept), booking notes banner, Book people takes several dates. Specs A17, A18, A26, A34.
 
+- 15 Dec 2026: backlog 143 live (owner: yes): leave counts working days only, released on its own ahead of the rest of `staging`. Migration 20270116000000 is on production before 20270115000000 (item 141, still on `staging`): the next release applies 15 out of order.
+
+- 15 Dec 2026: backlog 143 (owner): part time and casual staff are not paid public holidays, so a weekday public holiday inside their leave counts as a leave day (all business days); full-timers unchanged. Their "Days you would have worked" box starts at every weekday. Spec A01.
+
+- 15 Dec 2026: backlog 143 built: leave counts working days only (7.6h), form names the public holidays and the hours, push makes Xero match, Schedule names holidays, How leave works page. Migration 20270116000000 needs a yes before production. Spec A01.
+
 - 15 Dec 2026: backlog 143 (owner): a part-timer with no fixed days (Jade) gets one box on the leave form, "Days you would have worked", at 7.6h a day; full-timers stay automatic. Public holidays inside unpaid leave are still paid (Jayse).
 
 - 15 Dec 2026: backlog 143 (owner: "7.6 for all"): contracts say 40h a week including 2 additional hours, so a leave day and an unworked public holiday are both 7.6h; the push changes from 8h to 7.6h in the build. Jade (30h a week) shows 7.6h a day in Xero, owner to check.
@@ -100,9 +106,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - Backlog 122 (owner): TAFE bookings made from the sheet show the unit code on the Schedule ("TAFE: CD0007"). Detail: backlog 122.
 - Backlog 122: a real TAFE sheet read (one per apprentice, weeks down, Mon to Fri across, unit codes mark TAFE days, 40 days in the sample). Reader rules written in the item; no more needed from the owner for the TAFE upload.
 - Backlog 122 (owner's idea): upload TAFE's yearly spreadsheet on the team member and its dates become TAFE bookings, blocking the person and their capacity. Waiting on a real sheet from the owner. Detail: backlog 122.
-- Backlog 122 (owner): TAFE and training come off the plan's capacity from the Schedule's own bookings (the weekly TAFE repeat, item 125), with a flag when the calculator has training days and no TAFE day is booked. Detail: backlog 122.
-- Backlog 122 (owner): the plan's crew capacity comes from the Overheads calculator (billable people, days a week), the Plan's own on-tools ticks go; a job says who is needed (anyone, licensed electrician, SAA kinds, named staff). Detail: backlog 122.
-
-## 9 Dec 2026
-
-- Backlog 122 (the job plan) planned in three parts with the owner's answers: on hold reasons, Undo, likely quotes, drag from Pipeline onto the plan, flexible windows and fixed builder starts, book from the bar. Waiting on yes.
