@@ -6,6 +6,8 @@ Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every
 
 - 15 Dec 2026: backlog 141 built, on `staging` (PR 838): Packing, Travelling, On site buttons on Home and My Day, tags on Time tab, Timesheets and Invoice actual costs; the break question counts the whole run. Migration 20270115000000. Spec A40.
 
+- 15 Dec 2026: backlog 143 planned (owner asked): leave counts working days only (7.6h each), public holidays named on the form, the Leave card and the Schedule, the push corrects Xero when its hours differ, plus a How leave works page. No migration. Waiting on yes.
+
 - 15 Dec 2026: backlog 142 grows (owner): a Next visit task also goes straight onto every open job already at that address; ticking it anywhere ticks every copy. Migration 20270114000000 on production. Spec A13.
 
 - 15 Dec 2026: backlog 142 live (owner: straight to main): Next visit tasks on the job Tasks tab copy onto the next job at the same site or address as "From J...", with photos; ticking the copy ticks the original. Migration 20270113000000. Spec A13.
