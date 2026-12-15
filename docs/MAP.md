@@ -1042,7 +1042,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_service_lines**: writes: _shared/service-jobs
 - **job_sheet_answers**: writes: _shared/service-jobs
 - **job_stcs**: writes: _shared/formbay-sync, project.html, stcs.html
-- **job_tasks**: writes: _shared/ai-actions, _shared/create-default-job-tasks, _shared/formbay-sync, _shared/job-plan, _shared/service-jobs, _shared/sm8-labour, fn send-notifications, js/meeting-recorder.js, js/supabase-client.js, meetings.html, my-day.html, project.html, tasks.html; reads: _shared/advance-job-stage, _shared/create-job-from-quote, fn analyze-meeting-background, fn generate-invoice-notes, home.html
+- **job_tasks**: writes: _shared/ai-actions, _shared/create-default-job-tasks, _shared/formbay-sync, _shared/job-plan, _shared/service-jobs, _shared/sm8-labour, fn send-notifications, js/meeting-recorder.js, js/supabase-client.js, meetings.html, my-day.html, project.html, tasks.html; reads: _shared/advance-job-stage, _shared/create-job-from-quote, clients.html, fn analyze-meeting-background, fn generate-invoice-notes, home.html
 - **job_variation_entries**: writes: _shared/approve-variation, fn approval-actions, fn bill-variations, fn create-invoice, fn create-variation, fn decline-by-client, fn delete-variation, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sweep-quote-expiry, project.html; reads: _shared/portal-data, _shared/variation-lines, fn accept-variation, home.html, js/supabase-client.js
 - **job_variation_hours**: writes: fn create-variation, project.html; reads: _shared/variation-lines
 - **job_variation_materials**: writes: project.html; reads: _shared/variation-lines, fn delete-variation

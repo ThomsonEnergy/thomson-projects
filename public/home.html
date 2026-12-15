@@ -493,7 +493,7 @@
       // Every check is independent, so they all go out at once; a failed
       // one just leaves its own lines out.
       const queries = {
-        myTasks: supabaseClient.from('job_tasks').select('id').eq('completed', false)
+        myTasks: supabaseClient.from('job_tasks').select('id').eq('completed', false).eq('for_next_visit', false)
           .or(`assigned_to_user_id.eq.${myUserId},assigned_to_role.eq.${myRole}`),
         meetingActs: supabaseClient.from('job_tasks')
           .select('id, description, due_date, remind_at, completed, followed_up_at, assigned_to_user_id, meeting_id, meetings(id, title, created_by)')
