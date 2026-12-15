@@ -51,7 +51,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### home.html: Home - Thomson Energy
 
-- Loads: `supabase-client.js`, `feed.js`, `my-link.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
+- Loads: `supabase-client.js`, `feed.js`, `my-link.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
 
 ### inbox.html: Inbox - TEops
 
@@ -118,7 +118,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### my-day.html: My Day - Thomson Energy
 
-- Loads: `supabase-client.js`, `leave-hours.js`, `template-questions.js`, `theme.js`
+- Loads: `supabase-client.js`, `leave-hours.js`, `clock-activity.js`, `template-questions.js`, `theme.js`
 
 ### new-project.html: New quote - TEops
 
@@ -295,7 +295,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### timesheets.html: Timesheets - TEops
 
-- Loads: `supabase-client.js`, `split-sliders.js`, `leave-hours.js`, `theme.js`
+- Loads: `supabase-client.js`, `clock-activity.js`, `split-sliders.js`, `leave-hours.js`, `theme.js`
 - Calls functions: `push-timesheets-to-xero`, `sync-leave-balances-now`
 
 ### tools.html: Tools - Thomson Energy
@@ -321,6 +321,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **client-statement.js**: A client's statement, from staff pages (owner, 15 and 16 Nov 2026): what the client owes across all their jobs, with Open statement ... Loaded by: clients.html, invoice-actions.js. Calls: `generate-client-document-pdf`.
 - **clients-agreement.js**: The commercial agreement on a client (item 48, spec D1a), under the agreement dropdown on the Clients page: when it was sent or withdrawn, "Send ... Loaded by: clients.html. Calls: `generate-client-document-pdf`.
 - **clients-portal.js**: The client portal card on the Clients page (backlog item 74): who can log in (the client's own email plus every contact with the Portal tick), when ... Loaded by: clients.html, job-contacts.js. Calls: `client-referral`, `lead-reward`, `portal-invite`.
+- **clock-activity.js**: Packing, Travelling or On site: what a shift on a job was spent on (time_entries.activity, backlog item 141). Loaded by: home.html, job-time.js, my-day.html, supabase-client.js, timesheets.html.
 - **document-signing.js**: Shared "review and sign" panel for onboarding documents, used by onboarding.html and policy-update.html. Loaded by: onboarding.html, policy-update.html. Calls: `generate-signed-document`.
 - **electrical-symbols.js**: Electrical plan symbols, cable types and the symbol/cable schedule for the markup editor (openPhotoMarkup in supabase-client.js). Loaded by: project.html.
 - **email-compose.js**: Sending email from the Sales inbox (sales@) or your own My inbox - used by the Inbox page and by the job page. Loaded by: client-statement.js, clients-agreement.js, inbox.html, new-project.html, project.html, purchase-order.html, purchase-orders.html, supabase-client.js. Calls: `email-actions`, `extract-email-job`, `get-email-attachment`, `send-gmail`.
@@ -1132,7 +1133,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **supplier_statements**: writes: _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-email, fn supplier-checks, supplier-detail.html; reads: _shared/routing-replies, fn ops-digest, ops.html, supplier-checks.html
 - **suppliers**: writes: _shared/push-bill-to-xero, _shared/supplier-verify, fn price-list-inbox, js/supabase-client.js, supplier-detail.html, suppliers.html; reads: _shared/bill-check, _shared/ops-actions, _shared/po-delivery, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-email, fn supplier-checks, js/global-search.js, js/po-delivery.js, js/po-lines.js, js/stock-picker.js, js/supplier-quotes.js, price-lists.html, project.html, stock.html, supplier-bills.html, supplier-checks.html, tools.html
 - **tech_support_contacts**: writes: support.html
-- **time_entries**: writes: _shared/ai-actions, _shared/create-job-from-quote, _shared/sm8-labour, _shared/time-entry-moves, fn admin-update-time-entry, fn push-timesheets-to-xero, js/supabase-client.js, my-day.html, projects.html, timesheets.html; reads: _shared/compute-labour-cost, _shared/job-actuals, _shared/job-plan, _shared/portal-data, _shared/variation-lines, fn create-invoice, fn delete-variation, fn get-itemised-labour-cost, fn get-review-request, fn update-invoice-lines, home.html, js/job-time.js, project.html, schedule.html, staff.html
+- **time_entries**: writes: _shared/ai-actions, _shared/create-job-from-quote, _shared/sm8-labour, _shared/time-entry-moves, fn admin-update-time-entry, fn push-timesheets-to-xero, js/supabase-client.js, my-day.html, projects.html, timesheets.html; reads: _shared/compute-labour-cost, _shared/job-actuals, _shared/job-plan, _shared/portal-data, _shared/variation-lines, fn create-invoice, fn delete-variation, fn get-itemised-labour-cost, fn get-review-request, fn update-invoice-lines, home.html, js/clock-activity.js, js/job-time.js, project.html, schedule.html, staff.html
 - **tools**: writes: tools.html
 - **variations**: writes: _shared/approve-variation, project.html
 - **xero_account_mapping**: writes: settings.html; reads: _shared/build-xero-credit-note-payload, _shared/build-xero-invoice-payload, _shared/lead-rewards, _shared/push-bill-to-xero, fn sync-sm8-deposits-to-xero, js/clients-portal.js, js/invoice-actions.js, project.html
@@ -1279,6 +1280,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **supplier_names**: js/supabase-client.js, project.html, purchase-orders.html, stock.html, vehicle-stock.html
 - **supplier_quote_approve**: js/supplier-quotes.js
 - **sweep_job_booked**: fn sweep-job-booked
+- **switch_open_shift**: js/clock-activity.js
 - **tidy_notifications**: fn send-notifications
 - **time_offer_option_status**: fn get-time-offer
 - **tool_create**: tools.html

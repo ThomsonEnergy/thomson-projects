@@ -1,5 +1,6 @@
 // POST /.netlify/functions/admin-update-time-entry
-// Body: { entryId, project_id, cost_centre_id, selected_cost_centre_ids, time_category }
+// Body: { entryId, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity }
+//       activity (backlog item 141) is 'packing', 'travel' or 'onsite'; left as it is when not sent
 //       { entryId, clock_in, clock_out }   ServiceM8 entries only: correct the times
 //       { entryId, delete: true }          ServiceM8 entries only: remove it
 //       { action: 'move', entryIds, project_id, stage_ids, time_category }
@@ -43,9 +44,12 @@ exports.handler = async (event) => {
       });
       return { statusCode: result.ok ? 200 : 400, body: JSON.stringify(result) };
     }
-    const { entryId, project_id, cost_centre_id, selected_cost_centre_ids, time_category } = body;
+    const { entryId, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity } = body;
     if (!entryId) {
       return { statusCode: 400, body: JSON.stringify({ error: 'entryId is required' }) };
+    }
+    if (activity !== undefined && !['packing', 'travel', 'onsite'].includes(activity)) {
+      return { statusCode: 400, body: JSON.stringify({ error: 'Pick Packing, Travelling or On site.' }) };
     }
 
     const { data: existing, error: fetchErr } = await supabaseAdmin
@@ -108,6 +112,8 @@ exports.handler = async (event) => {
         project_id: project_id || null,
         ...stagePatch(stageIds),
         time_category: time_category || 'job',
+        // only time on a job is Packing, Travelling or On site
+        ...(activity !== undefined ? { activity: project_id ? activity : 'onsite' } : {}),
         ...timePatch,
       })
       .eq('id', entryId);

@@ -3424,7 +3424,7 @@ function roundToQuarterHour(date) {
 // at each Sydney midnight it crosses - shared by my-day.html and the
 // quick clock in/out button on home.html so there's one place that knows
 // how to do this correctly. `entry` needs id/staff_id/project_id/
-// cost_centre_id/selected_cost_centre_ids/time_category/clock_in.
+// cost_centre_id/selected_cost_centre_ids/time_category/clock_in/activity.
 // `opts.clockOutIso` overrides "now" (e.g. a rounded/edited punch time).
 // `opts.carryFields` (e.g. a corrected cost centre) applies to the closed
 // segment AND any overnight carryover segments, since it describes the
@@ -3463,6 +3463,7 @@ async function clockOutActiveEntry(entry, opts = {}) {
     const extraEntries = segments.slice(1).map(seg => ({
       staff_id: entry.staff_id, project_id: entry.project_id, cost_centre_id: entry.cost_centre_id,
       selected_cost_centre_ids: entry.selected_cost_centre_ids, time_category: entry.time_category,
+      activity: entry.activity,
       ...carryFields,
       clock_in: seg.clock_in, clock_out: seg.clock_out,
     }));
@@ -3484,7 +3485,7 @@ async function clockOutActiveEntry(entry, opts = {}) {
 const loadSplitSliders = () => loadJsOnce('/js/split-sliders.js?v=2', () => typeof mountSplitSliders === 'function');
 
 // `entry` needs id/staff_id/project_id/cost_centre_id/
-// selected_cost_centre_ids/time_category/clock_in. Calls `onDone` (if
+// selected_cost_centre_ids/time_category/clock_in/activity. Calls `onDone` (if
 // given) once the clock-out has actually saved. `opts.switchTo`
 // ({projectId, label}), when given, clocks straight into that job once
 // this clock-out (and its before-you-go step) is done - see
@@ -3505,6 +3506,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     : (entry.cost_centre_id ? [entry.cost_centre_id] : []);
   let splitPercentages = [];
   try {
+    await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftRunRows === 'function');
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }] = await Promise.all([
         supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason').eq('id', entry.project_id).maybeSingle(),
@@ -3553,6 +3555,10 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // once per day even if it's clocked in and out of more than once.
   const lahaAlreadyLogged = todaysEntries.some(r => r.project_id === entry.project_id && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
 
+  // Packing, Travelling and On site pieces (item 141) are one run for the break question.
+  const runRows = shiftRunRows(entry, recentEntries);
+  const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
+
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', stayedOvernight: null, markedComplete: false };
 
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -3560,7 +3566,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // Sensible break-start default so Yes then Continue works without the
   // picker: 12:00 when it falls inside the shift, else the shift midpoint.
   function defaultBreakStart() {
-    const inD = new Date(entry.clock_in), outD = new Date(state.outIso);
+    const inD = new Date(runStartIso), outD = new Date(state.outIso);
     const noon = new Date(outD); noon.setHours(12, 0, 0, 0);
     if (noon > inD && noon < outD) return '12:00';
     return timePartLocal(roundToQuarterHour(new Date((inD.getTime() + outD.getTime()) / 2)));
@@ -3626,8 +3632,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       if (combined <= new Date(entry.clock_in)) { msg.innerHTML = `<div class="error-box">Clock-out must be after your clock-in time.</div>`; return; }
       state.outIso = combined.toISOString();
       // Only worth asking about a break when this shift runs past 6 hours: a shorter one does not
-      // need one, and the break sits on this one row and comes off its paid hours (bug M1).
-      const shiftHours = (combined - new Date(entry.clock_in)) / 3600000;
+      // need one, and the break sits on one row and comes off its paid hours (bug M1).
+      const shiftHours = (combined - new Date(runStartIso)) / 3600000;
       if (breakAlreadyLogged || shiftHours <= 6) proceedAfterBreak(); else renderStep2();
     });
 
@@ -3753,7 +3759,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     const onceFields = {};
     // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
     // whatever an earlier pass through the break step left in state.
-    const shiftHoursNow = (new Date(state.outIso) - new Date(entry.clock_in)) / 3600000;
+    const shiftHoursNow = (new Date(state.outIso) - new Date(runStartIso)) / 3600000;
     if (state.breakTaken !== null && shiftHoursNow > 6) {
       onceFields.break_taken = state.breakTaken;
       if (state.breakTaken) {
@@ -3773,9 +3779,12 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     }
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
-    let saveError = null;
+    // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
+    let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
 
-    if (!doingSplit) {
+    if (saveError) {
+      // nothing else is written
+    } else if (!doingSplit) {
       const carryFields = {};
       if (chosenCentres.length === 1) { carryFields.cost_centre_id = chosenCentres[0]; carryFields.selected_cost_centre_ids = null; }
       else { carryFields.cost_centre_id = null; carryFields.selected_cost_centre_ids = null; }
@@ -3818,7 +3827,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
       const inserts = rows.slice(1).map((r, j) => ({
         staff_id: entry.staff_id, project_id: entry.project_id, cost_centre_id: r.cost_centre_id,
-        time_category: entry.time_category, clock_in: r.clock_in, clock_out: r.clock_out,
+        time_category: entry.time_category, activity: entry.activity, clock_in: r.clock_in, clock_out: r.clock_out,
         ...(breakRow === j + 1 ? breakFields : {}),
       }));
       if (!saveError && inserts.length) {
@@ -3829,7 +3838,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       if (!saveError && segments.length > 1) {
         const extra = segments.slice(1).map(seg => ({
           staff_id: entry.staff_id, project_id: entry.project_id, cost_centre_id: null,
-          selected_cost_centre_ids: chosenCentres, time_category: entry.time_category,
+          selected_cost_centre_ids: chosenCentres, time_category: entry.time_category, activity: entry.activity,
           clock_in: seg.clock_in, clock_out: seg.clock_out,
         }));
         const { error: e2 } = await insertTimeEntriesOnce(entry.staff_id, extra);
@@ -6838,7 +6847,7 @@ const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof s
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
 // The invoice panel and its helpers (item 61): the Invoices page, the job's Invoices tab and the Invoice
 // actual costs panel. The three files do not depend on each other at load, so they come down together.
-const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=13', () => typeof openInvoiceActualCostsPanel === 'function');
+const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=14', () => typeof openInvoiceActualCostsPanel === 'function');
 // Picking or adding a Stock item (js/stock-picker.js): the Stock / prebuild picker on variations and
 // invoices, what a picker shows beside an item, and the Add to Stock panel and tick (item 121).
 const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof openVariationStockPicker === 'function');

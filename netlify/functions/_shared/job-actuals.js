@@ -87,7 +87,7 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
   const centreOf = (id) => (id && centres.some(c => c.id === id) ? id : firstId);
 
   const [entriesRead, usageRead, invItemsRead, openInvoicesRead, lookups] = await Promise.all([
-    supabaseAdmin.from('time_entries').select('id, staff_id, clock_in, clock_out, break_minutes, cost_centre_id, selected_cost_centre_ids, billable').eq('project_id', projectId).not('clock_out', 'is', null).order('clock_in'),
+    supabaseAdmin.from('time_entries').select('id, staff_id, clock_in, clock_out, break_minutes, cost_centre_id, selected_cost_centre_ids, billable, activity').eq('project_id', projectId).not('clock_out', 'is', null).order('clock_in'),
     // every material costed to this job: PO lines received to it (whichever PO they are on, less any moved
     // off) and Stock draws. Lines received to the Warehouse or moved to another job are not here.
     supabaseAdmin.from('job_material_usage').select('id, cost_centre_id, quantity, unit_cost, source, billable, material_id, created_at, materials(name), purchase_order_line_items(description, purchase_orders(po_number))').eq('project_id', projectId).order('created_at'),
@@ -165,6 +165,7 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
         hours: r2(hours * share),
         bands,
         billable: e.billable !== false,
+        activity: e.activity || 'onsite', // packing, travel or onsite (item 141): the panel names travel and packing rows
         invoiced: billed,
         invoiceNumber: billed ? invoiceOfEntry.get(e.id) : null,
       });
