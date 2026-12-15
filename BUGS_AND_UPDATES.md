@@ -28,7 +28,7 @@ When I'm in a client card adding a new site, I should also be able to allocate t
 ### Bug: task required before scheduling
 - **Reported:** 14 Dec 2026, 09:32 pm by Cooper McGrath
 - **Page/feature:** tasks on job
-- **What's happening:** i cant remove a required before scheduling task
+- **What's happening:** i cant remove a required task before scheduling task
 - **Expected instead:** i should be able to remove the required before scheduling or bypass it somehow without deleting the whole task
 - **Record id:** 5f17d69b-4760-46ea-b2cc-d1ea15dcbd83
 
