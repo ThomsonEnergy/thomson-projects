@@ -9,6 +9,8 @@
 //   node scripts/proposal-fits.js --root ../other/public (another copy of the site, for a before picture)
 //   node scripts/proposal-fits.js --settings path.json (company settings laid over the made-up ones, e.g. the
 //                                                     proposal pictures get_public_company_settings returns)
+//   node scripts/proposal-fits.js --options path.json  (a quote with options, the shape get_quote_options
+//                                                     returns: the fixture quote is the option whose id matches)
 //
 // Playwright is pre-installed in cloud sessions (as for scripts/smoke.js). Nothing is written anywhere
 // but --out. The fixture holds no real client: scripts/fixtures/proposal-solar-battery.json.
@@ -21,6 +23,7 @@ const opt = (name, fallback) => { const i = args.indexOf(`--${name}`); return i 
 const root = path.resolve(opt('root', path.join(__dirname, '..', 'public')));
 const fixture = JSON.parse(fs.readFileSync(path.resolve(opt('fixture', path.join(__dirname, 'fixtures', 'proposal-solar-battery.json'))), 'utf8'));
 const out = opt('out', '') ? path.resolve(opt('out', '')) : null;
+const options = opt('options', '') ? JSON.parse(fs.readFileSync(path.resolve(opt('options', '')), 'utf8')) : null;
 const settings = { company_name: 'Thomson Energy', logo_url: null, abn: '00 000 000 000', phone: '0400 000 000', address: '1 Fixture Way, Testville NSW 2000', licenses: 'Fixture licence',
   ...(opt('settings', '') ? JSON.parse(fs.readFileSync(path.resolve(opt('settings', '')), 'utf8')) : {}) };
 const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
@@ -53,6 +56,7 @@ const VIEWS = [
       if (url.hostname === 'localhost') return route.continue();
       if (url.pathname.includes('/rpc/get_quote_by_token')) return route.fulfill({ json: fixture });
       if (url.pathname.includes('/rpc/get_public_company_settings')) return route.fulfill({ json: settings });
+      if (url.pathname.includes('/rpc/get_quote_options')) return route.fulfill({ json: options });
       return route.fulfill({ json: [] }); // fonts, pictures and anything else off the machine
     });
     await page.goto(`${base}/quote.html?token=fixture${view.query}`);

@@ -94,12 +94,14 @@ async function requireLogin() {
   // the nav, theme and role checks) and the pending documents check all go
   // out together. A failed pending check (e.g. code deployed before its
   // migration) never blocks anyone.
-  const [alive, profile, pending] = await Promise.all([
+  const [alive, profile, pending, asked] = await Promise.all([
     checkSessionAlive(),
     getMyProfile(),
     gated ? supabaseClient.rpc('my_pending_documents') : Promise.resolve(null),
+    gated ? licenceUpdatesAsked(session.user.id) : Promise.resolve([]),
   ]);
   if (!alive) return null;
+  showLicenceUpdateBar(asked);
 
   if (gated) {
     if (profile && !profile.onboarding_completed_at) {
@@ -135,6 +137,43 @@ function deferPolicyUpdate(session) {
 }
 function policyUpdateDeferred(session) {
   try { return localStorage.getItem(POLICY_LATER_KEY) === policyLaterMarker(session); } catch (e) { return false; }
+}
+
+// Item 144: Admin pressed "Ask to update" on one of this person's licences. A red bar
+// sits on top of every page, with no way to close it, until they save the new expiry
+// date or file (the database clears the request then, trigger trg_licence_stamp).
+// A failed read shows nothing and never blocks the page.
+async function licenceUpdatesAsked(userId) {
+  try {
+    const { data } = await supabaseClient.from('profile_licences')
+      .select('id, licence_name').eq('profile_id', userId)
+      .not('update_requested_at', 'is', null).order('update_requested_at');
+    return data || [];
+  } catch (e) { return []; }
+}
+function showLicenceUpdateBar(asked) {
+  const root = document.documentElement;
+  let bar = document.getElementById('licence-update-bar');
+  if (!asked || !asked.length) {
+    if (bar) bar.remove();
+    root.classList.remove('has-alert-bar');
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('a');
+    bar.id = 'licence-update-bar';
+    document.body.prepend(bar);
+    // Whole-screen pages (Chat, Inbox) size themselves to the window under the bars.
+    const fit = () => root.style.setProperty('--alert-h', bar.offsetHeight + 'px');
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); else window.addEventListener('resize', fit);
+    root.classList.add('has-alert-bar');
+  }
+  bar.href = '/settings.html?licence=' + encodeURIComponent(asked[0].id);
+  const what = asked.length === 1
+    ? `your ${escapeHtml(asked[0].licence_name || 'licence')}`
+    : `${asked.length} licences: ${asked.map(l => escapeHtml(l.licence_name || 'licence')).join(', ')}`;
+  bar.innerHTML = `<span>Please update ${what}.</span><span class="licence-update-go">Update now</span>`;
+  root.style.setProperty('--alert-h', bar.offsetHeight + 'px');
 }
 
 function showPolicyUpdateBanner() {
@@ -254,6 +293,9 @@ async function saveLicenceRows(oldIds, rows) {
     const { error } = await supabaseClient.from('profile_licences').delete().in('id', gone);
     if (error) throw error;
   }
+  // The red "please update" bar goes as soon as the asked-for licence is in.
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) showLicenceUpdateBar(await licenceUpdatesAsked(session.user.id));
 }
 
 async function runCredentialExtraction(file) {
@@ -2734,7 +2776,7 @@ function loadGlobalSearch() {
   if (window.__globalSearchScript || !document.querySelector('.topbar-right')) return;
   window.__globalSearchScript = true;
   const s = document.createElement('script');
-  s.src = '/js/global-search.js?v=6';
+  s.src = '/js/global-search.js?v=7';
   document.head.appendChild(s);
 }
 
@@ -3280,6 +3322,7 @@ async function searchProjects(query, limit = 15) {
   const { data, error } = await supabaseClient
     .from('projects')
     .select('id, name, job_number, quote_number, client_name, client_address, pipeline_stage, laha_approved')
+    .is('alternative_of', null) // an alternative on a quote (item 133) is an option on that quote, never a pick of its own
     .or(orClauses.join(','))
     .order('created_at', { ascending: false })
     .limit(limit);
@@ -3423,7 +3466,7 @@ function roundToQuarterHour(date) {
 // at each Sydney midnight it crosses - shared by my-day.html and the
 // quick clock in/out button on home.html so there's one place that knows
 // how to do this correctly. `entry` needs id/staff_id/project_id/
-// cost_centre_id/selected_cost_centre_ids/time_category/clock_in.
+// cost_centre_id/selected_cost_centre_ids/time_category/clock_in/activity.
 // `opts.clockOutIso` overrides "now" (e.g. a rounded/edited punch time).
 // `opts.carryFields` (e.g. a corrected cost centre) applies to the closed
 // segment AND any overnight carryover segments, since it describes the
@@ -3462,6 +3505,7 @@ async function clockOutActiveEntry(entry, opts = {}) {
     const extraEntries = segments.slice(1).map(seg => ({
       staff_id: entry.staff_id, project_id: entry.project_id, cost_centre_id: entry.cost_centre_id,
       selected_cost_centre_ids: entry.selected_cost_centre_ids, time_category: entry.time_category,
+      activity: entry.activity,
       ...carryFields,
       clock_in: seg.clock_in, clock_out: seg.clock_out,
     }));
@@ -3483,7 +3527,7 @@ async function clockOutActiveEntry(entry, opts = {}) {
 const loadSplitSliders = () => loadJsOnce('/js/split-sliders.js?v=2', () => typeof mountSplitSliders === 'function');
 
 // `entry` needs id/staff_id/project_id/cost_centre_id/
-// selected_cost_centre_ids/time_category/clock_in. Calls `onDone` (if
+// selected_cost_centre_ids/time_category/clock_in/activity. Calls `onDone` (if
 // given) once the clock-out has actually saved. `opts.switchTo`
 // ({projectId, label}), when given, clocks straight into that job once
 // this clock-out (and its before-you-go step) is done - see
@@ -3504,6 +3548,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     : (entry.cost_centre_id ? [entry.cost_centre_id] : []);
   let splitPercentages = [];
   try {
+    await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftRunRows === 'function');
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }] = await Promise.all([
         supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason').eq('id', entry.project_id).maybeSingle(),
@@ -3552,6 +3597,10 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // once per day even if it's clocked in and out of more than once.
   const lahaAlreadyLogged = todaysEntries.some(r => r.project_id === entry.project_id && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
 
+  // Packing, Travelling and On site pieces (item 141) are one run for the break question.
+  const runRows = shiftRunRows(entry, recentEntries);
+  const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
+
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', stayedOvernight: null, markedComplete: false };
 
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -3559,7 +3608,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // Sensible break-start default so Yes then Continue works without the
   // picker: 12:00 when it falls inside the shift, else the shift midpoint.
   function defaultBreakStart() {
-    const inD = new Date(entry.clock_in), outD = new Date(state.outIso);
+    const inD = new Date(runStartIso), outD = new Date(state.outIso);
     const noon = new Date(outD); noon.setHours(12, 0, 0, 0);
     if (noon > inD && noon < outD) return '12:00';
     return timePartLocal(roundToQuarterHour(new Date((inD.getTime() + outD.getTime()) / 2)));
@@ -3625,8 +3674,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       if (combined <= new Date(entry.clock_in)) { msg.innerHTML = `<div class="error-box">Clock-out must be after your clock-in time.</div>`; return; }
       state.outIso = combined.toISOString();
       // Only worth asking about a break when this shift runs past 6 hours: a shorter one does not
-      // need one, and the break sits on this one row and comes off its paid hours (bug M1).
-      const shiftHours = (combined - new Date(entry.clock_in)) / 3600000;
+      // need one, and the break sits on one row and comes off its paid hours (bug M1).
+      const shiftHours = (combined - new Date(runStartIso)) / 3600000;
       if (breakAlreadyLogged || shiftHours <= 6) proceedAfterBreak(); else renderStep2();
     });
 
@@ -3752,7 +3801,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     const onceFields = {};
     // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
     // whatever an earlier pass through the break step left in state.
-    const shiftHoursNow = (new Date(state.outIso) - new Date(entry.clock_in)) / 3600000;
+    const shiftHoursNow = (new Date(state.outIso) - new Date(runStartIso)) / 3600000;
     if (state.breakTaken !== null && shiftHoursNow > 6) {
       onceFields.break_taken = state.breakTaken;
       if (state.breakTaken) {
@@ -3772,9 +3821,12 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     }
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
-    let saveError = null;
+    // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
+    let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
 
-    if (!doingSplit) {
+    if (saveError) {
+      // nothing else is written
+    } else if (!doingSplit) {
       const carryFields = {};
       if (chosenCentres.length === 1) { carryFields.cost_centre_id = chosenCentres[0]; carryFields.selected_cost_centre_ids = null; }
       else { carryFields.cost_centre_id = null; carryFields.selected_cost_centre_ids = null; }
@@ -3817,7 +3869,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
       const inserts = rows.slice(1).map((r, j) => ({
         staff_id: entry.staff_id, project_id: entry.project_id, cost_centre_id: r.cost_centre_id,
-        time_category: entry.time_category, clock_in: r.clock_in, clock_out: r.clock_out,
+        time_category: entry.time_category, activity: entry.activity, clock_in: r.clock_in, clock_out: r.clock_out,
         ...(breakRow === j + 1 ? breakFields : {}),
       }));
       if (!saveError && inserts.length) {
@@ -3828,7 +3880,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       if (!saveError && segments.length > 1) {
         const extra = segments.slice(1).map(seg => ({
           staff_id: entry.staff_id, project_id: entry.project_id, cost_centre_id: null,
-          selected_cost_centre_ids: chosenCentres, time_category: entry.time_category,
+          selected_cost_centre_ids: chosenCentres, time_category: entry.time_category, activity: entry.activity,
           clock_in: seg.clock_in, clock_out: seg.clock_out,
         }));
         const { error: e2 } = await insertTimeEntriesOnce(entry.staff_id, extra);
@@ -4670,16 +4722,38 @@ async function findLinkedSiteInspection(project) {
     if (viaLead) return viaLead;
   }
 
+  // the quote whose options are the group (item 133): this quote's main one, or for a job its source quote's
+  let mainId = project.job_number ? null : (project.alternative_of || project.id);
   if (project.source_quote_id) {
     const { data: viaQuote } = await supabaseClient.from('site_inspections')
       .select('id, status').eq('project_id', project.source_quote_id).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (viaQuote) return viaQuote;
 
-    const { data: quote } = await supabaseClient.from('projects').select('lead_id').eq('id', project.source_quote_id).maybeSingle();
+    const { data: quote } = await supabaseClient.from('projects').select('lead_id, alternative_of').eq('id', project.source_quote_id).maybeSingle();
+    mainId = quote?.alternative_of || project.source_quote_id;
     if (quote?.lead_id) {
       const { data: viaQuoteLead } = await supabaseClient.from('site_inspections')
         .select('id, status').eq('lead_id', quote.lead_id).order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (viaQuoteLead) return viaQuoteLead;
+    }
+  }
+
+  // A quote with options (item 133): the visit was recorded on one of them (or on that one's lead),
+  // and it is the same site for every option and for the job made from any of them.
+  if (mainId) {
+    const quoteId = project.source_quote_id || project.id;
+    const { data: group } = await supabaseClient.from('projects').select('id, lead_id').or(`id.eq.${mainId},alternative_of.eq.${mainId}`).is('job_number', null);
+    const others = (group || []).filter(r => r.id !== quoteId);
+    if (others.length) {
+      const { data: viaOption } = await supabaseClient.from('site_inspections')
+        .select('id, status').in('project_id', others.map(r => r.id)).order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (viaOption) return viaOption;
+      const leadIds = [...new Set(others.map(r => r.lead_id).filter(Boolean))];
+      if (leadIds.length) {
+        const { data: viaOptionLead } = await supabaseClient.from('site_inspections')
+          .select('id, status').in('lead_id', leadIds).order('created_at', { ascending: false }).limit(1).maybeSingle();
+        if (viaOptionLead) return viaOptionLead;
+      }
     }
   }
 
@@ -6816,7 +6890,7 @@ const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof s
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
 // The invoice panel and its helpers (item 61): the Invoices page, the job's Invoices tab and the Invoice
 // actual costs panel. The three files do not depend on each other at load, so they come down together.
-const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=13', () => typeof openInvoiceActualCostsPanel === 'function');
+const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=14', () => typeof openInvoiceActualCostsPanel === 'function');
 // Picking or adding a Stock item (js/stock-picker.js): the Stock / prebuild picker on variations and
 // invoices, what a picker shows beside an item, and the Add to Stock panel and tick (item 121).
 const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof openVariationStockPicker === 'function');
@@ -7419,53 +7493,65 @@ async function checkCostCentreHasActivity(costCentre) {
 async function deleteProject(projectId) {
   const step = (name, res) => { if (res.error) throw new Error(`Delete stopped at ${name}: ${res.error.message}`); return res.data; };
 
-  const centres = step('cost centres (lookup)', await supabaseClient.from('cost_centres').select('id').eq('project_id', projectId));
-  const centreIds = (centres || []).map(c => c.id);
-  const invoices = step('invoices (lookup)', await supabaseClient.from('invoices').select('id').eq('project_id', projectId));
-  const invoiceIds = (invoices || []).map(i => i.id);
-  const pos = step('purchase orders (lookup)', await supabaseClient.from('purchase_orders').select('id').eq('project_id', projectId));
-  const poIds = (pos || []).map(po => po.id);
+  // A quote's alternatives (item 133) go with it. Each is looked up and checked like the quote
+  // itself before the first delete, so nothing goes unless all of it can, then they are deleted
+  // ahead of the quote (the database's own "drop the alternatives" trigger is only the backstop).
+  const alts = step('alternatives (lookup)', await supabaseClient.from('projects').select('id').eq('alternative_of', projectId));
+  const ids = [...(alts || []).map(a => a.id), projectId];
 
   // Everything that would make the database refuse the last steps is checked before the first delete:
   // before this, the invoices and claims were already gone by the time the project delete failed, and
   // the job was left standing with empty stages (bug M5). Pricing roles (the only ones who can delete)
   // see every row of these tables, so the counts are complete. One message lists the lot.
   const blockers = [];
-  const count = async (name, q) => {
-    const { count: n, error } = await q;
-    if (error) throw new Error(`Delete stopped at ${name} (check): ${error.message}`);
-    if (n) blockers.push(`${n} ${name}`);
-  };
   const head = (table) => supabaseClient.from(table).select('id', { count: 'exact', head: true });
-  await count('timesheet entries', head('time_entries').eq('project_id', projectId));
-  await count('schedule bookings', head('schedule_assignments').eq('project_id', projectId));
-  await count('supplier bills', head('supplier_bills').eq('project_id', projectId));
-  await count('DNSP records', head('dnsp_records').eq('project_id', projectId));
-  await count('stock usage rows', head('job_material_usage').eq('project_id', projectId));
-  if (centreIds.length) await count('stock usage rows on its stages', head('job_material_usage').is('project_id', null).in('cost_centre_id', centreIds));
-  await count('PO lines moved onto it from other POs', head('purchase_order_line_items').eq('destination_job_id', projectId));
-  if (poIds.length) await count('received PO lines', head('purchase_order_line_items').in('po_id', poIds).eq('received', true));
+  const plans = [];
+  for (const id of ids) {
+    const where = id === projectId ? '' : ' on its alternative';
+    const centres = step('cost centres (lookup)', await supabaseClient.from('cost_centres').select('id').eq('project_id', id));
+    const centreIds = (centres || []).map(c => c.id);
+    const invoices = step('invoices (lookup)', await supabaseClient.from('invoices').select('id').eq('project_id', id));
+    const invoiceIds = (invoices || []).map(i => i.id);
+    const pos = step('purchase orders (lookup)', await supabaseClient.from('purchase_orders').select('id').eq('project_id', id));
+    const poIds = (pos || []).map(po => po.id);
+    const count = async (name, q) => {
+      const { count: n, error } = await q;
+      if (error) throw new Error(`Delete stopped at ${name} (check): ${error.message}`);
+      if (n) blockers.push(`${n} ${name}${where}`);
+    };
+    await count('timesheet entries', head('time_entries').eq('project_id', id));
+    await count('schedule bookings', head('schedule_assignments').eq('project_id', id));
+    await count('supplier bills', head('supplier_bills').eq('project_id', id));
+    await count('DNSP records', head('dnsp_records').eq('project_id', id));
+    await count('stock usage rows', head('job_material_usage').eq('project_id', id));
+    if (centreIds.length) await count('stock usage rows on its stages', head('job_material_usage').is('project_id', null).in('cost_centre_id', centreIds));
+    await count('PO lines moved onto it from other POs', head('purchase_order_line_items').eq('destination_job_id', id));
+    if (poIds.length) await count('received PO lines', head('purchase_order_line_items').in('po_id', poIds).eq('received', true));
+    plans.push({ id, centreIds, invoiceIds, poIds });
+  }
   if (blockers.length) {
     throw new Error(`This job cannot be deleted while it has ${blockers.join(', ')}. Remove or move those first (received PO lines: Undo received), then try again.`);
   }
 
-  if (invoiceIds.length) {
-    step('invoice claims', await supabaseClient.from('invoice_claims').delete().in('invoice_id', invoiceIds));
-    step('invoices', await supabaseClient.from('invoices').delete().in('id', invoiceIds));
-  }
+  for (const { id, centreIds, invoiceIds, poIds } of plans) {
+    if (invoiceIds.length) {
+      step('invoice claims', await supabaseClient.from('invoice_claims').delete().in('invoice_id', invoiceIds));
+      step('invoices', await supabaseClient.from('invoices').delete().in('id', invoiceIds));
+    }
 
-  if (poIds.length) {
-    step('purchase order lines', await supabaseClient.from('purchase_order_line_items').delete().in('po_id', poIds));
-    step('purchase orders', await supabaseClient.from('purchase_orders').delete().in('id', poIds));
-  }
+    if (poIds.length) {
+      step('purchase order lines', await supabaseClient.from('purchase_order_line_items').delete().in('po_id', poIds));
+      step('purchase orders', await supabaseClient.from('purchase_orders').delete().in('id', poIds));
+    }
 
-  if (centreIds.length) {
-    step('stage line items', await supabaseClient.from('cost_centre_line_items').delete().in('cost_centre_id', centreIds));
-    step('stage photo groups', await supabaseClient.from('cost_centre_photo_groups').delete().in('cost_centre_id', centreIds));
-    step('cost centres', await supabaseClient.from('cost_centres').delete().in('id', centreIds));
-  }
+    if (centreIds.length) {
+      step('stage line items', await supabaseClient.from('cost_centre_line_items').delete().in('cost_centre_id', centreIds));
+      step('stage photo groups', await supabaseClient.from('cost_centre_photo_groups').delete().in('cost_centre_id', centreIds));
+      step('cost centres', await supabaseClient.from('cost_centres').delete().in('id', centreIds));
+    }
 
-  step('the project', await supabaseClient.from('projects').delete().eq('id', projectId));
+    step('the project', await supabaseClient.from('projects').delete().eq('id', id));
+  }
 }
 
 // The only way a count is changed by hand: one server step (stock_set_count), locked and logged on

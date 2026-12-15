@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=28" />
+<link rel="stylesheet" href="/css/style.css?v=29" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -195,7 +195,8 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=164"></script>
+  <script src="/js/supabase-client.js?v=165"></script>
+  <script src="/js/clock-activity.js?v=1"></script>
   <script src="/js/split-sliders.js?v=2"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/leave-form.js?v=2"></script>
@@ -350,7 +351,7 @@
 
       const { data: entries, error } = await supabaseClient
         .from('time_entries')
-        .select('id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, clock_in, clock_out, xero_pushed_at, break_taken, break_start, break_minutes, break_skip_reason, projects(name, job_number, quote_number)')
+        .select('id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, clock_out, xero_pushed_at, break_taken, break_start, break_minutes, break_skip_reason, projects(name, job_number, quote_number)')
         .eq('staff_id', myUserId)
         .is('sm8_activity_uuid', null) // ServiceM8 imports show on the job only
         .gte('clock_in', sydneyMidnightUtc(localDateStr(rangeStart)).toISOString())
@@ -404,7 +405,7 @@
               }
             }
             return `<div class="week-entry-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; margin:4px 0; font-size:13px; border-radius:6px; background:var(--surface-2);">
-              <span><strong>${timesLabel}</strong> &middot; ${escapeHtml(jobLabel)}${splitNote ? ' &middot; ' + splitNote : ''}</span>
+              <span><strong>${timesLabel}</strong> &middot; ${escapeHtml(jobLabel)}${splitNote ? ' &middot; ' + splitNote : ''} ${shiftActivityTagHtml(e)}</span>
               <span class="subtitle">${dur}</span>
             </div>`;
           }).join('');
@@ -662,6 +663,7 @@
         key: dayBlockKeySeq++, id: null, projectId: null, projectLabel: '', projectLahaApproved: false, ccIds: [],
         clockInTime: '', clockOutTime: '', xeroPushed: false, centres: [], splitPercentages: [],
         origClockIn: null, origClockOut: null, origProjectId: null, origProjectLabel: '', timeCategory: 'admin', stayedOvernight: null,
+        activity: 'onsite', // packing, travel or onsite: only kept for a block on a job (item 141)
       };
     }
     function dayBlockFromEntry(e) {
@@ -676,6 +678,7 @@
         origProjectLabel: e.projects ? projectRef(e.projects) : '',
         timeCategory: (e.time_category && e.time_category !== 'job') ? e.time_category : 'admin',
         stayedOvernight: e.stayed_overnight !== null && e.stayed_overnight !== undefined ? e.stayed_overnight : null,
+        activity: e.activity || 'onsite',
       };
     }
     // The overnight answer another block for the same job already carries, or null.
@@ -690,7 +693,7 @@
       return end > start ? Math.round((end - start) / 60000) : 0;
     }
 
-    let dayBreak = { taken: null, start: '', minutes: 30, skipReason: '' };
+    let dayBreak = { taken: null, start: '', minutes: 30, skipReason: '', sourceId: null };
 
     async function openDayEditPanel(dateStr, staffId = myUserId, staffName = myProfileName, prefill = null) {
       // The job list loads in the background; the editor needs it for Recent jobs and stage chips
@@ -705,7 +708,7 @@
       const windowEnd = new Date(windowStart); windowEnd.setDate(windowEnd.getDate() + 1);
       const { data: existing, error } = await supabaseClient
         .from('time_entries')
-        .select('id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, clock_in, clock_out, xero_pushed_at, break_taken, break_start, break_minutes, break_skip_reason, stayed_overnight, projects(name, job_number, quote_number, laha_approved)')
+        .select('id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, clock_out, xero_pushed_at, break_taken, break_start, break_minutes, break_skip_reason, stayed_overnight, projects(name, job_number, quote_number, laha_approved)')
         .eq('staff_id', staffId)
         .is('sm8_activity_uuid', null)
         .gte('clock_in', windowStart.toISOString())
@@ -752,8 +755,8 @@
       // whichever entry already carries an answer, if any.
       const breakSource = (existing || []).find(e => e.break_taken !== null && e.break_taken !== undefined);
       dayBreak = breakSource
-        ? { taken: breakSource.break_taken, start: isoToTimePart(breakSource.break_start), minutes: breakSource.break_minutes || 30, skipReason: breakSource.break_skip_reason || '' }
-        : { taken: null, start: '', minutes: 30, skipReason: '' };
+        ? { taken: breakSource.break_taken, start: isoToTimePart(breakSource.break_start), minutes: breakSource.break_minutes || 30, skipReason: breakSource.break_skip_reason || '', sourceId: breakSource.id }
+        : { taken: null, start: '', minutes: 30, skipReason: '', sourceId: null };
 
       if (prefillBreak) dayBreak = prefillBreak;
       const isSelf = staffId === myUserId;
@@ -852,6 +855,12 @@
             <select class="day-block-category">${timeCategoryOptionsHtml(block.timeCategory)}</select>
             ${block.timeCategory === 'tafe' ? `<p class="subtitle" style="margin:4px 0 0; font-size:12px;">TAFE is a fixed 8 hour day (7:00am to 3:30pm, 30 minute unpaid break) - no clocking in and out.</p>` : ''}
           </div>
+          <div class="day-block-activity-row" style="${block.projectId ? '' : 'display:none;'} margin-top:8px;">
+            <label style="margin-top:0">Spent on</label>
+            <div style="display:flex; gap:6px;">
+              ${SHIFT_ACTIVITIES.map(a => `<button type="button" class="${block.activity === a.value ? '' : 'secondary '}day-block-activity" data-activity="${a.value}" style="flex:1; justify-content:center;">${a.label}</button>`).join('')}
+            </div>
+          </div>
           <div class="day-block-laha-row" style="${block.projectLahaApproved ? '' : 'display:none;'} margin-top:8px; padding:10px; background:var(--surface-2); border-radius:8px;">
             <label style="margin-top:0">This job is LAHA-approved - stayed overnight?</label>
             <div style="display:flex; gap:8px;">
@@ -916,6 +925,7 @@
           block.splitPercentages = [];
           el.querySelector('.day-block-category-row').style.display = 'block';
           el.querySelector('.day-block-laha-row').style.display = 'none';
+          el.querySelector('.day-block-activity-row').style.display = 'none';
           el.querySelector('.day-block-cc').style.display = 'none';
           const q = e.target.value.trim();
           if (q.length === 0) { renderJobResults(cachedProjects.slice(0, 8), 'Recent jobs'); return; }
@@ -943,6 +953,10 @@
         });
         // One answer per job per day: every block on this job takes it.
         const answerLaha = (stayed) => { dayBlocks.forEach(b => { if (b.projectId === block.projectId) { b.stayedOvernight = stayed; if (b.el) renderBlock(b, b.el); } }); };
+        el.querySelectorAll('.day-block-activity').forEach(btn => btn.addEventListener('click', () => {
+          block.activity = btn.dataset.activity;
+          el.querySelectorAll('.day-block-activity').forEach(b => b.classList.toggle('secondary', b !== btn));
+        }));
         el.querySelector('.day-block-laha-yes')?.addEventListener('click', () => answerLaha(true));
         el.querySelector('.day-block-laha-no')?.addEventListener('click', () => answerLaha(false));
         el.querySelectorAll('.day-block-cc-chips .cc-chip').forEach(chip => {
@@ -1069,7 +1083,23 @@
         // clock-out being mandatory); an admin/finance edit of someone
         // else's day can leave it as already recorded (or unanswered)
         // without being blocked.
-        const breakTargetBlock = dayBlocks.find(b => b.clockInTime);
+        // Which block carries it: the one that already does, while it can still hold the break; else
+        // the block the break started in when that is long enough; else the longest block, so the
+        // break always comes off in full (a day cut into Packing, Travelling and On site pieces can
+        // start with a short one, item 141). Not taken: where it already is, else the first block.
+        const timedBlocks = dayBlocks.filter(b => b.clockInTime);
+        const holdsBreak = (b) => dayBreak.taken !== true || dayBlockTotalMinutes(b, dateStr) >= dayBreak.minutes;
+        const breakStartsIn = (b) => {
+          if (dayBreak.taken !== true || !dayBreak.start || !b.clockOutTime) return false;
+          const at = combineDateTime(dateStr, dayBreak.start);
+          return at >= combineDateTime(dateStr, b.clockInTime) && at < combineEndDateTime(dateStr, b.clockOutTime);
+        };
+        const breakTargetBlock = timedBlocks.find(b => b.id && b.id === dayBreak.sourceId && holdsBreak(b))
+          || (dayBreak.taken === true
+            ? (timedBlocks.find(b => breakStartsIn(b) && holdsBreak(b)) || timedBlocks.reduce((best, b) => (!best || dayBlockTotalMinutes(b, dateStr) > dayBlockTotalMinutes(best, dateStr) ? b : best), null))
+            : timedBlocks[0])
+          || null;
+        const noBreakFields = { break_taken: null, break_start: null, break_minutes: null, break_skip_reason: null };
         const dayTotalHours = dayBlocks.reduce((s, b) => s + dayBlockTotalMinutes(b, dateStr), 0) / 60;
         let breakFields = null;
         if (breakTargetBlock) {
@@ -1162,12 +1192,15 @@
               rows.push({ minutes, clock_in: segStart.toISOString(), clock_out: segEnd.toISOString(), cost_centre_id: c.id });
               cursor = segEnd;
             });
+            // the break sits on the longest slice so it always comes off in full (as clock-out does)
+            const breakSlice = rows.reduce((best, r, i) => (r.minutes > rows[best].minutes ? i : best), 0);
             const { error: insErr } = await supabaseClient.from('time_entries').insert(
               rows.map((r, i) => ({
                 staff_id: staffId, project_id: projectId, cost_centre_id: r.cost_centre_id, clock_in: r.clock_in, clock_out: r.clock_out,
                 time_category: 'job', // splitting across stages only ever applies to job time
+                activity: block.activity,
                 stayed_overnight: block.stayedOvernight, // carried onto every segment - push-timesheets-to-xero.js dedupes to 1 night either way
-                ...(i === 0 && isBreakTarget ? breakFields : {}),
+                ...(i === breakSlice && isBreakTarget ? breakFields : {}),
               }))
             );
             if (insErr) throw insErr;
@@ -1184,7 +1217,7 @@
             continue;
           }
 
-          const fields = { project_id: projectId, time_category: projectId ? 'job' : block.timeCategory, stayed_overnight: block.stayedOvernight };
+          const fields = { project_id: projectId, time_category: projectId ? 'job' : block.timeCategory, stayed_overnight: block.stayedOvernight, activity: projectId ? block.activity : 'onsite' };
           if (block.ccIds.length === 1) { fields.cost_centre_id = block.ccIds[0]; fields.selected_cost_centre_ids = null; }
           // A variation stage picked here stays in selected_cost_centre_ids: the
           // variation card and billing read that list as well as cost_centre_id.
@@ -1194,7 +1227,10 @@
             fields.clock_in = clockIn.toISOString();
             fields.clock_out = clockOut ? clockOut.toISOString() : null;
           }
+          // the break is on one row only: a block that carried it before hands it over (a shift
+          // already sent to Xero keeps what it was sent with)
           if (isBreakTarget) Object.assign(fields, breakFields);
+          else if (breakFields && block.id && !block.xeroPushed) Object.assign(fields, noBreakFields);
 
           if (block.id) {
             const { error } = await supabaseClient.from('time_entries').update(fields).eq('id', block.id);

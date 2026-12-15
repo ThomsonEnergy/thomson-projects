@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=28" />
+<link rel="stylesheet" href="/css/style.css?v=29" />
 <link rel="stylesheet" href="/css/hr.css?v=4" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
@@ -42,7 +42,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=164"></script>
+  <script src="/js/supabase-client.js?v=165"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/hr-templates.js?v=3"></script>
   <script src="/js/hr-shared.js?v=4"></script>
@@ -139,6 +139,7 @@
           ${selfView ? '' : `<div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button type="button" class="secondary" id="head-new-letter">New letter</button>
             <button type="button" class="secondary" id="head-new-incident">Log incident</button>
+            <button type="button" class="secondary" id="head-tafe" title="Upload the timetable TAFE sent for this apprentice">TAFE days</button>
             ${HR.myRole === 'admin' ? '<button type="button" id="head-edit">Edit employee</button>' : ''}
           </div>`}
         </div>
@@ -228,6 +229,11 @@
       if (!selfView) {
         document.getElementById('head-new-letter').addEventListener('click', newLetter);
         document.getElementById('head-new-incident').addEventListener('click', () => hrNewIncident({ preselect: [staffId] }));
+        // item 122: TAFE's own sheet becomes TAFE days on the Schedule (js/tafe-days.js, loaded on the click)
+        document.getElementById('head-tafe').addEventListener('click', async () => {
+          await loadJsOnce('/js/tafe-days.js?v=2', () => typeof openTafeDays === 'function');
+          openTafeDays(person, { isAdmin: HR.myRole === 'admin' });
+        });
       }
       document.getElementById('new-warning-btn').addEventListener('click', newLetter);
       document.getElementById('new-incident-btn').addEventListener('click', () => hrNewIncident({ preselect: [staffId] }));

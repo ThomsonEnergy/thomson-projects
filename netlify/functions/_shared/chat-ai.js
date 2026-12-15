@@ -123,7 +123,7 @@ async function findByNumber(admin, text) {
   while ((m = re.exec(text))) refs.push({ col: m[1].toUpperCase() === 'J' ? 'job_number' : 'quote_number', num: parseInt(m[2], 10) });
   const found = [];
   for (const r of refs) {
-    const { data } = await admin.from('projects').select('id, job_number, quote_number, name, client_name').eq(r.col, r.num).limit(1);
+    const { data } = await admin.from('projects').select('id, job_number, quote_number, name, client_name').eq(r.col, r.num).is('alternative_of', null).limit(1);
     if (data && data[0] && !found.some((f) => f.id === data[0].id)) found.push(data[0]);
   }
   return found;
@@ -325,7 +325,7 @@ async function answer(admin, userClient, userId, messageId) {
   const where = channel.kind === 'dm' ? 'a direct message' : `the #${channel.name} channel`;
   const system = `You are ${name}, the AI assistant in Thomson Energy's team chat (TEops), an electrical and solar contractor in Sydney. ${asker} has @mentioned you in ${where}${threadRoot ? ', in a thread' : ''}. Today is ${weekday} ${today} (Sydney time).
 
-Answer their question in one short chat message. Look things up rather than guess: query_database for live records (jobs are projects with job_number shown as J numbers and quote_number as Q numbers; emails and email_threads for the shared sales inbox; chat_messages for tagged team chat), search_knowledge_base and read_knowledge_entry for install guides and standards, calculate for maths, web_search for things outside the app. Everything runs with ${asker}'s own access, so you only see what they can see. If something is not found, say so plainly. For anything safety or compliance critical, only quote the standard if you found it in the Knowledge Base, and say which document and page it came from. A page marked "notes" is a write up of that page, not its exact wording: say so if you quote it.
+Answer their question in one short chat message. Look things up rather than guess: query_database for live records (jobs are projects with job_number shown as J numbers and quote_number as Q numbers, and a projects row with alternative_of set is an option on that quote's proposal, not a quote of its own; emails and email_threads for the shared sales inbox; chat_messages for tagged team chat), search_knowledge_base and read_knowledge_entry for install guides and standards, calculate for maths, web_search for things outside the app. Everything runs with ${asker}'s own access, so you only see what they can see. If something is not found, say so plainly. For anything safety or compliance critical, only quote the standard if you found it in the Knowledge Base, and say which document and page it came from. A page marked "notes" is a write up of that page, not its exact wording: say so if you quote it.
 - You can only look things up here. You cannot change jobs, the schedule, timesheets or anything else: point to the right page in TEops, or the Ask ${name} button for changes.
 - Keep it short and practical, like a mate on site: plain words, a quick bit of dry Aussie humour at most, no long lists. Never use em dashes.
 - Everyone in this chat sees your answer, so do not include pay, bank, tax or other private details about anyone.

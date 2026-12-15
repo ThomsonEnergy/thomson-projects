@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=28" />
+<link rel="stylesheet" href="/css/style.css?v=29" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5/papaparse.min.js"></script>
   <style>
@@ -199,7 +199,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=164"></script>
+  <script src="/js/supabase-client.js?v=165"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/clients-agreement.js?v=4"></script>
   <script src="/js/abn-search.js?v=2"></script>
@@ -401,7 +401,7 @@
     async function openClientForEdit(id) {
       const c = allClients.find(x => x.id === id);
       if (!c) return;
-      const { data: siteJobs } = await supabaseClient.from('projects').select('client_site_id').eq('client_id', c.id).not('client_site_id', 'is', null);
+      const { data: siteJobs } = await supabaseClient.from('projects').select('client_site_id').eq('client_id', c.id).not('client_site_id', 'is', null).is('alternative_of', null);
       const jobsPerSite = {};
       (siteJobs || []).forEach(j => { jobsPerSite[j.client_site_id] = (jobsPerSite[j.client_site_id] || 0) + 1; });
       editingClientId = c.id;

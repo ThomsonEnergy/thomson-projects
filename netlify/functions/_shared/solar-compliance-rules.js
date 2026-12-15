@@ -18,6 +18,7 @@
 
 const { missingRequiredAnswers, quoteHasBattery } = require('../../../public/js/template-questions.js');
 const { roiBatteryKwhFromLines } = require('../../../public/js/solar-roi.js');
+const { systemBatteriesCecListed } = require('../../../public/js/product-sheets.js');
 
 // The battery on the quote: the size typed under What we are quoting (projects.battery_kwh), else the
 // battery lines on the quote. Needs the line items' description and quantity in ctx.project.
@@ -118,8 +119,9 @@ const BATTERY_QUOTE_RULES = [
   },
   {
     id: 'battery_cec_listed',
-    label: 'Confirm the battery is on the CEC approved product list (answer Yes on the pre-quote card)',
-    check: (ctx) => yes(ctx, 'cec_listed'),
+    label: 'Confirm the battery is on the CEC approved product list (pick its exact part under What we are quoting, or answer Yes on the pre-quote card)',
+    // once the exact battery parts are picked (item 133) their product sheets decide; until then the answer does
+    check: (ctx) => ((ctx.project.system_products || []).some((p) => p && p.kind === 'battery') ? systemBatteriesCecListed(ctx.project.system_products) : yes(ctx, 'cec_listed')),
   },
   {
     id: 'battery_vpp_capable',

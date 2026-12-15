@@ -65,7 +65,7 @@ async function clientFacts(admin, ids) {
   for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
   for (const part of chunks) {
     const [projects, sites, contacts] = await Promise.all([
-      admin.from('projects').select('id, client_id, job_number, created_at, invoices(id)').in('client_id', part),
+      admin.from('projects').select('id, client_id, job_number, created_at, invoices(id)').in('client_id', part).is('alternative_of', null), // an alternative (item 133) is not a quote of its own
       admin.from('client_sites').select('client_id').in('client_id', part),
       admin.from('client_contacts').select('client_id').in('client_id', part),
     ]);

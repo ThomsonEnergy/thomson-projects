@@ -33,7 +33,10 @@ exports.handler = async (event) => {
     // With email the client's email is the proof (it must be tagged to the quote); otherwise a note is required.
     if (method === 'email') {
       if (!emailThreadId) return { statusCode: 400, body: JSON.stringify({ error: 'Pick the client\'s email.' }) };
-      const { data: link } = await supabaseAdmin.from('email_job_links').select('id').eq('thread_id', emailThreadId).eq('project_id', quoteId).limit(1);
+      // an alternative's emails are tagged to its main quote (item 133: the alternative is in no picker)
+      const { data: option } = await supabaseAdmin.from('projects').select('alternative_of').eq('id', quoteId).maybeSingle();
+      const { data: link } = await supabaseAdmin.from('email_job_links').select('id').eq('thread_id', emailThreadId)
+        .in('project_id', [quoteId, option && option.alternative_of].filter(Boolean)).limit(1);
       if (!link || !link.length) return { statusCode: 400, body: JSON.stringify({ error: 'That email is not tagged to this quote. Tag it first, then pick it.' }) };
     } else if (!note || !note.trim()) {
       return { statusCode: 400, body: JSON.stringify({ error: 'A note on how/when the client approved is required (e.g. "Approved by phone call, 28 Aug 2026").' }) };

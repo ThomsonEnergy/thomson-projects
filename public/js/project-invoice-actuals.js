@@ -21,6 +21,8 @@
 //            warehouse when the invoice is created), and a one-off item (item 63): something
 //            bought for this job that is not in Stock and is not added to Stock, typed in with
 //            its price each (and cost each, for the job's margin).
+//            A shift tagged Travelling or Packing (item 141) is its own row, named Travel or Packing
+//            on screen and on the invoice line, in both rate modes.
 //   Bill tick  every clocked shift and costed material has a Bill tick. Unticked, it is left
 //            off this invoice and marked not billable on the job when the invoice is created,
 //            so it stays off the next one (it shows greyed at the bottom: tick it to bill it).
@@ -127,7 +129,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         if ((l.time_entry_ids || []).length) {
           // the clocked shift(s) this line bills: the date and time come from the shift itself when the server has it
           const shift = (c.labourLines || []).find(x => l.time_entry_ids.includes(x.timeEntryId));
-          invoiceRows.push({ key: `r${rowKey++}`, source: 'invoice', lineId: l.id, timeEntryIds: l.time_entry_ids, staffId: l.staff_id || (shift && shift.staffId) || null, staffName: shift ? shift.staffName : (l.description || '').split(':').pop().trim(), rateTierId: l.rate_tier_id || null, tierName: tierName(l.rate_tier_id), dateKey: shift ? shift.dateKey : null, start: shift ? shift.start : '', end: shift ? shift.end : '', hours: Number(l.quantity) || 0, rate: Number(l.unit_price) || 0, mult: 1, description: l.description, billable: true });
+          invoiceRows.push({ key: `r${rowKey++}`, source: 'invoice', lineId: l.id, timeEntryIds: l.time_entry_ids, staffId: l.staff_id || (shift && shift.staffId) || null, staffName: shift ? shift.staffName : (l.description || '').split(':').pop().trim(), rateTierId: l.rate_tier_id || null, tierName: tierName(l.rate_tier_id), dateKey: shift ? shift.dateKey : null, start: shift ? shift.start : '', end: shift ? shift.end : '', hours: Number(l.quantity) || 0, rate: Number(l.unit_price) || 0, mult: 1, description: l.description, billable: true, activity: shift ? shift.activity : 'onsite' });
         } else {
           const name = tierName(l.rate_tier_id);
           invoiceRows.push({ key: `r${rowKey++}`, source: 'added', lineId: l.id, timeEntryIds: [], staffId: null, staffName: '', rateTierId: l.rate_tier_id || null, tierName: name, hours: Number(l.quantity) || 0, rate: Number(l.unit_price) || 0, note: name && l.description.startsWith(name) ? l.description.slice(name.length).replace(/^:\s*/, '') : l.description, billable: true });
@@ -169,8 +171,9 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
       if (rateMode === 'flat') {
         const byStaff = new Map();
         lines.forEach((l) => {
-          const k = `${l.staffId}|${l.billable ? 1 : 0}`;
-          if (!byStaff.has(k)) byStaff.set(k, { key: `r${rowKey++}`, source: 'shift', timeEntryIds: [], staffId: l.staffId, staffName: l.staffName, ...tierFor(l), mult: 1, hours: 0, billable: l.billable });
+          // travel and packing stay their own rows (item 141), so they can be re-rated or left off
+          const k = `${l.staffId}|${l.billable ? 1 : 0}|${l.activity || 'onsite'}`;
+          if (!byStaff.has(k)) byStaff.set(k, { key: `r${rowKey++}`, source: 'shift', timeEntryIds: [], staffId: l.staffId, staffName: l.staffName, ...tierFor(l), mult: 1, hours: 0, billable: l.billable, activity: l.activity || 'onsite' });
           const row = byStaff.get(k);
           row.timeEntryIds.push(l.timeEntryId);
           row.hours = r2(row.hours + l.hours);
@@ -183,7 +186,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
             if (hours <= 0) return;
             const b = rules.bands[band];
             const t = tierFor(l);
-            rows.push({ key: `r${rowKey++}`, source: 'shift', timeEntryIds: [l.timeEntryId], staffId: l.staffId, staffName: l.staffName, rateTierId: t.rateTierId, tierName: t.tierName, bandLabel: b.label, dateKey: l.dateKey, start: l.start, end: l.end, hours, rate: r2(t.rate * b.multiplier), mult: b.multiplier, minTag: false, billable: l.billable });
+            rows.push({ key: `r${rowKey++}`, source: 'shift', timeEntryIds: [l.timeEntryId], staffId: l.staffId, staffName: l.staffName, rateTierId: t.rateTierId, tierName: t.tierName, bandLabel: b.label, dateKey: l.dateKey, start: l.start, end: l.end, hours, rate: r2(t.rate * b.multiplier), mult: b.multiplier, minTag: false, billable: l.billable, activity: l.activity || 'onsite' });
           });
         });
       }
@@ -216,7 +219,9 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   const rowDescription = (r) => {
     if (r.source === 'added') return `${r.tierName}${r.note ? `: ${r.note}` : ''}`;
     if (r.source === 'invoice') return r.description || r.staffName;
-    const who = `${r.staffName}${r.tierName ? ` (${r.tierName}${r.bandLabel ? `, ${r.bandLabel}` : ''})` : ''}`;
+    // "Travel: " or "Packing: " in front of the person on a row that was not on site (item 141)
+    const what = r.activity === 'travel' ? 'Travel: ' : r.activity === 'packing' ? 'Packing: ' : '';
+    const who = `${what}${r.staffName}${r.tierName ? ` (${r.tierName}${r.bandLabel ? `, ${r.bandLabel}` : ''})` : ''}`;
     if (!r.dateKey) return who;
     return `${dateText(r.dateKey)}, ${r.start} to ${r.end}: ${who}${r.minTag ? ` (min. ${rules.minimumHours} hrs)` : ''}`;
   };
@@ -342,13 +347,15 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   const staffTierPick = (r, off) => (rateTiers.length
     ? ` <select class="ia-staff-tier" title="Bill this person's hours at another rate tier" ${off ? 'disabled' : ''} style="padding:2px 4px; margin:2px 0 0; width:auto; display:inline-block; font-size:12px;">${r.rateTierId && rateTiers.some(t => t.id === r.rateTierId) ? '' : `<option value="">${escapeHtml(r.tierName || 'No rate tier')}</option>`}${rateTiers.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === r.rateTierId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}</select>`
     : (r.tierName ? ` <span class="subtitle" style="font-size:11px;">${escapeHtml(r.tierName)}</span>` : ''));
+  // Travel or Packing in front of the person, so the row can be re-rated or its Bill tick taken off
+  const activityTag = (r) => (r.activity === 'travel' || r.activity === 'packing' ? `<span class="badge draft" style="margin-right:6px;">${r.activity === 'travel' ? 'Travel' : 'Packing'}</span>` : '');
   function labourRowHtml(r, j) {
     const schedule = rateMode === 'schedule';
     const off = r.billable === false;
     const who = r.source === 'added'
       ? `<select class="ia-row-tier" style="padding:4px 6px; margin:0; min-width:120px;">${rateTiers.map(t => `<option value="${escapeHtml(t.id)}" ${t.id === r.rateTierId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}</select>
          <input class="ia-row-note" value="${escapeHtml(r.note || '')}" placeholder="Note (e.g. travel)" style="padding:4px 6px; margin:4px 0 0; min-width:120px;" />${r.lineId ? onTag : ''}`
-      : `${escapeHtml(r.staffName)}${staffTierPick(r, off)}${r.bandLabel ? ` <span class="subtitle" style="font-size:11px;">${escapeHtml(r.bandLabel)}</span>` : ''}${r.minTag ? ` <span class="subtitle" style="font-size:11px;">min. ${rules.minimumHours} hrs</span>` : ''}${r.source === 'invoice' ? onTag : ''}${off ? ` <span class="subtitle" style="font-size:11px;">not billable</span>` : ''}`;
+      : `${activityTag(r)}${escapeHtml(r.staffName)}${staffTierPick(r, off)}${r.bandLabel ? ` <span class="subtitle" style="font-size:11px;">${escapeHtml(r.bandLabel)}</span>` : ''}${r.minTag ? ` <span class="subtitle" style="font-size:11px;">min. ${rules.minimumHours} hrs</span>` : ''}${r.source === 'invoice' ? onTag : ''}${off ? ` <span class="subtitle" style="font-size:11px;">not billable</span>` : ''}`;
     return `
       <tr data-lr="${j}" style="${off ? 'opacity:0.5;' : ''}">
         <td>${r.source === 'added' ? '' : billTick('ia-row-bill', !off)}</td>
