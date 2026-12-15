@@ -9,6 +9,7 @@
 //   LeaveForm.holidays()        { 'YYYY-MM-DD': name }, loaded once
 //   LeaveForm.wire(opts)        keep the summary under one form up to date
 //   LeaveForm.workDays(prefix)  the "Days you would have worked" number, or null when not asked
+//   LeaveForm.workDaysMissing(prefix)  true while that box is showing and empty
 //   LeaveForm.label(l)          "9 days, 68.4h + 3 public holidays" for a list (after holidays())
 const LeaveForm = {
   map: {},
@@ -38,6 +39,11 @@ const LeaveForm = {
     const s = LeaveForm._state[prefix];
     return s && s.asked ? s.workDays : null;
   },
+  // The box is showing and still empty: the request cannot be sent yet.
+  workDaysMissing(prefix) {
+    const s = LeaveForm._state[prefix];
+    return !!(s && s.asked && s.workDays == null);
+  },
 
   // opts: { prefix, person: () => ({ id, employment_type }) or null, balances: async () => ({ [profileId]: row }) }
   // The form's fields are `${prefix}-start`, `-end`, `-type`, `-hours`; the summary is drawn in `${prefix}-summary`.
@@ -51,13 +57,14 @@ const LeaveForm = {
       const box = el('summary');
       const start = el('start').value, end = el('end').value, kind = el('type').value;
       const person = opts.person();
-      if (!start || !end || end < start || !person) { state.asked = false; box.innerHTML = ''; return; }
       const run = ++state.run;
+      if (!start || !end || end < start || !person) { state.asked = false; box.innerHTML = ''; return; }
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
       const [map, balances, booked] = await Promise.all([
         LeaveForm.holidays(),
         opts.balances(),
         supabaseClient.from('leave_requests').select('start_date, end_date, hours, work_days')
-          .eq('staff_id', person.id).eq('leave_type', kind).in('status', ['pending', 'approved']).is('xero_pushed_at', null)
+          .eq('staff_id', person.id).eq('leave_type', kind).in('status', ['pending', 'approved']).or(`xero_pushed_at.is.null,end_date.gte.${today}`)
           .then(({ data }) => data || []),
       ]);
       if (run !== state.run) return;
@@ -65,7 +72,8 @@ const LeaveForm = {
       const whole = LeaveHours.breakdown({ start_date: start, end_date: end }, map);
       const typedHours = el('hours').value.trim();
       const key = `${person.id}|${start}|${end}`;
-      if (key !== state.key) { state.key = key; state.workDays = whole.workDates.length; }
+      // More than one day: the box starts empty, so nobody sends every weekday by leaving it alone.
+      if (key !== state.key) { state.key = key; state.workDays = whole.workDates.length === 1 ? 1 : null; }
       state.asked = LeaveHours.noFixedDays(person.employment_type) && !typedHours && whole.workDates.length > 0;
       const b = LeaveHours.breakdown({
         start_date: start, end_date: end,
@@ -76,17 +84,21 @@ const LeaveForm = {
       const lines = [];
       if (!whole.workDates.length) {
         lines.push('<strong>No working days in those dates, so there is no leave to take.</strong>');
+      } else if (state.asked && state.workDays == null) {
+        lines.push(`<strong>Type how many of the ${whole.workDates.length} working days you would have worked.</strong> ${plural(b.daysAway, 'day')} away in all.`);
+      } else if (LeaveHours.isPartDay({ hours: typedHours || null }) && start === end) {
+        lines.push(`<strong>${b.leaveHours}h of ${KIND[kind] || 'leave'}.</strong>`);
       } else {
         lines.push(`<strong>${plural(b.leaveDays, 'day')} of ${KIND[kind] || 'leave'}, ${b.leaveHours}h.</strong> ${plural(b.daysAway, 'day')} away in all.`);
       }
       if (b.publicHolidays.length) {
-        const paid = LeaveHours.noFixedDays(person.employment_type) ? 'no leave used' : `paid as ${b.publicHolidays.length === 1 ? 'a public holiday' : 'public holidays'}, no leave used`;
+        const paid = person.employment_type !== 'full_time' ? 'no leave used' : `paid as ${b.publicHolidays.length === 1 ? 'a public holiday' : 'public holidays'}, no leave used`;
         lines.push(`${plural(b.publicHolidays.length, 'public holiday')}, ${paid}: ${b.publicHolidays.map((h) => `${escapeHtml(h.name)} (${LeaveForm.dayLabel(h.date)})`).join(', ')}.`);
       }
       if (b.weekendDays) lines.push(`${plural(b.weekendDays, 'weekend day')}, not counted.`);
       const balance = (balances || {})[person.id];
       const have = balance && (kind === 'annual' ? balance.annual_leave_hours : kind === 'sick' ? balance.sick_leave_hours : null);
-      if (have != null && b.leaveHours > 0) {
+      if (have != null && b.leaveHours > 0 && !(state.asked && state.workDays == null)) {
         const other = LeaveHours.round2(booked.reduce((sum, l) => sum + LeaveHours.breakdown(l, map).leaveHours, 0));
         const left = LeaveHours.round2(Number(have) - other - b.leaveHours);
         lines.push(`Balance in Xero ${Number(have).toFixed(1)}h${other ? `, other ${KIND[kind]} already booked ${other}h` : ''}. `
@@ -95,13 +107,13 @@ const LeaveForm = {
 
       const ask = state.asked ? `
         <label style="margin-top:0">Days you would have worked (of ${whole.workDates.length})</label>
-        <input type="number" id="${opts.prefix}-work-days" min="0" max="${whole.workDates.length}" step="0.5" inputmode="decimal" value="${state.workDays}" style="margin-bottom:8px;" />` : '';
+        <input type="number" id="${opts.prefix}-work-days" min="0" max="${whole.workDates.length}" step="0.5" inputmode="decimal" value="${state.workDays == null ? '' : state.workDays}" placeholder="How many days" style="margin-bottom:8px;" />` : '';
       box.innerHTML = `<div style="margin-top:10px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:13px; line-height:1.5;">${ask}<div class="leave-summary-lines">${lines.join('<br>')}</div></div>`;
       const days = el('work-days');
       if (days) {
         days.addEventListener('change', () => {
           const n = Math.round(Number(days.value) * 2) / 2;
-          state.workDays = Math.max(0, Math.min(Number.isFinite(n) ? n : whole.workDates.length, whole.workDates.length));
+          state.workDays = days.value.trim() === '' || !Number.isFinite(n) ? null : Math.max(0, Math.min(n, whole.workDates.length));
           render();
         });
       }
