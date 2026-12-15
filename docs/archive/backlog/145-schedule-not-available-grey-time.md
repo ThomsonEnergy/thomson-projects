@@ -1,6 +1,6 @@
 # 145. Schedule: grey a person out (Not available)
 
-**Status:** Building in `claude/youthful-gates-kdtr9x` (owner's yes 16 Dec 2026), migration 20270118000000.
+**Status:** Built 16 Dec 2026, on `staging` (PR 868), migration 20270118000000 on production at release. Spec A41.
 
 **Summary:** A grey "Not available" block on the Schedule for time a person is not at work (not in till 9am on Thursdays), repeating weekly, that every booking screen respects
 
@@ -30,7 +30,7 @@ Owner, 16 Dec 2026: "Can we put random training or grey someone out of the sched
 5. Schedule > Plan: that week's crew load for the person is lower by the greyed hours.
 6. Right click the grey block > Delete > "this one or all after" clears it.
 
-Touches: `supabase-client.js` (`scheduleAwayLabel`, every page's `?v=`), `schedule.html`, `schedule-repeat.js`, `schedule-week.js`, `schedule-menu.js`, `book-people.js`, `job-schedule.js`, `my-day.html`, `home.html`, `_shared/ai-actions.js` (the label only), `scripts/page-budgets.json` (Schedule page 735 to 740 KB), migration 20270118000000.
+Touches: `supabase-client.js` (`scheduleAwayLabel`, the shared check `confirmClearOfAway`, every page's `?v=`), `schedule.html`, `schedule-repeat.js`, `schedule-week.js`, `schedule-menu.js`, `book-people.js`, `job-schedule.js`, `tafe-days.js`, `meetings.html`, `my-day.html`, `home.html`, `_shared/ai-actions.js` (the label only), `scripts/page-budgets.json` (Schedule page 740 KB; home, my-day, quote up 10 KB), migration 20270118000000.
 Overlaps: none building now (open PRs 629, 607, 560, 475, 34 touch other files). Items 122 parts 2 and 3, 123 and 101 name `schedule.html` or `job-schedule.js` but are not being built: build this in the item 122 chat.
 Kind: feature, into `staging`. Migration: yes. Money, stock, RLS or payroll: no.
 Size: medium (a morning).
