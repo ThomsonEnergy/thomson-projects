@@ -31,7 +31,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=164"></script>
+  <script src="/js/supabase-client.js?v=165"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
   <script src="/js/solar-roi-staff.js?v=5"></script>
@@ -50,9 +50,9 @@
   <script src="/js/prebuild-form.js?v=7"></script>
   <script src="/js/feed.js?v=11"></script>
   <script src="/js/email-view.js?v=4"></script>
-  <script src="/js/email-compose.js?v=18"></script>
+  <script src="/js/email-compose.js?v=19"></script>
   <script src="/js/po-bills-match.js?v=2"></script>
-  <script src="/js/job-schedule.js?v=7"></script>
+  <script src="/js/job-schedule.js?v=8"></script>
   <script src="/js/job-contacts.js?v=7"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
@@ -3522,6 +3522,7 @@
             ${isStepQuote ? quoteStepsPanelHtml(project, centres) : ''}
 
             <div class="settings-panel${isStepQuote ? '' : ' active'}${!editMode ? ' job-card-grid' : ''}" id="panel-summary">
+              ${project.job_number && !editMode ? '<div id="booking-notes-banner" style="grid-column:1 / -1; column-span:all;"></div>' : ''}
               ${!editMode && !isStepQuote && (project.notes || Object.keys(project.template_answers || {}).length) ? `
               <div class="card">
                 ${project.notes ? `
@@ -4397,6 +4398,7 @@
       if (document.getElementById('panel-quote')) wireQuoteSteps(project);
       if (document.getElementById('client-due-card') && project.portal_requested_at) loadJsOnce('/js/client-due.js?v=1', () => typeof initClientDue === 'function').then(() => initClientDue(project)); // item 74
       if (document.getElementById('referral-chip') && (project.referrer_client_id || project.lead_id)) loadJsOnce('/js/referral-chip.js?v=3', () => typeof initReferralChip === 'function').then(() => initReferralChip(project)); // item 74b
+      if (document.getElementById('booking-notes-banner')) loadJsOnce('/js/booking-notes-banner.js?v=1', () => typeof initBookingNotesBanner === 'function').then(() => initBookingNotesBanner(project)).catch(() => {}); // booking notes on the Summary
       if (document.getElementById('job-window-card')) loadJsOnce('/js/job-window.js?v=5', () => typeof initJobWindow === 'function').then(() => initJobWindow(project)); // item 92
 
       document.getElementById('toggle-line-items-btn').addEventListener('click', (e) => {
@@ -4407,7 +4409,7 @@
       });
 
       const scheduleStaffBtn = document.getElementById('schedule-staff-btn');
-      if (scheduleStaffBtn) scheduleStaffBtn.addEventListener('click', () => openScheduleStaffPanel(project));
+      if (scheduleStaffBtn) scheduleStaffBtn.addEventListener('click', () => loadBookPeople().then(() => openScheduleStaffPanel(project)).catch(err => alert(err.message)));
 
       const markApprovedBtn = document.getElementById('mark-approved-btn');
       if (markApprovedBtn) markApprovedBtn.addEventListener('click', () => openApprovalPanel({ kind: 'quote', mode: 'approve', project, onDone: async () => location.reload() }));
@@ -6929,151 +6931,6 @@
       });
     }
 
-    // "Schedule staff" - book people onto this quote (a site visit) or job
-    // (work) from right here, for a date or a run of days, without going
-    // over to the Schedule page. Same rules as there: required pre-job tasks
-    // must be done before a job can be booked, double-bookings are flagged
-    // (not blocked), and booking a job moves it Ready to Book -> Job Booked.
-    async function openScheduleStaffPanel(project) {
-      const isJob = !!project.job_number;
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:150; padding:16px; overflow-y:auto;';
-      overlay.innerHTML = `<div class="card" style="max-width:560px; width:100%;"><p class="subtitle">Loading...</p></div>`;
-      document.body.appendChild(overlay);
-
-      const todayIso = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
-      const fmtDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-      const hhmm = (t) => String(t).slice(0, 5);
-      const toSec = (t) => (String(t).length === 5 ? t + ':00' : String(t));
-
-      async function render() {
-        const [{ data: staff }, { data: booked }] = await Promise.all([
-          supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
-          supabaseClient.from('schedule_assignments')
-            .select('id, staff_id, assignment_date, start_time, end_time, note, profiles(full_name)')
-            .eq('project_id', project.id).order('assignment_date').order('start_time'),
-        ]);
-        overlay.innerHTML = `
-          <div class="card" style="max-width:560px; width:100%; max-height:92vh; overflow-y:auto;">
-            <h2>${isJob ? 'Schedule staff on this job' : 'Schedule a site visit'}</h2>
-            <p class="subtitle" style="margin-bottom:12px;">${escapeHtml(projectRef(project))} - ${isJob ? 'books people to work on site' : 'books people to attend site for this quote'}. They'll see it on their schedule and My Day.</p>
-
-            ${(booked || []).length ? `
-              <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Already booked</p>
-              <div style="margin-bottom:14px;">
-                ${booked.map(b => `
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--border); ${b.assignment_date < todayIso ? 'opacity:0.6;' : ''}">
-                    <span style="font-size:13px;">${fmtDay(b.assignment_date)}, ${hhmm(b.start_time)}-${hhmm(b.end_time)} - <strong>${escapeHtml((b.profiles && b.profiles.full_name) || 'Someone')}</strong>${b.note ? ' (' + escapeHtml(b.note) + ')' : ''}</span>
-                    <button type="button" class="secondary sched-remove" data-id="${b.id}" style="font-size:13px; min-height:40px; padding:0 12px; flex-shrink:0;">Remove</button>
-                  </div>`).join('')}
-              </div>` : ''}
-
-            <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Who</p>
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:4px 12px; margin-bottom:12px;">
-              ${(staff || []).map(p => `<label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400;"><input type="checkbox" class="sched-staff" value="${p.id}" style="width:auto;" /> ${escapeHtml(p.full_name || 'Unnamed')}</label>`).join('')}
-            </div>
-
-            <div class="grid cols-2">
-              <div><label style="margin-top:0;">Date</label><input type="date" id="sched-date" value="${todayIso}" /></div>
-              <div><label style="margin-top:0;">To (optional, for several days)</label><input type="date" id="sched-end-date" /></div>
-            </div>
-            <div class="grid cols-2">
-              <div><label>Start time</label><input type="time" id="sched-start" value="${isJob ? '07:00' : '09:00'}" /></div>
-              <div><label>Finish time</label><input type="time" id="sched-end" value="${isJob ? '15:30' : '10:00'}" /></div>
-            </div>
-            <label style="display:flex; align-items:center; gap:8px; font-weight:400;"><input type="checkbox" id="sched-weekdays" checked style="width:auto;" /> Skip weekends when booking several days</label>
-            <label>Note (optional)</label>
-            <input id="sched-note" placeholder="e.g. bring the ladder, meet the builder at 7" />
-            ${isJob ? `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px;"><input type="checkbox" id="sched-email-client" style="width:auto;" /> Email the client this booking (you check the email before it sends)</label>` : ''}
-
-            <div id="sched-msg"></div>
-            <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button type="button" id="sched-book-btn">Book</button>
-              <button type="button" class="secondary" id="sched-close-btn">Close</button>
-              <a class="link-quiet" href="/schedule.html" style="margin-left:auto; font-size:12px;">Open the full schedule &rarr;</a>
-            </div>
-          </div>`;
-
-        loadFormbayNote().then(() => formbayInstallerNote(project.id, overlay.querySelector('#sched-msg')));   // who must be on site for the Formbay photos
-        overlay.querySelector('#sched-close-btn').addEventListener('click', () => { overlay.remove(); if (window.loadJobSchedule) loadJobSchedule(project); });
-        overlay.querySelectorAll('.sched-remove').forEach(btn => btn.addEventListener('click', async () => {
-          const b = (booked || []).find(x => x.id === btn.dataset.id);
-          if (!confirm(b ? `Remove ${(b.profiles && b.profiles.full_name) || 'this person'}'s booking on ${fmtDay(b.assignment_date)}, ${hhmm(b.start_time)}-${hhmm(b.end_time)}?` : 'Remove this booking?')) return;
-          btn.disabled = true;
-          const { error } = await supabaseClient.from('schedule_assignments').delete().eq('id', btn.dataset.id);
-          if (error) { overlay.querySelector('#sched-msg').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; btn.disabled = false; return; }
-          await render();
-        }));
-
-        overlay.querySelector('#sched-book-btn').addEventListener('click', async () => {
-          const msg = overlay.querySelector('#sched-msg');
-          const bookBtn = overlay.querySelector('#sched-book-btn');
-          const staffIds = [...overlay.querySelectorAll('.sched-staff:checked')].map(c => c.value);
-          const startDate = overlay.querySelector('#sched-date').value;
-          const endDate = overlay.querySelector('#sched-end-date').value || startDate;
-          const start = overlay.querySelector('#sched-start').value;
-          const end = overlay.querySelector('#sched-end').value;
-          const weekdaysOnly = overlay.querySelector('#sched-weekdays').checked;
-          const note = overlay.querySelector('#sched-note').value.trim() || null;
-          if (!staffIds.length) { msg.innerHTML = `<div class="error-box">Pick at least one person.</div>`; return; }
-          if (!startDate) { msg.innerHTML = `<div class="error-box">Pick a date.</div>`; return; }
-          if (endDate < startDate) { msg.innerHTML = `<div class="error-box">The "to" date can't be before the start date.</div>`; return; }
-          if (!start || !end || end <= start) { msg.innerHTML = `<div class="error-box">Finish time must be after the start time.</div>`; return; }
-
-          const dates = [];
-          for (let d = new Date(startDate + 'T00:00:00'); d <= new Date(endDate + 'T00:00:00'); d.setDate(d.getDate() + 1)) {
-            const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            const isWeekend = d.getDay() === 0 || d.getDay() === 6;
-            if (weekdaysOnly && isWeekend && endDate !== startDate) continue;
-            dates.push(iso);
-          }
-          if (!dates.length) { msg.innerHTML = `<div class="error-box">No days to book in that range (weekends skipped).</div>`; return; }
-          if (dates.length * staffIds.length > 60) { msg.innerHTML = `<div class="error-box">That's ${dates.length * staffIds.length} bookings in one go - book a smaller range.</div>`; return; }
-
-          bookBtn.disabled = true; bookBtn.textContent = 'Booking...'; msg.innerHTML = '';
-          try {
-            if (isJob) {
-              const blocking = await requiredTasksBlockingSchedule(project.id);
-              if (blocking.length) throw new Error(`This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done: ${blocking.join('; ')}`);
-            }
-            const { data: existing } = await supabaseClient.from('schedule_assignments')
-              .select('staff_id, assignment_date, start_time, end_time, profiles(full_name), projects(name, job_number)')
-              .in('staff_id', staffIds).gte('assignment_date', dates[0]).lte('assignment_date', dates[dates.length - 1]);
-            const clashes = [];
-            staffIds.forEach(sid => dates.forEach(d => {
-              (existing || []).filter(e => e.staff_id === sid && e.assignment_date === d && toSec(e.start_time) < toSec(end) && toSec(start) < toSec(e.end_time))
-                .forEach(e => clashes.push(`${(e.profiles && e.profiles.full_name) || 'Someone'} on ${fmtDay(d)}: already booked ${hhmm(e.start_time)}-${hhmm(e.end_time)}${e.projects ? ' (' + (e.projects.name || 'job') + ')' : ''}`));
-            }));
-            if (clashes.length && !confirm(`Some of these are already booked:\n\n${clashes.slice(0, 8).join('\n')}${clashes.length > 8 ? '\n...' : ''}\n\nBook anyway?`)) {
-              bookBtn.disabled = false; bookBtn.textContent = 'Book';
-              return;
-            }
-            const rows = [];
-            staffIds.forEach(sid => dates.forEach(d => rows.push({
-              staff_id: sid, project_id: project.id, block_type: isJob ? 'job' : 'site_visit',
-              assignment_date: d, start_time: start, end_time: end, note,
-            })));
-            const { data: made, error } = await supabaseClient.from('schedule_assignments').insert(rows).select('id');
-            if (error) throw error;
-            // The database moves Ready to Book to Job Booked on this booking (migration 20261023000000).
-            await logActivity('project', project.id, 'staff_scheduled', `Scheduled ${staffIds.length} ${staffIds.length === 1 ? 'person' : 'people'} for ${dates.length} day${dates.length === 1 ? '' : 's'} from ${fmtDay(dates[0])}`);
-            const emailTick = overlay.querySelector('#sched-email-client');
-            if (emailTick && emailTick.checked && window.openEmailBookingOverlay) {
-              overlay.remove();
-              if (window.loadJobSchedule) loadJobSchedule(project);
-              openEmailBookingOverlay(project, (made || []).map(r => r.id));
-              return;
-            }
-            await render();
-            overlay.querySelector('#sched-msg').innerHTML = `<div class="success-box">Booked ${rows.length} ${rows.length === 1 ? 'slot' : 'slots'}.</div>`;
-          } catch (err) {
-            msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-            bookBtn.disabled = false; bookBtn.textContent = 'Book';
-          }
-        });
-      }
-      await render();
-    }
 
     // Electrical schedule card (Summary tab): totals from the latest
     // marked-up plan, with a button that exports them as a schedule PDF into

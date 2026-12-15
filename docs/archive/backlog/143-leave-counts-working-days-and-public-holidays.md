@@ -1,6 +1,6 @@
 # 143. Leave counts working days only, public holidays shown
 
-**Status:** Built 15 Dec 2026, on `staging` (spec A01, "Leave counts working days only"). Migration 20270116000000 (one column) still needs the owner's yes before production.
+**Status:** Built and live 15 Dec 2026 (owner: yes to the SQL and to going live; released on its own, ahead of the rest of `staging`). Spec A01. Migration 20270116000000 on production.
 
 Owner (15 Dec 2026): staff put in the whole time they are away, weekends and public holidays included; only working days come off annual leave; the form shows the hours it will use and how many public holidays are inside it; a walk-through guide; the Schedule shows public holidays.
 

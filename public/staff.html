@@ -42,7 +42,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=164"></script>
+  <script src="/js/supabase-client.js?v=165"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/hr-templates.js?v=3"></script>
   <script src="/js/hr-shared.js?v=4"></script>
@@ -437,19 +437,31 @@
     async function loadSignedDocs() {
       const el = document.getElementById('signed-docs-list');
       const { data: sigs, error } = await supabaseClient.from('onboarding_document_signatures')
-        .select('id, document_title_snapshot, document_body_snapshot, signature_data_url, signed_by_name, signed_at, file_path')
+        .select('id, document_id, document_title_snapshot, document_body_snapshot, signature_data_url, signed_by_name, signed_at, file_path')
         .eq('profile_id', staffId).order('signed_at', { ascending: false });
       if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
       if (!sigs.length) { el.innerHTML = '<p class="subtitle">Nothing signed yet.</p>'; return; }
-      el.innerHTML = sigs.map(s => `
-        <div class="project-list-item">
-          <div><div class="name">${escapeHtml(s.document_title_snapshot)}</div>
+      // One line per document, its latest signing; earlier signings (an older version, or signed
+      // again on a re-issue) fold underneath and stay viewable (fix 15 Dec 2026).
+      const sigRow = (s, small) => `
+        <div class="project-list-item"${small ? ' style="padding-left:14px;"' : ''}>
+          <div><div class="name"${small ? ' style="font-weight:400; font-size:13px;"' : ''}>${escapeHtml(s.document_title_snapshot)}</div>
             <div class="meta">Signed ${fmtDate(s.signed_at)} as ${escapeHtml(s.signed_by_name)}</div></div>
           <div class="row-actions" style="white-space:nowrap;">
             ${s.file_path ? `<button type="button" class="secondary sig-pdf" data-id="${s.id}">View PDF</button>` : ''}
             <button type="button" class="secondary sig-view" data-id="${s.id}">View</button>
           </div>
-        </div>`).join('');
+        </div>`;
+      const groups = [];
+      sigs.forEach(s => {   // newest first, so each group's first is its latest
+        const key = s.document_id || s.document_title_snapshot;
+        const g = groups.find(x => x.key === key);
+        if (g) g.earlier.push(s); else groups.push({ key, latest: s, earlier: [] });
+      });
+      el.innerHTML = groups.map(g => sigRow(g.latest) + (g.earlier.length ? `
+        <details style="margin:-4px 0 6px;"><summary class="subtitle" style="cursor:pointer; font-size:12px; padding-left:14px;">Earlier signings (${g.earlier.length})</summary>
+          ${g.earlier.map(s => sigRow(s, true)).join('')}
+        </details>` : '')).join('');
       el.querySelectorAll('.sig-pdf').forEach(b => b.addEventListener('click', () => {
         const s = sigs.find(x => x.id === b.dataset.id); openPdfViewer(s.file_path, s.document_title_snapshot);
       }));
