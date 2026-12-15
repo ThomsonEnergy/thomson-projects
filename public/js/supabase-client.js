@@ -94,12 +94,14 @@ async function requireLogin() {
   // the nav, theme and role checks) and the pending documents check all go
   // out together. A failed pending check (e.g. code deployed before its
   // migration) never blocks anyone.
-  const [alive, profile, pending] = await Promise.all([
+  const [alive, profile, pending, asked] = await Promise.all([
     checkSessionAlive(),
     getMyProfile(),
     gated ? supabaseClient.rpc('my_pending_documents') : Promise.resolve(null),
+    gated ? licenceUpdatesAsked(session.user.id) : Promise.resolve([]),
   ]);
   if (!alive) return null;
+  showLicenceUpdateBar(asked);
 
   if (gated) {
     if (profile && !profile.onboarding_completed_at) {
@@ -135,6 +137,43 @@ function deferPolicyUpdate(session) {
 }
 function policyUpdateDeferred(session) {
   try { return localStorage.getItem(POLICY_LATER_KEY) === policyLaterMarker(session); } catch (e) { return false; }
+}
+
+// Item 144: Admin pressed "Ask to update" on one of this person's licences. A red bar
+// sits on top of every page, with no way to close it, until they save the new expiry
+// date or file (the database clears the request then, trigger trg_licence_stamp).
+// A failed read shows nothing and never blocks the page.
+async function licenceUpdatesAsked(userId) {
+  try {
+    const { data } = await supabaseClient.from('profile_licences')
+      .select('id, licence_name').eq('profile_id', userId)
+      .not('update_requested_at', 'is', null).order('update_requested_at');
+    return data || [];
+  } catch (e) { return []; }
+}
+function showLicenceUpdateBar(asked) {
+  const root = document.documentElement;
+  let bar = document.getElementById('licence-update-bar');
+  if (!asked || !asked.length) {
+    if (bar) bar.remove();
+    root.classList.remove('has-alert-bar');
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement('a');
+    bar.id = 'licence-update-bar';
+    document.body.prepend(bar);
+    // Whole-screen pages (Chat, Inbox) size themselves to the window under the bars.
+    const fit = () => root.style.setProperty('--alert-h', bar.offsetHeight + 'px');
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); else window.addEventListener('resize', fit);
+    root.classList.add('has-alert-bar');
+  }
+  bar.href = '/settings.html?licence=' + encodeURIComponent(asked[0].id);
+  const what = asked.length === 1
+    ? `your ${escapeHtml(asked[0].licence_name || 'licence')}`
+    : `${asked.length} licences: ${asked.map(l => escapeHtml(l.licence_name || 'licence')).join(', ')}`;
+  bar.innerHTML = `<span>Please update ${what}.</span><span class="licence-update-go">Update now</span>`;
+  root.style.setProperty('--alert-h', bar.offsetHeight + 'px');
 }
 
 function showPolicyUpdateBanner() {
@@ -254,6 +293,9 @@ async function saveLicenceRows(oldIds, rows) {
     const { error } = await supabaseClient.from('profile_licences').delete().in('id', gone);
     if (error) throw error;
   }
+  // The red "please update" bar goes as soon as the asked-for licence is in.
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) showLicenceUpdateBar(await licenceUpdatesAsked(session.user.id));
 }
 
 async function runCredentialExtraction(file) {

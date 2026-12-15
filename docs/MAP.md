@@ -426,6 +426,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - policyLaterMarker
     - deferPolicyUpdate
     - policyUpdateDeferred
+    - licenceUpdatesAsked
+    - showLicenceUpdateBar
     - showPolicyUpdateBanner
     - onboardingLaterMarker
     - deferOnboarding
