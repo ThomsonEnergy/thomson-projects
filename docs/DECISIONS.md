@@ -2,9 +2,13 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+<<<<<<< HEAD
 - 15 Dec 2026: backlog 141 grows (owner): a Stage list under the three buttons changes stage on the fly (`switch_open_shift` does both); a fresh review's clock-out fixes are in (old page cannot write over an ended shift, missing stages filled). Spec A40.
 
 - 15 Dec 2026: backlog 141 built, on `staging` (PR 838): Packing, Travelling, On site buttons on Home and My Day, tags on Time tab, Timesheets and Invoice actual costs; the break question counts the whole run. Migration 20270115000000. Spec A40.
+=======
+- 15 Dec 2026: backlog 144 planned (owner asked): when Admin asks for a licence update the person sees a red bar on every page, no close button, until the new expiry date or file is saved. No migration. Waiting on yes.
+>>>>>>> origin/main
 
 - 15 Dec 2026: backlog 143 planned (owner asked): leave counts working days only (7.6h each), public holidays named on the form, the Leave card and the Schedule, the push corrects Xero when its hours differ, plus a How leave works page. No migration. Waiting on yes.
 
