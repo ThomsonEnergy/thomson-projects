@@ -359,6 +359,17 @@ function openCreateFromEmailModal(threadId) {
     }
     const x = result.extracted, existing = result.client;
     const v = (s) => escapeHtml(s || '');
+    // An existing client fills what the email did not say from their card (fix 15 Dec 2026, J7123:
+    // the job came out with no address or phone though the card had both). The site is the email's
+    // address, else the client's only site, else the card's address. Unticking "use this client"
+    // takes the card's figures out again.
+    const oneLine = (a) => String(a || '').split(/\s*\n\s*/).filter(Boolean).join(', ');
+    const sites = existing ? await loadClientSites(existing.id).catch(() => []) : [];
+    const fromCard = existing ? {
+      '#cf-email': x.client_email ? '' : (existing.email || ''),
+      '#cf-phone': x.client_phone ? '' : (existing.phone || ''),
+      '#cf-site': (x.site_address || x.client_address) ? '' : oneLine(sites.length === 1 ? sites[0].address : existing.address),
+    } : {};
     bodyEl.innerHTML = `
       <p class="subtitle" style="margin:0 0 6px;">Filled in from the email. Check it over and fix anything that is wrong.</p>
       ${existing ? `<div class="success-box" style="margin:8px 0;">Matches existing client <strong>${v(existing.name)}</strong>. <label style="display:inline-flex; gap:6px; align-items:center; margin:0 0 0 8px;"><input type="checkbox" id="cf-use-existing" checked style="width:auto;" /> Link to them</label></div>` : ''}
@@ -373,10 +384,11 @@ function openCreateFromEmailModal(threadId) {
       <label>Job name</label><input id="cf-title" value="${v(x.job_title || result.subject)}" />
       <div class="grid cols-2">
         <div><label>Client</label><input id="cf-client" value="${v(x.client_name)}" /></div>
-        <div><label>Client email</label><input id="cf-email" type="email" value="${v(x.client_email)}" /></div>
-        <div><label>Client phone</label><input id="cf-phone" value="${v(x.client_phone)}" /></div>
-        <div><label>Site address</label><input id="cf-site" data-address value="${v(x.site_address || x.client_address)}" /></div>
+        <div><label>Client email</label><input id="cf-email" type="email" value="${v(x.client_email || fromCard['#cf-email'])}" /></div>
+        <div><label>Client phone</label><input id="cf-phone" value="${v(x.client_phone || fromCard['#cf-phone'])}" /></div>
+        <div><label>Site address</label><input id="cf-site" data-address value="${v(x.site_address || x.client_address || fromCard['#cf-site'])}" /></div>
       </div>
+      ${Object.values(fromCard).some(Boolean) ? `<p class="subtitle" id="cf-card-note" style="margin:4px 0 0; font-size:12px;">Not in the email, so taken from ${v(existing.name)}'s client card: ${Object.entries(fromCard).filter(([, val]) => val).map(([k]) => ({ '#cf-email': 'email', '#cf-phone': 'phone', '#cf-site': 'site address' }[k])).join(', ')}.</p>` : ''}
       <label>What needs to be done at the site</label>
       <textarea id="cf-work" style="min-height:130px;">${v(x.work_required)}</textarea>
       ${x.urgency || x.other_contact ? `<p class="subtitle" style="margin:6px 0 0; font-size:12px;">${[x.urgency && 'Timing: ' + x.urgency, x.other_contact && 'Other contact: ' + x.other_contact].filter(Boolean).map(v).join(' &middot; ')} (added to the notes)</p>` : ''}
@@ -389,6 +401,16 @@ function openCreateFromEmailModal(threadId) {
       q('#cf-go').textContent = kind() === 'quote' ? 'Create quote' : 'Create job';
     }));
     q('#cf-cancel').addEventListener('click', () => overlay.remove());
+    const useBox = q('#cf-use-existing');
+    if (useBox) useBox.addEventListener('change', () => {
+      Object.entries(fromCard).forEach(([sel, val]) => {
+        if (!val) return;
+        const inp = q(sel);
+        if (useBox.checked && !inp.value.trim()) inp.value = val;
+        else if (!useBox.checked && inp.value.trim() === val) inp.value = '';
+      });
+      if (q('#cf-card-note')) q('#cf-card-note').style.display = useBox.checked ? '' : 'none';
+    });
 
     q('#cf-go').addEventListener('click', async () => {
       const msg = q('#cf-msg'), btn = q('#cf-go');
@@ -415,7 +437,7 @@ function openCreateFromEmailModal(threadId) {
         }
         const clientSiteId = useExisting ? await resolveClientSite(clientId, form.address, undefined, { columns: addressCols }) : null;
         const { data: project, error } = await supabaseClient.from('projects').insert({
-          name: form.name, sow_text: form.work || null, notes, client_id: clientId, client_name: form.client_name,
+          name: form.name, sow_text: form.work || null, notes, client_id: clientId, client_name: useExisting ? (existing.name || form.client_name) : form.client_name,
           client_email: form.client_email || null, client_phone: form.client_phone || null, client_address: form.address || null, client_site_id: clientSiteId, ...addressCols,
           proposal_template: 'direct_job', pipeline_stage: 'job_booked', status: 'in_progress',
         }).select('id').single();

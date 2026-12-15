@@ -6808,6 +6808,7 @@ async function addressColumnsFor(input, was, has = false) {
     return !cols.address_parts && same ? {} : cols;
   } catch (err) { return {}; }   // no lookup: the text still saves
 }
+const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=1', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
 const loadUsedStock = () => loadJsOnce('/js/used-stock.js?v=2', () => typeof openUsedStockPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
@@ -6822,7 +6823,7 @@ const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
 const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=3', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
-  loadJsOnce('/js/email-compose.js?v=18', () => typeof openEmailComposer === 'function'),
+  loadJsOnce('/js/email-compose.js?v=19', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
   loadJsOnce('/js/invoice-actions.js?v=11', () => typeof openInvoicePanel === 'function'),
 ]);
