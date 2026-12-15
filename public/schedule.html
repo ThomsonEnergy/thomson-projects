@@ -122,6 +122,12 @@
   /* a job booking the client has not been told about yet (the job page's Schedule tab emails them) */
   .day-block.tentative { border-style: dashed; }
   .mobile-entry.tentative { border-left-style: dashed; }
+  /* grey "Not available" time (item 145): striped, never mistaken for work */
+  .day-block.away, .wk-chip.away, .cal-chip.away {
+    background: repeating-linear-gradient(135deg, var(--surface-1) 0 6px, var(--surface-2) 6px 12px);
+    color: var(--muted); border: 1px solid var(--border);
+  }
+  .mobile-entry.away { border-left-color: var(--border); color: var(--muted); font-style: italic; }
 
   .job-search-card { position: sticky; top: 12px; }
   .job-card {
@@ -246,7 +252,7 @@
     <div class="page-head">
     <div>
     <h1>Schedule</h1>
-    <p class="subtitle" id="schedule-subtitle">Who's on which job, and who's on leave. Approved leave shows automatically. <span class="desk-tip">Click a booking to open the job, right click it for more, click and hold to move it.</span><span class="touch-tip">Tap a booking for what you can do with it.</span></p>
+    <p class="subtitle" id="schedule-subtitle">Who's on which job, and who's on leave. Approved leave shows automatically, grey is time someone is not available. <span class="desk-tip">Click a booking to open the job, right click it for more, click and hold to move it.</span><span class="touch-tip">Tap a booking for what you can do with it.</span></p>
     </div>
     <div id="clocked-in-now"></div>
     </div>
@@ -295,11 +301,11 @@
   </div>
 
 
-  <script src="/js/supabase-client.js?v=165"></script>
+  <script src="/js/supabase-client.js?v=166"></script>
   <script src="/js/leave-hours.js?v=3"></script>
-  <script src="/js/schedule-repeat.js?v=1"></script>
-  <script src="/js/schedule-menu.js?v=1"></script>
-  <script src="/js/schedule-week.js?v=2"></script>
+  <script src="/js/schedule-repeat.js?v=2"></script>
+  <script src="/js/schedule-menu.js?v=2"></script>
+  <script src="/js/schedule-week.js?v=3"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let viewYear, viewMonth; // month view state (0-indexed month)
@@ -357,7 +363,7 @@
       document.getElementById('cal-dow-row').innerHTML = days.map(d => `<div class="cal-dow">${d}</div>`).join('');
     }
 
-    const BLOCK_LABELS = { site_inspection: 'Inspection', site_visit: 'Site visit', training: 'Training', tafe: 'TAFE', meeting: 'Meeting', quoting: 'Quoting', maintenance: 'Maintenance', admin: 'Admin', office: 'Admin', other: 'Other' };
+    const BLOCK_LABELS = { site_inspection: 'Inspection', site_visit: 'Site visit', training: 'Training', tafe: 'TAFE', meeting: 'Meeting', quoting: 'Quoting', maintenance: 'Maintenance', admin: 'Admin', office: 'Admin', other: 'Other', [SCHEDULE_AWAY]: 'Not available' };
 
     async function loadMonth() {
       const seq = ++loadSeq;
@@ -398,13 +404,14 @@
           const isHoliday = publicHolidaySet.has(dateStr);
           const dayAssignments = assignmentsByDate[dateStr] || [];
           const dayLeave = (leave || []).filter(l => dateStr >= l.start_date && dateStr <= l.end_date);
+          const booked = dayAssignments.filter(a => a.block_type !== SCHEDULE_AWAY).length; // grey time is not a booking
 
           // One chip per job per day (names listed on it), leave stays per person.
           const groups = new Map();
           dayAssignments.forEach(a => {
             const label = a.projects ? projectRef(a.projects) : (BLOCK_LABELS[a.block_type] || 'Job');
             const key = (a.project_id || '') + '|' + (a.project_id ? '' : (a.block_type || ''));
-            if (!groups.has(key)) groups.set(key, { label, names: [] });
+            if (!groups.has(key)) groups.set(key, { label, names: [], away: a.block_type === SCHEDULE_AWAY });
             const first = (((a.profiles && a.profiles.full_name) || 'Staff').split(' ')[0]);
             const g = groups.get(key);
             if (!g.names.includes(first)) g.names.push(first);
@@ -412,12 +419,12 @@
           const chips = dayLeave.map(l => `<span class="cal-chip leave">${escapeHtml((l.profiles && l.profiles.full_name) || 'Staff')} (${LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' ' : ''}leave)</span>`).join('')
             + [...groups.values()].map(g => {
               const text = `${g.label} \u00b7 ${g.names.join(', ')}`;
-              return `<span class="cal-chip" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
+              return `<span class="cal-chip${g.away ? ' away' : ''}" title="${escapeHtml(text)}">${escapeHtml(text)}</span>`;
             }).join('');
 
           html += `
             <div class="cal-day ${isOtherMonth ? 'other-month' : ''} ${dateStr === todayStr ? 'today' : ''} ${isHoliday ? 'holiday' : ''}" data-date="${dateStr}">
-              <div class="day-num">${cellDate.getDate()}${isHoliday ? `<span class="holiday-badge" title="Public holiday">${escapeHtml(publicHolidayNames[dateStr])}</span>` : ''}${dayAssignments.length ? `<span class="day-count" title="${dayAssignments.length} booking${dayAssignments.length === 1 ? '' : 's'}">&middot; ${dayAssignments.length}</span>` : ''}</div>
+              <div class="day-num">${cellDate.getDate()}${isHoliday ? `<span class="holiday-badge" title="Public holiday">${escapeHtml(publicHolidayNames[dateStr])}</span>` : ''}${booked ? `<span class="day-count" title="${booked} booking${booked === 1 ? '' : 's'}">&middot; ${booked}</span>` : ''}</div>
               <div class="cal-chips">${chips}</div>
             </div>`;
         }
@@ -441,7 +448,6 @@
     }
 
     let dayViewDate; // Date - the single day currently shown in Day view
-    const CATEGORY_LABELS = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', meeting: 'Meeting', office: 'Admin', other: 'Other' };
 
     const DAY_START_HOUR = 5;
     const DAY_END_HOUR = 20;
@@ -504,7 +510,7 @@
         let toDelete = [];
         const reconciledById = {};
         const sameCategory = (x) => (x === 'office' ? 'admin' : x); // both show as Admin
-        const neverClocked = ['site_inspection', 'site_visit', 'tafe', 'training', 'meeting']; // kept on a past day without a matching clock-in
+        const neverClocked = ['site_inspection', 'site_visit', 'tafe', 'training', 'meeting', SCHEDULE_AWAY]; // kept on a past day without a matching clock-in
         if (isPastDay && !dayTimeErr) {
           (assignments || []).forEach(a => {
             const matches = (dayTimeEntries || []).filter(te =>
@@ -572,13 +578,14 @@
               ? `${displayStart} - Inspection${a.projects?.name ? ': ' + a.projects.name : ''}`
               : a.project_id
                 ? `${displayStart} - ${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects?.name || 'Job'}${a.projects?.job_number ? ' #' + a.projects.job_number : ''}`
-                : `${CATEGORY_LABELS[a.block_type] || 'Admin'}${a.note ? ' - ' + a.note : ''}`;
-            const isNote = !a.project_id && a.block_type !== 'site_inspection';
+                : ScheduleMenu.title(a); // time with no job, grey "Not available" time included
+            const away = a.block_type === SCHEDULE_AWAY ? 'away' : ''; // grey, striped (item 145)
+            const isNote = !a.project_id && a.block_type !== 'site_inspection' && !away;
             const noteStyle = isNote && !reconciled ? 'background:var(--surface-1); color:var(--muted); border-color:var(--border);' : '';
             const siteVisitClass = (a.block_type === 'site_visit' || a.block_type === 'site_inspection') && !reconciled ? 'site-visit' : '';
             const tentative = a.project_id && !a.client_informed_at && !reconciled && a.block_type !== 'site_inspection' && a.assignment_date >= sydneyDateKey(new Date()) ? 'tentative' : '';
             blocksHtml += `
-              <div class="day-block ${reconciled ? 'reconciled' : ''} ${siteVisitClass} ${tentative}" data-id="${a.id}" data-project-id="${a.project_id || ''}" data-inspection-id="${a.site_inspection_id || ''}" data-reconciled="${reconciled ? '1' : ''}" style="left:${left}px; width:${width}px; ${noteStyle}">
+              <div class="day-block ${reconciled ? 'reconciled' : ''} ${siteVisitClass} ${tentative} ${away}" data-id="${a.id}" data-project-id="${a.project_id || ''}" data-inspection-id="${a.site_inspection_id || ''}" data-reconciled="${reconciled ? '1' : ''}" style="left:${left}px; width:${width}px; ${noteStyle}">
                 ${!reconciled ? `<div class="block-resize-handle" data-edge="left" style="position:absolute; left:0; top:0; bottom:0; width:6px; cursor:ew-resize;"></div>` : ''}
                 <span class="block-label">${escapeHtml(label)}${reconciled ? ' &#10003;' : ''}${tentative ? ' (tentative)' : ''}</span>
                 ${!reconciled ? `<div class="block-resize-handle" data-edge="right" style="position:absolute; right:0; top:0; bottom:0; width:6px; cursor:ew-resize;"></div>` : ''}
@@ -630,8 +637,8 @@
             ? `Inspection${a.projects?.name ? ': ' + a.projects.name : ''}`
             : a.project_id
               ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects?.name || 'Job'}${a.projects?.job_number ? ' #' + a.projects.job_number : ''}`
-              : `${CATEGORY_LABELS[a.block_type] || 'Admin'}${a.note ? ' - ' + a.note : ''}`;
-          const cls = reconciled ? 'reconciled' : ((a.block_type === 'site_visit' || a.block_type === 'site_inspection') ? 'site-visit' : '');
+              : ScheduleMenu.title(a); // time with no job, grey "Not available" time included
+          const cls = reconciled ? 'reconciled' : ((a.block_type === 'site_visit' || a.block_type === 'site_inspection') ? 'site-visit' : a.block_type === SCHEDULE_AWAY ? 'away' : '');
           const tentative = a.project_id && !a.client_informed_at && !reconciled && a.block_type !== 'site_inspection' && a.assignment_date >= sydneyDateKey(new Date()) ? ' tentative' : '';
           entriesHtml += `
             <div class="mobile-entry ${cls}${tentative}" data-id="${a.id}">
@@ -676,6 +683,8 @@
             <select id="mobile-add-category">
               ${scheduleCategoryOptionsHtml('admin')}
             </select>
+            <label>Note (optional)</label>
+            <input id="mobile-add-note" placeholder="e.g. TAFE - Cert III, or school drop off" />
             ${scheduleRepeatFieldsHtml('mobile-add', dateStr)}
           </div>
           <div class="grid cols-2" style="margin-top:10px;">
@@ -754,7 +763,9 @@
           } else {
             insert.project_id = null;
             insert.block_type = overlay.querySelector('#mobile-add-category').value;
+            insert.note = overlay.querySelector('#mobile-add-note').value.trim() || null;
           }
+          if (!(await ScheduleMenu.clearOfAway([insert]))) return; // on their grey "Not available" time: asked first
 
           const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(insert).select('id').single();
           if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
@@ -841,11 +852,13 @@
           // default duration suits a visit better than a full work day.
           const isSiteVisit = !project.job_number;
           const endTime = minutesToTimeStr(startMin + (isSiteVisit ? 60 : 8 * 60));
-          const { error } = await supabaseClient.from('schedule_assignments').insert({
+          const booking = {
             staff_id: timeline.dataset.staffId, project_id: project.id,
             block_type: isSiteVisit ? 'site_visit' : 'job',
             assignment_date: dateToStr(dayViewDate), start_time: startTime, end_time: endTime,
-          });
+          };
+          if (!(await ScheduleMenu.clearOfAway([booking]))) return; // on their grey "Not available" time: asked first
+          const { error } = await supabaseClient.from('schedule_assignments').insert(booking);
           if (error) { alert(friendlyError(error)); return; }
           // The database moves Ready to Book to Job Booked on this booking (migration 20261023000000).
           await loadDay();
@@ -856,14 +869,16 @@
         // it can actually be summed and costed later, not just labelled.
         timeline.addEventListener('dblclick', async (e) => {
           if (e.target.closest('.day-block')) return;
-          const category = await promptCategory();
-          if (!category) return;
           const rect = timeline.getBoundingClientRect();
           const startMin = minutesFromX(e.clientX - rect.left, timeline);
-          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert({
+          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(DAY_END_HOUR * 60, startMin + 240)));
+          if (!category) return;
+          const booking = {
             staff_id: timeline.dataset.staffId, project_id: null, block_type: category.type, note: category.note,
-            assignment_date: dateToStr(dayViewDate), start_time: minutesToTimeStr(startMin), end_time: minutesToTimeStr(startMin + 240),
-          }).select('id').single();
+            assignment_date: dateToStr(dayViewDate), start_time: category.start, end_time: category.end,
+          };
+          if (!(await ScheduleMenu.clearOfAway([booking]))) return;
+          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(booking).select('id').single();
           if (error) { alert(friendlyError(error)); return; }
           try { await makeBookingRepeat(added.id, category.repeat); } catch (err) { alert(`Booked for the day, but it could not be made to repeat: ${friendlyError(err)}`); }
           await loadDay();
@@ -871,7 +886,9 @@
       });
     }
 
-    function promptCategory() {
+    // start, end: 'HH:MM' from where the board was double-clicked, changeable here (a grey "Not in till
+    // 9am" wants exact times).
+    function promptCategory(start, end) {
       return new Promise((resolve) => {
         const overlay = openModal(`
             <h2>Time with no job</h2>
@@ -879,8 +896,13 @@
             <select id="category-select">
               ${scheduleCategoryOptionsHtml('admin')}
             </select>
+            <div class="grid cols-2" style="margin-top:10px;">
+              <div><label style="margin-top:0">Start time</label><input type="time" id="category-start" value="${escapeHtml(start)}" /></div>
+              <div><label style="margin-top:0">Finish time</label><input type="time" id="category-end" value="${escapeHtml(end)}" /></div>
+            </div>
             <label>Note (optional)</label>
-            <input id="category-note" placeholder="e.g. TAFE - Cert III, or who the meeting is with" />
+            <input id="category-note" placeholder="e.g. TAFE - Cert III, who the meeting is with, or school drop off" />
+            <div id="category-msg"></div>
             ${scheduleRepeatFieldsHtml('category', dateToStr(dayViewDate))}
             <div style="margin-top:14px;">
               <button id="category-ok-btn">Add</button>
@@ -891,9 +913,11 @@
         overlay.querySelector('#category-ok-btn').addEventListener('click', () => {
           const type = overlay.querySelector('#category-select').value;
           const note = overlay.querySelector('#category-note').value.trim() || null;
+          const startAt = overlay.querySelector('#category-start').value, endAt = overlay.querySelector('#category-end').value;
+          if (!startAt || !endAt || endAt <= startAt) { overlay.querySelector('#category-msg').innerHTML = '<div class="error-box">The finish time has to be after the start time.</div>'; return; }
           const repeat = readScheduleRepeat(overlay, 'category');
           overlay.remove();
-          resolve({ type, note, repeat });
+          resolve({ type, note, repeat, start: startAt, end: endAt });
         });
       });
     }
@@ -1277,7 +1301,7 @@
       myRole = await getMyRole();
       if (!canEditSchedule()) {
         document.getElementById('day-view').classList.add('schedule-view-only');
-        document.getElementById('schedule-subtitle').textContent = 'View only: who is on which job, and who is on leave. Approved leave shows automatically. Only admin, finance and sales can change the schedule.';
+        document.getElementById('schedule-subtitle').textContent = 'View only: who is on which job, and who is on leave. Approved leave shows automatically, grey is time someone is not available. Only admin, finance and sales can change the schedule.';
       }
       document.body.classList.toggle('schedule-can-edit', canEditSchedule());
       const [ty, tm, td] = sydneyDateKey(new Date()).split('-').map(Number);

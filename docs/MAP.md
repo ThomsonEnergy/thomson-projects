@@ -682,6 +682,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - setStockCount
     - timeCategoryLabel
     - timeCategoryOptionsHtml
+    - scheduleAwayLabel
     - createTafeDay
     - pipelineStageLabel
     - projectRef

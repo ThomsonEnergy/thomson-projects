@@ -13,7 +13,8 @@ const { prepareOps, executeOps, OPS_TOOLS, OPS_TOOL_NAMES } = require('./ops-act
 
 const TASK_TYPES = ['prejob', 'onsite', 'handover', 'quote'];
 const BLOCK_KINDS = ['job', 'site_visit', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'meeting', 'other'];
-const KIND_LABEL = { job: 'on the job', site_visit: 'for a site visit', quoting: 'quoting', admin: 'office / admin', office: 'office / admin', maintenance: 'maintenance', tafe: 'TAFE', training: 'training', meeting: 'a meeting', other: 'other' };
+// unavailable: grey "Not available" time on the Schedule (item 145). Sparky reads it but cannot book it (not in BLOCK_KINDS).
+const KIND_LABEL = { job: 'on the job', site_visit: 'for a site visit', quoting: 'quoting', admin: 'office / admin', office: 'office / admin', maintenance: 'maintenance', tafe: 'TAFE', training: 'training', meeting: 'a meeting', other: 'other', unavailable: 'not available' };
 const TIME_CATEGORIES = ['job', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'other'];
 const CATEGORY_LABEL = { job: 'job time', quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', other: 'Other' };
 
@@ -109,7 +110,7 @@ async function bookingsOn(client, staffId, date, exceptId) {
   return (data || []).filter(a => a.id !== exceptId);
 }
 const overlaps = (a, b) => hhmm(a.start_time) < hhmm(b.end_time) && hhmm(b.start_time) < hhmm(a.end_time);
-const describeBooking = (a) => `${hhmm(a.start_time)}-${hhmm(a.end_time)} ${a.projects ? jobLabel(a.projects) : (a.note || KIND_LABEL[a.block_type] || 'booking')}`;
+const describeBooking = (a) => `${hhmm(a.start_time)}-${hhmm(a.end_time)} ${a.projects ? jobLabel(a.projects) : a.block_type === 'unavailable' ? `not available${a.note ? ` (${a.note})` : ''}` : (a.note || KIND_LABEL[a.block_type] || 'booking')}`;
 
 // ---------- prepare: check + describe one action (no changes made) ----------
 async function prepare(client, type, input, ctx = {}) {

@@ -1,7 +1,7 @@
 // The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed"
 // badges, Move and Cancel per day, Email client booking, Ask client to pick a time, the time
 // options sent and every schedule email. Loaded by project.html; needs supabase-client.js
-// (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule) and the page's own
+// (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule, SCHEDULE_AWAY, scheduleAwayLabel) and the page's own
 // openScheduleStaffPanel(project) for Book people (js/book-people.js, loadBookPeople). Writes go through
 // /.netlify/functions/schedule-client (Admin, Finance, Sales), reads straight from the tables.
 (function () {
@@ -442,7 +442,7 @@
     const from = all.reduce((a, b) => (a < b ? a : b));
     const to = all.reduce((a, b) => (a > b ? a : b));
     const [{ data: existingAll }, { data: leave }] = await Promise.all([
-      supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, profiles(full_name), projects(name, job_number)').in('staff_id', o.staffIds).gte('assignment_date', from).lte('assignment_date', to),
+      supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name), projects(name, job_number)').in('staff_id', o.staffIds).gte('assignment_date', from).lte('assignment_date', to),
       supabaseClient.from('leave_requests').select('staff_id, start_date, end_date, profiles!leave_requests_staff_id_fkey(full_name)').in('staff_id', o.staffIds).eq('status', 'approved').lte('start_date', to).gte('end_date', from),
     ]);
     const existing = (existingAll || []).filter((e) => !(excludeIds && excludeIds.has(e.id)));
@@ -457,7 +457,9 @@
       if (hits.length || away.length) {
         clashes += 1;
         row.style.opacity = '0.6';
-        const why = hits.length
+        const why = hits.length && hits[0].block_type === SCHEDULE_AWAY // grey "Not available" time (item 145)
+          ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'}: ${scheduleAwayLabel({ ...hits[0], note: null }).toLowerCase()} on ${fmtDay(hits[0].assignment_date)}`
+          : hits.length
           ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'} is booked ${hhmm(hits[0].start_time)} to ${hhmm(hits[0].end_time)} on ${fmtDay(hits[0].assignment_date)}${hits[0].projects ? ' (' + (hits[0].projects.job_number ? 'J' + hits[0].projects.job_number + ' ' : '') + (hits[0].projects.name || '') + ')' : ''}`
           : `${(away[0].profiles && away[0].profiles.full_name) || 'Someone'} is on leave ${fmtDay(away[0].start_date)}${away[0].end_date !== away[0].start_date ? ' to ' + fmtDay(away[0].end_date) : ''}`;
         st.innerHTML = `<span style="color:var(--red);">${esc(why)}</span>`;

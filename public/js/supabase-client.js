@@ -6882,7 +6882,7 @@ async function addressColumnsFor(input, was, has = false) {
     return !cols.address_parts && same ? {} : cols;
   } catch (err) { return {}; }   // no lookup: the text still saves
 }
-const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=1', () => typeof openScheduleStaffPanel === 'function');
+const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=2', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
 const loadUsedStock = () => loadJsOnce('/js/used-stock.js?v=2', () => typeof openUsedStockPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
@@ -7593,6 +7593,25 @@ function timeCategoryLabel(cat) {
 function timeCategoryOptionsHtml(selected) {
   const sel = selected === 'office' || selected === 'other' ? 'admin' : selected;
   return NONJOB_TIME_CATEGORIES.map(c => `<option value="${c.value}" ${c.value === sel ? 'selected' : ''}>${c.label}</option>`).join('');
+}
+
+// "Not available" on the Schedule (backlog item 145; owner, 16 Dec 2026: "grey someone out of the
+// schedule eg if they don't start til 9 on thursdays"): a booking kind with no job for time a person is
+// not at work. Drawn grey, never clocked, nobody is told about it, and booking over it asks first.
+// Its words say what it means: "Not in till 9am", "Gone from 2pm", "Not available all day" or "Not
+// available 11am to 1pm", then the note. Starting by 7am counts from the start of the working day and
+// finishing from 3:30pm to the end of it (the day TAFE_DAY below keeps). Used by the Schedule, Home,
+// My Day and the job's Book people and time offers.
+const SCHEDULE_AWAY = 'unavailable';
+function scheduleAwayLabel(a) {
+  const hm = (t) => String(t || '').slice(0, 5);
+  const t12 = (t) => { const [h, m] = hm(t).split(':').map(Number); return `${h % 12 === 0 ? 12 : h % 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h >= 12 ? 'pm' : 'am'}`; };
+  const fromStart = hm(a.start_time) <= '07:00', toEnd = hm(a.end_time) >= '15:30';
+  const words = fromStart && toEnd ? 'Not available all day'
+    : fromStart ? `Not in till ${t12(a.end_time)}`
+      : toEnd ? `Gone from ${t12(a.start_time)}`
+        : `Not available ${t12(a.start_time)} to ${t12(a.end_time)}`;
+  return words + (a.note ? ' - ' + a.note : '');
 }
 
 // A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid

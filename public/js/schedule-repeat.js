@@ -4,7 +4,8 @@
 // row in schedule_repeats, the app keeps it booked 8 weeks ahead every night (sweep-schedule-repeats),
 // a public holiday or a full day of approved leave is left out, and the person is told once.
 //   scheduleCategoryOptionsHtml(selected)  the no-job kinds for a booking: the clock's own list plus
-//                                          Meeting (a meeting is booked here and clocked as Admin)
+//                                          Meeting (a meeting is booked here and clocked as Admin) and
+//                                          Not available (grey time, never clocked: item 145)
 //   scheduleRepeatFieldsHtml(prefix, firstDate)  "Repeats every week" tick and an optional last date
 //   wireScheduleRepeatFields(root, prefix) shows the date once ticked
 //   readScheduleRepeat(root, prefix)       { on, until }
@@ -12,10 +13,11 @@
 //   scheduleRepeatRemove(assignment)       "Just this one" or "This and all after"; true when removed,
 //                                          false when cancelled
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError,
-// timeCategoryOptionsHtml, sydneyDateKey.
+// timeCategoryOptionsHtml, sydneyDateKey, SCHEDULE_AWAY.
 
 function scheduleCategoryOptionsHtml(selected) {
-  return `${timeCategoryOptionsHtml(selected === 'meeting' ? '' : selected)}<option value="meeting" ${selected === 'meeting' ? 'selected' : ''}>Meeting</option>`;
+  const own = (value, label) => `<option value="${value}" ${selected === value ? 'selected' : ''}>${label}</option>`;
+  return `${timeCategoryOptionsHtml(['meeting', SCHEDULE_AWAY].includes(selected) ? '' : selected)}${own('meeting', 'Meeting')}${own(SCHEDULE_AWAY, 'Not available')}`;
 }
 
 // firstDate: the day being booked (YYYY-MM-DD); the last date cannot be before it.
