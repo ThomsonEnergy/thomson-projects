@@ -1,6 +1,6 @@
 # 143. Leave counts working days only, public holidays shown
 
-**Status:** Planned 15 Dec 2026, waiting on yes.
+**Status:** Owner said yes 15 Dec 2026. Building in `claude/focused-pascal-4p73mn`.
 
 Owner (15 Dec 2026): staff put in the whole time they are away, weekends and public holidays included; only working days come off annual leave; the form shows the hours it will use and how many public holidays are inside it; a walk-through guide; the Schedule shows public holidays.
 
