@@ -336,14 +336,14 @@ async function handle(event) {
       if (upErr) throw upErr;
       await supabaseAdmin.from('invoices').update({ pdf_path: path, pdf_generated_at: new Date().toISOString() }).eq('id', invoice.id);
     } else if (doc_type === 'variation') {
-      // A fixed-price variation: the client's original quote plus the variation and its reason
+      // A variation (fixed price, or schedule of rates with its estimate, item 147): the variation and its reason
       // (signed once they have approved it). See quote.html?variation=...
       const { data: entry, error } = await supabaseAdmin
         .from('job_variation_entries')
         .select('id, variation_token, variation_type')
         .eq('id', record_id)
         .single();
-      if (error || !entry || entry.variation_type !== 'fixed') throw new Error(error?.message || 'Variation not found');
+      if (error || !entry) throw new Error(error?.message || 'Variation not found'); // either kind (item 147)
 
       const finalPdf = await renderPageToPdf(`${siteUrl}/quote.html?variation=${entry.variation_token}&print=1`, {
         printBackground: true,

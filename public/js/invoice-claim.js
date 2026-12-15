@@ -297,7 +297,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
               <strong style="flex:1;">${escapeHtml(it.description)}</strong>
               <span class="inv-var-total" style="font-weight:600;"></span>
             </label>
-            <div class="subtitle" style="font-size:12px; margin:2px 0 6px;">${new Date(it.workDate + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+            <div class="subtitle" style="font-size:12px; margin:2px 0 6px;">${new Date(it.workDate + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}${it.estimate ? ` &middot; estimate ${money(it.estimate)} ex GST` : ''} &middot; ${it.signedBy ? `signed by ${escapeHtml(it.signedBy)}` : '<span style="color:var(--red); font-weight:600;">not signed by the client</span>'}</div>
             ${it.lines.length ? it.lines.map((l) => l.itemType === 'discount' ? `
               <div style="display:flex; gap:8px; align-items:center; font-size:13px; margin-top:4px; color:var(--red);">
                 <span style="flex:1;">${escapeHtml(l.description)}${l.percent ? ` <span class="subtitle">(${r2(l.percent)}% off)</span>` : ''}</span>
@@ -500,7 +500,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
       const d = await res.json();
       if (!res.ok || !d.ok) throw new Error(d.error || 'Could not price them');
       varItems = (d.variations || []).map(v => ({
-        id: v.id, description: v.description, workDate: v.workDate, markup: d.defaultMarkup,
+        id: v.id, description: v.description, workDate: v.workDate, markup: d.defaultMarkup, estimate: v.estimate || 0, signedBy: v.signedBy || null,
         checked: v.lines.length > 0,
         lines: v.lines.map(l => ({ ...l, input: l.unitCost == null ? '' : String(l.unitCost) })), // a discount line has no price box: its figure is worked out
       }));

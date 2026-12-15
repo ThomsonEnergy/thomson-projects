@@ -19,7 +19,7 @@ exports.handler = async (event) => {
 
     if (variationToken) {
       const { data: entry } = await supabaseAdmin.from('job_variation_entries').select('id, project_id, variation_number, description, approval_status, created_by')
-        .eq('variation_token', variationToken).eq('variation_type', 'fixed').maybeSingle();
+        .eq('variation_token', variationToken).maybeSingle(); // either kind (a schedule of rates one too, item 147)
       if (!entry || entry.approval_status !== 'sent') return reply(400, { ok: false, error: 'This variation is not open for a decision. Please contact us.' });
       const { error } = await supabaseAdmin.from('job_variation_entries').update({ approval_status: 'declined', declined_at: now, declined_by: null, decline_reason: why })
         .eq('id', entry.id).eq('approval_status', 'sent');

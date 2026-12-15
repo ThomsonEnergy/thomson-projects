@@ -1,4 +1,4 @@
-// The fixed-price variation editor (backlog item 43, docs/PROJECT_SPEC.md "Variations"): pricing roles
+// The fixed-price (quoted price) variation editor, also the estimate on a schedule of rates one (item 147) (backlog item 43, docs/PROJECT_SPEC.md "Variations"): pricing roles
 // set up, or rewrite the draft of, a fixed-price variation: the reason the client will read and the
 // priced lines, priced the way a quote stage is. A Labour line picks a rate tier from the Schedule of
 // Rates (billable_rate_tiers) and hours (a typed rate when no tier fits); a Materials line is quantity
@@ -47,7 +47,10 @@
 
   const blankLine = () => ({ description: '', item_type: 'labour', quantity: '', unit_cost: '', rate_tier_id: '', prebuild_group_id: null, prebuild_client_description: null });
 
-  async function openFixedVariationEditor(project, entry, onSaved) {
+  // opts.estimate (item 147): the estimate on a schedule of rates (do and charge) variation, the same
+  // lines; it is what the client reads when they sign, billing still uses what is logged.
+  async function openFixedVariationEditor(project, entry, onSaved, opts = {}) {
+    const estimate = !!opts.estimate;
     const [TIERS, { data: cs }] = await Promise.all([
       loadRateTiersForProject(project),  // at the job's charge rate level (item 46, js/rate-cards.js)
       supabaseClient.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle(),
@@ -57,7 +60,7 @@
     const savedMarkup = saved.find(l => l.item_type !== 'labour' && l.markup_percent != null);
     let markup = savedMarkup ? num(savedMarkup.markup_percent) : markupOr45(cs?.default_markup_percent);
     const lines = saved.length ? saved.map(l => loadLine(l, markup)) : [blankLine()];
-    const approved = !!entry && entry.approval_status === 'approved';
+    const approved = !estimate && !!entry && entry.approval_status === 'approved';
     const sydneyDay = (d) => (d ? new Date(d) : new Date()).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
     const approvedOn = approved && entry.approved_at ? sydneyDay(entry.approved_at) : '';
 
@@ -69,16 +72,16 @@
       document.head.appendChild(st);
     }
     const overlay = document.createElement('div');
-    overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:110; padding:16px;';
+    overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:110; padding:max(8px, min(16px, 2vw));';
     overlay.innerHTML = `
       <div class="card" style="max-width:680px; width:100%; max-height:90vh; overflow-y:auto;">
-        <h2>${entry ? 'Edit fixed-price variation' : 'New fixed-price variation'}</h2>
+        <h2>${estimate ? `Estimate for Variation ${esc(entry.variation_number || '')}` : entry ? 'Edit quoted price variation' : 'New quoted price variation'}</h2>
         ${approved ? `<p class="subtitle" style="margin-bottom:10px;">Approved already: saving changes its stage on the job to the new price. It cannot go below what has already been invoiced on it.</p>
         <label style="margin-top:0;">Approved on</label><input id="fv-approved-on" type="date" max="${sydneyDay()}" value="${approvedOn}" style="max-width:200px;" />` : ''}
-        <p class="subtitle" style="margin-bottom:10px;${approved ? ' display:none;' : ''}">The client gets this as its own variation document (referencing their original quote), then signs to approve it. Once signed it's added to the job as a stage at this price.</p>
+        <p class="subtitle" style="margin-bottom:10px;${approved ? ' display:none;' : ''}">${estimate ? 'The client sees this as a guide when they sign. It is still billed on the hours and materials logged.' : 'The client gets this as its own variation document (referencing their original quote), then signs to approve it. Once signed it\'s added to the job as a stage at this price.'}</p>
         <label style="margin-top:0;">What is the extra work?</label>
         <input id="fv-desc" value="${esc(entry ? entry.description : '')}" placeholder="e.g. Move meter box and run new sub-main" />
-        <label>Reason for the variation (the client reads this)</label>
+        <label>Reason for the variation (the client reads this${estimate ? ', optional' : ''})</label>
         <textarea id="fv-reason" style="min-height:80px;" placeholder="e.g. The builder moved the meter location after the quote was accepted, which needs a longer cable run.">${esc(entry ? entry.reason || '' : '')}</textarea>
         <div style="display:flex; align-items:end; gap:12px; flex-wrap:wrap; margin-top:12px;">
           <div style="flex:1;"><label style="margin-top:0;">Priced lines (ex GST)</label><p class="subtitle" style="margin:0; font-size:12px;">Labour at the Schedule of Rates, materials at cost plus markup, like a quote stage.</p></div>
@@ -230,7 +233,7 @@
       const msg = $('#fv-msg');
       const { description, reason, discounts, clean } = payload();
       if (!description) { msg.innerHTML = `<div class="error-box">Say what the extra work is.</div>`; return; }
-      if (!reason) { msg.innerHTML = `<div class="error-box">Add the reason, so the client knows why.</div>`; return; }
+      if (!reason && !estimate) { msg.innerHTML = `<div class="error-box">Add the reason, so the client knows why.</div>`; return; }
       if (!clean.length) { msg.innerHTML = `<div class="error-box">Add at least one priced line: a description and hours or a quantity.</div>`; return; }
       if (clean.some(l => !(l.unit_cost > 0))) { msg.innerHTML = `<div class="error-box">Every line needs a rate tier or rate (labour) or a cost each (materials).</div>`; return; }
       if (discounts.some(l => l.discount_percent) && !(subtotal() > 0)) { msg.innerHTML = `<div class="error-box">A % discount needs lines that add up to more than $0. Use a $ discount instead.</div>`; return; }
@@ -249,9 +252,10 @@
           return d;
         };
         let d = {};
-        if (!approved || linesChanged) d = await call('create-variation', { projectId: project.id, entryId: entry ? entry.id : null, type: 'fixed', description, reason, lines: [...clean, ...discounts], markupPercent: markup });
+        if (!approved || linesChanged) d = await call('create-variation', { projectId: project.id, entryId: entry ? entry.id : null, type: estimate ? 'do_and_charge' : 'fixed', description, reason, lines: [...clean, ...discounts], markupPercent: markup });
         if (approved && newDate !== approvedOn) await call('approval-actions', { kind: 'variation', id: entry.id, action: 'set_approved_on', approvedOn: newDate });
-        if (!entry) await logActivity('project', project.id, 'variation_logged', `Fixed-price variation ${d.number} drafted: ${description}`);
+        if (estimate) await logActivity('project', project.id, 'variation_logged', `Estimate set on Variation ${entry.variation_number || ''}: ${money(sum())} ex GST`);
+        else if (!entry) await logActivity('project', project.id, 'variation_logged', `Fixed-price variation ${d.number} drafted: ${description}`);
         overlay.remove();
         await onSaved();
       } catch (err) {

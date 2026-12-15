@@ -12,7 +12,8 @@
 // below what the stage has already invoiced.
 // A server function because staff cannot create cost centres themselves, and the
 // fixed-price lines are priced here from the Schedule of Rates and the markup
-// (_shared/fixed-variation-lines.js), never from a figure the browser sends.
+// (_shared/fixed-variation-lines.js), never from a figure the browser sends. Item 147: a do and charge
+// one may carry an estimate (lines, pricing roles), the same priced lines, for the client to sign.
 
 const { requireActiveUser } = require('./_shared/require-active-user');
 const { priceFixedLines, stageFromFixedLines, r2 } = require('./_shared/fixed-variation-lines');
@@ -48,8 +49,30 @@ exports.handler = async (event) => {
     }
 
     const desc = String(description).trim();
+    let fixedLinesForEstimate = [];
 
-    let fixedLines = [];
+    // Item 147: a schedule of rates (do and charge) one can carry an estimate, priced like fixed-price
+    // lines (pricing roles only). It is what the client reads when they sign; billing still uses the
+    // hours and materials logged. With entryId it replaces the estimate of one not yet signed.
+    if (type === 'do_and_charge' && Array.isArray(lines) && lines.length) {
+      if (!isPricing) return { statusCode: 403, body: JSON.stringify({ error: 'Only admin, finance and sales can price an estimate.' }) };
+      const { data: settings } = await supabaseAdmin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle();
+      const m = Number(markupPercent);
+      const estimateLines = await priceFixedLines(supabaseAdmin, lines, Number.isFinite(m) && m >= 0 ? m : (Number(settings?.default_markup_percent) || 45), (await rateCardFor(supabaseAdmin, projectId)).factor);
+      if (!estimateLines.length) return { statusCode: 400, body: JSON.stringify({ error: 'Add at least one line to the estimate.' }) };
+      if (entryId) {
+        const { data: saved, error: eErr } = await supabaseAdmin.from('job_variation_entries')
+          .update({ description: desc, reason: String(reason || '').trim() || null, fixed_lines: estimateLines })
+          .eq('id', entryId).eq('project_id', projectId).eq('variation_type', 'do_and_charge')
+          .or('approval_status.is.null,approval_status.in.(draft,sent)').select('id, variation_number');
+        if (eErr) throw eErr;
+        if (!saved || !saved.length) return { statusCode: 409, body: JSON.stringify({ error: 'This variation has been signed or declined since the editor was opened, so its estimate cannot change. Reload the page.' }) };
+        return { statusCode: 200, body: JSON.stringify({ ok: true, id: saved[0].id, number: saved[0].variation_number }) };
+      }
+      fixedLinesForEstimate = estimateLines;
+    }
+
+    let fixedLines = fixedLinesForEstimate;
     if (type === 'fixed') {
       let markup = Number(markupPercent);
       if (!Number.isFinite(markup) || markup < 0) {
@@ -104,7 +127,7 @@ exports.handler = async (event) => {
       project_id: projectId, description: desc, work_date: date, created_by: user.id,
       materials: notes ? String(notes).trim() || null : null,
       variation_type: type, variation_number: number,
-      reason: type === 'fixed' ? (String(reason || '').trim() || null) : null,
+      reason: String(reason || '').trim() || null,
       fixed_lines: fixedLines,
       approval_status: type === 'fixed' ? 'draft' : null,
     }).select('id').single();
