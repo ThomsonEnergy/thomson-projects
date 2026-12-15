@@ -778,7 +778,9 @@ html[data-theme="navy"] .success-box {
 }
 @media (max-width: 900px) { .wrap.fill > .settings-layout > * { overflow: visible; padding-bottom: 0; } }
 @media (max-width: 800px) {
-  .settings-layout { grid-template-columns: 1fr; }
+  .settings-layout { grid-template-columns: minmax(0,1fr); }
+  .settings-layout>* { min-width: 0; }
+  .wrap.fill > .settings-layout > .settings-tabs,
   .settings-tabs {
     flex-direction: row;
     overflow-x: auto;
