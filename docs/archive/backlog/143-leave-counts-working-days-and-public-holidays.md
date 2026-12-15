@@ -1,6 +1,6 @@
 # 143. Leave counts working days only, public holidays shown
 
-**Status:** Planned 15 Dec 2026, waiting on yes.
+**Status:** Built 15 Dec 2026, on `staging` (spec A01, "Leave counts working days only"). Migration 20270116000000 (one column) still needs the owner's yes before production.
 
 Owner (15 Dec 2026): staff put in the whole time they are away, weekends and public holidays included; only working days come off annual leave; the form shows the hours it will use and how many public holidays are inside it; a walk-through guide; the Schedule shows public holidays.
 
@@ -28,7 +28,7 @@ Done means:
 - Schedule month view for December shows "Christmas Day" and "Boxing Day (additional day)" on the right days.
 - "How leave works" opens from the form on a phone.
 
-Touches: `public/timesheets.html`, `public/schedule.html`, `public/my-day.html`, `public/home.html`, `public/js/leave-hours.js`, `public/js/schedule-week.js`, `netlify/functions/push-timesheets-to-xero.js`, new `public/leave-guide.html`, `docs/spec/A01-time-tracking-and-payroll.md`. No migration.
+Touches: `public/timesheets.html`, `public/schedule.html`, `public/my-day.html`, `public/home.html`, `public/js/leave-hours.js`, `public/js/schedule-week.js`, `netlify/functions/push-timesheets-to-xero.js`, new `public/leave-guide.html`, new `public/js/leave-form.js`, new `netlify/functions/_shared/leave-hours-in-xero.js`, `public/settings.html` (one sentence), `docs/spec/A01-time-tracking-and-payroll.md`. Migration `20270116000000_leave_work_days.sql` (the part-timer box needs one column, added after the plan said no migration).
 
 Overlaps: item 141 (PR 838, `timesheets.html`, `my-day.html`, `home.html`, different parts of each); item 108 (`push-timesheets-to-xero.js`, planned, no branch).
 
