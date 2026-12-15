@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-51 open items. Next free item number: **148**.
+52 open items. Next free item number: **149**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -65,4 +65,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built. | not listed |
 | 146 | [Mandatory licences: White Card for everyone, electrical licence for electricians](backlog/146-mandatory-licences.md) | Built 16 Dec 2026, on `staging`, waiting for release night. No migration. | `supabase-client.js`, `settings.html`, `team.html`, `staff.html` |
 | 147 | [Variations signed on site: estimate at schedule of rates or a quoted price](backlog/147-variations-signed-on-site.md) | Built 16 Dec 2026 (owner: yes), on `staging`; migration 20270119000000 needs a yes before production at release. Spec A03 "Variations signed on site". | `project.html`, `supabase-client.js`, `quote.html`, `variation-fixed-editor.js`, `variation-sign.js`, `create-variation.js` +9 more |
+| 148 | [Sigenergy sites live on Customer equipment (Sigen Cloud API, no Node-RED)](backlog/148-sigenergy-sites-on-customer-equipment.md) | Researched 15 Dec 2026, waiting on the owner to apply for Sigenergy developer access. | `project.html`, `settings.html`, `assets.html`, `assets.js`, `home.html`, `sigen-sync.js` +2 more |
 <!-- index:end -->
