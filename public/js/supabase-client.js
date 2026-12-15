@@ -3456,7 +3456,7 @@ async function clockOutActiveEntry(entry, opts = {}) {
 
   const { error } = await supabaseClient.from('time_entries')
     .update({ clock_out: segments[0].clock_out, ...carryFields, ...onceFields })
-    .eq('id', entry.id);
+    .eq('id', entry.id).is('clock_out', null);
   if (error) return { error };
 
   if (segments.length > 1) {
@@ -3556,7 +3556,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   const lahaAlreadyLogged = todaysEntries.some(r => r.project_id === entry.project_id && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
 
   // Packing, Travelling and On site pieces (item 141) are one run for the break question.
-  const runRows = shiftRunRows(entry, todaysEntries);
+  const runRows = shiftRunRows(entry, recentEntries);
   const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
 
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', stayedOvernight: null, markedComplete: false };
@@ -3779,8 +3779,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     }
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
-    // a break taken in an earlier piece of the run is saved on that row (and leaves onceFields)
-    let saveError = await saveBreakOnEarlierPiece(entry, runRows, state.outIso, onceFields);
+    // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
+    let saveError = await beforeClockOutSave(entry, runRows, state.outIso, onceFields, chosenCentres);
 
     if (saveError) {
       // nothing else is written
@@ -3822,7 +3822,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const { error: upErr } = await supabaseClient.from('time_entries').update({
         cost_centre_id: rows[0].cost_centre_id, selected_cost_centre_ids: null,
         clock_in: rows[0].clock_in, clock_out: rows[0].clock_out, ...otherOnce, ...(breakRow === 0 ? breakFields : {}),
-      }).eq('id', entry.id);
+      }).eq('id', entry.id).is('clock_out', null);
       if (upErr) saveError = upErr;
 
       const inserts = rows.slice(1).map((r, j) => ({

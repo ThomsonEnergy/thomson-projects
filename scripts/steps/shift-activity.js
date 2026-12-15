@@ -1,5 +1,6 @@
 // Done means for item 141 (Packing, Travelling or On site), as clicks. Runs on the desktop view of
-// home.html as admin@staging.test, clocked into J9002 (On site, since a few hours ago).
+// home.html as admin@staging.test, clocked into J9002 (On site, since a few hours ago, on the first
+// of the job's two stages: give J9002 a second stage for the run).
 module.exports = async (page, { base, shot }) => {
   const lit = async () => (await page.locator('#clock-activity-row .clock-activity-btn[aria-pressed="true"]').textContent()).trim();
 
@@ -14,6 +15,17 @@ module.exports = async (page, { base, shot }) => {
   if (await page.locator('#clock-activity-row .clock-activity-btn').count() !== 3) throw new Error('three buttons expected');
   if (await lit() !== 'On site') throw new Error(`On site should be lit first, got ${await lit()}`);
   await shot('home-on-site');
+
+  // 2b. Stage: the job's stages in one list, the one the shift is on showing; pick the other
+  await page.waitForSelector('#clock-activity-row .clock-stage-select');
+  const stage = page.locator('#clock-activity-row .clock-stage-select');
+  const stageWas = await stage.inputValue();
+  if (!stageWas) throw new Error('the Stage list should show the stage the shift is on');
+  const stageNext = await stage.locator('option').evaluateAll((os, was) => os.map(o => o.value).find(v => v && v !== was), stageWas);
+  await stage.selectOption(stageNext);
+  await page.waitForFunction((v) => { const el = document.querySelector('#clock-activity-row .clock-stage-select'); return el && el.value === v && !el.disabled; }, stageNext);
+  if (await lit() !== 'On site') throw new Error('a stage change should leave On site lit');
+  await shot('home-stage-changed');
   await page.click('#clock-activity-row .clock-activity-btn[data-activity="travel"]');
   await page.waitForSelector('#clock-activity-row .clock-activity-btn[data-activity="travel"][aria-pressed="true"]');
   await shot('home-travelling');

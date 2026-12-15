@@ -1187,13 +1187,15 @@
               rows.push({ minutes, clock_in: segStart.toISOString(), clock_out: segEnd.toISOString(), cost_centre_id: c.id });
               cursor = segEnd;
             });
+            // the break sits on the longest slice so it always comes off in full (as clock-out does)
+            const breakSlice = rows.reduce((best, r, i) => (r.minutes > rows[best].minutes ? i : best), 0);
             const { error: insErr } = await supabaseClient.from('time_entries').insert(
               rows.map((r, i) => ({
                 staff_id: staffId, project_id: projectId, cost_centre_id: r.cost_centre_id, clock_in: r.clock_in, clock_out: r.clock_out,
                 time_category: 'job', // splitting across stages only ever applies to job time
                 activity: block.activity,
                 stayed_overnight: block.stayedOvernight, // carried onto every segment - push-timesheets-to-xero.js dedupes to 1 night either way
-                ...(i === 0 && isBreakTarget ? breakFields : {}),
+                ...(i === breakSlice && isBreakTarget ? breakFields : {}),
               }))
             );
             if (insErr) throw insErr;
@@ -1220,9 +1222,10 @@
             fields.clock_in = clockIn.toISOString();
             fields.clock_out = clockOut ? clockOut.toISOString() : null;
           }
-          // the break is on one row only: a block that carried it before hands it over
+          // the break is on one row only: a block that carried it before hands it over (a shift
+          // already sent to Xero keeps what it was sent with)
           if (isBreakTarget) Object.assign(fields, breakFields);
-          else if (breakFields && block.id) Object.assign(fields, noBreakFields);
+          else if (breakFields && block.id && !block.xeroPushed) Object.assign(fields, noBreakFields);
 
           if (block.id) {
             const { error } = await supabaseClient.from('time_entries').update(fields).eq('id', block.id);
