@@ -5459,9 +5459,13 @@
       { key: 'prejob', label: 'Prejob / office', types: ['prejob', 'quote'] },
       { key: 'onsite', label: 'Onsite', types: ['onsite'] },
       { key: 'handover', label: 'Handover (STC/compliance paperwork)', types: ['handover'] },
+      // Backlog 142: seen on site, for next time. Copied onto every open and future job at this address by the database.
+      { key: 'next_visit', label: 'Next visit at this site (goes onto every open and future job here)', types: [] },
     ];
 
-    const jtGroupOf = (t) => (JT_GROUPS.find(g => g.types.includes(t.task_type)) || JT_GROUPS[0]).key;
+    const jtGroupOf = (t) => t.for_next_visit ? 'next_visit' : (JT_GROUPS.find(g => g.types.includes(t.task_type)) || JT_GROUPS[0]).key;
+    // A next-visit task is saved as a prejob task with for_next_visit on.
+    const jtTypeFields = (groupKey) => groupKey === 'next_visit' ? { task_type: 'prejob', for_next_visit: true } : { task_type: groupKey, for_next_visit: false };
 
     async function loadJobTasks(projectId, focusSelector) {
       const listEl = document.getElementById('job-tasks-list');
@@ -5484,14 +5488,21 @@
 
       const summaryEl = document.getElementById('summary-tasks-line');
       if (summaryEl) {
-        const outstanding = (tasks || []).filter(t => !t.completed);
+        const outstanding = (tasks || []).filter(t => !t.completed && !t.for_next_visit);
         const requiredOutstanding = outstanding.filter(t => t.required_before_scheduling);
         summaryEl.innerHTML = !outstanding.length
           ? `<p class="subtitle">No open tasks.</p>`
           : `<p class="subtitle">${outstanding.length} task${outstanding.length === 1 ? '' : 's'} outstanding${requiredOutstanding.length ? `, <span style="color:var(--red);">${requiredOutstanding.length} required before scheduling</span>` : ''}.</p>`;
       }
 
-      listEl._jt = { projectId, tasks: tasks || [], staff: staff || [], photos: taskPhotos || [], userId: session?.user?.id || null };
+      // A task carried from an earlier job shows that job's photos of it.
+      const carried = (tasks || []).filter(t => t.source_task_id);
+      const photos = taskPhotos || [];
+      if (carried.length) {
+        const { data: srcPhotos } = await supabaseClient.from('project_photos').select('id, url, task_id').in('task_id', carried.map(t => t.source_task_id)).order('created_at');
+        (srcPhotos || []).forEach(p => carried.filter(t => t.source_task_id === p.task_id).forEach(t => photos.push({ ...p, task_id: t.id })));
+      }
+      listEl._jt = { projectId, tasks: tasks || [], staff: staff || [], photos, userId: session?.user?.id || null };
       bindJobTaskEvents(listEl);
       renderJobTasks(listEl);
       if (focusSelector) { const f = listEl.querySelector(focusSelector); if (f) f.focus(); }
@@ -5724,7 +5735,7 @@
         }
         const max = ordered.reduce((m, t) => Math.max(m, t.sort_order ?? 0), 0);
         const { error } = await supabaseClient.from('job_tasks').insert({
-          project_id: projectId, description, task_type: parent ? parent.task_type : groupKey,
+          project_id: projectId, description, ...(parent ? { task_type: parent.task_type, for_next_visit: parent.for_next_visit } : jtTypeFields(groupKey)),
           parent_task_id: parentId || null, sort_order: max + 1, created_by: userId,
         });
         if (error) throw error;
@@ -5825,7 +5836,8 @@
           const siblings = state().tasks.filter(x => (x.parent_task_id || null) === parentId);
           const fields = { parent_task_id: parentId, sort_order: Math.max(0, ...siblings.map(x => x.sort_order || 0)) + 1 };
           // Out on its own it lands in the old parent's group (pre-job, on site...).
-          if (!parentId) { const old = find(t.parent_task_id); if (old) fields.task_type = old.task_type; }
+          if (!parentId) { const old = find(t.parent_task_id); if (old) Object.assign(fields, { task_type: old.task_type, for_next_visit: old.for_next_visit }); }
+          else { const to = find(parentId); if (to) fields.for_next_visit = to.for_next_visit; }
           if (await patch(t.id, fields)) {
             if (parentId) jtExpanded.add(parentId);
             jtExpanded.delete(t.id);
@@ -5894,6 +5906,7 @@
             <option value="prejob">Prejob - office / before install</option>
             <option value="onsite">Onsite</option>
             <option value="handover">Handover - STC/compliance paperwork after install</option>
+            <option value="next_visit">Next visit - seen on site, goes onto every open and future job at this address</option>
           </select>
           <label>Assign to</label>
           <select id="at-assign-type">
@@ -5999,10 +6012,10 @@
           const { data: task, error } = await supabaseClient.from('job_tasks').insert({
             project_id: projectId,
             description,
-            task_type: overlay.querySelector('#at-task-type').value,
+            ...jtTypeFields(overlay.querySelector('#at-task-type').value),
             assigned_to_user_id: personId,
             assigned_to_role: assignType === 'role' ? overlay.querySelector('#at-role').value : null,
-            required_before_scheduling: overlay.querySelector('#at-required').checked,
+            required_before_scheduling: overlay.querySelector('#at-task-type').value !== 'next_visit' && overlay.querySelector('#at-required').checked,
             due_date: dueDate,
             recurrence: isRecurring ? overlay.querySelector('#at-recurrence').value : null,
             schedule_assignment_id: null,

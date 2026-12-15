@@ -349,11 +349,18 @@
     // --- list + search ---
     async function loadClients() {
       const listEl = document.getElementById('clients-list');
-      const { data, error } = await supabaseClient.from('clients').select('*, client_contacts(*), client_sites(*)').order('name');
+      const [{ data, error }, { data: nextVisit }] = await Promise.all([
+        supabaseClient.from('clients').select('*, client_contacts(*), client_sites(*)').order('name'),
+        // Backlog 142: things seen on site that go onto the client's next job there.
+        supabaseClient.from('job_tasks').select('projects!inner(client_id)').eq('for_next_visit', true).eq('completed', false).is('parent_task_id', null),
+      ]);
       if (error) {
         listEl.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`;
         return;
       }
+      const nextVisitCount = {};
+      (nextVisit || []).forEach(t => { const id = t.projects?.client_id; if (id) nextVisitCount[id] = (nextVisitCount[id] || 0) + 1; });
+      data.forEach(c => { c.next_visit_count = nextVisitCount[c.id] || 0; });
       allClients = data;
       renderClientsList(allClients);
     }
@@ -368,7 +375,7 @@
         <div class="project-list-item" data-id="${c.id}" style="cursor:pointer;">
           <div>
             <div class="name">${escapeHtml(c.name)}</div>
-            <div class="meta">${[escapeHtml(c.email), escapeHtml(c.phone), mapsLink(c.address)].filter(Boolean).join(' &middot; ')} ${(c.client_contacts || []).length ? ' &middot; ' + c.client_contacts.length + ' contact' + (c.client_contacts.length === 1 ? '' : 's') : ''}${(c.client_sites || []).length ? ' &middot; ' + c.client_sites.length + ' site' + (c.client_sites.length === 1 ? '' : 's') : ''}</div>
+            <div class="meta">${[escapeHtml(c.email), escapeHtml(c.phone), mapsLink(c.address)].filter(Boolean).join(' &middot; ')} ${(c.client_contacts || []).length ? ' &middot; ' + c.client_contacts.length + ' contact' + (c.client_contacts.length === 1 ? '' : 's') : ''}${(c.client_sites || []).length ? ' &middot; ' + c.client_sites.length + ' site' + (c.client_sites.length === 1 ? '' : 's') : ''}${c.next_visit_count ? ` &middot; <span style="color:var(--orange, #e0a030);">${c.next_visit_count} for next visit</span>` : ''}</div>
           </div>
           <div style="text-align:right;">
             <span class="badge draft">${escapeHtml((c.payment_terms || 'cod').replace('_', ' ').toUpperCase())}</span>
