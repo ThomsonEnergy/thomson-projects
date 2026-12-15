@@ -434,24 +434,30 @@
       const today = new Date(sydneyDateKey(new Date()) + 'T00:00:00');
       const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
       const until = new Date(today); until.setDate(today.getDate() + 6);
-      const { data, error } = await supabaseClient
+      const [{ data, error }, { data: holidays }] = await Promise.all([supabaseClient
         .from('schedule_assignments')
         .select('id, project_id, assignment_date, start_time, end_time, block_type, note, projects(name, job_number, quote_number)')
         .eq('staff_id', myUserId)
         .gte('assignment_date', ymd(today))
         .lte('assignment_date', ymd(until))
         .order('assignment_date')
-        .order('start_time');
+        .order('start_time'),
+        supabaseClient.from('public_holidays').select('holiday_date, name').gte('holiday_date', ymd(today)).lte('holiday_date', ymd(until)).order('holiday_date'),
+      ]);
       if (error) { el.innerHTML = `<p class="subtitle" style="margin:0;">Could not load your schedule - ${escapeHtml(error.message)}</p>`; return; }
-      if (!data || !data.length) { el.innerHTML = '<p class="subtitle" style="margin:0;">Nothing booked in for the next 7 days.</p>'; return; }
+      // A public holiday in the week is a row of its own, above that day's bookings (item 143).
+      const rows = [...(holidays || []).map(h => ({ assignment_date: h.holiday_date, holiday: h.name || 'Public holiday' })), ...(data || [])]
+        .sort((a, b) => (a.assignment_date === b.assignment_date ? (b.holiday ? 1 : 0) - (a.holiday ? 1 : 0) : a.assignment_date < b.assignment_date ? -1 : 1));
+      if (!rows.length) { el.innerHTML = '<p class="subtitle" style="margin:0;">Nothing booked in for the next 7 days.</p>'; return; }
       const dayLabel = (dateStr) => {
         if (dateStr === ymd(today)) return 'Today';
         if (dateStr === ymd(tomorrow)) return 'Tomorrow';
         return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
       };
       let html = '', lastDate = null;
-      data.forEach(a => {
+      rows.forEach(a => {
         if (a.assignment_date !== lastDate) { html += `<div class="sched-day">${dayLabel(a.assignment_date)}</div>`; lastDate = a.assignment_date; }
+        if (a.holiday) { html += `<div class="sched-item"><span class="sched-what" style="color:#b45309; font-weight:600;">Public holiday: ${escapeHtml(a.holiday)}</span></div>`; return; }
         const what = a.block_type === 'site_inspection'
           ? `Inspection${a.projects ? ': ' + projectRef(a.projects) : ''}`
           : a.project_id
