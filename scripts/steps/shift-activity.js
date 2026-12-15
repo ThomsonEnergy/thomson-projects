@@ -27,17 +27,25 @@ module.exports = async (page, { base, shot }) => {
   // 4. the job's Time tab: the shifts are tagged, with the three totals
   await page.goto(`${base}${href}&tab=time`, { waitUntil: 'load' });
   await page.waitForSelector('#jt-activity-totals', { timeout: 30000 });
+  await page.waitForLoadState('networkidle').catch(() => {});
   if (!/Travelling/.test(await page.textContent('#job-time-body .jt-row .badge.draft'))) throw new Error('the open shift should be tagged Travelling on the Time tab');
-  await page.locator('#jt-activity-totals').scrollIntoViewIfNeeded();
+  if (!/Packing.*Travelling.*On site/s.test(await page.textContent('#jt-activity-totals'))) throw new Error('the Time tab should total Packing, Travelling and On site');
   await shot('time-tab');
 
   // 5. Timesheets: the day shows the tag, and the day editor offers the three choices
   await page.goto(`${base}/timesheets.html`, { waitUntil: 'load' });
   await page.waitForSelector('#my-week-days .week-entry-row .badge.draft:has-text("Travelling")', { timeout: 30000 });
   await shot('timesheets-week');
-  await page.click('#my-week-days .my-week-day:has(.badge.draft)');
-  await page.waitForSelector('#day-edit-overlay .day-block-activity');
-  if (await page.locator('#day-edit-overlay .day-block-activity:not(.secondary)').count() < 1) throw new Error('each job block should show its activity lit');
+  await page.click('#my-week-days .my-week-day:has(.week-entry-row)');
+  // the blocks draw one after the other: wait for both shifts (three buttons each)
+  await page.waitForFunction(() => document.querySelectorAll('#day-edit-overlay .day-block-activity').length === 6, null, { timeout: 30000 });
+  if (await page.locator('#day-edit-overlay .day-block-activity:not(.secondary)').count() !== 2) throw new Error('each of the two job blocks should show one activity lit');
   await shot('timesheets-day-editor');
-  await page.click('#day-cancel-btn');
+
+  // change the first block (the closed On site shift) to Packing and save: the week shows it
+  await page.click('#day-edit-overlay .day-block-activity[data-activity="packing"] >> nth=0');
+  await page.click('#day-save-btn');
+  await page.waitForSelector('#day-edit-overlay', { state: 'detached', timeout: 30000 });
+  await page.waitForSelector('#my-week-days .week-entry-row .badge.draft:has-text("Packing")', { timeout: 30000 });
+  await shot('timesheets-tag-changed');
 };

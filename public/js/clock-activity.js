@@ -14,7 +14,9 @@
 // Needs supabase-client.js (supabaseClient, escapeHtml, friendlyError). Reads nothing; writes
 // time_entries (the set_shift_activity RPC, and the break fields of an earlier piece).
 
-const SHIFT_ACTIVITIES = [
+// var, not const: a page that fetches this file twice at the same moment (two loadJsOnce calls
+// before the first lands) must not stop on "already declared".
+var SHIFT_ACTIVITIES = [
   { value: 'packing', label: 'Packing' },
   { value: 'travel', label: 'Travelling' },
   { value: 'onsite', label: 'On site' },
@@ -39,7 +41,7 @@ function renderClockActivityButtons(el, entry, onChanged) {
   el.innerHTML = `
     <div role="group" aria-label="What you are doing on this job" style="display:flex; gap:6px;">
       ${SHIFT_ACTIVITIES.map(a => `
-        <button type="button" class="clock-activity-btn${a.value === current ? '' : ' secondary'}" data-activity="${a.value}" aria-pressed="${a.value === current}" style="flex:1; min-height:44px; padding:8px 6px; white-space:nowrap;">${escapeHtml(a.label)}</button>`).join('')}
+        <button type="button" class="clock-activity-btn${a.value === current ? '' : ' secondary'}" data-activity="${a.value}" aria-pressed="${a.value === current}" style="flex:1; justify-content:center; padding:8px 6px; white-space:nowrap;">${escapeHtml(a.label)}</button>`).join('')}
     </div>
     <div class="clock-activity-msg"></div>`;
   const buttons = [...el.querySelectorAll('.clock-activity-btn')];

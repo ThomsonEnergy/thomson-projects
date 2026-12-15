@@ -853,7 +853,7 @@
           <div class="day-block-activity-row" style="${block.projectId ? '' : 'display:none;'} margin-top:8px;">
             <label style="margin-top:0">Spent on</label>
             <div style="display:flex; gap:6px;">
-              ${SHIFT_ACTIVITIES.map(a => `<button type="button" class="${block.activity === a.value ? '' : 'secondary '}day-block-activity" data-activity="${a.value}" style="flex:1;">${a.label}</button>`).join('')}
+              ${SHIFT_ACTIVITIES.map(a => `<button type="button" class="${block.activity === a.value ? '' : 'secondary '}day-block-activity" data-activity="${a.value}" style="flex:1; justify-content:center;">${a.label}</button>`).join('')}
             </div>
           </div>
           <div class="day-block-laha-row" style="${block.projectLahaApproved ? '' : 'display:none;'} margin-top:8px; padding:10px; background:var(--surface-2); border-radius:8px;">

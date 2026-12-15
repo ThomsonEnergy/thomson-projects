@@ -100,6 +100,14 @@ async function signIn(page, base, role) {
     page.waitForURL((u) => !u.pathname.endsWith('/login.html'), { timeout: 30000 }),
     page.click('#login-form button[type="submit"]'),
   ]).catch(() => { throw new Error(`login as ${email} did not leave login.html (wrong password, or the account is not on this site)`); });
+  // A test login with a policy still to sign, or its new-hire steps not finished, is sent to that
+  // page from every page. Tap its "later" button once so the run sees the app (the banner stays).
+  for (const [gate, later] of [['/policy-update.html', '#pu-later-btn'], ['/onboarding.html', '#ob-later-btn']]) {
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    if (!new URL(page.url()).pathname.endsWith(gate)) continue;
+    await page.click(later, { timeout: 15000 });
+    await page.waitForURL((u) => !u.pathname.endsWith(gate), { timeout: 30000 });
+  }
 }
 
 function short(url, base) { return url.startsWith(base) ? url.slice(base.length) : url.replace(/^https?:\/\//, ''); }
