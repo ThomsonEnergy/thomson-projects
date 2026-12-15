@@ -57,6 +57,21 @@ html[data-theme="navy"] {
 /* Top bar height for every page, the menu under it and the whole-screen pages */
 :root { --top-h: 60px; }
 @media (max-width: 700px) { :root { --top-h: 64px; } }
+/* Item 144: the red "please update your licence" bar above the top bar. Whole-screen
+   pages take its height off through --top-h; the top bar itself keeps its own height. */
+#licence-update-bar {
+  display: flex; align-items: center; justify-content: center; gap: 6px 14px; flex-wrap: wrap;
+  position: sticky; top: 0; z-index: 60;
+  padding: 10px 16px; background: #c0272d; color: #fff;
+  font-size: 15px; font-weight: 700; text-align: center; text-decoration: none;
+}
+.licence-update-go { background: #fff; color: #c0272d; border-radius: 999px; padding: 4px 14px; font-size: 13px; white-space: nowrap; }
+html.has-alert-bar { --top-h: calc(60px + var(--alert-h, 0px)); }
+html.has-alert-bar .topbar { --top-h: 60px; }
+@media (max-width: 700px) {
+  html.has-alert-bar { --top-h: calc(64px + var(--alert-h, 0px)); }
+  html.has-alert-bar .topbar { --top-h: 64px; }
+}
 
 /* Plain links had no colour, so browsers showed their default dark blue (purple once
    visited), which is hard to read on the black theme. Classes still set their own. */
