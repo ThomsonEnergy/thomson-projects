@@ -1,6 +1,6 @@
 # 122. The job plan (Gantt) every job goes on
 
-**Status:** Planned 9 Dec 2026 (three parts), every question answered 10 Dec 2026, waiting on yes.
+**Status:** Part 1 on `staging` 15 Dec 2026 (PR 853, migration 20270117000000), live at the next release. Parts 2 and 3 to build.
 
 **Summary:** The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window
 
@@ -73,7 +73,25 @@ Touches (added): `staff.html` or `js/staff-editor.js` (licence kind), `overhead_
 - **TAFE has one source: the Schedule bookings from TAFE's sheet.** The calculator counts today's typed 40 days and the clocked TAFE share on top (a double count, detail on item 100); item 100 changes it to read the Schedule bookings, so the typed box and the "no TAFE day booked" flag both go once every apprentice has a sheet.
 - **Item 100 is built first and provides `overhead_capacity()`** (on the tools, days a week, hours a day, share of time on jobs, training days; nothing about pay). This item calls it and writes no overhead function of its own. Item 100 keeps `overhead_people.billable` (shown as "On the tools") and `days_per_week`.
 - **Capacity should use each person's share of time on jobs** from that function: without it Jasper, Nathan and Cooper count as 5 days a week on the tools unless admin is booked on the Schedule (timesheets: about 37%, 58% and 17% of their time is not on jobs). Owner to confirm.
-- Migration numbers 20270103 to 20270105 are taken (items 133, 136, 135); item 100 takes the next.
+- Migration numbers 20270103 to 20270108 are taken (items 133, 136, 135, 100, 137, 138); this item's part 1 is 20270117000000.
+- **Part 1 was built before item 100 (owner's yes to build, 10 Dec 2026), so it reads the calculator's tables itself:** `plan_capacity(from, to)` uses `overhead_people.billable`, `days_per_week`, `training_days` and `overhead_settings.default_days_per_week`, all columns item 100 keeps. It does not take a share of time on jobs. When item 100 lands, `plan_capacity` is the one function to point at `overhead_capacity()`. Asked of the owner 10 Dec: release part 1 like this, or hold it until item 100 is built.
+
+## Part 1 as built (10 Dec 2026, PR 813; onto `staging` 15 Dec 2026 as PR 853)
+
+What it does is in spec A36. Differences from the plan above: the colour cut-offs stay at 70% and 100% (no editing screen); site visits and inspections come off capacity with the other non-job bookings; `profiles.on_tools` is no longer read but the column is dropped in the next plan migration; the student number is readable only by `tafe_days_save` (no column grant). Big Johnny needed nothing: his login is inactive, so the calculator and the Plan already skip him. On-tools ticks against Billable ticks on production (10 Dec, read only): no active person differs.
+
+Touches: `public/schedule.html`, `public/dashboard.html`, `public/staff.html`, `public/project.html` (one `?v=`), `public/css/plan.css`, `public/js/plan-chart.js`, `public/js/plan-calc.js`, `public/js/plan-panels.js`, `public/js/pipeline-plan.js`, `public/js/job-window.js`, `public/js/tafe-days.js`, `netlify/functions/read-tafe-sheet.js`, `netlify/functions/_shared/tafe-sheet.js`, `netlify/functions/_shared/job-plan.js`, `supabase/migrations/20270117000000_job_plan_every_job.sql`.
+
+## Fresh review before it went on `staging` (15 Dec 2026)
+
+Fixed in PR 853: a TAFE cell joined down over several weeks was read for its first week only; a bar shortened by its grip lost its days the next time the quote was opened; a do and charge variation moved off the day it was worked when its job was first dated; a variation with its own bar was counted in the main bar too; `tafe_days_save` now refuses a sheet with no day from today on. A one-day bar could not be dragged (the stretch grip covered it): the grip now takes a third of the bar at most.
+
+Known and left, to weigh in parts 2 and 3:
+- **First gap needs the whole crew free on every day of the run.** TAFE and office days now come off capacity, so a job that needs everyone can jump to the next term break. Look at it once the real TAFE sheets are loaded.
+- **A job on hold keeps the dates the client was told.** The portal shows those dates until someone tells the client (the same rule as a moved job); nothing prompts "tell the client it is parked".
+- Stretching a bar does not snap to a working day (a bar can finish on a Saturday).
+- Undo works from the page's memory: tapped in the half second a change is still saving it undoes the change before, and it can write over a change someone else made since the page last loaded.
+- The 7am summary lists "still on hold" every day after the check date (the bell is fortnightly); `plan-hold` and `plan-undated` notifications are never tidied away.
 
 ## Last answers (owner, 10 Dec 2026): nothing open
 
