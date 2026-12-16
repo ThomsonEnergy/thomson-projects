@@ -12,9 +12,8 @@ const crypto = require('crypto');
 const { getAdminClient } = require('./_shared/require-admin');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
 const { xeroRequest } = require('./_shared/xero-client');
-const { regenerateInvoicePdf } = require('./_shared/regenerate-invoice-pdf');
-const { advanceToActionOrReady, checkAndAdvanceComplete } = require('./_shared/advance-job-stage');
-const { logInvoiceEvent, moneyText } = require('./_shared/invoice-events');
+const { afterInvoicePaid } = require('./_shared/invoice-paid');
+const { moneyText } = require('./_shared/invoice-events');
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -55,7 +54,7 @@ exports.handler = async (event) => {
 
       const { data: invoiceRow } = await supabaseAdmin
         .from('invoices')
-        .select('id, paid_at, is_deposit, project_id')
+        .select('id, paid_at')
         .eq('xero_invoice_id', evt.resourceId)
         .maybeSingle();
       if (!invoiceRow) continue; // not one of ours, or not pushed to Xero (yet)
@@ -71,38 +70,23 @@ exports.handler = async (event) => {
       const isPaid = xeroInvoice.Status === 'PAID' && Number(xeroInvoice.AmountPaid || 0) > 0;
       const justPaid = isPaid && !invoiceRow.paid_at;
 
-      await supabaseAdmin
-        .from('invoices')
-        .update({
-          xero_invoice_status: xeroInvoice.Status,
-          paid_at: justPaid ? new Date().toISOString() : invoiceRow.paid_at,
-        })
-        .eq('id', invoiceRow.id);
+      await supabaseAdmin.from('invoices').update({ xero_invoice_status: xeroInvoice.Status }).eq('id', invoiceRow.id);
 
-      // Deposit invoice just cleared - advance the job off
-      // 'quote_approved' rather than leaving it waiting on a payment
-      // that's already arrived. Only touches the row if it's still
-      // sitting at quote_approved, so a redelivered/duplicate webhook
-      // (or a deposit paid well after the job moved on for some other
-      // reason) can't push it backwards.
       if (justPaid) {
-        // the history line and the PDF (short wait: Xero wants its answer within 5 seconds) side by side;
-        // the PDF is remade so it carries the PAID stamp
-        await Promise.all([
-          logInvoiceEvent(supabaseAdmin, { invoiceId: invoiceRow.id, kind: 'paid', actorLabel: 'Xero', detail: `Paid in Xero (${moneyText(xeroInvoice.AmountPaid)} received)` }),
-          regenerateInvoicePdf(invoiceRow.id, 1200),
-        ]);
-      }
-
-      if (justPaid && invoiceRow.project_id) {
-        if (invoiceRow.is_deposit) {
-          const { data: project } = await supabaseAdmin.from('projects').select('pipeline_stage').eq('id', invoiceRow.project_id).maybeSingle();
-          if (project?.pipeline_stage === 'quote_approved') {
-            await supabaseAdmin.from('projects').update({ pipeline_stage: 'deposit_paid' }).eq('id', invoiceRow.project_id);
-            await advanceToActionOrReady(supabaseAdmin, invoiceRow.project_id);
-          }
+        // Paid in Xero by hand: what was still owing here is recorded as paid there (backlog item 1,
+        // nothing to post back), which marks the invoice paid. An invoice with nothing left owing
+        // (credits took the rest) is just marked paid.
+        const { data: owing } = await supabaseAdmin.rpc('invoice_amount_owing', { p_invoice_id: invoiceRow.id });
+        const { data: recorded, error: payErr } = Number(owing) > 0.004
+          ? await supabaseAdmin.rpc('invoice_payment_record', { p_invoice: invoiceRow.id, p_amount: Number(owing), p_source: 'xero', p_paid_on: new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), p_xero_payment_id: 'by hand' })
+          : { data: null, error: null };
+        if (payErr || !recorded?.just_paid) {
+          if (payErr) console.error('Xero webhook: payment not recorded, marking the invoice paid:', payErr.message);
+          await supabaseAdmin.from('invoices').update({ paid_at: new Date().toISOString() }).eq('id', invoiceRow.id).is('paid_at', null);
         }
-        await checkAndAdvanceComplete(supabaseAdmin, invoiceRow.project_id);
+        // the history line, the PDF with its PAID stamp (short wait: Xero wants its answer within
+        // 5 seconds) and the job moved on: a deposit paid takes it off Quote Approved
+        await afterInvoicePaid(supabaseAdmin, invoiceRow.id, { actorLabel: 'Xero', detail: `Paid in Xero (${moneyText(xeroInvoice.AmountPaid)} received)`, pdfWaitMs: 1200 });
       }
     }
   } catch (err) {

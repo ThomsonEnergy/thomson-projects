@@ -9,9 +9,8 @@
 const crypto = require('crypto');
 const { getAdminClient } = require('./_shared/require-admin');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
-const { advanceToActionOrReady, checkAndAdvanceComplete } = require('./_shared/advance-job-stage');
 const { regenerateInvoicePdf } = require('./_shared/regenerate-invoice-pdf');
-const { logInvoiceEvent } = require('./_shared/invoice-events');
+const { afterInvoicePaid } = require('./_shared/invoice-paid');
 const { interestPaidOnline } = require('./_shared/interest-invoice');
 
 exports.handler = async (event) => {
@@ -59,36 +58,38 @@ exports.handler = async (event) => {
       const linkId = resource.id;
       const reference = resource.reference; // we set this to our invoice_number at creation
 
-      const query = supabaseAdmin.from('invoices').select('id, paid_at, is_deposit, project_id');
+      const query = supabaseAdmin.from('invoices').select('id, paid_at');
       const { data: invoiceRow } = linkId
         ? await query.eq('airwallex_payment_link_id', linkId).maybeSingle()
         : await query.eq('invoice_number', reference).maybeSingle();
 
       if (invoiceRow && !invoiceRow.paid_at) {
-        await supabaseAdmin
-          .from('invoices')
-          .update({ paid_at: new Date().toISOString() })
-          .eq('id', invoiceRow.id);
-        await logInvoiceEvent(supabaseAdmin, { invoiceId: invoiceRow.id, kind: 'paid', actorLabel: 'the pay online link', detail: 'Paid by card through the pay online link' });
-        await regenerateInvoicePdf(invoiceRow.id); // remake the PDF so it carries the PAID stamp
-        // The link charged the balance plus the interest to its day (item 68): the part above the balance
-        // becomes a paid interest invoice, pushed to Xero when the original is there, so the card settlement
-        // matches two Xero invoices. Nothing happens when Charge interest was off.
-        const interest = await interestPaidOnline(supabaseAdmin, invoiceRow.id, resource.amount);
-        if (interest) await regenerateInvoicePdf(interest.invoiceId);
-
-        // Same deposit -> quote_approved advancement as xero-webhook.js -
-        // see advance-job-stage.js for why this only moves a job that's
-        // still actually waiting at quote_approved.
-        if (invoiceRow.project_id) {
-          if (invoiceRow.is_deposit) {
-            const { data: project } = await supabaseAdmin.from('projects').select('pipeline_stage').eq('id', invoiceRow.project_id).maybeSingle();
-            if (project?.pipeline_stage === 'quote_approved') {
-              await supabaseAdmin.from('projects').update({ pipeline_stage: 'deposit_paid' }).eq('id', invoiceRow.project_id);
-              await advanceToActionOrReady(supabaseAdmin, invoiceRow.project_id);
-            }
-          }
-          await checkAndAdvanceComplete(supabaseAdmin, invoiceRow.project_id);
+        // What the invoice owed and its interest figures before the payment lands: the link charged
+        // what was owing plus the interest to its day (item 68).
+        const { data: before } = await supabaseAdmin.from('invoices').select('amount_owing, interest_daily, interest_days, airwallex_link_amount').eq('id', invoiceRow.id).maybeSingle();
+        const owing = Number(before?.amount_owing) || 0;
+        const paidAmount = Number(resource.amount) || Number(before?.airwallex_link_amount) || owing;
+        const cardRef = linkId || `link-${reference}`;
+        const paidOn = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+        // The payment is recorded against the invoice (backlog item 1); its card settlement is tied to
+        // it when Airwallex pays out. invoice_payment_record marks the invoice paid when nothing is left.
+        const { data: recorded, error: payErr } = owing > 0.004
+          ? await supabaseAdmin.rpc('invoice_payment_record', { p_invoice: invoiceRow.id, p_amount: Math.min(paidAmount, owing), p_source: 'card', p_paid_on: paidOn, p_card_ref: cardRef })
+          : { data: null, error: null };
+        if (payErr || !recorded?.just_paid) {
+          // the customer has paid: the invoice is marked paid whatever went wrong recording the amount
+          if (payErr) console.error(`Airwallex webhook: payment on ${reference} not recorded (${payErr.message}), marking it paid`);
+          await supabaseAdmin.from('invoices').update({ paid_at: new Date().toISOString() }).eq('id', invoiceRow.id).is('paid_at', null);
+        }
+        await afterInvoicePaid(supabaseAdmin, invoiceRow.id, { actorLabel: 'the pay online link', detail: 'Paid by card through the pay online link' });
+        // The part above what was owing is the interest: it becomes a paid interest invoice, pushed to
+        // Xero when the original is there, with its own share of the card payment. Nothing happens
+        // when Charge interest was off.
+        const interest = await interestPaidOnline(supabaseAdmin, invoiceRow.id, paidAmount, { owing, daily: before?.interest_daily, days: before?.interest_days });
+        if (interest) {
+          const { error: intErr } = await supabaseAdmin.rpc('invoice_payment_record', { p_invoice: interest.invoiceId, p_amount: interest.amount, p_source: 'card', p_paid_on: paidOn, p_card_ref: cardRef });
+          if (intErr) console.error(`Airwallex webhook: payment on ${interest.invoiceNumber} not recorded: ${intErr.message}`);
+          await regenerateInvoicePdf(interest.invoiceId);
         }
       } else if (!invoiceRow) {
         console.error(`Airwallex webhook: payment_link.paid for link ${linkId} (reference ${reference}) didn't match any invoice.`);

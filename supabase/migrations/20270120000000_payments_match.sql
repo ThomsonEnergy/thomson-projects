@@ -358,14 +358,12 @@ $$;
 revoke execute on function public.deposit_undo(uuid, uuid) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------- Xero accounts
--- Three rows in Settings > Xero Mapping. Nothing is posted to Xero until the bank account and the
--- clearing account rows have an account. Merchant fees: 404 (owner, 16 Dec 2026); the tax type is the
+-- Two rows in Settings > Xero Mapping. The clearing account starts empty: the first posting finds the
+-- account named "Airwallex Clearing" in Xero, or adds it, and writes its code here (the Airwallex bank
+-- account is found in Xero by name each time). Merchant fees: 404 (owner, 16 Dec 2026); the tax type is the
 -- owner's call from Airwallex's monthly fee invoice (GST Free until changed, so no GST is claimed by mistake).
 insert into public.xero_account_mapping (category, label, xero_account_code, xero_tax_type)
-select 'payments_bank', 'Payments: the Airwallex bank account', '', 'BASEXCLUDED'
-where not exists (select 1 from public.xero_account_mapping where category = 'payments_bank');
-insert into public.xero_account_mapping (category, label, xero_account_code, xero_tax_type)
-select 'payments_clearing', 'Payments: Airwallex Clearing (payments enabled)', '', 'BASEXCLUDED'
+select 'payments_clearing', 'Payments: Airwallex Clearing', '', 'BASEXCLUDED'
 where not exists (select 1 from public.xero_account_mapping where category = 'payments_clearing');
 insert into public.xero_account_mapping (category, label, xero_account_code, xero_tax_type)
 select 'merchant_fees', 'Payments: merchant fees (Airwallex card fees)', '404', 'EXEMPTEXPENSES'

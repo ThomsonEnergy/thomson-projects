@@ -8,7 +8,7 @@
 // Creates the Airwallex payment link the first time it's actually needed
 // - when the client clicks "Pay online" - rather than at invoice creation
 // time. Two reasons: the amount is computed fresh at the moment of the
-// click via get_invoice_balance_due() plus the late payment interest accrued
+// click via invoice_amount_owing() plus the late payment interest accrued
 // to today when the invoice's Charge interest toggle is on (item 68: the
 // client pays one figure, Total to pay today, and the webhook turns the
 // interest part into its own invoice), so it can never go stale even if
@@ -49,7 +49,8 @@ exports.handler = async (event) => {
       return { statusCode: 400, body: JSON.stringify({ error: 'This invoice is already paid.' }) };
     }
 
-    const { data: amount, error: balanceErr } = await supabaseAdmin.rpc('get_invoice_balance_due', { p_invoice_id: invoice.id });
+    // what is still owed: the balance less anything already paid (backlog item 1)
+    const { data: amount, error: balanceErr } = await supabaseAdmin.rpc('invoice_amount_owing', { p_invoice_id: invoice.id });
     if (balanceErr) throw balanceErr;
     const interest = invoice.interest_enabled ? Math.round((Number(invoice.interest_accrued) || 0) * 100) / 100 : 0;
     const due = Math.round((Number(amount) + interest) * 100) / 100;
