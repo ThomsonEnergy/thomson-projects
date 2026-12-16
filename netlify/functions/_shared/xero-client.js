@@ -120,7 +120,11 @@ async function xeroRequest(api, path, { method = 'GET', body = null, idempotency
       try { safe = JSON.stringify(redactSensitive(json)); } catch { safe = '[response could not be serialised]'; }
       console.error('Xero API error, full response (sensitive fields redacted):', safe);
     }
-    throw new Error(message);
+    // the status goes with it: a caller may only try another way after Xero refused the request (400),
+    // never after a timeout or a 5xx, when Xero may have done it
+    const failure = new Error(message);
+    failure.status = res.status;
+    throw failure;
   }
 
   return json;

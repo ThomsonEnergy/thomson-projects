@@ -91,6 +91,13 @@ function ptcWaitingHtml(d) {
         <button type="button" class="secondary ptc-leave" style="${PTC_BTN}">Leave to Xero</button><button type="button" class="ptc-ok" style="${PTC_BTN}">OK</button>
       </div></div>`;
   }
+  // a card settlement that could not be tied to its payments: those invoices are already paid, so there is nothing to choose here
+  if (d.kind === 'card') {
+    return `<div class="ptc-dep" data-id="${escapeHtml(d.id)}" data-card="1" style="border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:8px;">
+      ${ptcHeadline(d)}
+      <div class="subtitle" style="font-size:12px; margin:2px 0 0;">${escapeHtml((s && s.why) || 'No card payments found for this settlement: reconcile it in Xero by hand')}</div>
+      <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:6px;"><button type="button" class="secondary ptc-leave" style="${PTC_BTN}">Leave to Xero</button></div></div>`;
+  }
   return `<div class="ptc-dep" data-id="${escapeHtml(d.id)}" style="border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:8px;">
       ${ptcHeadline(d)}
       <div class="subtitle" style="font-size:12px; margin:2px 0 0;">${escapeHtml((s && s.why) || 'No match found: add the invoice it pays, or leave it to Xero')}</div>

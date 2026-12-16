@@ -106,8 +106,9 @@ function suggestMatch(deposit, invoices) {
   if (clients.length === 1) {
     const theirs = open.filter(inv => inv.client_id === clients[0]);
     const sets = setsThatAddUp(theirs, paid);
-    if (sets.length === 1) return withClient(theirs, { sure: true, why: `From ${theirs[0].client_name}, and the amount is exactly ${sets[0].map(i => i.invoice_number).join(' plus ')}`, splits: full(sets[0]) });
-    if (sets.length > 1) return withClient(theirs, { sure: false, why: `From ${theirs[0].client_name}: the amount fits more than one set of their invoices`, splits: full(sets[0]) });
+    // more unpaid invoices than are tried: a set that adds up may not be the only one
+    if (sets.length === 1 && theirs.length <= 14) return withClient(theirs, { sure: true, why: `From ${theirs[0].client_name}, and the amount is exactly ${sets[0].map(i => i.invoice_number).join(' plus ')}`, splits: full(sets[0]) });
+    if (sets.length) return withClient(theirs, { sure: false, why: `From ${theirs[0].client_name}: the amount fits more than one set of their invoices`, splits: full(sets[0]) });
     const { splits, left } = oldestFirst(theirs, paid);
     return withClient(theirs, { sure: false, splits, why: left > 0 ? `From ${theirs[0].client_name}: ${moneyText(dollars(left))} more than they owe` : `From ${theirs[0].client_name}: does not add up to whole invoices, oldest first` });
   }

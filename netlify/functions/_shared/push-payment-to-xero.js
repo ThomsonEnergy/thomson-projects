@@ -64,13 +64,15 @@ async function paymentAccounts(supabaseAdmin) {
 }
 
 // One invoice payment into the clearing account. The invoice goes to Xero first if it is not there.
-async function postPayment(supabaseAdmin, payment, accounts, reference) {
+// generation: what makes a second posting of the same thing a new request to Xero (a match that was
+// undone and made again), while a retry of the same posting stays the same request.
+async function postPayment(supabaseAdmin, payment, accounts, reference, generation) {
   const { data: inv, error } = await supabaseAdmin.from('invoices').select('id, invoice_number, xero_invoice_id').eq('id', payment.invoice_id).single();
   if (error) throw error;
   let xeroInvoiceId = inv.xero_invoice_id;
   if (!xeroInvoiceId) ({ xeroInvoiceId } = await pushInvoiceToXero(supabaseAdmin, inv.id, { actorLabel: 'the payment' }));
   const result = await xeroRequest('accounting', 'Payments', {
-    method: 'PUT', idempotencyKey: `teops-pay-${payment.id}`,
+    method: 'PUT', idempotencyKey: `teops-pay-${payment.id}-${generation}`,
     body: { Invoice: { InvoiceID: xeroInvoiceId }, Account: { Code: accounts.clearingCode }, Date: payment.paid_on, Amount: r2(payment.amount), Reference: String(reference || inv.invoice_number).slice(0, 250) },
   });
   const xeroPaymentId = result.Payments?.[0]?.PaymentID;
@@ -91,7 +93,8 @@ async function postBankEntry(supabaseAdmin, deposit, accounts, { contactId, invo
   });
   const clearingLine = (amount) => ({ Description: what, Quantity: 1, UnitAmount: amount, AccountCode: accounts.clearingCode, TaxType: 'BASEXCLUDED' });
   const feeText = `Airwallex fee ${deposit.airwallex_id}`;
-  const send = (lines, key) => xeroRequest('accounting', 'BankTransactions', { method: 'PUT', idempotencyKey: `teops-dep-${deposit.id}-${key}`, body: { BankTransactions: [entry(lines)] } });
+  const generation = String(deposit.decided_at || '').replace(/\D/g, '').slice(0, 17);
+  const send = (lines, key) => xeroRequest('accounting', 'BankTransactions', { method: 'PUT', idempotencyKey: `teops-dep-${deposit.id}-${generation}-${key}`, body: { BankTransactions: [entry(lines)] } });
 
   let result, journalId = null;
   if (fee < 0.01) {
@@ -100,11 +103,14 @@ async function postBankEntry(supabaseAdmin, deposit, accounts, { contactId, invo
     try {
       result = await send([clearingLine(paid), { Description: feeText, Quantity: 1, UnitAmount: -fee, AccountCode: accounts.feeCode, TaxType: accounts.feeTax }], 'a');
     } catch (err) {
+      // only when Xero refused the entry as written: after a timeout or a server error it may have
+      // been made, so that is tried again as it was, next run
+      if (err.status !== 400) throw err;
       // Xero would not take the minus line: the net amount from clearing, and the fee by journal
       console.error(`postBankEntry: ${deposit.airwallex_id} with a fee line refused (${short(err)}), posting the fee by journal`);
       result = await send([clearingLine(r2(deposit.amount))], 'b');
       const journal = await xeroRequest('accounting', 'ManualJournals', {
-        method: 'PUT', idempotencyKey: `teops-dep-${deposit.id}-fee`,
+        method: 'PUT', idempotencyKey: `teops-dep-${deposit.id}-${generation}-fee`,
         body: { Narration: feeText, Date: deposit.received_on, Status: 'POSTED', LineAmountTypes: 'Inclusive', JournalLines: [
           { LineAmount: fee, AccountCode: accounts.feeCode, TaxType: accounts.feeTax, Description: feeText },
           { LineAmount: -fee, AccountCode: accounts.clearingCode, TaxType: 'BASEXCLUDED', Description: feeText },
@@ -122,10 +128,10 @@ async function postDepositToXero(supabaseAdmin, depositId) {
   let step = 'Xero';
   try {
     if (!(await xeroIsConnected(supabaseAdmin))) return { on: false, ok: false, posted: 0 };
-    const { data: deposit, error } = await supabaseAdmin.from('bank_deposits').select('id, airwallex_id, kind, amount, fee, received_on, payer_name, reference, status, xero_bank_transaction_id').eq('id', depositId).single();
+    const { data: deposit, error } = await supabaseAdmin.from('bank_deposits').select('id, airwallex_id, kind, amount, fee, received_on, payer_name, reference, status, decided_at, xero_bank_transaction_id').eq('id', depositId).single();
     if (error) throw error;
     if (deposit.status !== 'matched') return { on: true, ok: false, posted: 0, error: 'Not matched' };
-    const { data: payments, error: pErr } = await supabaseAdmin.from('invoice_payments').select('id, invoice_id, amount, paid_on, xero_payment_id, invoices(invoice_number, xero_invoice_id)').eq('deposit_id', depositId).order('created_at');
+    const { data: payments, error: pErr } = await supabaseAdmin.from('invoice_payments').select('id, invoice_id, amount, paid_on, source, xero_payment_id, invoices(invoice_number, xero_invoice_id)').eq('deposit_id', depositId).order('created_at');
     if (pErr) throw pErr;
     const accounts = await paymentAccounts(supabaseAdmin);
 
@@ -135,7 +141,10 @@ async function postDepositToXero(supabaseAdmin, depositId) {
       if (payment.xero_payment_id) continue;
       step = payment.invoices?.invoice_number || 'a payment';
       try {
-        const done = await postPayment(supabaseAdmin, payment, accounts, deposit.reference || deposit.airwallex_id);
+        // a transfer's payment is a new row each time it is matched; a card payment is the same row
+        // tied to its settlement again, so the time of the match tells the two postings apart
+        const generation = payment.source === 'card' ? String(deposit.decided_at || '').replace(/\D/g, '').slice(0, 17) : '0';
+        const done = await postPayment(supabaseAdmin, payment, accounts, deposit.reference || deposit.airwallex_id, generation);
         firstXeroInvoiceId = firstXeroInvoiceId || done.xeroInvoiceId;
         posted += 1;
       } catch (err) {
@@ -167,11 +176,12 @@ async function postDepositToXero(supabaseAdmin, depositId) {
 }
 
 // Matched deposits with something still to post: the bank entry, or a payment (credit used later).
+// Newest first, so a few that Xero keeps refusing cannot hold up today's.
 async function postWaitingDeposits(supabaseAdmin, { limit = 10 } = {}) {
   if (!(await xeroIsConnected(supabaseAdmin))) return { on: false, posted: 0, failed: 0, errors: [] };
   const [{ data: noEntry }, { data: noPayment }] = await Promise.all([
-    supabaseAdmin.from('bank_deposits').select('id').eq('status', 'matched').is('xero_bank_transaction_id', null).order('received_on').limit(limit),
-    supabaseAdmin.from('invoice_payments').select('deposit_id').not('deposit_id', 'is', null).is('xero_payment_id', null).limit(limit),
+    supabaseAdmin.from('bank_deposits').select('id').eq('status', 'matched').is('xero_bank_transaction_id', null).order('received_on', { ascending: false }).limit(limit),
+    supabaseAdmin.from('invoice_payments').select('deposit_id').not('deposit_id', 'is', null).is('xero_payment_id', null).order('created_at', { ascending: false }).limit(limit),
   ]);
   const ids = [...new Set([...(noEntry || []).map(d => d.id), ...(noPayment || []).map(p => p.deposit_id)])].slice(0, limit);
   const out = { on: true, posted: 0, failed: 0, errors: [] };

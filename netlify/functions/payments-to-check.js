@@ -18,6 +18,7 @@ const { openInvoices, applyMatch } = require('./_shared/match-deposit');
 const { runReadDeposits, linkCard } = require('./_shared/read-deposits');
 const { postDepositToXero, removeDepositFromXero } = require('./_shared/push-payment-to-xero');
 const { logInvoiceEvents } = require('./_shared/invoice-events');
+const { regenerateInvoicePdf } = require('./_shared/regenerate-invoice-pdf');
 
 const json = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
 const DEPOSIT_FIELDS = 'id, airwallex_id, kind, amount, fee, received_on, payer_name, reference, status, suggestion, credit_client_id, note, decided_at, xero_bank_transaction_id, xero_error, invoice_payments(amount, xero_payment_id, xero_error, invoices(invoice_number))';
@@ -77,7 +78,9 @@ exports.handler = async (event) => {
       if (rpcErr) return json(400, { error: rpcErr.message });
       // only a transfer's payments are removed; a card settlement just lets go of payments that stay
       if (deposit.kind !== 'card' || (undone.reopened || []).length) {
-        await logInvoiceEvents(supabaseAdmin, (undone.invoices || []).map(invoiceId => ({ invoiceId, kind: 'payment_undone', actorId: user.id, detail: (undone.reopened || []).includes(invoiceId) ? 'Payment match undone: the invoice is unpaid again' : 'Payment match undone' })));
+        await logInvoiceEvents(supabaseAdmin, (undone.invoices || []).map(invoiceId => ({ invoiceId, kind: 'payment_undone', actorId: user.id, detail: (undone.reopened || []).includes(invoiceId) ? 'Payment match undone: the invoice is unpaid again. The job was not moved back a stage: check it.' : 'Payment match undone' })));
+        // the stored PDFs lose their PAID stamp or part paid figures
+        await Promise.all((undone.invoices || []).map(invoiceId => regenerateInvoicePdf(invoiceId, 1500)));
       }
       return json(200, { ok: true });
     }

@@ -17,19 +17,27 @@ const { postDepositToXero, postWaitingDeposits } = require('./push-payment-to-xe
 const short = (err) => String(err?.message || err).slice(0, 200);
 
 // A card settlement is the card payments recorded when each customer paid (invoice_payments, source
-// card, grouped by card_ref: an invoice and its interest invoice share one). Every payment in the
-// settlement must find its own, oldest first, or the settlement waits for a person.
+// card, grouped by card_ref: an invoice and its interest invoice share one). It is sure only when, for
+// every amount in the settlement, the card payments of that amount made in the 7 days before it are
+// exactly as many as the settlement holds: one too few and a payment was never recorded here, one too
+// many and there is no telling which it was. Either way it is left for Xero by hand.
+const DAY = 86400000;
 function suggestCard(deposit, items, waitingCards) {
-  const pool = waitingCards.map(g => ({ ...g }));
+  const landed = Date.parse(`${deposit.received_on}T23:59:59+11:00`);
+  const inWindow = waitingCards.filter(g => { const t = Date.parse(g.created_at); return t <= landed && t >= landed - 8 * DAY; });
+  const amounts = [...new Set((items || []).map(i => Math.round(i.amount * 100)))];
+  if (!amounts.length) return null;
   const refs = [], splits = [];
-  for (const item of items || []) {
-    const at = pool.findIndex(g => !g.used && Math.abs(g.total - item.amount) < 0.005);
-    if (at === -1) return { sure: false, why: 'A card payment in this settlement was not recorded when the customer paid: tick the invoices it paid', splits: [] };
-    pool[at].used = true;
-    refs.push(pool[at].card_ref);
-    splits.push(...pool[at].splits);
+  for (const cents of amounts) {
+    const wanted = items.filter(i => Math.round(i.amount * 100) === cents).length;
+    const found = inWindow.filter(g => Math.round(g.total * 100) === cents);
+    if (found.length !== wanted) {
+      return { sure: false, splits: [], why: found.length < wanted
+        ? 'A card payment in this settlement was not recorded in TEops when the customer paid: reconcile this one in Xero by hand, then press Leave to Xero'
+        : 'More than one card payment of the same amount could be in this settlement: reconcile this one in Xero by hand, then press Leave to Xero' };
+    }
+    found.forEach(g => { refs.push(g.card_ref); splits.push(...g.splits); });
   }
-  if (!refs.length) return null;
   return { sure: true, why: `Card payments for ${splits.map(s => s.invoice_number).join(', ')}, less the Airwallex fee`, card_refs: refs, splits };
 }
 
@@ -38,7 +46,7 @@ async function waitingCardPayments(supabaseAdmin) {
   if (error) throw error;
   const groups = new Map();
   for (const p of data || []) {
-    if (!groups.has(p.card_ref)) groups.set(p.card_ref, { card_ref: p.card_ref, total: 0, splits: [] });
+    if (!groups.has(p.card_ref)) groups.set(p.card_ref, { card_ref: p.card_ref, created_at: p.created_at, total: 0, splits: [] });
     const g = groups.get(p.card_ref);
     g.total = Math.round((g.total + Number(p.amount)) * 100) / 100;
     g.splits.push({ invoice_id: p.invoice_id, invoice_number: p.invoices?.invoice_number || '', amount: Number(p.amount) });
@@ -80,7 +88,7 @@ async function runReadDeposits(supabaseAdmin, { days = 7 } = {}) {
   }
 
   // every deposit still waiting gets its match worked out again: the invoice may have been raised since
-  const { data: waiting, error: wErr } = await supabaseAdmin.from('bank_deposits').select('id, airwallex_id, kind, amount, fee, payer_name, reference, suggestion, raw').eq('status', 'to_check').order('received_on').limit(200);
+  const { data: waiting, error: wErr } = await supabaseAdmin.from('bank_deposits').select('id, airwallex_id, kind, amount, fee, received_on, payer_name, reference, suggestion').eq('status', 'to_check').order('received_on').limit(200);
   if (wErr) throw wErr;
   if ((waiting || []).length) {
     const invoices = await openInvoices(supabaseAdmin);
