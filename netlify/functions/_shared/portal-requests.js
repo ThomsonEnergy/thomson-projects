@@ -225,7 +225,7 @@ async function postClientMessage(admin, scope, p, body) {
   const { error } = await admin.from('job_client_messages').insert({ project_id: p.id, from_email: scope.email, body: text });
   if (error) throw error;
   await admin.from('activity_log').insert({ entity_type: 'project', entity_id: p.id, action: 'client_message', description: `${scope.email} wrote in the client portal: "${text.slice(0, 200)}"` });
-  await tellOffice(admin, await jobPeople(admin, p.id), { title: `Message from the client: ${jobRef(p)} ${p.name || ''}`.trim(), body: `${scope.firstName || scope.email}: ${text.slice(0, 160)}`, link: `/project.html?id=${p.id}&tab=feed`, dedupe: `portal-msg:${p.id}:${Date.now()}` });
+  await tellOffice(admin, await jobPeople(admin, p.id), { title: `Message from the client: ${jobRef(p)} ${p.name || ''}`.trim(), body: `${scope.firstName || scope.email}: ${text.slice(0, 160)}`, link: `/project.html?id=${p.id}&tab=emails`, dedupe: `portal-msg:${p.id}:${Date.now()}` });
 }
 
 // ----- the People card: a client's main email lets others in -----

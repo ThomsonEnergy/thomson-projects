@@ -1,4 +1,4 @@
-// The job Feed tab's "Client messages" card (backlog item 74 point 8): the job's thread with the
+// The job Emails tab's "Client messages" card (moved off the Feed 16 Dec 2026 so nobody writes to the client by mistake) (backlog item 74 point 8): the job's thread with the
 // client, apart from the team's own notes. The client writes from their portal; staff answer here,
 // and "Email it to the client" (ticked by default) also sends it from sales@ in the sender's name.
 // Loaded by project.html when the Feed tab opens. Reads job_client_messages; writes through
@@ -15,7 +15,7 @@ async function renderClientMessages(el, project) {
   el.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;">
       <h2 style="margin:0;">Client messages</h2>
-      <span class="subtitle" style="font-size:12px;">Shown in the client's portal. Team notes below stay with the team.</span>
+      <span class="subtitle" style="font-size:12px;">Goes to the client: shown in their portal. Notes for the team go on the Feed tab.</span>
     </div>
     <div style="max-height:320px; overflow-y:auto; margin:8px 0;">
       ${rows.length ? rows.map((m) => `
