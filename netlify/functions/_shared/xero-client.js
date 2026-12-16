@@ -58,7 +58,8 @@ function redactSensitive(value) {
 // Makes an authenticated call to the Xero Accounting or Payroll API.
 // `path` should start with the resource, e.g. 'Invoices' or 'Contacts'.
 // `api` is 'accounting' or 'payroll.au'.
-async function xeroRequest(api, path, { method = 'GET', body = null } = {}) {
+// idempotencyKey: Xero does a write once per key, so a retry after a lost answer cannot post twice.
+async function xeroRequest(api, path, { method = 'GET', body = null, idempotencyKey = null } = {}) {
   const token = await getXeroToken();
   // Payroll AU only got Timesheets support in the 2.0 API in March 2026,
   // and it's opt-in per organisation - an AU org that hasn't switched
@@ -75,6 +76,7 @@ async function xeroRequest(api, path, { method = 'GET', body = null } = {}) {
       'Authorization': `Bearer ${token}`,
       'Accept': 'application/json',
       'Content-Type': 'application/json',
+      ...(idempotencyKey ? { 'Idempotency-Key': String(idempotencyKey).slice(0, 128) } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -118,7 +120,11 @@ async function xeroRequest(api, path, { method = 'GET', body = null } = {}) {
       try { safe = JSON.stringify(redactSensitive(json)); } catch { safe = '[response could not be serialised]'; }
       console.error('Xero API error, full response (sensitive fields redacted):', safe);
     }
-    throw new Error(message);
+    // the status goes with it: a caller may only try another way after Xero refused the request (400),
+    // never after a timeout or a 5xx, when Xero may have done it
+    const failure = new Error(message);
+    failure.status = res.status;
+    throw failure;
   }
 
   return json;

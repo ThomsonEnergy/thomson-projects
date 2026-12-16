@@ -67,6 +67,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A40. Packing, travelling or on site](spec/A40-packing-travelling-on-site.md)
 - [A41. Schedule: Not available (grey time)](spec/A41-schedule-not-available.md)
 - [A42. Build board](spec/A42-build-board.md)
+- [A43. Payments match themselves (backlog item 1, built 16 Dec 2026)](spec/A43-payments-match-themselves.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 

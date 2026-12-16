@@ -36,6 +36,7 @@ const AGENTS = {
   'read-knowledge-sweep': { label: 'Knowledge Base reader (every 2 minutes)', every: 2 },
   'sync-energy-plans': { label: 'Retail plan list from Energy Made Easy (refreshed daily)', every: 15 },
   'lead-rewards': { label: 'Lead rewards (Xero credit notes and invoice credits)', every: 15 },
+  'read-deposits': { label: 'Payments in (Airwallex deposits matched to invoices and posted to Xero)', every: 15 },
 };
 
 // dedupe_key prefix of the "worker is not working" task (ops-digest.js leaves these out of its lists)

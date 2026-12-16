@@ -131,7 +131,7 @@
     <div id="content"><p class="subtitle">Loading your invoice...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=169"></script>
+  <script src="/js/supabase-client.js?v=170"></script>
   <script>
     const token = new URLSearchParams(window.location.search).get('token');
     const isPrint = new URLSearchParams(window.location.search).get('print') === '1';
@@ -143,7 +143,11 @@
     const dateText = (d) => d.toLocaleDateString('en-AU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
     async function load() {
-      const { data, error } = await supabaseClient.rpc('get_invoice_by_token_v3', { p_token: token });
+      // the invoice, and what has been paid on it so far (backlog item 1: a part paid invoice shows what is left)
+      const [{ data, error }, { data: paidSoFar }] = await Promise.all([
+        supabaseClient.rpc('get_invoice_by_token_v3', { p_token: token }),
+        supabaseClient.rpc('get_invoice_paid_by_token', { p_token: token }),
+      ]);
       const content = document.getElementById('content');
       if (error || !data) {
         content.innerHTML = `<div class="error-box">This invoice link isn't valid. Please check the link or contact us.</div>`;
@@ -196,7 +200,10 @@
       // what clears the invoice today (item 68): the balance plus the interest to today, the figure Pay online charges
       const interestDays = Number(inv.interest_days) || 0;
       const interestRate = Number(inv.interest_rate_pct) || 21;
-      const totalToPay = Math.round((balanceDue + interestAccrued) * 100) / 100;
+      // part paid: money has come in and some is still owed; a paid invoice shows its balance as before
+      const amountPaid = inv.paid_at ? 0 : Math.min(Number(paidSoFar) || 0, balanceDue);
+      const stillOwing = Math.round((balanceDue - amountPaid) * 100) / 100;
+      const totalToPay = Math.round((stillOwing + interestAccrued) * 100) / 100;
       // lead reward credits taken off this invoice (item 74b part 2): one named line each, not part of Amount Applied
       const rewardCredits = Array.isArray(inv.lead_reward_credits) ? inv.lead_reward_credits : [];
       const rewardTotal = rewardCredits.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
@@ -350,6 +357,7 @@
               ${rewardCredits.map((c) => `<div><span class="k">Lead reward credit${c.job_number ? ` (J${esc(c.job_number)})` : ''}</span><span class="v">-${money(c.amount)}</span></div>`).join('')}
               <div><span class="k">Amount Applied</span><span class="v">${money(amountApplied)}</span></div>
               <div><span class="k">Balance Due</span><span class="v">${money(balanceDue)}</span></div>
+              ${amountPaid > 0.004 ? `<div><span class="k">Paid so far</span><span class="v">-${money(amountPaid)}</span></div><div><span class="k"><strong>Still to pay</strong></span><span class="v"><strong>${money(stillOwing)}</strong></span></div>` : ''}
               ${interestAccrued > 0 && !isPaid ? `<div><span class="k">Late payment interest to ${esc(dateText(new Date()))} (${interestDays} day${interestDays === 1 ? '' : 's'} at ${interestRate}% pa, GST free)</span><span class="v">${money(interestAccrued)}</span></div><div><span class="k">Total to pay today</span><span class="v">${money(totalToPay)}</span></div>` : ''}
             </div>
           </div>

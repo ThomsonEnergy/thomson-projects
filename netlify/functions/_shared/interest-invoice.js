@@ -12,8 +12,8 @@
 //   -> { ok: true, invoiceId, invoiceNumber, invoiceToken, amount, days, toDate }
 //   -> { ok: false, error } when someone else charged the same days first (the start moved under us)
 //
-//   interestPaidOnline(admin, invoiceId, paidAmount)   item 68: after a pay online payment, the part of the
-//     payment above the balance is the interest; it becomes a paid interest invoice, pushed to Xero when the
+//   interestPaidOnline(admin, invoiceId, paidAmount, { owing, daily, days })   item 68: after a pay online payment, the part of the
+//     payment above what was owing (read by the caller before the payment landed) is the interest; it becomes a paid interest invoice, pushed to Xero when the
 //     original is in Xero, so the card settlement matches two Xero invoices. Never throws.
 
 const { computeDueDate } = require('./compute-due-date');
@@ -87,19 +87,25 @@ async function raiseInterestInvoice(supabaseAdmin, inv, { actorId = null, actorL
   return { ok: true, invoiceId: made.id, invoiceNumber, invoiceToken: made.invoice_token, amount, days, toDate };
 }
 
-async function interestPaidOnline(supabaseAdmin, invoiceId, paidAmount) {
+async function interestPaidOnline(supabaseAdmin, invoiceId, paidAmount, before = {}) {
   try {
     const { data: inv, error } = await supabaseAdmin.from('invoices').select(FIELDS).eq('id', invoiceId).maybeSingle();
     if (error) throw error;
     if (!inv || !inv.interest_enabled || inv.interest_of_invoice_id || !inv.project_id || !inv.paid_at) return null;
-    const { data: balance, error: balErr } = await supabaseAdmin.rpc('get_invoice_balance_due', { p_invoice_id: inv.id });
-    if (balErr) throw balErr;
+    // what the invoice owed before this payment (part payments already taken off): the caller read it
+    // then; without it, the whole balance
+    let owed = before.owing;
+    if (owed == null) {
+      const { data: balance, error: balErr } = await supabaseAdmin.rpc('get_invoice_balance_due', { p_invoice_id: inv.id });
+      if (balErr) throw balErr;
+      owed = balance;
+    }
     const paid = Number(paidAmount) || Number(inv.airwallex_link_amount) || 0;
-    const portion = r2(paid - Number(balance));
+    const portion = r2(paid - Number(owed));
     if (portion < 0.01) return null;
     // the days the client paid for: the link was made for the interest to its day, so the daily figure gives them back
-    const daily = Number(inv.interest_daily) || 0;
-    const days = daily > 0 ? Math.max(1, Math.round(portion / daily)) : Math.max(1, Number(inv.interest_days) || 1);
+    const daily = Number(before.daily != null ? before.daily : inv.interest_daily) || 0;
+    const days = daily > 0 ? Math.max(1, Math.round(portion / daily)) : Math.max(1, Number(before.days != null ? before.days : inv.interest_days) || 1);
     const result = await raiseInterestInvoice(supabaseAdmin, inv, {
       actorLabel: 'the pay online link', amount: portion, days, toDate: sydneyDay(inv.paid_at),
       paidAt: inv.paid_at, paidDetail: `Paid by card with ${inv.invoice_number} through the pay online link`,

@@ -68,6 +68,12 @@
 [functions.lead-rewards-background]
   schedule = "*/15 * * * *"
 
+# Every 15 minutes: reads the money that has landed in the Airwallex account, matches each deposit to
+# the invoices it pays and posts matched ones to Xero (backlog item 1) - see read-deposits-background.js.
+# Reads from Airwallex only. Suggests only until api_keys airwallex_deposits = 'on'.
+[functions.read-deposits-background]
+  schedule = "*/15 * * * *"
+
 # Once a day: refreshes the overhead lines from the Xero Profit and Loss report - see
 # sync-overheads-nightly.js. Does nothing until accounts are mapped on the Overheads page.
 [functions.sync-overheads-nightly]

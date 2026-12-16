@@ -9,6 +9,20 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: Not authorized for emails
+- **Reported:** 16 Dec 2026, 01:53 am by Nathan Hicks
+- **Page/feature:** Email from job
+- **What's happening:** Try to email ocean blue and says I’m not authorized
+- **Expected instead:** It should send the email
+- **Record id:** b7bb1aee-0ba5-404f-9192-f0e4702877d2
+
+### Bug: Location incorrect
+- **Reported:** 15 Dec 2026, 11:38 pm by Cooper McGrath
+- **Page/feature:** Email sparky auto drafted response
+- **What's happening:** Sparky is drafting an automatic reply to emails and it thinks we are located in Sydney so is telling clients we are unable to service their inquiry because we are not local to their area even though we are.
+- **Expected instead:** Sparky should know we are located in the northern rivers region and our service area and should create accurate draft emails to clients
+- **Record id:** 20a5c643-87eb-4df5-81bf-4779165f366a
+
 ### Bug: choose site on job card
 - **Reported:** 15 Dec 2026, 07:02 pm by Cooper McGrath
 - **Page/feature:** job card

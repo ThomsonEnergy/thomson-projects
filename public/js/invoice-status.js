@@ -4,6 +4,7 @@
 // (js/supabase-client.js) on both pages, with js/invoice-actions.js.
 //   INVOICE_STATUS_EMBED           the select embed invoiceStatus needs on an invoice row
 //   invoiceStatus(inv, { today }) -> { key, label, cls, next, sentAt, needsSending, noSendRecorded, reminders, inXero, credited, events, lastEvent,
+//                                     partPaid, owing (backlog item 1: money has come in but some is still owed; the columns amount_paid, amount_owing),
 //                                     interest: { enabled, accrued, days, daily, isInterestInvoice } } (item 66: the computed
 //                                     columns interest_accrued, interest_days, interest_daily on the row)
 //     key: not_sent | awaiting | overdue | paid | credited. inv.balance_due (the invoices.balance_due column,
@@ -16,7 +17,7 @@
 //   invoiceShortDate(iso, { long }) '3 Nov' (or '3 November') in Sydney time; invoiceEventTime(iso) '9:00 am'
 // Needs escapeHtml, money and sydneyDateKey (js/supabase-client.js).
 
-const INVOICE_STATUS_EMBED = 'balance_due, interest_enabled, interest_accrued, interest_days, interest_daily, interest_amount, interest_of_invoice_id, credit_notes(id), invoice_events(kind, detail, actor_label, created_at, actor:profiles(full_name))';
+const INVOICE_STATUS_EMBED = 'balance_due, amount_paid, amount_owing, interest_enabled, interest_accrued, interest_days, interest_daily, interest_amount, interest_of_invoice_id, credit_notes(id), invoice_events(kind, detail, actor_label, created_at, actor:profiles(full_name))';
 const INVOICE_EVENT_LABELS = {
   created: 'Created',
   edited: 'Edited',
@@ -25,6 +26,8 @@ const INVOICE_EVENT_LABELS = {
   sent_elsewhere: 'Sent another way',
   pushed_to_xero: 'Pushed to Xero',
   paid: 'Paid',
+  part_paid: 'Part paid',
+  payment_undone: 'Payment undone',
   credit_note: 'Credit note issued',
   credit_note_pushed: 'Credit note pushed to Xero',
   notes: 'Notes changed',
@@ -76,7 +79,12 @@ function invoiceStatus(inv, { today } = {}) {
     enabled: !!inv.interest_enabled, accrued: Number(inv.interest_accrued) || 0, days: Number(inv.interest_days) || 0, daily: Number(inv.interest_daily) || 0,
     isInterestInvoice: !!inv.interest_of_invoice_id || Number(inv.interest_amount) > 0,
   };
+  // part paid (backlog item 1): some money is in, some still owed; the status words stay as they are and say how much
+  const owing = inv.amount_owing != null ? Number(inv.amount_owing) : Number(inv.balance_due) || 0;
+  const partPaid = !inv.paid_at && Number(inv.amount_paid) > 0.004 && owing > 0.004;
+  const partText = partPaid ? `, ${money(owing)} owing` : '';
   const base = {
+    partPaid, owing,
     sentAt: sent.length ? sent[sent.length - 1].created_at : null, needsSending: !sent.length && !settled, noSendRecorded: !sent.length && !settled && overdueDays > 0,
     reminders, inXero, credited, events, lastEvent, interest,
   };
@@ -90,11 +98,11 @@ function invoiceStatus(inv, { today } = {}) {
     const sinceReminder = last ? daysBetweenKeys(sydneyDateKey(new Date(last.created_at)), todayKey) : null;
     const next = !sent.length ? 'Email to client (no send recorded)' : !last ? 'Send reminder' : sinceReminder >= 7 ? 'Send another reminder' : `Reminder sent ${invoiceShortDate(last.created_at)}, wait`;
     const withInterest = interest.enabled && interest.accrued > 0 ? `${next}, ${money(interest.accrued)} interest accruing` : next;
-    return { ...base, key: 'overdue', label: `Overdue ${overdueDays} day${overdueDays === 1 ? '' : 's'}`, cls: 'red', next: inXero ? withInterest : `${withInterest}, push to Xero` };
+    return { ...base, key: 'overdue', label: `Overdue ${overdueDays} day${overdueDays === 1 ? '' : 's'}${partText}`, cls: 'red', next: inXero ? withInterest : `${withInterest}, push to Xero` };
   }
   if (!sent.length) return { ...base, key: 'not_sent', label: 'Not sent', cls: 'amber', next: inXero ? 'Email to client' : 'Email to client, push to Xero' };
   const due = dueKey ? `Due ${invoiceShortDate(dueKey)}` : 'Wait for payment';
-  return { ...base, key: 'awaiting', label: 'Sent, awaiting payment', cls: 'info', next: inXero ? due : `Push to Xero. ${due}` };
+  return { ...base, key: 'awaiting', label: partPaid ? `Part paid${partText}` : 'Sent, awaiting payment', cls: 'info', next: inXero ? due : `Push to Xero. ${due}` };
 }
 
 function invoiceStatusChipHtml(status) {
