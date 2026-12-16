@@ -24,7 +24,9 @@ Facts the owner has confirmed, which the code and spec depend on. Update here wh
   | 2003 | STC Receivable |
   | 2003-1 | STC Trading Variance |
   | 2003-2 | STC Trading Fees |
+  | 404 | Merchant Fees (Airwallex card fees, owner 16 Dec 2026) |
 
+- All customer money, bank transfers and card payments, lands in the one Airwallex account (owner, 16 Dec 2026).
 - The owner is the bookkeeper. Tax, super and STP classification is their (or their accountant's) call: explain the options, don't decide.
 
 ## Suppliers
