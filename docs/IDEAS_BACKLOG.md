@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-52 open items. Next free item number: **149**.
+53 open items. Next free item number: **151**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -66,4 +66,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 145 | [Schedule: grey a person out (Not available)](backlog/145-schedule-not-available-grey-time.md) | Planned 16 Dec 2026, waiting on the owner's yes to the plan and the SQL. | `schedule.html`, `schedule-repeat.js`, `schedule-week.js`, `schedule-menu.js`, `book-people.js`, `job-schedule.js` +5 more |
 | 147 | [Variations signed on site: estimate at schedule of rates or a quoted price](backlog/147-variations-signed-on-site.md) | Planned 15 Dec 2026, waiting on the owner's yes to the plan and two questions. | `project.html`, `supabase-client.js`, `quote.html`, `variation-fixed-editor.js`, `variation-sign.js`, `create-variation.js` +8 more |
 | 148 | [Sigenergy sites live on Customer equipment (Sigen Cloud API, no Node-RED)](backlog/148-sigenergy-sites-on-customer-equipment.md) | Researched 15 Dec 2026, waiting on the owner to apply for Sigenergy developer access. | `project.html`, `settings.html`, `assets.html`, `assets.js`, `home.html`, `sigen-sync.js` +2 more |
+| 150 | [The deposit invoice emails itself when a quote is approved](backlog/150-deposit-invoice-emails-itself-on-approval.md) | Planned 16 Dec 2026, waiting on the owner's yes to the plan and one question. | `create-job-from-quote.js`, `accept-quote.js`, `manually-approve-quote.js`, `deposit-invoice-email.js`, `send-deposit-invoice-background.js`, `invoice-actions.js` +1 more |
 <!-- index:end -->
