@@ -42,6 +42,8 @@
 - Card payments settle net of the Airwallex fee (daily settlement batches): post the full payment against the invoice and the fee as its own line to a merchant fee account, so the settlement matches to the cent. Fee account code still to come from the owner.
 - One transfer paying several invoices: split by the SI numbers in the reference; with no reference, a sure match only when the amount equals exactly one combination of that client's open invoices; anything else (short, over, part payment) goes to the approval inbox with a suggested split, oldest invoice first. Overpayment is held as credit on the client, never guessed. Check at build whether Xero takes these as one batch so the bank line matches in one tap.
 
+- Owner, 16 Dec 2026 (later): his yes is enough, no accountant sign-off needed before the payment reconciliation build. Try the Airwallex key already in `api_keys` for reading deposits first; ask for a read-only key only if it is refused. Merchant fees go to an expense account in the chart of accounts (owner to confirm or create the code), never the Airwallex bank account.
+
 **Open questions**
 - [ ] Does our Xero plan include auto-reconcile features?
 - [ ] Jade/accountant sign-off on the workflow and month-end process
