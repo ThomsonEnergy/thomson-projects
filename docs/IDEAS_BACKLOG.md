@@ -3,18 +3,18 @@
 Open work only: planned, waiting on yes, partly built, or built with something still to do. This page is the index; each item is its own file in `docs/backlog/`, so a chat reads this page and then only the item it is working on.
 
 - **The table below is written by `npm run docs`** from the item files. Never edit it by hand: change the item file and run `npm run docs`.
-- **An item file** is `docs/backlog/<three digit number>-<short-name>.md`. Line 1 is `# <number>. <title>` (80 characters at most), then a `**Status:** ...` line (160 at most), then a `**Stage:** <word>` line (`waiting on you`, `building`, `on staging`, `planned`, `waiting on others` or `idea`; the Build board page groups by it, change it with the Status), then the plan. The Touches column comes from the item's own `Touches:` lines, big shared files first.
+- **An item file** is `docs/backlog/<three digit number>-<short-name>.md`. Line 1 is `# <number>. <title>` (80 characters at most), then a `**Status:** ...` line (160 at most), then the plan. The Touches column comes from the item's own `Touches:` lines, big shared files first.
 - **A new item** takes the next free number shown below.
 - **Overlap check:** `grep -l '<file name>' docs/backlog/*.md` for each file a plan will touch.
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` in the same PR and put what was built in `docs/spec/`. Anything the owner still has to do goes in `docs/OWNER_TODOS.md`.
-- Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). `docs/BUILT.md` lists them. Only read them when the history matters.
+- Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-52 open items. Next free item number: **150**.
+53 open items. Next free item number: **151**.
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
-| 1 | [Payment reconciliation, receipts and tools register](backlog/001-payment-reconciliation-receipts-and-tools.md) | waiting on you | Partly built. Needs the Airwallex read-only key and accountant sign-off. | not listed |
+| 1 | [Payment reconciliation, receipts and tools register](backlog/001-payment-reconciliation-receipts-and-tools.md) | waiting on you | Payment reconciliation planned 16 Dec 2026, waiting on yes. Receipts and the rest of the tools list not planned yet. | `supabase-client.js`, `style.css`, `invoices.html`, `payments-to-check.js`, `invoice.html`, `airwallex-webhook.js` +6 more |
 | 2 | [Voice messages in team chat and Siri Shortcut](backlog/002-voice-messages-in-team-chat-and-siri-shortcut.md) | planned | Voice messages built with team chat (spec A19a); Siri Shortcut not started. | not listed |
 | 3 | [Native iPhone app (TEgo, Capacitor)](backlog/003-native-iphone-app-tego-capacitor.md) | waiting on others | Stage 1 built, waiting on Apple Developer enrolment. | not listed |
 | 4 | [Weather-aware scheduling worker and Weather page](backlog/004-weather-aware-scheduling-worker-and-weather-page.md) | waiting on you | Design agreed 28 Oct 2026, not started, waiting on yes. | `project.html`, `supabase-client.js`, `settings.html`, `weather.html`, `weather-forecast.js`, `weather.js` +3 more |
@@ -66,4 +66,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 146 | [Mandatory licences: White Card for everyone, electrical licence for electricians](backlog/146-mandatory-licences.md) | on staging | Built 16 Dec 2026, on `staging`, waiting for release night. No migration. | `supabase-client.js`, `settings.html`, `team.html`, `staff.html` |
 | 147 | [Variations signed on site: estimate at schedule of rates or a quoted price](backlog/147-variations-signed-on-site.md) | on staging | Built 16 Dec 2026, PR 871 into `staging`. Migration 20270119000000 needs a yes for production. Spec A03. | `project.html`, `supabase-client.js`, `quote.html`, `variation-fixed-editor.js`, `variation-sign.js`, `create-variation.js` +9 more |
 | 148 | [Sigenergy sites live on Customer equipment (Sigen Cloud API, no Node-RED)](backlog/148-sigenergy-sites-on-customer-equipment.md) | waiting on you | Researched 15 Dec 2026, waiting on the owner to apply for Sigenergy developer access. | `project.html`, `settings.html`, `assets.html`, `assets.js`, `home.html`, `sigen-sync.js` +2 more |
+| 150 | [The deposit invoice emails itself when a quote is approved](backlog/150-deposit-invoice-emails-itself-on-approval.md) | waiting on you | Planned 16 Dec 2026, waiting on the owner's yes to the plan and one question. | `create-job-from-quote.js`, `accept-quote.js`, `manually-approve-quote.js`, `deposit-invoice-email.js`, `send-deposit-invoice-background.js`, `invoice-actions.js` +1 more |
 <!-- index:end -->

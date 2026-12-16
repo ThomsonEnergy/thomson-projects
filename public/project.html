@@ -3839,7 +3839,6 @@
 
             ${!editMode ? `
             <div class="settings-panel" id="panel-feed">
-              <div class="card" id="job-client-msgs"></div><!-- js/feed-client.js: the thread with the client (item 74) -->
               <div class="card">
                 <h2>Job feed</h2>
                 <p class="subtitle" style="margin-bottom:10px;">Notes about this job that everyone can like and comment on. Tag people to keep them in the loop (they get a notification on their Home page), and tick "Also show on the Home page" to share a note with the whole team.</p>
@@ -3908,7 +3907,8 @@
             </div>` : ''}
             ${!editMode ? `
             <div class="settings-panel" id="panel-emails">
-              <div class="card">
+             <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:flex-start;">
+              <div class="card" style="flex:3 1 520px; margin:0; min-width:0;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
                   <h2 style="margin:0;">Emails about this job</h2>
                   <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -3919,6 +3919,8 @@
                 <p class="subtitle" style="margin:0 0 12px;">Emails sent from here go out as sales@ and are kept with the job, with the quote or any job document attached. Replies from the client land back here. You can also tag any email in the Inbox to this job, for example a supplier's materials quote to order from once the quote is approved.</p>
                 <div id="job-emails-list"><p class="subtitle">Loading...</p></div>
               </div>
+              <div class="card" id="job-client-msgs" style="flex:2 1 340px; margin:0; min-width:0;"></div><!-- js/feed-client.js: the portal thread with the client (item 74), kept off the Feed so nobody writes to the client by mistake -->
+             </div>
             </div>` : ''}
 
             <div class="settings-panel${!editMode ? ' job-card-grid' : ''}" id="panel-details">
@@ -4180,7 +4182,6 @@
             feedLoaded = true;
             await mountFeedComposer(document.getElementById('job-feed-composer'), { ...feedOpts, onPosted: () => renderFeedList(document.getElementById('job-feed-list'), feedOpts) });
           }
-          loadJsOnce('/js/feed-client.js?v=1', () => typeof renderClientMessages === 'function').then(() => renderClientMessages(document.getElementById('job-client-msgs'), project)); // item 74
           await renderFeedList(document.getElementById('job-feed-list'), feedOpts);
           await renderJobChat(document.getElementById('job-chat-list'), project.id);
         });
@@ -5003,7 +5004,10 @@
       const tab = document.querySelector('#job-tabs .settings-tab[data-panel="emails"]');
       if (!tab) return;
       let loaded = false;
-      const load = () => { if (!loaded) { loaded = true; loadJobEmails(project); } };
+      const load = () => {
+        if (!loaded) { loaded = true; loadJobEmails(project); }
+        loadJsOnce('/js/feed-client.js?v=2', () => typeof renderClientMessages === 'function').then(() => renderClientMessages(document.getElementById('job-client-msgs'), project)); // item 74
+      };
       tab.addEventListener('click', load);
       document.getElementById('job-email-new-btn').addEventListener('click', () => openJobEmailComposer(project));
       document.getElementById('job-email-tag-btn').addEventListener('click', () => openTagEmailModal({ projectId: project.id, onSaved: () => loadJobEmails(project) }));

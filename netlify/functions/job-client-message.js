@@ -1,7 +1,7 @@
 // POST /.netlify/functions/job-client-message   (backlog item 74 PR 2)
 // Staff side of the client portal:
 //   { action: 'reply', projectId, body, email }   a message on the job's thread with the client (the
-//        Feed tab's Client messages card). It shows in their portal at once; with email true it also
+//        Emails tab's Client messages card). It shows in their portal at once; with email true it also
 //        goes to them from sales@ in the sender's name, recorded on the job. Any active staff member.
 //   { action: 'extend', projectId, date, reason }  a quote the client asked for in the portal will be
 //        late: the new due date and why. The portal shows "due <date> (moved)" and the client gets an
