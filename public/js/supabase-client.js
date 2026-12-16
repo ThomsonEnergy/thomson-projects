@@ -6931,8 +6931,8 @@ const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof
 const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=4', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=19', () => typeof openEmailComposer === 'function'),
-  loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
-  loadJsOnce('/js/invoice-actions.js?v=11', () => typeof openInvoicePanel === 'function'),
+  loadJsOnce('/js/invoice-status.js?v=4', () => typeof invoiceStatus === 'function'),
+  loadJsOnce('/js/invoice-actions.js?v=12', () => typeof openInvoicePanel === 'function'),
 ]);
 
 // Warehouse-or-van buttons for the stock panels (Used stock, Scan a part). place = { type, vehicleId }.

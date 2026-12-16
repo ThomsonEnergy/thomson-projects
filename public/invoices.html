@@ -46,6 +46,9 @@
     </div>
 
     <div class="page-cols">
+      <div class="page-col" id="payments-col" style="flex:0 0 380px; display:none;">
+        <div class="card" id="payments-to-check"></div>
+      </div>
       <div class="page-col">
         <div class="card">
           <div id="invoices-list"><p class="subtitle">Loading...</p></div>
@@ -54,7 +57,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=169"></script>
+  <script src="/js/supabase-client.js?v=170"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     // The accounts desk (item 61): this page decides what shows and in what order; the status words are
@@ -62,7 +65,10 @@
     // the job's Invoices tab opens). Both load with the first paint (loadInvoiceActions, supabase-client.js).
     // Every money figure on this page is the same number: invoices.balance_due (the invoice total inc GST,
     // less STC credits and credit notes, get_invoice_balance_due), so the tiles, the Amount column and the
-    // client's invoice agree (M37).
+    // client's invoice agree (M37). A part paid invoice counts what is still owed (amount_owing) in
+    // Outstanding and Overdue. Admin and Finance also get the Payments to check column
+    // (js/payments-to-check.js, backlog item 1).
+    const PAYMENTS_JS = '/js/payments-to-check.js?v=1';
     let allInvoices = null, statuses = {};
     const params = new URLSearchParams(window.location.search);
     // ?id= (from the top bar search, or a link from a job) opens that invoice's panel over the full list
@@ -116,8 +122,9 @@
         const amount = Number(inv.balance_due) || 0;
         stats.total += amount;
         if (inv.sent_at && sydneyDateKey(new Date(inv.sent_at)).slice(0, 7) === thisMonthKey) stats.month += amount;
-        if (st.key !== 'paid' && st.key !== 'credited') stats.outstanding += amount;
-        if (st.key === 'overdue') stats.overdue += amount;
+        const owing = st.partPaid ? st.owing : amount;
+        if (st.key !== 'paid' && st.key !== 'credited') stats.outstanding += owing;
+        if (st.key === 'overdue') stats.overdue += owing;
       });
       setStats(stats);
       renderFilters();
@@ -169,7 +176,7 @@
                 <tr class="invoice-row" data-id="${inv.id}" style="cursor:pointer;" title="Open this invoice">
                   <td data-label="Invoice"><strong>${escapeHtml(inv.invoice_number)}</strong>${inv.description ? `<div class="subtitle" style="font-size:11px; margin:0;">${escapeHtml(inv.description)}</div>` : ''}<div class="subtitle" style="font-size:11px; margin:0;">Dated ${escapeHtml(invoiceShortDate(inv.sent_at))}</div></td>
                   <td data-label="Job">${project ? `J${escapeHtml(project.job_number || '-')} ${escapeHtml(project.name)}${project.client_name ? `<div class="subtitle" style="font-size:11px; margin:0;">${escapeHtml(project.client_name)}</div>` : ''}` : '-'}</td>
-                  <td class="num" data-label="Amount">${money(inv.balance_due)}${st.interest.enabled && st.interest.accrued > 0 ? `<div class="subtitle" style="font-size:11px; margin:0;">+ ${money(st.interest.accrued)} interest accruing</div>` : ''}</td>
+                  <td class="num" data-label="Amount">${money(inv.balance_due)}${st.partPaid ? `<div class="subtitle" style="font-size:11px; margin:0;">${money(st.owing)} still owing</div>` : ''}${st.interest.enabled && st.interest.accrued > 0 ? `<div class="subtitle" style="font-size:11px; margin:0;">+ ${money(st.interest.accrued)} interest accruing</div>` : ''}</td>
                   <td data-label="Status">
                     ${invoiceStatusChipHtml(st)}
                     <div class="subtitle" style="font-size:11px; margin:2px 0 0;">${st.inXero ? 'In Xero' : 'Not in Xero'}${st.noSendRecorded ? ' &middot; no send recorded' : ''}${st.reminders.length ? ` &middot; ${st.reminders.length} reminder${st.reminders.length === 1 ? '' : 's'}` : ''}${st.credited ? ' &middot; credit note' : ''}</div>
@@ -211,6 +218,12 @@
             </div>
           </div>`;
         return;
+      }
+      if (isFinanceRole(await getMyRole())) {
+        document.getElementById('payments-col').style.display = '';
+        loadJsOnce(PAYMENTS_JS, () => typeof initPaymentsToCheck === 'function')
+          .then(() => loadInvoiceActions())
+          .then(() => initPaymentsToCheck(document.getElementById('payments-to-check'), { onChange: loadInvoices }));
       }
       await loadInvoices();
       if (openInvoiceId) {

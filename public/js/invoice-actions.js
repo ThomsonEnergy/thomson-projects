@@ -24,7 +24,7 @@
 // js/invoice-notes.js when Notes is pressed.
 
 const INVOICE_PANEL_PROJECT = 'projects(id, name, job_number, quote_number, client_name, client_email, client_id, client_address, clients(client_type))';
-const INVOICE_PANEL_SELECT = `*, balance_due, interest_accrued, interest_days, interest_daily, cost_centres(name, project_id, ${INVOICE_PANEL_PROJECT}), ${INVOICE_PANEL_PROJECT}, invoice_claims(*, cost_centres(name, sort_order)), credit_notes(*), invoice_line_items(id), invoice_events(*, actor:profiles(full_name))`;
+const INVOICE_PANEL_SELECT = `*, balance_due, amount_paid, amount_owing, interest_accrued, interest_days, interest_daily, cost_centres(name, project_id, ${INVOICE_PANEL_PROJECT}), ${INVOICE_PANEL_PROJECT}, invoice_claims(*, cost_centres(name, sort_order)), credit_notes(*), invoice_line_items(id), invoice_events(*, actor:profiles(full_name))`;
 const INVOICE_BTN = 'font-size:12px; padding:6px 10px;';
 const loadInvoiceNotes = () => loadJsOnce('/js/invoice-notes.js?v=4', () => typeof openInvoiceNotesPanel === 'function');
 const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=3', () => typeof emailStatementForClient === 'function');
@@ -152,7 +152,7 @@ function openInvoicePanel(invoiceId, { onChange } = {}) {
         ${invoiceStatusChipHtml(status)}
         <span class="badge draft">${inv.xero_invoice_id ? 'In Xero' : 'Not in Xero'}</span>
         ${status.credited ? '<span class="badge draft">Credit note</span>' : ''}
-        <span><strong style="font-size:16px;">${money(inv.balance_due)}</strong> <span class="subtitle" style="font-size:12px;">${inv.paid_at ? 'paid' : status.key === 'credited' ? 'left to pay' : 'to pay'}, inc GST</span></span>
+        <span><strong style="font-size:16px;">${money(inv.balance_due)}</strong> <span class="subtitle" style="font-size:12px;">${inv.paid_at ? 'paid' : status.key === 'credited' ? 'left to pay' : 'to pay'}, inc GST${status.partPaid ? `: ${money(inv.amount_paid)} paid, <strong style="color:var(--text);">${money(status.owing)} still owing</strong>` : ''}</span></span>
         <span class="subtitle" style="font-size:13px; margin:0;">Dated ${escapeHtml(invoiceShortDate(inv.sent_at))}${inv.due_date ? ` &middot; Due ${escapeHtml(invoiceShortDate(inv.due_date))}` : ''}</span>
       </div>
       <p class="subtitle" style="font-size:13px; margin:0 0 12px;"><strong style="color:var(--text);">Next:</strong> ${escapeHtml(status.next || 'Nothing to do')}${status.reminders.length ? ` &middot; Reminders: ${escapeHtml(status.reminders.map(r => invoiceShortDate(r.created_at)).join(', '))}` : ''}</p>
@@ -309,7 +309,7 @@ async function emailInvoiceToClient(invoiceId, project, { btn, msgEl, reminder =
   if (msgEl) msgEl.innerHTML = '';
   try {
     const readInvoice = async () => {
-      const { data, error } = await supabaseClient.from('invoices').select('invoice_number, invoice_token, pdf_path, bill_to_client_id, due_date, balance_due, interest_enabled, interest_accrued, interest_days, interest_daily').eq('id', invoiceId).single();
+      const { data, error } = await supabaseClient.from('invoices').select('invoice_number, invoice_token, pdf_path, bill_to_client_id, due_date, balance_due, amount_paid, amount_owing, interest_enabled, interest_accrued, interest_days, interest_daily').eq('id', invoiceId).single();
       if (error) throw error;
       return data;
     };
@@ -333,13 +333,15 @@ async function emailInvoiceToClient(invoiceId, project, { btn, msgEl, reminder =
     let body = `Hi ${first},\n\nPlease find invoice ${n} for ${jobName} attached. You can also view and pay it online with the button below.\n\nThanks,`;
     if (reminder) {
       const overdue = status ? status.key === 'overdue' : (!!inv.due_date && inv.due_date < sydneyDateKey(new Date()));
-      const amount = inv.balance_due != null ? ` (${money(inv.balance_due)} inc GST)` : '';
+      // a part paid invoice is chased for what is still owed
+      const owed = Number(inv.amount_paid) > 0.004 && inv.amount_owing != null ? Number(inv.amount_owing) : inv.balance_due;
+      const amount = owed != null ? ` (${money(owed)} ${Number(inv.amount_paid) > 0.004 ? 'still owing' : 'inc GST'})` : '';
       const due = inv.due_date ? `${overdue ? 'was' : 'is'} due on ${invoiceShortDate(inv.due_date, { long: true })}` : 'is now due';
       subject = `Reminder: invoice ${n} - ${ref}`;
       // interest accruing (item 66): the figure to today, the daily figure and the total if paid today
       const accrued = inv.interest_enabled ? Number(inv.interest_accrued) || 0 : 0;
       const interestNote = accrued > 0
-        ? `\n\nUnder our terms, interest accrues on overdue amounts at ${interestRate != null ? interestRate : 21}% per annum, calculated daily. On this invoice it is ${money(accrued)} to today (${Number(inv.interest_days) || 0} day${Number(inv.interest_days) === 1 ? '' : 's'}) and ${money(Number(inv.interest_daily) || 0)} for each further day${inv.balance_due != null ? `, so ${money(Number(inv.balance_due) + accrued)} clears it if paid today` : ''}. The interest is invoiced separately.`
+        ? `\n\nUnder our terms, interest accrues on overdue amounts at ${interestRate != null ? interestRate : 21}% per annum, calculated daily. On this invoice it is ${money(accrued)} to today (${Number(inv.interest_days) || 0} day${Number(inv.interest_days) === 1 ? '' : 's'}) and ${money(Number(inv.interest_daily) || 0)} for each further day${owed != null ? `, so ${money(Number(owed) + accrued)} clears it if paid today` : ''}. The interest is invoiced separately.`
         : '';
       body = `Hi ${first},\n\nA friendly reminder that invoice ${n} for ${jobName}${amount} ${due}. You can view and pay it online with the button below, or by bank transfer using the details on the invoice.${interestNote}\n\nIf you have already paid, thank you, and please ignore this note.\n\nThanks,`;
     }

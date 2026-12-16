@@ -165,4 +165,4 @@ async function applyMatch(supabaseAdmin, depositId, splits, { creditClientId = n
   return { ok: true, paid, partPaid, remaining: Number(data.remaining) || 0 };
 }
 
-module.exports = { suggestMatch, openInvoices, applyMatch, sameName };
+module.exports = { suggestMatch, openInvoices, applyMatch };

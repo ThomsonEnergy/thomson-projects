@@ -109,14 +109,15 @@ async function onSiteFor(admin, projectIds) {
 async function invoicesFor(admin, projectIds, { onlyOpen } = {}) {
   if (!projectIds.length) return [];
   let q = admin.from('invoices')
-    .select('id, project_id, invoice_number, description, sent_at, due_date, paid_at, balance_due, is_deposit, invoice_token, invoice_events!inner(kind)')
+    .select('id, project_id, invoice_number, description, sent_at, due_date, paid_at, balance_due, amount_owing, is_deposit, invoice_token, invoice_events!inner(kind)')
     .in('project_id', projectIds).in('invoice_events.kind', ['emailed', 'sent_elsewhere']).order('sent_at', { ascending: false });
   if (onlyOpen) q = q.is('paid_at', null);
   const { data } = await q;
   const today = sydneyToday();
   return (data || [])
     .map((i) => {
-      const balance = r2(i.balance_due);
+      // an unpaid invoice shows what is still owed after part payments (backlog item 1)
+      const balance = r2(i.paid_at ? i.balance_due : i.amount_owing);
       const paid = !!i.paid_at || balance <= 0;
       const status = paid ? 'paid' : (i.due_date && i.due_date < today) ? 'overdue' : 'awaiting';
       return {

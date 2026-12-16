@@ -79,4 +79,4 @@ async function readDeposits({ days = 7 } = {}) {
   return [...deposits.map(transferFrom).filter(Boolean), ...cardSettlements(transactions)];
 }
 
-module.exports = { readDeposits, transferFrom, cardSettlements };
+module.exports = { readDeposits };
