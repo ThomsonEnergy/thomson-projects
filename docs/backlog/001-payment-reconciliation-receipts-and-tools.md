@@ -37,6 +37,11 @@
 - **Compliance:** test and tag and calibration due dates, with reminders before they lapse.
 - Push to Xero fixed asset register so the accountant handles depreciation / instant asset write-off.
 
+### Owner answers, 16 Dec 2026
+- All customer money (bank transfers and card payments) lands in the one Airwallex account, so reading Airwallex deposits covers every payment.
+- Card payments settle net of the Airwallex fee (daily settlement batches): post the full payment against the invoice and the fee as its own line to a merchant fee account, so the settlement matches to the cent. Fee account code still to come from the owner.
+- One transfer paying several invoices: split by the SI numbers in the reference; with no reference, a sure match only when the amount equals exactly one combination of that client's open invoices; anything else (short, over, part payment) goes to the approval inbox with a suggested split, oldest invoice first. Overpayment is held as credit on the client, never guessed. Check at build whether Xero takes these as one batch so the bank line matches in one tap.
+
 **Open questions**
 - [ ] Does our Xero plan include auto-reconcile features?
 - [ ] Jade/accountant sign-off on the workflow and month-end process
