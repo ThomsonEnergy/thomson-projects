@@ -3,6 +3,8 @@
 
 **Stage:** building
 
+**Stage:** waiting on you
+
 Owner, 16 Dec 2026: the crew find it hard to write down what was done and what was used, mostly on do and charge jobs with no scope of works; gear that is not in Stock cannot be put on the job; tasks may be the wrong place; "they need to be prompted what to say and what they used".
 
 ## What the last 30 days show (production, read only, 16 Dec 2026)
