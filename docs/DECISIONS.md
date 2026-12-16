@@ -9,6 +9,8 @@ Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every
 - 16 Dec 2026: backlog 145 built, on `staging` (PR 868): Not available on the Schedule (grey, striped, "Not in till 9am"), repeats weekly, every booking screen asks before booking over it, nobody is notified. Migration 20270118000000 needs production at release. Spec A41.
 
 - 16 Dec 2026: backlog 146 built, on `staging` (owner asked): White Card required for everyone (office too), electrical licence for electricians (not apprentices); red bar until added, rows ready in My licences, red tags on Team. No migration. Spec part B.
+- 16 Dec 2026: bug fix (owner asked): a job's site address and client email can be changed again ("Change address or email" in the header); the email is picked from the client card, a new address saves as a client site. No migration. Spec A17.
+
 - 16 Dec 2026: bug fix (owner asked): a job's Client messages card moved from the Feed tab to the Emails tab, beside the job's emails, so nobody writes to the client by mistake; the client-message notification opens Emails. Spec A35.
 
 - 16 Dec 2026: backlog 1 planned (owner asked): Airwallex deposits match themselves to invoices and post to Xero as one-tap lines, fees to 404 Merchant Fees, part payments recorded. Plan in the item file, waiting on yes.
