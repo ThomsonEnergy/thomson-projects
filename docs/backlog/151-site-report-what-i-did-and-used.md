@@ -1,7 +1,7 @@
 # 151. Site report: what I did and what I used, asked at clock-out
-**Status:** Building in `claude/pensive-cerf-0yj6zl` (owner: yes 16 Dec 2026; required, voice yes, no client signature).
+**Status:** Built 17 Dec 2026 (PR 885 into `staging`), waiting on the owner's yes to the SQL (migration 20270121000000). Spec A43.
 
-**Stage:** building
+**Stage:** waiting on you
 
 **Stage:** waiting on you
 
@@ -32,7 +32,17 @@ Owner, 16 Dec 2026: the crew find it hard to write down what was done and what w
 5. **Site reports card on the job Summary:** one row per visit day (who, work done, used, left to do, photos), newest first. Left to do becomes tasks (or Next visit tasks) by itself. The Feed stays for talk.
 6. **The invoice follows.** Used lines are already job costs (stock PO), so Invoice actual costs bills them; the "Work completed" note (`generate-invoice-notes`) reads the reports first.
 
-## Questions for the owner
+## Answers (owner, 17 Dec 2026)
+
+Required on do and charge jobs: yes. Voice through Sparky: yes. Client signature: no.
+
+## What changed from the plan while building
+
+- `po_create_stock_pull` is not changed: `site_report_save` fills in "left after" itself, so the two Warehouse callers keep their limit.
+- A Bought line costs nothing on the job until the supplier's bill arrives (no double count); the office gets a notification instead.
+- Tested in a browser against the staging database from a local copy of the pages (Netlify made no preview for PR 885), so Say it and Sort it out still need a run on the staging site, which needs the `anthropic` and `assemblyai` keys there.
+
+## Questions asked
 
 1. Should the report be required on do and charge jobs (red bar until done), or only asked?
 2. Voice through Sparky: yes or no? (It uses the AI key; a few cents a report.)
@@ -48,7 +58,7 @@ Owner, 16 Dec 2026: the crew find it hard to write down what was done and what w
 
 ## Footer
 
-- Touches: `supabase-client.js` (clock-out step 3, `maybeAskUsedStock`), `project.html` (one card mount only), `my-day.html`, `used-stock.js`, new `js/site-report.js`, new function `site-report-read.js` with its prompt in `agents/prompts/`, `generate-invoice-notes.js`, one migration (`site_reports` table and a change to `po_create_stock_pull` for the Bought source and no forced count).
+- Touches: `supabase-client.js` (clock-out step 3, `maybeAskUsedStock`), `project.html` (one card mount only), `my-day.html`, `used-stock.js`, new `js/site-report.js`, new function `site-report-read.js` with its prompt in `agents/prompts/`, `generate-invoice-notes.js`, new `js/site-reports-list.js`, `_shared/site-report-sort.js`, one migration (`site_reports` table, `site_report_save`, `site_reports_owing`); `used-stock.js` deleted.
 - Overlaps: item 147 (variations signed on site, also on the tech's phone, different files), item 123 (walkthrough fixes, touches `my-day.html`), item 62 (`my-day.html`). Build after or with 123 if it has started.
 - Kind: feature (into `staging`); migration yes; stock yes (backup before the production migration).
 - Size: large (two days).
