@@ -354,7 +354,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **invoice-claim.js**: The claim panel on a quoted job: "Invoice project" and each stage's "Invoice next claim" on the job page, and the Variations tab's invoice button ... Loaded by: supabase-client.js. Calls: `bill-variations`, `create-invoice`, `price-variations`.
 - **invoice-notes.js**: Invoice notes (item 59): the "Work completed" note printed on the client's invoice and PDF above the terms (invoices.notes). Loaded by: invoice-actions.js, project-invoice-actuals.js. Calls: `generate-invoice-notes`.
 - **invoice-status.js**: Invoice status in plain words (item 61): the same words on the Invoices page and on the job's Invoices tab, worked out from the invoice row, its ... Loaded by: supabase-client.js.
-- **job-address-email.js**: Change a job's site address and client email (owner, 16 Dec 2026). Loaded by: project.html.
+- **job-address-email.js**: Change a job's site address, client phone and client email (owner, 16 Dec 2026). Loaded by: project.html.
 - **job-contacts.js**: The job page's Contacts tab (docs/PROJECT_SPEC.md A17, backlog item 33): who to call on a job, in three groups. Loaded by: project.html.
 - **job-merge.js**: Merge a client's jobs into one job (docs/IDEAS_BACKLOG.md item 47, spec A13e). Loaded by: project.html.
 - **job-schedule.js**: The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed" badges, Move and Cancel per day, Email client booking ... Loaded by: project.html. Calls: `schedule-client`.

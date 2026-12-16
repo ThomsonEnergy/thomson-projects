@@ -1,9 +1,10 @@
-// Change a job's site address and client email (owner, 16 Dec 2026). Once a quote is a job the
+// Change a job's site address, client phone and client email (owner, 16 Dec 2026). Once a quote is a job the
 // header shows both with no way to change them; "Change" under the job name opens this panel.
 // Address: the client's office and saved sites to pick from, or a new one typed in (Google's
 // suggestions); a new address is saved as a site on the client card, the same as on the quote.
 // Email: taken from the client card (its main email or a contact's), never typed here, so the job
 // always writes to an address the client card knows. A job with no client card keeps a typed email.
+// Phone: typed, with the client card's phone numbers offered as you type.
 // Loaded by project.html when Change is tapped. Writes projects (and client_sites through
 // resolveClientSite); reads clients, client_contacts.
 
@@ -12,8 +13,8 @@ async function openJobAddressEmail(project, onSaved) {
   let client = null, contacts = [];
   if (project.client_id) {
     const [{ data: c }, { data: cc }] = await Promise.all([
-      supabaseClient.from('clients').select('id, name, email, address').eq('id', project.client_id).maybeSingle(),
-      supabaseClient.from('client_contacts').select('name, email').eq('client_id', project.client_id).order('sort_order'),
+      supabaseClient.from('clients').select('id, name, email, phone, address').eq('id', project.client_id).maybeSingle(),
+      supabaseClient.from('client_contacts').select('name, email, phone').eq('client_id', project.client_id).order('sort_order'),
     ]);
     client = c || null; contacts = cc || [];
   }
@@ -28,6 +29,12 @@ async function openJobAddressEmail(project, onSaved) {
     contacts.forEach((c) => addEmail(c.email, c.name || 'Contact'));
   }
   const current = String(project.client_email || '').trim();
+  const currentPhone = String(project.client_phone || '').trim();
+  const phones = [];
+  if (client) [[client.phone, 'Client card'], ...contacts.map((c) => [c.phone, c.name || 'Contact'])].forEach(([ph, label]) => {
+    const v = String(ph || '').trim();
+    if (v && !phones.some((x) => x.phone.replace(/\D/g, '') === v.replace(/\D/g, ''))) phones.push({ phone: v, label });
+  });
   const emailField = client
     ? (emails.length
       ? `<select id="jae-email">${emails.map((x) => `<option value="${esc(x.email)}"${x.email.toLowerCase() === current.toLowerCase() || (!current && x === emails[0]) ? ' selected' : ''}>${esc(x.email)} (${esc(x.label)})</option>`).join('')}</select>
@@ -36,11 +43,14 @@ async function openJobAddressEmail(project, onSaved) {
     : `<input id="jae-email" type="email" value="${esc(current)}" placeholder="Client email" />`;
 
   const overlay = openModal(`
-    <h2 style="margin:0 0 10px;">Address and email</h2>
+    <h2 style="margin:0 0 10px;">Address, phone and email</h2>
     <label style="margin-top:0;">Site address</label>
     <select id="jae-site" style="display:none; margin-bottom:6px;"></select>
     <input id="jae-address" data-address value="${esc(project.client_address || '')}" placeholder="Where the work is done" />
     ${client ? '<p class="subtitle" style="margin:4px 0 0; font-size:11px;">A new address is saved as a site on the client card.</p>' : ''}
+    <label>Client phone</label>
+    <input id="jae-phone" type="tel" autocomplete="tel" list="jae-phones" value="${esc(currentPhone)}" placeholder="Client phone" />
+    <datalist id="jae-phones">${phones.map((x) => `<option value="${esc(x.phone)}">${esc(x.label)}</option>`).join('')}</datalist>
     <label>Client email</label>
     ${emailField}
     <div id="jae-msg"></div>
@@ -61,7 +71,8 @@ async function openJobAddressEmail(project, onSaved) {
     if (!address) { msg.innerHTML = '<div class="error-box">Enter the site address.</div>'; return; }
     e.target.disabled = true; e.target.textContent = 'Saving...';
     try {
-      const fields = { client_email: email || null };
+      const phone = overlay.querySelector('#jae-phone').value.trim();
+      const fields = { client_email: email || null, client_phone: phone || null };
       if (address !== String(project.client_address || '').trim()) {
         const cols = await addressColumnsFor(box, project.client_address, !!project.address_parts);
         fields.client_address = address;
@@ -72,6 +83,7 @@ async function openJobAddressEmail(project, onSaved) {
       if (error) throw error;
       const said = [];
       if (fields.client_address) said.push(`address changed to ${address}`);
+      if (phone !== currentPhone) said.push(`phone changed to ${phone || 'none'}`);
       if ((fields.client_email || '') !== current) said.push(`email changed to ${fields.client_email || 'none'}`);
       if (said.length && typeof logActivity === 'function') await logActivity('project', project.id, 'job_details_changed', `Job ${said.join(', ')}`);
       overlay.remove();
