@@ -14,7 +14,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
-| 1 | [Payment reconciliation, receipts and tools register](backlog/001-payment-reconciliation-receipts-and-tools.md) | Partly built. Needs the Airwallex read-only key and accountant sign-off. | not listed |
+| 1 | [Payment reconciliation, receipts and tools register](backlog/001-payment-reconciliation-receipts-and-tools.md) | Payment reconciliation planned 16 Dec 2026, waiting on yes. Receipts and the rest of the tools list not planned yet. | `supabase-client.js`, `style.css`, `invoices.html`, `payments-to-check.js`, `invoice.html`, `airwallex-webhook.js` +6 more |
 | 2 | [Voice messages in team chat and Siri Shortcut](backlog/002-voice-messages-in-team-chat-and-siri-shortcut.md) | Voice messages built with team chat (spec A19a); Siri Shortcut not started. | not listed |
 | 3 | [Native iPhone app (TEgo, Capacitor)](backlog/003-native-iphone-app-tego-capacitor.md) | Stage 1 built, waiting on Apple Developer enrolment. | not listed |
 | 4 | [Weather-aware scheduling worker and Weather page](backlog/004-weather-aware-scheduling-worker-and-weather-page.md) | Design agreed 28 Oct 2026, not started, waiting on yes. | `project.html`, `supabase-client.js`, `settings.html`, `weather.html`, `weather-forecast.js`, `weather.js` +3 more |
