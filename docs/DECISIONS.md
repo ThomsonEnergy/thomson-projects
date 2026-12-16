@@ -3,6 +3,8 @@
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
 <<<<<<< HEAD
+- 16 Dec 2026: backlog 1 built (owner: yes): Airwallex deposits matched to invoices, part payments, Payments to check on Invoices, posted to Xero via Airwallex Clearing, fees to 404. Spec A43. Suggest-only at first. Waiting on yes to migration 20270120000000.
+
 - 16 Dec 2026: backlog 149 built, on `staging` (owner: yes): Build board, Admin only, Office menu: waiting on you, building and on staging, planned, live, read live from GitHub. Every open item now has a `**Stage:**` line (`npm run docs` adds it). No migration. Spec A42.
 
 - 16 Dec 2026: backlog 147 built (owner: yes), on `staging`: Sign on this device for any variation, Schedule of rates variations get an estimate and a client signature, email to sign, "not signed" in red. Migration 20270119000000 needs a yes for production. Spec A03.

@@ -1,6 +1,6 @@
 # 1. Payment reconciliation, receipts and tools register
 
-**Status:** Payment reconciliation: owner said yes 16 Dec 2026. Building in `claude/exciting-curie-scb2nm`. Receipts and the rest of the tools list not planned yet.
+**Status:** Payments built 16 Dec 2026 (spec A43), waiting on yes to the SQL (20270120000000). Receipts and tools list not planned.
 
 **Stage:** waiting on you
 
@@ -39,7 +39,9 @@
 - **Compliance:** test and tag and calibration due dates, with reminders before they lapse.
 - Push to Xero fixed asset register so the accountant handles depreciation / instant asset write-off.
 
-### Plan: payments match themselves (16 Dec 2026, waiting on the owner's yes)
+### Plan: payments match themselves (16 Dec 2026, built: see spec A43 for what it does now)
+
+Changed while building: `get_invoice_balance_due` stays as it is and what is still owed is its own function (`invoice_amount_owing`), because a dozen places read the balance as what the invoice comes to. TEops finds the Airwallex bank account in Xero and adds the clearing account itself, so the owner has no Xero step. It suggests only until `api_keys` `airwallex_deposits` = `on`. No top bar badge.
 
 How it is today: a card payment marks the invoice paid in TEops (`airwallex-webhook.js`) but posts nothing to Xero. A bank transfer is only marked paid in TEops after the owner reconciles it in Xero (`xero-webhook.js`). An invoice is paid or not paid: TEops keeps no record of a part payment.
 

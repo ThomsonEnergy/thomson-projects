@@ -14,7 +14,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
-| 1 | [Payment reconciliation, receipts and tools register](backlog/001-payment-reconciliation-receipts-and-tools.md) | waiting on you | Payment reconciliation: owner said yes 16 Dec 2026. Building in `claude/exciting-curie-scb2nm`. Receipts and the rest of the tools list not planned yet. | `supabase-client.js`, `style.css`, `invoices.html`, `payments-to-check.js`, `invoice.html`, `airwallex-webhook.js` +6 more |
+| 1 | [Payment reconciliation, receipts and tools register](backlog/001-payment-reconciliation-receipts-and-tools.md) | waiting on you | Payments built 16 Dec 2026 (spec A43), waiting on yes to the SQL (20270120000000). Receipts and tools list not planned. | `supabase-client.js`, `style.css`, `invoices.html`, `payments-to-check.js`, `invoice.html`, `airwallex-webhook.js` +6 more |
 | 2 | [Voice messages in team chat and Siri Shortcut](backlog/002-voice-messages-in-team-chat-and-siri-shortcut.md) | planned | Voice messages built with team chat (spec A19a); Siri Shortcut not started. | not listed |
 | 3 | [Native iPhone app (TEgo, Capacitor)](backlog/003-native-iphone-app-tego-capacitor.md) | waiting on others | Stage 1 built, waiting on Apple Developer enrolment. | not listed |
 | 4 | [Weather-aware scheduling worker and Weather page](backlog/004-weather-aware-scheduling-worker-and-weather-page.md) | waiting on you | Design agreed 28 Oct 2026, not started, waiting on yes. | `project.html`, `supabase-client.js`, `settings.html`, `weather.html`, `weather-forecast.js`, `weather.js` +3 more |
