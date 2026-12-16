@@ -9,6 +9,17 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: text pops into messages
+- **Reported:** 16 Dec 2026, 07:41 pm by Cooper McGrath
+- **Page/feature:** any text box
+- **What's happening:** when entering text into a text box it pops up with this above and below the text. <text>
+
+
+</text>
+- **Expected instead:** </text>
+should not be popping up at all.
+- **Record id:** 79a474b1-b814-40f7-89e9-fe3292317e20
+
 ### Bug: Not authorized for emails
 - **Reported:** 16 Dec 2026, 01:53 am by Nathan Hicks
 - **Page/feature:** Email from job
