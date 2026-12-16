@@ -3442,6 +3442,7 @@
         project.client_address ? mapsLink(project.client_address) : null,
         project.client_phone ? `<a class="link-quiet" href="tel:${escapeHtml(String(project.client_phone).replace(/[^\d+]/g, ''))}">${escapeHtml(project.client_phone)}</a>` : null,
         project.client_email ? `<a class="link-quiet" href="mailto:${escapeHtml(project.client_email)}">${escapeHtml(project.client_email)}</a>` : null,
+        !isStepQuote && !editMode ? '<a class="link-quiet" href="#" id="job-address-email-btn">Change address or email</a>' : null, // js/job-address-email.js
       ].filter(Boolean).join(' &middot; ');
 
       // Item 32: one list of job tabs. Field staff (no pricing) get Summary, Site
@@ -4171,6 +4172,12 @@
       if (document.getElementById('meetings-card')) loadMeetingsCard(project);
       applyOverheadsToCosts(project);
       fillJobMoney(project, m);
+      const addrEmailBtn = document.getElementById('job-address-email-btn');
+      if (addrEmailBtn) addrEmailBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        loadJsOnce('/js/job-address-email.js?v=1', () => typeof openJobAddressEmail === 'function')
+          .then(() => openJobAddressEmail(project, async () => { const refreshed = await loadProject(); if (refreshed) render(refreshed, pricingVisible); }));
+      });
       const feedTab = document.querySelector('#job-tabs .settings-tab[data-panel="feed"]');
       if (feedTab) {
         let feedLoaded = false;
