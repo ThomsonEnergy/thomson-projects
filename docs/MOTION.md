@@ -1,0 +1,35 @@
+# Motion: how TEops moves
+
+Owner's rule from 16 Dec 2026: use these nine moves when building, so the app feels alive. `CLAUDE.md` ("How the owner works") and `/code-structure` point here. Nothing below is built yet: each one goes in as the page it belongs to is touched, written once in `style.css` or `public/js/` and reused, never copied per page.
+
+## The nine moves (owner's words)
+
+1. **Toggle squash.** The knob stretches as it slides, then lands round.
+2. **Hold to confirm.** Let go early and it drains back. Safer deletes.
+3. **Magnetic button.** It leans toward your cursor, the label leans further.
+4. **Tab pill glide.** The front edge moves first, the back catches up.
+5. **Skeleton handoff.** The shimmer itself reveals the content. No hard swap.
+6. **Button to progress.** The button becomes the bar, then turns back.
+7. **Origin-aware menu.** It grows from the button you clicked, not nowhere.
+8. **Search expand.** The icon unrolls into the field and slides aside.
+9. **Velocity tilt.** The bubble swings with how fast you drag.
+
+## Where each one fits (Claude's reading, not the owner's words)
+
+- Toggle squash: every on/off switch.
+- Hold to confirm: deletes and anything that cannot be undone, in place of an "Are you sure?" popup (one step fewer, and no accidental tap).
+- Magnetic button: the main button on a page, laptop only (a phone has no cursor).
+- Tab pill glide: tab bars (the job tabs, Settings tabs).
+- Skeleton handoff: any list or card that loads from the database.
+- Button to progress: saves, sends and uploads that take more than a moment (also stops a double tap).
+- Origin-aware menu: dropdowns, the three-dot menus, popovers.
+- Search expand: search boxes that sit in a top bar.
+- Velocity tilt: anything dragged (board cards, chat bubbles, reordering rows).
+
+## Guard rails (Claude's reading, from the existing rules)
+
+- Motion never slows a person down: short (about 150 to 300 ms), and the tap works the instant it lands.
+- Animate `transform` and `opacity` only, so it stays smooth on a phone and inside the Capacitor WebView.
+- Honour `prefers-reduced-motion`: the move is skipped, the result is the same.
+- Cursor moves (magnetic button) are laptop only; a phone gets the plain button.
+- Pages still fit their weight budget (`scripts/page-budgets.json`).
