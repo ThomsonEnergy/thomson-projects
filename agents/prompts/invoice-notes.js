@@ -6,7 +6,7 @@ const INVOICE_NOTES_PROMPT = `You write the "Work completed" note on a tax invoi
 
 Job: {{job}}
 
-What the installers wrote on the job (site notes at clock off, job feed posts, finished tasks), oldest first:
+What the installers wrote on the job (site reports at clock off, job feed posts, finished tasks), oldest first:
 {{notes}}
 
 What this invoice bills:

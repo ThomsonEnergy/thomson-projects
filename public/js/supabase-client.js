@@ -3576,7 +3576,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftRunRows === 'function');
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }] = await Promise.all([
-        supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason').eq('id', entry.project_id).maybeSingle(),
+        supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason, proposal_template').eq('id', entry.project_id).maybeSingle(),
         supabaseClient.from('cost_centres').select('id, name, variation_entry_id').eq('project_id', entry.project_id).order('sort_order'),
       ]);
       loadError = projErr || ccErr || null;
@@ -4116,8 +4116,10 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       }
     }
     overlay.remove();
+    // The Site report (item 151): what I did, what I used, what is left (js/site-report.js). It is
+    // asked before onDone, which on the job page moves to another page.
+    try { await loadSiteReport(); await maybeAskSiteReport(entry, project); } catch (e) { /* never blocks a clock-out */ }
     if (onDone) await onDone();
-    if (!opts.switchTo) await maybeAskUsedStock(entry, project);
   }
 
   function renderStep3() {
@@ -4142,46 +4144,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
           <div id="cko-photo-msg"></div>
         </div>
 
-        <div style="padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:10px;">
-          <label style="margin-top:0">Note (materials used, forms sorted, anything worth flagging)</label>
-          <textarea id="cko-note-text" rows="2" placeholder="e.g. used 2x 6mm cable, isolator installed"></textarea>
-          <label style="display:flex; align-items:center; gap:6px; margin-top:8px; font-weight:400;">
-            <input type="checkbox" id="cko-note-sign-toggle" style="width:auto;" /> Sign this note
-          </label>
-          <div id="cko-note-sign-section" style="display:none; margin-top:8px;"></div>
-          <button type="button" class="secondary" id="cko-note-save-btn" style="margin-top:8px;">Save note</button>
-          <div id="cko-note-msg"></div>
-        </div>
-
         <a href="/project.html?id=${project.id}" class="link-quiet" style="display:block; text-align:center; margin-bottom:10px; font-size:13px;">Go to job page</a>
         <button type="button" id="cko-finish-btn" style="width:100%;">${opts.switchTo ? `Clock into ${escapeHtml(opts.switchTo.label)}` : 'Done'}</button>
       </div>`;
-
-    let sigCanvas = null, sigCtx = null, hasSignature = false;
-    overlay.querySelector('#cko-note-sign-toggle').addEventListener('change', (e) => {
-      const section = overlay.querySelector('#cko-note-sign-section');
-      if (!e.target.checked) { section.style.display = 'none'; section.innerHTML = ''; sigCanvas = null; return; }
-      section.style.display = 'block';
-      section.innerHTML = `
-        <label style="margin-top:0">Signed by (name)</label>
-        <input id="cko-note-signed-name" placeholder="Full name" />
-        <label>Signature</label>
-        <canvas id="cko-note-sig-canvas" width="380" height="120" style="width:100%; max-width:380px; height:120px; border:1px solid var(--border); border-radius:6px; touch-action:none; background:#fff; display:block;"></canvas>
-        <button type="button" class="secondary" id="cko-note-sig-clear-btn" style="margin-top:8px;">Clear signature</button>`;
-      sigCanvas = section.querySelector('#cko-note-sig-canvas');
-      sigCtx = sigCanvas.getContext('2d');
-      sigCtx.strokeStyle = '#000'; sigCtx.lineWidth = 2; sigCtx.lineJoin = 'round'; sigCtx.lineCap = 'round';
-      hasSignature = false;
-      let drawing = false;
-      function pointerPos(ev) {
-        const rect = sigCanvas.getBoundingClientRect();
-        return { x: (ev.clientX - rect.left) * (sigCanvas.width / rect.width), y: (ev.clientY - rect.top) * (sigCanvas.height / rect.height) };
-      }
-      sigCanvas.addEventListener('pointerdown', (ev) => { drawing = true; hasSignature = true; const p = pointerPos(ev); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
-      sigCanvas.addEventListener('pointermove', (ev) => { if (!drawing) return; const p = pointerPos(ev); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
-      window.addEventListener('pointerup', () => { drawing = false; });
-      section.querySelector('#cko-note-sig-clear-btn').addEventListener('click', () => { sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); hasSignature = false; });
-    });
 
     // Fires the moment photos are chosen - previously needed a second
     // "Upload" click that staff often skipped, assuming picking the file
@@ -4225,24 +4190,6 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       }
     });
 
-    overlay.querySelector('#cko-note-save-btn').addEventListener('click', async () => {
-      const msg = overlay.querySelector('#cko-note-msg');
-      const noteText = overlay.querySelector('#cko-note-text').value.trim();
-      if (!noteText) { msg.innerHTML = `<div class="error-box">Write a note first.</div>`; return; }
-      const row = { project_id: project.id, staff_id: entry.staff_id, note: noteText };
-      if (overlay.querySelector('#cko-note-sign-toggle').checked) {
-        const signedName = overlay.querySelector('#cko-note-signed-name')?.value.trim();
-        if (!signedName) { msg.innerHTML = `<div class="error-box">Enter the signer's name.</div>`; return; }
-        if (!hasSignature) { msg.innerHTML = `<div class="error-box">Draw a signature.</div>`; return; }
-        row.signed_by_name = signedName;
-        row.signature_data_url = sigCanvas.toDataURL('image/png');
-      }
-      const { error } = await supabaseClient.from('project_field_notes').insert(row);
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-      overlay.querySelector('#cko-note-text').value = '';
-      msg.innerHTML = `<div class="success-box">Note saved.</div>`;
-    });
-
     overlay.querySelector('#cko-finish-btn').addEventListener('click', finishAndMaybeSwitch);
   }
 
@@ -4252,7 +4199,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 // Lets someone currently clocked in search for a different job and move
 // straight onto it - picking a job here just runs the exact same
 // clock-out flow as normal (confirm stage(s), the 6-hour break question,
-// before-you-go photos/notes/sign) with one difference: finishing that
+// before-you-go photos, the site report) with one difference: finishing that
 // flow clocks straight into the new job instead of just stopping, so the
 // gap between jobs is whatever the wrap-up actually took, not backdated
 // to zero. `entry` is the currently active time_entries row (needs
@@ -6879,13 +6826,13 @@ function offerGuidedTour(key, text, start) {
 }
 
 // ---------- Stock from My Day (migration 20261110000000) ----------
-// Stock from My Day (spec A12): the Used stock panel itself is in js/used-stock.js, loaded when it
-// is opened. These helpers stay here for the clock-out question, the stocktake and the transfer panel.
+// Stock from My Day (spec A12): stock used on a job is part of the Site report (js/site-report.js,
+// item 151), loaded when it is opened. These helpers stay here for it, the stocktake and the transfer panel.
 function lsGet(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
 function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } }
 
-// Loads a /js file the first time it is needed, so every page does not carry it: the Used stock
-// panel (js/used-stock.js) and the part scanner (js/stock-scan.js, item 44).
+// Loads a /js file the first time it is needed, so every page does not carry it: the Site report
+// (js/site-report.js) and the part scanner (js/stock-scan.js, item 44).
 function loadJsOnce(src, isLoaded) {
   return new Promise((ok, fail) => {
     if (isLoaded()) { ok(); return; }
@@ -6917,7 +6864,7 @@ async function addressColumnsFor(input, was, has = false) {
 }
 const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=2', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadUsedStock = () => loadJsOnce('/js/used-stock.js?v=2', () => typeof openUsedStockPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=1', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
@@ -6935,7 +6882,7 @@ const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/invoice-actions.js?v=11', () => typeof openInvoicePanel === 'function'),
 ]);
 
-// Warehouse-or-van buttons for the stock panels (Used stock, Scan a part). place = { type, vehicleId }.
+// Warehouse-or-van buttons for the Scan a part panel. place = { type, vehicleId }.
 const STOCK_BIG_BTN = 'min-height:44px; font-size:15px;';
 function renderStockPlaceButtons(el, vehicles, place, onPick) {
   const opts = [...vehicles.map(v => ({ type: 'vehicle', vehicleId: v.id, label: v.vehicle_name || v.rego })), { type: 'warehouse', label: 'Warehouse' }];
@@ -6953,23 +6900,6 @@ async function loadPlaceCounts(loc, vehicleId) {
   const have = {};
   (data || []).forEach(r => { have[r.material_id] = Number(r.quantity) || 0; });
   return have;
-}
-
-// After a clock-out on a job: "Did you take any stock?", once per job per Sydney day.
-async function maybeAskUsedStock(entry, project) {
-  if (!entry || !entry.project_id || !project || !project.job_number) return;
-  const key = `teops-stock-asked:${entry.project_id}:${sydneyDateKey(new Date())}`;
-  if (lsGet(key, null)) return;
-  lsSet(key, 1);
-  const label = projectRef(project);
-  const yes = await new Promise(resolve => {
-    const o = openModal(`<h2>Did you take any stock for ${escapeHtml(label)}?</h2>
-      <p class="subtitle" style="margin-bottom:12px;">From the van or the Warehouse. It goes on the job's costs and keeps the counts right.</p>
-      <div style="display:flex; gap:8px;"><button id="ask-yes" style="flex:1; min-height:44px;">Yes</button><button type="button" class="secondary" id="ask-no" style="flex:1; min-height:44px;">No</button></div>`, { maxWidth: 400 });
-    o.querySelector('#ask-yes').addEventListener('click', () => { o.remove(); resolve(true); });
-    o.querySelector('#ask-no').addEventListener('click', () => { o.remove(); resolve(false); });
-  });
-  if (yes) { await loadUsedStock(); await openUsedStockPanel({ projectId: entry.project_id, jobLabel: label }); }
 }
 
 // "Upload pricelist" on the Stock, Suppliers and supplier pages (item 121): the file is stored and

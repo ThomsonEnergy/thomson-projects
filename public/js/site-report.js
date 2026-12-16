@@ -1,0 +1,434 @@
+// The Site report (backlog item 151): what I did, what I used and what is left to do, asked once
+// at clock-out on a job and from the Site report buttons on My Day and the job page. It replaces the
+// clock-out note box and the "Did you take any stock?" popup (the old js/used-stock.js).
+//
+//   openSiteReportPanel({ projectId, jobLabel, reportDate, onDone })
+//     Say it (a recording, turned into words by netlify/functions/site-report-read.js) or type it,
+//     then "Sort it out" fills the three parts; the person checks them and saves. Each used line has
+//     its own place: a van, the Warehouse or Bought for this job. A part not in Stock is a name and a
+//     number. "Left there?" is only asked when the app has a count of that part at that place, and
+//     cable from Stock asks which drum, as before. A photo of the label adds a part (js/stock-scan.js).
+//   maybeAskSiteReport(entry, project)
+//     called by openClockOutModal (js/supabase-client.js) after a clock-out on a job.
+//
+// Saves through the site_report_save database function (one step: Stock POs costed to the job,
+// tasks for what is left, the report row), then stock_flag_low for anything flagged Running low.
+// Loaded on demand by loadSiteReport (js/supabase-client.js). A half-written report is kept on the
+// phone (localStorage) until it saves.
+const SITE_REPORT_PLACE_KEY = 'teops-used-stock-source';
+const SITE_REPORT_RECENT_KEY = 'teops-used-stock-recent';
+const siteReportDraftKey = (projectId, day) => `teops-site-report:${projectId}:${day}`;
+const siteReportDayLabel = (day) => new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+
+async function siteReportCall(body) {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  const res = await fetch('/.netlify/functions/site-report-read', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!data.ok) throw new Error(data.error || 'That did not work. Try again.');
+  return data;
+}
+
+// After a clock-out on a job. A do and charge job asks every time until someone on the crew has
+// written the day's report; a quoted job asks once a day. A crewmate's report is shown once.
+async function maybeAskSiteReport(entry, project) {
+  if (!entry || !entry.project_id || !project || !project.job_number) return;
+  const day = sydneyDateKey(new Date());
+  const { data: rows } = await supabaseClient.from('site_reports').select('staff_id').eq('project_id', entry.project_id).eq('report_date', day);
+  const reports = rows || [];
+  if (reports.some(r => r.staff_id === entry.staff_id)) return;
+  const key = `teops-site-report-asked:${entry.project_id}:${day}`;
+  const required = project.proposal_template === 'direct_job' && !reports.length;
+  if (!required && lsGet(key, null)) return;
+  lsSet(key, 1);
+  // resolves when the panel closes, so the caller can carry on after it
+  await new Promise(resolve => openSiteReportPanel({ projectId: entry.project_id, jobLabel: projectRef(project), onDone: resolve }).catch(resolve));
+}
+
+async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone } = {}) {
+  const day = reportDate || sydneyDateKey(new Date());
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  await loadStockKinds();
+  const [vehicles, { data: materials }, { data: mine }, { data: others }] = await Promise.all([
+    stockVehicles(),
+    supabaseClient.from('materials').select('id, name, is_consumable, pack_label, needs_price, kind, pack_qty').order('name'),
+    supabaseClient.from('fleet_vehicles').select('id').eq('assigned_staff_id', user.id).eq('holds_stock', true).limit(1).maybeSingle(),
+    supabaseClient.from('site_reports').select('work_done, staff_id, profiles(full_name)').eq('project_id', projectId).eq('report_date', day).order('created_at'),
+  ]);
+  const allMats = materials || [];
+  const consumables = allMats.filter(m => m.is_consumable);
+  const matById = (id) => allMats.find(m => m.id === id);
+
+  // Places: each van that holds stock, the Warehouse, and Bought for this job.
+  const places = [
+    ...vehicles.map(v => ({ key: 'v:' + v.id, source: 'vehicle', vehicleId: v.id, label: v.vehicle_name || v.rego || 'Van' })),
+    { key: 'w', source: 'warehouse', vehicleId: null, label: 'Warehouse' },
+    { key: 'b', source: 'bought', vehicleId: null, label: 'Bought for this job' },
+  ];
+  const placeOf = (key) => places.find(p => p.key === key) || places.find(p => p.key === 'w');
+  const saved = lsGet(SITE_REPORT_PLACE_KEY, null);
+  const savedKey = saved && (saved.type === 'vehicle' ? 'v:' + saved.vehicleId : saved.type === 'warehouse' ? 'w' : null);
+  const myVanKey = mine && mine.id && places.some(p => p.key === 'v:' + mine.id) ? 'v:' + mine.id : null;
+  // The stock place a line goes to when nobody said where it came from: my van, else the last one used.
+  const homeKey = myVanKey || (places.some(p => p.key === savedKey) ? savedKey : 'w');
+  let placeKey = homeKey;
+  const recent = lsGet(SITE_REPORT_RECENT_KEY, []);
+  const counts = {};   // place key -> { material id: count }
+  async function countsAt(key) {
+    const p = placeOf(key);
+    if (p.source === 'bought') return {};
+    if (!counts[key]) counts[key] = await loadPlaceCounts(p.source, p.vehicleId);
+    return counts[key];
+  }
+
+  // A used line: { materialId, newName, name, qty, unit, place, left, leftTouched, check }
+  // plus, for cable out of Stock: { cable: true, unitId, drumLeft, pending } (pending: drum not picked yet).
+  let lines = [];
+  let savedReport = null;   // set once the report has saved, so nothing saves twice
+  const low = new Set();
+  const draft = lsGet(siteReportDraftKey(projectId, day), null);
+  const bigBtn = STOCK_BIG_BTN;
+  const othersHtml = (others || []).length ? `
+    <div id="sr-others" style="padding:8px 10px; background:var(--surface-2); border-radius:8px; margin-bottom:10px; font-size:13px;">
+      ${(others || []).map(o => `<div><strong>${escapeHtml((o.profiles && o.profiles.full_name) || 'Someone')}</strong> wrote: ${escapeHtml(o.work_done.length > 160 ? o.work_done.slice(0, 160) + '...' : o.work_done)}</div>`).join('')}
+      <button type="button" class="secondary" id="sr-nothing" style="margin-top:8px; width:100%; ${bigBtn}">That covers it, nothing to add</button>
+    </div>` : '';
+
+  const overlay = openModal(`
+    <h2 style="margin-bottom:2px;">Site report: ${escapeHtml(jobLabel || 'this job')}</h2>
+    <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(siteReportDayLabel(day))}. Say it all in one go and it is sorted for you, or type it.</p>
+    ${othersHtml}
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <label style="margin:0;">1. What did you do?</label>
+      <button type="button" class="secondary" id="sr-say" style="${bigBtn}">&#127908; Say it</button>
+    </div>
+    <textarea id="sr-work" rows="4" style="margin-top:6px;" placeholder="What you found, what you did, what you used, what is left. e.g. Pool RCBO was tripping, replaced it with a 20A from the van, tested and left working. Need to come back and fit the cover."></textarea>
+    <button type="button" class="secondary" id="sr-sort" style="width:100%; margin-top:6px; ${bigBtn}">Sort it out</button>
+    <div id="sr-ask"></div>
+
+    <label style="margin-top:14px;">2. What did you use?</label>
+    <div id="sr-places" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;"></div>
+    <input id="sr-search" placeholder="Type the part: it does not have to be in Stock" autocomplete="off" />
+    <div id="sr-results"></div>
+    <button type="button" class="secondary" id="sr-photo" style="width:100%; margin-top:6px; ${bigBtn}">&#128247; Or take a photo of the label</button>
+    <div id="sr-lines" style="margin-top:8px;"></div>
+    <label id="sr-none-row" style="display:flex; align-items:center; gap:8px; font-weight:400; min-height:44px;">
+      <input type="checkbox" id="sr-none" style="width:22px; height:22px;" /> No parts used
+    </label>
+    ${consumables.length ? `
+    <details style="margin-top:4px;"><summary class="subtitle" style="cursor:pointer;">Anything running low? (zip ties, saddles, tape...)</summary>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+        ${consumables.map(c => `<button type="button" class="secondary btn-sm sr-low" data-id="${c.id}">${escapeHtml(c.name)}${c.pack_label ? ' <span class="subtitle">(' + escapeHtml(c.pack_label) + ')</span>' : ''}</button>`).join('')}
+      </div>
+    </details>` : ''}
+
+    <label style="margin-top:14px;">3. Anything left to do?</label>
+    <textarea id="sr-left" rows="2" placeholder="One per line. Each becomes a task on the job."></textarea>
+
+    <div style="margin-top:14px; display:flex; gap:8px;">
+      <button id="sr-save" style="flex:1; ${bigBtn}">Save report</button>
+      <button type="button" class="secondary" id="sr-later" style="${bigBtn}">Later</button>
+    </div>
+    <div id="sr-msg"></div>`, { maxWidth: 560 });
+
+  const q = (sel) => overlay.querySelector(sel);
+  const msg = (html) => { q('#sr-msg').innerHTML = html ? `<div class="error-box">${html}</div>` : ''; };
+  const close = async (result) => { overlay.remove(); if (onDone) await onDone(result || null); };
+  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { work: q('#sr-work').value, left: q('#sr-left').value, lines, none: q('#sr-none').checked });
+
+  function renderPlaces() {
+    q('#sr-places').innerHTML = places.map(p => `<button type="button" class="${p.key === placeKey ? '' : 'secondary'} sr-place" data-key="${escapeHtml(p.key)}" style="${bigBtn} flex:1 1 30%;">${escapeHtml(p.label)}</button>`).join('');
+    q('#sr-places').querySelectorAll('.sr-place').forEach(b => b.addEventListener('click', () => { placeKey = b.dataset.key; renderPlaces(); q('#sr-photo').style.display = placeOf(placeKey).source === 'bought' ? 'none' : ''; }));
+  }
+
+  // Cable out of Stock comes off one drum: ask which, then how many metres are left on it.
+  async function pickDrum(line) {
+    const p = placeOf(line.place);
+    const m = matById(line.materialId);
+    const units = await loadDrums({ materialIds: [m.id], loc: p.source, vehicleId: p.vehicleId });
+    const pick = await openDrumPickPanel({ material: m, units: units.filter(u => !lines.some(l => l !== line && l.unitId && l.unitId === u.id)), placeLabel: p.label });
+    if (!pick) return false;
+    line.unitId = pick.unitId; line.drumLeft = pick.qtyLeft; line.pending = false;
+    line.left = line.qty ? Math.max(0, Math.round((pick.qtyLeft - line.qty) * 100) / 100) : null;
+    return true;
+  }
+  const isStockCable = (m, key) => !!m && stockIsDrumItem(m) && placeOf(key).source !== 'bought';
+
+  async function addLine({ materialId = null, newName = null, qty = 1, unit = '', place = placeKey, check = false }) {
+    const m = materialId ? matById(materialId) : null;
+    if (m && isStockCable(m, place)) {
+      lines.push({ materialId: m.id, name: m.name, cable: true, pending: true, unitId: null, drumLeft: null, left: null, qty: qty || null, unit: 'm', place, check });
+      return lines[lines.length - 1];
+    }
+    const found = lines.find(l => !l.cable && l.place === place && (m ? l.materialId === m.id : !l.materialId && l.name.toLowerCase() === String(newName).toLowerCase()));
+    if (found) { found.qty += qty || 1; found.leftTouched = false; return found; }
+    lines.push({ materialId: m ? m.id : null, newName: m ? null : newName, name: m ? m.name : newName, qty: qty || 1, unit: m && m.kind === 'cable' ? 'm' : unit, place, left: null, leftTouched: false, check });
+    if (m) lsSet(SITE_REPORT_RECENT_KEY, [m.id, ...recent.filter(id => id !== m.id)].slice(0, 10));
+    return lines[lines.length - 1];
+  }
+
+  function renderResults(text) {
+    const el = q('#sr-results');
+    const query = text.trim().toLowerCase();
+    const list = query.length < 2
+      ? recent.map(id => matById(id)).filter(m => m && !m.is_consumable).slice(0, 5)
+      : allMats.filter(m => matchesAllWords(m.name, query)).slice(0, 8);
+    const exact = allMats.some(m => m.name.toLowerCase() === query);
+    const addNew = query.length >= 2 && !exact
+      ? `<button type="button" class="sr-new" style="text-align:left; ${bigBtn}">+ Add &ldquo;${escapeHtml(text.trim())}&rdquo;${list.length ? '' : ' (not in Stock yet, that is fine)'}</button>` : '';
+    el.innerHTML = (list.length || addNew) ? `${query.length < 2 ? '<p class="subtitle" style="font-size:12px; margin:6px 0 2px;">Recent</p>' : ''}
+      <div style="display:flex; flex-direction:column; gap:4px; margin-top:4px;">
+        ${list.map(m => `<button type="button" class="secondary sr-pick" data-id="${m.id}" style="text-align:left; ${bigBtn}">${escapeHtml(m.name)}</button>`).join('')}${addNew}
+      </div>` : '';
+    const picked = async (args) => {
+      const line = await addLine(args);
+      if (line.pending && !(await pickDrum(line))) lines = lines.filter(l => l !== line);
+      q('#sr-search').value = ''; renderResults(''); await renderLines();
+    };
+    el.querySelectorAll('.sr-pick').forEach(b => b.addEventListener('click', () => picked({ materialId: b.dataset.id })));
+    const nb = el.querySelector('.sr-new');
+    if (nb) nb.addEventListener('click', () => picked({ newName: text.trim() }));
+  }
+
+  async function renderLines() {
+    const el = q('#sr-lines');
+    q('#sr-none-row').style.display = lines.length ? 'none' : 'flex';
+    if (lines.length) q('#sr-none').checked = false;
+    for (const l of lines) await countsAt(l.place);
+    el.innerHTML = lines.map((l, i) => {
+      const p = placeOf(l.place);
+      const have = l.materialId && p.source !== 'bought' ? (counts[l.place][l.materialId] || 0) : 0;
+      if (!l.cable && have > 0 && !l.leftTouched) l.left = Math.max(0, Math.round((have - l.qty) * 100) / 100);
+      if (!l.cable && !(have > 0)) l.left = null;
+      const placeSel = `<select class="sr-line-place" style="width:auto; padding:6px 8px; font-size:13px;">${places.map(o => `<option value="${escapeHtml(o.key)}" ${o.key === l.place ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}</select>`;
+      const head = `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <strong style="font-size:14px;">${escapeHtml(l.name)}${l.newName && p.source !== 'bought' ? ' <span class="badge draft">New, office will price it</span>' : ''}${l.check ? ' <span class="badge declined">Check how many</span>' : ''}</strong>
+          <button type="button" class="secondary btn-sm sr-remove" aria-label="Remove">&times;</button>
+        </div>`;
+      const box = `class="sr-line" data-i="${i}" style="border:1px solid ${l.check || l.pending ? 'var(--danger, #c0272d)' : 'var(--border)'}; border-radius:8px; padding:8px; margin-bottom:6px;"`;
+      if (l.cable) {
+        return `<div ${box}>${head}
+          <div style="display:flex; gap:8px; align-items:end; margin-top:6px; flex-wrap:wrap;">
+            ${placeSel}
+            ${l.pending ? `<button type="button" class="sr-drum" style="${bigBtn}">Which drum?</button>` : `
+            <div style="flex:1; min-width:110px;"><label style="margin-top:0; font-size:12px;">Metres left on it now? <span class="subtitle">(had ${poQty(l.drumLeft)}m)</span></label>
+              <input class="sr-drum-left" type="number" inputmode="decimal" step="1" min="0" value="${l.left ?? ''}" /></div>
+            <div><label style="margin-top:0; font-size:12px;">Used (m)</label>
+              <input class="sr-drum-used" type="number" inputmode="decimal" step="1" min="0" value="${l.qty ?? ''}" style="width:80px; text-align:center;" /></div>
+            <button type="button" class="secondary sr-drum-finished" style="${bigBtn}">Finished it</button>`}
+          </div></div>`;
+      }
+      return `<div ${box}>${head}
+        <div style="display:flex; gap:8px; align-items:end; margin-top:6px; flex-wrap:wrap;">
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button type="button" class="secondary sr-minus" style="min-width:44px; ${bigBtn}">&minus;</button>
+            <input class="sr-qty" type="number" inputmode="decimal" step="1" min="0" value="${l.qty}" style="width:64px; text-align:center;" />
+            <button type="button" class="secondary sr-plus" style="min-width:44px; ${bigBtn}">+</button>
+            ${l.unit ? `<span class="subtitle">${escapeHtml(l.unit)}</span>` : ''}
+          </div>
+          ${placeSel}
+          ${have > 0 ? `<div style="flex:1; min-width:110px;"><label style="margin-top:0; font-size:12px;">Left there? <span class="subtitle">(app had ${poQty(have)})</span></label>
+            <input class="sr-left-count" type="number" inputmode="decimal" step="1" min="0" value="${l.left ?? ''}" /></div>` : ''}
+        </div></div>`;
+    }).join('');
+    el.querySelectorAll('.sr-line').forEach(box => {
+      const l = lines[Number(box.dataset.i)];
+      box.querySelector('.sr-remove').addEventListener('click', () => { lines = lines.filter(x => x !== l); renderLines(); });
+      box.querySelector('.sr-line-place').addEventListener('change', async (e) => {
+        const m = l.materialId ? matById(l.materialId) : null;
+        l.place = e.target.value; l.leftTouched = false;
+        // cable moves between "off a drum" (Stock) and plain metres (bought)
+        if (isStockCable(m, l.place)) Object.assign(l, { cable: true, pending: true, unitId: null, drumLeft: null, left: null });
+        else if (l.cable) Object.assign(l, { cable: false, pending: false, unitId: null, drumLeft: null, left: null, qty: l.qty || 1 });
+        await renderLines();
+      });
+      if (l.cable) {
+        const drumBtn = box.querySelector('.sr-drum');
+        if (drumBtn) { drumBtn.addEventListener('click', async () => { await pickDrum(l); renderLines(); }); return; }
+        const leftEl = box.querySelector('.sr-drum-left'), usedEl = box.querySelector('.sr-drum-used');
+        leftEl.addEventListener('input', () => { l.left = leftEl.value === '' ? null : Math.max(0, parseFloat(leftEl.value) || 0); if (l.left != null) { l.qty = Math.max(0, Math.round((l.drumLeft - l.left) * 100) / 100); usedEl.value = l.qty; } l.check = false; saveDraft(); });
+        usedEl.addEventListener('input', () => { l.qty = usedEl.value === '' ? null : Math.max(0, parseFloat(usedEl.value) || 0); l.check = false; saveDraft(); });
+        box.querySelector('.sr-drum-finished').addEventListener('click', () => { l.left = 0; leftEl.value = 0; if (l.qty == null) { l.qty = l.drumLeft; usedEl.value = l.qty; } saveDraft(); });
+        return;
+      }
+      const qtyEl = box.querySelector('.sr-qty'), leftEl = box.querySelector('.sr-left-count');
+      const setQty = (n) => {
+        l.qty = Math.max(0, n) || 0; l.check = false;
+        if (leftEl && !l.leftTouched) { l.left = Math.max(0, Math.round(((counts[l.place][l.materialId] || 0) - l.qty) * 100) / 100); leftEl.value = l.left; }
+        saveDraft();
+      };
+      box.querySelector('.sr-minus').addEventListener('click', () => { qtyEl.value = Math.max(1, (l.qty || 1) - 1); setQty(parseFloat(qtyEl.value)); });
+      box.querySelector('.sr-plus').addEventListener('click', () => { qtyEl.value = (l.qty || 0) + 1; setQty(parseFloat(qtyEl.value)); });
+      qtyEl.addEventListener('input', () => setQty(parseFloat(qtyEl.value) || 0));
+      if (leftEl) leftEl.addEventListener('input', () => { l.leftTouched = true; l.left = leftEl.value === '' ? null : Math.max(0, parseFloat(leftEl.value) || 0); saveDraft(); });
+    });
+    saveDraft();
+  }
+
+  // ---- Sort it out: what was said or typed becomes the three parts ----
+  async function sortItOut() {
+    const said = q('#sr-work').value.trim();
+    if (!said) { msg('Say or type what you did first.'); return; }
+    const btn = q('#sr-sort');
+    btn.disabled = true; btn.textContent = 'Sorting...'; msg('');
+    try {
+      const { report } = await siteReportCall({ action: 'sort', projectId, said: [said, q('#sr-left').value.trim() ? 'Left to do: ' + q('#sr-left').value.trim() : ''].filter(Boolean).join('\n') });
+      if (report.work_done) q('#sr-work').value = report.work_done;
+      if (report.left_to_do.length) q('#sr-left').value = report.left_to_do.join('\n');
+      for (const u of report.used) {
+        const place = u.source === 'bought' ? 'b' : u.source === 'warehouse' ? 'w' : homeKey;
+        const already = lines.some(l => (u.material_id ? l.materialId === u.material_id : l.name.toLowerCase() === u.name.toLowerCase()));
+        if (!already) await addLine({ materialId: u.material_id, newName: u.material_id ? null : u.name, qty: u.quantity || 1, unit: u.unit, place, check: !u.quantity });
+      }
+      q('#sr-ask').innerHTML = report.ask.length
+        ? `<div class="warning-box" style="margin-top:8px; font-size:13px;"><strong>Still missing:</strong><ul style="margin:4px 0 0 18px;">${report.ask.map(a => `<li>${escapeHtml(a)}</li>`).join('')}</ul></div>` : '';
+      await renderLines();
+    } catch (err) {
+      msg(`${escapeHtml(friendlyError(err))} You can still fill the three parts in by hand.`);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Sort it out';
+    }
+  }
+
+  // ---- Say it: record, turn into words, then sort ----
+  let rec = null;
+  async function stopRecording() {
+    const r = rec; rec = null;
+    clearInterval(r.timer);
+    const blob = await new Promise(resolve => { r.recorder.onstop = () => resolve(new Blob(r.chunks, { type: r.type || 'audio/webm' })); try { r.recorder.stop(); } catch (e) { resolve(null); } });
+    r.stream.getTracks().forEach(t => t.stop());
+    return blob && blob.size ? { blob, type: r.type || 'audio/webm' } : null;
+  }
+  q('#sr-say').addEventListener('click', async () => {
+    const btn = q('#sr-say');
+    if (rec) {
+      btn.disabled = true; btn.textContent = 'Listening back...';
+      try {
+        const audio = await stopRecording();
+        if (!audio) throw new Error('Nothing was recorded. Try again, or type it.');
+        const ext = audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm';
+        const path = `site-report-audio/${user.id}/${Date.now()}.${ext}`;
+        const { error } = await supabaseClient.storage.from('project-documents').upload(path, audio.blob, { contentType: audio.type });
+        if (error) throw error;
+        const { id } = await siteReportCall({ action: 'listen', path });
+        let text = null;
+        for (let i = 0; i < 60 && text == null; i++) {
+          await new Promise(r => setTimeout(r, 2000));
+          const heard = await siteReportCall({ action: 'heard', id, path });
+          if (heard.status === 'done') text = heard.text;
+        }
+        if (text == null) throw new Error('That took too long. Try again, or type it.');
+        if (!text) throw new Error('Could not hear anything. Try again, or type it.');
+        const ta = q('#sr-work');
+        ta.value = [ta.value.trim(), text].filter(Boolean).join(' ');
+        saveDraft();
+        await sortItOut();
+      } catch (err) {
+        msg(escapeHtml(friendlyError(err)));
+      } finally {
+        btn.disabled = false; btn.innerHTML = '&#127908; Say it'; btn.classList.add('secondary');
+      }
+      return;
+    }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { msg('This phone cannot record here. Use the microphone on the keyboard, or type it.'); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      rec = { stream, recorder, type, chunks: [], started: Date.now() };
+      recorder.ondataavailable = (e) => { if (e.data && e.data.size) rec && rec.chunks.push(e.data); };
+      recorder.start(1000);
+      msg('');
+      btn.classList.remove('secondary');
+      const tick = () => { const s = Math.round((Date.now() - rec.started) / 1000); btn.textContent = `Stop (${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})`; if (s >= 180) btn.click(); };
+      tick(); rec.timer = setInterval(tick, 1000);
+    } catch (err) {
+      msg('Could not use the microphone. Allow microphone access for this app in the phone settings, or type it.');
+    }
+  });
+
+  // ---- wiring ----
+  if (draft) {
+    q('#sr-work').value = draft.work || ''; q('#sr-left').value = draft.left || '';
+    lines = (draft.lines || []).filter(l => !l.materialId || matById(l.materialId)).filter(l => places.some(p => p.key === l.place));
+    q('#sr-none').checked = !!draft.none && !lines.length;
+  }
+  renderPlaces(); renderResults(''); await renderLines();
+  q('#sr-photo').style.display = placeOf(placeKey).source === 'bought' ? 'none' : '';
+  q('#sr-search').addEventListener('input', (e) => renderResults(e.target.value));
+  q('#sr-work').addEventListener('input', saveDraft);
+  q('#sr-left').addEventListener('input', saveDraft);
+  q('#sr-none').addEventListener('change', saveDraft);
+  q('#sr-sort').addEventListener('click', sortItOut);
+  q('#sr-later').addEventListener('click', async () => { if (rec) await stopRecording(); close(savedReport); });
+  const nothing = q('#sr-nothing');
+  if (nothing) nothing.addEventListener('click', () => { lsSet(siteReportDraftKey(projectId, day), null); close(); });
+  overlay.querySelectorAll('.sr-low').forEach(b => b.addEventListener('click', () => {
+    if (low.has(b.dataset.id)) { low.delete(b.dataset.id); b.classList.add('secondary'); } else { low.add(b.dataset.id); b.classList.remove('secondary'); }
+  }));
+  q('#sr-photo').addEventListener('click', async () => {
+    // the part is made (or found by its barcode) with took + left at this place, then used like any other
+    const p = placeOf(placeKey);
+    try { await loadStockScan(); } catch (err) { msg(escapeHtml(err.message)); return; }
+    openStockScanPanel({ loc: p.source, vehicleId: p.vehicleId, askTook: true, onDone: async (r) => {
+      delete counts[placeKey];
+      if (!matById(r.material_id)) allMats.push({ id: r.material_id, name: r.name, needs_price: r.needs_price, kind: r.kind, pack_qty: r.pack_qty });
+      if (r.unit_id) lines.push({ materialId: r.material_id, name: r.name, cable: true, pending: false, unitId: r.unit_id, drumLeft: r.took + r.left, left: r.left, qty: r.took, unit: 'm', place: placeKey });
+      else lines.push({ materialId: r.material_id, name: r.name, qty: r.took, unit: '', place: placeKey, left: r.left, leftTouched: true });
+      await renderLines();
+    } });
+  });
+
+  q('#sr-save').addEventListener('click', async () => {
+    const btn = q('#sr-save');
+    if (!savedReport) {
+      if (rec) { msg('Tap Stop on the recording first.'); return; }
+      if (!q('#sr-work').value.trim()) { msg('Say or type what you did (part 1).'); q('#sr-work').focus(); return; }
+      if (!lines.length && !q('#sr-none').checked) { msg('Add what you used (part 2), or tick No parts used.'); return; }
+      for (const l of lines) {
+        if (l.cable && l.pending) { msg(`Tap Which drum? for ${escapeHtml(l.name)}.`); return; }
+        if (l.cable && l.left == null) { msg(`Say how many metres are left on the drum of ${escapeHtml(l.name)}, or tap Finished it.`); return; }
+        if (!(l.qty > 0)) { msg(`How ${l.unit === 'm' ? 'many metres' : 'many'} of ${escapeHtml(l.name)}?`); return; }
+      }
+    }
+    btn.disabled = true; btn.textContent = 'Saving...'; msg('');
+    try {
+      if (!savedReport) {
+        const { data, error } = await supabaseClient.rpc('site_report_save', {
+          p_project_id: projectId, p_report_date: day, p_work_done: q('#sr-work').value.trim(),
+          p_left_to_do: q('#sr-left').value.split('\n').map(s => s.trim()).filter(Boolean),
+          p_lines: lines.map(l => { const p = placeOf(l.place); return { material_id: l.materialId || null, new_name: l.materialId ? null : l.name, quantity: l.qty, source: p.source, vehicle_id: p.vehicleId, left_after: l.left, unit_id: l.cable ? (l.unitId || null) : null }; }),
+        });
+        if (error) throw error;
+        savedReport = data;
+        lsSet(siteReportDraftKey(projectId, day), null);
+        const stockPlace = placeOf(lines.map(l => l.place).find(k => k !== 'b') || homeKey);
+        if (stockPlace.source !== 'bought') lsSet(SITE_REPORT_PLACE_KEY, { type: stockPlace.source, vehicleId: stockPlace.vehicleId });
+        overlay.querySelectorAll('textarea, input, select, button:not(#sr-save):not(#sr-later):not(.sr-low)').forEach(el => { el.disabled = true; });
+      }
+      // Each flag that saves comes off the list, so a retry only redoes the ones that failed
+      const lowPlace = placeOf(homeKey);
+      let flagError = null;
+      for (const id of [...low]) {
+        const { error } = await supabaseClient.rpc('stock_flag_low', { p_material_id: id, p_loc: lowPlace.source, p_vehicle_id: lowPlace.vehicleId, p_note: null });
+        if (error) { flagError = error; continue; }
+        low.delete(id);
+      }
+      if (flagError) {
+        msg(`The report is saved. The Running-low flag did not save: ${escapeHtml(friendlyError(flagError))} Press Flag again, or Close.`);
+        btn.disabled = false; btn.textContent = 'Flag again';
+        q('#sr-later').disabled = false; q('#sr-later').textContent = 'Close';
+        return;
+      }
+      const pos = savedReport.po_numbers || [], needs = savedReport.needs_price || [];
+      showToast(`Site report saved for ${jobLabel || 'the job'}.${pos.length ? ` Stock PO ${pos.join(', ')} costed to it.` : ''}${needs.length ? ` ${needs.join(', ')} added to Stock for the office to price.` : ''}${savedReport.tasks ? ` ${savedReport.tasks} task${savedReport.tasks === 1 ? '' : 's'} added.` : ''}`);
+      await close(savedReport);
+    } catch (err) {
+      msg(escapeHtml(friendlyError(err)));
+      btn.disabled = false; btn.textContent = savedReport ? 'Flag again' : 'Save report';
+    }
+  });
+}

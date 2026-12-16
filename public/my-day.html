@@ -50,6 +50,7 @@
     </div>
     <div class="page-cols">
       <div class="page-col" style="flex-grow:1.3">
+        <div id="site-reports-owing"></div>
         <div class="card">
           <h2 id="clock-heading">Clock</h2>
           <div id="clock-checking"><p class="subtitle" style="margin:0;">Checking your clock...</p></div>
@@ -87,7 +88,7 @@
               <button class="danger" id="clock-out-btn" style="flex:1;">Clock out</button>
               <button type="button" class="secondary" id="switch-job-btn" style="flex:1;">Switch job</button>
             </div>
-            <button type="button" class="secondary" id="used-stock-btn" style="width:100%; margin-top:10px; min-height:44px; display:none;">Used stock on this job</button>
+            <button type="button" class="secondary" id="site-report-btn" style="width:100%; margin-top:10px; min-height:44px; display:none;">Site report: what I did and used</button>
             <div id="active-job-card" style="display:none;"></div>
           </div>
           <div id="clock-msg"></div>
@@ -121,9 +122,10 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=169"></script>
+  <script src="/js/supabase-client.js?v=170"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/clock-activity.js?v=1"></script>
+  <script src="/js/site-reports-list.js?v=1"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -148,7 +150,11 @@
       return sydneyDateKey(new Date());
     }
 
+    // Do and charge jobs I worked on with no site report for the day (item 151): red until written.
+    const showSiteReportsOwing = () => renderSiteReportsOwing(document.getElementById('site-reports-owing')).catch(() => {});
+
     async function checkActiveClock() {
+      showSiteReportsOwing();
       const checking = document.getElementById('clock-checking');
       let data = null;
       let error = null;
@@ -194,11 +200,11 @@
         elapsedInterval = setInterval(update, 30000);
         document.getElementById('clock-out-btn').onclick = () => openClockOutModal(data, checkActiveClock);
         document.getElementById('switch-job-btn').onclick = () => openJobSwitchModal(data, checkActiveClock);
-        // Stock taken from the van or the Warehouse for this job: a few taps, costed to the job.
-        const usedBtn = document.getElementById('used-stock-btn');
+        // The Site report (item 151): what I did, what I used (costed to the job), what is left.
+        const reportBtn = document.getElementById('site-report-btn');
         const isJob = !!(data.projects && data.projects.job_number);
-        usedBtn.style.display = isJob ? 'block' : 'none';
-        usedBtn.onclick = () => loadUsedStock().then(() => openUsedStockPanel({ projectId: data.project_id, jobLabel: projectRef(data.projects) })).catch(err => alert(err.message));
+        reportBtn.style.display = isJob ? 'block' : 'none';
+        reportBtn.onclick = () => loadSiteReport().then(() => openSiteReportPanel({ projectId: data.project_id, jobLabel: projectRef(data.projects), onDone: showSiteReportsOwing })).catch(err => alert(err.message));
         await renderActiveJobCard(data.project_id);
       } else {
         document.getElementById('clock-heading').textContent = 'Clock in';
