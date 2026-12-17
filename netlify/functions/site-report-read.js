@@ -65,7 +65,10 @@ exports.handler = async (event) => {
       const key = await getIntegrationKey('assemblyai');
       const res = await fetch(`${ASSEMBLY}/transcript/${id}`, { headers: { authorization: key } });
       const data = await res.json().catch(() => ({}));
-      if (data.status === 'error') throw new Error('Could not make out the recording. Try again, or type it.');
+      if (data.status === 'error') {
+        if (ownPath) await supabaseAdmin.storage.from(BUCKET).remove([path]).catch(() => {});
+        throw new Error('Could not make out the recording. Try again, or type it.');
+      }
       if (data.status !== 'completed') return json(200, { ok: true, status: 'working' });
       if (ownPath) await supabaseAdmin.storage.from(BUCKET).remove([path]).catch(() => {});
       return json(200, { ok: true, status: 'done', text: (data.text || '').trim() });

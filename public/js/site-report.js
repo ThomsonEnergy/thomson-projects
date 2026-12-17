@@ -49,6 +49,14 @@ async function maybeAskSiteReport(entry, project) {
 }
 
 async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone } = {}) {
+  // one report at a time: a second call (a double tap) hands straight back
+  if (openSiteReportPanel.open) { if (onDone) await onDone(null); return; }
+  openSiteReportPanel.open = true;
+  try { await siteReportPanel({ projectId, jobLabel, reportDate, onDone }); }
+  catch (err) { openSiteReportPanel.open = false; throw err; }
+}
+
+async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
   const day = reportDate || sydneyDateKey(new Date());
   const { data: { user } } = await supabaseClient.auth.getUser();
   await loadStockKinds();
@@ -90,6 +98,10 @@ async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone } =
   let savedReport = null;   // set once the report has saved, so nothing saves twice
   const low = new Set();
   const draft = lsGet(siteReportDraftKey(projectId, day), null);
+  // Made once per report and kept with the draft: a save sent twice (the reply lost on bad
+  // reception) is answered with the first save, so stock is never taken twice.
+  const newId = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ (Math.random() * 16) >> (c / 4)).toString(16)));
+  const clientId = (draft && draft.clientId) || newId();
   const bigBtn = STOCK_BIG_BTN;
   const othersHtml = (others || []).length ? `
     <div id="sr-others" style="padding:8px 10px; background:var(--surface-2); border-radius:8px; margin-bottom:10px; font-size:13px;">
@@ -136,8 +148,8 @@ async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone } =
 
   const q = (sel) => overlay.querySelector(sel);
   const msg = (html) => { q('#sr-msg').innerHTML = html ? `<div class="error-box">${html}</div>` : ''; };
-  const close = async (result) => { overlay.remove(); if (onDone) await onDone(result || null); };
-  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { work: q('#sr-work').value, left: q('#sr-left').value, lines, none: q('#sr-none').checked });
+  const close = async (result) => { overlay.remove(); openSiteReportPanel.open = false; if (onDone) await onDone(result || null); };
+  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, none: q('#sr-none').checked });
 
   function renderPlaces() {
     q('#sr-places').innerHTML = places.map(p => `<button type="button" class="${p.key === placeKey ? '' : 'secondary'} sr-place" data-key="${escapeHtml(p.key)}" style="${bigBtn} flex:1 1 30%;">${escapeHtml(p.label)}</button>`).join('');
@@ -280,8 +292,9 @@ async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone } =
       if (report.left_to_do.length) q('#sr-left').value = report.left_to_do.join('\n');
       for (const u of report.used) {
         const place = u.source === 'bought' ? 'b' : u.source === 'warehouse' ? 'w' : homeKey;
-        const already = lines.some(l => (u.material_id ? l.materialId === u.material_id : l.name.toLowerCase() === u.name.toLowerCase()));
-        if (!already) await addLine({ materialId: u.material_id, newName: u.material_id ? null : u.name, qty: u.quantity || 1, unit: u.unit, place, check: !u.quantity });
+        const matId = u.material_id || (allMats.find(m => m.name.toLowerCase() === u.name.toLowerCase()) || {}).id || null;
+        const already = lines.some(l => (matId ? l.materialId === matId : l.name.toLowerCase() === u.name.toLowerCase()));
+        if (!already) await addLine({ materialId: matId, newName: matId ? null : u.name, qty: u.quantity || 1, unit: u.unit, place, check: !u.quantity });
       }
       q('#sr-ask').innerHTML = report.ask.length
         ? `<div class="warning-box" style="margin-top:8px; font-size:13px;"><strong>Still missing:</strong><ul style="margin:4px 0 0 18px;">${report.ask.map(a => `<li>${escapeHtml(a)}</li>`).join('')}</ul></div>` : '';
@@ -377,7 +390,11 @@ async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone } =
       delete counts[placeKey];
       if (!matById(r.material_id)) allMats.push({ id: r.material_id, name: r.name, needs_price: r.needs_price, kind: r.kind, pack_qty: r.pack_qty });
       if (r.unit_id) lines.push({ materialId: r.material_id, name: r.name, cable: true, pending: false, unitId: r.unit_id, drumLeft: r.took + r.left, left: r.left, qty: r.took, unit: 'm', place: placeKey });
-      else lines.push({ materialId: r.material_id, name: r.name, qty: r.took, unit: '', place: placeKey, left: r.left, leftTouched: true });
+      else {
+        const found = lines.find(l => !l.cable && l.materialId === r.material_id && l.place === placeKey);
+        if (found) { found.qty += r.took; found.left = r.left; found.leftTouched = true; }
+        else lines.push({ materialId: r.material_id, name: r.name, qty: r.took, unit: '', place: placeKey, left: r.left, leftTouched: true });
+      }
       await renderLines();
     } });
   });
@@ -400,6 +417,7 @@ async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone } =
         const { data, error } = await supabaseClient.rpc('site_report_save', {
           p_project_id: projectId, p_report_date: day, p_work_done: q('#sr-work').value.trim(),
           p_left_to_do: q('#sr-left').value.split('\n').map(s => s.trim()).filter(Boolean),
+          p_client_id: clientId,
           p_lines: lines.map(l => { const p = placeOf(l.place); return { material_id: l.materialId || null, new_name: l.materialId ? null : l.name, quantity: l.qty, source: p.source, vehicle_id: p.vehicleId, left_after: l.left, unit_id: l.cable ? (l.unitId || null) : null }; }),
         });
         if (error) throw error;

@@ -2,6 +2,7 @@
 // staff@staging.test, clocked into J9002 (a do and charge job) on site since an hour ago, with no
 // site report on J9002 today.
 module.exports = async (page, { base, shot }) => {
+  const clipName = `Mystery clip ${Date.now() % 100000}`;   // a part that is in nobody's Stock yet
   const visible = (sel) => page.locator(sel).first().isVisible().catch(() => false);
 
   // 1. Clock out: the Site report opens by itself, no separate stock popup, no note box
@@ -47,9 +48,9 @@ module.exports = async (page, { base, shot }) => {
 
   // 4. A part that is not in Stock, from the van: a name and a number, no "how many left"
   await page.click('#sr-places .sr-place:has-text("Van")');
-  await page.fill('#sr-search', 'Mystery clip 151');
+  await page.fill('#sr-search', clipName);
   await page.click('#sr-results .sr-new');
-  const clip = page.locator('#sr-lines .sr-line:has-text("Mystery clip 151")');
+  const clip = page.locator(`#sr-lines .sr-line:has-text("${clipName}")`);
   await clip.waitFor();
   if (await clip.locator('.sr-left-count').count()) throw new Error('a part the app has no count for should not ask how many are left');
   if (!/office will price it/.test(await clip.textContent())) throw new Error('a new part should say the office will price it');
@@ -66,7 +67,7 @@ module.exports = async (page, { base, shot }) => {
   await page.goto(`${base}${href || '/project.html?id=00000000-0000-4000-c000-000000000002'}`, { waitUntil: 'load' });
   await page.waitForSelector('#site-reports-card', { timeout: 30000 });
   const card = await page.textContent('#site-reports-card');
-  if (!/Mystery clip 151/.test(card) || !/breaker/i.test(card)) throw new Error('the Site reports card should show the work and the parts');
+  if (!card.includes(clipName) || !/breaker/i.test(card)) throw new Error('the Site reports card should show the work and the parts');
   await page.locator('#site-reports-card').scrollIntoViewIfNeeded();
   await shot('job-summary-card');
 };

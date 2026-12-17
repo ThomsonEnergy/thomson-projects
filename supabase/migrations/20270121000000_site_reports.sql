@@ -2,11 +2,13 @@
 --
 --  * site_reports: one row per person per visit day on a job. Read by every staff login, written
 --    only through site_report_save (no insert or update policy); Admin can delete one.
---  * site_report_save(job, day, work done, left to do, used lines): one step, all or nothing.
+--  * site_report_save(job, day, work done, left to do, used lines, save id): one step, all or nothing.
 --    Used lines from a van or the Warehouse become closed Stock POs through po_create_stock_pull
 --    (unchanged), one per place, costed to the job. A part the app has no count for is never
 --    refused: when the person gave no "left after", it is the app's count less what was taken,
---    never under 0. Lines "Bought for this job" cost nothing here (the supplier's bill carries the
+--    never under 0. A typed name that is already a Stock item is used as that item (never as a new
+--    part with a count of 0). p_client_id is made by the page once per report: a save sent twice (a
+--    lost reply on bad reception) returns the first save and takes no stock again. Lines "Bought for this job" cost nothing here (the supplier's bill carries the
 --    price): they are kept on the report and Admin and Finance are told a bill is coming, unless a
 --    supplier PO was already raised on the job that day. Left to do becomes on-site tasks.
 --  * site_reports_owing(): the do and charge jobs the caller has on-site time on, in the last 14
@@ -29,6 +31,8 @@ create table if not exists public.site_reports (
   used jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
+alter table public.site_reports add column if not exists client_id uuid;
+create unique index if not exists site_reports_client_id_key on public.site_reports (client_id);
 create index if not exists site_reports_project_date_idx on public.site_reports (project_id, report_date);
 create index if not exists site_reports_staff_id_idx on public.site_reports (staff_id);
 
@@ -38,7 +42,7 @@ create policy "Staff read site reports" on public.site_reports for select to aut
 drop policy if exists "Admin deletes site reports" on public.site_reports;
 create policy "Admin deletes site reports" on public.site_reports for delete to authenticated using ((select public.is_admin()));
 
-create or replace function public.site_report_save(p_project_id uuid, p_report_date date, p_work_done text, p_left_to_do text[], p_lines jsonb)
+create or replace function public.site_report_save(p_project_id uuid, p_report_date date, p_work_done text, p_left_to_do text[], p_lines jsonb, p_client_id uuid default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   v_today date := sydney_today();
@@ -63,11 +67,22 @@ declare
   v_job text;
   v_who text;
   v_id uuid;
+  v_mat uuid;
   m materials;
   r record;
 begin
   if auth.uid() is null then raise exception 'Log in first.'; end if;
   if not exists (select 1 from profiles where id = auth.uid() and active) then raise exception 'Log in first.'; end if;
+  -- the same save sent twice: answer with the first one, take nothing again
+  if p_client_id is not null then
+    perform pg_advisory_xact_lock(hashtextextended(p_client_id::text, 151));
+    select sr.id, sr.used into v_id, v_used from site_reports sr where sr.client_id = p_client_id and sr.staff_id = auth.uid();
+    if v_id is not null then
+      return jsonb_build_object('id', v_id, 'again', true, 'needs_price', '[]'::jsonb, 'tasks', 0,
+        'po_numbers', coalesce((select jsonb_agg(distinct e->>'po_number') from jsonb_array_elements(v_used) e where e ? 'po_number'), '[]'::jsonb));
+    end if;
+    v_used := '[]'::jsonb;
+  end if;
   if not exists (select 1 from projects where id = p_project_id and job_number is not null) then raise exception 'Job not found.'; end if;
   if v_work is null then raise exception 'Say what was done on site.'; end if;
   if v_day > v_today or v_day < v_today - 14 then raise exception 'A site report is for today or the last two weeks.'; end if;
@@ -94,23 +109,34 @@ begin
       v_qty := (v_line->>'quantity')::numeric;
       v_left := nullif(v_line->>'left_after', '')::numeric;
       v_name := nullif(trim(coalesce(v_line->>'new_name', '')), '');
-      if nullif(v_line->>'material_id', '') is not null then
-        select * into m from materials where id = (v_line->>'material_id')::uuid;
+      v_mat := nullif(v_line->>'material_id', '')::uuid;
+      if v_mat is not null then
+        select * into m from materials where id = v_mat;
         if not found then raise exception 'One of the parts is no longer in Stock. Pick it again.'; end if;
+      else
+        -- a typed name that is already a Stock item is that item, never a new part counted as 0
+        select * into m from materials where lower(name) = lower(v_name) limit 1;
+        if found then v_mat := m.id; end if;
+      end if;
+      if v_mat is not null then
         v_name := m.name;
-        if v_left is null and not _is_drum_item(m.id) then
+        if _is_drum_item(m.id) then
+          if v_left is null or nullif(v_line->>'material_id', '') is null then
+            raise exception '% is cable off a drum: pick it from the list and say which drum.', m.name;
+          end if;
+        elsif v_left is null then
           select coalesce(sum(quantity), 0) into v_have from material_stock_by_location
             where material_id = m.id and location_type = v_group.source and (v_group.source = 'warehouse' or vehicle_id = v_group.vehicle_id);
           v_left := greatest(v_have - v_qty, 0);
         end if;
-      elsif v_left is null then
-        v_left := 0;
+      else
+        v_left := coalesce(v_left, 0);
       end if;
       v_pull_lines := v_pull_lines || jsonb_build_object(
-        'material_id', nullif(v_line->>'material_id', ''), 'new_name', case when nullif(v_line->>'material_id', '') is null then v_name end,
+        'material_id', v_mat, 'new_name', case when v_mat is null then v_name end,
         'quantity', v_qty, 'left_after', v_left, 'unit_id', nullif(v_line->>'unit_id', ''));
       v_used := v_used || jsonb_build_object('name', v_name, 'quantity', v_qty, 'source', v_group.source, 'place', v_place,
-        'material_id', nullif(v_line->>'material_id', ''));
+        'material_id', v_mat);
     end loop;
     v_pull := po_create_stock_pull(p_project_id, null, v_group.source, v_group.vehicle_id, v_pull_lines, 'Stock used on site (site report)');
     v_pos := v_pos || (v_pull->>'po_number');
@@ -134,8 +160,8 @@ begin
     v_bought := v_bought || format('%s x %s', _po_qty(v_qty), v_name);
   end loop;
 
-  insert into site_reports (project_id, staff_id, report_date, work_done, left_to_do, used)
-  values (p_project_id, auth.uid(), v_day, v_work, nullif(array_to_string(p_left_to_do, E'\n'), ''), v_used)
+  insert into site_reports (project_id, staff_id, report_date, work_done, left_to_do, used, client_id)
+  values (p_project_id, auth.uid(), v_day, v_work, nullif(array_to_string(p_left_to_do, E'\n'), ''), v_used, p_client_id)
   returning id into v_id;
 
   foreach v_task in array coalesce(p_left_to_do, '{}'::text[]) loop
@@ -165,8 +191,8 @@ begin
   return jsonb_build_object('id', v_id, 'po_numbers', to_jsonb(v_pos), 'needs_price', v_needs_price, 'tasks', v_tasks);
 end;
 $$;
-revoke execute on function public.site_report_save(uuid, date, text, text[], jsonb) from public, anon;
-grant execute on function public.site_report_save(uuid, date, text, text[], jsonb) to authenticated;
+revoke execute on function public.site_report_save(uuid, date, text, text[], jsonb, uuid) from public, anon;
+grant execute on function public.site_report_save(uuid, date, text, text[], jsonb, uuid) to authenticated;
 
 create or replace function public.site_reports_owing()
 returns table (project_id uuid, job_number integer, name text, report_date date)
