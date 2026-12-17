@@ -1,6 +1,6 @@
 # 154. Crew scorecard: KPIs from what the app already records
 
-**Status:** Idea 17 Dec 2026 (owner asked for a KPI plan after a client's business advice). The business plan is agreed in chat first; the app part is not planned in detail yet.
+**Status:** Idea 17 Dec 2026 (owner asked for a KPI plan). Business plan agreed in chat first; the app part is not planned in detail yet.
 
 **Stage:** idea
 
