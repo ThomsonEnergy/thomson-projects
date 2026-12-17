@@ -2,6 +2,7 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 17 Dec 2026: backlog 151 Site report: owner said yes to migration 20270121000000, PR 885 merged into `staging`; live at the next release (backup first, stock).
 - 17 Dec 2026: backlog 151 built (owner: required, voice yes, no client signature): Site report at clock-out replaces the note box and stock popup; PR 885 into `staging`, waiting on yes to the SQL (migration 20270121000000). Spec A43.
 
 - 17 Dec 2026: plan `Size:` is now hours of chat build time (owner asked: estimates were well off). 49 built items measured: medium ran about 1.3 h not a morning, large about 4 h not a day. New scale in `CLAUDE.md` (small under 1 h, medium 1 to 2, large 3 to 6, very large 10 to 20).

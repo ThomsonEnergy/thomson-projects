@@ -1,9 +1,7 @@
 # 151. Site report: what I did and what I used, asked at clock-out
-**Status:** Built 17 Dec 2026 (PR 885 into `staging`), waiting on the owner's yes to the SQL (migration 20270121000000). Spec A43.
+**Status:** On `staging` 17 Dec 2026 (PR 885, owner said yes to migration 20270121000000). Goes live at the next release, with a backup first (stock). Spec A43.
 
-**Stage:** waiting on you
-
-**Stage:** waiting on you
+**Stage:** on staging
 
 Owner, 16 Dec 2026: the crew find it hard to write down what was done and what was used, mostly on do and charge jobs with no scope of works; gear that is not in Stock cannot be put on the job; tasks may be the wrong place; "they need to be prompted what to say and what they used".
 
