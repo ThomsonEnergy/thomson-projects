@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-55 open items. Next free item number: **153**.
+56 open items. Next free item number: **154**.
 
 | # | Item | Status | Touches |
 |---|------|--------|---------|
@@ -68,5 +68,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 148 | [Sigenergy sites live on Customer equipment (Sigen Cloud API, no Node-RED)](backlog/148-sigenergy-sites-on-customer-equipment.md) | Researched 15 Dec 2026, waiting on the owner to apply for Sigenergy developer access. | `project.html`, `settings.html`, `assets.html`, `assets.js`, `home.html`, `sigen-sync.js` +2 more |
 | 150 | [The deposit invoice emails itself when a quote is approved](backlog/150-deposit-invoice-emails-itself-on-approval.md) | Planned 16 Dec 2026, waiting on the owner's yes to the plan and one question. | `create-job-from-quote.js`, `accept-quote.js`, `manually-approve-quote.js`, `deposit-invoice-email.js`, `send-deposit-invoice-background.js`, `invoice-actions.js` +1 more |
 | 151 | [Site report: what I did and what I used, asked at clock-out](backlog/151-site-report-what-i-did-and-used.md) | Planned 16 Dec 2026 (owner asked), waiting on the owner's yes and three questions. | `project.html`, `supabase-client.js`, `my-day.html`, `used-stock.js`, `site-report.js`, `site-report-read.js` +1 more |
-| 152 | [Site plan on any proposal: aerial picture to scale, trenches and garden lights](backlog/152-site-plan-on-a-proposal-aerial-trenches-lights.md) | Planned 17 Dec 2026, waiting on yes and three questions. Builds the shared drawing parts of item 114 first. | `project.html`, `supabase-client.js`, `settings.html`, `electrical-symbols.js`, `site-plan.js`, `quote.html` +2 more |
+| 152 | [Site plan on any proposal: aerial picture to scale, trenches and garden lights](backlog/152-site-plan-on-a-proposal-aerial-trenches-lights.md) | Replaced 17 Dec 2026 by item 153 (the Plan builder page): the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask. | `project.html`, `supabase-client.js`, `settings.html`, `electrical-symbols.js`, `site-plan.js`, `quote.html` +2 more |
+| 153 | [Plan builder: its own page for drawing plans, with a Plans dashboard](backlog/153-plan-builder-its-own-page.md) | Planned 17 Dec 2026, mockups sent, waiting on yes and two questions. Replaces the drawing parts of items 152 and 114. | `project.html`, `supabase-client.js`, `plans.html`, `plan-builder.html`, `plan-builder.js`, `plan-items.js` +5 more |
 <!-- index:end -->
