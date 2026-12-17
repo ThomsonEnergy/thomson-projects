@@ -4,6 +4,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 11 Dec 2026
 
+- Fix (PO2035): PO page crashed ("insertAdjacentHTML" of null) on a PO with a bill and a line the bill does not charge for; the "Not on a bill" tag now goes on the item's group heading. `public/js/po-bills.js`.
 - Data fix (owner): J7086 archived (invoiced in ServiceM8); its TEops POs PO2035, PO2041, their follow-up tasks, 2 photos and 19 Nov bookings moved to J7102, empty Variation 1 removed (note copied to J7102). Shifts were already on J7102.
 - Fix (SI3014): invoice page shows PAID, not OVERDUE, when nothing is left to pay (a credit note or credits took the balance to $0). `public/invoice.html`.
 - Fix (J7081 Variation 1): approved variations can be edited (stage re-priced in one step, migration 20270110000000 on production after a backup), Approved on date, a minus quantity becomes a Credit line, the job reloads after approval. Spec A03.
