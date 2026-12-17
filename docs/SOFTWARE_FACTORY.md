@@ -37,7 +37,7 @@ Same as today (plan footer: Touches, Overlaps, Kind, Size, Test on staging, Best
 2. Check Overlaps (branches not merged into `staging`, open PRs, backlog items marked "Building in"). If another branch touches the same page, stop and say "build this in that chat".
 3. Make a fresh worktree: a feature from `origin/staging` on `feat/<short-name>`, a bug fix from `origin/main` on `fix/<short-name>`. Never build on `main` or `staging` directly.
    - Owner confirmed 27 Oct 2026: features from `staging`, fixes from `main`.
-4. Write "Building in: `feat/<short-name>`" on the backlog item, so other chats see the claim before a PR exists.
+4. Write "Building in: `feat/<short-name>`" and `**By:** <first name>` (whose chat it is) on the backlog item, so other chats see the claim before a PR exists.
 
 Cloud sessions are already their own copy of the repo; the worktree matters most on the laptop, where several chats share one folder.
 

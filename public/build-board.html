@@ -30,9 +30,9 @@
     <div class="page-head">
       <div>
         <h1>Build board</h1>
-        <p class="subtitle" id="board-note">Admin only. Every TEops item: what needs you, what is being built, what is planned and what is live.</p>
+        <p class="subtitle" id="board-note">Admin only. Every TEops item: what needs you, what is being built, what is planned and what is live. The name on a card is whose chat is building it.</p>
       </div>
-      <input id="board-search" placeholder="Search items..." autocomplete="off" style="max-width:260px;" />
+      <input id="board-search" placeholder="Search items or a name..." autocomplete="off" style="max-width:260px;" />
     </div>
     <div class="board-tabs" id="board-tabs"></div>
     <div class="page-cols" id="board-cols">
@@ -49,6 +49,7 @@
     .board-row b { font-weight: 600; }
     .board-row .subtitle { display: block; margin: 1px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .board-chip { font-size: 11px; padding: 1px 6px; border-radius: 9px; border: 1px solid var(--border); margin-left: 6px; white-space: nowrap; }
+    .board-by { border-color: var(--accent, var(--border)); font-weight: 600; }
     .board-tabs { display: none; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
     .board-plan { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
     @media (max-width: 900px) {
@@ -84,9 +85,16 @@
 
     function itemRow(item, col) {
       const chip = col === 'progress' || (col === 'planned' && item.stage !== 'planned') ? `<span class="board-chip">${escapeHtml(item.stage)}</span>` : '';
+      const by = item.by ? `<span class="board-chip board-by">${escapeHtml(item.by)}</span>` : '';
       return `<button type="button" class="board-row" data-file="${escapeHtml(item.file)}" data-ref="${escapeHtml(item.ref)}" data-title="${escapeHtml(item.num + '. ' + item.title)}">
-        <b>${escapeHtml(item.num)}</b> ${escapeHtml(item.title)}${chip}
+        <b>${escapeHtml(item.num)}</b> ${escapeHtml(item.title)}${chip}${by}
         <span class="subtitle">${escapeHtml(item.status)}</span></button>`;
+    }
+
+    function pullRow(pull, index) {
+      const by = pull.by ? `<span class="board-chip board-by">${escapeHtml(pull.by)}</span>` : '';
+      return `<button type="button" class="board-row" data-pull="${index}"><b>PR ${escapeHtml(pull.num)}</b> ${escapeHtml(pull.title)}${by}
+        <span class="subtitle">${pull.draft ? 'Draft, ' : ''}into ${escapeHtml(pull.into)}</span></button>`;
     }
 
     function todoRow(todo, index) {
@@ -98,7 +106,7 @@
       const q = document.getElementById('board-search').value.trim().toLowerCase();
       const counts = {};
       for (const { key, title } of COLUMNS) {
-        const items = board.columns[key].filter((i) => matches(q, i.num, i.title, i.status, i.stage));
+        const items = board.columns[key].filter((i) => matches(q, i.num, i.title, i.status, i.stage, i.by));
         counts[key] = items.length;
         let html = `<div class="card"><h2>${title} (${items.length})</h2>${items.map((i) => itemRow(i, key)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
         if (key === 'you') {
@@ -106,6 +114,11 @@
           counts[key] += todos.length;
           html = html.replace(`<h2>${title} `, '<h2>Waiting on your yes or an answer ')
             + `<div class="card"><h2>Your to-dos (${todos.length})</h2><p class="subtitle" style="margin-bottom:6px;">Steps only you can take.</p>${todos.map(({ t, index }) => todoRow(t, index)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
+        }
+        if (key === 'progress' && board.pulls.length) {
+          const pulls = board.pulls.map((p, index) => ({ p, index })).filter(({ p }) => matches(q, 'pr ' + p.num, p.title, p.by));
+          counts[key] += pulls.length;
+          html += `<div class="card"><h2>Open pull requests (${pulls.length})</h2><p class="subtitle" style="margin-bottom:6px;">Pushed by a chat, not merged yet.</p>${pulls.map(({ p, index }) => pullRow(p, index)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
         }
         const el = document.querySelector(`#board-cols [data-col="${key}"]`);
         el.innerHTML = html;
@@ -133,6 +146,7 @@
     document.getElementById('board-cols').addEventListener('click', async (e) => {
       const row = e.target.closest('.board-row');
       if (!row) return;
+      if (row.dataset.pull) { const p = board.pulls[Number(row.dataset.pull)]; showText(`PR ${p.num}. ${p.title}`, p.text || 'No description.'); return; }
       if (row.dataset.todo) { const t = board.todos[Number(row.dataset.todo)]; showText(t.title, t.text || t.title); return; }
       const overlay = showText(row.dataset.title, 'Loading...');
       const planEl = overlay.querySelector('.board-plan');
@@ -158,6 +172,7 @@
 
       try {
         board = await boardFetch();
+        board.pulls = board.pulls || [];
         if (!board.live) document.getElementById('board-note').textContent = 'Test site: this is the board as this test site was built. The live site reads GitHub and is always current.';
         render();
       } catch (err) {

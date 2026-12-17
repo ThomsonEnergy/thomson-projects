@@ -2,6 +2,7 @@
 // index, the built list, the owner to-dos) into the four columns on build-board.html.
 // Pure text in, plain objects out: no network, no database, no files.
 // Called by get-build-board.js (the page) and scripts/docs-index.js (the Stage words and the guess).
+// parsePulls does the same for GitHub's open pull requests (the board's "Open pull requests" card).
 
 // The one word each open item carries on its "**Stage:** ..." line, and the column it lands in.
 const STAGES = {
@@ -30,7 +31,8 @@ function cells(line) {
 }
 
 // Rows of the table between <!-- index:start --> and <!-- index:end --> in docs/IDEAS_BACKLOG.md
-// or docs/BUILT.md, keyed by the table's own header so an older index without a Stage column still reads.
+// or docs/BUILT.md, keyed by the table's own header so an older index without a Stage or By column still reads.
+// "by" is whose chat is building the item (the item's "**By:** <first name>" line), '' when it does not say.
 function parseIndex(text) {
   const block = (String(text || '').match(/<!-- index:start[^>]*-->\n([\s\S]*?)<!-- index:end -->/) || [])[1] || '';
   const lines = block.split('\n').filter((l) => l.startsWith('|'));
@@ -44,7 +46,7 @@ function parseIndex(text) {
     if (!link) continue;
     const status = col(row, 'status');
     const stage = col(row, 'stage');
-    items.push({ num: col(row, '#'), title: link[1], file: link[2], status, stage: STAGES[stage] ? stage : guessStage(status) });
+    items.push({ num: col(row, '#'), title: link[1], file: link[2], status, by: col(row, 'by'), stage: STAGES[stage] ? stage : guessStage(status) });
   }
   return items;
 }
@@ -61,6 +63,19 @@ function parseTodos(text) {
     todos.push({ group, title: split[1].replace(/[.:]$/, ''), text: split[2] });
   }
   return todos;
+}
+
+// GitHub's list of open pull requests as board rows: work a chat has pushed but not merged yet.
+// Whose it is comes from the PR's own "Built for: <first name>" line, else the GitHub login that opened it.
+function parsePulls(pulls) {
+  return (Array.isArray(pulls) ? pulls : []).map((p) => ({
+    num: String(p.number),
+    title: String(p.title || ''),
+    by: ((String(p.body || '').match(/^Built for: *([^\n<.]{1,40})/m) || [])[1] || (p.user && p.user.login) || '').trim(),
+    into: (p.base && p.base.ref) || '',
+    draft: !!p.draft,
+    text: String(p.body || '').slice(0, 6000),
+  }));
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -113,4 +128,4 @@ function buildBoard(texts) {
   return { columns, todos: parseTodos(texts.todos) };
 }
 
-module.exports = { STAGES, guessStage, buildBoard };
+module.exports = { STAGES, guessStage, buildBoard, parsePulls };

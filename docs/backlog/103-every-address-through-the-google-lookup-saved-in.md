@@ -4,6 +4,8 @@
 
 **Stage:** on staging
 
+**By:** Jasper
+
 **Was headed:** Every address through the Google lookup, saved in parts (owner's "fix it properly", 20 Nov 2026)
 
 Building in: `claude/optimistic-einstein-m5mio8`. **Part 1 built 20 Nov 2026** (the shared box, the key for every role, parts saved from the new job page, the job's edit box, Quick job and the booking overlay, Formbay reading the parts, old job addresses looked up when Create Formbay form opens; migration 20261218000000, waiting on the owner's yes). **Part 2 built 20 Nov 2026 (on `staging`):** Clients page (address and sites), portal Request work, referral page, invoice Edit details, job from an email, Company Details, Customer equipment, Pylon reading the parts, old job addresses fixed on opening the job. Left alone: staff home addresses and incident reports (see `docs/DECISIONS.md`); the website's forms are not in this repo. **Was to build:** steps below for the Clients page (after `claude/gantt-project-scheduling-gxrxgi` merges), the portal, referral forms, Edit details on an invoice, job from an email, Company Details, staff addresses, Customer equipment, Pylon and the sun figures. Adding a box is now one attribute (`data-address`) plus `addressColumnsFor(input)` in its save.

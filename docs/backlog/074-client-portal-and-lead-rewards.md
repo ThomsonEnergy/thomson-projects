@@ -4,6 +4,8 @@
 
 **Stage:** on staging
 
+**By:** Jasper
+
 **Summary:** Client portal and lead rewards: builders and repeat clients log in by email code and see their quotes, jobs, status, bookings, who is on site now, shared photos and documents, the Schedule of Rates, invoices, hours on do and charge jobs, request work (a draft quote with a due date, or a do and charge job with suggested dates), and message us on the job; 74b: a client refers a job (or asks for their own quote) from a personal link with no login, it shows in their portal as a quote, and they earn $80, $200 or $500 (paid or credited) when we win it, nothing under $1k, the reward hidden in the quote's cost; a quick referral (no inspection) earns a flat $50; every staff member gets the same form in the app and a link to send anyone, $50 through payroll for a job won from their link, 2% of the saving up to $500 when a job they quoted finishes under budget with a 5 star review (a one-tap review ask at clock-out, QR code or send, credited on the KPIs of whoever got the customer to do it and worth $5 to them, and sent by itself at Complete), every amount and shape in Settings, all of it a sales expense on the Xero P&L, a client document and a staff document explaining it
 
 **Status in full (as written 3 Dec 2026):** Owner's yes 11 Nov 2026; PR 1 (login, lists, job page, share ticks, invoices, work so far, usage log) LIVE 12 Nov 2026 (PR 377 straight into `main` on the owner's word, migration 20261201000000, spec A35); PR 2, 3a and 3b part 1 LIVE 18 Nov 2026; 3b part 2 (every reward one Xero credit note, credits only) built 20 Nov 2026, on `staging`, the owner to pick the Lead rewards account in Xero Mapping after the release; 3c to come

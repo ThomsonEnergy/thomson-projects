@@ -4,6 +4,8 @@
 
 **Stage:** on staging
 
+**By:** Jasper
+
 **Summary:** Statement email button and send history (bug fix), and site inspections that suggest instead of block: nothing required, many labelled photos, notes, tasks suggested from the answers, photos into the job's Photos tab with their labels, one checklist per proposal type
 
 **Status in full (as written 3 Dec 2026):** Planned 24 Nov 2026, Owner's yes 24 Nov 2026 ("Yes build all"); part A live 24 Nov 2026; parts B and C on `staging` 24 Nov 2026 (PR 624), waiting for release night

@@ -11,6 +11,9 @@
 //      --write adds a missing one (guessed from the Status line); check fails on a
 //      missing or unknown word. docs/BUILT.md is the same kind of index for the built
 //      items in docs/archive/backlog/, for the board's Live column.
+//      An item that is "building" or "on staging" also names whose chat is building it,
+//      "**By:** <first name>" under the Stage line (CLAUDE.md, "Two people build"); check
+//      fails without it, and the board shows the name on the card.
 //   2. docs/PROJECT_SPEC.md is an index written from docs/spec/*.md the same way.
 //   3. docs/DECISIONS.md holds one short line per decision. Check fails on a line over
 //      LINE_MAX characters or a file over DECISIONS_MAX bytes; --write moves the oldest
@@ -101,7 +104,9 @@ function backlogItems(dir, strict) {
         fs.writeFileSync(path.join(dir, f), text);
       } else problem(rel, `needs a "**Stage:** ..." line: run npm run docs (it adds "${stage}" from the Status line), then check the word`);
     } else if (strict && stage && !STAGES[stage]) problem(rel, `Stage "${stage}" is not one of: ${Object.keys(STAGES).join(', ')}`);
-    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', touches: strict ? touches(text) : '' });
+    const by = ((text.match(/^\*\*By:\*\* (.+)$/m) || [])[1] || '').trim();
+    if (strict && !by && (stage === 'building' || stage === 'on staging')) problem(rel, `needs a "**By:** <first name>" line under the Stage line: whose chat is building it (CLAUDE.md, "Two people build")`);
+    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, touches: strict ? touches(text) : '' });
   }
   return items;
 }
@@ -119,13 +124,13 @@ const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
   const next = Math.max(0, ...open.map((i) => i.n), ...built.map((i) => i.n)) + 1;
   const cell = (s) => s.replace(/\|/g, '\\|');
   const rows = open.sort((a, b) => a.n - b.n || a.num.localeCompare(b.num))
-    .map((i) => `| ${i.num} | [${cell(i.title)}](backlog/${i.f}) | ${i.stage} | ${cell(i.status)} | ${i.touches} |`);
-  const body = [`${open.length} open items. Next free item number: **${next}**.`, '', '| # | Item | Stage | Status | Touches |', '|---|------|-------|--------|---------|', ...rows].join('\n');
+    .map((i) => `| ${i.num} | [${cell(i.title)}](backlog/${i.f}) | ${i.stage} | ${cell(i.by)} | ${cell(i.status)} | ${i.touches} |`);
+  const body = [`${open.length} open items. Next free item number: **${next}**.`, '', '| # | Item | Stage | By | Status | Touches |', '|---|------|-------|----|--------|---------|', ...rows].join('\n');
   fillMarkers(path.join(docs, 'IDEAS_BACKLOG.md'), 'index', body);
   const short = (s) => (s.length > STATUS_MAX ? `${s.slice(0, STATUS_MAX - 3)}...` : s);
   const builtRows = built.sort((a, b) => b.n - a.n || b.num.localeCompare(a.num))
-    .map((i) => `| ${i.num} | [${cell(i.title)}](archive/backlog/${i.f}) | ${cell(short(i.status))} |`);
-  fillMarkers(path.join(docs, 'BUILT.md'), 'index', [`${built.length} built items, newest number first.`, '', '| # | Item | Status |', '|---|------|--------|', ...builtRows].join('\n'), Infinity);
+    .map((i) => `| ${i.num} | [${cell(i.title)}](archive/backlog/${i.f}) | ${cell(i.by)} | ${cell(short(i.status))} |`);
+  fillMarkers(path.join(docs, 'BUILT.md'), 'index', [`${built.length} built items, newest number first.`, '', '| # | Item | By | Status |', '|---|------|----|--------|', ...builtRows].join('\n'), Infinity);
 }
 
 // ---- 2. Spec ----
