@@ -34,6 +34,14 @@ TEops: the live operations app for Thomson Energy Australia (electrical and sola
 - Talk plainly, one step at a time: say exactly what to click and what they should see, especially in dashboards (Netlify, Supabase, Twilio, Apple, Google). No "see line 6 of seed.sql": test-only staging logins can be stated in chat directly. Real keys and passwords never go in chat.
 - Owner is also the bookkeeper (does Xero payroll). Give Xero steps directly, never "ask your bookkeeper". Xero entity is Thomson Energy Australia only, never Thomson Energy Solutions, and use the real account codes (see `docs/BUSINESS_FACTS.md`).
 
+## Two people build (owner's rule from 17 Dec 2026)
+
+- **Jasper (the owner) and Boss each run their own Claude Code chats** on the Thomson Energy Claude account. Boss has the owner's full say: wherever this file or a skill says "the owner", a yes from either of them counts, including the SQL, production migrations, money, stock, RLS, payroll and "release". Xero and payroll steps are still written for Jasper (he is the bookkeeper).
+- **Know whose chat it is:** the first name of the person on the Claude account the session runs under (the account email says it; ask once if it does not).
+- **Put that name on the work**, so each can see what the other is doing: a `**By:** <first name>` line under the Stage line of the backlog item when the branch claims it (the Build board shows it on the card, `npm run check` fails without it on an item that is `building` or `on staging`); the decision line starts `17 Dec 2026 (Boss): ...`; the PR body says `Built for: <first name>`.
+- **Chats are private to each person; GitHub and the Build board are the shared view.** The overlap check in every plan and in `/new-feature` is what stops two chats landing on one page: when the overlapping item is the other person's, stop and say "that is <name>'s, on <branch or PR>: build it there or ask them".
+- Setting up a person's Claude Code: `docs/CLAUDE_CODE_SETUP.md` (they paste it into their first chat).
+
 ## Working across devices (phone and laptop)
 
 The owner switches between Claude Code on the laptop and cloud sessions on the phone. Cloud sessions only see GitHub, and the laptop's local Claude memory does not travel. So:

@@ -2,6 +2,10 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 17 Dec 2026 (Jasper): Boss builds through his own Claude Code chats with the owner's full say; every item, decision line and PR carries the name of whose chat built it. Rule in `CLAUDE.md` "Two people build", his setup in `docs/CLAUDE_CODE_SETUP.md`, invites in `docs/OWNER_TODOS.md`.
+
+- 17 Dec 2026: backlog 154 idea (owner asked): crew KPIs, six numbers per job and crew worked out by the app (on plan, hours against quote, right first time, closed out, extras written first, client score), weekly meeting and a quarterly team bonus. Detail in the item. Three questions open.
+
 - 17 Dec 2026: release (PR 889): items 145, 146, 147, 149, 151 live. Migrations 20270118000000, 20270119000000, 20270121000000 on production after a backup (`backups.r20261217_*`, drop once happy).
 - 17 Dec 2026: backlog 153 (owner): the Plan builder's Solar group is to replace Pylon in the end, built last as its own plan. Nearmap is a subscription direct (per picture only inside OpenSolar or SolarPlus); detail in the item. Still waiting on yes.
 
