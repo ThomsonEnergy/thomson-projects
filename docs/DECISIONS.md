@@ -2,6 +2,13 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 17 Dec 2026: release (PR 889): items 145, 146, 147, 149, 151 live. Migrations 20270118000000, 20270119000000, 20270121000000 on production after a backup (`backups.r20261217_*`, drop once happy).
+- 17 Dec 2026: backlog 153 (owner): the Plan builder's Solar group is to replace Pylon in the end, built last as its own plan. Nearmap is a subscription direct (per picture only inside OpenSolar or SolarPlus); detail in the item. Still waiting on yes.
+
+- 17 Dec 2026: backlog 153 planned (owner asked): a desktop Plan builder page and Plans dashboard (aerial or uploaded picture to scale, four toolbars, measured runs, counts to quote lines, sheets in the proposal). Replaces 152; 114 keeps the aircon type, stages separate. Waiting on yes.
+
+- 17 Dec 2026: backlog 152 planned (owner asked): a Site plan on any quote (drone or Google Earth picture to scale, trenches, pits, garden lights, movable marks, lines from the plan, a proposal page); item 114 (aircon type) builds on it. Waiting on yes and three questions.
+
 - 17 Dec 2026: backlog 151 Site report: owner said yes to migration 20270121000000, PR 885 merged into `staging`; live at the next release (backup first, stock).
 - 17 Dec 2026: backlog 151 built (owner: required, voice yes, no client signature): Site report at clock-out replaces the note box and stock popup; PR 885 into `staging`, waiting on yes to the SQL (migration 20270121000000). Spec A43.
 

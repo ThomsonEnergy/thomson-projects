@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-54 open items. Next free item number: **152**.
+53 open items. Next free item number: **154**.
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
@@ -63,9 +63,8 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | waiting on you | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | waiting on you | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js`, `check-solar-compliance.js`, `formbay-sync.js` +4 more |
 | 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | idea | Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built. | not listed |
-| 146 | [Mandatory licences: White Card for everyone, electrical licence for electricians](backlog/146-mandatory-licences.md) | on staging | Built 16 Dec 2026, on `staging`, waiting for release night. No migration. | `supabase-client.js`, `settings.html`, `team.html`, `staff.html` |
-| 147 | [Variations signed on site: estimate at schedule of rates or a quoted price](backlog/147-variations-signed-on-site.md) | on staging | Built 16 Dec 2026, PR 871 into `staging`. Migration 20270119000000 needs a yes for production. Spec A03. | `project.html`, `supabase-client.js`, `quote.html`, `variation-fixed-editor.js`, `variation-sign.js`, `create-variation.js` +9 more |
 | 148 | [Sigenergy sites live on Customer equipment (Sigen Cloud API, no Node-RED)](backlog/148-sigenergy-sites-on-customer-equipment.md) | waiting on you | Researched 15 Dec 2026, waiting on the owner to apply for Sigenergy developer access. | `project.html`, `settings.html`, `assets.html`, `assets.js`, `home.html`, `sigen-sync.js` +2 more |
 | 150 | [The deposit invoice emails itself when a quote is approved](backlog/150-deposit-invoice-emails-itself-on-approval.md) | waiting on you | Planned 16 Dec 2026, waiting on the owner's yes to the plan and one question. | `create-job-from-quote.js`, `accept-quote.js`, `manually-approve-quote.js`, `deposit-invoice-email.js`, `send-deposit-invoice-background.js`, `invoice-actions.js` +1 more |
-| 151 | [Site report: what I did and what I used, asked at clock-out](backlog/151-site-report-what-i-did-and-used.md) | on staging | On `staging` 17 Dec 2026 (PR 885, owner said yes to migration 20270121000000). Goes live at the next release, with a backup first (stock). Spec A43. | `project.html`, `supabase-client.js`, `my-day.html`, `used-stock.js`, `site-report.js`, `site-report-read.js` +3 more |
+| 152 | [Site plan on any proposal: aerial picture to scale, trenches and garden lights](backlog/152-site-plan-on-a-proposal-aerial-trenches-lights.md) | planned | Replaced 17 Dec 2026 by item 153 (the Plan builder page): the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask. | `project.html`, `supabase-client.js`, `settings.html`, `electrical-symbols.js`, `site-plan.js`, `quote.html` +2 more |
+| 153 | [Plan builder: its own page for drawing plans, with a Plans dashboard](backlog/153-plan-builder-its-own-page.md) | waiting on you | Planned 17 Dec 2026, mockups sent, waiting on yes and two questions. Replaces the drawing parts of items 152 and 114. | `project.html`, `supabase-client.js`, `plans.html`, `plan-builder.html`, `plan-builder.js`, `plan-items.js` +5 more |
 <!-- index:end -->

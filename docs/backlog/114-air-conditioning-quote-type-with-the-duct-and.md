@@ -8,6 +8,10 @@
 
 **Status in full (as written 3 Dec 2026):** Planned 24 Nov 2026, answers in 24 Nov 2026 (Sparky also drafts the quote: prebuilds, new prebuilds, draft supplier requests), waiting on yes
 
+**17 Dec 2026 (owner asked):** item 152 builds the shared parts first (marks that stay movable, a plan on the quote, plan pages in the proposal) for site plans on any quote; this item then adds the aircon type on top. Also wanted here: a house plan found online or drawn from a blank sheet with a wall tool, wall units and cable runs marked. Whether stage 1 ships ahead of stages 2 and 3 is question 2 on item 152.
+
+**17 Dec 2026, later (owner):** drawing moves to the Plan builder page (item 153); this item keeps the Air Conditioning quote type and its questions. The three stages are now separate plans, built as needed (the all-together rule is dropped).
+
 **High lead time:** Y · **Depends on:** None
 
 **Was headed:** Air Conditioning quote type with the duct and pipe plan (planned 24 Nov 2026, waiting on yes)

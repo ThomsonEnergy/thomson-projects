@@ -9,6 +9,13 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: needs attention structure
+- **Reported:** 16 Dec 2026, 11:14 pm by Cooper McGrath
+- **Page/feature:** needs attention tile on job card
+- **What's happening:** the needs attention tile on the job card has a whole lot of questions and answers for the booking that is all one paragraph
+- **Expected instead:** have it space out the questions so it is easier to see the question and answer
+- **Record id:** 63071014-9b47-4070-a202-97d27dcc32a7
+
 ### Bug: text pops into messages
 - **Reported:** 16 Dec 2026, 07:41 pm by Cooper McGrath
 - **Page/feature:** any text box

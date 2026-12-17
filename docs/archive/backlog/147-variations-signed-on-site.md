@@ -1,8 +1,8 @@
 # 147. Variations signed on site: estimate at schedule of rates or a quoted price
 
-**Status:** Built 16 Dec 2026, PR 871 into `staging`. Migration 20270119000000 needs a yes for production. Spec A03.
+**Status:** Live, released 17 Dec 2026 (PR 889).
 
-**Stage:** on staging
+**Stage:** live
 
 **Summary:** The client signs a variation on the spot on the tech's phone or tablet, or by email; two kinds: an estimate billed at our schedule of rates, or a quoted price.
 
