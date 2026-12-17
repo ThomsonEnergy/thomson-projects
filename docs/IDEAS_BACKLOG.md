@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-55 open items. Next free item number: **156**.
+55 open items. Next free item number: **157**.
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
@@ -68,5 +68,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 152 | [Site plan on any proposal: aerial picture to scale, trenches and garden lights](backlog/152-site-plan-on-a-proposal-aerial-trenches-lights.md) | planned | Replaced 17 Dec 2026 by item 153 (the Plan builder page): the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask. | `project.html`, `supabase-client.js`, `settings.html`, `electrical-symbols.js`, `site-plan.js`, `quote.html` +2 more |
 | 153 | [Plan builder: its own page for drawing plans, with a Plans dashboard](backlog/153-plan-builder-its-own-page.md) | waiting on you | Planned 17 Dec 2026, mockups sent, waiting on yes and two questions. Replaces the drawing parts of items 152 and 114. | `project.html`, `supabase-client.js`, `plans.html`, `plan-builder.html`, `plan-builder.js`, `plan-items.js` +5 more |
 | 154 | [Crew scorecard: KPIs from what the app already records](backlog/154-crew-scorecard-kpis-from-what-the-app-records.md) | idea | Idea 17 Dec 2026 (owner asked for a KPI plan). Business plan agreed in chat first; the app part is not planned in detail yet. | `my-day.html`, `scorecard.html`, `scorecard.js` |
-| 155 | [Billable tick only on job hours](backlog/155-billable-only-on-job-hours.md) | waiting on you | Planned 17 Dec 2026 (bug, found while checking crew hours). Waiting on the owner's yes to the plan and the SQL. | `<new>_billable_job_hours_only.sql`, `job-actuals.js`, `create-invoice.js`, `update-invoice-lines.js` |
+| 156 | [Billable tick only on job hours](backlog/156-billable-only-on-job-hours.md) | waiting on you | Planned 17 Dec 2026 (bug, found while checking crew hours). Waiting on the owner's yes to the plan and the SQL. | `<new>_billable_job_hours_only.sql`, `job-actuals.js`, `create-invoice.js`, `update-invoice-lines.js` |
 <!-- index:end -->
