@@ -5,11 +5,14 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-95 built items, newest number first.
+98 built items, newest number first.
 
 | # | Item | Status |
 |---|------|--------|
+| 151 | [Site report: what I did and what I used, asked at clock-out](archive/backlog/151-site-report-what-i-did-and-used.md) | Live, released 17 Dec 2026 (PR 889). |
 | 149 | [Build board: one page for what is built, waiting, planned and live](archive/backlog/149-build-board.md) | Built 16 Dec 2026, on `staging`, waiting for release night. No migration. Spec A42. |
+| 147 | [Variations signed on site: estimate at schedule of rates or a quoted price](archive/backlog/147-variations-signed-on-site.md) | Live, released 17 Dec 2026 (PR 889). |
+| 146 | [Mandatory licences: White Card for everyone, electrical licence for electricians](archive/backlog/146-mandatory-licences.md) | Live, released 17 Dec 2026 (PR 889). |
 | 145 | [Schedule: grey a person out (Not available)](archive/backlog/145-schedule-not-available-grey-time.md) | Built 16 Dec 2026, on `staging` (PR 868), migration 20270118000000 on production at release. Spec A41. |
 | 144 | [Asked to update a licence: a red bar on every page until it is in](archive/backlog/144-licence-update-banner.md) | Built 15 Dec 2026 (PR 850), live 16 Dec 2026 (release PR 858), spec part B. |
 | 143 | [Leave counts working days only, public holidays shown](archive/backlog/143-leave-counts-working-days-and-public-holidays.md) | Built and live 15 Dec 2026 (owner: yes to the SQL and to going live; released on its own, ahead of the rest of `staging`). Spec A01. Migration 20270116000000... |

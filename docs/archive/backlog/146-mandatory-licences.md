@@ -1,8 +1,8 @@
 # 146. Mandatory licences: White Card for everyone, electrical licence for electricians
 
-**Status:** Built 16 Dec 2026, on `staging`, waiting for release night. No migration.
+**Status:** Live, released 17 Dec 2026 (PR 889).
 
-**Stage:** on staging
+**Stage:** live
 
 **Summary:** Anyone missing a required licence gets the red licence bar on every page until they add it; Admin sees red "No White Card" / "No electrical licence" tags.
 
