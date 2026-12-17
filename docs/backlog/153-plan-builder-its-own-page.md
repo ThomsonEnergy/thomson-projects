@@ -22,9 +22,12 @@
 
 - **Google Maps:** pay as you go, no subscription. The map to pick the area and the picture each fall in a group with a free monthly allowance (10,000 a month for most map products), then about US$2 to US$7 per 1,000. At Thomson's volume: nothing, or cents a month. To check before building: Google's terms on keeping the picture and printing it in a proposal, and the picture is about 15 to 30 cm a pixel in the country, often a few years old.
 - **Nearmap:** a yearly subscription by quote, no per-picture purchase. One third-party guide puts the entry price near US$4,000 a user a year (not confirmed by Nearmap). Sharper (about 5 to 7 cm) and newer, API included in plans, but it flies towns and cities: a farm at Tyalgum may not be covered.
+- **Nearmap, checked again 17 Dec 2026:** direct from Nearmap it is a subscription (yearly, per user, by quote; a small business plan, MapBrowser Essentials, for five users or fewer was announced Oct 2026, no public price; older reviews say about $250 a month). Per picture exists only inside other software: OpenSolar about $6 a picture, SolarPlus $8 a site, and those pictures stay in that software. For the builder, Nearmap means our own subscription with API access; ask Nearmap whether Essentials includes the API and printing in proposals.
 - **MetroMap (Aerometrex):** a listing shows a Pro plan about $264 a month; API access is on the quoted Enterprise plan.
 - **NSW Government imagery (Spatial Services):** free, statewide including farms, usually a few years old. Its licence reads differently in different places (CC BY 3.0, or no changes allowed), to confirm with Spatial Services. Queensland has its own free equivalent.
 - **Suggested:** build the picker so the source is a setting. Start with Google (cents) and NSW Government (free), upload for drone shots, and add Nearmap only if a trial shows the sharper picture wins jobs.
+
+**Owner's answers (17 Dec 2026, later):** the Solar group is to replace Pylon in the end (panel layout on the roof, strings, production), built last, as its own plan after the rest of the builder is live; until then Solar is a simple array and equipment layout and Pylon stays. Picture source still open.
 
 **Questions for the owner**
 
