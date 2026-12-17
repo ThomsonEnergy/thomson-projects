@@ -3,6 +3,8 @@
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
 - 17 Dec 2026 (Jasper): backlog 155 built, on `staging`: Build board cards show whose chat is building (`**By:**` line, `check` fails without it on building or on staging items) and an Open pull requests card with names. No migration. Spec A42.
+- 17 Dec 2026 (Jasper): found the TEops repo is public on GitHub; checked it is safe to make private (nothing needs it public). Owner's call, steps and the three checks after in `docs/OWNER_TODOS.md`. Also: `main` has no rule making `check` required.
+
 - 17 Dec 2026 (Jasper): changed the same day: Boss's Claude gets Supabase too (he needs fixes run straight away), so his chats do everything on his yes, production included; only Netlify dashboard jobs come to Jasper. `CLAUDE.md` "Two people build", `docs/CLAUDE_CODE_SETUP.md`.
 
 - 17 Dec 2026 (Jasper): Boss's chats get GitHub only, no Supabase or Netlify: they build, merge into `staging` and fix bugs without SQL; database and Netlify work (production migrations, releases) stays in Jasper's chats. `CLAUDE.md` "Two people build", `docs/CLAUDE_CODE_SETUP.md`.
