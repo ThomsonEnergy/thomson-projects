@@ -4,6 +4,8 @@
 
 **Stage:** on staging
 
+**By:** Jasper
+
 **Summary:** Stock prices follow every supplier bill, price list and typed cost, each supplier's price and the stock on hand show wherever an item is picked, and any item typed onto a PO, bill, invoice, variation or quote can be added to Stock from that screen by anyone
 
 **Status in full (as written 3 Dec 2026):** **On `staging` 2 Dec 2026 (PR 686 merged, owner: "Yes to all"), waiting for release night** (migration 20261226000000 on production then, after the backup)
