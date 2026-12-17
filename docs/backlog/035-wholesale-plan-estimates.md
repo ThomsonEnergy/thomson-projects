@@ -2,6 +2,8 @@
 
 **Status:** Backlogged 23 Oct 2026, to do later.
 
+**Stage:** idea
+
 **Was headed:** Wholesale plan estimates (backlogged 23 Oct 2026, to do later)
 
 Owner chose option C from item 34, to build later. Until then the app says "We don't do estimates for wholesale rates" (item 34).

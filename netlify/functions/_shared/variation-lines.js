@@ -26,7 +26,7 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
 
   let q = supabaseAdmin
     .from('job_variation_entries')
-    .select('id, description, hours, work_date, status, created_by, cost_centre_id, variation_number')
+    .select('id, description, hours, work_date, status, created_by, cost_centre_id, variation_number, fixed_lines, approval_status, signed_by_name')
     .eq('project_id', projectId)
     .eq('status', 'to_bill')
     .eq('variation_type', 'do_and_charge')
@@ -153,6 +153,8 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
     const centre = centreById[e.cost_centre_id];
     return {
       id: e.id, description: e.description, workDate: e.work_date, number: e.variation_number,
+      // item 147: the estimate the client signed (a guide, never what is billed) and whether they signed
+      estimate: r2((e.fixed_lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0)), signedBy: e.approval_status === 'approved' ? (e.signed_by_name || 'the client') : null,
       costCentreId: e.cost_centre_id || null,
       // Already priced onto its stage (an earlier attempt priced it but the invoice didn't get made).
       priced: !!centre && Number(centre.quoted_amount) !== 0, // below 0 is a credit variation

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<script>document.documentElement.setAttribute('data-theme', localStorage.getItem('te-theme') || (matchMedia('(pointer: coarse)').matches ? 'dark' : 'navy'));</script>
+<title>Build board - Thomson Energy</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#12161c" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/css/style.css?v=30" />
+<script src="/js/vendor/supabase-2.js?v=1"></script>
+</head>
+<body>
+  <div class="topbar">
+    <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="document.getElementById('mobile-menu-dropdown').classList.toggle('open')">&#9776;</button>
+    <div class="mobile-menu-dropdown" id="mobile-menu-dropdown"></div>
+    <nav class="topbar-tabs" id="topbar-tabs"></nav>
+    <div class="topbar-right">
+      <a href="/settings.html" class="topbar-icon-link" title="Settings">&#9881;</a>
+      <a href="#" id="logout-link" class="topbar-icon-link" title="Log out">&#9099;</a>
+      <a href="/home.html" class="topbar-logo"><img src="/icons/logo-wordmark-full.png" alt="Thomson Energy" /></a>
+    </div>
+  </div>
+
+  <div class="wrap fill">
+    <div class="page-head">
+      <div>
+        <h1>Build board</h1>
+        <p class="subtitle" id="board-note">Admin only. Every TEops item: what needs you, what is being built, what is planned and what is live.</p>
+      </div>
+      <input id="board-search" placeholder="Search items..." autocomplete="off" style="max-width:260px;" />
+    </div>
+    <div class="board-tabs" id="board-tabs"></div>
+    <div class="page-cols" id="board-cols">
+      <div class="page-col" data-col="you"><div class="card"><p class="subtitle">Loading...</p></div></div>
+      <div class="page-col" data-col="progress"></div>
+      <div class="page-col" data-col="planned"></div>
+      <div class="page-col" data-col="live"></div>
+    </div>
+  </div>
+
+  <style>
+    .board-row { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 6px 0; color: inherit; font: inherit; cursor: pointer; }
+    .board-row:last-child { border-bottom: 0; }
+    .board-row b { font-weight: 600; }
+    .board-row .subtitle { display: block; margin: 1px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .board-chip { font-size: 11px; padding: 1px 6px; border-radius: 9px; border: 1px solid var(--border); margin-left: 6px; white-space: nowrap; }
+    .board-tabs { display: none; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
+    .board-plan { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
+    @media (max-width: 900px) {
+      .board-tabs { display: flex; }
+      #board-cols .page-col { display: none; }
+      #board-cols .page-col.shown { display: block; }
+    }
+  </style>
+
+  <script src="/js/supabase-client.js?v=171"></script>
+  <script src="/js/theme.js?v=2"></script>
+  <script>
+    // Build board (backlog item 149). Reads get-build-board (admin only), which reads the backlog
+    // docs from GitHub. Writes nothing: the board changes when a chat changes an item's Stage line.
+    const COLUMNS = [
+      { key: 'you', title: 'Waiting on you' },
+      { key: 'progress', title: 'Building and on staging' },
+      { key: 'planned', title: 'Planned and ideas' },
+      { key: 'live', title: 'Live' },
+    ];
+    let board = null;
+    let shownCol = 'you';
+
+    async function boardFetch(query) {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      const res = await fetch('/.netlify/functions/get-build-board' + (query || ''), { headers: { Authorization: `Bearer ${session.access_token}` } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || 'Could not load the board.');
+      return data;
+    }
+
+    const matches = (q, ...parts) => !q || parts.join(' ').toLowerCase().includes(q);
+
+    function itemRow(item, col) {
+      const chip = col === 'progress' || (col === 'planned' && item.stage !== 'planned') ? `<span class="board-chip">${escapeHtml(item.stage)}</span>` : '';
+      return `<button type="button" class="board-row" data-file="${escapeHtml(item.file)}" data-ref="${escapeHtml(item.ref)}" data-title="${escapeHtml(item.num + '. ' + item.title)}">
+        <b>${escapeHtml(item.num)}</b> ${escapeHtml(item.title)}${chip}
+        <span class="subtitle">${escapeHtml(item.status)}</span></button>`;
+    }
+
+    function todoRow(todo, index) {
+      return `<button type="button" class="board-row" data-todo="${index}">${escapeHtml(todo.title)}
+        <span class="subtitle">${escapeHtml(todo.text)}</span></button>`;
+    }
+
+    function render() {
+      const q = document.getElementById('board-search').value.trim().toLowerCase();
+      const counts = {};
+      for (const { key, title } of COLUMNS) {
+        const items = board.columns[key].filter((i) => matches(q, i.num, i.title, i.status, i.stage));
+        counts[key] = items.length;
+        let html = `<div class="card"><h2>${title} (${items.length})</h2>${items.map((i) => itemRow(i, key)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
+        if (key === 'you') {
+          const todos = board.todos.map((t, index) => ({ t, index })).filter(({ t }) => matches(q, t.title, t.text));
+          counts[key] += todos.length;
+          html = html.replace(`<h2>${title} `, '<h2>Waiting on your yes or an answer ')
+            + `<div class="card"><h2>Your to-dos (${todos.length})</h2><p class="subtitle" style="margin-bottom:6px;">Steps only you can take.</p>${todos.map(({ t, index }) => todoRow(t, index)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
+        }
+        const el = document.querySelector(`#board-cols [data-col="${key}"]`);
+        el.innerHTML = html;
+        el.classList.toggle('shown', key === shownCol);
+      }
+      document.getElementById('board-tabs').innerHTML = COLUMNS.map(({ key, title }) =>
+        `<button type="button" class="${key === shownCol ? '' : 'secondary'}" data-tab="${key}" style="white-space:nowrap;">${title} (${counts[key]})</button>`).join('');
+    }
+
+    function showText(title, text) {
+      const overlay = openModal(`<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+          <h2 style="margin:0;">${escapeHtml(title)}</h2><button type="button" class="secondary" data-close>Close</button></div>
+        <div class="board-plan" style="margin-top:10px;">${escapeHtml(text)}</div>`, { maxWidth: 820, closeOnBackdrop: true });
+      overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
+      return overlay;
+    }
+
+    document.getElementById('board-search').addEventListener('input', () => { if (board) render(); });
+    document.getElementById('board-tabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-tab]');
+      if (!tab) return;
+      shownCol = tab.dataset.tab;
+      render();
+    });
+    document.getElementById('board-cols').addEventListener('click', async (e) => {
+      const row = e.target.closest('.board-row');
+      if (!row) return;
+      if (row.dataset.todo) { const t = board.todos[Number(row.dataset.todo)]; showText(t.title, t.text || t.title); return; }
+      const overlay = showText(row.dataset.title, 'Loading...');
+      const planEl = overlay.querySelector('.board-plan');
+      try {
+        const { text } = await boardFetch(`?file=${encodeURIComponent(row.dataset.file)}&ref=${encodeURIComponent(row.dataset.ref)}`);
+        planEl.textContent = text.replace(/^# .*\n+/, '');
+      } catch (err) { planEl.textContent = err.message; }
+    });
+
+    (async () => {
+      const session = await requireLogin();
+      if (!session) return;
+      syncThemeFromProfile();
+      renderMainNav('build-board');
+      document.getElementById('logout-link').addEventListener('click', async (e) => {
+        e.preventDefault();
+        await supabaseClient.auth.signOut();
+        window.location.href = '/login.html';
+      });
+
+      const role = await getMyRole();
+      if (role !== 'admin') { window.location.href = '/home.html'; return; }
+
+      try {
+        board = await boardFetch();
+        if (!board.live) document.getElementById('board-note').textContent = 'Test site: this is the board as this test site was built. The live site reads GitHub and is always current.';
+        render();
+      } catch (err) {
+        document.querySelector('#board-cols [data-col="you"]').innerHTML = `<div class="card"><p class="subtitle">${escapeHtml(err.message)}</p></div>`;
+      }
+    })();
+  </script>
+</body>
+</html>

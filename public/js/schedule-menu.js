@@ -12,7 +12,8 @@
 //         staffList, onChanged(), remove(assignment) }
 // Writes schedule_assignments (RLS: admin, finance and sales only; everyone else gets Open and Clock in).
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, projectRef,
-// sydneyDateKey; from leave-hours.js: LeaveHours.
+// sydneyDateKey, SCHEDULE_AWAY, scheduleAwayLabel, scheduleAwayLower, scheduleAwayOn,
+// scheduleAwayOverlaps, confirmClearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
 
 const ScheduleMenu = (() => {
   const hhmm = (t) => String(t || '').slice(0, 5);
@@ -25,6 +26,7 @@ const ScheduleMenu = (() => {
   function title(a) {
     if (a.site_inspection_id || a.block_type === 'site_inspection') return `Inspection${a.projects && a.projects.name ? ': ' + a.projects.name : ''}`;
     if (a.projects) return projectRef(a.projects);
+    if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a);
     const kinds = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', meeting: 'Meeting', office: 'Admin', other: 'Other' };
     return (kinds[a.block_type] || 'Booking') + (a.note ? ' - ' + a.note : '');
   }
@@ -62,6 +64,7 @@ const ScheduleMenu = (() => {
     const moved = retimed || (next.staff_id && next.staff_id !== a.staff_id);
     if (!moved) return false;
     if (retimed && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
+    if (!(await confirmClearOfAway([{ ...a, ...next }]))) return false;
     const { error } = await supabaseClient.from('schedule_assignments').update(next).eq('id', a.id);
     if (error) { alert(friendlyError(error)); return false; }
     const after = { ...a, ...next };
@@ -126,11 +129,14 @@ const ScheduleMenu = (() => {
     try {
       let same = supabaseClient.from('schedule_assignments').select('staff_id').eq('assignment_date', a.assignment_date);
       same = a.project_id ? same.eq('project_id', a.project_id) : same.is('project_id', null).eq('block_type', a.block_type).eq('start_time', a.start_time).eq('end_time', a.end_time);
-      const [{ data: there, error }, away] = await Promise.all([same, onLeave(a.assignment_date)]);
+      const ids = (opts.staffList || []).map(s => s.id);
+      const [{ data: there, error }, away, grey] = await Promise.all([same, onLeave(a.assignment_date), a.block_type === SCHEDULE_AWAY || !ids.length ? [] : scheduleAwayOn(ids, [a.assignment_date])]);
       if (error) throw error;
       const booked = new Set((there || []).map(r => r.staff_id));
+      const greyFor = (id) => grey.find(g => scheduleAwayOverlaps(g, { ...a, id: null, staff_id: id })); // their grey time over these hours (item 145)
       list.innerHTML = (opts.staffList || []).map(s => {
-        const state = booked.has(s.id) ? 'already booked' : (away.has(s.id) ? 'on leave' : '');
+        const g = greyFor(s.id);
+        const state = booked.has(s.id) ? 'already booked' : (away.has(s.id) ? 'on leave' : g ? scheduleAwayLower({ ...g, note: null }) : '');
         return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin:0; padding:5px 0; ${state ? 'opacity:0.5;' : ''}">
           <input type="checkbox" value="${escapeHtml(s.id)}" style="width:auto;" ${state ? 'disabled' : ''} />
           <span>${escapeHtml(s.full_name || 'Unnamed')}${state ? ` (${state})` : ''}</span></label>`;

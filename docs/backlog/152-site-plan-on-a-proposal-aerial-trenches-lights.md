@@ -2,6 +2,8 @@
 
 **Status:** Replaced 17 Dec 2026 by item 153 (the Plan builder page): the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask.
 
+**Stage:** planned
+
 **Summary:** Any quote can carry a Site plan: a drone shot or Google Earth picture set to scale, trenches, pits, conduit and garden lights drawn on it with marks that stay movable, metres and counts offered as quote lines, the plan as its own page in the proposal. No new proposal type. Item 114 (Air Conditioning type) builds on it.
 
 **Owner's ask (17 Dec 2026):** "I'd like to be able to put in drone shots or Google Earth images, mark them to size, and then overlay them like we do with the plans. Put annotations in like trench is gonna go here, garden lights are gonna go here ... I don't think it needs its whole new proposal, but the air cons need their own proposal." The first real one is a farm client's quote: three small splits, 8 to 10 garden lights, gate lights on the lane, 10 uplights behind the blue shed.

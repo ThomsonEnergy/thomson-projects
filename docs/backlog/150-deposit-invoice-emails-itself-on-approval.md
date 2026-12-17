@@ -2,6 +2,8 @@
 
 **Status:** Planned 16 Dec 2026, waiting on the owner's yes to the plan and one question.
 
+**Stage:** waiting on you
+
 **Summary:** The moment a deposit invoice is made (client accepts online, or staff mark the quote approved), it is emailed to the client with the PDF and the pay button, instead of relying on them reading the page they land on.
 
 Owner, 16 Dec 2026: "When a client accepts a job or we mark it approved, send the deposit invoice to their email when ever one is created rather than banking on them looking at the link after approving".

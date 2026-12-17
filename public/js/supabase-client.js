@@ -98,7 +98,7 @@ async function requireLogin() {
     checkSessionAlive(),
     getMyProfile(),
     gated ? supabaseClient.rpc('my_pending_documents') : Promise.resolve(null),
-    gated ? licenceUpdatesAsked(session.user.id) : Promise.resolve([]),
+    gated ? myLicenceAlerts(session.user.id) : Promise.resolve(null),
   ]);
   if (!alive) return null;
   showLicenceUpdateBar(asked);
@@ -142,19 +142,40 @@ function policyUpdateDeferred(session) {
 // Item 144: Admin pressed "Ask to update" on one of this person's licences. A red bar
 // sits on top of every page, with no way to close it, until they save the new expiry
 // date or file (the database clears the request then, trigger trg_licence_stamp).
-// A failed read shows nothing and never blocks the page.
-async function licenceUpdatesAsked(userId) {
-  try {
-    const { data } = await supabaseClient.from('profile_licences')
-      .select('id, licence_name').eq('profile_id', userId)
-      .not('update_requested_at', 'is', null).order('update_requested_at');
-    return data || [];
-  } catch (e) { return []; }
+// Item 146: it also asks for a required licence not added yet (one with a number,
+// expiry or file counts). A failed read shows nothing and never blocks the page.
+const REQUIRED_LICENCES = [
+  { label: 'White Card', name: 'White Card (General Construction Induction)',
+    match: /white\s*card|construction induction/i, neededBy: () => true },
+  { label: 'electrical licence', name: 'Electrical licence',
+    match: /electric/i, neededBy: (p) => /electrician/i.test(p.job_title || '') && !/apprentice/i.test(p.job_title || '') },
+];
+function missingLicences(profile, licences) {
+  if (!profile || profile.active === false) return [];
+  const held = (licences || []).filter(l => l.licence_number || l.file_path || l.expiry_date);
+  return REQUIRED_LICENCES.filter(r => r.neededBy(profile) && !held.some(l => r.match.test(l.licence_name || '')));
 }
-function showLicenceUpdateBar(asked) {
+function missingLicenceTags(profile, licences) {
+  return missingLicences(profile, licences)
+    .map(r => `<span class="badge declined" style="margin:2px 4px 2px 0;">No ${escapeHtml(r.label)}</span>`).join('');
+}
+async function myLicenceAlerts(userId) {
+  try {
+    const [profile, { data, error }] = await Promise.all([
+      getMyProfile(),
+      supabaseClient.from('profile_licences')
+        .select('id, licence_name, licence_number, expiry_date, file_path, update_requested_at').eq('profile_id', userId).order('update_requested_at'),
+    ]);
+    if (error || !data) return null;
+    return { asked: data.filter(l => l.update_requested_at), missing: missingLicences(profile, data) };
+  } catch (e) { return null; }
+}
+function showLicenceUpdateBar(alerts) {
   const root = document.documentElement;
   let bar = document.getElementById('licence-update-bar');
-  if (!asked || !asked.length) {
+  const asked = (alerts && alerts.asked) || [];
+  const missing = (alerts && alerts.missing) || [];
+  if (!asked.length && !missing.length) {
     if (bar) bar.remove();
     root.classList.remove('has-alert-bar');
     return;
@@ -168,11 +189,14 @@ function showLicenceUpdateBar(asked) {
     if (window.ResizeObserver) new ResizeObserver(fit).observe(bar); else window.addEventListener('resize', fit);
     root.classList.add('has-alert-bar');
   }
-  bar.href = '/settings.html?licence=' + encodeURIComponent(asked[0].id);
-  const what = asked.length === 1
-    ? `your ${escapeHtml(asked[0].licence_name || 'licence')}`
-    : `${asked.length} licences: ${asked.map(l => escapeHtml(l.licence_name || 'licence')).join(', ')}`;
-  bar.innerHTML = `<span>Please update ${what}.</span><span class="licence-update-go">Update now</span>`;
+  bar.href = asked.length && !missing.length
+    ? '/settings.html?licence=' + encodeURIComponent(asked[0].id)
+    : '/settings.html#my-licences';
+  const parts = [];
+  if (missing.length) parts.push(`add your ${missing.map(r => escapeHtml(r.label)).join(' and ')}`);
+  if (asked.length === 1) parts.push(`update your ${escapeHtml(asked[0].licence_name || 'licence')}`);
+  else if (asked.length) parts.push(`update ${asked.length} licences: ${asked.map(l => escapeHtml(l.licence_name || 'licence')).join(', ')}`);
+  bar.innerHTML = `<span>Please ${parts.join(', and ')}.</span><span class="licence-update-go">${missing.length ? 'Add now' : 'Update now'}</span>`;
   root.style.setProperty('--alert-h', bar.offsetHeight + 'px');
 }
 
@@ -295,7 +319,7 @@ async function saveLicenceRows(oldIds, rows) {
   }
   // The red "please update" bar goes as soon as the asked-for licence is in.
   const { data: { session } } = await supabaseClient.auth.getSession();
-  if (session) showLicenceUpdateBar(await licenceUpdatesAsked(session.user.id));
+  if (session) showLicenceUpdateBar(await myLicenceAlerts(session.user.id));
 }
 
 async function runCredentialExtraction(file) {
@@ -2161,7 +2185,7 @@ async function getMyRole() {
 // for painting, anything that decides access waits for getMyProfile().
 // Returns null when there is no session, no row, or the read failed.
 const PROFILE_CACHE_KEY = 'te-profile';
-const MY_PROFILE_COLS = 'id, role, full_name, theme, home_shortcuts, onboarding_completed_at, active';
+const MY_PROFILE_COLS = 'id, role, full_name, theme, home_shortcuts, onboarding_completed_at, active, job_title';
 let _profilePromise = null;
 let _myProfile;
 function getMyProfile() {
@@ -2503,6 +2527,7 @@ const MAIN_NAV_ITEMS = [
   { key: 'bugs', label: 'Updates and ideas', href: '/bugs.html', icon: '&#128030;', group: 'office' },
   { key: 'dnsp', label: 'DNSP', href: '/dnsp.html', icon: '&#9889;', group: 'office' },
   { key: 'logs', label: 'Logs', href: '/logs.html', icon: '&#128209;', group: 'office', adminOnly: true },
+  { key: 'build-board', label: 'Build board', href: '/build-board.html', icon: '&#128204;', group: 'office', adminOnly: true },
   { key: 'settings', label: 'Settings', href: '/settings.html', icon: '&#9881;', group: 'office' },
   // Top bar icon only (renderMainNav adds it), never in a menu group
   { key: 'job-pipeline', label: 'Pipeline', href: '/dashboard.html', icon: '&#128203;' },
@@ -3551,7 +3576,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftRunRows === 'function');
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }] = await Promise.all([
-        supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason').eq('id', entry.project_id).maybeSingle(),
+        supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason, proposal_template').eq('id', entry.project_id).maybeSingle(),
         supabaseClient.from('cost_centres').select('id, name, variation_entry_id').eq('project_id', entry.project_id).order('sort_order'),
       ]);
       loadError = projErr || ccErr || null;
@@ -3996,10 +4021,12 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
         const { data: existingOnBackDay } = await supabaseClient
           .from('schedule_assignments')
-          .select('id, project_id, projects(name, job_number)')
+          .select('id, project_id, block_type, start_time, end_time, note, projects(name, job_number)')
           .eq('staff_id', entry.staff_id)
           .eq('assignment_date', backKey);
-        const doubleBooked = (existingOnBackDay || []).filter(a => a.project_id !== project.id);
+        // Grey "Not available" time (item 145) is not another job: it is said as itself when it falls in the 7 to 3 day booked here.
+        const greyOnBackDay = (existingOnBackDay || []).filter(a => a.block_type === SCHEDULE_AWAY && String(a.start_time).slice(0, 5) < '15:00' && String(a.end_time).slice(0, 5) > '07:00');
+        const doubleBooked = (existingOnBackDay || []).filter(a => a.project_id !== project.id && a.block_type !== SCHEDULE_AWAY);
         let alreadyHere = (existingOnBackDay || []).some(a => a.project_id === project.id);
 
         // Server function: Staff-role tradies cannot write schedule_assignments directly
@@ -4020,13 +4047,17 @@ async function openClockOutModal(entry, onDone, opts = {}) {
         }
         await logActivity('project', project.id, 'job_not_complete', `Not complete at clock-out - ${alreadyHere ? 'already booked' : 'booked back in'} for ${backKey}`);
 
-        if (doubleBooked.length) {
-          await logActivity('project', project.id, 'schedule_conflict', `Also booked on ${backKey} against: ${doubleBooked.map(a => a.projects?.name || 'another job').join(', ')}`);
+        if (doubleBooked.length || greyOnBackDay.length) {
+          if (doubleBooked.length) await logActivity('project', project.id, 'schedule_conflict', `Also booked on ${backKey} against: ${doubleBooked.map(a => a.projects?.name || 'another job').join(', ')}`);
           const others = doubleBooked.map(a => a.projects ? projectRef(a.projects) : 'another job').join(', ');
+          const said = [
+            doubleBooked.length ? `you're already booked that day on ${escapeHtml(others)} too` : '',
+            ...greyOnBackDay.map(g => `that day your Schedule says "${escapeHtml(scheduleAwayLabel(g))}"`),
+          ].filter(Boolean).join(', and ');
           // Hide the choices: the booking is already in, nothing else to tap.
           overlay.querySelector('#cko-job-status-buttons').style.display = 'none';
           overlay.querySelector('#cko-job-no-book').style.display = 'none';
-          msgEl.innerHTML = `<div class="error-box">Heads up: you're booked back on this job for ${backLabel}, but you're already booked that day on ${escapeHtml(others)} too. Let your PM know.</div><button type="button" id="cko-job-status-continue" style="width:100%; margin-top:10px;">Continue</button>`;
+          msgEl.innerHTML = `<div class="error-box">Heads up: you're booked back on this job for ${backLabel}, but ${said}. Let your PM know.</div><button type="button" id="cko-job-status-continue" style="width:100%; margin-top:10px;">Continue</button>`;
           overlay.querySelector('#cko-job-status-continue').addEventListener('click', renderStep3);
         } else {
           renderStep3();
@@ -4085,8 +4116,10 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       }
     }
     overlay.remove();
+    // The Site report (item 151): what I did, what I used, what is left (js/site-report.js). It is
+    // asked before onDone, which on the job page moves to another page.
+    try { await loadSiteReport(); await maybeAskSiteReport(entry, project); } catch (e) { /* never blocks a clock-out */ }
     if (onDone) await onDone();
-    if (!opts.switchTo) await maybeAskUsedStock(entry, project);
   }
 
   function renderStep3() {
@@ -4111,46 +4144,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
           <div id="cko-photo-msg"></div>
         </div>
 
-        <div style="padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:10px;">
-          <label style="margin-top:0">Note (materials used, forms sorted, anything worth flagging)</label>
-          <textarea id="cko-note-text" rows="2" placeholder="e.g. used 2x 6mm cable, isolator installed"></textarea>
-          <label style="display:flex; align-items:center; gap:6px; margin-top:8px; font-weight:400;">
-            <input type="checkbox" id="cko-note-sign-toggle" style="width:auto;" /> Sign this note
-          </label>
-          <div id="cko-note-sign-section" style="display:none; margin-top:8px;"></div>
-          <button type="button" class="secondary" id="cko-note-save-btn" style="margin-top:8px;">Save note</button>
-          <div id="cko-note-msg"></div>
-        </div>
-
         <a href="/project.html?id=${project.id}" class="link-quiet" style="display:block; text-align:center; margin-bottom:10px; font-size:13px;">Go to job page</a>
         <button type="button" id="cko-finish-btn" style="width:100%;">${opts.switchTo ? `Clock into ${escapeHtml(opts.switchTo.label)}` : 'Done'}</button>
       </div>`;
-
-    let sigCanvas = null, sigCtx = null, hasSignature = false;
-    overlay.querySelector('#cko-note-sign-toggle').addEventListener('change', (e) => {
-      const section = overlay.querySelector('#cko-note-sign-section');
-      if (!e.target.checked) { section.style.display = 'none'; section.innerHTML = ''; sigCanvas = null; return; }
-      section.style.display = 'block';
-      section.innerHTML = `
-        <label style="margin-top:0">Signed by (name)</label>
-        <input id="cko-note-signed-name" placeholder="Full name" />
-        <label>Signature</label>
-        <canvas id="cko-note-sig-canvas" width="380" height="120" style="width:100%; max-width:380px; height:120px; border:1px solid var(--border); border-radius:6px; touch-action:none; background:#fff; display:block;"></canvas>
-        <button type="button" class="secondary" id="cko-note-sig-clear-btn" style="margin-top:8px;">Clear signature</button>`;
-      sigCanvas = section.querySelector('#cko-note-sig-canvas');
-      sigCtx = sigCanvas.getContext('2d');
-      sigCtx.strokeStyle = '#000'; sigCtx.lineWidth = 2; sigCtx.lineJoin = 'round'; sigCtx.lineCap = 'round';
-      hasSignature = false;
-      let drawing = false;
-      function pointerPos(ev) {
-        const rect = sigCanvas.getBoundingClientRect();
-        return { x: (ev.clientX - rect.left) * (sigCanvas.width / rect.width), y: (ev.clientY - rect.top) * (sigCanvas.height / rect.height) };
-      }
-      sigCanvas.addEventListener('pointerdown', (ev) => { drawing = true; hasSignature = true; const p = pointerPos(ev); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
-      sigCanvas.addEventListener('pointermove', (ev) => { if (!drawing) return; const p = pointerPos(ev); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
-      window.addEventListener('pointerup', () => { drawing = false; });
-      section.querySelector('#cko-note-sig-clear-btn').addEventListener('click', () => { sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); hasSignature = false; });
-    });
 
     // Fires the moment photos are chosen - previously needed a second
     // "Upload" click that staff often skipped, assuming picking the file
@@ -4194,24 +4190,6 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       }
     });
 
-    overlay.querySelector('#cko-note-save-btn').addEventListener('click', async () => {
-      const msg = overlay.querySelector('#cko-note-msg');
-      const noteText = overlay.querySelector('#cko-note-text').value.trim();
-      if (!noteText) { msg.innerHTML = `<div class="error-box">Write a note first.</div>`; return; }
-      const row = { project_id: project.id, staff_id: entry.staff_id, note: noteText };
-      if (overlay.querySelector('#cko-note-sign-toggle').checked) {
-        const signedName = overlay.querySelector('#cko-note-signed-name')?.value.trim();
-        if (!signedName) { msg.innerHTML = `<div class="error-box">Enter the signer's name.</div>`; return; }
-        if (!hasSignature) { msg.innerHTML = `<div class="error-box">Draw a signature.</div>`; return; }
-        row.signed_by_name = signedName;
-        row.signature_data_url = sigCanvas.toDataURL('image/png');
-      }
-      const { error } = await supabaseClient.from('project_field_notes').insert(row);
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-      overlay.querySelector('#cko-note-text').value = '';
-      msg.innerHTML = `<div class="success-box">Note saved.</div>`;
-    });
-
     overlay.querySelector('#cko-finish-btn').addEventListener('click', finishAndMaybeSwitch);
   }
 
@@ -4221,7 +4199,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 // Lets someone currently clocked in search for a different job and move
 // straight onto it - picking a job here just runs the exact same
 // clock-out flow as normal (confirm stage(s), the 6-hour break question,
-// before-you-go photos/notes/sign) with one difference: finishing that
+// before-you-go photos, the site report) with one difference: finishing that
 // flow clocks straight into the new job instead of just stopping, so the
 // gap between jobs is whatever the wrap-up actually took, not backdated
 // to zero. `entry` is the currently active time_entries row (needs
@@ -4855,6 +4833,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     }
     const labelFor = (a) => a.block_type === 'site_inspection' ? 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '')
       : a.projects ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`
+      : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a)
       : `${{ training: 'Training', tafe: 'TAFE', meeting: 'Meeting', office: 'Office / admin', other: 'Other' }[a.block_type] || 'Office / admin'}${a.note ? ' - ' + a.note : ''}`;
     previewEl.innerHTML = existing.map(a => `<p style="margin:2px 0;">${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)} &middot; ${escapeHtml(labelFor(a))}</p>`).join('');
   }
@@ -4869,6 +4848,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     const startTime = overlay.querySelector('#si-start').value;
     const endTime = overlay.querySelector('#si-end').value;
     if (!startTime || !endTime || endTime <= startTime) { msg.innerHTML = `<div class="error-box">Pick a valid start/end time.</div>`; return; }
+    if (!(await confirmClearOfAway([{ staff_id: overlay.querySelector('#si-staff').value, assignment_date: overlay.querySelector('#si-date').value, start_time: startTime, end_time: endTime, block_type: 'site_inspection' }]))) return; // grey time (item 145)
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'Scheduling...';
     try {
@@ -6846,13 +6826,13 @@ function offerGuidedTour(key, text, start) {
 }
 
 // ---------- Stock from My Day (migration 20261110000000) ----------
-// Stock from My Day (spec A12): the Used stock panel itself is in js/used-stock.js, loaded when it
-// is opened. These helpers stay here for the clock-out question, the stocktake and the transfer panel.
+// Stock from My Day (spec A12): stock used on a job is part of the Site report (js/site-report.js,
+// item 151), loaded when it is opened. These helpers stay here for it, the stocktake and the transfer panel.
 function lsGet(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
 function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } }
 
-// Loads a /js file the first time it is needed, so every page does not carry it: the Used stock
-// panel (js/used-stock.js) and the part scanner (js/stock-scan.js, item 44).
+// Loads a /js file the first time it is needed, so every page does not carry it: the Site report
+// (js/site-report.js) and the part scanner (js/stock-scan.js, item 44).
 function loadJsOnce(src, isLoaded) {
   return new Promise((ok, fail) => {
     if (isLoaded()) { ok(); return; }
@@ -6882,9 +6862,9 @@ async function addressColumnsFor(input, was, has = false) {
     return !cols.address_parts && same ? {} : cols;
   } catch (err) { return {}; }   // no lookup: the text still saves
 }
-const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=1', () => typeof openScheduleStaffPanel === 'function');
+const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=2', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadUsedStock = () => loadJsOnce('/js/used-stock.js?v=2', () => typeof openUsedStockPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=1', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
@@ -6895,14 +6875,14 @@ const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=14
 // invoices, what a picker shows beside an item, and the Add to Stock panel and tick (item 121).
 const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof openVariationStockPicker === 'function');
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
-const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=3', () => typeof openInvoiceProjectPanel === 'function');
+const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=4', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=19', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
   loadJsOnce('/js/invoice-actions.js?v=11', () => typeof openInvoicePanel === 'function'),
 ]);
 
-// Warehouse-or-van buttons for the stock panels (Used stock, Scan a part). place = { type, vehicleId }.
+// Warehouse-or-van buttons for the Scan a part panel. place = { type, vehicleId }.
 const STOCK_BIG_BTN = 'min-height:44px; font-size:15px;';
 function renderStockPlaceButtons(el, vehicles, place, onPick) {
   const opts = [...vehicles.map(v => ({ type: 'vehicle', vehicleId: v.id, label: v.vehicle_name || v.rego })), { type: 'warehouse', label: 'Warehouse' }];
@@ -6920,23 +6900,6 @@ async function loadPlaceCounts(loc, vehicleId) {
   const have = {};
   (data || []).forEach(r => { have[r.material_id] = Number(r.quantity) || 0; });
   return have;
-}
-
-// After a clock-out on a job: "Did you take any stock?", once per job per Sydney day.
-async function maybeAskUsedStock(entry, project) {
-  if (!entry || !entry.project_id || !project || !project.job_number) return;
-  const key = `teops-stock-asked:${entry.project_id}:${sydneyDateKey(new Date())}`;
-  if (lsGet(key, null)) return;
-  lsSet(key, 1);
-  const label = projectRef(project);
-  const yes = await new Promise(resolve => {
-    const o = openModal(`<h2>Did you take any stock for ${escapeHtml(label)}?</h2>
-      <p class="subtitle" style="margin-bottom:12px;">From the van or the Warehouse. It goes on the job's costs and keeps the counts right.</p>
-      <div style="display:flex; gap:8px;"><button id="ask-yes" style="flex:1; min-height:44px;">Yes</button><button type="button" class="secondary" id="ask-no" style="flex:1; min-height:44px;">No</button></div>`, { maxWidth: 400 });
-    o.querySelector('#ask-yes').addEventListener('click', () => { o.remove(); resolve(true); });
-    o.querySelector('#ask-no').addEventListener('click', () => { o.remove(); resolve(false); });
-  });
-  if (yes) { await loadUsedStock(); await openUsedStockPanel({ projectId: entry.project_id, jobLabel: label }); }
 }
 
 // "Upload pricelist" on the Stock, Suppliers and supplier pages (item 121): the file is stored and
@@ -7593,6 +7556,53 @@ function timeCategoryLabel(cat) {
 function timeCategoryOptionsHtml(selected) {
   const sel = selected === 'office' || selected === 'other' ? 'admin' : selected;
   return NONJOB_TIME_CATEGORIES.map(c => `<option value="${c.value}" ${c.value === sel ? 'selected' : ''}>${c.label}</option>`).join('');
+}
+
+// "Not available" on the Schedule (backlog item 145; owner, 16 Dec 2026: "grey someone out of the
+// schedule eg if they don't start til 9 on thursdays"): a booking kind with no job for time a person is
+// not at work. Drawn grey, never clocked, nobody is told about it, and booking over it asks first.
+// Its words say what it means: "Not in till 9am", "Gone from 2pm", "Not available all day" or "Not
+// available 11am to 1pm", then the note. Starting by 7am counts from the start of the working day and
+// finishing from 3:30pm to the end of it (the day TAFE_DAY below keeps). Used by the Schedule, Home,
+// My Day and the job's Book people and time offers.
+const SCHEDULE_AWAY = 'unavailable';
+function scheduleAwayLabel(a) {
+  const hm = (t) => String(t || '').slice(0, 5);
+  const t12 = (t) => { const [h, m] = hm(t).split(':').map(Number); return `${h % 12 === 0 ? 12 : h % 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h >= 12 ? 'pm' : 'am'}`; };
+  const fromStart = hm(a.start_time) <= '07:00', toEnd = hm(a.end_time) >= '15:30';
+  const words = fromStart && toEnd ? 'Not available all day'
+    : fromStart ? `Not in till ${t12(a.end_time)}`
+      : toEnd ? `Gone from ${t12(a.start_time)}`
+        : `Not available ${t12(a.start_time)} to ${t12(a.end_time)}`;
+  return words + (a.note ? ' - ' + a.note : '');
+}
+// The same words lower case to sit inside a sentence: only the first letter, so a typed note keeps its own.
+const scheduleAwayLower = (a) => { const t = scheduleAwayLabel(a); return t.charAt(0).toLowerCase() + t.slice(1); };
+
+// The one overlap check for grey time, used wherever a booking is made or moved (Schedule, job page
+// Move, inspections, Meetings follow-ups). bookings: [{ id?, staff_id, assignment_date, start_time,
+// end_time, block_type }]. Grey time itself is never checked. Asks once for all of them; true when
+// nothing lands on grey time or the person said Book anyway. A failed read does not stop the booking.
+async function scheduleAwayOn(staffIds, dates) {
+  const { data, error } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, note, profiles(full_name)')
+    .eq('block_type', SCHEDULE_AWAY).in('staff_id', [...new Set(staffIds)]).in('assignment_date', [...new Set(dates)]);
+  if (error) throw error;
+  return data || [];
+}
+function scheduleAwayOverlaps(g, b) {
+  const hm = (t) => String(t || '').slice(0, 5);
+  return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date && hm(g.start_time) < hm(b.end_time) && hm(b.start_time) < hm(g.end_time);
+}
+async function confirmClearOfAway(bookings) {
+  const want = (bookings || []).filter(b => b.staff_id && b.block_type !== SCHEDULE_AWAY);
+  if (!want.length) return true;
+  let grey;
+  try { grey = await scheduleAwayOn(want.map(b => b.staff_id), want.map(b => b.assignment_date)); } catch (e) { return true; }
+  const hits = grey.filter(g => want.some(b => scheduleAwayOverlaps(g, b)));
+  if (!hits.length) return true;
+  const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const lines = [...new Set(hits.map(g => `${(g.profiles && g.profiles.full_name) || 'This person'} on ${day(g.assignment_date)}: ${scheduleAwayLower(g)}`))];
+  return confirm(`${lines.slice(0, 8).join('\n')}${lines.length > 8 ? '\n...' : ''}\n\nBook anyway?`);
 }
 
 // A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid

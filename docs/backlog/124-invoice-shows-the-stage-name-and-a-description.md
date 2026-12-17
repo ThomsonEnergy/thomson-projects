@@ -2,6 +2,8 @@
 
 **Status:** Built 2 Dec 2026, on `staging` (PR 692), waiting for release night.
 
+**Stage:** on staging
+
 **Summary:** The invoice shows the stage name and an invoice description, with a tick to show every line (all invoice kinds, chosen where the invoice is made)
 
 **Status in full (as written 3 Dec 2026):** **Built 2 Dec 2026, on `staging`** (PR 692), waiting for release night (migration 20261229000000 on production then)

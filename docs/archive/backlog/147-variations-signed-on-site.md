@@ -1,6 +1,8 @@
 # 147. Variations signed on site: estimate at schedule of rates or a quoted price
 
-**Status:** Planned 15 Dec 2026, waiting on the owner's yes to the plan and two questions.
+**Status:** Live, released 17 Dec 2026 (PR 889).
+
+**Stage:** live
 
 **Summary:** The client signs a variation on the spot on the tech's phone or tablet, or by email; two kinds: an estimate billed at our schedule of rates, or a quoted price.
 
@@ -18,8 +20,8 @@ Owner, 15 Dec 2026: "Need the ability to have the client sign variations onsite 
 5. **Estimate vs actual.** The variation card and the claim panel show "Estimate $X, so far $Y".
 6. **Who can do what:** any staff can create and get a schedule of rates variation signed (billed on actuals, no price risk). Quoted price stays with pricing roles unless the owner says otherwise (question 1).
 
-**Questions for the owner:**
-1. Can techs on site give a quoted (fixed) price, priced by the app from the rates and stock, or does a quoted price stay office only?
-2. Should a schedule of rates variation that is not signed (or recorded approved) be held back from invoicing, or bill with a red "Not signed" mark?
+**The two questions (the owner said yes without answering them, so the safe defaults were built, 16 Dec 2026):**
+1. Quoted prices stay office only (sell rates and markup are pricing-role data); anyone on the job can get an office-priced one signed on their device. Letting techs price on site is a follow-up if wanted.
+2. An unsigned schedule of rates variation still bills, with a red "not signed by the client" mark on the card and in the invoice panel (holding it back could stop a real invoice).
 
-Touches: `project.html` (Variations tab hooks only, no new inline code), `supabase-client.js`, `public/quote.html`, `public/js/variation-fixed-editor.js`, new `public/js/variation-sign.js`, `create-variation.js`, `accept-variation.js`, `_shared/approve-variation.js`, `approval-actions.js`, `generate-client-document-pdf.js`, `invoice-claim.js`, `price-variations.js`, `bill-variations.js`, migration `20270119000000_variation_estimates.sql` (estimate lines and signing on do and charge, `get_variation_by_token` returns the kind and rates).
+Touches: `project.html` (Variations tab hooks only), `supabase-client.js` (version bump), `public/quote.html`, `public/js/variation-fixed-editor.js`, new `public/js/variation-sign.js`, new `variation-sign.js` function, `create-variation.js`, `accept-variation.js`, `decline-by-client.js`, `_shared/approve-variation.js`, `_shared/variation-lines.js`, `finalize-quote-documents-background.js`, `generate-client-document-pdf.js`, `invoice-claim.js`, `price-variations.js`, migration `20270119000000_variation_signing.sql` (estimate lines and signing on do and charge, `get_variation_by_token` returns the kind and rates).

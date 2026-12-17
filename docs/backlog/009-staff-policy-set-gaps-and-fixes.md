@@ -2,6 +2,8 @@
 
 **Status:** Planned, waiting on the owner's pick and adviser review.
 
+**Stage:** waiting on you
+
 **Summary:** Staff policy set (gaps and fixes)
 
 **Status in full (as written 3 Dec 2026):** Planned, waiting on owner's pick

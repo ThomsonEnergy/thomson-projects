@@ -2,6 +2,8 @@
 
 **Status:** Voice messages built with team chat (spec A19a); Siri Shortcut not started.
 
+**Stage:** planned
+
 **Summary:** Voice messages in team chat + Siri Shortcut
 
 **Status in full (as written 3 Dec 2026):** Voice messages built with team chat (PROJECT_SPEC A19a), Siri not started

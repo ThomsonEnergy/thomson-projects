@@ -166,6 +166,7 @@
   .sor p { font-size: 12.5px; line-height: 1.55; margin-bottom: 6px; }
   .sor ul { margin: 2px 0 6px; padding-left: 18px; font-size: 12.5px; line-height: 1.55; }
   .sor .qtable td, .sor .qtable th { padding-top: 7px; padding-bottom: 7px; font-size: 12.5px; }
+  .sor-fit .qtable th.num { white-space: normal; } /* item 147: the rates on a phone-width variation page */
   .est-note { border: 1px solid var(--q-blue); padding: 12px 16px; font-weight: 600; font-size: 13px; margin-bottom: 22px; }
 
   /* The payment schedule is set tighter than the stage table so it usually fits under the totals;
@@ -277,7 +278,7 @@
   </div>
   <div id="approve-bar" class="q-approve-bar"></div>
 
-  <script src="/js/supabase-client.js?v=165"></script>
+  <script src="/js/supabase-client.js?v=171"></script>
   <script src="/js/schedule-of-rates.js?v=5"></script>
   <script src="/js/solar-roi.js?v=26"></script>
   <script src="/js/product-sheets.js?v=1"></script>
@@ -1120,6 +1121,7 @@
       let variationPageHtml = '';
       if (vInfo) {
         const v = thisVariation;
+        const sor = v.type === 'do_and_charge'; // item 147: charged at the schedule of rates, the lines are an estimate
         const vTotal = varLinesTotal(v.lines);
         const vGst = r2(vTotal * 0.10);
         const prevVars = (vInfo.other_variations || []).reduce((s, o) => s + varLinesTotal(o.lines), 0);
@@ -1138,8 +1140,8 @@
             : `This variation was declined${v.declined_at ? ' on ' + esc(dateText(v.declined_at)) : ''}. If you would like to go ahead after all, please contact us.`}</div>` : (v.approval_status !== 'sent' ? '' : `
           <div class="sign-form" id="var-sign-section">
             <div class="sec-title">Approve this variation</div>
-            ${validLine(v.valid_until, 'variation')}
-            <p class="note-line" style="margin-bottom:12px;">By signing you approve this variation at the price above. It is then added to your original quote and invoiced when the work is done.</p>
+            ${sor ? '' : validLine(v.valid_until, 'variation')}
+            <p class="note-line" style="margin-bottom:12px;">${sor ? `By signing you agree to this work, charged at our schedule of rates for the time and materials it takes${(v.lines || []).length ? '. The estimate above is a guide, not a fixed price' : ''}. It is invoiced when the work is done.` : 'By signing you approve this variation at the price above. It is then added to your original quote and invoiced when the work is done.'}</p>
             <label style="display:block; font-size:12px; color:var(--q-grey); margin-bottom:4px;">Your full name</label>
             <input id="vs-name" placeholder="Full name" autocomplete="name" style="${inputStyle}" />
             <label style="display:block; font-size:12px; color:var(--q-grey); margin:12px 0 4px;">Signature (draw with your finger or mouse)</label>
@@ -1170,10 +1172,17 @@
               <div><div class="k">Original ${esc(docNoun)}</div><div class="v">${esc(qNum || project.name)}${origDate ? ', accepted ' + esc(origDate) : ''}</div></div>
               <div><div class="k">Job</div><div class="v">${esc([jNum, v.job_name || project.name].filter(Boolean).join(' '))}</div></div>
             </div>
-            <p class="note-line" style="margin:0 0 18px;">This variation changes the work and price agreed in ${qNum ? 'quote ' + esc(qNum) : 'your original quote'}. Everything else in that ${esc(docNoun)}, including its terms and conditions, stays the same.${origLink ? ` <a href="${esc(origLink)}">View the original ${esc(docNoun)}</a>.` : ''}</p>
+            <p class="note-line" style="margin:0 0 18px;">${sor ? `This is extra work on your job, outside ${qNum ? 'quote ' + esc(qNum) : 'the original scope'}.` : `This variation changes the work and price agreed in ${qNum ? 'quote ' + esc(qNum) : 'your original quote'}. Everything else in that ${esc(docNoun)}, including its terms and conditions, stays the same.`}${origLink ? ` <a href="${esc(origLink)}">View the original ${esc(docNoun)}</a>.` : ''}</p>
             <div class="sec-title" style="margin-top:0;">What is changing</div>
             <p class="pg-lead">${esc(v.description)}</p>
             ${v.reason ? `<div class="sec-title">Reason for the variation</div><p class="pg-lead" style="white-space:pre-wrap;">${esc(v.reason)}</p>` : ''}
+            ${sor ? `<div class="sec-title">How this is charged</div>
+            <p class="pg-lead">At our schedule of rates below, for the time and materials it takes.</p>
+            ${(v.lines || []).length ? `<div class="sec-title">Estimate</div>
+            <table class="qtable"><thead><tr><th>Item</th><th class="num">Estimate (ex GST)</th></tr></thead>
+              <tbody>${clientVarLines(v.lines).map(l => `<tr><td>${esc(l.description)}<br><span class="muted">${varQtyText(l)}</span></td><td class="num">${money(l.amount)}</td></tr>`).join('')}</tbody></table>
+            <div class="totals"><div class="l">Estimate (ex GST): ${money(vTotal)}</div><div class="big">Estimate inc GST: ${money(vTotal + vGst)}</div><div class="l">A guide only: the invoice is for the actual time and materials.</div></div>` : ''}
+            ${(vInfo.rates || []).length ? `<div class="sec-title">Schedule of rates</div><div class="sor sor-fit">${scheduleOfRatesHtml(vInfo.rates, vInfo.rates_reviewed_on)}</div>` : ''}` : `
             <div class="sec-title">Price of this variation</div>
             <table class="qtable">
               <thead><tr><th>Item</th><th class="num"></th><th class="num">Price (ex GST)</th></tr></thead>
@@ -1194,6 +1203,7 @@
                 <tr><td><strong>Revised total (inc GST${stcTotal > 0 ? ', before any STC credit' : ''})</strong></td><td class="num"><strong>${money((baseTotal + prevVars + vTotal) * 1.1)}</strong></td></tr>
               </tbody>
             </table>
+            `}
             ${signHtml}
           </div>
         </section>`;
@@ -1206,7 +1216,17 @@
         : coverHtml + introHtml + (optView ? proposalOptionsPageHtml(optView, { esc, money, headHtml, slabsHtml: slabsSvg('light') }) : '') + scopeHtml + systemHtml + savingsHtml + investHtml + breakdownHtml + workingHtml + photosPageHtml + ratesPageHtml + termsPageHtml;
       if (optView) wireProposalOptions();
       // on screen only (never on the PDF): clients with a portal login see every quote and job there (item 74)
-      content.insertAdjacentHTML('beforeend', '<p class="portal-note" style="text-align:center; font-size:13px; color:var(--q-grey); margin:18px 0 30px;">Have a client portal login? <a href="/portal.html">See all your quotes and jobs</a>.</p>');
+      // Item 147: signed on site, on a staff member's phone (&onsite=1&job=<id>): straight to the sign box,
+      // then a big "hand it back" box with the way back to the job. No portal line on someone else's phone.
+      const onSite = vInfo && new URLSearchParams(location.search).get('onsite') === '1';
+      if (onSite) {
+        const jobId = new URLSearchParams(location.search).get('job') || '';
+        const done = thisVariation.approval_status === 'approved';
+        content.insertAdjacentHTML('afterbegin', `<div class="onsite-box" style="margin:12px; padding:14px; border-radius:8px; background:${done ? '#e8f5ec' : '#eef3fb'}; color:#0a0a0a; font-size:15px;">${done
+          ? `<b>Signed, thank you.</b> Please hand this back.${/^[0-9a-f-]{36}$/.test(jobId) ? `<a class="q-btn" style="display:block; text-align:center; margin-top:10px; padding:14px;" href="/project.html?id=${jobId}&tab=variations">Back to the job</a>` : ''}`
+          : '<b>Please read this variation, then sign at the bottom.</b>'}</div>`);
+        setTimeout(() => { const sec = !done && document.getElementById('var-sign-section'); if (sec) sec.scrollIntoView({ block: 'start' }); else scrollTo(0, 0); }, 300);
+      } else content.insertAdjacentHTML('beforeend', '<p class="portal-note" style="text-align:center; font-size:13px; color:var(--q-grey); margin:18px 0 30px;">Have a client portal login? <a href="/portal.html">See all your quotes and jobs</a>.</p>');
 
       content.querySelectorAll('.stage-summary-row').forEach(row => {
         row.addEventListener('click', () => {
@@ -1219,7 +1239,7 @@
         });
       });
 
-      const topTotal = money(vInfo ? varLinesTotal(thisVariation.lines) * 1.1 : (stcTotal > 0 ? totalAfterStc : totalIncGst));
+      const topTotal = vInfo && thisVariation.type === 'do_and_charge' ? ((thisVariation.lines || []).length ? 'Est. ' + money(varLinesTotal(thisVariation.lines) * 1.1) : 'Schedule of rates') : money(vInfo ? varLinesTotal(thisVariation.lines) * 1.1 : (stcTotal > 0 ? totalAfterStc : totalIncGst));
       document.getElementById('topbar-total').innerHTML = `
         <p class="subtitle" style="margin:0 0 2px; font-size:10px; text-transform:uppercase; letter-spacing:0.04em;">${vInfo ? 'This variation' : 'Total'}</p>
         <p style="margin:0; font-weight:700; font-size:16px;">${topTotal}</p>

@@ -2,6 +2,8 @@
 
 **Status:** Planned 29 Nov 2026, waiting on yes.
 
+**Stage:** waiting on you
+
 **Summary:** Xero actuals against the forecast: TEops saves the Xero Profit and Loss by month and the bank balance each night, and a Forecast page shows actual against the owner's FY27 forecast, hours charged against 11,000 a year, and progress to $300,000 spare
 
 **High lead time:** N · **Depends on:** Xero custom connection needs `accounting.reports.read` (same owner step as item 100)

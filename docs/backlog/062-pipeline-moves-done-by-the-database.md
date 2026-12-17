@@ -2,6 +2,8 @@
 
 **Status:** Planned 9 Nov 2026, waiting on yes (item 123 PR B carries it).
 
+**Stage:** waiting on you
+
 **Summary:** Pipeline moves done by the database: task gate, handover check and all-paid check as triggers, no-quote invoices move to Awaiting Payment, board quote columns for quotes only, 9 jobs put back in the right column
 
 **Status in full (as written 3 Dec 2026):** Planned 9 Nov 2026, waiting on yes

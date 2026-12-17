@@ -2,6 +2,8 @@
 
 **Status:** Bug. Step 1 done 24 Nov 2026; steps 2 to 4 waiting on yes.
 
+**Stage:** waiting on you
+
 **Was headed:** ServiceM8 deposits find their own way onto moved jobs (bug, planned 24 Nov 2026; step 1 done, steps 2 to 4 waiting on yes)
 
 **Step 1 done 24 Nov 2026 (owner: "Just fix that one job yeah"):** J7021's paid claim is on production as written below, backup `backup_20261124.j7021_cost_centres`. Steps 2 to 4 (the nightly check, removing the manual tick) are not built.

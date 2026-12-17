@@ -2,6 +2,8 @@
 
 **Status:** Bug found 13 Nov 2026, planned, waiting on yes. Build after item 121.
 
+**Stage:** waiting on you
+
 **Summary:** A bill line that is the same item as a hand-typed PO line takes that line over instead of adding another (PO2020 doubled: the bill's five lines were added beside the five typed ones); the reader pairs by quantity and price when wording and part number do not, a Same as... choice for the rest, PO2020 repaired
 
 **Status in full (as written 3 Dec 2026):** Found 13 Nov 2026, planned, waiting on yes

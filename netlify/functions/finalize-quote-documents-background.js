@@ -46,6 +46,15 @@ async function variationSigned(supabaseAdmin, variationId) {
     .update({ documents_finalized_at: new Date().toISOString() }).eq('id', variationId).is('documents_finalized_at', null).select('id');
   if (claimErr || !claimed || !claimed.length) return;
 
+  // a schedule of rates one (item 147) changes no price on the quote: only its own signed PDF is made
+  if (entry.variation_type === 'do_and_charge') {
+    try {
+      const path = await makePdf('variation', entry.id);
+      await addDocument(supabaseAdmin, entry.project_id, 'Variations', path, `Variation ${entry.variation_number || 1} - ${safe(entry.description)} (signed).pdf`);
+    } catch (err) { console.error('variation PDF failed:', err.message); }
+    return;
+  }
+
   const { data: job } = await supabaseAdmin.from('projects').select('id, name, job_number, quote_number, quote_pdf_path, source_quote_id').eq('id', entry.project_id).single();
   const { data: source } = job.source_quote_id
     ? await supabaseAdmin.from('projects').select('quote_number, quote_pdf_path').eq('id', job.source_quote_id).maybeSingle()

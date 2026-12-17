@@ -82,6 +82,12 @@ Build on the existing feeds:
 
 Suggests electricity plans for a quote's address from the AER's Consumer Data Right plan data (downloaded daily by `sync-energy-plans`, listed on the ops manager's workers), costed with the savings estimate's own maths, not an AI web search; staff choose what goes on the proposal and nothing is sent automatically. Writes only its own `energy_plans` table. Wholesale-price plans are not estimated (the app says so); a proper wholesale estimate is backlogged as item 35. Detail in `docs/IDEAS_BACKLOG.md` item 34.
 
+## Site report sorter (built 17 Dec 2026, backlog item 151, spec A43)
+
+- **What it does:** on request only (the Sort it out button, or after Say it): sorts what an electrician said or typed at clock-out into work done, parts used (matched to Stock by code, never by id, only when clearly the same item) and what is left to do, with up to three questions for what is missing. It saves nothing: the person checks it and saves.
+- **Code:** prompt `agents/prompts/site-report-sort.js`; the sorter `netlify/functions/_shared/site-report-sort.js`; `site-report-read.js` (any active login; also speech to text through AssemblyAI). Model: Sonnet 5.5, structured output.
+- **Evals:** `agents/evals/site-report/` (code checks run with no key; six made-up reports run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session.
+
 ## Picture tagger (built 11 Nov 2026, backlog item 73b, live 12 Nov 2026, off until the owner switches it on)
 
 Reads every picture added to a job and tags it with what is in it: the brands it can see, what it shows (inverter, battery, solar panels, switchboard and so on, from a fixed list), models read off a label, and the kind of picture (finished install, in progress, before, damage, label, paperwork, site). It also writes one plain caption and marks a picture fine to show another customer only when it is a finished install with no people and nothing identifying in it (the code checks the model's own flags, it does not take the model's word alone).

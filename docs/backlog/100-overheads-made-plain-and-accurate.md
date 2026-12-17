@@ -2,6 +2,8 @@
 
 **Status:** Planned 18 Nov 2026, model settled with the owner 10 Dec 2026 (see "The final plan"), waiting on yes to build.
 
+**Stage:** waiting on you
+
 **Summary:** Overheads made plain and accurate: each person's own direct cost on their rate (no averages), indirect as one figure per job hour from the Xero Profit and Loss and real timesheet hours, the % of job profit and its typed-in figure gone
 
 **High lead time:** N · **Depends on:** Xero custom connection needs `accounting.reports.read`

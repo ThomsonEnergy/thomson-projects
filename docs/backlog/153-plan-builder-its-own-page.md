@@ -2,6 +2,8 @@
 
 **Status:** Planned 17 Dec 2026, mockups sent, waiting on yes and two questions. Replaces the drawing parts of items 152 and 114.
 
+**Stage:** waiting on you
+
 **Summary:** A desktop-only Plan builder page and a Plans dashboard (like Pylon's): open it from a quote or job, start from an uploaded picture set to scale, an aerial picture picked on a map, a PDF or a blank sheet, drag items from a toolbar in four groups (Solar, Electrical, Trenching, Aircon), draw runs that measure themselves, send the counts to the quote as lines and the sheets to the proposal.
 
 **Owner's ask (17 Dec 2026):** "Rather than doing these in the quote or job page lets make a whole page for building plans. It doesn't need to work on mobile for now, only desktop, and each quote will say build in plan builder. It then pushes the job info into that page and we have a dashboard like the Pylon one where all the plans go. You click into them and can upload a picture and set it to size, or type an address in and select the grid where you want the pic using Google Maps or Nearmap and purchase it. Then you can draw in what you want. Have a toolbar to the left or right with different categories: solar, electrical, trenching, aircons. Drag and drop the items to where we want and run the cable runs and it counts how many metres."

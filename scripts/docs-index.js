@@ -6,6 +6,11 @@
 //      "**Status:** ..." line; the Touches column is read from the item's own
 //      "Touches:" lines. Check fails when the index is out of date, a title or status
 //      is too long, or two open items share a number.
+//      Each open item also has a "**Stage:** <word>" line, one of the fixed words in
+//      netlify/functions/_shared/build-board.js, which the Build board page groups by.
+//      --write adds a missing one (guessed from the Status line); check fails on a
+//      missing or unknown word. docs/BUILT.md is the same kind of index for the built
+//      items in docs/archive/backlog/, for the board's Live column.
 //   2. docs/PROJECT_SPEC.md is an index written from docs/spec/*.md the same way.
 //   3. docs/DECISIONS.md holds one short line per decision. Check fails on a line over
 //      LINE_MAX characters or a file over DECISIONS_MAX bytes; --write moves the oldest
@@ -17,6 +22,8 @@
 // 3 Dec 2026 they had grown to 800 KB between them. Reads and writes docs/ only.
 const fs = require('fs');
 const path = require('path');
+
+const { STAGES, guessStage } = require('../netlify/functions/_shared/build-board');
 
 const root = path.join(__dirname, '..');
 const docs = path.join(root, 'docs');
@@ -38,7 +45,7 @@ const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n'); // the la
 const list = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.md')).sort() : []);
 
 // Replaces the text between <!-- name:start --> and <!-- name:end --> in a file.
-function fillMarkers(file, name, body) {
+function fillMarkers(file, name, body, max = INDEX_MAX) {
   const rel = path.relative(root, file);
   const text = read(file);
   const re = new RegExp(`(<!-- ${name}:start[^>]*-->\\n)[\\s\\S]*?(<!-- ${name}:end -->)`);
@@ -49,7 +56,7 @@ function fillMarkers(file, name, body) {
     else problem(rel, 'out of date: run npm run docs and commit the result');
   }
   const size = Buffer.byteLength(next);
-  if (size > INDEX_MAX) problem(rel, `${Math.round(size / 1024)} KB, over the ${INDEX_MAX / 1024} KB limit: shorten the titles and statuses, or move finished items to the archive`);
+  if (size > max) problem(rel, `${Math.round(size / 1024)} KB, over the ${max / 1024} KB limit: shorten the titles and statuses, or move finished items to the archive`);
 }
 
 // ---- 1. Backlog ----
@@ -75,7 +82,7 @@ function backlogItems(dir, strict) {
     const rel = path.relative(root, path.join(dir, f));
     const name = f.match(/^(\d{3})([a-z]?)-[a-z0-9-]+\.md$/);
     if (!name) { problem(rel, 'name it <three digit number>-<short-name>.md, for example 074-client-portal.md'); continue; }
-    const text = read(path.join(dir, f));
+    let text = read(path.join(dir, f));
     const head = text.match(/^# (\d+[a-z]?)\. (.+)(\n|$)/);
     const num = `${parseInt(name[1], 10)}${name[2]}`;
     if (!head || head[1] !== num) { problem(rel, `the first line must be "# ${num}. <title>"`); continue; }
@@ -85,7 +92,16 @@ function backlogItems(dir, strict) {
       if (!status) problem(rel, 'needs a "**Status:** ..." line under the title');
       else if (status.length > STATUS_MAX) problem(rel, `Status line is ${status.length} characters, ${STATUS_MAX} at most (the detail goes in the body)`);
     }
-    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', touches: strict ? touches(text) : '' });
+    let stage = (text.match(/^\*\*Stage:\*\* (.+)$/m) || [])[1];
+    if (strict && status && !stage) {
+      stage = guessStage(status);
+      if (write) {
+        // A blank line between the two, so a chat changing the Status and one changing the Stage never clash.
+        text = text.replace(/^(\*\*Status:\*\* .+)$/m, `$1\n\n**Stage:** ${stage}`);
+        fs.writeFileSync(path.join(dir, f), text);
+      } else problem(rel, `needs a "**Stage:** ..." line: run npm run docs (it adds "${stage}" from the Status line), then check the word`);
+    } else if (strict && stage && !STAGES[stage]) problem(rel, `Stage "${stage}" is not one of: ${Object.keys(STAGES).join(', ')}`);
+    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', touches: strict ? touches(text) : '' });
   }
   return items;
 }
@@ -103,9 +119,13 @@ const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
   const next = Math.max(0, ...open.map((i) => i.n), ...built.map((i) => i.n)) + 1;
   const cell = (s) => s.replace(/\|/g, '\\|');
   const rows = open.sort((a, b) => a.n - b.n || a.num.localeCompare(b.num))
-    .map((i) => `| ${i.num} | [${cell(i.title)}](backlog/${i.f}) | ${cell(i.status)} | ${i.touches} |`);
-  const body = [`${open.length} open items. Next free item number: **${next}**.`, '', '| # | Item | Status | Touches |', '|---|------|--------|---------|', ...rows].join('\n');
+    .map((i) => `| ${i.num} | [${cell(i.title)}](backlog/${i.f}) | ${i.stage} | ${cell(i.status)} | ${i.touches} |`);
+  const body = [`${open.length} open items. Next free item number: **${next}**.`, '', '| # | Item | Stage | Status | Touches |', '|---|------|-------|--------|---------|', ...rows].join('\n');
   fillMarkers(path.join(docs, 'IDEAS_BACKLOG.md'), 'index', body);
+  const short = (s) => (s.length > STATUS_MAX ? `${s.slice(0, STATUS_MAX - 3)}...` : s);
+  const builtRows = built.sort((a, b) => b.n - a.n || b.num.localeCompare(a.num))
+    .map((i) => `| ${i.num} | [${cell(i.title)}](archive/backlog/${i.f}) | ${cell(short(i.status))} |`);
+  fillMarkers(path.join(docs, 'BUILT.md'), 'index', [`${built.length} built items, newest number first.`, '', '| # | Item | Status |', '|---|------|--------|', ...builtRows].join('\n'), Infinity);
 }
 
 // ---- 2. Spec ----

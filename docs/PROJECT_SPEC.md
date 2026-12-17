@@ -65,6 +65,9 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A38. New hire join link](spec/A38-new-hire-join-link.md)
 - [A39. Battery options on a proposal](spec/A39-battery-options-on-a-proposal.md)
 - [A40. Packing, travelling or on site](spec/A40-packing-travelling-on-site.md)
+- [A41. Schedule: Not available (grey time)](spec/A41-schedule-not-available.md)
+- [A42. Build board](spec/A42-build-board.md)
+- [A43. Site report: what I did, what I used, left to do (backlog item 151, built 17 Dec 2026, migration 20270121000000)](spec/A43-site-report.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 

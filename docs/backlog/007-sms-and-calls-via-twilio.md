@@ -2,6 +2,8 @@
 
 **Status:** Planned 25 Nov 2026 in five PRs, waiting on yes and the owner's answers.
 
+**Stage:** waiting on you
+
 **Summary:** SMS and calls via Twilio: texts first on the web (Inbox Texts tab, each text linked to a job), port 0455 with calls still ringing as today, then calls on laptops, then iPhone ringing
 
 **Status in full (as written 3 Dec 2026):** Planned 25 Nov 2026 in five PRs, waiting on yes and the owner's answers (see "Build plan" in item 7)

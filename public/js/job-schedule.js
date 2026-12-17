@@ -1,7 +1,7 @@
 // The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed"
 // badges, Move and Cancel per day, Email client booking, Ask client to pick a time, the time
 // options sent and every schedule email. Loaded by project.html; needs supabase-client.js
-// (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule) and the page's own
+// (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule, SCHEDULE_AWAY, scheduleAwayLower, confirmClearOfAway) and the page's own
 // openScheduleStaffPanel(project) for Book people (js/book-people.js, loadBookPeople). Writes go through
 // /.netlify/functions/schedule-client (Admin, Finance, Sales), reads straight from the tables.
 (function () {
@@ -389,6 +389,8 @@
       const m = move();
       if (!m.date || !m.start || !m.end || m.end <= m.start) { errBox(msg, 'Pick the day and a finish after the start.'); return; }
       if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
+      // the new day or times landing on someone's grey "Not available" time (item 145) asks first
+      if (!(await confirmClearOfAway(g.rows.map((r) => ({ ...r, assignment_date: m.date, start_time: m.start, end_time: m.end }))))) return;
       btn.disabled = true; btn.textContent = 'Moving...';
       try {
         await call({ action: 'move', assignmentIds: ids, ...m, email: emailTick.checked, ...(emailTick.checked ? readEmail(ov) : {}) });
@@ -442,7 +444,7 @@
     const from = all.reduce((a, b) => (a < b ? a : b));
     const to = all.reduce((a, b) => (a > b ? a : b));
     const [{ data: existingAll }, { data: leave }] = await Promise.all([
-      supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, profiles(full_name), projects(name, job_number)').in('staff_id', o.staffIds).gte('assignment_date', from).lte('assignment_date', to),
+      supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name), projects(name, job_number)').in('staff_id', o.staffIds).gte('assignment_date', from).lte('assignment_date', to),
       supabaseClient.from('leave_requests').select('staff_id, start_date, end_date, profiles!leave_requests_staff_id_fkey(full_name)').in('staff_id', o.staffIds).eq('status', 'approved').lte('start_date', to).gte('end_date', from),
     ]);
     const existing = (existingAll || []).filter((e) => !(excludeIds && excludeIds.has(e.id)));
@@ -457,7 +459,9 @@
       if (hits.length || away.length) {
         clashes += 1;
         row.style.opacity = '0.6';
-        const why = hits.length
+        const why = hits.length && hits[0].block_type === SCHEDULE_AWAY // grey "Not available" time (item 145)
+          ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'}: ${scheduleAwayLower({ ...hits[0], note: null })} on ${fmtDay(hits[0].assignment_date)}`
+          : hits.length
           ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'} is booked ${hhmm(hits[0].start_time)} to ${hhmm(hits[0].end_time)} on ${fmtDay(hits[0].assignment_date)}${hits[0].projects ? ' (' + (hits[0].projects.job_number ? 'J' + hits[0].projects.job_number + ' ' : '') + (hits[0].projects.name || '') + ')' : ''}`
           : `${(away[0].profiles && away[0].profiles.full_name) || 'Someone'} is on leave ${fmtDay(away[0].start_date)}${away[0].end_date !== away[0].start_date ? ' to ' + fmtDay(away[0].end_date) : ''}`;
         st.innerHTML = `<span style="color:var(--red);">${esc(why)}</span>`;

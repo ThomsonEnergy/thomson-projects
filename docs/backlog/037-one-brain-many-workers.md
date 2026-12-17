@@ -2,6 +2,8 @@
 
 **Status:** Step 5 (Postie filing) built 27 Oct 2026, on `staging`; rest waiting on yes.
 
+**Stage:** on staging
+
 **Summary:** One brain, many workers: see everywhere, event routing, Postie filing and learning, My Plan, enquiry to draft quote (`docs/AI_AGENTS_PLAN.md`)
 
 **High lead time:** N · **Depends on:** Owner's yes to remove the 4 wrong labels on production; staff notice for per-person email

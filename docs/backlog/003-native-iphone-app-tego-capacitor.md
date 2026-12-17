@@ -2,6 +2,8 @@
 
 **Status:** Stage 1 built, waiting on Apple Developer enrolment.
 
+**Stage:** waiting on others
+
 **Summary:** Native iPhone app (TEgo, Capacitor)
 
 **Status in full (as written 3 Dec 2026):** Stage 1 built, waiting on Apple

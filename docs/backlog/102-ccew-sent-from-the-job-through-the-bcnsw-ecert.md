@@ -2,6 +2,8 @@
 
 **Status:** Planned 20 Nov 2026; cannot start until BCNSW gives API access.
 
+**Stage:** waiting on others
+
 **Was headed:** CCEW sent from the job through the BCNSW eCert API (planned 20 Nov 2026, owner said "let's build it"; cannot start until BCNSW gives API access and the technical pack)
 
 Owner, 20 Nov 2026: "is it possible to use Formbay or ecert.buildingcommission.nsw.gov.au to fill out ccew for electrical jobs not solar ones. Save us logging into their portal and manually filling it in."

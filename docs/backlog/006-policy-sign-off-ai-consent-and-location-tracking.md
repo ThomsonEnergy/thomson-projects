@@ -2,6 +2,8 @@
 
 **Status:** Partly built. Needs adviser review of the notice, then 14 days' notice.
 
+**Stage:** waiting on others
+
 **Summary:** Policy sign-off, AI consent, location tracking
 
 **Status in full (as written 3 Dec 2026):** Partly built
