@@ -9,6 +9,31 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: Schedule page improvements
+- **Reported:** 20 Dec 2026, 08:25 pm by Cooper McGrath
+- **Page/feature:** schedule page
+- **What they want:** Problem
+The schedule page is hard to read at a glance. The clocked-in panel takes up a lot of space, so the scheduling chart is smaller than it could be. In the week view, every job bar fills the full width of the day no matter how long the booking is. A 3-hour job and an 8-hour day look the same, so I can't tell whether someone's day is fully booked without reading the times on each job.
+
+Proposed changes
+
+1. Minimise the clocked-in panel
+- Add a button to collapse the panel showing who's clocked in.
+- When it's collapsed, the scheduling chart expands to use the extra space.
+- Remember the setting, so it stays collapsed until I open it again.
+
+2. Size job bars by booked hours in the week view
+- Make each job bar's length match its booked time, similar to how the day view works.
+- A 3-hour booking takes up roughly 3/8 of the day, and a full 8-hour day fills the whole space.
+- Jobs sit in time order across the day, so gaps show up as empty space.
+
+Why it helps
+- A bigger, clearer schedule
+- Spot gaps and part-booked days at a glance, without reading every time
+- Faster scheduling and better use of the crew's hours
+- Less risk of double-booking or leaving someone short of work
+- **Record id:** dc60dbad-1123-4973-8f33-444a1cb65a0e
+
 ### Update idea: Activity indicators on the job pipeline
 - **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
 - **Page/feature:** job pipeline
