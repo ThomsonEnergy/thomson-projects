@@ -6,6 +6,10 @@
 // holds it at Awaiting Action until they're ticked), 'handover' tasks are
 // the sign-off checklist after the work.
 
+// The battery job's Formbay task: done before the job, and ticked by itself when a Formbay form is
+// made or linked from the job's STCs tab (formbay-sync.js, item 123 B7). It does not hold the booking.
+const FORMBAY_TASK = 'Create the Formbay battery form (BSTC) from the STCs tab';
+
 function tasksFor(template, a) {
   const pre = (description) => ({ description, task_type: 'prejob', required_before_scheduling: true });
   const handover = (description) => ({ description, task_type: 'handover', required_before_scheduling: false });
@@ -61,15 +65,15 @@ function tasksFor(template, a) {
     if (a.state_rebate === 'Yes') rows.push(pre('Check the state rebate or loan paperwork can be stacked with the federal discount and lodge it'));
     if (a.backup_needs) rows.push(pre(`Design the backup circuits: ${a.backup_needs}`));
     if (a.internet === 'No') rows.push(pre('No internet at the site: arrange a 4G modem or SIM for battery monitoring and VPP'));
+    rows.push({ description: FORMBAY_TASK, task_type: 'prejob', required_before_scheduling: false });
 
     rows.push(handover('Photograph the installed battery location showing the AS/NZS 5139 clearances and signage (caption the photo "battery")'));
     rows.push(handover('Record the battery and inverter serial numbers under Installed equipment'));
     rows.push(handover('Register the battery for VPP / monitoring and show the client the app'));
     rows.push(handover('Test the backup circuits with the grid off and show the client what stays on'));
-    rows.push(handover('Create the Formbay battery job (BSTC) and upload the compliance documents'));
   }
 
   return rows;
 }
 
-module.exports = { tasksFor };
+module.exports = { tasksFor, FORMBAY_TASK };
