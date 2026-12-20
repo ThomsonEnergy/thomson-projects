@@ -87,7 +87,7 @@ Every build goes through the same five steps, each a skill in `.claude/skills/` 
 4. **Ship** `/ship`: PR from `.github/pull_request_template.md` with the before and after table, screenshots on the `pr-assets` branch (never a public host), docs written back, merge by the release rules.
 5. **Look after** `/weekly-cleanup`: weekly read-only sweep, worst first, one fix PR after the yes.
 
-**Big builds split into agents (owner's rule from 20 Dec 2026).** A build with 3 or more separate parts: Fable plans, then hands each part to a subagent with the model and effort for that part (named agents in `.claude/agents/`). Small jobs and unknown bugs stay in one chat. Full rule: `docs/BUILD_ORCHESTRATION.md`.
+**Big builds split into agents (owner's rule from 20 Dec 2026).** A build with 3 or more separate parts: the main chat plans (Fable recommended), then hands each part to a subagent with the model and effort for that part (named agents in `.claude/agents/`). Small jobs and unknown bugs stay in one chat. Where the account cannot run Fable, the chat and its Fable parts fall back to Opus at `max` by themselves. Full rule: `docs/BUILD_ORCHESTRATION.md`.
 
 Every plan now includes a **Done means** list (3 to 6 checks as clicks a person could do). A page over its budget in `scripts/page-budgets.json` fails `check`; raise a budget only with a reason in the PR, and never for `project.html` or `settings.html`.
 

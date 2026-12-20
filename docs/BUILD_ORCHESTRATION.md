@@ -1,6 +1,6 @@
-# Build orchestration: Fable plans, agents build
+# Build orchestration: one chat plans, agents build
 
-**Status: agreed 20 Dec 2026 (Jasper).** How a Fable chat splits a big build into parts and hands each part to a subagent with the right model and effort. It sits inside the software factory (`docs/SOFTWARE_FACTORY.md`), it does not replace it.
+**Status: agreed 20 Dec 2026 (Jasper).** How the main chat splits a big build into parts and hands each part to a subagent with the right model and effort. It sits inside the software factory (`docs/SOFTWARE_FACTORY.md`), it does not replace it.
 
 ## When to use it
 
@@ -11,7 +11,7 @@ Agents cost tokens to get their bearings, so splitting a small job costs more th
 
 ## How it runs
 
-1. **Plan in the main chat (Fable).** The normal plan and footer, plus a parts list: each part's files, its Done means checks, the decisions already made (table and column names, RPC names, API shapes) and the order (the migration before the page that reads it).
+1. **Plan in the main chat (Fable recommended, Opus if the account cannot run Fable, see below).** The normal plan and footer, plus a parts list: each part's files, its Done means checks, the decisions already made (table and column names, RPC names, API shapes) and the order (the migration before the page that reads it).
 2. **`/new-feature` as normal.** One branch for the whole build. Agents work in that branch, never their own.
 3. **Hand each part to an agent** (table below). Parts that touch different files run together in one message. Parts on the same file run one after the other.
 4. **Brief every agent fully.** It only knows what is in its prompt: the goal, the exact files it may touch, the decisions already made, what is out of scope, and the Done means checks it must meet. Tell it to follow `CLAUDE.md` and `/code-structure`.
@@ -35,6 +35,14 @@ Follows the model guide in `CLAUDE.md` ("Plan mode: name the best model and effo
 - Never Haiku for code that ships.
 - If a part does not clearly fit a row, take the stronger option.
 - The named agents live in `.claude/agents/`. Their model and effort are set in each file.
+
+## When Fable is not available (owner's rule from 20 Dec 2026)
+
+Fable is the first choice wherever the table says Fable. Some subscriptions (Cooper's) only run Fable on paid credits, so:
+
+- **Planning:** plan on Fable. If the chat cannot switch to Fable, or the account has no Fable left, plan on Opus at `high` (`max` for money, stock, RLS or migrations) and say so in the `Best model:` line.
+- **Agents:** call the Fable parts with Fable. If that agent call fails because the model is not available on the account (no access, no credits, usage limit), check `git status` for anything it half wrote, keep or undo it, then run the same part again with `model: opus` and `effort: max`. Never stop the build over it.
+- **Say so:** the final reply names any part that ran on Opus instead of Fable, so the owner can ask for a Fable review of it later.
 
 ## Why
 
