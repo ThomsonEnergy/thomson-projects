@@ -4,7 +4,7 @@
 
 **By:** Jasper
 
-Owner (17 Dec 2026): Boss is to build through his own Claude Code chats with the owner's full say, "so that we know who did what" and "we're not stepping on each other's toes". The rule is `CLAUDE.md`, "Two people build"; his setup is `docs/CLAUDE_CODE_SETUP.md` (both live 17 Dec 2026, PR 893).
+Owner (17 Dec 2026): Cooper is to build through his own Claude Code chats with the owner's full say, "so that we know who did what" and "we're not stepping on each other's toes". The rule is `CLAUDE.md`, "Two people build"; his setup is `docs/CLAUDE_CODE_SETUP.md` (both live 17 Dec 2026, PR 893).
 
 ## What was there
 
