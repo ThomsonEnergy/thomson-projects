@@ -9,6 +9,36 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: Job paperwork follow-up tracker
+- **Reported:** 20 Dec 2026, 08:23 pm by Cooper McGrath
+- **Page/feature:** Job Card
+- **What they want:** Problem
+When I'm doing a job's invoicing, I often have to chase the crew for photos, the description of works or the materials used. This slows down invoicing, and right now we have no record of how often it happens or who it involves.
+
+Proposed feature
+Add a "Follow-up required" section to the invoicing step of each job, with a tick box for each item I had to chase:
+- Photos missing or incomplete
+- Description of works missing or unclear
+- Materials not added or incorrect
+- Other (with a short comment field)
+If nothing is ticked, the job counts as "complete first time".
+
+How it tracks
+- The ticks are automatically linked to the staff assigned to that job.
+- Each person builds up a record over time: number of jobs, number needing follow-up, and which items were missing most often.
+- A simple report shows each person's "complete first time" percentage, filterable by date range and job type.
+
+How we'd use it
+- As a KPI for job completion quality, for both tradespeople and apprentices
+- To spot patterns early (for example, one person regularly missing materials) and target training
+- As the basis for a team quality bonus (for example, 90%+ complete first time for the month)
+- To cut the time spent chasing paperwork and speed up invoicing
+
+Notes
+- On jobs with several staff, it should probably be recorded against the job lead, or against everyone on the job, to keep it fair.
+- Later on, it could link to a required photo checklist for each job type, so jobs can't be marked complete until the photos are uploaded.
+- **Record id:** d6bc4c34-c3d7-47d5-98f8-d15e47a9eed2
+
 ### Update idea: Fill application via Claude" button for CER Installer Portal applications
 - **Reported:** 20 Dec 2026, 08:22 pm by Cooper McGrath
 - **What they want:** Problem
