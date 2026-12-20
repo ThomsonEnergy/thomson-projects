@@ -143,7 +143,7 @@
         <span class="pg-date">${esc(ratesAsAtText(data.reviewed_on))}</span></div>`;
       const siteLink = s.website ? (/^https?:/i.test(s.website) ? s.website : 'https://' + s.website) : '';
       const logoImg = s.logo_url
-        ? `<img class="pg-logo" src="${s.logo_url}" alt="${esc(s.company_name || '')}" />`
+        ? `<img class="pg-logo" src="${esc(s.logo_url)}" alt="${esc(s.company_name || '')}" />`
         : `<span class="pg-brand-name">${esc(s.company_name || '')}</span>`;
 
       const head = `<div class="pg-head"><div>${siteLink ? `<a href="${esc(siteLink)}">${logoImg}</a>` : logoImg}</div>${contactHtml}</div>`;

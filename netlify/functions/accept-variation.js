@@ -49,6 +49,6 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: JSON.stringify({ ok: true }) };
   } catch (err) {
     console.error('accept-variation error:', err.message);
-    return { statusCode: err.statusCode || 500, body: JSON.stringify({ ok: false, error: err.message }) };
+    return { statusCode: err.statusCode || 500, body: JSON.stringify({ ok: false, error: err.statusCode ? err.message : 'Something went wrong on our side. Please try again, or call us.' }) };
   }
 };

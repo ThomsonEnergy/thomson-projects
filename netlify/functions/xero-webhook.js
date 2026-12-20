@@ -11,6 +11,7 @@
 const crypto = require('crypto');
 const { getAdminClient } = require('./_shared/require-admin');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
+const { sameText } = require('./_shared/same-text');
 const { xeroRequest } = require('./_shared/xero-client');
 const { regenerateInvoicePdf } = require('./_shared/regenerate-invoice-pdf');
 const { advanceToActionOrReady, checkAndAdvanceComplete } = require('./_shared/advance-job-stage');
@@ -35,7 +36,7 @@ exports.handler = async (event) => {
 
   const signature = event.headers['x-xero-signature'] || event.headers['X-Xero-Signature'];
   const expected = crypto.createHmac('sha256', webhookKey).update(rawBody, 'utf8').digest('base64');
-  if (signature !== expected) {
+  if (!sameText(signature, expected)) {
     // Wrong signature - could be a forged request, or the validation
     // handshake before the key was saved correctly. Either way, don't
     // process it, but still respond quickly.

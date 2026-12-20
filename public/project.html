@@ -49,7 +49,7 @@
   </style>
   <script src="/js/prebuild-form.js?v=7"></script>
   <script src="/js/feed.js?v=11"></script>
-  <script src="/js/email-view.js?v=4"></script>
+  <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=19"></script>
   <script src="/js/po-bills-match.js?v=2"></script>
   <script src="/js/job-schedule.js?v=9"></script>
@@ -2083,7 +2083,7 @@
               <tbody>
                 ${changes.map(c => `
                   <tr>
-                    <td data-label="Stage">${c.cost_centre_name}</td>
+                    <td data-label="Stage">${escapeHtml(c.cost_centre_name)}</td>
                     <td class="num" data-label="Was">${money(c.old_amount)}</td>
                     <td class="num" data-label="Now">${money(c.new_amount)}</td>
                     <td class="num" data-label="Change" style="color:${c.new_amount >= c.old_amount ? 'var(--green)' : 'var(--red)'};">${c.new_amount >= c.old_amount ? '+' : ''}${money(c.new_amount - c.old_amount)}</td>
@@ -3735,7 +3735,7 @@
                             <td data-label=""><span class="subtitle" style="font-size:11px;">See Invoices tab</span></td>
                           </tr>` : `
                           <tr>
-                            <td data-label="Invoice">${inv.invoice_number}</td>
+                            <td data-label="Invoice">${escapeHtml(inv.invoice_number)}</td>
                             <td class="num" data-label="Amount">${money(Number(inv.labour_amount) + Number(inv.material_amount))}</td>
                             <td data-label="Sent">${new Date(inv.sent_at).toLocaleDateString('en-AU')}</td>
                             <td data-label="">

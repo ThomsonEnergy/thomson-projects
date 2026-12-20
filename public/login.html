@@ -87,7 +87,7 @@
 
       const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
       if (error) {
-        msg.innerHTML = `<div class="error-box">${error.message}</div>`;
+        msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`;
         return;
       }
       // entity_id is the signed-in user's own id - the new admin Logs page
