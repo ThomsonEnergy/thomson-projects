@@ -9,6 +9,41 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: Fill application via Claude" button for CER Installer Portal applications
+- **Reported:** 20 Dec 2026, 08:22 pm by Cooper McGrath
+- **What they want:** Problem
+Every new or upgraded solar and battery system now has to go through the NSW CER Installer Portal. We already capture all the client and system details in TEops when we onboard a client, but someone still has to retype everything into the portal by hand. That's slow and easy to get wrong. There's no public API for the portal, so TEops can't lodge applications directly.
+
+Proposed feature
+Add a "Fill application via Claude" button on each solar or battery job. When pressed, it:
+1. Gathers everything the application needs into one tidy application summary.
+2. Shows it on a clean page (and copies it to the clipboard).
+3. Opens the NSW CER Installer Portal in a new tab.
+
+The user then asks Claude in Chrome to fill in the portal application from the summary. Claude fills the form and stops before Submit so the user can check it and submit it themselves.
+
+What the summary should include
+- Customer name, phone, email and postal address
+- Site address and NMI
+- Network (Essential Energy, Ausgrid, Endeavour)
+- Connection application or reference number, if already issued
+- Number of phases and export limit
+- Inverter make, model and kVA (per phase if relevant)
+- Panel make, model, quantity and total kW
+- Battery make, model and kWh, if any
+- Communication client / backstop device details
+- Installer and accreditation numbers, and electrical contractor licence
+- Planned install date
+
+The summary should flag any missing fields in red so they're fixed in TEops before the application starts.
+
+Why it helps
+- No retyping, fewer errors and fewer rejected applications
+- Faster turnaround from signed quote to approval
+- Forces complete client and system info at onboarding
+- A person still checks and submits under our accreditation, so we stay in control
+- **Record id:** 12393183-2cef-425e-bc84-639810f7bcf7
+
 ### Bug: needs attention structure
 - **Reported:** 16 Dec 2026, 11:14 pm by Cooper McGrath
 - **Page/feature:** needs attention tile on job card
