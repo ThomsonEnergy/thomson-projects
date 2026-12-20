@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 20 Dec 2026 (Jasper): privacy law check of TEops and the website (owner asked): no privacy policy or collection notice, marketing email with no unsubscribe, two public photo buckets, staff notices still draft. Plan in `docs/backlog/157-privacy-law-compliance.md`, waiting on yes and four answers.
+
 - 17 Dec 2026 (Jasper): bug found: every timesheet entry is marked billable, admin and shed time too. Rule: billable is job hours only. Plan in `docs/backlog/156-billable-only-on-job-hours.md`.
 - 17 Dec 2026 (Jasper): found the TEops repo is public on GitHub; checked it is safe to make private (nothing needs it public). Owner's call, steps and the three checks after in `docs/OWNER_TODOS.md`. Also: `main` has no rule making `check` required.
 
