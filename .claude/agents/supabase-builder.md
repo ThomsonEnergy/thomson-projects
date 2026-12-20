@@ -1,6 +1,6 @@
 ---
 name: supabase-builder
-description: Writes TEops Supabase migrations, tables, RLS policies and database functions to a brief from the main chat. Use for every database part of a build.
+description: Writes TEops Supabase migrations, tables, RLS policies and database functions to a brief from the main chat. Use for every database part of a build. Runs on Fable; if the account cannot run Fable, call it again with model opus and effort max.
 model: fable
 effort: xhigh
 ---
