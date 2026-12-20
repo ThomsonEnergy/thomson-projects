@@ -9,6 +9,41 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: My client emails section
+- **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
+- **Page/feature:** emails
+- **What they want:** Problem
+I reply to client emails through the priority inbox, but once I've replied there's no easy way to keep track of the conversation. I don't always see when a client responds, and when I'm expecting a reply that hasn't come I have to go digging to find the original email. Things can slip through the cracks.
+
+Proposed feature
+Add a "My emails" section in TEops that holds all the client email threads each team member is responsible for. It's personalised, so I only see my conversations and Nathan only sees his.
+
+How it works
+- Any email thread I reply to or am assigned becomes one of my active conversations.
+- Each thread is linked to its job or lead in the pipeline.
+- Threads show at a glance:
+  - Waiting on client (I sent the last email)
+  - Client replied (needs my response)
+  - How long since the last message
+- Tap a thread to see the full conversation and reply from there.
+- Optional: flag threads that have been waiting on a client for more than a set number of days so I know to follow up.
+
+Clearing out finished conversations
+- An "Archive" button to remove a thread once it's dealt with.
+- Automatic archiving based on the pipeline: when a job is marked completed, or a lead is closed or lost, its email threads are archived automatically.
+- Archived threads stay saved against the job so they can still be found later.
+
+Why it helps
+- One place to see all my active client communication
+- Replies don't get missed and follow-ups happen on time
+- Clear ownership: everyone knows which conversations are theirs
+- Keeps the list clean by tying it to where each job sits in the pipeline
+
+Notes
+- This would pair well with the pipeline activity indicators idea, as a client reply could show both on the job card and in My emails.
+- Threads should be easy to reassign to another team member if a job changes hands.
+- **Record id:** 19a9970c-35af-496a-8880-dc7d7f244cc5
+
 ### Update idea: Job paperwork follow-up tracker
 - **Reported:** 20 Dec 2026, 08:23 pm by Cooper McGrath
 - **Page/feature:** Job Card
