@@ -1,6 +1,6 @@
 # 157. Privacy law: policy, notices, unsubscribe, private photos
 
-**Status:** Planned 20 Dec 2026 (owner asked for a privacy law check of TEops and the website). Waiting on the owner's yes to the plan and four answers.
+**Status:** Planned 20 Dec 2026 (owner asked for a privacy law check of TEops and the website). Four answers in, 20 Dec 2026. Waiting on the owner's yes to the plan.
 
 **Stage:** waiting on you
 
@@ -32,11 +32,11 @@ Fine as they are: no card data kept, no call recording, no location tracking, TF
 - **D. Private photos.** `site-photos` and `proposal-photos` become private; pages and client links load pictures through signed links. Largest part: every place that shows a photo. Storage rules change (RLS), backup first.
 - **E. Paper and housekeeping.** `docs/PRIVACY.md`: the data breach plan (who does what in the first 72 hours), what is kept for how long, how to answer "what do you hold on me" and "delete me". The three staff drafts made consistent and ready for the adviser. Old `backups` tables dropped after the owner's yes. Second-step login for Admin and Office as its own item later.
 
-**Questions for the owner.**
-1. Is turnover over $3 million a year? (Over: the Privacy Act binds us now. Under: we follow it by choice.)
-2. Has the adviser signed off the three staff documents, and have staff been given the surveillance notice? If not, that is the most urgent step: 14 days' written notice.
-3. Did the customers behind "Email owners" agree to hear from us, or are they past customers only? (Past customers are fine for related offers, with an unsubscribe.)
-4. Who is the privacy contact named in the policy: sales@thomsonenergy.com.au and Jasper?
+**Owner's answers (20 Dec 2026) and what production shows.**
+1. Turnover is about $2.8 million, under the $3 million line: the Privacy Act does not bind us today, we follow it by choice (it will bind us the year turnover passes $3 million, or when the exemption goes). The Spam Act, the NSW Workplace Surveillance Act and the consumer code still apply now.
+2. Checked on production, 20 Dec 2026: the Workplace Surveillance Notice, the AI Features Consent and the Location Tracking Consent are not loaded in TEops (only the contract, Code of Conduct, Company Property, Lead Bonus Scheme and Training policy are, signed by 10 to 13 people). Of 11 active staff, none has given AI consent or location consent. Three people connected Gmail and agreed to its notice, all three waiving the 14 days. So staff have not had the surveillance notice: this is the most urgent step (part E, then the owner loads it and 14 days run).
+3. Email owners (Sales > Customer equipment > Email owners tab) has never been used: `asset_reminder_log` is empty on production. No marketing email has gone without an unsubscribe; part C lands before the first one does.
+4. Privacy contact: Jasper, sales@thomsonenergy.com.au.
 
 **Done means.**
 - The website footer has Privacy; the page opens; the enquiry form shows the one line with the link.
