@@ -15,7 +15,7 @@ TEops: the live operations app for Thomson Energy Australia (electrical and sola
 - Numbers over names everywhere: J, Q, PO, SI numbers, migration numbers.
 - State the plan and wait for "yes" / "let's build" before building.
 - **Plan mode: name the best model and effort.** Every plan (plan mode, or any "here is the plan, yes?" reply) ends with one line: `Best model: <name>, effort <level>, because <one reason>`, and whether to switch with `/model` and `/effort <level>` before saying yes (in cloud sessions type `/effort high`, the slider does not open). Pick by the job, not the question's length:
-  - Fable 5.1: anything that touches money, stock, RLS or migrations plus code in one go; whole-site review passes; a bug nobody has found the cause of; new agents. Slowest and dearest, worth it when a mistake hits live jobs.
+  - Fable 5.2: anything that touches money, stock, RLS or migrations plus code in one go; whole-site review passes; a bug nobody has found the cause of; new agents. Slowest and dearest, worth it when a mistake hits live jobs.
   - Opus 5.5: the default for building features, agent changes, fixes with a known cause, and most plans.
   - Sonnet 5.5: small well-specified changes (one-file fixes, copy, `?v=` bumps), docs edits, reading logs and deploy status.
   - Haiku 5.5: lookups and yes/no checks only, never code that ships.
@@ -86,6 +86,8 @@ Every build goes through the same five steps, each a skill in `.claude/skills/` 
 3. **Prove** `/prove`: before screenshot first, `npm run check` (now also dead code and page budgets), the smoke run (`scripts/smoke.js`) on the PR preview with the plan's Done means as a steps file, agent eval sets, `/code-review` and `/simplify` until clean, a fresh reviewer, a plain-words pass.
 4. **Ship** `/ship`: PR from `.github/pull_request_template.md` with the before and after table, screenshots on the `pr-assets` branch (never a public host), docs written back, merge by the release rules.
 5. **Look after** `/weekly-cleanup`: weekly read-only sweep, worst first, one fix PR after the yes.
+
+**Big builds split into agents (owner's rule from 20 Dec 2026).** A build with 3 or more separate parts: Fable plans, then hands each part to a subagent with the model and effort for that part (named agents in `.claude/agents/`). Small jobs and unknown bugs stay in one chat. Full rule: `docs/BUILD_ORCHESTRATION.md`.
 
 Every plan now includes a **Done means** list (3 to 6 checks as clicks a person could do). A page over its budget in `scripts/page-budgets.json` fails `check`; raise a budget only with a reason in the PR, and never for `project.html` or `settings.html`.
 
