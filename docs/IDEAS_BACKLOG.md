@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-57 open items. Next free item number: **159**.
+61 open items. Next free item number: **163**.
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
@@ -70,5 +70,9 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 154 | [Crew scorecard: KPIs from what the app already records](backlog/154-crew-scorecard-kpis-from-what-the-app-records.md) | idea | Idea 17 Dec 2026 (owner asked for a KPI plan). Business plan agreed in chat first; the app part is not planned in detail yet. | `my-day.html`, `scorecard.html`, `scorecard.js` |
 | 156 | [Billable tick only on job hours](backlog/156-billable-only-on-job-hours.md) | waiting on you | Planned 17 Dec 2026 (bug, found while checking crew hours). Waiting on the owner's yes to the plan and the SQL. | `<new>_billable_job_hours_only.sql`, `job-actuals.js`, `create-invoice.js`, `update-invoice-lines.js` |
 | 157 | [Privacy law: policy, notices, unsubscribe, private photos](backlog/157-privacy-law-compliance.md) | waiting on you | Planned 20 Dec 2026 (owner asked for a privacy law check of TEops and the website). Waiting on the owner's yes to the plan and four answers. | `supabase-client.js`, `style.css`, `assets.html`, `quote.html`, `invoice.html`, `statement.html` +14 more |
-| 158 | [Schedule page easier to read at a glance](backlog/158-schedule-page-easier-to-read.md) | waiting on you | Planned 20 Dec 2026 from Cooper's Bugs & Updates idea "Schedule page improvements" (record dc60dbad). Waiting on the yes. | `supabase-client.js`, `style.css`, `schedule.html`, `schedule-week.js`, `team.html` |
+| 158 | [Schedule page easier to read at a glance](backlog/158-schedule-page-easier-to-read.md) | waiting on you | Planned 20 Dec 2026 from Cooper's Bugs & Updates idea "Schedule page improvements" (record dc60dbad). Waiting on the yes. | `schedule.html`, `schedule-week.js` |
+| 159 | [Five bugs from Bugs & Updates (14 to 16 Dec 2026)](backlog/159-five-bugs-from-bugs-and-updates-dec.md) | waiting on you | Planned 21 Dec 2026, one bug fix PR into `main`, no migration. Waiting on the yes. | `project.html`, `tasks.html`, `job-service.js`, `job-type.js`, `polish-text.js`, `email-agent.js` +5 more |
+| 160 | [New activity dots on the job pipeline](backlog/160-new-activity-dots-on-the-pipeline.md) | waiting on you | Planned 21 Dec 2026 from Cooper's Bugs & Updates idea "Activity indicators on the job pipeline" (record 66cf064a). Waiting on the yes. | `project.html`, `dashboard.html`, `pipeline-activity.js` |
+| 161 | [My emails: my client conversations, who is waiting on who](backlog/161-my-emails-who-is-waiting-on-who.md) | waiting on you | Planned 21 Dec 2026 from Cooper's Bugs & Updates idea "My client emails section" (record 19a9970c). Waiting on the yes. | `inbox.html`, `home.html`, `inbox-mine.js`, `archive-completed-jobs.js` |
+| 162 | [Urgent: messages that stay in front until seen](backlog/162-urgent-messages-that-stay-in-front.md) | waiting on you | Planned 21 Dec 2026 from Nathan's Bugs & Updates idea "Urgent attention feed" (record 7b1d988a). Waiting on the yes. | `project.html`, `tasks.html`, `home.html`, `chat.html`, `feed.js`, `chat.js` +3 more |
 <!-- index:end -->
