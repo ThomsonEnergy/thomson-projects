@@ -1,0 +1,56 @@
+# 157. Privacy law: policy, notices, unsubscribe, private photos
+
+**Status:** Planned 20 Dec 2026 (owner asked for a privacy law check of TEops and the website). Waiting on the owner's yes to the plan and four answers.
+
+**Stage:** waiting on you
+
+**By:** Jasper
+
+**What the law asks (read 20 Dec 2026).**
+- Privacy Act 1988 and its 13 Australian Privacy Principles (APPs) bind a business turning over more than $3 million a year. Under that, a business is exempt unless it trades in personal information, holds health records as a health service, or opts in. The exemption is still there: the second round of reform (exposure draft, 31 Aug 2026) does not remove it, though the government has agreed in principle to. From 10 Dec 2026 a covered business's privacy policy must also say where a computer program makes or helps make decisions about people (APP 1.7).
+- Apply whatever the turnover: the Spam Act 2003 (consent, who it is from, a working unsubscribe on every marketing email or text), the NSW Workplace Surveillance Act 2005 (written notice 14 days before computer or tracking surveillance of staff, and a computer use policy), the tax file number rule, the new right to sue for a serious invasion of privacy (from 10 June 2025), and the New Energy Tech Consumer Code (approved sellers follow privacy rules).
+- Decision proposed: act as if the Privacy Act covers us. Commercial and mining clients ask for it, the code expects it, and the exemption is the part of the law most likely to go.
+
+**What the check found (worst first).**
+1. No privacy policy anywhere, and no "what we do with your details" line where details are collected: the website enquiry form and call booker (name, address, power bills, photos of the house), and the client pages in TEops (quote, invoice, statement, portal, refer, review, pick a time, booking questions). APP 1 and APP 5.
+2. Marketing email with no unsubscribe: Assets > Email owners (`assets.html`), the referral link and reward earned emails (`portal-mail.js`), and the review request. No do not contact mark on a client. Spam Act.
+3. Staff: the Workplace Surveillance Notice, AI Features Consent and Location Tracking Consent in `policies/` are still "DRAFT v1" with no start date, while the AI on chat, email and voice is live. The notice and the code comment in `chat-ai.js` disagree about whether chat needs consent, and no function checks `ai_consent_at` (item 6).
+4. The TEops repo is public and holds staff names (bug reports), a client address and the owner's home address in docs. Already in `docs/OWNER_TODOS.md`: make it private.
+5. Two photo buckets are public (`site-photos`: photos of clients' homes; `proposal-photos`: also staff photos). Anyone with a link can open a picture with no login.
+6. Nothing tells clients their details go overseas (Anthropic and AssemblyAI in the US; the database is in Sydney, `ap-southeast-2`). APP 8.
+7. No data breach plan, no rule for how long things are kept, no way to pull or remove one person's details on request. Old copies of production tables sit in the `backups` schema. APP 11, 12, 13 and the breach scheme.
+8. Client links (quote, invoice, statement) never expire, and the quote link shows the client's signature. No login needs a second step.
+9. The referral page takes a friend's details; the policy promises to tell them where we got them on first contact, but no code does it.
+10. Website: `.claude/` is served to the public, no security headers, the Supabase script is loaded from a CDN with no pin, three named Google reviews are republished.
+
+Fine as they are: no card data kept, no call recording, no location tracking, TFN and bank details no longer collected (old values cleared), staff files, bills, licences, chat and meeting audio are in private buckets, Gmail connect shows a notice first.
+
+**Plan (five parts, each its own PR).**
+- **A. Website (website repo).** A Privacy page at `/privacy/` (`src/pages/privacy.html`), linked in the footer; one line under the enquiry form and the call booker ("We use your details to answer your enquiry. Privacy policy"); `.claude/` no longer served; security headers; the Supabase script pinned. No toggle, nothing to tick.
+- **B. Client pages in TEops.** The same Privacy link in the footer of every client page and every client email, written once in the shared footer. The first email to a referred friend says who gave us their details, by itself.
+- **C. Unsubscribe.** Every marketing email (Email owners, referral, reward, review request) carries an unsubscribe link. One tap marks the client "no marketing"; every send skips marked clients on the server. Job emails (quotes, invoices, bookings) are not marketing and still go. Migration: a column on `clients`, a token function.
+- **D. Private photos.** `site-photos` and `proposal-photos` become private; pages and client links load pictures through signed links. Largest part: every place that shows a photo. Storage rules change (RLS), backup first.
+- **E. Paper and housekeeping.** `docs/PRIVACY.md`: the data breach plan (who does what in the first 72 hours), what is kept for how long, how to answer "what do you hold on me" and "delete me". The three staff drafts made consistent and ready for the adviser. Old `backups` tables dropped after the owner's yes. Second-step login for Admin and Office as its own item later.
+
+**Questions for the owner.**
+1. Is turnover over $3 million a year? (Over: the Privacy Act binds us now. Under: we follow it by choice.)
+2. Has the adviser signed off the three staff documents, and have staff been given the surveillance notice? If not, that is the most urgent step: 14 days' written notice.
+3. Did the customers behind "Email owners" agree to hear from us, or are they past customers only? (Past customers are fine for related offers, with an unsubscribe.)
+4. Who is the privacy contact named in the policy: sales@thomsonenergy.com.au and Jasper?
+
+**Done means.**
+- The website footer has Privacy; the page opens; the enquiry form shows the one line with the link.
+- A quote link, an invoice link and the portal each show Privacy in the footer.
+- An Email owners send has Unsubscribe at the foot; tapping it shows "You will not get offers from us"; the next send skips that client and says so.
+- A photo address copied from a job and opened in a private window does not load; the job page and the client's quote still show it.
+- `docs/PRIVACY.md` has the breach plan and the keep-for table.
+
+Touches: `style.css`, `supabase-client.js`, `assets.html`, `quote.html`, `invoice.html`, `statement.html`, `portal.html`, `refer.html`, `review.html`, `pick-time.html`, `booking-questions.html`, `netlify/functions/_shared/portal-mail.js`, `netlify/functions/_shared/referrals.js`, `public/js/email-compose.js`, `public/js/project-photos.js` and every page that shows a job photo, `public/_headers`, two new migrations (no marketing mark, private buckets), `policies/*.txt`, `docs/PRIVACY.md`; website repo: `src/pages/privacy.html`, `src/partials/footer.html`, `index.html`, `netlify.toml`, `_redirects`.
+
+Overlaps: item 74 (client portal, `portal-mail.js`, live), items 113, 114, 152, 153 (`quote.html`, drafts not building), item 6 (staff AI consent). No open PR is on these files today.
+
+Kind: feature (into `staging`); website part straight to its `main`. Migration yes (two). RLS yes (storage): backup before production.
+
+Size: large, about 6 hours of chat build over 5 PRs. Owner's time: the four answers, the adviser, a staging test of each part.
+
+Simpler: nobody has to remember who asked not to be emailed (the send skips them); nobody writes a privacy line into an email (the footer carries it); a privacy request has one written answer to follow.
