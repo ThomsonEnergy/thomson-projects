@@ -17,6 +17,8 @@ Then connect them to Claude, signed in as yourself:
 
 That is all. You do not need Netlify (the website host): Jasper keeps that.
 
+Your Claude login is the `sales@` address and your GitHub and Supabase logins are `cooper@`. That is fine: when a Connect button opens GitHub or Supabase, sign in there as `cooper@` (if it opens already signed in as someone else, sign out of that site first).
+
 Real keys and passwords never go in a chat. If Claude ever needs one it opens a secure form for it.
 
 ## Part 2. Starting a chat (every time)
