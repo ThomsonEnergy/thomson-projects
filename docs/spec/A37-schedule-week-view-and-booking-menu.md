@@ -11,4 +11,6 @@ Owner, 4 Dec 2026: "schedule needs a week view", "when you click on the schedule
 - **Page weight:** `schedule.html` budget raised from 705 KB to 735 KB for the two new files (27 KB).
 - **Proved** in Chromium against a faked database (35 checks: week, menu, book more people, adjust time, drag, Undo, scroll while dragging with 40 staff, staff login, phone). The cloud session could not reach the preview site or the staging database, so the owner's first clicks on the live site are the real-data test.
 
+- **Clocked in now (item 123 B5, 20 Dec 2026):** on Schedule it is one line in the page head, "4 clocked in: names" (red count for anyone still in from an earlier day), and the list drops down on a click. Team keeps the full card.
+
 Touches: `public/schedule.html`, `public/js/schedule-week.js`, `public/js/schedule-menu.js`, `scripts/page-budgets.json`.
