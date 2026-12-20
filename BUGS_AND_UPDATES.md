@@ -9,6 +9,162 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: Schedule page improvements
+- **Reported:** 20 Dec 2026, 08:25 pm by Cooper McGrath
+- **Page/feature:** schedule page
+- **What they want:** Problem
+The schedule page is hard to read at a glance. The clocked-in panel takes up a lot of space, so the scheduling chart is smaller than it could be. In the week view, every job bar fills the full width of the day no matter how long the booking is. A 3-hour job and an 8-hour day look the same, so I can't tell whether someone's day is fully booked without reading the times on each job.
+
+Proposed changes
+
+1. Minimise the clocked-in panel
+- Add a button to collapse the panel showing who's clocked in.
+- When it's collapsed, the scheduling chart expands to use the extra space.
+- Remember the setting, so it stays collapsed until I open it again.
+
+2. Size job bars by booked hours in the week view
+- Make each job bar's length match its booked time, similar to how the day view works.
+- A 3-hour booking takes up roughly 3/8 of the day, and a full 8-hour day fills the whole space.
+- Jobs sit in time order across the day, so gaps show up as empty space.
+
+Why it helps
+- A bigger, clearer schedule
+- Spot gaps and part-booked days at a glance, without reading every time
+- Faster scheduling and better use of the crew's hours
+- Less risk of double-booking or leaving someone short of work
+- **Record id:** dc60dbad-1123-4973-8f33-444a1cb65a0e
+
+### Update idea: Activity indicators on the job pipeline
+- **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
+- **Page/feature:** job pipeline
+- **What they want:** Problem
+At the moment a job can sit in the pipeline with no sign that anything has happened. To find out if a client has replied to an email, or if something on the job has changed and it needs moving to the next stage, I have to open each job and look manually. That's slow, and it's easy to miss replies, which means jobs sit still longer than they should.
+
+Proposed feature
+Add a small indicator to each job card in the pipeline whenever something new has happened since I last opened the job. For example:
+- New email reply from the client or supplier
+- Job details changed (scope, notes, materials, photos, dates)
+- New variation or quote update
+- Payment or deposit received
+- Task or comment added by another team member
+
+How it works
+- A dot or badge appears on the job card when there's new activity.
+- Hovering over or tapping the badge shows a quick summary (e.g. "Client replied 2h ago").
+- The indicator clears once the job has been opened and viewed.
+- Optional: a different colour for client replies, since those usually need action first.
+- Optional: a filter to show only jobs with new activity.
+
+Why it helps
+- See at a glance which jobs need attention without clicking into each one
+- Faster responses to clients, so jobs move through the pipeline quicker
+- Less chance of a reply or change being missed
+- Makes it clear when a job is ready to move to the next stage
+
+Notes
+- Ideally the indicator is per user, so it clears for me when I view the job but still shows for others who haven't seen it yet.
+- **Record id:** 66cf064a-46f8-49a6-86ce-0ef3490bf96c
+
+### Update idea: My client emails section
+- **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
+- **Page/feature:** emails
+- **What they want:** Problem
+I reply to client emails through the priority inbox, but once I've replied there's no easy way to keep track of the conversation. I don't always see when a client responds, and when I'm expecting a reply that hasn't come I have to go digging to find the original email. Things can slip through the cracks.
+
+Proposed feature
+Add a "My emails" section in TEops that holds all the client email threads each team member is responsible for. It's personalised, so I only see my conversations and Nathan only sees his.
+
+How it works
+- Any email thread I reply to or am assigned becomes one of my active conversations.
+- Each thread is linked to its job or lead in the pipeline.
+- Threads show at a glance:
+  - Waiting on client (I sent the last email)
+  - Client replied (needs my response)
+  - How long since the last message
+- Tap a thread to see the full conversation and reply from there.
+- Optional: flag threads that have been waiting on a client for more than a set number of days so I know to follow up.
+
+Clearing out finished conversations
+- An "Archive" button to remove a thread once it's dealt with.
+- Automatic archiving based on the pipeline: when a job is marked completed, or a lead is closed or lost, its email threads are archived automatically.
+- Archived threads stay saved against the job so they can still be found later.
+
+Why it helps
+- One place to see all my active client communication
+- Replies don't get missed and follow-ups happen on time
+- Clear ownership: everyone knows which conversations are theirs
+- Keeps the list clean by tying it to where each job sits in the pipeline
+
+Notes
+- This would pair well with the pipeline activity indicators idea, as a client reply could show both on the job card and in My emails.
+- Threads should be easy to reassign to another team member if a job changes hands.
+- **Record id:** 19a9970c-35af-496a-8880-dc7d7f244cc5
+
+### Update idea: Job paperwork follow-up tracker
+- **Reported:** 20 Dec 2026, 08:23 pm by Cooper McGrath
+- **Page/feature:** Job Card
+- **What they want:** Problem
+When I'm doing a job's invoicing, I often have to chase the crew for photos, the description of works or the materials used. This slows down invoicing, and right now we have no record of how often it happens or who it involves.
+
+Proposed feature
+Add a "Follow-up required" section to the invoicing step of each job, with a tick box for each item I had to chase:
+- Photos missing or incomplete
+- Description of works missing or unclear
+- Materials not added or incorrect
+- Other (with a short comment field)
+If nothing is ticked, the job counts as "complete first time".
+
+How it tracks
+- The ticks are automatically linked to the staff assigned to that job.
+- Each person builds up a record over time: number of jobs, number needing follow-up, and which items were missing most often.
+- A simple report shows each person's "complete first time" percentage, filterable by date range and job type.
+
+How we'd use it
+- As a KPI for job completion quality, for both tradespeople and apprentices
+- To spot patterns early (for example, one person regularly missing materials) and target training
+- As the basis for a team quality bonus (for example, 90%+ complete first time for the month)
+- To cut the time spent chasing paperwork and speed up invoicing
+
+Notes
+- On jobs with several staff, it should probably be recorded against the job lead, or against everyone on the job, to keep it fair.
+- Later on, it could link to a required photo checklist for each job type, so jobs can't be marked complete until the photos are uploaded.
+- **Record id:** d6bc4c34-c3d7-47d5-98f8-d15e47a9eed2
+
+### Update idea: Fill application via Claude" button for CER Installer Portal applications
+- **Reported:** 20 Dec 2026, 08:22 pm by Cooper McGrath
+- **What they want:** Problem
+Every new or upgraded solar and battery system now has to go through the NSW CER Installer Portal. We already capture all the client and system details in TEops when we onboard a client, but someone still has to retype everything into the portal by hand. That's slow and easy to get wrong. There's no public API for the portal, so TEops can't lodge applications directly.
+
+Proposed feature
+Add a "Fill application via Claude" button on each solar or battery job. When pressed, it:
+1. Gathers everything the application needs into one tidy application summary.
+2. Shows it on a clean page (and copies it to the clipboard).
+3. Opens the NSW CER Installer Portal in a new tab.
+
+The user then asks Claude in Chrome to fill in the portal application from the summary. Claude fills the form and stops before Submit so the user can check it and submit it themselves.
+
+What the summary should include
+- Customer name, phone, email and postal address
+- Site address and NMI
+- Network (Essential Energy, Ausgrid, Endeavour)
+- Connection application or reference number, if already issued
+- Number of phases and export limit
+- Inverter make, model and kVA (per phase if relevant)
+- Panel make, model, quantity and total kW
+- Battery make, model and kWh, if any
+- Communication client / backstop device details
+- Installer and accreditation numbers, and electrical contractor licence
+- Planned install date
+
+The summary should flag any missing fields in red so they're fixed in TEops before the application starts.
+
+Why it helps
+- No retyping, fewer errors and fewer rejected applications
+- Faster turnaround from signed quote to approval
+- Forces complete client and system info at onboarding
+- A person still checks and submits under our accreditation, so we stay in control
+- **Record id:** 12393183-2cef-425e-bc84-639810f7bcf7
+
 ### Bug: needs attention structure
 - **Reported:** 16 Dec 2026, 11:14 pm by Cooper McGrath
 - **Page/feature:** needs attention tile on job card
