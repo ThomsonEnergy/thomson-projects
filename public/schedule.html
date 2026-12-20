@@ -301,7 +301,7 @@
   </div>
 
 
-  <script src="/js/supabase-client.js?v=171"></script>
+  <script src="/js/supabase-client.js?v=172"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/schedule-repeat.js?v=2"></script>
   <script src="/js/schedule-menu.js?v=2"></script>
@@ -1310,7 +1310,7 @@
       dayViewDate = new Date(ty, tm - 1, td);
 
       renderDowRow();
-      renderClockedInNowCard(document.getElementById('clocked-in-now'));
+      renderClockedInNowCard(document.getElementById('clocked-in-now'), { compact: true });
       try { await loadPickerData(); } catch (e) { /* loadDay fetches it again and shows the error with Retry */ }
       // a link from a task, a notification or the quote's When card opens the Plan on that job or quote
       const params = new URLSearchParams(window.location.search);

@@ -14,6 +14,7 @@
 // Signing and Submit stay in Formbay's own app: they are the installer's declaration.
 
 const { formbayCall, formbayPatch, formbayFile } = require('./formbay');
+const { FORMBAY_TASK } = require('./template-job-tasks');
 
 // Formbay's form status -> the STC line status the rest of the app uses (STC_STATUSES).
 const STC_STATUS = {
@@ -95,6 +96,7 @@ async function syncForm(db, token, { formId, ftype = null, projectId = null, use
     : db.from('formbay_forms').insert({ ...patch, project_id: projectId, ftype, formbay_job_id: id, created_by: userId });
   const { data: row, error } = await write.select('*').single();
   if (error) return { ok: false, error: error.message };
+  if (!existing) await tickFormbayTask(db, projectId, userId);
 
   // A form the Clean Energy Regulator rejects needs a person: say so once, when it happens.
   if (existing && form.status === 'rejected' && existing.job_status !== 'rejected') {
@@ -105,6 +107,14 @@ async function syncForm(db, token, { formId, ftype = null, projectId = null, use
     return { ok: false, error: String(err.message || err), row };
   }
   return { ok: true, row };
+}
+
+// A form now on the job: its "Create the Formbay battery form" task is done (item 123 B7). Never fails the sync.
+async function tickFormbayTask(db, projectId, userId) {
+  try {
+    await db.from('job_tasks').update({ completed: true, completed_by: userId || null, completed_at: new Date().toISOString() })
+      .eq('project_id', projectId).eq('description', FORMBAY_TASK).eq('completed', false);
+  } catch (err) { console.error('Formbay task tick failed:', err.message); }
 }
 
 // Something only a person in Formbay can do (the app aims for there to be none): a task on the job
@@ -616,6 +626,7 @@ async function createForm(db, token, { projectId, userId, f }) {
     if (!read[i].row) {
       const { error: linkErr } = await db.from('formbay_forms').insert({ project_id: projectId, ftype, formbay_job_id: formId, created_by: userId, sync_error: read[i].error });
       if (linkErr) { warning = `Formbay made ${KINDS[ftype].label} form ${formId}, but it could not be put on this job. Use Find this job in Formbay, do not create it again.`; continue; }
+      await tickFormbayTask(db, projectId, userId);
     }
     warning = warning || `Formbay made form ${formId}. Its details will show here within 15 minutes.`;
   }
