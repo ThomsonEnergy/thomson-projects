@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 20 Dec 2026 (Cooper): setup check: repo, `check`, GitHub push and Auto ticked; Supabase connector missing and staging site "Not Found". New cloud environment `thomson-projects` for the staging hosts. `docs/OWNER_TODOS.md`, `docs/CLAUDE_CODE_SETUP.md`.
+
 - 20 Dec 2026 (Jasper): Boss is a nickname, his name is Cooper: `CLAUDE.md`, the setup file and the to-do now say Cooper (older log lines say Boss, same person). His GitHub login is added to the repo as a collaborator.
 
 - 20 Dec 2026 (Jasper): `ThomsonEnergy` on GitHub is a personal account, not an organisation: Boss is added as a collaborator on the repo (Settings > Collaborators), no People page. `docs/OWNER_TODOS.md` and `docs/CLAUDE_CODE_SETUP.md` corrected.
