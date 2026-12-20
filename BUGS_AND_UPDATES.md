@@ -9,6 +9,37 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Update idea: Activity indicators on the job pipeline
+- **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
+- **Page/feature:** job pipeline
+- **What they want:** Problem
+At the moment a job can sit in the pipeline with no sign that anything has happened. To find out if a client has replied to an email, or if something on the job has changed and it needs moving to the next stage, I have to open each job and look manually. That's slow, and it's easy to miss replies, which means jobs sit still longer than they should.
+
+Proposed feature
+Add a small indicator to each job card in the pipeline whenever something new has happened since I last opened the job. For example:
+- New email reply from the client or supplier
+- Job details changed (scope, notes, materials, photos, dates)
+- New variation or quote update
+- Payment or deposit received
+- Task or comment added by another team member
+
+How it works
+- A dot or badge appears on the job card when there's new activity.
+- Hovering over or tapping the badge shows a quick summary (e.g. "Client replied 2h ago").
+- The indicator clears once the job has been opened and viewed.
+- Optional: a different colour for client replies, since those usually need action first.
+- Optional: a filter to show only jobs with new activity.
+
+Why it helps
+- See at a glance which jobs need attention without clicking into each one
+- Faster responses to clients, so jobs move through the pipeline quicker
+- Less chance of a reply or change being missed
+- Makes it clear when a job is ready to move to the next stage
+
+Notes
+- Ideally the indicator is per user, so it clears for me when I view the job but still shows for others who haven't seen it yet.
+- **Record id:** 66cf064a-46f8-49a6-86ce-0ef3490bf96c
+
 ### Update idea: My client emails section
 - **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
 - **Page/feature:** emails
