@@ -7,12 +7,12 @@ Written 17 Dec 2026 by Jasper's chat. Boss: do Part 1 once, then start a chat as
 Jasper sends you three invites first (his list is in `docs/OWNER_TODOS.md`). Accept each one from the email it arrives in:
 
 1. **Claude**: the invite to the Thomson Energy Claude account. Sign in at https://claude.ai with your own work email.
-2. **GitHub** (where the app's code lives; Claude needs it to save its work under your name): make a free login at https://github.com/signup with your work email, tell Jasper the username, then accept his invite to the `ThomsonEnergy` organisation.
+2. **GitHub** (where the app's code lives; Claude needs it to save its work under your name): make a free login at https://github.com/signup with your work email, tell Jasper the username, then accept his emailed invite to the `thomson-projects` repository.
 3. **Supabase** (the database): accept the invite and make a login at https://supabase.com/dashboard. You will not need to open it again; Claude uses it in the background.
 
 Then connect them to Claude, signed in as yourself:
 
-4. Open https://claude.ai/connect-github and connect your GitHub login. If it asks which organisation, pick `ThomsonEnergy`.
+4. Open https://claude.ai/connect-github and connect your GitHub login. If it asks which repositories, pick `ThomsonEnergy/thomson-projects`.
 5. Open https://claude.ai/customize/connectors, find **Supabase**, press Connect, sign in and press Allow.
 
 That is all. You do not need Netlify (the website host): Jasper keeps that.
