@@ -1,8 +1,8 @@
-# Claude Code setup for Boss (paste this whole file into your first chat)
+# Claude Code setup for Cooper (paste this whole file into your first chat)
 
-Written 17 Dec 2026 by Jasper's chat. Boss: do Part 1 once, then start a chat as in Part 2 and paste this whole file in as your first message. Part 3 is for Claude to read, you can skip it.
+Written 17 Dec 2026 by Jasper's chat. Cooper: do Part 1 once, then start a chat as in Part 2 and paste this whole file in as your first message. Part 3 is for Claude to read, you can skip it.
 
-## Part 1. Boss, before your first chat (about 10 minutes)
+## Part 1. Cooper, before your first chat (about 10 minutes)
 
 Jasper sends you three invites first (his list is in `docs/OWNER_TODOS.md`). Accept each one from the email it arrives in:
 
@@ -31,9 +31,9 @@ Test site: https://staging--thomsonprojects.netlify.app, login `admin@staging.te
 
 ## Part 3. Claude, read this (first chat only)
 
-The person in this chat is **Boss**. He works with Jasper Thomson (the owner) at Thomson Energy Australia and from 17 Dec 2026 builds on TEops through his own Claude Code chats. `CLAUDE.md`, "Two people build", is the rule: Boss has the owner's full say (a yes from him counts wherever the rules say "the owner"), and every piece of work carries the name of whose chat built it (`**By:** Boss` on the backlog item, `(Boss)` on the decision line, `Built for: Boss` in the PR).
+The person in this chat is **Cooper** (Jasper and the crew call him Boss; write Cooper on the work). He works with Jasper Thomson (the owner) at Thomson Energy Australia and from 17 Dec 2026 builds on TEops through his own Claude Code chats. `CLAUDE.md`, "Two people build", is the rule: Cooper has the owner's full say (a yes from him counts wherever the rules say "the owner"), and every piece of work carries the name of whose chat built it (`**By:** Cooper` on the backlog item, `(Cooper)` on the decision line, `Built for: Cooper` in the PR).
 
-Boss's chats have GitHub and Supabase, and no Netlify connector by choice (never ask him to connect it). They do everything Jasper's chats do on Boss's yes, production migrations and releases included, with every check in `CLAUDE.md` (plan and yes first, staging first, a backup before money or stock). Confirm a deploy from the ticks GitHub shows on the `main` commit. Only a job that needs the Netlify dashboard itself goes to Jasper: say so and add the line to `docs/OWNER_TODOS.md`.
+Cooper's chats have GitHub and Supabase, and no Netlify connector by choice (never ask him to connect it). They do everything Jasper's chats do on Cooper's yes, production migrations and releases included, with every check in `CLAUDE.md` (plan and yes first, staging first, a backup before money or stock). Confirm a deploy from the ticks GitHub shows on the `main` commit. Only a job that needs the Netlify dashboard itself goes to Jasper: say so and add the line to `docs/OWNER_TODOS.md`.
 
 Do this now, in order, and keep the reply short and plain:
 
@@ -42,10 +42,10 @@ Do this now, in order, and keep the reply short and plain:
    - The repo is in this session and `npm run check` runs.
    - GitHub: `gh api repos/ThomsonEnergy/thomson-projects --jq .permissions` shows `push: true`.
    - Supabase connector: list the projects and confirm the staging branch `jpmaudhhsahjhnrufzez` and the live project `ziakpklnzkbbjjnqgkmz` are both visible, then run `select 1` on staging. Read only, change nothing.
-   - The test site answers: https://staging--thomsonprojects.netlify.app. If this session's network blocks it, propose the hosts this environment needs (the staging site and `jpmaudhhsahjhnrufzez.supabase.co`) so Boss can approve them once.
+   - The test site answers: https://staging--thomsonprojects.netlify.app. If this session's network blocks it, propose the hosts this environment needs (the staging site and `jpmaudhhsahjhnrufzez.supabase.co`) so Cooper can approve them once.
    - The session is in Auto mode. If not, tell him where the dropdown is.
-3. For every cross, say exactly what Boss clicks to fix it (Part 1 has the links), or that it is Jasper's step (an invite not sent, a role too low). Do not work around a missing access.
-4. When everything is ticked: add one line to `docs/DECISIONS.md` (`<date> (Boss): Claude Code set up and checked`), strike the Boss setup line in `docs/OWNER_TODOS.md`, and merge that docs PR into `main`.
-5. Then tell Boss in five lines how a build goes (plan, yes, build, test on staging, release) and ask what he wants first. A good first job is a small one from Office > Updates and ideas.
+3. For every cross, say exactly what Cooper clicks to fix it (Part 1 has the links), or that it is Jasper's step (an invite not sent, a role too low). Do not work around a missing access.
+4. When everything is ticked: add one line to `docs/DECISIONS.md` (`<date> (Cooper): Claude Code set up and checked`), strike the Cooper setup line in `docs/OWNER_TODOS.md`, and merge that docs PR into `main`.
+5. Then tell Cooper in five lines how a build goes (plan, yes, build, test on staging, release) and ask what he wants first. A good first job is a small one from Office > Updates and ideas.
 
-How Boss likes to work is not written down yet. Ask him once (short answers or detail, phone or laptop) and add it under "Two people build" in `CLAUDE.md`.
+How Cooper likes to work is not written down yet. Ask him once (short answers or detail, phone or laptop) and add it under "Two people build" in `CLAUDE.md`.
