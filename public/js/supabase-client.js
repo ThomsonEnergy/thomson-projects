@@ -4311,18 +4311,14 @@ function clockSinceText(clockInIso) {
 // the job (or non-job category) and stage(s) they're on and for how long.
 // Someone still clocked in from an earlier day is flagged - that's usually
 // a forgotten clock-out. Re-reads every 2 minutes while the page is open.
-async function renderClockedInNowCard(el) {
+// { compact: true } (Schedule, item 123 B5): one line, "4 clocked in: names", that opens on a click,
+// so the day board keeps the room.
+async function renderClockedInNowCard(el, { compact = false } = {}) {
   if (!el) return;
   async function paint() {
     const rows = await fetchActiveClockIns();
     const todayKey = sydneyDateKey(new Date());
-    el.innerHTML = `
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px;">
-          <h2 style="margin:0;">Clocked in now</h2>
-          <span class="subtitle" style="font-size:12px;">${rows.length ? rows.length + (rows.length === 1 ? ' person' : ' people') : ''}</span>
-        </div>
-        ${rows.length ? rows.map(r => {
+    const list = rows.length ? rows.map(r => {
           const what = r.project_id
             ? `<a class="link-quiet" href="/project.html?id=${r.project_id}" style="font-weight:600;">${escapeHtml(projectRef({ name: r.project_name, job_number: r.job_number, quote_number: r.quote_number }))}</a>`
             : `<strong>${escapeHtml(timeCategoryLabel(r.time_category) || 'General')}</strong>`;
@@ -4338,7 +4334,28 @@ async function renderClockedInNowCard(el) {
                 ${stale ? '<br><span style="color:var(--red);">Still clocked in from an earlier day</span>' : ''}
               </div>
             </div>`;
-        }).join('') : '<p class="subtitle" style="margin:0;">Nobody is clocked in right now.</p>'}
+        }).join('') : '<p class="subtitle" style="margin:0;">Nobody is clocked in right now.</p>';
+    if (compact) {
+      const wasOpen = !!el.querySelector('details[open]');
+      const stale = rows.filter(r => sydneyDateKey(new Date(r.clock_in)) !== todayKey).length;
+      const names = rows.map(r => (r.full_name || 'Someone').split(' ')[0]).join(', ');
+      el.innerHTML = `
+        <details class="clocked-in-line"${wasOpen ? ' open' : ''} style="position:relative; margin:0 0 8px; max-width:100%;">
+          <summary style="cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px;">
+            <strong>${rows.length ? `${rows.length} clocked in` : 'Nobody clocked in'}</strong>${rows.length ? `: ${escapeHtml(names)}` : ''}
+            ${stale ? ` <span style="color:var(--red);">(${stale} from an earlier day)</span>` : ''}
+          </summary>
+          <div class="card" style="position:absolute; right:0; z-index:50; margin-top:6px; width:min(420px, 90vw); max-height:60vh; overflow:auto;">${list}</div>
+        </details>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px;">
+          <h2 style="margin:0;">Clocked in now</h2>
+          <span class="subtitle" style="font-size:12px;">${rows.length ? rows.length + (rows.length === 1 ? ' person' : ' people') : ''}</span>
+        </div>
+        ${list}
       </div>`;
   }
   await paint();
@@ -7791,7 +7808,7 @@ function xeroBreakdownHtml(invoice, mappings, clientType) {
 (function loadWritingHelp() {
   if (typeof document === 'undefined' || document.querySelector('script[data-writing-help]')) return;
   const s = document.createElement('script');
-  s.src = '/js/writing-help.js?v=2';
+  s.src = '/js/writing-help.js?v=3';
   s.defer = true;
   s.dataset.writingHelp = '1';
   document.head.appendChild(s);

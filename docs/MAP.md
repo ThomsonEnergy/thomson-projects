@@ -996,7 +996,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **supplier-quote-intake**: The quotes suppliers send back to a request for quote (backlog item 81), filed and read by themselves. Used by: mailbox-work-background, read-supplier-quote, save-email-attachment.
 - **supplier-verify**: Checks the supplier details read off a bill against the ABN Lookup (_shared/abr.js), and creates a supplier from a bill when nobody matches (spec ... Used by: _shared/supplier-bill-intake.
 - **tafe-sheet**: Reads the yearly timetable TAFE sends for one apprentice (backlog item 122) into a list of TAFE days. Used by: read-tafe-sheet.
-- **template-job-tasks**: Default job tasks for the renovation, service work, solar and battery quote templates, built from the answers saved on the quote ... Used by: _shared/create-default-job-tasks.
+- **template-job-tasks**: Default job tasks for the renovation, service work, solar and battery quote templates, built from the answers saved on the quote ... Used by: _shared/create-default-job-tasks, _shared/formbay-sync.
 - **time-entry-moves**: Moving clocked shifts (time_entries) to the right job, stage or non-job category (backlog item 42). Used by: admin-update-time-entry.
 - **update-invoice-in-xero**: Sends an invoice's details to the Xero invoice it was pushed as (owner, 16 Nov 2026): the date, due date, reference and contact (who it is billed ... Used by: update-invoice-details.
 - **variation-discount**: A discount on a variation (item 136): dollars ex GST, or a percent of what the variation's other lines add up to. Used by: _shared/fixed-variation-lines, _shared/variation-lines, bill-variations.

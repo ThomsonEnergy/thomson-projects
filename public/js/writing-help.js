@@ -85,12 +85,25 @@
     st.bar.style.display = (st.fixBtn.style.display === 'none' && st.polishBtn.style.display === 'none' && !st.msgOn) ? 'none' : 'flex';
   }
 
-  function showMsg(ta, st, text, withUndo) {
+  // { stay: true } (after Polish, item 123 B8): the message and Undo stay until the text is typed
+  // over or the page empties the box (sent), not just MSG_MS.
+  function showMsg(ta, st, text, withUndo, { stay = false } = {}) {
     st.msg.textContent = text;
     st.undoBtn.style.display = withUndo ? '' : 'none';
     st.msgOn = true;
+    st.msgStays = stay;
     clearTimeout(st.msgTimer);
-    st.msgTimer = setTimeout(() => { st.msgOn = false; st.msg.textContent = ''; st.undoBtn.style.display = 'none'; refresh(ta, st); }, MSG_MS);
+    if (!stay) st.msgTimer = setTimeout(() => hideMsg(ta, st), MSG_MS);
+    refresh(ta, st);
+  }
+
+  function hideMsg(ta, st) {
+    clearTimeout(st.msgTimer);
+    st.msgOn = false;
+    st.msgStays = false;
+    st.msg.textContent = '';
+    st.undoBtn.style.display = 'none';
+    st.undo = null;
     refresh(ta, st);
   }
 
@@ -151,7 +164,7 @@
     st.undo = text;
     st.undoIsPolish = true;
     setValue(ta, st, out.text);
-    showMsg(ta, st, 'Polished', true);
+    showMsg(ta, st, 'Polished', true, { stay: true });
   }
 
   function attach(ta) {
@@ -164,19 +177,25 @@
     const st = {
       bar, msg: bar.querySelector('.twh-msg'), undoBtn: bar.querySelector('.twh-undo'),
       fixBtn: bar.querySelector('.twh-fix'), polishBtn: bar.querySelector('.twh-polish'),
-      checked: ta.value, dirty: false, focused: false, seq: 0, timer: null, msgTimer: null, msgOn: false, polishing: false, undo: null, undoIsPolish: false,
+      checked: ta.value, dirty: false, focused: false, seq: 0, timer: null, msgTimer: null, msgOn: false, msgStays: false, polishing: false, undo: null, undoIsPolish: false,
     };
     boxes.set(ta, st);
     live.add(ta);
     // keep the focus in the box when a button is pressed (so leaving it does not run a check too)
     bar.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
-    ta.addEventListener('focus', () => { st.focused = true; refresh(ta, st); });
+    ta.addEventListener('focus', () => {
+      st.focused = true;
+      if (st.msgStays && ta.value !== st.checked) { hideMsg(ta, st); return; } // emptied by the page with no input event
+      refresh(ta, st);
+    });
     ta.addEventListener('blur', () => {
       st.focused = false;
       setTimeout(() => refresh(ta, st), 250); // let a tap on Polish land first
       if (mode === 'auto') spell(ta, st);
     });
     ta.addEventListener('input', (e) => {
+      // The Polish Undo goes once the words are no longer the polished ones (typed over, or sent and emptied).
+      if (st.msgStays && ta.value !== st.checked) hideMsg(ta, st);
       if (!e.isTrusted) return; // our own replacements, or the page filling the box
       st.dirty = true;
       st.seq += 1; // a check already on its way is now out of date
