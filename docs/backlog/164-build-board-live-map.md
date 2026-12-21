@@ -56,7 +56,7 @@
 
 Touches: `public/build-board.html`, `public/js/build-map.js` (new), `public/css/build-board.css` (new), `public/js/vendor/d3-force.js` (new), `netlify/functions/get-build-board.js`, `netlify/functions/_shared/build-board.js`, `scripts/code-map.js`, `scripts/docs-index.js`, `netlify.toml`, `docs/MAP.json` (new, written by `npm run docs`), `docs/TOUCHES.json` (new, written by `npm run docs`), `docs/spec/A42-build-board.md`.
 
-Overlaps: item 163 (Jasper, waiting on yes, no branch yet) names the same four Build board files and `scripts/docs-index.js`: one chat, this first, then 163. PR 937 (docs script guards, into `main`) edits `scripts/docs-index.js`: merge it first. PR 877 (item 1, draft) has a one line `?v=` bump on `build-board.html` and a line in `netlify.toml`.
+Overlaps: item 163 (Jasper, waiting on yes, no branch yet) names the same four Build board files and `scripts/docs-index.js`: one chat, this first, then 163. PR 877 (item 1, draft) has a one line `?v=` bump on `build-board.html` and a line in `netlify.toml`.
 
 Kind: feature into `staging`. No migration. No money, stock, RLS or payroll.
 
