@@ -8,7 +8,7 @@
 
 **The problem (owner, 21 Dec 2026):** the Build board is hard to understand and too wordy. He wants it like the dashboards "that have moving strings and stuff, looks like a brain": interactive, and explaining where something lives and what it touches.
 
-**What is wrong today:** four columns of text. Every row carries a full Status sentence, the top of the page is a paragraph, and a tapped plan opens as raw markdown. Nothing shows which page an item changes, what else is on that page, or which tables sit behind it: that is only in each item's `Touches:` line and in `docs/MAP.md` (150 KB, written for chats, not people).
+**What is wrong today:** four columns of text. Every row carries a full Status sentence, the top of the page is a paragraph, and a tapped plan opens as raw markdown. Nothing shows which page an item changes, what else is on that page, or which tables sit behind it: that is only in each item's Touches line and in `docs/MAP.md` (150 KB, written for chats, not people).
 
 **After this build:**
 
@@ -28,7 +28,7 @@
 
 1. **The data, written by `npm run docs`** (`scripts/code-map.js`, `scripts/docs-index.js`).
    - `code-map.js` already works out the wiring for `docs/MAP.md`. It also writes it as `docs/MAP.json`: every page, script, function, shared file, table and RPC with its one line description, and the links (loads, calls, reads, writes).
-   - `docs-index.js` already reads every item's `Touches:` lines (the index shows four names, then "+8 more"). It also writes the full list for every open and built item to `docs/TOUCHES.json`.
+   - `docs-index.js` already reads every item's Touches lines (the index shows four names, then "+8 more"). It also writes the full list for every open and built item to `docs/TOUCHES.json`.
    - `npm run check` fails when either is out of date, the same as `docs/MAP.md`. Nothing to keep by hand.
 2. **The function** (`get-build-board.js`, `_shared/build-board.js`, `netlify.toml`).
    - Reads the two new files with the five it reads now (GitHub on live, the deploy's own copy on staging, so both go in `included_files`). Staging's `TOUCHES.json` wins for an item that is further along on staging.
