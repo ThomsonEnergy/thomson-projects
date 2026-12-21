@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-61 open items. Next free item number: **163**.
+62 open items. Next free item number: **164**.
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
@@ -75,4 +75,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 160 | [New activity dots on the job pipeline](backlog/160-new-activity-dots-on-the-pipeline.md) | waiting on you | Full plan 21 Dec 2026 from Cooper's idea "Activity indicators on the job pipeline" (record 66cf064a), checked on live data. Waiting on the yes. | `project.html`, `style.css`, `dashboard.html`, `pipeline-activity.js`, `job-seen.js`, `20270122000000_job_activity_dots.sql` |
 | 161 | [My emails: my client conversations, who is waiting on who](backlog/161-my-emails-who-is-waiting-on-who.md) | waiting on you | Planned 21 Dec 2026 from Cooper's Bugs & Updates idea "My client emails section" (record 19a9970c). Waiting on the yes. | `inbox.html`, `home.html`, `inbox-mine.js`, `archive-completed-jobs.js` |
 | 162 | [Urgent: messages that stay in front until seen](backlog/162-urgent-messages-that-stay-in-front.md) | waiting on you | Planned 21 Dec 2026 from Nathan's Bugs & Updates idea "Urgent attention feed" (record 7b1d988a). Waiting on the yes. | `project.html`, `tasks.html`, `home.html`, `chat.html`, `feed.js`, `chat.js` +3 more |
+| 163 | [Ready to build pile, batched by shared pages](backlog/163-ready-to-build-pile-and-batches.md) | waiting on you | Planned 21 Dec 2026 (owner asked). Waiting on the yes. | `project.html`, `supabase-client.js`, `settings.html`, `style.css`, `build-board.js`, `docs-index.js` +10 more |
 <!-- index:end -->
