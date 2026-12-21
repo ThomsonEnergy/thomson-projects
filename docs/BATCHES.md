@@ -13,5 +13,5 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 
 | Batch | Items | Shared files | Hours | Model | Hold | Could join |
 |---|---|---|---|---|---|---|
-| 171 | 171 |  | 4 to 5 h | Fable high | 157 (Jasper) on `quote.html` | 58, 113, 114, 137, 153 |
+| 171 | 171 |  | 4 to 5 h | Fable high | 157 (Jasper) on `quote.html` | 58, 113, 114, 137, 153, 172 |
 <!-- batches:end -->
