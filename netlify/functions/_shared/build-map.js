@@ -55,28 +55,33 @@ function touchedIds(token, index, open) {
   return found.length ? found : open ? [`new:${base}`] : [];
 }
 
-// BUGS_AND_UPDATES.md: the reports still open or in progress.
+// BUGS_AND_UPDATES.md: the reports still open or in progress. Split only on the three section
+// headings and the "### Bug: " / "### Update idea: " lines sync-bugs-to-repo.js writes, since a
+// description is free text a person typed and may hold headings of its own.
 function parseReports(text) {
-  const reports = [];
-  for (const part of String(text || '').replace(/\r\n/g, '\n').split(/^## /m).slice(1)) {
-    const state = part.split('\n')[0].trim();
-    if (!/^(open|in progress)$/i.test(state)) continue;
-    for (const block of part.split(/^### /m).slice(1)) {
-      const head = block.split('\n')[0].trim();
-      const field = (name) => ((block.match(new RegExp(`^- \\*\\*${name}:\\*\\* *(.*)$`, 'm')) || [])[1] || '').trim();
-      const body = (block.match(/^- \*\*(?:What's happening|What they want):\*\* *([\s\S]*?)(?=\n- \*\*|$)/m) || [])[1] || '';
-      reports.push({
-        id: field('Record id').slice(0, 8).toLowerCase(),
-        kind: /^bug:/i.test(head) ? 'bug' : 'idea',
-        title: head.replace(/^(bug|update idea):\s*/i, ''),
-        page: field('Page/feature'),
-        when: (field('Reported').match(/^\d{1,2} \w+ \d{4}/) || [''])[0],
-        state: /progress/i.test(state) ? 'in progress' : 'open',
-        text: body.trim().slice(0, 400),
-      });
-    }
+  const blocks = [];
+  let state = '';
+  for (const line of String(text || '').replace(/\r\n/g, '\n').split('\n')) {
+    const section = line.match(/^## (Open|In Progress|Resolved)\s*$/);
+    if (section) { state = section[1].toLowerCase(); continue; }
+    if (/^### (Bug|Update idea): /.test(line)) { if (state === 'open' || state === 'in progress') blocks.push({ state, lines: [line.slice(4)] }); else blocks.push(null); continue; }
+    const last = blocks[blocks.length - 1];
+    if (last) last.lines.push(line);
   }
-  return reports;
+  return blocks.filter(Boolean).map(({ state, lines }) => {
+    const block = lines.join('\n');
+    const field = (name) => ((block.match(new RegExp(`^- \\*\\*${name}:\\*\\* *(.*)$`, 'm')) || [])[1] || '').trim();
+    const body = (block.match(/\n- \*\*(?:What's happening|What they want):\*\* *([\s\S]*?)(?=\n- \*\*|$)/) || [])[1] || '';
+    return {
+      id: field('Record id').slice(0, 8).toLowerCase(),
+      kind: /^bug:/i.test(lines[0]) ? 'bug' : 'idea',
+      title: lines[0].replace(/^(bug|update idea):\s*/i, '').trim(),
+      page: field('Page/feature'),
+      when: (field('Reported').match(/^\d{1,2} \w+ \d{4}/) || [''])[0],
+      state,
+      text: body.trim().slice(0, 900),
+    };
+  });
 }
 
 // The page a report is about: a docs/PAGE_WORDS.json rule, else a page whose title its words use. The Page/feature line is tried before the title, since it says it more plainly.

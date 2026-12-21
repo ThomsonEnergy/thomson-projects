@@ -50,7 +50,7 @@ async function readFile(ref, file) {
 }
 
 // The "check" run on a pull request's latest commit: green, red, running, or none.
-// A finished check never changes for that commit, so it is kept.
+// A pass is kept (it never changes for that commit); a failure is asked again, since it can be re-run.
 const checks = new Map();
 async function checkOf(token, sha) {
   if (!sha) return 'none';
@@ -65,7 +65,7 @@ async function checkOf(token, sha) {
   const last = runs.sort((a, b) => String(b.completed_at).localeCompare(String(a.completed_at)))[0];
   const state = last.conclusion === 'success' ? 'green' : ['neutral', 'skipped', 'cancelled'].includes(last.conclusion) ? 'none' : 'red';
   if (checks.size > 300) checks.clear();
-  checks.set(sha, state);
+  if (state === 'green') checks.set(sha, state);
   return state;
 }
 
@@ -95,11 +95,13 @@ exports.handler = async (event) => {
       return text ? json(200, { ok: true, text }) : json(404, { ok: false, error: 'That item has moved. Refresh the board.' });
     }
     const doc = (ref, name) => readFile(ref, `docs/${name}`);
+    // The map, the touches, the word rules and the reports are extras: if GitHub refuses one, the board still loads without it.
+    const extra = (ref, file) => readFile(ref, file).catch((err) => { console.error('get-build-board:', err.message); return ''; });
     const [mainIndex, stagingIndex, mainBuilt, stagingBuilt, todos, batches, mainMap, stagingMap, touchesMain, touchesStaging, mainWords, stagingWords, reports, pulls] = await Promise.all([
       doc('main', 'IDEAS_BACKLOG.md'), doc('staging', 'IDEAS_BACKLOG.md'), doc('main', 'BUILT.md'), doc('staging', 'BUILT.md'),
-      doc('main', 'OWNER_TODOS.md'), doc('main', 'BATCHES.md'), doc('main', 'MAP.json'), doc('staging', 'MAP.json'),
-      doc('main', 'TOUCHES.json'), doc('staging', 'TOUCHES.json'), doc('main', 'PAGE_WORDS.json'), doc('staging', 'PAGE_WORDS.json'),
-      readFile('main', 'BUGS_AND_UPDATES.md'), readPulls(),
+      doc('main', 'OWNER_TODOS.md'), doc('main', 'BATCHES.md'), extra('main', 'docs/MAP.json'), extra('staging', 'docs/MAP.json'),
+      extra('main', 'docs/TOUCHES.json'), extra('staging', 'docs/TOUCHES.json'), extra('main', 'docs/PAGE_WORDS.json'), extra('staging', 'docs/PAGE_WORDS.json'),
+      extra('main', 'BUGS_AND_UPDATES.md'), readPulls(),
     ]);
     const board = buildBoard({ mainIndex, stagingIndex, mainBuilt, stagingBuilt, todos, batches });
     // The wiring of the next release (staging), since items on staging touch files main does not have yet.

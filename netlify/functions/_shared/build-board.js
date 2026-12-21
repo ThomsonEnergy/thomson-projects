@@ -268,7 +268,8 @@ function buildBoard(texts) {
   for (const item of mainOpen) {
     if (stagedNums.has(item.num)) continue;
     const onStaging = stagingByNum.get(item.num);
-    const moved = onStaging && STAGES[onStaging.stage] === 'progress' && STAGES[item.stage] !== 'progress';
+    // main keeps a claimed item at "building" until the release, so staging's "on staging" wins.
+    const moved = onStaging && STAGES[onStaging.stage] === 'progress' && (STAGES[item.stage] !== 'progress' || onStaging.stage === 'on staging');
     open.push(moved ? { ...onStaging, ref: 'staging' } : { ...item, ref: 'main' });
   }
   // Items a feature branch added straight onto staging.
