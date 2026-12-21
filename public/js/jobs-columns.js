@@ -42,7 +42,7 @@ const jcClamp = (html, full, minWidth) => `<div title="${escapeHtml(full || '')}
 const JOBS_COLUMNS = [
   { key: 'name', label: 'Name', on: true, cell: (p) => jcClamp(`<a href="/project.html?id=${encodeURIComponent(p.id)}" style="color:inherit; text-decoration:none;">${escapeHtml(p.name || '')}</a>`, p.name, 160) },
   { key: 'client', label: 'Client', on: true, cell: (p) => jcClamp(escapeHtml(p.client_name || '-'), p.client_name, 100) },
-  { key: 'status', label: 'Status', on: true, cell: (p) => `<span class="badge ${JOB_STAGE_BADGE[p.pipeline_stage] || 'info'}" style="white-space:nowrap;">${escapeHtml(pipelineStageLabel(p.pipeline_stage))}</span>` },
+  { key: 'status', label: 'Status', on: true, cell: (p) => `<span class="badge jc-stage ${JOB_STAGE_BADGE[p.pipeline_stage] || 'info'}">${escapeHtml(pipelineStageLabel(p.pipeline_stage))}</span>` },
   { key: 'address', label: 'Site address', on: true, cell: (p) => (p.client_address ? jcClamp(mapsLink(p.client_address), p.client_address, 150) : JC_DASH) },
   { key: 'created', label: 'Created', on: true, nowrap: true, cell: (p, s) => jcDate(p.created_at ? sydneyDateKey(new Date(p.created_at)) : '', s.today) },
   { key: 'last_on_site', label: 'Last on site', on: true, nowrap: true, cell: (p, s) => jcFact(s, () => jcDate(p.facts?.last_on_site, s.today)) },

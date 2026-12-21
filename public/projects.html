@@ -19,14 +19,17 @@
   /* Phone: a job is one compact card, the number and name across the top and the rest two to a
      line with the label above, so a dozen columns do not make a dozen lines */
   @media (max-width: 700px) {
-    #projects-list table.responsive-stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
-    #projects-list table.responsive-stack td, #projects-list table.responsive-stack td.num { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 0; text-align: left; }
+    /* minmax(0, ...): a long value wraps in its half instead of pushing the card past the screen */
+    #projects-list table.responsive-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
+    #projects-list table.responsive-stack td, #projects-list table.responsive-stack td.num { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+    #projects-list .jc-stage { white-space: normal; border-radius: 8px; }
     #projects-list table.responsive-stack td::before { font-size: 10px; }
     #projects-list td[data-label="#"], #projects-list td[data-label="Name"], #projects-list td[data-label="Site address"], #projects-list td[data-label="Client email"] { grid-column: 1 / -1; }
     #projects-list td[data-label="#"] { font-weight: 700; }
     #projects-list td[data-label="#"]::before { display: none; }
   }
   .jobs-table-box { overflow-x: auto; }
+  .jc-stage { white-space: nowrap; }
   /* Laptop: the table box fills the rest of the window and scrolls both ways on its own, the title
      row stuck to its top and the J number to its left (the page frame stops scrolling here) */
   @media (min-width: 901px) {
@@ -92,7 +95,7 @@
 
   <script src="/js/supabase-client.js?v=175"></script>
   <script src="/js/job-activity.js?v=5"></script>
-  <script src="/js/jobs-columns.js?v=5"></script>
+  <script src="/js/jobs-columns.js?v=6"></script>
   <script src="/js/left-to-invoice.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
