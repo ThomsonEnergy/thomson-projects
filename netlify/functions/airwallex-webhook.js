@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const { getAdminClient } = require('./_shared/require-admin');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
 const { sameText } = require('./_shared/same-text');
-const { advanceToActionOrReady, checkAndAdvanceComplete } = require('./_shared/advance-job-stage');
+const { advanceToActionOrReady } = require('./_shared/advance-job-stage');
 const { regenerateInvoicePdf } = require('./_shared/regenerate-invoice-pdf');
 const { logInvoiceEvent } = require('./_shared/invoice-events');
 const { interestPaidOnline } = require('./_shared/interest-invoice');
@@ -98,7 +98,6 @@ exports.handler = async (event) => {
               await advanceToActionOrReady(supabaseAdmin, invoiceRow.project_id);
             }
           }
-          await checkAndAdvanceComplete(supabaseAdmin, invoiceRow.project_id);
         }
       } else if (!invoiceRow) {
         console.error(`Airwallex webhook: payment_link.paid for link ${linkId} (reference ${reference}) didn't match any invoice.`);
