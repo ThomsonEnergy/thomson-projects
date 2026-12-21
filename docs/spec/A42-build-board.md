@@ -1,6 +1,6 @@
 # A42. Build board
 
-Built 16 Dec 2026 (item 149), on `staging`. No migration. Owner, 15 Dec 2026: one place to see what is built, what is waiting on him, what is planned and what is on the backlog, "instead of asking a chat each time".
+Built 16 Dec 2026 (item 149), live. No migration. Owner, 15 Dec 2026: one place to see what is built, what is waiting on him, what is planned and what is on the backlog, "instead of asking a chat each time".
 
 **The page (rebuilt 21 Dec 2026 as a live map, item 164).** `build-board.html`, Admin only (Office > Build board; anyone else is sent Home). The old five columns are gone. Owner, 21 Dec 2026: "too wordy", wanted a dashboard "like a brain" that shows where something lives and what it touches. On a laptop: a one-line list on the left in six groups (Reported, Planned and ideas, Needs your yes, Ready to build, Building and on staging, Live, each with its count), and the map filling the rest. On a phone the list shows first and a List and Map switch at the bottom changes between them; tapping an item opens the map at that item. See "The map" below.
 
@@ -14,7 +14,7 @@ Built 16 Dec 2026 (item 149), on `staging`. No migration. Owner, 15 Dec 2026: on
 
 **`docs/BUILT.md`** is written by `npm run docs` from `docs/archive/backlog/` (number, title, Status), newest number first. Not a read-every-time file.
 
-**Ready to build and batches (21 Dec 2026, item 163, on `staging`).** Owner, 21 Dec 2026: "when we approve a plan it goes into the ready to build pile and then we create a new chat to build", with plans that touch the same things built together. No migration.
+**Ready to build and batches (21 Dec 2026, item 163, live 21 Dec 2026).** Owner, 21 Dec 2026: "when we approve a plan it goes into the ready to build pile and then we create a new chat to build", with plans that touch the same things built together. No migration.
 
 - **The stage.** A yes on a feature plan is recorded by the plan chat: Stage `ready to build`, Status starting "Approved <date> (<first name>). Ready to build.", a docs PR into `main`. That chat does not build. `npm run check` fails a ready item whose plan has no file on a `Touches:` line, no Done means list, no `Kind:` line, no `Size:` line it can read as hours, or no `Best model:` line naming a model, so a new chat can build it from the file alone. The footer lines are read at the start of a line or inside a one-paragraph footer. Bug fixes skip the pile: `check` fails a ready item whose Kind is a bug fix.
 - **`docs/BATCHES.md`** is written by `npm run docs` (`makeBatches` and `batchTable` in `_shared/build-board.js`, called by `scripts/docs-index.js`); `check` fails when it is out of date. Two ready items are one batch when their Touches lines share a page, script or function (`.html`, `.js`, `.css`). The four big shared files (`BIG_SHARED`: `project.html`, `supabase-client.js`, `settings.html`, `style.css`) do not join plans, unless a plan names nothing else. Chains join (A with B, B with C). A batch is named by its lowest item number.
@@ -25,7 +25,7 @@ Built 16 Dec 2026 (item 149), on `staging`. No migration. Owner, 15 Dec 2026: on
 - **Not built:** a scheduled chat that builds the top batch by itself (owner, 21 Dec 2026: not now). It would read the same file.
 - **Motion:** none added. The Copy buttons are small row buttons, not the page's main button, and the phone's column buttons were replaced by item 164's List and Map switch.
 
-**The map (21 Dec 2026, item 164, PR 992, on `staging`).** No migration. Owner's yes 21 Dec 2026 (Jasper); extras (start a build, tick off reports, nudges) left out on his word: "only if it saves time or makes it better".
+**The map (21 Dec 2026, item 164, PRs 992 and 993, live 21 Dec 2026 in release PR 1001).** No migration. Owner's yes 21 Dec 2026 (Jasper); extras (start a build, tick off reports, nudges) left out on his word: "only if it saves time or makes it better".
 
 - **The track.** Seven stops left to right, each with its count: Reported, Planned, Needs your yes, Ready to build, Building, On staging, Live. Every item is a dot at its stop; tapping a stop flies to it. Below the track sit the pages, scripts, functions, tables and stylesheets, joined by strings: an item to the files on its Touches lines, a file to what it loads, calls, uses, reads and writes. A file a plan will create is a dashed dot ("New file"). Tap anything for its card; the whole map pans, zooms (pinch on a phone) and drags.
 - **The item card.** Number, stage and whose chat; a six step line (Planned, Your yes, Ready, Building, Staging, Live) with where it is lit, and one Next line in plain words; the open pull request for it with its check (green, red, running); the reports its plan came from; where it lives and what else it changes; Read the plan. A file's card says what it loads, calls and uses, the tables it reads and writes, every item on it and the reports about it with no plan yet. A table's card lists the open plans on the files that write it (not the four big shared files).

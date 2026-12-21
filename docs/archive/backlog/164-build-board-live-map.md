@@ -1,8 +1,8 @@
 # 164. Build board as a live map: where it lives and what it touches
 
-**Status:** Built 21 Dec 2026 (PR 992), on `staging`, live at the next release. Spec A42.
+**Status:** Built 21 Dec 2026 (PRs 992, 993), live 21 Dec 2026 (release PR 1001). Spec A42.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Jasper
 
