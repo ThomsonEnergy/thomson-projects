@@ -9,6 +9,12 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: Site report double ups
+- **Reported:** 21 Dec 2026, 03:42 am by Jasper Thomson
+- **What's happening:** if 2 staff write the report it can double up what they say.
+- **Expected instead:** have an ai read the reports and check for double ups. check for wording like I or we or us. when the guys say I did x, and someone else says we did x and y, then x and y gets added not 2x and y. if someone says I did x and someone else says i did x and y, then it would be 2x and y. flag potential double ups for us to check and create a summary of all the reports as a general overview report.
+- **Record id:** 1395fbd1-9cff-4ee8-b052-b9aa295b6c0a
+
 ### Update idea: Schedule page improvements
 - **Reported:** 20 Dec 2026, 08:25 pm by Cooper McGrath
 - **Page/feature:** schedule page
