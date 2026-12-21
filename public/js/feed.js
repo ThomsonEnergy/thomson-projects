@@ -4,7 +4,16 @@
 // who then get a notification on their Home page (feed_mentions) until they
 // open it. A job post can carry site photos (feed_post_photos, item 30): added
 // from the composer, or posted from the Site Photos tab / photo viewer with
-// openFeedPhotoPost. Needs supabase-client.js loaded first.
+// openFeedPhotoPost. A liked post says who liked it ("Liked by You, Test Sales
+// and 2 others", tap for every name). The person who wrote a post or comment
+// can edit its text and tags in place (item 166, rpc edit_feed_post and
+// edit_feed_comment; Admin can delete but never edit), which shows "(edited)"
+// by the time. Deleting a post is hold to delete (js/hold-confirm.js).
+// Loaded by home.html and project.html (Feed tab). Needs supabase-client.js
+// (supabaseClient, escapeHtml, friendlyError, showToast, loadJsOnce) first.
+// Writes feed_posts (create_feed_post, edit_feed_post, delete), feed_likes,
+// feed_comments (insert, edit_feed_comment), feed_mentions (comment tags,
+// seen_at) and project_photos (photos added from the composer).
 
 let _feedStaffCache = null;
 async function feedStaff() {
@@ -40,6 +49,20 @@ function ensureFeedStyles() {
     .fd-actions button:hover, .fd-delete:hover { background:var(--surface-2); color:var(--text); }
     .fd-actions button.liked { color:var(--accent); font-weight:700; }
     .fd-delete { font-size:13px; flex:none; }
+    .fd-head-btns { display:flex; gap:2px; flex:none; }
+    .fd-mini { background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px; padding:1px 6px; border-radius:6px; width:auto; margin:0 0 0 auto; }
+    .fd-mini:hover { background:var(--surface); color:var(--text); }
+    .fd-edited { font-size:12px; color:var(--muted); }
+    .fd-likers { display:block; background:none; border:none; padding:0; margin:8px 0 0; width:auto; text-align:left; font-size:13px; color:var(--muted); cursor:pointer; }
+    .fd-likers:hover { color:var(--text); text-decoration:underline; }
+    .fd-card [hidden] { display:none !important; }
+    .fd-likers-all { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .fd-edit-btns { display:flex; gap:8px; margin-top:8px; }
+    .fd-edit-btns button { margin:0; width:auto; }
+    .fd-saving { position:relative; overflow:hidden; }
+    .fd-saving::after { content:''; position:absolute; left:0; bottom:0; height:3px; width:100%; background:currentColor; opacity:0.5; transform-origin:left; animation:fd-progress 1.2s ease-out forwards; }
+    @keyframes fd-progress { from { transform:scaleX(0); } to { transform:scaleX(0.9); } }
+    @media (prefers-reduced-motion: reduce) { .fd-saving::after { animation:none; transform:scaleX(0.9); } }
     .fd-comments { margin-top:12px; display:flex; flex-direction:column; gap:10px; }
     .fd-comment { display:flex; gap:10px; align-items:flex-start; }
     .fd-bubble { background:var(--surface-2); border:1px solid var(--border); border-radius:4px 14px 14px 14px; padding:8px 12px; min-width:0; flex:1; max-width:680px; }
@@ -243,6 +266,74 @@ async function openFeedPhotoPost(opts) {
   overlay.querySelector('.fpp-text').focus();
 }
 
+// "Liked by You, Test Sales and 2 others" under a liked post (you first). Tapping it opens every
+// name in place; on a laptop the whole list is also the hover title. likes: feed_likes rows with
+// profiles(full_name), so people who have left still show by name.
+function feedLikersLine(likes, myUserId) {
+  if (!likes.length) return '';
+  const names = [...likes].sort((a, b) => (b.author_id === myUserId) - (a.author_id === myUserId))
+    .map(l => (l.author_id === myUserId ? 'You' : ((l.profiles && l.profiles.full_name) || 'Someone')));
+  const andList = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
+  const short = names.length <= 3 ? andList(names) : `${names.slice(0, 2).join(', ')} and ${names.length - 2} others`;
+  return `<button type="button" class="fd-likers" aria-expanded="false" title="${escapeHtml('Liked by ' + andList(names))}">Liked by ${escapeHtml(short)}</button>
+    <div class="fd-likers-all" hidden>${names.map(n => `<span class="fd-pill">${escapeHtml(n)}</span>`).join('')}</div>`;
+}
+
+// The in-place edit box for your own post or comment (item 166): the text, the tag list with the
+// current tags ticked, Save and Cancel. host holds only the text and tags, so Cancel can put its
+// old HTML back. save(message, taggedIds) returns the rpc result; after a good save onSaved
+// redraws the list. needsText: the words shown when the text is empty and must not be.
+function openFeedEditor(host, { text, tagged, staff, needsText, editBtn, save, onSaved }) {
+  const before = host.innerHTML;
+  const ticked = new Set(tagged.map(t => t.profile_id));
+  const people = [...staff, ...tagged.filter(t => !staff.some(s => s.id === t.profile_id))
+    .map(t => ({ id: t.profile_id, full_name: (t.profiles && t.profiles.full_name) || 'Someone' }))];
+  host.innerHTML = `
+    <textarea class="fd-edit-text" aria-label="Edit the text" style="min-height:70px; margin:10px 0 0;">${escapeHtml(text || '')}</textarea>
+    ${people.length ? `<p class="subtitle" style="margin:6px 0 4px; font-size:13px;">Tagged (anyone newly ticked gets a notification):</p>
+    <div class="fd-tag-panel"><div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:4px 12px;">
+      ${people.map(p => `<label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400;"><input type="checkbox" class="fd-edit-tag" value="${escapeHtml(p.id)}" style="width:auto;"${ticked.has(p.id) ? ' checked' : ''} /> ${escapeHtml(p.full_name || 'Unnamed')}</label>`).join('')}
+    </div></div>` : ''}
+    <div class="fd-edit-msg"></div>
+    <div class="fd-edit-btns">
+      <button type="button" class="fd-edit-save">Save</button>
+      <button type="button" class="secondary fd-edit-cancel">Cancel</button>
+    </div>`;
+  if (editBtn) editBtn.hidden = true;
+  const ta = host.querySelector('.fd-edit-text');
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+  host.querySelector('.fd-edit-cancel').addEventListener('click', () => {
+    host.innerHTML = before;
+    if (editBtn) editBtn.hidden = false;
+  });
+  const saveBtn = host.querySelector('.fd-edit-save');
+  saveBtn.addEventListener('click', async () => {
+    const msgEl = host.querySelector('.fd-edit-msg');
+    const message = ta.value.trim();
+    if (!message && needsText) { msgEl.innerHTML = `<div class="error-box">${escapeHtml(needsText)}</div>`; return; }
+    msgEl.innerHTML = '';
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+    saveBtn.classList.add('fd-saving');
+    const { error } = await save(message, [...host.querySelectorAll('.fd-edit-tag:checked')].map(c => c.value));
+    if (error) {
+      msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`;
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save';
+      saveBtn.classList.remove('fd-saving');
+      return;
+    }
+    await onSaved();
+  });
+}
+
+// "(edited)" beside the time once a post or comment's text has changed (edited_at is set by the
+// database); hovering shows when.
+function feedEditedMark(row) {
+  return row.edited_at ? ` <span class="fd-edited" title="${escapeHtml('Edited ' + feedWhen(row.edited_at))}">(edited)</span>` : '';
+}
+
 // Renders the posts into `el`. opts: { myUserId, projectId (just this job's
 // posts) or none for the Home feed, isAdmin, limit }. Opening a feed marks
 // the viewer's tags on the posts shown as seen - on a job's feed that's that
@@ -253,18 +344,19 @@ async function renderFeedList(el, opts) {
   // Kept on the list element so likes, comments and new posts (which all
   // reload the list) keep a longer list; a fresh page starts at 30.
   const limit = el._feedLimit || opts.limit || 30;
+  const holdReady = loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function').catch(() => {});
   let q = supabaseClient.from('feed_posts')
     .select('*, profiles(full_name, photo_url), projects(id, name, job_number, quote_number)')
     .order('created_at', { ascending: false }).limit(limit);
   q = opts.projectId ? q.eq('project_id', opts.projectId) : q.or('project_id.is.null,show_on_home.eq.true');
   const { data: posts, error } = await q;
-  if (error) { el.innerHTML = `<div class="error-box">${error.message}</div>`; return; }
+  if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
   if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; return; }
 
   const staff = (await feedStaff()).filter(p => p.id !== opts.myUserId);
   const postIds = posts.map(p => p.id);
   const [{ data: likes }, { data: comments }, { data: mentions }, { data: postPhotos }] = await Promise.all([
-    supabaseClient.from('feed_likes').select('post_id, author_id').in('post_id', postIds),
+    supabaseClient.from('feed_likes').select('post_id, author_id, profiles(full_name)').in('post_id', postIds).order('created_at'),
     supabaseClient.from('feed_comments').select('*, profiles(full_name, photo_url)').in('post_id', postIds).order('created_at'),
     supabaseClient.from('feed_mentions').select('post_id, comment_id, profile_id, profiles(full_name)').in('post_id', postIds),
     supabaseClient.from('feed_post_photos').select('post_id, sort_order, project_photos(id, url, caption)').in('post_id', postIds).order('sort_order'),
@@ -279,6 +371,9 @@ async function renderFeedList(el, opts) {
   const projectRefOf = (p) => (typeof projectRef === 'function' ? projectRef(p) : (p.name || 'Job'));
   const tagLine = (list) => list.length
     ? `<div class="fd-tags">Tagged ${list.map(t => `<span class="fd-pill">@${escapeHtml((t.profiles && t.profiles.full_name) || 'Someone')}</span>`).join('')}</div>` : '';
+  // Which comment lists were open or shut before a reload (a like, comment or edit), so a
+  // redraw leaves them as they were; a post not drawn before gets the default.
+  const panels = el._feedPanels || {};
   el.innerHTML = posts.map(post => {
     const postLikes = (likes || []).filter(l => l.post_id === post.id);
     const iLiked = postLikes.some(l => l.author_id === opts.myUserId);
@@ -286,35 +381,44 @@ async function renderFeedList(el, opts) {
     const tagged = (mentions || []).filter(m => m.post_id === post.id && !m.comment_id);
     const mine = post.author_id === opts.myUserId;
     const author = post.profiles ? post.profiles.full_name : 'Someone';
+    const showComments = post.id in panels ? panels[post.id] : !!(postComments.length && opts.projectId);
     return `
       <article class="fd-card feed-post" data-post-id="${post.id}">
         <header class="fd-head">
           ${feedAvatar(author, false, post.profiles && post.profiles.photo_url)}
           <div class="fd-who">
             <div class="fd-name">${escapeHtml(author)}${post.projects && !opts.projectId ? ` <a href="/project.html?id=${post.projects.id}&tab=feed" class="fd-pill" style="margin-left:6px;">${escapeHtml(projectRefOf(post.projects))}</a>` : ''}</div>
-            <div class="fd-time">${feedWhen(post.created_at)}${post.projects && opts.projectId && post.show_on_home ? ' &middot; also on Home' : ''}</div>
+            <div class="fd-time">${feedWhen(post.created_at)}${feedEditedMark(post)}${post.projects && opts.projectId && post.show_on_home ? ' &middot; also on Home' : ''}</div>
           </div>
-          ${(mine || opts.isAdmin) ? `<button type="button" class="fd-delete feed-delete-btn" data-post-id="${post.id}" title="Delete this post">Delete</button>` : ''}
+          <div class="fd-head-btns">
+            ${mine ? `<button type="button" class="fd-delete feed-edit-btn" data-post-id="${post.id}" title="Edit the text and tags">Edit</button>` : ''}
+            ${(mine || opts.isAdmin) ? `<button type="button" class="fd-delete feed-delete-btn" data-post-id="${post.id}" title="Hold to delete this post and its comments">Delete</button>` : ''}
+          </div>
         </header>
-        ${post.message ? `<div class="fd-body">${escapeHtml(post.message)}</div>` : ''}
+        <div class="feed-post-text" data-post-id="${post.id}">
+          ${post.message ? `<div class="fd-body">${escapeHtml(post.message)}</div>` : ''}
+          ${tagLine(tagged)}
+        </div>
         ${photoStrip(post.id)}
-        ${tagLine(tagged)}
+        ${feedLikersLine(postLikes, opts.myUserId)}
         <footer class="fd-actions">
           <button type="button" class="feed-like-btn ${iLiked ? 'liked' : ''}" data-post-id="${post.id}" data-liked="${iLiked}">
             &#128077; ${postLikes.length || ''} ${iLiked ? 'Liked' : 'Like'}
           </button>
           <button type="button" class="feed-like-btn toggle-comments-btn" data-post-id="${post.id}">&#128172; Comment${postComments.length ? ' (' + postComments.length + ')' : ''}</button>
         </footer>
-        <div class="fd-comments feed-comments" data-post-id="${post.id}" style="${postComments.length && opts.projectId ? '' : 'display:none;'}">
+        <div class="fd-comments feed-comments" data-post-id="${post.id}" style="${showComments ? '' : 'display:none;'}">
           ${postComments.map(c => {
             const cName = c.profiles ? c.profiles.full_name : 'Someone';
             return `
             <div class="fd-comment feed-comment">
               ${feedAvatar(cName, true, c.profiles && c.profiles.photo_url)}
               <div class="fd-bubble">
-                <div class="fd-bubble-head"><span class="fd-name">${escapeHtml(cName)}</span><span class="fd-time">${feedWhen(c.created_at)}</span></div>
-                <div class="fd-bubble-text">${escapeHtml(c.message)}</div>
-                ${tagLine((mentions || []).filter(m => m.comment_id === c.id))}
+                <div class="fd-bubble-head"><span class="fd-name">${escapeHtml(cName)}</span><span class="fd-time">${feedWhen(c.created_at)}${feedEditedMark(c)}</span>${c.author_id === opts.myUserId ? `<button type="button" class="fd-mini comment-edit-btn" data-comment-id="${c.id}" title="Edit your comment">Edit</button>` : ''}</div>
+                <div class="comment-text" data-comment-id="${c.id}">
+                  <div class="fd-bubble-text">${escapeHtml(c.message)}</div>
+                  ${tagLine((mentions || []).filter(m => m.comment_id === c.id))}
+                </div>
               </div>
             </div>`;
           }).join('')}
@@ -335,7 +439,11 @@ async function renderFeedList(el, opts) {
     el.insertAdjacentHTML('beforeend', `<button type="button" class="secondary feed-older-btn" style="width:100%; margin-top:4px;">${opts.projectId ? 'Show older notes' : 'Show older posts'}</button>`);
   }
 
-  const reload = () => renderFeedList(el, opts);
+  const reload = () => {
+    el._feedPanels = {};
+    el.querySelectorAll('.feed-comments').forEach(p => { el._feedPanels[p.dataset.postId] = p.style.display !== 'none'; });
+    return renderFeedList(el, opts);
+  };
   const olderBtn = el.querySelector('.feed-older-btn');
   if (olderBtn) olderBtn.addEventListener('click', () => {
     olderBtn.disabled = true;
@@ -348,6 +456,11 @@ async function renderFeedList(el, opts) {
     if (btn.dataset.liked === 'true') await supabaseClient.from('feed_likes').delete().eq('post_id', postId).eq('author_id', opts.myUserId);
     else await supabaseClient.from('feed_likes').insert({ post_id: postId, author_id: opts.myUserId });
     await reload();
+  }));
+  el.querySelectorAll('.fd-likers').forEach(btn => btn.addEventListener('click', () => {
+    const all = btn.nextElementSibling;
+    all.hidden = !all.hidden;
+    btn.setAttribute('aria-expanded', String(!all.hidden));
   }));
   el.querySelectorAll('.feed-photo').forEach(img => img.addEventListener('click', () => {
     const pics = photosOf(img.dataset.postId);
@@ -373,27 +486,60 @@ async function renderFeedList(el, opts) {
     btn.disabled = true;
     const { data: comment, error: cErr } = await supabaseClient.from('feed_comments')
       .insert({ post_id: postId, author_id: opts.myUserId, message }).select('id').single();
-    if (cErr) { alert(cErr.message); btn.disabled = false; return; }
+    if (cErr) { showToast(friendlyError(cErr), { error: true }); btn.disabled = false; return; }
     const tagged = [...el.querySelectorAll(`.comment-tag-check[data-post-id="${postId}"]:checked`)].map(c => c.value);
     if (tagged.length) {
       const { error: tagErr } = await supabaseClient.from('feed_mentions').insert(tagged.map(pid => ({ post_id: postId, comment_id: comment.id, profile_id: pid })));
-      if (tagErr) alert(`Comment posted, but tagging failed: ${tagErr.message}`);
+      if (tagErr) showToast(`Comment posted, but tagging failed: ${friendlyError(tagErr)}`, { error: true });
     }
     await reload();
   }));
-  el.querySelectorAll('.feed-delete-btn').forEach(btn => btn.addEventListener('click', async () => {
-    if (!confirm('Delete this post and its comments?')) return;
-    const { error: dErr } = await supabaseClient.from('feed_posts').delete().eq('id', btn.dataset.postId);
-    if (dErr) { alert(dErr.message); return; }
-    await reload();
+  // Edit, only on your own post or comment (Admin can delete but never edit someone's words).
+  const byId = (list, id) => (list || []).find(r => r.id === id);
+  el.querySelectorAll('.feed-edit-btn').forEach(btn => btn.addEventListener('click', () => {
+    const postId = btn.dataset.postId;
+    const post = byId(posts, postId);
+    openFeedEditor(el.querySelector(`.feed-post-text[data-post-id="${postId}"]`), {
+      text: post.message,
+      tagged: (mentions || []).filter(m => m.post_id === postId && !m.comment_id),
+      staff,
+      needsText: photosOf(postId).length ? '' : 'Write something, or delete the post.',
+      editBtn: btn,
+      save: (message, tagged) => supabaseClient.rpc('edit_feed_post', { p_post: postId, p_message: message, p_tagged: tagged }),
+      onSaved: reload,
+    });
   }));
-
+  el.querySelectorAll('.comment-edit-btn').forEach(btn => btn.addEventListener('click', () => {
+    const commentId = btn.dataset.commentId;
+    openFeedEditor(el.querySelector(`.comment-text[data-comment-id="${commentId}"]`), {
+      text: byId(comments, commentId).message,
+      tagged: (mentions || []).filter(m => m.comment_id === commentId),
+      staff,
+      needsText: 'A comment needs some words.',
+      editBtn: btn,
+      save: (message, tagged) => supabaseClient.rpc('edit_feed_comment', { p_comment: commentId, p_message: message, p_tagged: tagged }),
+      onSaved: reload,
+    });
+  }));
   // Opening the feed counts as seeing the tags on the posts that are on it.
   const seenIds = posts.filter(p => (opts.projectId ? true : !p.project_id)).map(p => p.id);
   if (seenIds.length) {
     supabaseClient.from('feed_mentions').update({ seen_at: new Date().toISOString() })
       .eq('profile_id', opts.myUserId).is('seen_at', null).in('post_id', seenIds)
       .then(() => {}, () => {});
+  }
+
+  // Delete is hold to delete (docs/MOTION.md move 2), no popup.
+  await holdReady;
+  if (typeof holdToConfirm === 'function') {
+    el.querySelectorAll('.feed-delete-btn').forEach(btn => holdToConfirm(btn, async () => {
+      btn.disabled = true;
+      const { error: dErr } = await supabaseClient.from('feed_posts').delete().eq('id', btn.dataset.postId);
+      if (dErr) { showToast(friendlyError(dErr), { error: true }); btn.disabled = false; return; }
+      await reload();
+    }));
+  } else {
+    el.querySelectorAll('.feed-delete-btn').forEach(btn => btn.addEventListener('click', () => showToast('Could not load part of the app. Check the connection and try again.', { error: true })));
   }
 }
 

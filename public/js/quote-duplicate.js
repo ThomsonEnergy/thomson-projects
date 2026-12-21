@@ -105,7 +105,7 @@ async function duplicateQuote(projectId, { alternativeOf = null, label = null, c
 
   // The quote's contacts (Contacts tab) go with the copy.
   const { data: contacts } = await supabaseClient.from('job_contacts')
-    .select('side, role, name, company, phone, email, notes, profile_id, client_contact_id, sort_order').eq('project_id', projectId);
+    .select('side, role, role_label, name, company, phone, email, notes, profile_id, client_contact_id, sort_order').eq('project_id', projectId);
   if (contacts && contacts.length) {
     const { error } = await supabaseClient.from('job_contacts').insert(contacts.map(c => ({ ...c, project_id: copy.id })));
     if (error) throw error;
