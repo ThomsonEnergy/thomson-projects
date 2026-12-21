@@ -67,7 +67,7 @@ function fillMarkers(file, name, body, max = INDEX_MAX) {
 function touches(text) {
   const names = [];
   for (const line of text.split('\n')) {
-    const at = line.search(/Touches\b[^:`]{0,40}:/);
+    const at = line.search(/(?<!`)Touches\b[^:`]{0,40}:/); // not a quoted `Touches:` in prose
     if (at < 0) continue;
     for (const m of line.slice(at).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|json|toml|yml|sh|md))`/g)) {
       const base = m[1].split('/').pop();
@@ -170,6 +170,8 @@ const dayHeading = (key) => `## ${parseInt(key.slice(8), 10)} ${MONTHS[parseInt(
 const notADay = (rel, l) => problem(rel, `"${l.trim()}" is not a day heading: write it as "## 3 Dec 2026" (npm run docs will not touch this file until it is)`);
 
 // An archive: a header (everything before the first "## " line) and one block per day.
+// A line repeated within a day is kept once, so a merge clash here is settled by keeping
+// both sides (two chats can roll different days; taking one side would lose lines).
 function parseDays(text, rel) {
   const lines = text.replace(/\n+$/, '').split('\n');
   const first = lines.findIndex((l) => l.startsWith('## '));
@@ -185,15 +187,16 @@ function parseDays(text, rel) {
       if (!day) { day = { key, heading: dayHeading(key), lines: [] }; days.push(day); }
       continue;
     }
-    if (day && l.trim()) day.lines.push(l);
+    if (day && l.trim() && !day.lines.includes(l)) day.lines.push(l);
   }
   days.sort((a, b) => (a.key < b.key ? 1 : -1));
   return { header, days, ok };
 }
 const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.heading}\n\n${d.lines.join('\n')}`).join('\n\n')}\n`;
 
-// The live log as rows: { l } for every line, plus key (its day) on a decision line and
-// heading on a "## " line. Header, notes and blank lines have neither and never roll.
+// The live log as rows: { l } for every line, plus key (its day) on a decision line (a
+// "- " line) and heading on a "## " line. Header, notes and blank lines have neither and
+// never roll, wherever they sit.
 // needsHeading marks a line that gets its day from the heading above it.
 function parseLog(text, rel) {
   const rows = [];
@@ -207,7 +210,7 @@ function parseLog(text, rel) {
       continue;
     }
     const own = dayKey(l.match(DAY_ON_LINE));
-    const key = own || (l.trim() ? under : null);
+    const key = own || (l.startsWith('- ') ? under : null);
     if (!key && l.startsWith('- ')) problem(rel, `"${l.slice(0, 60)}..." has no date: start it "- 21 Dec 2026 (Jasper): ..." so it can roll into the archive with its day`);
     rows.push(key ? { l, key, needsHeading: !own } : { l });
   }
@@ -258,7 +261,7 @@ function renderLog(rows) {
       const [y, m] = month.split('-');
       const old = fs.existsSync(archive)
         ? parseDays(read(archive), path.relative(root, archive))
-        : { ok: true, header: `# Decisions and progress log, ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}\n\nRolled out of \`docs/DECISIONS.md\` by \`npm run docs\`. Same format, newest first. Only read when the history matters.`, days: [] };
+        : { ok: true, header: `# Decisions and progress log, ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}\n\nRolled out of \`docs/DECISIONS.md\` by \`npm run docs\`. Same format, newest first. Only read when the history matters. On a merge clash keep both sides, never one: \`npm run docs\` drops the repeats.`, days: [] };
       return { month, archive, old };
     });
     if (moved.size && archives.every((a) => a.old.ok)) {

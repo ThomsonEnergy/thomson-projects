@@ -1,6 +1,6 @@
 # Decisions and progress log, December 2026
 
-Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
+Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. On a merge clash keep both sides, never one: `npm run docs` drops the repeats. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
 ## 15 Dec 2026
 
