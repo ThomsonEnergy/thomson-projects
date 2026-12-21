@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 171 answers in (per brand, Warranty spoke, on the quote, AI first fill, proposal chart as a tick, one chart covers batteries). About 4 to 5 hours, 2 PRs; holds behind Jasper's 157 on quote.html. Waiting on yes.
 - 22 Dec 2026 (Cooper): backlog 171 planned, a spider chart on Brand pros and cons (score 0 to 5 per brand on the nine tags, see-through shapes, toggle chips). One small table, about 2 hours. Waiting on Cooper's answers and yes.
 - 22 Dec 2026 (Jasper): daily plan: item 169 planned (site report double ups, record 1395fbd1), 2 PRs, waiting on 3 answers and yes. Record d6bc4c34 adds to 154, record 12393183 is in 116.
 - 22 Dec 2026 (Jasper): item 165 prices confirmed: panel $99.98, edge protection $26 a metre, inverter $712.73, battery $1,500 with blackout protection. The card is final in the item; the build waits on the yes. Backlog 165.
