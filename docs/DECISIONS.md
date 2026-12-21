@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): item 164: owner asked if the board can do more than show. Options written in the item: yes with a tap, tick a report off, start a chat from the board, push alerts. Recommended: the first two inside 164. Waiting on his pick. Backlog 164.
 - 21 Dec 2026 (Cooper): not doing three of Cooper's Bugs & Updates ideas: AI summary at the top of the job feed (Jasper against it), side by side tabs on the job card, quotes on a Gantt. Do not plan them; to be marked resolved on the Bugs & Updates page.
 - 21 Dec 2026 (Jasper): item 164 plan changed: a left to right stage track with a six step line and Next on every card, and groups made by themselves (sets of waiting plans by shared page, open reports by the page they name, 31 of 35 sorted). About 6 hours. Waiting on yes. Backlog 164.
 - 21 Dec 2026 (Jasper): item 15 part 2 live (PR 934, migration 20270131000000): active staff gate, sign-in record and alerts, bucket and form limits. Tested on staging first; backup in `backups.r20261221_*`. Part 3 (two-step login) next.
