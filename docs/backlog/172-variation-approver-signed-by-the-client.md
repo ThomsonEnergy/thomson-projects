@@ -1,8 +1,10 @@
 # 172. Variation approver: the client signs once that a named person can approve
 
-**Status:** Planned 22 Dec 2026 (Cooper). All answers in, changes taken in. Waiting on Cooper's yes to build. Holds behind Jasper's 157 (PR 935) on `quote.html`.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`; may join batch 171.
 
-**Stage:** waiting on you
+**Stage:** ready to build
+
+**Who builds:** batched with Jasper's item 171 on `quote.html` (`docs/BATCHES.md`, batch 171, about 8 to 9.5 hours). Built in that chat on Fable after 171, unless Cooper and Jasper agree otherwise (22 Dec 2026).
 
 **The ask (Cooper, 22 Dec 2026):** at the start of big jobs (e.g. Red Shed), get the client to sign that a named person (e.g. Matt) can approve variations on their behalf, so we are not chasing the client for every change. Goes with the variation sign box (item 147, live since 17 Dec 2026).
 
