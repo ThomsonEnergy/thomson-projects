@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **172**.
+63 open items. Next free item number: **173**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -76,4 +76,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 169 | [Site report double ups: read all the day's reports together](backlog/169-site-report-double-ups.md) | waiting on you |  | Planned 22 Dec 2026 (daily plan, from bug record 1395fbd1). 2 PRs. Waiting on three answers and the yes. | `project.html`, `site-reports-list.js`, `site-report.js`, `site-report-read.js` +2 more |
 | 170 | [Change a job made from a lead by mistake back to a quote](backlog/170-change-a-lead-job-back-to-a-quote.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper asked, after J7143). Waiting on Cooper's yes. | `project.html`, `style.css`, `job-type.js`, `new-project.html` +2 more |
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until Jasper's item 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
+| 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper). Waiting on Cooper's three answers and yes. Holds behind Jasper's item 157 (PR 935) on `quote.html`. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
 <!-- index:end -->
