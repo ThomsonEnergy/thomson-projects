@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-65 open items. Next free item number: **170**.
+66 open items. Next free item number: **171**.
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
@@ -74,9 +74,10 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 162 | [Urgent: messages that stay in front until seen](backlog/162-urgent-messages-that-stay-in-front.md) | waiting on you | Planned 21 Dec 2026 from Nathan's Bugs & Updates idea "Urgent attention feed" (record 7b1d988a). Waiting on the yes. | `project.html`, `tasks.html`, `home.html`, `chat.html` +5 more |
 | 163 | [Ready to build pile, batched by shared pages](backlog/163-ready-to-build-pile-and-batches.md) | waiting on you | Planned 21 Dec 2026 (owner asked). Waiting on the yes. | `build-board.js`, `docs-index.js`, `build-board.html`, `get-build-board.js` +8 more |
 | 164 | [Build board as a live map: where it lives and what it touches](backlog/164-build-board-live-map.md) | building | Approved 21 Dec 2026 (Jasper). Building in `claude/elegant-lovelace-p22a3k`. | `build-board.html`, `build-map.js`, `build-board.css`, `d3-force.js` +11 more |
-| 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | waiting on you | Planned 21 Dec 2026 (owner asked). Owner's prices are in; two prices and two readings still to confirm, then the yes to build. | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
+| 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | waiting on you | Planned 21 Dec 2026 (owner asked). Prices confirmed by the owner 22 Dec 2026. Waiting on the yes to build. | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](backlog/166-feed-who-liked-and-edit-post.md) | building | Yes 21 Dec 2026 (Cooper). Building in `claude/jolly-carson-4fgu50`, feature into `staging`. | `project.html`, `feed.js`, `home.html`, `hold-confirm.js` |
 | 167 | [Job page small things: contact roles, photo zoom, invoice sent date](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | building | Yes 21 Dec 2026 (Cooper). Parts A and B building in `claude/jolly-carson-4fgu50`; part C after Jasper's PRs 935 and 936. | `project.html`, `supabase-client.js`, `job-contacts.js`, `projects.html` +3 more |
 | 168 | [Leads: ignore spam, merge a double enquiry, delete](backlog/168-leads-ignore-merge-delete.md) | waiting on you | Planned 21 Dec 2026 (Cooper asked). Waiting on Cooper's yes. | `leads.html`, `leads-tidy.js`, `hold-confirm.js`, `20270203000000_lead_ignore_merge.sql` |
-| 169 | [Change a job made from a lead by mistake back to a quote](backlog/169-change-a-lead-job-back-to-a-quote.md) | waiting on you | Planned 22 Dec 2026 (Cooper asked, after J7143). Waiting on Cooper's yes. | `project.html`, `style.css`, `job-type.js`, `new-project.html` +2 more |
+| 169 | [Site report double ups: read all the day's reports together](backlog/169-site-report-double-ups.md) | waiting on you | Planned 22 Dec 2026 (daily plan, from bug record 1395fbd1). 2 PRs. Waiting on three answers and the yes. | `project.html`, `site-reports-list.js`, `site-report.js`, `site-report-read.js` +2 more |
+| 170 | [Change a job made from a lead by mistake back to a quote](backlog/170-change-a-lead-job-back-to-a-quote.md) | waiting on you | Planned 22 Dec 2026 (Cooper asked, after J7143). Waiting on Cooper's yes. | `project.html`, `style.css`, `job-type.js`, `new-project.html` +2 more |
 <!-- index:end -->

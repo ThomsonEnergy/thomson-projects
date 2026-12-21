@@ -1,4 +1,4 @@
-# 169. Change a job made from a lead by mistake back to a quote
+# 170. Change a job made from a lead by mistake back to a quote
 
 **Status:** Planned 22 Dec 2026 (Cooper asked, after J7143). Waiting on Cooper's yes.
 
@@ -29,7 +29,7 @@ Once anything is on the job, the button is not shown: by then it is a real job, 
 
 Touches: `project.html` (only the `?v=` of `job-type.js`), `style.css` (the hold fill), `new-project.html` (lead prefill picks the client), `js/job-type.js` (the button, its checks, the undo), new `js/hold-confirm.js`, `docs/MOTION.md`, spec A03.
 
-Overlaps: none that clash. Item 168 (Cooper's, Leads ignore, merge and delete) plans to reuse `js/hold-confirm.js`, which does not exist yet: whichever builds first makes it, the other reuses it. Item 167 (Cooper's, building on `claude/jolly-carson-4fgu50`) is on the job page; this changes only one `?v=` line in `project.html`. PRs 935 (Jasper's) and 877 only bump `?v=` numbers in `new-project.html` and `leads.html`.
+Overlaps: none that clash. Item 168 (Cooper's, Leads ignore, merge and delete) plans to reuse `js/hold-confirm.js`, which does not exist yet: whichever builds first makes it, the other reuses it. Item 167 (Cooper's, building on `claude/jolly-carson-4fgu50`) is on the job page; this changes only one `?v=` line in `project.html`, and the same goes for Jasper's item 169 (site report double ups, planned). PRs 935 (Jasper's) and 877 only bump `?v=` numbers in `new-project.html` and `leads.html`.
 
 Kind: feature into `staging`; migration no; money, stock, RLS and payroll no (it removes only a job with nothing on it).
 

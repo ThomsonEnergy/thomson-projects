@@ -10,7 +10,9 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
-- 22 Dec 2026 (Cooper): backlog 169 planned, Change to quote on a job made from a lead by mistake (after J7143), plus a quote from a lead picks its client by itself. Waiting on Cooper's yes.
+- 22 Dec 2026 (Jasper): daily plan: item 169 planned (site report double ups, record 1395fbd1), 2 PRs, waiting on 3 answers and yes. Record d6bc4c34 adds to 154, record 12393183 is in 116.
+- 22 Dec 2026 (Jasper): item 165 prices confirmed: panel $99.98, edge protection $26 a metre, inverter $712.73, battery $1,500 with blackout protection. The card is final in the item; the build waits on the yes. Backlog 165.
+- 22 Dec 2026 (Cooper): backlog 170 planned, Change to quote on a job made from a lead by mistake (after J7143), plus a quote from a lead picks its client by itself. Waiting on Cooper's yes.
 
 ## 21 Dec 2026
 
