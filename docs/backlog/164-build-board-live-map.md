@@ -45,6 +45,14 @@
 
 **With item 163 (changed 21 Dec 2026):** item 163 has its yes and is being built now in PR 947 (Jasper, branch `claude/admiring-mccarthy-2ozp2i`), on these same files. So the order is 163 first: this build starts from `staging` once PR 947 has merged and is built on top of it. Nothing of 163 is redone: the batches, the Hold and Could join notes and the Copy line come from `docs/BATCHES.md` as 163 writes them, and the map only draws them.
 
+**Mock-up (21 Dec 2026, owner asked to see it):** a clickable mock-up with the real items and wiring (728 dots, 163 items) is a private artifact on Jasper's Claude account: https://claude.ai/artifact/7g3WLqmPELBMC7kwyS2LbN. Not app code, nothing merged. What it settled:
+- Each stage gathers in its own patch of the map (needs you on the left, in progress on the right, live round the outside). Strings to the four big shared files pull less, so the patches hold.
+- Lights run on everything in progress: building and on staging.
+- Names: the busiest files always, pages from a closer zoom, everything when zoomed right in. No headings drawn on the map.
+- Phone: tapping an item in the list opens the map flown to that item, with the card above the List and Map switch.
+- The mock-up's `map.js` (drawing, tap, drag, zoom, search, the card, the plan formatter) is the starting point for `public/js/build-map.js`: read it from the artifact.
+- The Ready to build batch in it (items 4 and 158) is an example only: nothing has that stage yet.
+
 **Not in this build:** nothing is edited from the board (it stays read only), and open pull requests are not joined to files (GitHub would need one more call per PR).
 
 **Done means:**
