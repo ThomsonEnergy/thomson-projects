@@ -1,8 +1,8 @@
 # 163. Ready to build pile, batched by shared pages
 
-**Status:** Planned 21 Dec 2026 (owner asked). Waiting on the yes.
+**Status:** Owner's yes 21 Dec 2026. Building in `claude/admiring-mccarthy-2ozp2i`.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Jasper
 
