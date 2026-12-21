@@ -1,8 +1,8 @@
 # 15. Security sweep and hardening
 
-**Status:** Building in `claude/tender-shannon-v32azg`: part 1 live (PR 922), part 2 waiting on yes to migration 20270131000000, part 3 two-factor next.
+**Status:** Parts 1 and 2 live 21 Dec 2026 (PRs 922, 934). Part 3, two-step login for Admin and Finance, next (owner's yes given).
 
-**Stage:** waiting on you
+**Stage:** planned
 
 **By:** Jasper
 
@@ -10,7 +10,7 @@
 
 **Part 1 (live 21 Dec 2026, PR 922):** security headers on every page (`public/_headers`), webhook secrets compared in constant time and stale Airwallex webhooks refused, escapes on the client pages, email attachments limited by role, sign-ups off in `supabase/config.toml`, `npm audit fix`.
 
-**Part 2 (built 21 Dec 2026, waiting on yes to the SQL):** active staff only (`api_gate()` and the `"Active staff only"` policy on every table and on file storage), row security on the backup tables, signed HR documents private to the person, Admin and Finance, size and type limits on every bucket, `staff_logins` with new-device and repeated-wrong-password alerts (`record-login.js`, shown on Logs), 5 an hour per address and 60 an hour in all on the public lead and call-request forms (Admin is told when the overall limit trips), portal temporary passwords run out after 7 days, the internal function secret always checked, the spreadsheet reader moved to its maker's patched release (`vendor/xlsx-0.20.3.tgz`, npm only has the old one; same results on test price lists and TAFE timetables in both). Proved on a local copy only: 47 database checks, 41 API attempts and 143 functions tried as an outsider, all refused after the change; 4 roles x 30 pages still load. A second reviewer read the diff: no legitimate caller refused. **Applying it:** at a quiet time, migration before the deploy, the policy loop in small batches with a lock timeout, then check `select rolconfig from pg_roles where rolname = 'authenticator'` and one API call as a switched-off login (expect 403).
+**Part 2 (live 21 Dec 2026, PR 934, migration 20270131000000; backup in the `backups` schema as `r20261221_policies`, `_buckets`, `_portal_accounts`, `_settings`):** active staff only (`api_gate()` and the `"Active staff only"` policy on every table and on file storage), row security on the backup tables, signed HR documents private to the person, Admin and Finance, size and type limits on every bucket, `staff_logins` with new-device and repeated-wrong-password alerts (`record-login.js`, shown on Logs), 5 an hour per address and 60 an hour in all on the public lead and call-request forms (Admin is told when the overall limit trips), portal temporary passwords run out after 7 days, the internal function secret always checked, the spreadsheet reader moved to its maker's patched release (`vendor/xlsx-0.20.3.tgz`, npm only has the old one; same results on test price lists and TAFE timetables in both). Proved on a local copy only: 47 database checks, 41 API attempts and 143 functions tried as an outsider, all refused after the change; 4 roles x 30 pages still load. A second reviewer read the diff: no legitimate caller refused. **Applying it:** at a quiet time, migration before the deploy, the policy loop in small batches with a lock timeout, then check `select rolconfig from pg_roles where rolname = 'authenticator'` and one API call as a switched-off login (expect 403).
 
 **Part 3 (next, own PR, owner's yes 21 Dec 2026):** two-step login for Admin and Finance with an authenticator app (Supabase TOTP). Field staff and Sales keep the simple login. Built after part 2 is live, because it extends part 2's gate.
 - **Set up:** the first sign-in after the release sends an Admin or Finance login to `two-factor.html` (its own page): scan the QR code, type the 6 digit code, done. Nothing to remember to switch on.

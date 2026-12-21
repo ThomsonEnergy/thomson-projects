@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): item 15 part 2 live (PR 934, migration 20270131000000): active staff gate, sign-in record and alerts, bucket and form limits. Tested on staging first; backup in `backups.r20261221_*`. Part 3 (two-step login) next.
 - 21 Dec 2026 (Jasper): the 27 security checks are now standing rules to build by (not a checklist to run each time): never build anything that weakens one. `CLAUDE.md`, "Security rules".
 - 21 Dec 2026 (Jasper): item 15 part 1 live on `main` (PR 922). Part 2 built (active staff gate, sign-in record and alerts, bucket limits, form limits), waiting on yes to migration 20270131000000. Dashboard steps in `docs/OWNER_TODOS.md`. Backlog 15, spec A14.
 - 21 Dec 2026 (Cooper): staging has a busy fake Pipeline: 15 clients, 26 jobs and quotes in every column, with invoices, bookings and Plan dates. Load or clear with `scripts/staging-demo/` (staging only). How to run: `docs/STAGING.md`.
