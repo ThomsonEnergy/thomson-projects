@@ -4299,7 +4299,7 @@
 
       renderJobRateCard(project, 'summary-rate-card').catch(err => console.error('charge rate chip:', err.message));
       loadJsOnce('/js/job-merge.js?v=2', () => typeof renderJobMerge === 'function').then(() => renderJobMerge(project, 'job-merge-area')).catch(err => console.error('merge jobs:', err.message));
-      loadJsOnce('/js/job-type.js?v=2', () => typeof renderJobType === 'function').then(() => renderJobType(project, 'job-type-area')).catch(err => console.error('job type:', err.message));
+      loadJsOnce('/js/job-type.js?v=3', () => typeof renderJobType === 'function').then(() => renderJobType(project, 'job-type-area')).catch(err => console.error('job type:', err.message));
       loadJsOnce('/js/job-stage.js?v=1', () => typeof initJobStagePicker === 'function').then(() => initJobStagePicker(project)).catch(err => console.error('job stage:', err.message));
       const createWarrantyJobBtn = document.getElementById('create-warranty-job-btn');
       if (createWarrantyJobBtn) createWarrantyJobBtn.addEventListener('click', () => {
@@ -5461,6 +5461,8 @@
         .jt-detail { padding:2px 0 12px 52px; display:grid; gap:8px; }
         .jt-detail label { margin:0; font-size:12px; color:var(--muted); }
         .jt-detail textarea { min-height:60px; }
+        .jt-detail .jt-req { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); cursor:pointer; }
+        .jt-detail .jt-req input { width:auto; margin:0; }
         .jt-detail-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .jt-actions { display:flex; gap:6px; flex-wrap:wrap; }
         .jt-actions button { font-size:12px; padding:5px 10px; }
@@ -5494,22 +5496,14 @@
       const addBtn = document.getElementById('add-task-btn');
       if (addBtn) addBtn.onclick = () => openAddTaskPanel(projectId);
 
-      const [{ data: tasks, error }, { data: staff }, { data: taskPhotos }, { data: { session } }] = await Promise.all([
+      const [{ data: tasks, error }, { data: staff }, { data: taskPhotos }, { data: { session } }, myRole] = await Promise.all([
         supabaseClient.from('job_tasks').select('*').eq('project_id', projectId).order('created_at', { ascending: true }),
         supabaseClient.from('profiles').select('id, full_name, active'),
         supabaseClient.from('project_photos').select('id, url, task_id').eq('project_id', projectId).not('task_id', 'is', null).order('created_at'),
         supabaseClient.auth.getSession(),
+        getMyRole(),
       ]);
       if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-
-      const summaryEl = document.getElementById('summary-tasks-line');
-      if (summaryEl) {
-        const outstanding = (tasks || []).filter(t => !t.completed && !t.for_next_visit);
-        const requiredOutstanding = outstanding.filter(t => t.required_before_scheduling);
-        summaryEl.innerHTML = !outstanding.length
-          ? `<p class="subtitle">No open tasks.</p>`
-          : `<p class="subtitle">${outstanding.length} task${outstanding.length === 1 ? '' : 's'} outstanding${requiredOutstanding.length ? `, <span style="color:var(--red);">${requiredOutstanding.length} required before scheduling</span>` : ''}.</p>`;
-      }
 
       // A task carried from an earlier job shows that job's photos of it.
       const carried = (tasks || []).filter(t => t.source_task_id);
@@ -5518,10 +5512,24 @@
         const { data: srcPhotos } = await supabaseClient.from('project_photos').select('id, url, task_id').in('task_id', carried.map(t => t.source_task_id)).order('created_at');
         (srcPhotos || []).forEach(p => carried.filter(t => t.source_task_id === p.task_id).forEach(t => photos.push({ ...p, task_id: t.id })));
       }
-      listEl._jt = { projectId, tasks: tasks || [], staff: staff || [], photos, userId: session?.user?.id || null };
+      // canBook: only the people who can book (Admin, Finance, Sales) get the "Required before..." tick (item 159).
+      listEl._jt = { projectId, tasks: tasks || [], staff: staff || [], photos, userId: session?.user?.id || null, canBook: isPricingRole(myRole) };
       bindJobTaskEvents(listEl);
       renderJobTasks(listEl);
       if (focusSelector) { const f = listEl.querySelector(focusSelector); if (f) f.focus(); }
+      // the task title box grows to fit (item 159); no box is open on first paint, so it loads alongside
+      loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').then(() => growBoxes(listEl), () => {});
+    }
+
+    // The Summary tab's task count, redrawn with the list so a tick or "Required" change shows at once.
+    function jtSummaryLine(tasks) {
+      const summaryEl = document.getElementById('summary-tasks-line');
+      if (!summaryEl) return;
+      const outstanding = tasks.filter(t => !t.completed && !t.for_next_visit);
+      const requiredOutstanding = outstanding.filter(t => t.required_before_scheduling);
+      summaryEl.innerHTML = !outstanding.length
+        ? `<p class="subtitle">No open tasks.</p>`
+        : `<p class="subtitle">${outstanding.length} task${outstanding.length === 1 ? '' : 's'} outstanding${requiredOutstanding.length ? `, <span style="color:var(--red);">${requiredOutstanding.length} required before scheduling</span>` : ''}.</p>`;
     }
 
     function jtSort(a, b) {
@@ -5532,7 +5540,11 @@
 
     // Item 34: ticks, stars, assignees and due dates change on screen straight
     // away and save in the background; a failed save flips back with a red note.
-    function renderJobTasks(listEl) { listEl.innerHTML = jobTasksHtml(listEl); }
+    function renderJobTasks(listEl) {
+      listEl.innerHTML = jobTasksHtml(listEl);
+      jtSummaryLine(listEl._jt.tasks);
+      if (typeof growBoxes === 'function') growBoxes(listEl);
+    }
 
     // Redraws one task's title and meta line only, leaving its open detail panel and focus alone.
     function jtRefreshRow(listEl, id) {
@@ -5555,7 +5567,7 @@
     }
 
     function jobTasksHtml(listEl) {
-      const { tasks, staff, photos } = listEl._jt;
+      const { tasks, staff, photos, canBook } = listEl._jt;
       const photosOf = (id) => photos.filter(p => p.task_id === id);
       const staffName = (id) => (staff.find(s => s.id === id) || {}).full_name || 'Someone';
       const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -5590,7 +5602,8 @@
             </div>
             ${open ? `
               <div class="jt-detail">
-                <div><label>Task</label><input class="jt-title-edit" data-id="${t.id}" value="${escapeHtml(t.description)}" /></div>
+                <div><label>Task</label><textarea class="jt-title-edit grow-box" rows="1" data-no-writing-help data-id="${t.id}">${escapeHtml(t.description)}</textarea></div>
+                ${canBook && !t.for_next_visit ? `<label class="jt-req"><input type="checkbox" class="jt-required" data-id="${t.id}" ${t.required_before_scheduling ? 'checked' : ''} /> Required before this job can be scheduled</label>` : ''}
                 <div><label>Notes</label><textarea class="jt-notes" data-id="${t.id}" placeholder="Add details...">${escapeHtml(t.notes || '')}</textarea></div>
                 <div class="jt-detail-row">
                   <div><label>Assigned to</label><select class="jt-assign" data-id="${t.id}">
@@ -5721,19 +5734,34 @@
             jtShowError(listEl, parent.id, 'Could not reopen the main task: ' + friendlyError(err2));
           }
         }
-        // Follow-ups (activity log, scheduling gate, handover advance) run without holding the screen.
-        (async () => {
-          try {
-            await logActivity('project', projectId, done ? 'task_completed' : 'task_reopened', `Task ${done ? 'completed' : 'reopened'}: ${t.description || ''}`);
-            const top = t.parent_task_id ? tasks.find(p => p.id === t.parent_task_id) : t;
-            // The header badge follows a stage move the database made (Awaiting Our Action to Ready to Book, handover; item 62)
-            const badge = document.getElementById('pipeline-stage-badge');
-            if (badge) {
-              const { data: p } = await supabaseClient.from('projects').select('pipeline_stage').eq('id', projectId).maybeSingle();
-              if (p && p.pipeline_stage) { if (badge.tagName === 'SELECT') badge.value = p.pipeline_stage; else badge.textContent = pipelineStageLabel(p.pipeline_stage); } // a dropdown for pricing roles (js/job-stage.js)
-            }
-          } catch (e) { console.error('Task follow-up failed:', e); }
-        })();
+        followUp(projectId, done ? 'task_completed' : 'task_reopened', `Task ${done ? 'completed' : 'reopened'}: ${t.description || ''}`);
+      }
+
+      // Follow-ups to a tick (activity log, then the header badge after the database's stage check) run
+      // without holding the screen.
+      async function followUp(projectId, action, text) {
+        try {
+          await logActivity('project', projectId, action, text);
+          await refreshStageBadge(projectId);
+        } catch (e) { console.error('Task follow-up failed:', e); }
+      }
+
+      // The header badge follows a stage move the database made (Awaiting Our Action to Ready to Book, handover; item 62)
+      async function refreshStageBadge(projectId) {
+        const badge = document.getElementById('pipeline-stage-badge');
+        if (!badge) return;
+        const { data: p } = await supabaseClient.from('projects').select('pipeline_stage').eq('id', projectId).maybeSingle();
+        if (p && p.pipeline_stage) { if (badge.tagName === 'SELECT') badge.value = p.pipeline_stage; else badge.textContent = pipelineStageLabel(p.pipeline_stage); } // a dropdown for pricing roles (js/job-stage.js)
+      }
+
+      // Item 159: a task can stop (or start) holding up the booking without being deleted. The database
+      // re-checks the job's stage on the change (job_tasks_sync_stage, item 62); the badge and the
+      // "required before scheduling" count follow.
+      async function setRequired(t, on) {
+        if (!(await optimistic(t, { required_before_scheduling: on }, 'Could not change that', true))) return false;
+        jtSummaryLine(state().tasks);
+        followUp(state().projectId, 'task_updated', `Task ${on ? 'now required' : 'no longer required'} before scheduling: ${t.description || ''}`);
+        return true;
       }
 
       async function addTask(description, groupKey, parentId) {
@@ -5836,6 +5864,7 @@
           return;
         }
         if (el.classList.contains('jt-check')) await setCompleted(t, el.checked);
+        else if (el.classList.contains('jt-required')) { if (!(await setRequired(t, el.checked))) el.checked = !!t.required_before_scheduling; }
         else if (el.classList.contains('jt-assign')) {
           const ok = await optimistic(t, { assigned_to_user_id: el.value || null, assigned_to_role: el.value ? null : t.assigned_to_role }, 'Could not change who it is for', true);
           if (!ok) el.value = t.assigned_to_user_id || '';
@@ -5906,13 +5935,14 @@
         supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
         supabaseClient.from('projects').select('job_number').eq('id', projectId).single(),
         getMyRole(),
+        loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').catch(() => {}), // the description grows to fit (item 159)
       ]);
       // A Schedule booking is a pricing-role write (schedule_assignments policy), so only they get the tick.
       const canBook = isPricingRole(myRole);
       const overlay = openModal(`
           <h2>Add task</h2>
           <label style="margin-top:0">Description</label>
-          <input id="at-desc" placeholder="e.g. Check POs and order stock" />
+          <textarea id="at-desc" class="grow-box" rows="1" data-no-writing-help placeholder="e.g. Check POs and order stock"></textarea>
           <label>Type</label>
           <select id="at-task-type">
             <option value="quote">Quote - required before this quote is sent</option>

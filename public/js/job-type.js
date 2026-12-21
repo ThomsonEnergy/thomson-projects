@@ -17,7 +17,7 @@ async function renderJobType(project, containerId) {
   const role = await getMyRole();
   if (project.service_price_job) {
     el.innerHTML = '<span class="subtitle">Job type:</span> <strong>Disconnect and reconnect</strong> <span class="subtitle">(billed from the price list)</span><div id="job-service-area" style="margin-top:8px;"></div>';
-    await loadJsOnce('/js/job-service.js?v=1', () => typeof renderJobService === 'function');
+    await loadJsOnce('/js/job-service.js?v=2', () => typeof renderJobService === 'function');
     renderJobService(project, document.getElementById('job-service-area'), isPricingRole(role));
     return;
   }
