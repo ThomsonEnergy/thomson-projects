@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-106 built items, newest number first.
+107 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -37,6 +37,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 128 | [Savings estimate: going off-grid](archive/backlog/128-savings-estimate-going-off-grid.md) |  | Built 7 Dec 2026, live (owner: "Push to main", PR 720 then straight to `main`). No migration. |
 | 126 | [Docs that chats can read quickly (built 3 Dec 2026, owner's "Yes build", docs and scripts only, no migration)](archive/backlog/126-docs-that-chats-can-read-quickly.md) |  | Built 3 Dec 2026, straight into `main`. |
 | 125 | [Schedule: meetings, and bookings that repeat every week](archive/backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) |  | Live 4 Dec 2026 (PR 692, in the 4 Dec 2026 release, migration 20261228000000). |
+| 123 | [Walkthrough fixes, B1 to B8](archive/backlog/123-walkthrough-fixes-b1-to-b8.md) | Cooper | All live: PR 1 and PR 3 21 Dec 2026, PR 2 (B3, B4) with the 22 Dec release (PR 1001). B7's other tasks are an owner to-do. |
 | 120 | [Job money figures: profit on do and charge jobs, and the 30 Nov 2026 audit of every job (built 30 Nov 2026, LIVE 1 Dec 2026, PR 678 into `main`, migration 20261225000000)](archive/backlog/120-job-money-figures.md) |  |  |
 | 118 | [Leave by the hour, topped up to 8 hours (live 26 Nov 2026, PR 661)](archive/backlog/118-leave-by-the-hour-topped-up-to-8-hours.md) |  |  |
 | 110 | [Merge two clients into one (LIVE 24 Nov 2026)](archive/backlog/110-merge-two-clients-into-one.md) |  |  |

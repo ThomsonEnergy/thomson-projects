@@ -1,8 +1,8 @@
 # 123. Walkthrough fixes, B1 to B8
 
-**Status:** PR 1 and PR 3 (B1) live, PR 2 (B3, B4) on `staging` for release night. Left: the owner to name other unneeded tasks (B7).
+**Status:** All live: PR 1 and PR 3 21 Dec 2026, PR 2 (B3, B4) with the 22 Dec release (PR 1001). B7's other tasks are an owner to-do.
 
-**Stage:** on staging
+**Stage:** planned
 
 **By:** Cooper
 
