@@ -204,7 +204,7 @@
 
   <script src="/js/supabase-client.js?v=172"></script>
   <script src="/js/rate-cards.js?v=2"></script>
-  <script src="/js/clients-agreement.js?v=4"></script>
+  <script src="/js/clients-agreement.js?v=5"></script>
   <script src="/js/abn-search.js?v=2"></script>
   <script src="/js/client-cleanup.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -247,7 +247,7 @@
     // --- contacts sub-form ---
     // js/clients-portal.js (the portal card, item 74) comes down on first use, like the email composer.
     const loadClientPortalJs = () => loadJsOnce('/js/clients-portal.js?v=6', () => typeof renderClientPortal === 'function');
-    const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=3', () => typeof renderClientStatement === 'function');
+    const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=4', () => typeof renderClientStatement === 'function');
 
     // gets_paperwork / gets_bookings (backlog item 140): who gets the quotes and invoices and who gets
     // the booking emails on every job for this client; a site can change that below.
@@ -329,6 +329,7 @@
       document.getElementById('c-type').value = 'individual';
       document.getElementById('c-notes').value = '';
       document.getElementById('c-no-marketing').checked = false;
+      document.getElementById('c-no-marketing').dataset.was = '0';
       document.getElementById('contacts-rows').innerHTML = '';
       document.getElementById('sites-rows').innerHTML = '';
       document.getElementById('delete-client-btn').style.display = 'none';
@@ -424,6 +425,7 @@
       document.getElementById('c-type').value = c.client_type || 'individual';
       document.getElementById('c-notes').value = c.notes || '';
       document.getElementById('c-no-marketing').checked = !!c.no_marketing_at;
+      document.getElementById('c-no-marketing').dataset.was = c.no_marketing_at ? '1' : '0';
       document.getElementById('contacts-rows').innerHTML = '';
       (c.client_contacts || []).forEach(addContactRow);
       if (!(c.client_contacts || []).length) addContactRow();
@@ -457,10 +459,10 @@
         ...(rateCardsLoaded ? { rate_card_id: document.getElementById('c-rate-card').value || null } : {}),
         client_type: document.getElementById('c-type').value,
         notes: document.getElementById('c-notes').value.trim(),
-        // ticked keeps the date they first asked; unticked clears it
-        no_marketing_at: document.getElementById('c-no-marketing').checked
-          ? ((editingClientId && (allClients.find(x => x.id === editingClientId) || {}).no_marketing_at) || new Date().toISOString())
-          : null,
+        // Only written when the tick was changed in this form, so saving a phone number never
+        // undoes an Unsubscribe the client tapped after this page loaded. Ticking stamps now.
+        ...(document.getElementById('c-no-marketing').checked !== (document.getElementById('c-no-marketing').dataset.was === '1')
+          ? { no_marketing_at: document.getElementById('c-no-marketing').checked ? new Date().toISOString() : null } : {}),
       };
 
       let clientId = editingClientId;

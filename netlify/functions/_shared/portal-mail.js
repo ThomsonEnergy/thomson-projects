@@ -156,7 +156,9 @@ const TYPE_WORDS = {
 };
 async function sendReferredNotice(admin, { to, name: toName, referrer, type }) {
   const { mailbox, name, phone } = await companyAndMailbox(admin);
-  const first = String(toName || '').trim().split(/\s+/)[0] || 'there';
+  // the friend's name was typed by whoever holds the referral link: only a plain name goes in the greeting
+  const word = String(toName || '').trim().split(/\s+/)[0] || '';
+  const first = /^[\p{L}][\p{L}'’-]{0,29}$/u.test(word) ? word : 'there';
   const referrerFull = String(referrer || '').trim() || 'One of our customers';
   const referrerFirst = referrerFull.split(/\s+/)[0];
   const bodyText = [

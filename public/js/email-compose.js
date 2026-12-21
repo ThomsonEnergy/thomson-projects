@@ -180,12 +180,12 @@ function openEmailComposer(opts) {
   document.body.appendChild(overlay);
   if (opts.projectId && opts.tagKind === 'client' && !opts.replyToThreadId && !opts.draftId && opts.jobRecipients !== false) fillJobRecipients(overlay, opts);
   let reviewUnsubToken = null;
-  if (opts.reviewRequest) emailReviewChoice(opts.reviewRequest.clientEmail).catch(() => ({ noOffers: false, token: null })).then((r) => {
+  if (opts.reviewRequest) emailReviewChoice(opts.reviewRequest.clientEmail).catch(() => ({ noOffers: true, token: null, unchecked: true })).then((r) => {
     const slot = overlay.querySelector('#ec-review-slot');
     if (!slot) return;
     reviewUnsubToken = r.token;
     slot.innerHTML = r.noOffers
-      ? '<p class="subtitle" style="margin:6px 0 0; font-size:12px;">No review request: this client asked for no offers</p>'
+      ? `<p class="subtitle" style="margin:6px 0 0; font-size:12px;">No review request: ${r.unchecked ? 'could not check whether this client asked for no offers' : 'this client asked for no offers'}</p>`
       : '<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:6px;"><input type="checkbox" id="ec-review" style="width:auto;" /> Ask for a review (adds a button that takes them to our Google review page)</label>';
   });
   const ticked = () => [...overlay.querySelectorAll('.ec-opt:checked')].map(c => options[Number(c.dataset.i)]);
@@ -269,7 +269,7 @@ async function emailReviewChoice(clientEmail) {
   if (!email) return { noOffers: false, token: null };
   const { data, error } = await supabaseClient.from('clients').select('no_marketing_at, marketing_token')
     .ilike('email', email.replace(/[\\%_]/g, '\\$&'));
-  if (error || !data) return { noOffers: false, token: null };
+  if (error || !data) return { noOffers: true, token: null, unchecked: true }; // could not check: do not offer it
   return { noOffers: data.some((c) => c.no_marketing_at), token: (data.find((c) => c.marketing_token) || {}).marketing_token || null };
 }
 
