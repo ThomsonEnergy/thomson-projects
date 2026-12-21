@@ -61,11 +61,12 @@ exports.handler = async (event) => {
 async function password(admin, event, email, pw, device) {
   if (!email || !pw) return S.json(400, { ok: false, error: 'Type your email and password.' });
   const ip = ipOf(event);
-  const [{ count: wrong }, { count: byIp }, { data: account }] = await Promise.all([
+  const [{ count: wrong }, { count: byIp }, { data: account, error: accountErr }] = await Promise.all([
     admin.from('portal_logins').select('id', { count: 'exact', head: true }).eq('email', email).is('code_hash', null).eq('attempts', 1).gte('created_at', hourAgo()),
     triesFromIp(admin, ip),
     admin.from('portal_accounts').select('id, password_hash, must_change, temp_expires_at').eq('email', email).maybeSingle(),
   ]);
+  if (accountErr) throw accountErr; // a database fault is never counted as a wrong password
   if ((wrong || 0) >= MAX_ATTEMPTS) return S.json(429, { ok: false, error: 'Too many wrong tries. Choose "Email me a code instead" to get back in.' });
   if ((byIp || 0) >= PER_IP_HOUR) return S.json(429, { ok: false, error: 'Too many tries. Please wait an hour, or call us.' });
   const ok = S.verifyPassword(pw, account ? account.password_hash : NO_ACCOUNT_HASH) && !!account;

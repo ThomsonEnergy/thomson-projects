@@ -5,6 +5,9 @@
 --           staff profile, whatever table, view or function it asks for (now and in future).
 --           To switch it off in an emergency:
 --             alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';
+--           The setting lives on the role, not in a backup: after a restore into a new project
+--           run the "alter role authenticator set" line below again. Never remove api_gate()
+--           without resetting the setting first (every API request would fail).
 --        b. one extra rule on every table and on the file buckets (a restrictive policy, so it is
 --           ANDed with whatever the table already allows), for the two doors that do not go
 --           through the API gate: live updates (Realtime) and file storage.
@@ -16,6 +19,10 @@
 --   6. staff_logins: every staff sign-in and wrong password, written by the server (record-login.js).
 --   7. The public lead and call-request forms take 5 an hour from one address and 60 an hour in all.
 --   8. A portal temporary password runs out (portal_accounts.temp_expires_at, set by the invite).
+
+-- Adding a rule to a table locks it for a moment. Give up rather than queue behind something slow
+-- (run it again: every step is safe to repeat).
+set local lock_timeout = '5s';
 
 -- 1. Active staff only ---------------------------------------------------------------------------
 
@@ -101,7 +108,8 @@ create policy "Signed documents are private" on storage.objects as restrictive f
 -- Limits sit well above the biggest file each bucket holds today (a 290 MB job video, a 92 MB
 -- site video), so nothing a person does now is refused.
 
-update storage.buckets set file_size_limit = 524288000 where id in ('project-documents', 'meeting-audio') and file_size_limit is null;
+update storage.buckets set file_size_limit = 524288000 where id = 'project-documents' and file_size_limit is null;
+update storage.buckets set file_size_limit = 2147483648 where id = 'meeting-audio' and file_size_limit is null; -- a two hour recording
 update storage.buckets set file_size_limit = 262144000 where id = 'site-photos' and file_size_limit is null;
 update storage.buckets set file_size_limit = 104857600 where id in ('knowledge-files', 'email-attachments', 'staff-files') and file_size_limit is null;
 update storage.buckets set file_size_limit = 26214400 where id = 'proposal-photos' and file_size_limit is null;
@@ -152,7 +160,8 @@ create policy "Active staff only" on public.staff_logins as restrictive for all 
 -- 7. Public forms --------------------------------------------------------------------------------
 -- The website's enquiry form and call booker write straight to leads and callback_requests as a
 -- visitor. Each write is counted against the visitor's address (kept one day): 5 an hour from one
--- address, 60 an hour in all. Staff and the server are never counted.
+-- address, 60 an hour in all. Staff and the server are never counted. When the overall limit is
+-- reached Admin is told, once an hour, because real enquiries are being turned away until it clears.
 
 create table if not exists public.public_form_hits (
   id bigint generated always as identity primary key,
@@ -190,6 +199,12 @@ begin
     raise exception 'We are getting a lot of enquiries right now. Please call us on 0455 415 464.' using errcode = '42501';
   end if;
   insert into public_form_hits (form, ip) values (tg_table_name, v_ip);
+  if v_all + 1 >= 60 then
+    perform create_notification(p.id, 'security', 'The website enquiry form has hit its hourly limit',
+      '60 enquiries in an hour. More are being told to call until the hour clears. Check Leads for junk.',
+      '/leads.html', null, 'form_limit:' || tg_table_name || ':' || to_char(now(), 'YYYY-MM-DD-HH24'))
+    from profiles p where p.role = 'admin' and p.active;
+  end if;
   return new;
 end $$;
 revoke execute on function public.limit_public_form() from public, anon, authenticated;

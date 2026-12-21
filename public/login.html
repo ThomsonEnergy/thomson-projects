@@ -80,7 +80,8 @@
 
     // Every sign-in try is recorded by the server (record-login.js): who, when, from where, and
     // whether this browser has been used by that person before. The id below only marks this
-    // browser; it never leaves TEops. A failed or slow record never holds up the sign-in.
+    // browser; it never leaves TEops. The record is sent with keepalive, so it finishes after the
+    // page has moved on and never holds up the sign-in.
     function deviceId() {
       let id = localStorage.getItem('te_device');
       if (!id) {
@@ -89,14 +90,14 @@
       }
       return id;
     }
-    async function recordLogin(what, token) {
+    function recordLogin(what, token) {
       try {
-        await fetch('/.netlify/functions/record-login', {
+        fetch('/.netlify/functions/record-login', {
           method: 'POST',
+          keepalive: true,
           headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify({ ...what, device: deviceId() }),
-          signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
-        });
+        }).catch((err) => console.error('Sign-in record failed:', err));
       } catch (err) {
         console.error('Sign-in record failed:', err);
       }
@@ -115,7 +116,7 @@
         msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`;
         return;
       }
-      await recordLogin({ ok: true }, data.session.access_token);
+      recordLogin({ ok: true }, data.session.access_token);
       window.location.href = landingPage;
     });
 
@@ -196,7 +197,7 @@
       const { error } = await supabaseClient.auth.updateUser({ password });
       if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
       const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session) await recordLogin({ ok: true, reset: true }, session.access_token);
+      if (session) recordLogin({ ok: true, reset: true }, session.access_token);
       window.location.href = landingPage;
     });
 

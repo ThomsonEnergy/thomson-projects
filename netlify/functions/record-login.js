@@ -5,9 +5,13 @@
 //                                 line on the Logs page (reset: they came in by a password reset
 //                                 link). A device that person has not signed in on before tells
 //                                 them and Admin ("New device signed in").
-//   { ok: false, email, device }  no token: counts the wrong try. The fifth in 15 minutes for one
-//                                 staff email tells Admin. One address is counted 30 times an hour,
+//   { ok: false, email, device }  no token: counts the wrong try. Five in 15 minutes for one staff
+//                                 email tells Admin (once a day per person) and adds a red line on
+//                                 Logs (once an hour). One address is counted 30 times an hour,
 //                                 then ignored.
+//
+// The page reports these, so a sign-in made straight against Supabase is not seen here (backlog
+// item 15, part 3 closes that from Supabase's own session records).
 //
 // Public by design for the wrong-password path (there is no login yet): it only ever adds a row
 // and never says whether the email is a staff login.
@@ -84,17 +88,18 @@ async function wrongPassword(event, email, device) {
   const { error } = await admin.from('staff_logins').insert({ email, ok: false, device, ip, user_agent: clean((event.headers || {})['user-agent'], 300) });
   if (error) throw error;
   const { count: tries } = await admin.from('staff_logins').select('id', { count: 'exact', head: true }).eq('ok', false).eq('email', email).gte('created_at', ago(WRONG_MINUTES));
-  if ((tries || 0) === WRONG_TRIES) {
+  if ((tries || 0) >= WRONG_TRIES) {
     // only a real staff login is worth a notification (a made-up email cannot be used to flood Admin)
     const person = (await allAuthUsers(admin)).find((u) => String(u.email || '').toLowerCase() === email);
     if (person) {
       const { data: profile } = await admin.from('profiles').select('full_name').eq('id', person.id).maybeSingle();
       const name = (profile && profile.full_name) || email;
-      await admin.from('activity_log').insert({ entity_type: 'login', entity_id: person.id, action: 'failed', description: `${WRONG_TRIES} wrong passwords in ${WRONG_MINUTES} minutes`, changed_by: person.id });
+      const { count: lineThisHour } = await admin.from('activity_log').select('id', { count: 'exact', head: true }).eq('entity_type', 'login').eq('action', 'failed').eq('entity_id', person.id).gte('created_at', ago(60));
+      if (!lineThisHour) await admin.from('activity_log').insert({ entity_type: 'login', entity_id: person.id, action: 'failed', description: `${WRONG_TRIES} wrong passwords in ${WRONG_MINUTES} minutes`, changed_by: person.id });
       await tellAdmins(admin, {
         title: `${WRONG_TRIES} wrong passwords for ${name}`,
         body: `Someone tried ${name}'s login ${WRONG_TRIES} times in ${WRONG_MINUTES} minutes and did not get in. If it was not them, change the password.`,
-        dedupe: `login_failed:${person.id}:${new Date().toISOString().slice(0, 13)}`,
+        dedupe: `login_failed:${person.id}:${new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' })}`,
       });
     }
   }
