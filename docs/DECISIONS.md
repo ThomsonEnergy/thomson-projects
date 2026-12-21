@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): item 165 planned: a rate card for subcontract solar installs (their panels, inverters, rail and batteries; our cable and conduit), run on the item 109 price list engine. Draft prices and five questions in the item. Waiting on yes. Backlog 165.
 - 21 Dec 2026 (Jasper): item 164 planned: the Build board becomes a live map (dots and moving strings): tap an item, page or table to see where it lives and what it touches; the list drops to one line each. Build before item 163 (same files). Waiting on yes. Backlog 164.
 - 21 Dec 2026 (Cooper): Book people folds past bookings away, one line per day, hold the x to remove (`js/hold-confirm.js`). On staging, spec A34.
 - 21 Dec 2026 (Jasper): item 156 live: billable is job hours only (migration 20270122000000, spec A01).
