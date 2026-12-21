@@ -25,7 +25,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### build-board.html: Build board - Thomson Energy
 
-- Loads: `supabase-client.js`, `theme.js`
+- Loads: `supabase-client.js`, `theme.js`, `build-map-list.js`, `build-map.js`
 - Calls functions: `get-build-board`
 
 ### chat.html: Chat - TEops
@@ -325,6 +325,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **assets.js**: Customer assets (customer_assets / asset_reminder_log): what we've installed for whom, with warranty and servicing dates. Loaded by: assets.html, project.html. Calls: `send-gmail`.
 - **book-people.js**: Book people: the panel that books staff onto a job (work) or a quote (a site visit) from the job page, moved out of project.html on 15 Dec 2026 (bug ... Loaded by: supabase-client.js.
 - **booking-notes-banner.js**: Booking notes on the job Summary (bug fix 15 Dec 2026, Bugs & Updates "make booking notes obvious"): a note typed when someone is booked to a job ... Loaded by: project.html.
+- **build-map-list.js**: Build board list, cards, search and phone switch (backlog item 164). Loaded by: build-board.html.
+- **build-map.js**: Build board map (backlog item 164). Draws every build item, every report with no plan yet and every page, script, function and table on one canvas ... Loaded by: build-board.html.
 - **card-fold.js**: Long text on a card shows its first lines with a "Show all" button under it, so one wordy card does not push the rest of the page down (owner, 7 Dec ... Loaded by: project.html.
 - **chat.js**: Team chat (chat.html). Channels and DMs, threads, photos, files, voice messages, @mentions, job tags (type #) and Sparky (@Sparky answers, job tags ... Loaded by: chat.html. Calls: `chat-after-send`.
 - **circuit-background.js**: Faint wiring diagram behind a page, fixed to the viewport at z-index -1 so it sits under all the page content and never takes clicks. Loaded by: home.html, login.html, supabase-client.js.

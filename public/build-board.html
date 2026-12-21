@@ -12,9 +12,10 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/build-board.css?v=1" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
-<body>
+<body class="bm-body" data-view="list">
   <div class="topbar">
     <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="document.getElementById('mobile-menu-dropdown').classList.toggle('open')">&#9776;</button>
     <div class="mobile-menu-dropdown" id="mobile-menu-dropdown"></div>
@@ -26,60 +27,53 @@
     </div>
   </div>
 
-  <div class="wrap fill">
-    <div class="page-head">
-      <div>
-        <h1>Build board</h1>
-        <p class="subtitle" id="board-note">Admin only. Every TEops item: what needs you, what is ready to build, what is being built, what is planned and what is live. The name on a card is whose chat is building it.</p>
+  <div class="bm" id="bm">
+    <header class="bm-top">
+      <h1>Build board</h1>
+      <span class="bm-site-note" id="bm-site-note" hidden>Test site: the board as this site was built</span>
+      <span class="bm-spacer"></span>
+      <div class="bm-search" id="bm-search">
+        <button type="button" class="bm-search-btn" id="bm-search-btn" aria-label="Search the map">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
+        </button>
+        <input id="bm-q" type="search" placeholder="Item number, page or table" autocomplete="off" aria-label="Search the map" />
+        <div class="bm-results" id="bm-results" hidden></div>
       </div>
-      <input id="board-search" placeholder="Search items or a name..." autocomplete="off" style="max-width:260px;" />
-    </div>
-    <div class="board-tabs" id="board-tabs"></div>
-    <div class="page-cols" id="board-cols">
-      <div class="page-col" data-col="you"><div class="card"><p class="subtitle">Loading...</p></div></div>
-      <div class="page-col" data-col="ready"></div>
-      <div class="page-col" data-col="progress"></div>
-      <div class="page-col" data-col="planned"></div>
-      <div class="page-col" data-col="live"></div>
-    </div>
+    </header>
+    <main class="bm-grid">
+      <aside class="bm-side">
+        <nav class="bm-groups" id="bm-groups" aria-label="Stages"><div class="bm-pill" id="bm-pill"></div></nav>
+        <div class="bm-list" id="bm-list">
+          <div class="bm-shimmer"></div><div class="bm-shimmer"></div><div class="bm-shimmer"></div><div class="bm-shimmer"></div><div class="bm-shimmer"></div><div class="bm-shimmer"></div>
+        </div>
+      </aside>
+      <section class="bm-stage" id="bm-stage">
+        <canvas id="bm-map" role="img" aria-label="Map of every build item and the pages, scripts, functions and tables it touches"></canvas>
+        <div class="bm-hint" id="bm-hint">Left to right is how far along. Tap a dot to see what it touches.</div>
+        <div class="bm-legend" id="bm-legend"></div>
+        <button type="button" class="bm-btn bm-fit" id="bm-fit">Whole map</button>
+        <div class="bm-card" id="bm-card" hidden></div>
+        <div class="bm-skel" id="bm-skel">Loading the map</div>
+      </section>
+    </main>
   </div>
 
-  <style>
-    .board-row { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 6px 0; color: inherit; font: inherit; cursor: pointer; }
-    .board-row:last-child { border-bottom: 0; }
-    .board-row b { font-weight: 600; }
-    .board-row .subtitle { display: block; margin: 1px 0 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .board-chip { font-size: 11px; padding: 1px 6px; border-radius: 9px; border: 1px solid var(--border); margin-left: 6px; white-space: nowrap; }
-    .board-by { border-color: var(--accent, var(--border)); font-weight: 600; }
-    .board-batch { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; margin-top: 8px; }
-    .board-batch-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; }
-    .board-batch-head .board-copy { margin-left: auto; }
-    .board-batch .board-note { display: block; font-size: 12px; margin: 3px 0 0; }
-    .board-batch .board-hold { color: var(--amber); }
-    .board-tabs { display: none; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
-    .board-plan { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
-    @media (max-width: 900px) {
-      .board-tabs { display: flex; }
-      #board-cols .page-col { display: none; }
-      #board-cols .page-col.shown { display: block; }
-    }
-  </style>
+  <div class="bm-switch" id="bm-switch" role="tablist" aria-label="List or map">
+    <div class="bm-pill" id="bm-switch-pill"></div>
+    <button type="button" data-view="list" class="on">List</button>
+    <button type="button" data-view="map">Map</button>
+  </div>
+  <div class="bm-plan" id="bm-plan" hidden><div class="bm-plan-box"><div class="bm-plan-head"><h2 id="bm-plan-title"></h2><button type="button" class="bm-btn" id="bm-plan-close">Close</button></div><div class="bm-md" id="bm-plan-body"></div></div></div>
 
   <script src="/js/supabase-client.js?v=175"></script>
   <script src="/js/theme.js?v=2"></script>
+  <script src="/js/vendor/d3-force.js?v=1"></script>
+  <script src="/js/build-map-list.js?v=1"></script>
+  <script src="/js/build-map.js?v=1"></script>
   <script>
-    // Build board (backlog items 149 and 163). Reads get-build-board (admin only), which reads the backlog
-    // docs from GitHub. Writes nothing: the board changes when a chat changes an item's Stage line.
-    const COLUMNS = [
-      { key: 'you', title: 'Waiting on you' },
-      { key: 'ready', title: 'Ready to build' },
-      { key: 'progress', title: 'Building and on staging' },
-      { key: 'planned', title: 'Planned and ideas' },
-      { key: 'live', title: 'Live' },
-    ];
-    let board = null;
-    let shownCol = 'you';
-
+    // Build board (backlog items 149, 163 and 164). Admin only. Logs in, checks the role, then hands the
+    // map (public/js/build-map.js) a way to read get-build-board, which reads the backlog docs from
+    // GitHub. Writes nothing: the board changes when a chat changes an item's Stage line.
     async function boardFetch(query) {
       const { data: { session } } = await supabaseClient.auth.getSession();
       const res = await fetch('/.netlify/functions/get-build-board' + (query || ''), { headers: { Authorization: `Bearer ${session.access_token}` } });
@@ -87,110 +81,6 @@
       if (!res.ok || !data.ok) throw new Error(data.error || 'Could not load the board.');
       return data;
     }
-
-    const matches = (q, ...parts) => !q || parts.join(' ').toLowerCase().includes(q);
-
-    function itemRow(item, col) {
-      const chip = col === 'progress' || (col === 'planned' && item.stage !== 'planned') ? `<span class="board-chip">${escapeHtml(item.stage)}</span>` : '';
-      const by = item.by ? `<span class="board-chip board-by">${escapeHtml(item.by)}</span>` : '';
-      return `<button type="button" class="board-row" data-file="${escapeHtml(item.file)}" data-ref="${escapeHtml(item.ref)}" data-title="${escapeHtml(item.num + '. ' + item.title)}">
-        <b>${escapeHtml(item.num)}</b> ${escapeHtml(item.title)}${chip}${by}
-        <span class="subtitle">${escapeHtml(item.status)}</span></button>`;
-    }
-
-    // One batch in the Ready to build column: the plans one new chat builds together, and the
-    // line to paste into that chat. The grouping comes from docs/BATCHES.md, never worked out here.
-    function batchBlock(batch, items) {
-      const chips = [batch.hours, batch.model].filter(Boolean).map((c) => `<span class="board-chip">${escapeHtml(c)}</span>`).join('');
-      const notes = [
-        batch.hold && `<span class="board-note board-hold">Hold, being built now: ${escapeHtml(batch.hold)}. It can start once that is on the test site.</span>`,
-        batch.join && `<span class="subtitle board-note">Same files, still waiting on your yes: ${escapeHtml(batch.join)}</span>`,
-        batch.shared && `<span class="subtitle board-note">Same files: ${escapeHtml(batch.shared)}</span>`,
-      ].filter(Boolean).join('');
-      return `<div class="board-batch"><div class="board-batch-head"><b>${batch.items.length > 1 ? `Batch ${escapeHtml(batch.id)}` : 'On its own'}</b>${chips}
-        ${batch.hold ? '' : `<button type="button" class="secondary btn-sm board-copy" data-copy="${escapeHtml(batch.line)}">Copy</button>`}</div>
-        ${notes}${items.map((i) => itemRow(i, 'ready')).join('')}</div>`;
-    }
-
-    function readyCard(q) {
-      const found = new Map(board.columns.ready.filter((i) => matches(q, i.num, i.title, i.status, i.stage, i.by)).map((i) => [i.num, i]));
-      const blocks = board.batches.map((b) => ({ b, items: b.items.map((n) => found.get(n)).filter(Boolean) })).filter(({ items }) => items.length);
-      return { count: found.size, html: `<div class="card"><h2>Ready to build (${found.size})</h2>
-        <p class="subtitle" style="margin-bottom:2px;">Plans with a yes. One new chat builds one batch: tap Copy and paste it into a new chat.</p>
-        ${blocks.map(({ b, items }) => batchBlock(b, items)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>` };
-    }
-
-    function pullRow(pull, index) {
-      const by = pull.by ? `<span class="board-chip board-by">${escapeHtml(pull.by)}</span>` : '';
-      return `<button type="button" class="board-row" data-pull="${index}"><b>PR ${escapeHtml(pull.num)}</b> ${escapeHtml(pull.title)}${by}
-        <span class="subtitle">${pull.draft ? 'Draft, ' : ''}into ${escapeHtml(pull.into)}</span></button>`;
-    }
-
-    function todoRow(todo, index) {
-      return `<button type="button" class="board-row" data-todo="${index}">${escapeHtml(todo.title)}
-        <span class="subtitle">${escapeHtml(todo.text)}</span></button>`;
-    }
-
-    function render() {
-      const q = document.getElementById('board-search').value.trim().toLowerCase();
-      const counts = {};
-      for (const { key, title } of COLUMNS) {
-        const items = board.columns[key].filter((i) => matches(q, i.num, i.title, i.status, i.stage, i.by));
-        counts[key] = items.length;
-        let html = `<div class="card"><h2>${title} (${items.length})</h2>${items.map((i) => itemRow(i, key)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
-        if (key === 'ready') { const ready = readyCard(q); counts[key] = ready.count; html = ready.html; }
-        if (key === 'you') {
-          const todos = board.todos.map((t, index) => ({ t, index })).filter(({ t }) => matches(q, t.title, t.text));
-          counts[key] += todos.length;
-          html = html.replace(`<h2>${title} `, '<h2>Waiting on your yes or an answer ')
-            + `<div class="card"><h2>Your to-dos (${todos.length})</h2><p class="subtitle" style="margin-bottom:6px;">Steps only you can take.</p>${todos.map(({ t, index }) => todoRow(t, index)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
-        }
-        if (key === 'progress' && board.pulls.length) {
-          const pulls = board.pulls.map((p, index) => ({ p, index })).filter(({ p }) => matches(q, 'pr ' + p.num, p.title, p.by));
-          counts[key] += pulls.length;
-          html += `<div class="card"><h2>Open pull requests (${pulls.length})</h2><p class="subtitle" style="margin-bottom:6px;">Pushed by a chat, not merged yet.</p>${pulls.map(({ p, index }) => pullRow(p, index)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
-        }
-        const el = document.querySelector(`#board-cols [data-col="${key}"]`);
-        el.innerHTML = html;
-        el.classList.toggle('shown', key === shownCol);
-      }
-      document.getElementById('board-tabs').innerHTML = COLUMNS.map(({ key, title }) =>
-        `<button type="button" class="${key === shownCol ? '' : 'secondary'}" data-tab="${key}" style="white-space:nowrap;">${title} (${counts[key]})</button>`).join('');
-    }
-
-    function showText(title, text) {
-      const overlay = openModal(`<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
-          <h2 style="margin:0;">${escapeHtml(title)}</h2><button type="button" class="secondary" data-close>Close</button></div>
-        <div class="board-plan" style="margin-top:10px;">${escapeHtml(text)}</div>`, { maxWidth: 820, closeOnBackdrop: true });
-      overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
-      return overlay;
-    }
-
-    document.getElementById('board-search').addEventListener('input', () => { if (board) render(); });
-    document.getElementById('board-tabs').addEventListener('click', (e) => {
-      const tab = e.target.closest('[data-tab]');
-      if (!tab) return;
-      shownCol = tab.dataset.tab;
-      render();
-    });
-    document.getElementById('board-cols').addEventListener('click', async (e) => {
-      const copy = e.target.closest('[data-copy]');
-      if (copy) {
-        try { await navigator.clipboard.writeText(copy.dataset.copy); showToast('Copied. Paste it into a new chat.'); }
-        catch (err) { prompt('Copy this line into a new chat:', copy.dataset.copy); }
-        return;
-      }
-      const row = e.target.closest('.board-row');
-      if (!row) return;
-      if (row.dataset.pull) { const p = board.pulls[Number(row.dataset.pull)]; showText(`PR ${p.num}. ${p.title}`, p.text || 'No description.'); return; }
-      if (row.dataset.todo) { const t = board.todos[Number(row.dataset.todo)]; showText(t.title, t.text || t.title); return; }
-      const overlay = showText(row.dataset.title, 'Loading...');
-      const planEl = overlay.querySelector('.board-plan');
-      try {
-        const { text } = await boardFetch(`?file=${encodeURIComponent(row.dataset.file)}&ref=${encodeURIComponent(row.dataset.ref)}`);
-        planEl.textContent = text.replace(/^# .*\n+/, '');
-      } catch (err) { planEl.textContent = err.message; }
-    });
 
     (async () => {
       const session = await requireLogin();
@@ -206,14 +96,10 @@
       const role = await getMyRole();
       if (role !== 'admin') { window.location.href = '/home.html'; return; }
 
-      try {
-        board = await boardFetch();
-        board.pulls = board.pulls || [];
-        if (!board.live) document.getElementById('board-note').textContent = 'Test site: this is the board as this test site was built. The live site reads GitHub and is always current.';
-        render();
-      } catch (err) {
-        document.querySelector('#board-cols [data-col="you"]').innerHTML = `<div class="card"><p class="subtitle">${escapeHtml(err.message)}</p></div>`;
-      }
+      startBuildMap({
+        load: (key) => boardFetch(key ? `?key=${encodeURIComponent(key)}` : ''),
+        loadPlan: (file, ref) => boardFetch(`?file=${encodeURIComponent(file)}&ref=${encodeURIComponent(ref)}`).then((d) => d.text),
+      });
     })();
   </script>
 </body>
