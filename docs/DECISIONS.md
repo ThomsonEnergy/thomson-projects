@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): correction: the Formbay webhook secret is not needed (the 15 minute check replaced the webhook, spec A25; 0 webhook rows on live). Earlier line today said to paste it: leave the box empty. `docs/OWNER_TODOS.md`.
 - 21 Dec 2026 (Jasper): AssemblyAI key saved on live through the fixed Save keys (PR 949), confirmed by name only. Still to paste: the Formbay webhook secret, Photoroom (optional). `docs/OWNER_TODOS.md`.
 - 21 Dec 2026 (Jasper): fix: Settings > API Keys Save keys works again (it said "permission denied" since the 24 Nov lockdown); saved by `save-api-keys.js` now. AssemblyAI and the Formbay webhook secret are not saved on live: `docs/OWNER_TODOS.md`. Spec part B.
 - 21 Dec 2026 (Jasper): item 165 planned: a rate card for subcontract solar installs (their panels, inverters, rail and batteries; our cable and conduit), run on the item 109 price list engine. Draft prices and five questions in the item. Waiting on yes. Backlog 165.
