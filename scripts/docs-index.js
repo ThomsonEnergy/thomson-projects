@@ -19,6 +19,10 @@
 //      docs/BATCHES.md is written from those items: the ones that share a page, script or
 //      function are one batch, built by one chat (backlog item 163; the rules for what
 //      joins a batch are in build-board.js).
+//      docs/TOUCHES.json holds every item's full Touches list as written (folders kept, so
+//      the Build board's map can tell _shared/x.js from js/x.js), its Size line, and, for an
+//      open item, the Updates and ideas reports it names (a "record 1a2b3c4d" id or a quoted
+//      title), so the board knows which reports already have a plan (backlog item 164).
 //   2. docs/PROJECT_SPEC.md is an index written from docs/spec/*.md the same way.
 //   3. docs/DECISIONS.md holds one short line per decision. Check fails on a line over
 //      LINE_MAX characters or a file over DECISIONS_MAX bytes; --write moves the oldest
@@ -47,6 +51,7 @@ const DECISIONS_KEEP = 14 * 1024; // what --write rolls it back to
 const LINE_MAX = 300;             // one decision line
 const TITLE_MAX = 80;
 const STATUS_MAX = 160;
+const TOUCHES_FILE = path.join(docs, 'TOUCHES.json');
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -77,18 +82,33 @@ const FOOTER = ['Touches', 'Overlaps', 'Kind', 'Size', 'Test on staging', 'Simpl
 const NEXT_FOOTER = new RegExp(`\\s\\**(?:${FOOTER.join('|')})\\b[^:\`\\n]{0,40}:`);
 const untilNextFooter = (s) => s.split(NEXT_FOOTER)[0];
 
-// Every file named on an item's Touches lines, the big shared ones first.
-function touchedFiles(text) {
-  const names = [];
+// Every file named on an item's Touches lines, as written ("netlify/functions/_shared/x.js",
+// "js/y.js", "z.html"), in the order they appear.
+function touchedPaths(text) {
+  const paths = [];
   for (const line of text.split('\n')) {
     const at = line.search(/(?<!`)Touches\b[^:`]{0,40}:/); // a `Touches:` quoted in backticks is prose about the line, not the line
     if (at < 0) continue;
     for (const m of untilNextFooter(line.slice(at)).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|json|toml|yml|sh|md))`/g)) {
-      const base = m[1].split('/').pop();
-      if (!names.includes(base)) names.push(base);
+      if (!paths.includes(m[1])) paths.push(m[1]);
     }
   }
+  return paths;
+}
+
+// The same files by name only, the big shared ones first (the index cell and the batches).
+function touchedFiles(paths) {
+  const names = [...new Set(paths.map((p) => p.split('/').pop()))];
   return [...BIG_SHARED.filter((n) => names.includes(n)), ...names.filter((n) => !BIG_SHARED.includes(n))];
+}
+
+// The Updates and ideas reports an open plan names: "record 1a2b3c4d" (the first 8 characters of
+// the report's id, CLAUDE.md asks every plan written from a report to say it) and any quoted
+// phrase, lower case, which the Build board matches against report titles.
+function namedReports(text) {
+  const ids = [...text.matchAll(/record(?: id)?[\s:*]*([0-9a-f]{8})/gi)].map((m) => m[1].toLowerCase());
+  const quoted = [...text.matchAll(/["\u201c]([^"\u201c\u201d\n]{4,60})["\u201d]/g)].map((m) => m[1].trim().toLowerCase());
+  return [...new Set([...ids, ...quoted])];
 }
 
 // The index's Touches cell: the first 4, the item file lists them all.
@@ -130,7 +150,8 @@ function backlogItems(dir, strict) {
     } else if (strict && stage && !STAGES[stage]) problem(rel, `Stage "${stage}" is not one of: ${Object.keys(STAGES).join(', ')}`);
     const by = ((text.match(/^\*\*By:\*\* (.+)$/m) || [])[1] || '').trim();
     if (strict && !by && (stage === 'building' || stage === 'on staging')) problem(rel, `needs a "**By:** <first name>" line under the Stage line: whose chat is building it (CLAUDE.md, "Two people build")`);
-    const files = strict ? touchedFiles(text) : [];
+    const paths = touchedPaths(text);
+    const files = strict ? touchedFiles(paths) : [];
     const size = footerLine(text, 'Size');
     const model = footerLine(text, 'Best model');
     if (strict && stage === 'ready to build') {
@@ -146,7 +167,7 @@ function backlogItems(dir, strict) {
       if (/^\W*bug fix/i.test(kind)) problem(rel, 'is "ready to build" but its Kind is a bug fix: a bug fix skips the pile, the chat that got the yes builds it straight into main');
       if (missing.length) problem(rel, `is "ready to build" but the plan is missing ${missing.join(', ')}: a new chat builds it from this file alone, so finish the plan or move the Stage back to "waiting on you"`);
     }
-    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, files, size, model });
+    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, files, paths, size, model, names: strict ? namedReports(text) : [] });
   }
   return items;
 }
@@ -172,6 +193,17 @@ const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
   const builtRows = built.sort((a, b) => b.n - a.n || b.num.localeCompare(a.num))
     .map((i) => `| ${i.num} | [${cell(i.title)}](archive/backlog/${i.f}) | ${cell(i.by)} | ${cell(short(i.status))} |`);
   fillMarkers(path.join(docs, 'BUILT.md'), 'index', [`${built.length} built items, newest number first.`, '', '| # | Item | By | Status |', '|---|------|----|--------|', ...builtRows].join('\n'), Infinity);
+
+  // docs/TOUCHES.json for the Build board's map: one item a line, so two branches seldom clash
+  // (on a clash take either side and run npm run docs).
+  const entry = (i) => `${JSON.stringify(i.num)}: ${JSON.stringify({ files: i.paths, ...(i.size && { size: i.size }), ...(i.names.length && { reports: i.names }) })}`;
+  const all = [...open, ...built].sort((a, b) => a.n - b.n || a.num.localeCompare(b.num));
+  const json = `{\n${all.map(entry).join(',\n')}\n}\n`;
+  const rel = path.relative(root, TOUCHES_FILE);
+  if (!fs.existsSync(TOUCHES_FILE) || read(TOUCHES_FILE) !== json) {
+    if (write) fs.writeFileSync(TOUCHES_FILE, json);
+    else problem(rel, 'out of date: run npm run docs and commit the result');
+  }
 }
 
 // ---- 2. Spec ----
