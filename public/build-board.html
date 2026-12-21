@@ -75,11 +75,14 @@
     // Build board (backlog items 149, 163 and 164). Admin only. Logs in, checks the role, then hands the
     // map (public/js/build-map.js) a way to read get-build-board, which reads the backlog docs from
     // GitHub. Writes nothing: the board changes when a chat changes an item's Stage line.
+    // A thrown error marked plain carries words a person can read; the page shows its own words for any other.
+    const plainError = (text) => Object.assign(new Error(text), { plain: true });
     async function boardFetch(query) {
       const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) throw plainError('You are signed out. Refresh the page to log in again.');
       const res = await fetch('/.netlify/functions/get-build-board' + (query || ''), { headers: { Authorization: `Bearer ${session.access_token}` } });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) throw new Error(data.error || 'Could not load the board.');
+      if (!res.ok || !data.ok) throw plainError(data.error || 'Could not load the board.');
       return data;
     }
 

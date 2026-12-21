@@ -141,12 +141,13 @@ function buildMap(board, texts) {
   const nameless = (g) => (g.name === 'No page named' ? 1 : 0);
   const ordered = [...groups.values()].sort((a, b) => nameless(a) - nameless(b) || b.list.length - a.list.length || a.name.localeCompare(b.name));
   const reports = [];
+  // A report with no page is planned on its own, so it carries its own line (apart) and its group none.
+  const named = (r) => `"${r.title}"${r.id ? ` (record ${r.id})` : ''}`;
+  const one = (r) => `Plan this Updates and ideas report: ${named(r)}`;
   const rgroups = ordered.map((g, gi) => {
-    g.list.forEach((r) => reports.push({ ...r, group: gi }));
-    const named = g.list.map((r) => `"${r.title}"${r.id ? ` (record ${r.id})` : ''}`);
-    const line = g.list.length === 1 ? `Plan this Updates and ideas report: ${named[0]}`
-      : g.name === 'No page named' ? `Plan these ${g.list.length} Updates and ideas reports (each on its own): ${named.join(', ')}`
-        : `Plan these ${g.list.length} Updates and ideas reports together (${g.name}): ${named.join(', ')}`;
+    const apart = !!nameless(g);
+    g.list.forEach((r) => reports.push({ ...r, group: gi, ...(apart && { line: one(r) }) }));
+    const line = apart ? '' : g.list.length === 1 ? one(g.list[0]) : `Plan these ${g.list.length} Updates and ideas reports together (${g.name}): ${g.list.map(named).join(', ')}`;
     return { name: g.name, file: g.file, line };
   });
 

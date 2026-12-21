@@ -142,12 +142,13 @@ function startBuildMap(opts) {
     }
     M.R0 = dots.length;
     // 3. Reports with no plan yet: small dots under the Reported stop, each group tied to the page its words name.
-    const rgroups = (data.rgroups || []).map((g) => ({ name: g.name, f: g.file && at.has(g.file) ? at.get(g.file) : null, line: g.line, dots: [] }));
+    // apart: reports that name no page, each planned on its own (the group has no line, each report has one).
+    const rgroups = (data.rgroups || []).map((g) => ({ name: g.name, f: g.file && at.has(g.file) ? at.get(g.file) : null, line: g.line, apart: !g.line, dots: [] }));
     for (const rp of data.reports || []) {
       const g = rgroups[rp.group];
       if (!g) continue;
       const i = dots.length, old = prev.get(`r:${rp.id}`);
-      const d = { kind: 'report', rp: { id: rp.id, t: rp.title || '', kind: rp.kind, page: rp.page || '', when: rp.when || '', text: rp.text || '', g: rp.group }, name: rp.title || '', x: old ? old.x : NaN, y: old ? old.y : NaN, r: 6.5, rmin: 3, amp: 1.4, ...wobble(`r${rp.id}`, 0.4, 0.5), sx: 0, sy: 0, rs: 0 };
+      const d = { kind: 'report', rp: { id: rp.id, t: rp.title || '', kind: rp.kind, page: rp.page || '', when: rp.when || '', text: rp.text || '', line: rp.line || '', g: rp.group }, name: rp.title || '', x: old ? old.x : NaN, y: old ? old.y : NaN, r: 6.5, rmin: 3, amp: 1.4, ...wobble(`r${rp.id}`, 0.4, 0.5), sx: 0, sy: 0, rs: 0 };
       labelOf(d, cut(d.name, 34));
       dots.push(d);
       g.dots.push(i);
@@ -414,7 +415,7 @@ function startBuildMap(opts) {
       if (d.it.batch != null) for (const j of M.D.batches[d.it.batch].dots) if (j !== i) soft.add(j);
     } else if (d.kind === 'report') {
       const g = M.D.rgroups[d.rp.g]; // the whole group lights up: these are planned together
-      for (const j of g.dots) { hi.add(j); if (g.f != null) links.push({ a: j, b: g.f, c: 'reported', w: j === i ? 1.8 : 1.1 }); }
+      for (const j of g.apart ? [i] : g.dots) { hi.add(j); if (g.f != null) links.push({ a: j, b: g.f, c: 'reported', w: j === i ? 1.8 : 1.1 }); }
       if (g.f != null) { hi.add(g.f); if (!BIG.has(dots[g.f].id)) for (const j of fileItems[g.f]) if (dots[j].it.s !== 'live') soft.add(j); }
     } else {
       for (const j of fileItems[i]) { hi.add(j); links.push({ a: j, b: i, c: dots[j].it.s, w: 1.5 }); }

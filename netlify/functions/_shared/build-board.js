@@ -79,14 +79,22 @@ function parseTodos(text) {
   return todos;
 }
 
+// The items a PR builds, from a title that starts with them: "Item 164: ...", "Items 166 and 167: ..."
+// or "Batch 158: items 158 and 164, ..." (/ship). A docs or merge PR that only mentions an item names none.
+function pullItems(title) {
+  if (!/^\s*(items?|batch)\b/i.test(title)) return [];
+  const list = title.match(/\bitems? (\d+[a-z]?(?:(?:,? and |, )\d+[a-z]?)*)/i) || title.match(/^\s*batch (\d+[a-z]?)/i);
+  return list ? list[1].match(/\d+[a-z]?/g) : [];
+}
+
 // GitHub's list of open pull requests as board rows: work a chat has pushed but not merged yet.
 // Whose it is comes from the PR's own "Built for: <first name>" line, else the GitHub login that opened it.
-// item is the backlog item its title names ("Item 164: ..."), sha the commit its check runs on.
+// items are the backlog items it builds, sha the commit its check runs on.
 function parsePulls(pulls) {
   return (Array.isArray(pulls) ? pulls : []).map((p) => ({
     num: String(p.number),
     title: String(p.title || ''),
-    item: (String(p.title || '').match(/\bItems? (\d+[a-z]?)/i) || [])[1] || '',
+    items: pullItems(String(p.title || '')),
     sha: (p.head && p.head.sha) || '',
     by: ((String(p.body || '').match(/^Built for: *([^\n<.]{1,40})/m) || [])[1] || (p.user && p.user.login) || '').trim(),
     draft: !!p.draft,

@@ -28,12 +28,16 @@ async function readRepoFile(ref, file) {
   }
   const key = `${ref}:${file}`;
   const last = seen.get(key);
+  // A failed read gives back the last good copy, so one bad minute does not empty the board.
   const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${file}?ref=${ref}`, {
     headers: { ...headers('application/vnd.github.raw+json'), ...(last && { 'If-None-Match': last.etag }) },
-  });
-  if (res.status === 304 && last) return last.text;
+  }).catch((err) => { if (!last) throw err; return null; });
+  if (!res || (res.status === 304 && last)) return last.text;
   if (res.status === 404) return '';
-  if (!res.ok) throw new Error(`GitHub answered ${res.status} for ${file} on ${ref}`);
+  if (!res.ok) {
+    if (last) return last.text;
+    throw new Error(`GitHub answered ${res.status} for ${file} on ${ref}`);
+  }
   const text = await res.text();
   if (res.headers.get('etag')) seen.set(key, { etag: res.headers.get('etag'), text });
   return text;

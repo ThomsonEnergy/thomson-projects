@@ -43,6 +43,8 @@ function buildMapPanels(M) {
   const nameOf = (d, n) => (d.kind === 'item' ? `${d.it.n} ${n ? cut(d.it.t, n) : d.it.t}` : n && d.kind === 'report' ? cut(d.name, n) : d.name);
   const kindOf = (d) => (d.kind === 'item' ? STAGES[d.it.s].label : d.kind === 'report' ? 'Report' : KINDS[d.k] || 'File');
   const groupOf = (s) => (GROUPS.find((g) => g.stages.includes(s)) || {}).key;
+  // Words for an error: the server's own (marked plain), no signal, else the fallback; never a script's raw message.
+  const sayError = (err, fallback) => { console.error('build board:', err); return err && err.plain ? err.message : isNetworkError(err) ? friendlyError(err) : fallback; };
   const and = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list.join(''));
 
   // ---- The card: plain words about the chosen dot ----
@@ -58,7 +60,7 @@ function buildMapPanels(M) {
   }
   const block = (title, list, max) => (list.length ? `<div class="bm-lab">${title}</div>${chips(list, max)}` : '');
   const openFirst = (a, b) => (dots[a].it.s === 'live' ? 1 : 0) - (dots[b].it.s === 'live' ? 1 : 0) || parseInt(dots[b].it.n, 10) - parseInt(dots[a].it.n, 10);
-  const pullsOf = (it) => M.D.pulls.filter((p) => String(p.item) === it.n);
+  const pullsOf = (it) => M.D.pulls.filter((p) => p.items.includes(it.n));
   const tick = (check) => `<span class="bm-tick ${CHECK[check] ? check : ''}" aria-hidden="true"></span>`;
 
   function steps(it) {
@@ -102,7 +104,7 @@ function buildMapPanels(M) {
       <div class="bm-actions">${it.file ? `<button type="button" class="btn-sm" data-plan="${i}">Read the plan</button>` : ''}${batch && canBuild(batch) ? `<button type="button" class="secondary btn-sm" data-copy="${esc(batch.line)}">Copy build line</button>` : ''}${set ? `<button type="button" class="secondary btn-sm" data-copy="${esc(set.line)}">Copy yes for the set</button>` : ''}</div>`;
   }
   function reportCard(i) {
-    const rp = dots[i].rp, g = M.D.rgroups[rp.g], mates = g.dots.filter((j) => j !== i);
+    const rp = dots[i].rp, g = M.D.rgroups[rp.g], mates = g.apart ? [] : g.dots.filter((j) => j !== i), line = rp.line || g.line;
     const plans = g.f != null && !BIG.has(dots[g.f].id) ? fileItems[g.f].filter((j) => dots[j].it.s !== 'live').sort(openFirst) : [];
     const next = mates.length ? `Next: one chat plans it with the ${mates.length === 1 ? 'other report' : `${mates.length} other reports`} about ${esc(g.name)}.` : 'Next: a chat plans it.';
     const how = g.f == null ? 'It names no page, so it waits in its own pile until a chat reads it.' : rp.page ? `Typed as "${esc(rp.page)}". Those words sorted it to ${esc(g.name)}.` : `No page was typed. The words in its title sorted it to ${esc(g.name)}.`;
@@ -114,7 +116,7 @@ function buildMapPanels(M) {
       ${block('Plan together', mates, 8)}
       ${g.f != null ? block('Lives in', [g.f], 2) : ''}
       ${block('Plans and builds already on that page', plans, 6)}
-      <div class="bm-actions">${g.line ? `<button type="button" class="secondary btn-sm" data-copy="${esc(g.line)}">Copy plan line</button>` : ''}</div>`;
+      <div class="bm-actions">${line ? `<button type="button" class="secondary btn-sm" data-copy="${esc(line)}">Copy plan line</button>` : ''}</div>`;
   }
   function fileCard(i) {
     const d = dots[i];
@@ -124,12 +126,15 @@ function buildMapPanels(M) {
       ? [[inBy('w').length, 'write it'], [inBy('r').length, 'only read it']]
       : [[outBy('l').length, 'scripts loaded'], [outBy('c').length, 'functions called'], [tables.length, 'tables used'], [inBy('l').length + inBy('c').length + inBy('u').length, 'files use it']];
     const say = d.k === 'new' ? 'A file a plan will add. It does not exist yet.' : d.k === 'table' ? 'A table in the database.' : d.d;
-    const items = fileItems[i].slice().sort(openFirst);
+    // Plans name code files, never tables, so a table lists the open plans on the files that write it
+    // (not the four big shared files, which write nearly every table and are in nearly every plan).
+    const items = (d.k === 'table' ? [...new Set(inBy('w').filter((f) => !BIG.has(dots[f].id)).flatMap((f) => fileItems[f]))].filter((j) => dots[j].it.s !== 'live') : fileItems[i].slice()).sort(openFirst);
+    const itemsTitle = d.k === 'table' ? 'Plans on the files that write it' : !items.length || items.some((j) => dots[j].it.s !== 'live') ? 'Plans and builds that touch it' : 'Built items that touched it';
     return `${top(shapeOf(d), kindOf(d))}
       <h2>${esc(d.name)}</h2>
       ${say ? `<p class="bm-say">${esc(say)}</p>` : ''}
       <div class="bm-facts">${facts.filter(([n]) => n).map(([n, w]) => `<span><b>${n}</b> ${w}</span>`).join('')}</div>
-      ${items.length ? block(items.some((j) => dots[j].it.s !== 'live') ? 'Plans and builds that touch it' : 'Built items that touched it', items, 9) : '<div class="bm-lab">Plans that touch it</div><p class="bm-say">None right now.</p>'}
+      ${items.length ? block(itemsTitle, items, items.length) : `<div class="bm-lab">${itemsTitle}</div><p class="bm-say">None right now.</p>`}
       ${block('Reports about it, no plan yet', fileReports[i], 8)}
       ${block('Loads', outBy('l'), 8)}${block('Calls', outBy('c'), 8)}${block('Shares code from', outBy('u'), 8)}
       ${block('Writes to', outBy('w'), 9)}${block('Reads', outBy('r'), 9)}
@@ -193,7 +198,7 @@ function buildMapPanels(M) {
       if (!planCache.has(key)) planCache.set(key, await M.loadPlan(it.file, it.ref));
       body.innerHTML = fmt(String(planCache.get(key)).replace(/^# .*\n+/, ''));
     } catch (err) {
-      body.innerHTML = `<p class="bm-say">${esc(friendlyError(err, 'Could not read the plan. Try again.'))}</p>`;
+      body.innerHTML = `<p class="bm-say">${esc(sayError(err, 'Could not read the plan. Try again.'))}</p>`;
     }
   }
   async function copyLine(line) {
@@ -235,9 +240,10 @@ function buildMapPanels(M) {
     const sub = (title, n) => `<div class="bm-sub">${title} (${n})</div>`;
     let html = '';
     if (M.group === 'reported') {
-      const many = D.rgroups.filter((g) => g.dots.length > 1), one = D.rgroups.filter((g) => g.dots.length === 1);
+      const many = D.rgroups.filter((g) => !g.apart && g.dots.length > 1);
+      const one = D.rgroups.filter((g) => g.apart || g.dots.length === 1).flatMap((g) => g.dots.map((i) => [i, g.name]));
       html = sub('Plan together', many.length) + many.map((g) => `<div class="bm-batch rep"><div class="bm-batch-head"><b>${esc(g.name)}</b><span class="bm-by">${g.dots.length} reports</span>${g.line ? copyBtn(g.line, 'Copy') : ''}</div>${g.dots.map((i) => repRow(i, dots[i].rp.kind === 'bug' ? 'bug' : 'idea')).join('')}</div>`).join('')
-        + sub('One report each', one.length) + one.map((g) => repRow(g.dots[0], g.name)).join('');
+        + sub('One report each', one.length) + one.map(([i, name]) => repRow(i, name)).join('');
     } else if (M.group === 'you') {
       const inSet = new Set(D.sets.flatMap((s) => s.dots)), alone = of('you').filter((i) => !inSet.has(i));
       html = sub('Best built together', D.sets.length) + D.sets.map((s) => `<div class="bm-batch set"><div class="bm-batch-head"><b>${esc(s.name)}</b><span class="bm-by">${s.dots.length} plans</span>${s.hours ? `<span class="bm-by">${esc(s.hours)}</span>` : ''}${copyBtn(s.line, 'Copy yes')}</div>${s.dots.map(row).join('')}</div>`).join('')
@@ -250,7 +256,7 @@ function buildMapPanels(M) {
     } else if (M.group === 'progress') {
       const b = of('building'), s = of('staging');
       html = sub('Building', b.length) + b.map(row).join('') + sub('On staging', s.length) + s.map(row).join('') + sub('Open pull requests', D.pulls.length)
-        + D.pulls.map((p, n) => { const i = p.item != null ? M.numAt.get(String(p.item)) : null; return `<button type="button" class="bm-row" ${i != null ? `data-go="${i}"` : `data-pull="${n}"`}>${tick(p.check)}<b>PR ${esc(p.num)}</b><span class="t">${esc(p.title)}</span>${p.by ? `<span class="bm-by">${esc(p.by)}</span>` : ''}</button>`; }).join('');
+        + D.pulls.map((p, n) => { const i = p.items.length ? M.numAt.get(p.items[0]) : null; return `<button type="button" class="bm-row" ${i != null ? `data-go="${i}"` : `data-pull="${n}"`}>${tick(p.check)}<b>PR ${esc(p.num)}</b><span class="t">${esc(p.title)}</span>${p.by ? `<span class="bm-by">${esc(p.by)}</span>` : ''}</button>`; }).join('');
     } else {
       html = of(...GROUPS.find((g) => g.key === M.group).stages).map(row).join('');
     }
@@ -339,7 +345,7 @@ function buildMapPanels(M) {
     movePill($('bm-switch-pill'), $('bm-switch'), document.querySelector('#bm-switch button.on'), 0, 0);
   }
   function failed(err) {
-    $('bm-list').innerHTML = `<p class="bm-note">${esc(friendlyError(err, 'Could not load the board. Try again.'))}</p>`;
+    $('bm-list').innerHTML = `<p class="bm-note">${esc(sayError(err, 'Could not load the board. Try again.'))}</p>`;
     $('bm-skel').textContent = 'Could not load the map.';
   }
 

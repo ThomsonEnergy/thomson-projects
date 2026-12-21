@@ -107,11 +107,13 @@ function touchedFiles(paths) {
 }
 
 // The Updates and ideas reports a plan names: "record 1a2b3c4d" anywhere (the first 8 characters
-// of the report's id, CLAUDE.md asks every plan written from a report to say it), and any phrase
-// quoted on its Status line ("from Cooper's idea "photo zoom""), lower case, which the Build board
-// matches against report titles. Quotes elsewhere in a plan are mostly screen words, not reports.
+// of the report's id, CLAUDE.md asks every plan written from a report to say it), or a list
+// ("records 84b73783, df7f115b and b02c3e40"), and any phrase quoted on its Status line ("from
+// Cooper's idea "photo zoom""), lower case, which the Build board matches against report titles.
+// Quotes elsewhere in a plan are mostly screen words, not reports.
 function namedReports(text, status) {
-  const ids = [...text.matchAll(/record(?: id)?[\s:*]*([0-9a-f]{8})/gi)].map((m) => m[1].toLowerCase());
+  const lists = [...text.matchAll(/records?(?: ids?)?[\s:*]*([0-9a-f]{8}(?:[\s,*]+(?:and[\s*]+)?[0-9a-f]{8}\b)*)/gi)];
+  const ids = lists.flatMap((m) => m[1].match(/[0-9a-f]{8}/gi)).map((id) => id.toLowerCase());
   const quoted = [...String(status || '').matchAll(/["\u201c]([^"\u201c\u201d\n]{4,60})["\u201d]/g)].map((m) => m[1].trim().toLowerCase());
   return [...new Set([...ids, ...quoted])];
 }
