@@ -39,7 +39,7 @@
 - Tapping "Client emailed" in the popover opens the job on its Emails tab.
 - A quote left 3 business days with nothing on it shows a red "Quiet 3d"; the Quiet filter lists it; the Jobs and Quotes lists show the same dot and badge.
 
-Touches: `project.html` (one script tag), `dashboard.html`, `projects.html`, `quotes.html`, new `js/job-activity.js` (its own styles, so `style.css` is not touched), new `js/job-seen.js`, migration `20270124000000_job_activity_dots.sql` (`job_views` with RLS, `job_activity`, `company_settings.pipeline_quiet_days`, the day-one rows).
+Touches: `project.html` (one script tag), `dashboard.html`, `projects.html`, `quotes.html`, new `js/job-activity.js` (its own styles, so `style.css` is not touched), new `js/job-seen.js`, migration `20270128000000_job_activity_dots.sql` (`job_views` with RLS, `job_activity`, `company_settings.pipeline_quiet_days`, the day-one rows).
 
 Overlaps: item 123 PR 3 / item 62 (Cooper's, waiting on yes) also changes `dashboard.html` (the stage select and a board move writing an activity line): different part of the file; build 123 PR 3 first or in the same chat. Item 161 reads client replies on its own (nothing shared to build). No open branch or PR touches these files (checked 21 Dec).
 

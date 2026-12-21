@@ -157,7 +157,9 @@ begin
   ),
   -- A. The activity log, done by someone else (or by no one: webhooks and the portal log no person).
   log_new as (
-    select j.id as job_id, c.kind, left(btrim(regexp_replace(al.description, '\s+', ' ', 'g')), 200) as line,
+    -- a "client" action logged by one of us (Mark declined on the job) is only worth a look
+    select j.id as job_id, case when al.changed_by is null then c.kind else 'other' end as kind,
+           left(btrim(regexp_replace(al.description, '\s+', ' ', 'g')), 200) as line,
            al.created_at as happened_at, c.tab
       from jobs j
       join activity_log al on al.entity_type = 'project' and al.entity_id = j.id and al.created_at > j.seen

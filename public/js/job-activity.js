@@ -66,7 +66,7 @@ const JobActivity = (() => {
         (data || []).forEach((r) => rows.set(r.project_id, r));
       } catch (err) {
         console.error('job_activity failed:', err.message || err);
-        part.forEach((id) => asked.delete(id));
+        part.forEach((id) => asked.set(id, 0)); // still known, so the next refresh asks again
       }
     }));
   }
@@ -130,7 +130,8 @@ const JobActivity = (() => {
     popDot = dot;
     pinned = !hover;
     dot.setAttribute('aria-expanded', 'true');
-    const d = dot.getBoundingClientRect(), p = pop.getBoundingClientRect();
+    // offset sizes: the popover is still scaled down for its entrance, the box would be too small
+    const d = dot.getBoundingClientRect(), p = { width: pop.offsetWidth, height: pop.offsetHeight };
     let left = d.left;
     if (left + p.width > innerWidth - 6) left = d.right - p.width;
     left = Math.max(6, left);
