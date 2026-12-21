@@ -33,7 +33,10 @@
         <h1>Pipeline</h1>
         <p class="subtitle">Every job, left to right through its lifecycle. Quote Approved through Job Booked move automatically (quote approval, deposit paid, mandatory tasks, scheduling). A job is only Job Booked while someone is scheduled to it or clocked into it. Awaiting Our Action: we need to do something. Awaiting Client Action: the client does (move it there and back by hand).</p>
       </div>
-      <button class="secondary" id="new-direct-job-btn">+ New job (no quote)</button>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <div class="ja-chips" id="ja-chips"></div>
+        <button class="secondary" id="new-direct-job-btn">+ New job (no quote)</button>
+      </div>
     </div>
 
     <div id="board" class="pipeline-board fill-board">
@@ -59,7 +62,8 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=174"></script>
+  <script src="/js/supabase-client.js?v=175"></script>
+  <script src="/js/job-activity.js?v=5"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/pipeline-plan.js?v=2"></script>
   <script>
@@ -150,7 +154,7 @@
         <div class="pipeline-column" data-stage="${stage.key}">
           <div class="pipeline-column-header">
             <span>${stage.label}${stage.key === 'complete' ? ' <a class="link-quiet" id="view-archived-link" href="#" style="font-size:11px; font-weight:400;">(Archived &rarr;)</a>' : ''}</span>
-            <span class="count">${byStage[stage.key].length}</span>
+            <span class="ja-colnum" title="Cards where the client did something new"></span><span class="count">${byStage[stage.key].length}</span>
           </div>
           <div class="pipeline-column-body">
             ${byStage[stage.key].length ? byStage[stage.key].map(p => cardHtml(p)).join('') : `<div class="pipeline-column-empty">Nothing here</div>`}
@@ -164,23 +168,13 @@
       function cardHtml(p) {
         return `
           <div class="pipeline-card" data-id="${escapeHtml(p.id)}" data-stage="${escapeHtml(p.pipeline_stage)}">
-            <a class="name" href="/project.html?id=${p.id}">${escapeHtml(projectRef(p))}</a>
+            <div class="ja-row"><a class="name" href="/project.html?id=${p.id}">${escapeHtml(projectRef(p))}</a><span class="ja-slot" data-ja-id="${escapeHtml(p.id)}"></span></div>
             <div class="client">${escapeHtml(p.client_name)}</div>
             <select class="stage-select" data-id="${p.id}">
               ${STAGES.filter(s => (p.job_number ? !QUOTE_STAGES.includes(s.key) : QUOTE_STAGES.includes(s.key)) || s.key === p.pipeline_stage).map(s => `<option value="${s.key}" ${s.key === p.pipeline_stage ? 'selected' : ''}>${s.label}</option>`).join('')}
               <option value="archived" ${p.pipeline_stage === 'archived' ? 'selected' : ''}>Archived</option>
             </select>
           </div>`;
-      }
-
-      function refreshColumn(col) {
-        if (!col) return;
-        const body = col.querySelector('.pipeline-column-body');
-        const n = body.querySelectorAll('.pipeline-card').length;
-        col.querySelector('.pipeline-column-header .count').textContent = n;
-        const empty = body.querySelector('.pipeline-column-empty');
-        if (n === 0 && !empty) body.insertAdjacentHTML('beforeend', '<div class="pipeline-column-empty">Nothing here</div>');
-        if (n > 0 && empty) empty.remove();
       }
 
       // Rebuild the card from the row the server stored (a trigger may have changed the stage or
@@ -195,12 +189,39 @@
           tmp.innerHTML = cardHtml(row);
           fresh = tmp.firstElementChild;
           toCol.querySelector('.pipeline-column-body').prepend(fresh);
+          JobActivity.show(fresh, true).then(updateFilters); // its new column has a new quiet limit
         }
-        refreshColumn(fromCol);
-        refreshColumn(toCol);
+        updateFilters(); // both columns' counts too
         if (fresh) fresh.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         PipelinePlan.cardMoved(row);
       }
+
+      // Item 160 (js/job-activity.js): dots and quiet badges, one filter chip at a time (tap the lit
+      // one again for everything). Also keeps each column's counts and its "Nothing here".
+      const FILTERS = { new: ['New activity', JobActivity.isNew], client: ['Client', JobActivity.isClient], quiet: ['Quiet', JobActivity.isQuiet] };
+      let filterOn = '';
+      const chipsEl = document.getElementById('ja-chips');
+      chipsEl.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-f]');
+        if (!chip) return;
+        filterOn = filterOn === chip.dataset.f ? '' : chip.dataset.f;
+        updateFilters();
+      });
+      function updateFilters() {
+        const ids = [...board.querySelectorAll('.pipeline-card')].map(c => c.dataset.id);
+        chipsEl.innerHTML = Object.entries(FILTERS).map(([k, [label, test]]) => `<button type="button" class="cc-chip${filterOn === k ? ' selected' : ''}" data-f="${k}" aria-pressed="${filterOn === k}">${label} <b class="cc-chip-num">${ids.filter(test).length}</b></button>`).join('');
+        board.querySelectorAll('.pipeline-column').forEach(col => {
+          const cards = [...col.querySelectorAll('.pipeline-card')];
+          cards.forEach(c => { c.hidden = !!filterOn && !FILTERS[filterOn][1](c.dataset.id); });
+          col.querySelector('.count').textContent = cards.length;
+          col.querySelector('.ja-colnum').textContent = cards.filter(c => JobActivity.isClient(c.dataset.id)).length || '';
+          const body = col.querySelector('.pipeline-column-body');
+          body.querySelector('.pipeline-column-empty')?.remove();
+          if (cards.every(c => c.hidden)) body.insertAdjacentHTML('beforeend', '<div class="pipeline-column-empty">Nothing here</div>');
+        });
+      }
+      JobActivity.show(board).then(updateFilters);
+      JobActivity.autoRefresh(board, updateFilters);
 
       // the Plan under the board (item 122); the board works without it
       PipelinePlan.init({ board, projects: projects || [] }).catch((err) => console.error('The Plan could not load:', err));

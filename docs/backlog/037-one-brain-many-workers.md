@@ -4,6 +4,8 @@
 
 **Stage:** on staging
 
+**By:** Jasper
+
 **Summary:** One brain, many workers: see everywhere, event routing, Postie filing and learning, My Plan, enquiry to draft quote (`docs/AI_AGENTS_PLAN.md`)
 
 **High lead time:** N · **Depends on:** Owner's yes to remove the 4 wrong labels on production; staff notice for per-person email

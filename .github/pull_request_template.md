@@ -2,6 +2,8 @@
 
 ## What and why
 
+Built for: <first name of the person whose chat this is>
+
 One paragraph: what changed, for whom, and why now.
 
 ## Done means
