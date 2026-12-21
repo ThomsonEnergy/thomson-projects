@@ -8,6 +8,10 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`. On a merge clash here or in an archive keep both sides, never one.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 22 Dec 2026
+
+- 22 Dec 2026 (Jasper): item 165 prices confirmed: panel $99.98, edge protection $26 a metre, inverter $712.73, battery $1,500 with blackout protection. The card is final in the item; the build waits on the yes. Backlog 165.
+
 ## 21 Dec 2026
 
 - 21 Dec 2026 (Cooper): planned backlog 168 (Leads: Ignore for spam, doubles spotted and merged in one tap, Admin delete from Ignored). One migration, about 1.5 hours. Waiting on Cooper's yes.
