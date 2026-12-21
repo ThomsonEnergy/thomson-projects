@@ -1,12 +1,22 @@
 # 15. Security sweep and hardening
 
-**Status:** Building in `claude/tender-shannon-v32azg` (owner's yes 21 Dec 2026): sweep run again, fixes in three PRs.
+**Status:** Building in `claude/tender-shannon-v32azg`: part 1 live (PR 922), part 2 waiting on yes to migration 20270122000000, part 3 two-factor next.
 
-**Stage:** building
+**Stage:** waiting on you
 
 **By:** Jasper
 
 **21 Dec 2026:** the 27 point check was run again. The findings and the fix detail are held out of the repo until it is private.
+
+**Part 1 (live 21 Dec 2026, PR 922):** security headers on every page (`public/_headers`), webhook secrets compared in constant time and stale Airwallex webhooks refused, escapes on the client pages, email attachments limited by role, sign-ups off in `supabase/config.toml`, `npm audit fix`.
+
+**Part 2 (built 21 Dec 2026, waiting on yes to the SQL):** active staff only (`api_gate()` and the `"Active staff only"` policy on every table and on file storage), row security on the backup tables, signed HR documents private to the person, Admin and Finance, size and type limits on every bucket, `staff_logins` with new-device and repeated-wrong-password alerts (`record-login.js`, shown on Logs), 5 an hour per address on the public lead and call-request forms, portal temporary passwords run out after 7 days, the internal function secret always checked. Proved on a local copy only: 46 database checks, 41 API attempts and 143 functions tried as an outsider, all refused after the change; 4 roles x 30 pages still load.
+
+**Part 3 (next, own PR):** two-factor for Admin and Finance (authenticator app): enrol screen, code step at login, enforced on the server, admin reset of a lost phone.
+
+**Touches:** `supabase/migrations/20270122000000_security_sweep.sql`, `public/login.html`, `public/logs.html`, `netlify/functions/record-login.js`, `netlify/functions/portal-login.js`, `netlify/functions/_shared/require-internal.js`, `_shared/client-ip.js`, `_shared/portal-session.js`, `_shared/portal-invite.js`, `public/_headers`; part 3: `public/login.html`, a new two-factor page, `_shared/require-*.js`, one migration.
+
+**Done means (part 2):** (1) a person switched off in Settings > Users & Roles gets "not an active staff account" on their next click, on any page; (2) sign in on a new browser: you and every admin get "Signed in on a new device", and Logs shows it; (3) five wrong passwords for one staff email: admins get a notification and Logs shows a red line; (4) the sixth enquiry in an hour from one address on the website form is told to call instead; (5) a portal temporary password older than 7 days is refused with the code login offered.
 
 **Summary:** Security sweep and hardening
 

@@ -2,6 +2,7 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 21 Dec 2026 (Jasper): item 15 part 1 live on `main` (PR 922). Part 2 built (active staff gate, sign-in record and alerts, bucket limits, form limits), waiting on yes to migration 20270122000000. Dashboard steps in `docs/OWNER_TODOS.md`. Backlog 15, spec A14.
 - 21 Dec 2026 (Jasper): item 15 security sweep run again (27 checks), owner said yes to the fixes and to two-factor for Admin and Finance. Three PRs; part 1 is headers, webhook checks, escapes and dependency fixes. Detail in the item once the repo is private.
 - 21 Dec 2026 (Cooper): item 160 (pipeline activity dots) fully planned on live data: only worth-a-look activity counts, orange for the client, clears on open or reply, day one starts clean. Waiting on yes. `docs/backlog/160-new-activity-dots-on-the-pipeline.md`.
 

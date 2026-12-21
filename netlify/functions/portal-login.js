@@ -18,6 +18,7 @@
 
 const { getAdminClient } = require('./_shared/require-admin');
 const S = require('./_shared/portal-session');
+const { ipOf } = require('./_shared/client-ip');
 const { sendPortalCode } = require('./_shared/portal-mail');
 
 const MAX_ATTEMPTS = 5;
@@ -32,7 +33,6 @@ const NO_ACCOUNT_HASH = S.noPasswordHash();
 // a wrong password is a portal_logins row with no code; a right login or a code login clears them
 const clearWrongTries = (admin, email) => admin.from('portal_logins').update({ attempts: 0 }).eq('email', email).is('code_hash', null).eq('attempts', 1);
 const triesFromIp = (admin, ip) => (ip ? admin.from('portal_logins').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', hourAgo()) : Promise.resolve({ count: 0 }));
-const ipOf = (event) => String((event.headers || {})['x-nf-client-connection-ip'] || (event.headers || {})['x-forwarded-for'] || '').split(',')[0].trim() || null;
 const hourAgo = () => new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
 exports.handler = async (event) => {
@@ -64,7 +64,7 @@ async function password(admin, event, email, pw, device) {
   const [{ count: wrong }, { count: byIp }, { data: account }] = await Promise.all([
     admin.from('portal_logins').select('id', { count: 'exact', head: true }).eq('email', email).is('code_hash', null).eq('attempts', 1).gte('created_at', hourAgo()),
     triesFromIp(admin, ip),
-    admin.from('portal_accounts').select('id, password_hash, must_change').eq('email', email).maybeSingle(),
+    admin.from('portal_accounts').select('id, password_hash, must_change, temp_expires_at').eq('email', email).maybeSingle(),
   ]);
   if ((wrong || 0) >= MAX_ATTEMPTS) return S.json(429, { ok: false, error: 'Too many wrong tries. Choose "Email me a code instead" to get back in.' });
   if ((byIp || 0) >= PER_IP_HOUR) return S.json(429, { ok: false, error: 'Too many tries. Please wait an hour, or call us.' });
@@ -72,6 +72,10 @@ async function password(admin, event, email, pw, device) {
   if (!ok) {
     await admin.from('portal_logins').insert({ email, code_hash: null, ip, attempts: 1, expires_at: new Date().toISOString(), used_at: new Date().toISOString() });
     return S.json(400, { ok: false, error: WRONG_PASSWORD });
+  }
+  // An emailed temporary password works for a week; after that the email code is the way in.
+  if (account.must_change && account.temp_expires_at && new Date(account.temp_expires_at) < new Date()) {
+    return S.json(400, { ok: false, error: 'That temporary password has run out. Choose "Email me a code instead" to get in.' });
   }
   const scope = await S.portalScope(admin, email, { staffCheck: false });
   if (!scope.canLogIn) return S.json(403, { ok: false, error: 'This email is not on a client record any more. Call us if that is wrong.' });
@@ -162,7 +166,7 @@ async function setPassword(event, pw) {
   // the part before the @, when it is long enough to mean anything (jo@ would refuse Majorca)
   const local = auth.scope.email.split('@')[0].toLowerCase();
   if (local.length >= 4 && pw.toLowerCase().includes(local)) return S.json(400, { ok: false, error: 'Pick a password that is not part of your email.' });
-  const { error } = await auth.admin.from('portal_accounts').upsert({ email: auth.scope.email, password_hash: S.hashPassword(pw), must_change: false, updated_at: new Date().toISOString() }, { onConflict: 'email' });
+  const { error } = await auth.admin.from('portal_accounts').upsert({ email: auth.scope.email, password_hash: S.hashPassword(pw), must_change: false, temp_expires_at: null, updated_at: new Date().toISOString() }, { onConflict: 'email' });
   if (error) throw error;
   await auth.log('set_password');
   return S.json(200, { ok: true });
