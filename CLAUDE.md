@@ -109,6 +109,21 @@ Every plan now includes a **Done means** list (3 to 6 checks as clicks a person 
 - If something breaks after a deploy, check the Netlify deploy status and the Supabase migration status first.
 - After each big chunk of features, run a whole-site review pass (read only, every area, like `docs/BUG_REVIEW.md` on 19 Oct 2026), list what it finds worst first, then fix in consolidated deliveries. The owner chose these manual passes over automatic rule checks.
 
+## Security rules (owner's rule from 21 Dec 2026)
+
+Rules to build by, not a checklist to run each time: never build anything that weakens one of these. If a plan has to bend one, say so in the plan and why. (From the 27 point sweep, backlog item 15.)
+
+- **Who gets in:** only an active staff profile reaches data (`api_gate()` and the "Active staff only" rule). No sign-ups, no shared logins, no function or page that skips the gate. Admin and Finance areas are locked by role on the server, never only hidden in the page.
+- **Each person sees only what is theirs:** RLS on every table, by role and owner. Visitors and clients reach data only through token functions, never a table policy. Backup copies of tables go in the `backups` schema, never `public`.
+- **Passwords and links:** passwords only ever as hashes (Supabase bcrypt, portal scrypt), never stored, logged or emailed in clear, except a portal temporary password that runs out. Reset, invite and sign-in links expire. Sign-ins stay recorded (`record-login.js`) and the new device and wrong password alerts keep working.
+- **The server decides:** every form, price, payment, money and stock change is checked on the server or in one database function, never trusted from the browser. Webhooks are accepted only with a verified signature (`sameText()`), and amounts come from the provider, not the page.
+- **Nothing secret leaves the server:** the browser holds only the public anon key, the VAPID public key and the website-restricted Maps key. Nothing secret gets a public prefix (`VITE_`, `NEXT_PUBLIC_`, `PUBLIC_`). No `.env`, dump, backup or `.git` is ever served. A leaked key is revoked at the provider and replaced the same day.
+- **Text from outside is escaped** (`escapeHtml()`), and incoming email stays in the sandboxed viewer.
+- **Limits:** logins and every public endpoint are rate limited (a new public endpoint gets one); uploads are limited by type and size (bucket limits, `compressImage()`).
+- **The browser's own guards stay on:** HTTPS only; the headers in `public/_headers` (CSP, frame blocking, nosniff) are kept and not loosened; no function answers another site's browser (no `Access-Control-Allow-Origin: *`). Today sessions are tokens, not cookies; a cookie ever added is HttpOnly, Secure and SameSite with CSRF protection.
+- **No debug output on the live site:** client pages show plain words, never a stack trace or an internal error.
+- **Packages:** no package with a known high hole without a written reason, no unused packages, `npm audit` whenever packages change.
+
 ## Secrets
 
 - Never commit secrets. Env vars live in Netlify, Supabase and the Claude Code cloud environment only. Integration keys live in the `api_keys` table. See `docs/ENV_VARS.md`.

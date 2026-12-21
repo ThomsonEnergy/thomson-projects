@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): the 27 security checks are now standing rules to build by (not a checklist to run each time): never build anything that weakens one. `CLAUDE.md`, "Security rules".
 - 21 Dec 2026 (Jasper): item 15 part 1 live on `main` (PR 922). Part 2 built (active staff gate, sign-in record and alerts, bucket limits, form limits), waiting on yes to migration 20270131000000. Dashboard steps in `docs/OWNER_TODOS.md`. Backlog 15, spec A14.
 - 21 Dec 2026 (Cooper): staging has a busy fake Pipeline: 15 clients, 26 jobs and quotes in every column, with invoices, bookings and Plan dates. Load or clear with `scripts/staging-demo/` (staging only). How to run: `docs/STAGING.md`.
 - 21 Dec 2026 (Cooper): fix: item 62 live (item 123 PR 3, PR 967): pipeline moves done by the database, migration 20270130000000 on production; 21 jobs put right, Awaiting Our Action ones left (owner's B). Backup `backups.r20261221_project_stages`. Spec A06.
