@@ -68,6 +68,13 @@
 - The mock-up's `map.js` (drawing, track, tap, drag, zoom, search, the cards, the plan formatter) is the starting point for `public/js/build-map.js`: read it from the artifact. Its report sorting was a hand list of words; the build reads page names from `docs/MAP.json`.
 - The Ready to build batch in it (items 4 and 158) is an example only: nothing has that stage yet. The self refresh is not in the mock-up (it is a fixed copy of the data).
 
+**Could also act, not only show (owner asked 21 Dec 2026: "is this the most we can do from TEops"). Not in the plan until he picks:**
+- **Yes with a tap.** A Yes button on a plan or a set writes the approval into the item file on `main` (Stage, and Status with the date and the name from the login), the way `sync-bugs-to-repo.js` already writes the reports file with the same `GITHUB_TOKEN`. Admin only. The index and `docs/BATCHES.md` must follow by themselves (the function rewrites them with the shared code, or a GitHub Action runs `npm run docs` on `main`), or the next chat's `check` fails on a stale index. About 1.5 hours more.
+- **Tick a report off from its card.** The same update Updates and ideas does (`bug_reports.status`), then the sync. Admin only. About half an hour more.
+- **Start the chat from the board** (Plan this group, Build this batch). Possible: a Claude scheduled task can be started by a call from a Netlify function with the line as its text, and hands back a link to the session (checked against the Claude Code docs 21 Dec 2026: one token per task, research preview, runs count against the Claude plan, 100 starts an hour). Needs that token in Netlify, and the session runs with nobody watching, so its questions wait in the Claude app. It brushes the decision in item 163 (no chat that builds by itself, for now): this is a button the owner presses, not a timer, but it is his call. Its own item if wanted, plans first and builds later. Item 91 (Sparky builds through GitHub Actions) is another road to the same place.
+- **Tell the owner instead of him looking:** a push when something needs his yes, lands on staging or a check goes red. Needs a timed function and a table to remember the last state (a migration). Later.
+- **Stays in a chat:** a release to live, and any yes on SQL, money or stock.
+
 **Not in this build:** nothing is edited from the board (it stays read only), a yes is still said in a chat (the Copy yes button only saves typing), reports are not changed from the board, and open pull requests are not joined to files.
 
 **Done means:**
