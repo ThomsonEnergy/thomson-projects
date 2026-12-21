@@ -1,9 +1,9 @@
 // GET /.netlify/functions/get-build-board
 // Admin only. The Build board page (build-board.html, backlog items 149 and 163): what is waiting
-// on the owner, ready to build (in batches), building or on staging, planned, and live. Reads the docs every chat already keeps,
-// straight from GitHub on both branches (main is live, staging is the next release), so the board
-// is current the moment a PR merges, with no copy to go stale. Also lists the open pull requests
-// (who has what pushed and not merged). Writes nothing.
+// on the owner, ready to build (in batches), building or on staging, planned, and live. Reads the
+// docs every chat already keeps, straight from GitHub on both branches (main is live, staging is
+// the next release), so the board is current the moment a PR merges, with no copy to go stale.
+// Also lists the open pull requests (who has what pushed and not merged). Writes nothing.
 //   ?file=backlog/149-build-board.md&ref=staging  returns that item's plan as text.
 // Needs GITHUB_TOKEN (production only, docs/ENV_VARS.md). Without it (the staging site) it reads
 // the docs this deploy was built from instead, so staging shows staging's own board.

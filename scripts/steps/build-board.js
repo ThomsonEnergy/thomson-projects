@@ -12,8 +12,12 @@ module.exports = async (page, { shot }) => {
   await shot('board');
   const copy = ready.locator('.board-copy').first();
   if (await copy.count()) {
+    // A browser that refuses the clipboard gets the line in a prompt instead: either counts.
+    let prompted = false;
+    page.once('dialog', (d) => { prompted = true; d.dismiss().catch(() => {}); });
     await copy.click();
-    await page.waitForFunction(() => /Copied|Copy this line/.test(document.body.textContent));
+    await page.waitForFunction(() => /Copied\. Paste it/.test(document.body.textContent), null, { timeout: 5000 })
+      .catch(() => { if (!prompted) throw new Error('the Copy button did nothing'); });
     if (!/^Build (item|batch) \d/.test(await copy.getAttribute('data-copy'))) throw new Error('the Copy button does not carry a build line');
   }
   await page.fill('#board-search', 'build board');

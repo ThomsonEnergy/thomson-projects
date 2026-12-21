@@ -113,7 +113,7 @@
     }
 
     function readyCard(q) {
-      const found = new Map(board.columns.ready.filter((i) => matches(q, i.num, i.title, i.status, i.by)).map((i) => [i.num, i]));
+      const found = new Map(board.columns.ready.filter((i) => matches(q, i.num, i.title, i.status, i.stage, i.by)).map((i) => [i.num, i]));
       const blocks = board.batches.map((b) => ({ b, items: b.items.map((n) => found.get(n)).filter(Boolean) })).filter(({ items }) => items.length);
       return { count: found.size, html: `<div class="card"><h2>Ready to build (${found.size})</h2>
         <p class="subtitle" style="margin-bottom:2px;">Plans with a yes. One new chat builds one batch: tap Copy and paste it into a new chat.</p>
@@ -138,7 +138,7 @@
         const items = board.columns[key].filter((i) => matches(q, i.num, i.title, i.status, i.stage, i.by));
         counts[key] = items.length;
         let html = `<div class="card"><h2>${title} (${items.length})</h2>${items.map((i) => itemRow(i, key)).join('') || '<p class="subtitle">Nothing here.</p>'}</div>`;
-        if (key === 'ready') ({ count: counts[key], html } = readyCard(q));
+        if (key === 'ready') { const ready = readyCard(q); counts[key] = ready.count; html = ready.html; }
         if (key === 'you') {
           const todos = board.todos.map((t, index) => ({ t, index })).filter(({ t }) => matches(q, t.title, t.text));
           counts[key] += todos.length;

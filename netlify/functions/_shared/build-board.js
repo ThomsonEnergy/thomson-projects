@@ -113,13 +113,21 @@ function linkFiles(files) {
 // ("about 2 hours", "3 to 6 hours"), else its size word on the scale in CLAUDE.md, else null.
 function sizeHours(text) {
   const s = String(text || '').toLowerCase();
-  const m = s.match(/(\d+(?:\.\d+)?)(?:\s*(?:to|-)\s*(\d+(?:\.\d+)?))?\s*h(?:ours?|rs?)?\b/);
+  const m = s.match(/(\d+(?:\.\d+)?)(?:\s*(?:to|-|\u2013)\s*(\d+(?:\.\d+)?))?\s*h(?:ours?|rs?)?\b/);
   if (m) return { lo: Number(m[1]), hi: Number(m[2] || m[1]) };
   if (/very large/.test(s)) return { lo: 10, hi: 20 };
   if (/large/.test(s)) return { lo: 3, hi: 6 };
   if (/medium/.test(s)) return { lo: 1, hi: 2 };
   if (/small|under an hour/.test(s)) return { lo: 1, hi: 1 };
   return null;
+}
+
+// Where a plan's "Best model:" line sits in a list of words (MODELS or EFFORTS), -1 when it names
+// none: the first of them it uses. Only the words before "because" count, since the reason
+// often says "low risk" or "a medium build".
+function asked(list, text) {
+  const m = String(text || '').split(/\bbecause\b/i)[0].match(new RegExp(`\\b(${list.join('|')})\\b`, 'i'));
+  return m ? list.findIndex((w) => w.toLowerCase() === m[1].toLowerCase()) : -1;
 }
 
 // items: every open item as { num, stage, by, files, size, model }, where files are the names
@@ -142,11 +150,12 @@ function makeBatches(items) {
     const touching = (other) => linkFiles(other.files).find((f) => links.includes(f));
     const sizes = members.map((i) => sizeHours(i.size));
     const sized = sizes.filter(Boolean);
-    const lo = sized.reduce((t, h) => t + h.lo, 0);
-    const hi = sized.reduce((t, h) => t + h.hi, 0);
+    const sum = (key) => Math.round(sized.reduce((t, h) => t + h[key], 0) * 10) / 10;
+    const lo = sum('lo');
+    const hi = sum('hi');
     const span = !sized.length ? '' : lo === hi ? `about ${lo} h` : `${lo} to ${hi} h`;
     const notSized = sizes.length - sized.length;
-    const best = (list) => list[Math.max(-1, ...members.map((i) => list.findIndex((w) => new RegExp(`\\b${w}\\b`, 'i').test(i.model || ''))))] || '';
+    const best = (list) => list[Math.max(-1, ...members.map((i) => asked(list, i.model)))] || ''; // the strongest any plan asks for
     return {
       id: members[0].num,
       items: members.map((i) => i.num),
@@ -206,7 +215,7 @@ function readyBatches(readyItems, parsed) {
     const items = b.items.filter((n) => left.has(n));
     if (!items.length) continue;
     items.forEach((n) => left.delete(n));
-    out.push({ ...b, items });
+    out.push({ ...b, id: items[0], items });
   }
   for (const num of [...left].sort(byNumberUp)) out.push({ id: num, items: [num], shared: '', hours: '', model: '', hold: '', join: '' });
   return out.map((b) => ({ ...b, line: buildLine(b) }));
