@@ -2,6 +2,8 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
+- 21 Dec 2026: backlog 154 (owner): quarterly team bonus yes (share still to set); a call-back is a warranty job, any return to site unless it is billable. Detail in the item.
+
 - 21 Dec 2026: backlog 154 (owner): the team and who does what, now in `docs/BUSINESS_FACTS.md` ("The team"); KPIs set per person in the item; casuals (Andrew, Levi) carry no indirect overheads. Bonus share, call-back rule and Jade's tasks still open.
 
 - 21 Dec 2026 (Jasper): item 116 answers: booking warns (never stops), Nathan and Cooper both lodge, API ask emails drafted in Gmail, NSW sites allowed on the cloud environment; CER portal guides found, Essential form still needs screenshots. Waiting on yes to build. Backlog 116.

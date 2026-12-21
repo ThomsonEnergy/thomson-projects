@@ -55,9 +55,10 @@ Nathan and Cooper on tools count in that job's crew numbers for the day, nothing
 **Questions for the owner**
 
 1. Answered 21 Dec 2026 (the team, above).
-2. A team bonus each quarter: yes, and roughly what share of labour saved?
-3. What counts as a call-back (any return visit inside 30 days, or only faults)?
+2. Team bonus each quarter: yes (owner, 21 Dec 2026). The share of labour saved is still to set (question 6).
+3. Answered 21 Dec 2026: a call-back is a warranty job created, meaning any return to site for any reason unless the visit is billable. So number 3 counts jobs with no warranty job raised against them in 30 days; the app marks a return visit as warranty unless it is billable.
 4. Jade's three or four main tasks, to set her numbers.
 5. Casuals in the bonus by hours worked on the jobs, yes?
+6. What share of the labour saved against quotes goes into the bonus pot (suggested: a quarter of it)?
 
 Touches: (to be set when planned) `my-day.html`, new `scorecard.html`, new `public/js/scorecard.js`, a new function `scorecard.js`, `job-plan` shared code, one migration (job lead on `projects`, a call-back mark).
