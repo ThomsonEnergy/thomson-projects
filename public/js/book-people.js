@@ -27,6 +27,47 @@ async function openScheduleStaffPanel(project) {
   const hhmm = (t) => String(t).slice(0, 5);
   const toSec = (t) => (String(t).length === 5 ? t + ':00' : String(t));
 
+  // Already booked: one line per day and time with everyone on it, so a long job does not push the
+  // form off the screen. Past days fold into one closed line (opened only when needed); upcoming days
+  // scroll in their own short box. Each name's x removes just that booking, held down to confirm.
+  let pastOpen = false;   // stays open after a remove re-draws the panel
+  function bookedRowsHtml(list) {
+    const groups = [];
+    list.forEach(b => {
+      const key = `${b.assignment_date}|${hhmm(b.start_time)}|${hhmm(b.end_time)}`;
+      let g = groups.find(x => x.key === key);
+      if (!g) { g = { key, b, people: [] }; groups.push(g); }
+      g.people.push(b);
+    });
+    return groups.map(g => `
+      <div class="sched-booked-row">
+        <span class="sched-booked-when">${fmtDay(g.b.assignment_date)}, ${hhmm(g.b.start_time)}-${hhmm(g.b.end_time)}</span>
+        <span class="sched-booked-who">${g.people.map(b => `<span class="sched-chip"><strong>${escapeHtml((b.profiles && b.profiles.full_name) || 'Someone')}</strong>${b.note ? ' <span class="muted">(' + escapeHtml(b.note) + ')</span>' : ''}<button type="button" class="secondary sched-remove" data-id="${escapeHtml(b.id)}" aria-label="Hold to remove ${escapeHtml((b.profiles && b.profiles.full_name) || 'this person')}">&times;</button></span>`).join('')}</span>
+      </div>`).join('');
+  }
+  function bookedListHtml(list) {
+    if (!list.length) return '';
+    const past = list.filter(b => b.assignment_date < todayIso);
+    const coming = list.filter(b => b.assignment_date >= todayIso);
+    return `
+      <style>
+        .sched-booked-row { display:flex; gap:4px 10px; align-items:baseline; flex-wrap:wrap; padding:4px 0; border-bottom:1px solid var(--border); font-size:13px; }
+        .sched-booked-when { white-space:nowrap; min-width:140px; }
+        .sched-booked-who { display:flex; flex-wrap:wrap; gap:4px; flex:1; }
+        .sched-chip { display:inline-flex; align-items:center; gap:4px; padding:0 0 0 8px; border:1px solid var(--border); border-radius:999px; }
+        .sched-chip .sched-remove { min-height:26px; min-width:26px; padding:0 8px; font-size:15px; line-height:1; border-radius:999px; border:none; }
+        @media (pointer: coarse) { .sched-chip .sched-remove { min-height:40px; min-width:40px; } }
+        .sched-booked-list { max-height:220px; overflow-y:auto; }
+        .sched-past summary { cursor:pointer; font-size:13px; color:var(--muted); padding:4px 0; }
+        .sched-past .sched-booked-row { opacity:0.6; }
+      </style>
+      <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Already booked</p>
+      <div style="margin-bottom:14px;">
+        ${past.length ? `<details class="sched-past"${pastOpen ? ' open' : ''}><summary>${past.length} past booking${past.length > 1 ? 's' : ''}</summary><div class="sched-booked-list">${bookedRowsHtml(past)}</div></details>` : ''}
+        ${coming.length ? `<div class="sched-booked-list">${bookedRowsHtml(coming)}</div>` : `<p class="subtitle" style="font-size:13px; margin:4px 0 0;">Nothing coming up.</p>`}
+      </div>`;
+  }
+
   async function render() {
     const [{ data: staff }, { data: booked }] = await Promise.all([
       supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
@@ -39,15 +80,7 @@ async function openScheduleStaffPanel(project) {
         <h2>${isJob ? 'Schedule staff on this job' : 'Schedule a site visit'}</h2>
         <p class="subtitle" style="margin-bottom:12px;">${escapeHtml(projectRef(project))} - ${isJob ? 'books people to work on site' : 'books people to attend site for this quote'}. They'll see it on their schedule and My Day.</p>
 
-        ${(booked || []).length ? `
-          <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Already booked</p>
-          <div style="margin-bottom:14px;">
-            ${booked.map(b => `
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--border); ${b.assignment_date < todayIso ? 'opacity:0.6;' : ''}">
-                <span style="font-size:13px;">${fmtDay(b.assignment_date)}, ${hhmm(b.start_time)}-${hhmm(b.end_time)} - <strong>${escapeHtml((b.profiles && b.profiles.full_name) || 'Someone')}</strong>${b.note ? ' (' + escapeHtml(b.note) + ')' : ''}</span>
-                <button type="button" class="secondary sched-remove" data-id="${b.id}" style="font-size:13px; min-height:40px; padding:0 12px; flex-shrink:0;">Remove</button>
-              </div>`).join('')}
-          </div>` : ''}
+        ${bookedListHtml(booked || [])}
 
         <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Who</p>
         <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:4px 12px; margin-bottom:12px;">
@@ -90,9 +123,9 @@ async function openScheduleStaffPanel(project) {
       row.querySelector('.sched-r-from').focus();
     });
     overlay.querySelector('#sched-close-btn').addEventListener('click', () => { overlay.remove(); if (window.loadJobSchedule) loadJobSchedule(project); });
-    overlay.querySelectorAll('.sched-remove').forEach(btn => btn.addEventListener('click', async () => {
-      const b = (booked || []).find(x => x.id === btn.dataset.id);
-      if (!confirm(b ? `Remove ${(b.profiles && b.profiles.full_name) || 'this person'}'s booking on ${fmtDay(b.assignment_date)}, ${hhmm(b.start_time)}-${hhmm(b.end_time)}?` : 'Remove this booking?')) return;
+    const pastBox = overlay.querySelector('.sched-past');
+    if (pastBox) pastBox.addEventListener('toggle', () => { pastOpen = pastBox.open; });
+    overlay.querySelectorAll('.sched-remove').forEach(btn => holdToConfirm(btn, async () => {
       btn.disabled = true;
       const { error } = await supabaseClient.from('schedule_assignments').delete().eq('id', btn.dataset.id);
       if (error) { overlay.querySelector('#sched-msg').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; btn.disabled = false; return; }
@@ -170,5 +203,6 @@ async function openScheduleStaffPanel(project) {
       }
     });
   }
+  await loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function');
   await render();
 }
