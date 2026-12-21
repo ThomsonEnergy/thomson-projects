@@ -63,7 +63,7 @@
   </div>
 
   <script src="/js/supabase-client.js?v=172"></script>
-  <script src="/js/job-activity.js?v=1"></script>
+  <script src="/js/job-activity.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/pipeline-plan.js?v=2"></script>
   <script>
@@ -199,7 +199,7 @@
           tmp.innerHTML = cardHtml(row);
           fresh = tmp.firstElementChild;
           toCol.querySelector('.pipeline-column-body').prepend(fresh);
-          JobActivity.show(fresh).then(updateFilters);
+          JobActivity.show(fresh, true).then(updateFilters); // its new column has a new quiet limit
         }
         refreshColumn(fromCol);
         refreshColumn(toCol);

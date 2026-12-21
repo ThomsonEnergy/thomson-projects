@@ -4,7 +4,8 @@
 // else did something since this person last opened the job (orange: the client; the count inside past 1),
 // "Quiet Nd" amber a business day before the stage's limit, red at it. Tap the dot (or hover on a laptop):
 // the newest three, each opening the job on its tab. js/job-seen.js (project.html) clears the dot.
-//   JobActivity.show(root)               fill the slots under root, then ask for jobs not asked this minute
+//   JobActivity.show(root, fresh)        fill the slots under root, then ask for jobs not asked this minute
+//                                        (fresh: ask for all of them now, e.g. a card that just moved column)
 //   JobActivity.autoRefresh(root, done)  ask again every 2 minutes and when the page comes back
 //   JobActivity.isNew / isClient / isQuiet(id)  the board's filters (quiet: at or over the limit)
 // Own styles, the board's .ja-chip, .ja-colnum and .ja-row too, so style.css is untouched.
@@ -86,10 +87,10 @@ const JobActivity = (() => {
   }
 
   // fills at once (before its first await), so a page can count straight after
-  async function show(root) {
+  async function show(root, fresh) {
     fill(root);
     const now = Date.now();
-    const stale = idsIn(root).filter((id) => !(now - (asked.get(id) || 0) < 60000));
+    const stale = idsIn(root).filter((id) => fresh || !(now - (asked.get(id) || 0) < 60000));
     if (!stale.length) return;
     await load(stale);
     fill(root);

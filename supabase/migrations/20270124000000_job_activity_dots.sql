@@ -7,6 +7,8 @@
 --    time this runs, every active person is marked as having seen every job (archived ones too,
 --    since the Jobs and Quotes lists show those), so nobody starts with dots everywhere. A job
 --    someone has never opened counts from when the job, or their login, was made.
+--  * projects.pipeline_stage_changed_at: when the job last moved column, stamped by a trigger, so a
+--    move counts as something happening.
 --  * company_settings.pipeline_quiet_days: how many business days a job may sit in each pipeline
 --    stage with nothing happening, by stage key. A stage not in it has no limit (Job Booked and
 --    Complete wait on a date).
@@ -52,6 +54,27 @@ select p.id, pr.id, now()
  where p.active
    and not exists (select 1 from public.job_views)
 on conflict do nothing;
+
+-- ---------- when a job last changed column ----------
+-- A move on the Pipeline board (or an automatic one) writes no activity log line, so without this a
+-- job moved on after a quiet spell would land red in its new column. Stamped by a trigger, so every
+-- move counts, from the board, the job page or the database. It runs after aaa_guard_projects_writes
+-- (triggers fire by name), so the guard never sees it as a change a field role made.
+
+alter table public.projects add column if not exists pipeline_stage_changed_at timestamptz;
+
+create or replace function public.stamp_pipeline_stage_changed_at() returns trigger
+language plpgsql set search_path = public
+as $$
+begin
+  new.pipeline_stage_changed_at := now();
+  return new;
+end $$;
+
+drop trigger if exists stamp_pipeline_stage_changed_at on public.projects;
+create trigger stamp_pipeline_stage_changed_at before update of pipeline_stage on public.projects
+  for each row when (old.pipeline_stage is distinct from new.pipeline_stage)
+  execute function public.stamp_pipeline_stage_changed_at();
 
 -- ---------- days quiet limits ----------
 
@@ -101,6 +124,8 @@ begin
     values
       ('client_message', 'client', 'emails'),
       ('portal_request', 'client', 'emails'),
+      ('portal_request_more', 'client', 'emails'),
+      ('client_files', 'client', 'documents'),
       ('client_asked_date', 'client', 'schedule'),
       ('time_offer_picked', 'client', 'schedule'),
       ('quote_declined', 'client', 'quote'),
@@ -124,7 +149,7 @@ begin
   ),
   -- The jobs asked for, each with when I last opened it.
   jobs as (
-    select pr.id, pr.created_at, pr.pipeline_stage,
+    select pr.id, pr.created_at, pr.pipeline_stage, pr.pipeline_stage_changed_at,
            coalesce(jv.seen_at, greatest(pr.created_at, v_joined)) as seen
       from projects pr
       left join job_views jv on jv.profile_id = v_me and jv.project_id = pr.id
@@ -210,11 +235,13 @@ begin
   ),
   -- When anything at all last happened on the job, by anyone (me too): an activity log line other
   -- than a portal view or a quote running out, an email in or out on its conversations, a feed
-  -- post or comment, a clock-on; else when the job was made. Materialized: worked out once a job.
+  -- post or comment, a clock-on, a move to another column; else when the job was made. Materialized:
+  -- worked out once a job.
   quiet as materialized (
     select j.id as job_id, j.pipeline_stage,
            greatest(
              j.created_at,
+             j.pipeline_stage_changed_at,
              (select al.created_at from activity_log al
                where al.entity_type = 'project' and al.entity_id = j.id
                  and al.action not in ('portal_view', 'quote_expired')
