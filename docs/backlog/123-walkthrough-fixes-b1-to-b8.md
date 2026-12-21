@@ -1,6 +1,6 @@
 # 123. Walkthrough fixes, B1 to B8
 
-**Status:** PR 1 (B5 to B8) live 20 Dec 2026, B2 live 15 Dec. Left: PR 2 (B3, B4: Home strip) and PR 3 (B1: item 62 migration), waiting on yes.
+**Status:** PR 1 live, PR 2 on `staging`, PR 3 (B1, item 62) built 21 Dec, waiting on yes to its SQL and job list.
 
 **Stage:** waiting on you
 

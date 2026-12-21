@@ -1,8 +1,12 @@
 # 62. Pipeline moves done by the database
 
-**Status:** Planned 9 Nov 2026, waiting on yes (item 123 PR B carries it).
+**Status:** Built 21 Dec 2026 (item 123 PR 3), migration tested on staging; waiting on yes to the SQL and the one-off job list before production.
 
 **Stage:** waiting on you
+
+**By:** Cooper
+
+**Built 21 Dec 2026 (spec A06):** as planned, plus every column change is logged by the database (not only board moves), and the one-off works by the rules on every open job instead of the 9 Nov list (39 jobs on 21 Dec, preview in the PR). J7015 and J7031 left for the owner.
 
 **Summary:** Pipeline moves done by the database: task gate, handover check and all-paid check as triggers, no-quote invoices move to Awaiting Payment, board quote columns for quotes only, 9 jobs put back in the right column
 
