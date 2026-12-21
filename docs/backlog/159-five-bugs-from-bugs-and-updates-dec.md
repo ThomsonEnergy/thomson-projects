@@ -2,7 +2,7 @@
 
 **Status:** Planned 21 Dec 2026, one bug fix PR into `main`, no migration. Waiting on the yes.
 
-**Stage:** ready to build
+**Stage:** waiting on you
 
 **By:** Cooper
 
@@ -28,5 +28,3 @@ Overlaps: item 162 (urgent tick in the same task panel; build this first, it is 
 Kind: bug fix into `main`, no migration, no money, stock, RLS or payroll.
 
 Size: medium, about 1.5 hours, one PR.
-
-Best model: Opus 5.5, effort high, because it is a page build with a known shape.

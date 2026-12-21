@@ -2,7 +2,7 @@
 
 **Status:** Planned 21 Dec 2026 from Cooper's Bugs & Updates idea "My client emails section" (record 19a9970c). Waiting on the yes.
 
-**Stage:** ready to build
+**Stage:** waiting on you
 
 **By:** Cooper
 
@@ -29,5 +29,3 @@ Overlaps: item 123 PR 2 (Cooper's, waiting on yes) builds the "Waiting on us" st
 Kind: feature into `staging`; small migration (a setting column), no RLS change; no money, stock or payroll.
 
 Size: medium, about 2 hours, one PR.
-
-Best model: Opus 5.5, effort high, because it is a page build with a known shape.

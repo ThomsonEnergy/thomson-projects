@@ -2,7 +2,7 @@
 
 **Status:** Full plan 21 Dec 2026 from Cooper's idea "Activity indicators on the job pipeline" (record 66cf064a), checked on live data. Waiting on the yes.
 
-**Stage:** ready to build
+**Stage:** waiting on you
 
 **By:** Cooper
 
@@ -42,5 +42,3 @@ Overlaps: item 123 PR 3 / item 62 (Cooper's, waiting on yes) also changes `dashb
 Kind: feature into `staging`; migration yes (new table with RLS, one function); no money, stock or payroll.
 
 Size: medium to large, 2 to 3 hours, one PR.
-
-Best model: Opus 5.5, effort high, because it is a page build with a known shape.
