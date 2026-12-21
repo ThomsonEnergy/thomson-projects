@@ -51,3 +51,5 @@ Size: medium, about 1.5 to 2 hours of chat build time, 1 PR (plus about 1 hour w
 Test on staging: admin@staging.test, the Done means clicks. No keys needed.
 
 Simpler: the strengths and weaknesses of every brand on one picture instead of opening each brand and reading its points. Adds the score dots: a person sets them because the app cannot judge a brand on its own (idea 3 would fill them first).
+
+Best model: Opus 5.5, effort high, because it is mostly front-end drawing on one card; the one small table goes to the `supabase-builder` agent (Fable), as every database part does.
