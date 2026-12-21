@@ -17,6 +17,8 @@
 3. **A quote from a lead picks its client by itself** (`new-project.html`): the client with the lead's email or phone, the same lookup Create job uses, shown as "Using existing client: ...". The client the mistake made is reused, never doubled, and a returning customer's enquiry no longer makes a second client either.
 4. **Hold to confirm built once**, as `public/js/hold-confirm.js` plus its fill in `style.css`, so item 168's Delete and later deletes reuse it. `docs/MOTION.md` notes it as built.
 
+J7143 is left as it is (Cooper, 22 Dec 2026): it was checked empty on 22 Dec, and once this is live Change to quote is used on it, as long as nothing has been put on it by then.
+
 Once anything is on the job, the button is not shown: by then it is a real job, and the Dev Mode delete stays the way out. The J number used by the mistake is not reused (a gap, as with any deleted job).
 
 **Done means:**
