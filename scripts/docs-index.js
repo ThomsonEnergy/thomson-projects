@@ -135,7 +135,7 @@ function backlogItems(dir, strict) {
         !size && 'a "Size:" line',
         !model && 'a "Best model:" line',
       ].filter(Boolean);
-      if (missing.length) problem(rel, `is "ready to build" but the plan has no ${missing.join(', no ')}: a new chat builds it from this file alone, so finish the plan or move the Stage back to "waiting on you"`);
+      if (missing.length) problem(rel, `is "ready to build" but the plan is missing ${missing.join(', ')}: a new chat builds it from this file alone, so finish the plan or move the Stage back to "waiting on you"`);
     }
     items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, files, size, model });
   }
