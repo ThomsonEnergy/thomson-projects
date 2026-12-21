@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): yes to backlog 172 (variation approver signed by the client). Ready to build; holds behind Jasper's 157 on `quote.html`, may join batch 171. `docs/BATCHES.md`.
 - 22 Dec 2026 (Cooper): backlog 172 changes taken in: Part B swapped for the offer on the first variation, approver emailed, client copied on each signed variation, wording in Settings. About 4 to 4.5 hours, 2 PRs. Waiting on yes to build.
 - 22 Dec 2026 (Cooper): backlog 172 answers: one job per authority, client may set a limit. Suggested: drop Part B (3 of 18 quotes signed online) for an offer on the first variation, email the approver, copy the client on each. Waiting on yes.
 - 22 Dec 2026 (Cooper): backlog 172 planned, variation approver: the client signs once that a named person (Matt on Red Shed J7002) can approve variations, emails go to them, server checks a limit. About 3 to 4 hours, 2 PRs. Waiting on Cooper's 3 answers and yes.
