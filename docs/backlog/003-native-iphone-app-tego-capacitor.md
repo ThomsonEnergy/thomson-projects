@@ -1,12 +1,12 @@
 # 3. Native iPhone app (TEgo, Capacitor)
 
-**Status:** Stage 1 built and compiles (last built 18 Oct 2026), never signed or sent to Apple. Apple Developer membership is on (21 Dec 2026): owner is doing the setup steps in `docs/IOS_APP.md`. Rename to TEops planned, waiting on yes.
+**Status:** Stage 1 built, never sent to Apple. Apple membership on (21 Dec 2026): owner doing the setup steps. Rename to TEops waiting on yes.
 
 **Stage:** waiting on you
 
 **Summary:** Native iPhone app (TEgo, Capacitor)
 
-**Status in full (as written 3 Dec 2026):** Stage 1 built, waiting on Apple
+**Status in full (21 Dec 2026):** Stage 1 built and compiles (last built 18 Oct 2026), never signed or sent to Apple. Apple Developer membership is on (21 Dec 2026): the owner is doing the setup steps in `docs/IOS_APP.md`. Rename to TEops planned below, waiting on yes.
 
 **High lead time:** Y · **Depends on:** Apple Developer enrolment approval, then `docs/IOS_APP.md` setup; offline sync design for stage 2
 
