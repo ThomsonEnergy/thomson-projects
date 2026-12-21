@@ -1,8 +1,8 @@
 # 159. Five bugs from Bugs & Updates (14 to 16 Dec 2026)
 
-**Status:** Planned 21 Dec 2026, one bug fix PR into `main`, no migration. Waiting on the yes.
+**Status:** Yes 21 Dec 2026 (Cooper). Building in `claude/jolly-carson-4fgu50`, bug fix into `main`, no migration.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
