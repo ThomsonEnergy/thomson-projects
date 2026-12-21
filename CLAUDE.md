@@ -97,6 +97,7 @@ Every plan now includes a **Done means** list (3 to 6 checks as clicks a person 
 - `npm run check` before finishing: syntax checks every JS file, every inline HTML script block, every SQL migration, the policy pairs below, dead code (new findings against `scripts/deadcode-baseline.json`), page weight budgets (`scripts/page-budgets.json`), and the docs limits and code map under "Docs" (`npm run docs` fixes those two).
 - Every `create policy` has a matching `drop policy if exists` right before it.
 - New tables: fast RLS (`(select auth.uid())`, one policy per action), and an index on every FK. Policies are `to authenticated` unless the row is meant for the public (client pages read through token functions, never table policies).
+- **Active staff only (21 Dec 2026, migration 20270131000000).** A login works only while its profile is active: the API runs `api_gate()` before every request, and every table with RLS carries the restrictive policy `"Active staff only"` (`using ((select public.is_active_staff()))`). A new table gets that policy with its others (running section 1b of that migration again adds any that are missing). Off switch if it ever locks people out: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`.
 - Every new or changed database function: `set search_path = public`; `security definer` ones check the caller (`auth.uid()`, `is_admin()`, `is_pricing_role()` or a token) and end with `revoke execute ... from public, anon` plus a `grant` only to who needs it (`authenticated`, or nobody when only the server calls it). No new `security definer` views: use `security_invoker` or a function.
 - Every Netlify function checks who is calling (`requireAdmin`, `requirePricingRole`, `requireActiveUser`) unless it is public by design, in which case a random token or a verified webhook signature is the check, and the function does only what that token is for.
 - Any text a person typed or that came from outside (names, notes, emails, PDFs, lead forms) goes through `escapeHtml()` before it lands in HTML, including inside `value="..."` and `data-*` attributes.
@@ -108,6 +109,21 @@ Every plan now includes a **Done means** list (3 to 6 checks as clicks a person 
 - Keep the app Capacitor-ready (native iPhone wrap is planned): no web-only tricks that break inside a native WebView; anything that must work offline uses save-locally-then-sync (local queue, temp IDs, timestamps at the moment of the action).
 - If something breaks after a deploy, check the Netlify deploy status and the Supabase migration status first.
 - After each big chunk of features, run a whole-site review pass (read only, every area, like `docs/BUG_REVIEW.md` on 19 Oct 2026), list what it finds worst first, then fix in consolidated deliveries. The owner chose these manual passes over automatic rule checks.
+
+## Security rules (owner's rule from 21 Dec 2026)
+
+Rules to build by, not a checklist to run each time: never build anything that weakens one of these. If a plan has to bend one, say so in the plan and why. (From the 27 point sweep, backlog item 15.)
+
+- **Who gets in:** only an active staff profile reaches data (`api_gate()` and the "Active staff only" rule). No sign-ups, no shared logins, no function or page that skips the gate. Admin and Finance areas are locked by role on the server, never only hidden in the page.
+- **Each person sees only what is theirs:** RLS on every table, by role and owner. Visitors and clients reach data only through token functions, never a table policy. Backup copies of tables go in the `backups` schema, never `public`.
+- **Passwords and links:** passwords only ever as hashes (Supabase bcrypt, portal scrypt), never stored, logged or emailed in clear, except a portal temporary password that runs out. Reset, invite and sign-in links expire. Sign-ins stay recorded (`record-login.js`) and the new device and wrong password alerts keep working.
+- **The server decides:** every form, price, payment, money and stock change is checked on the server or in one database function, never trusted from the browser. Webhooks are accepted only with a verified signature (`sameText()`), and amounts come from the provider, not the page.
+- **Nothing secret leaves the server:** the browser holds only the public anon key, the VAPID public key and the website-restricted Maps key. Nothing secret gets a public prefix (`VITE_`, `NEXT_PUBLIC_`, `PUBLIC_`). No `.env`, dump, backup or `.git` is ever served. A leaked key is revoked at the provider and replaced the same day.
+- **Text from outside is escaped** (`escapeHtml()`), and incoming email stays in the sandboxed viewer.
+- **Limits:** logins and every public endpoint are rate limited (a new public endpoint gets one); uploads are limited by type and size (bucket limits, `compressImage()`).
+- **The browser's own guards stay on:** HTTPS only; the headers in `public/_headers` (CSP, frame blocking, nosniff) are kept and not loosened; no function answers another site's browser (no `Access-Control-Allow-Origin: *`). Today sessions are tokens, not cookies; a cookie ever added is HttpOnly, Secure and SameSite with CSRF protection.
+- **No debug output on the live site:** client pages show plain words, never a stack trace or an internal error.
+- **Packages:** no package with a known high hole without a written reason, no unused packages, `npm audit` whenever packages change.
 
 ## Secrets
 
