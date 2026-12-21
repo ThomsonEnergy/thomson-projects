@@ -95,16 +95,25 @@ function assetEmailDefaults(kind, asset, clientName) {
     body: `Hi ${first},\n\nIt's been a little while since we installed your ${asset.name}${where}, and it's due for a ${t.serviceWord} ${duePhrase}.\n\nRegular servicing keeps it performing at its best and helps protect your warranty. Just reply to this email or give us a call and we'll find a time that suits you.\n\nThanks,`.replace(/ \./g, '.'),
   };
 }
-async function sendCustomerEmail({ to, subject, bodyText }) {
+// Reminders and Email owners are marketing (Spam Act 2003, item 157 C): they go through
+// send-marketing-email, which skips a client marked no marketing (clients.no_marketing_at) and adds
+// the unsubscribe and privacy lines itself. Returns { ok, sent: true } or { ok, skipped: 'no_marketing'
+// | 'no_client' } (a skip is not a failure); throws only when the send itself failed.
+async function sendMarketingEmail({ clientId, to, subject, bodyText }) {
   const { data: { session } } = await supabaseClient.auth.getSession();
-  const res = await fetch('/.netlify/functions/send-gmail', {
+  const res = await fetch('/.netlify/functions/send-marketing-email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-    body: JSON.stringify({ to, subject, bodyText }),
+    body: JSON.stringify({ client_id: clientId || null, to, subject, bodyText }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) throw new Error(data.error || 'Could not send the email');
   return data;
+}
+// The words for sends the server skipped: "2 skipped: they asked for no offers."
+function marketingSkipText(noMarketing, noClient) {
+  return [noMarketing ? ` ${noMarketing} skipped: they asked for no offers.` : '',
+    noClient ? ` ${noClient} skipped: no client on file.` : ''].join('');
 }
 async function logAssetEmail({ asset, clientId, kind, outcome = 'sent', campaignName = null, subject = null, sentTo = null }) {
   const { data: { user } } = await supabaseClient.auth.getUser();

@@ -162,7 +162,7 @@ function openEmailComposer(opts) {
       <label>Message</label>
       <textarea id="ec-body" style="min-height:170px;">${escapeHtml(opts.body || '')}</textarea>
       ${opts.quoteLink ? `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px;"><input type="checkbox" id="ec-quote-link" ${opts.quoteLink.checked ? 'checked' : ''} style="width:auto;" /> ${escapeHtml(opts.quoteLink.label || 'Include a link to view and accept the quote online')}</label>` : ''}
-      ${opts.reviewRequest ? `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:6px;"><input type="checkbox" id="ec-review" style="width:auto;" /> Ask for a review (adds a button that takes them to our Google review page)</label>` : ''}
+      ${opts.reviewRequest ? `<div id="ec-review-slot"></div>` : ''}
       <label>Attachments</label>
       ${options.length ? groups.map(g => `
         <div style="margin-bottom:8px;">
@@ -179,6 +179,15 @@ function openEmailComposer(opts) {
     </div>`;
   document.body.appendChild(overlay);
   if (opts.projectId && opts.tagKind === 'client' && !opts.replyToThreadId && !opts.draftId && opts.jobRecipients !== false) fillJobRecipients(overlay, opts);
+  let reviewUnsubToken = null;
+  if (opts.reviewRequest) emailReviewChoice(opts.reviewRequest.clientEmail).catch(() => ({ noOffers: true, token: null, unchecked: true })).then((r) => {
+    const slot = overlay.querySelector('#ec-review-slot');
+    if (!slot) return;
+    reviewUnsubToken = r.token;
+    slot.innerHTML = r.noOffers
+      ? `<p class="subtitle" style="margin:6px 0 0; font-size:12px;">No review request: ${r.unchecked ? 'could not check whether this client asked for no offers' : 'this client asked for no offers'}</p>`
+      : '<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:6px;"><input type="checkbox" id="ec-review" style="width:auto;" /> Ask for a review (adds a button that takes them to our Google review page)</label>';
+  });
   const ticked = () => [...overlay.querySelectorAll('.ec-opt:checked')].map(c => options[Number(c.dataset.i)]);
   const picker = emailLocalFilePicker(overlay.querySelector('#ec-picker'), {
     jobs: opts.projectId ? [{ id: opts.projectId }] : [],
@@ -226,6 +235,8 @@ function openEmailComposer(opts) {
         const r = await emailCreateReviewRequest(opts.reviewRequest);
         reviewRow = r;
         bodyText += `\n\nWe would really appreciate a quick Google review. It only takes a minute:\n[[button: Leave us a review | ${r.url}]]`;
+        // a review request is marketing (Spam Act, item 157 C): it carries the client's unsubscribe link
+        if (reviewUnsubToken) bodyText += `\nRather not get these? Unsubscribe: ${shareOrigin()}/unsubscribe.html?t=${encodeURIComponent(reviewUnsubToken)}`;
       }
       btn.textContent = 'Sending...';
       // the same file ticked twice (the quote PDF box and again from the job) goes once
@@ -248,6 +259,18 @@ function openEmailComposer(opts) {
     }
   });
   setTimeout(() => overlay.querySelector(opts.to ? '#ec-body' : '#ec-to').focus(), 30);
+}
+
+// Whether "Ask for a review" may be offered for this email (item 157 C): any client with this email
+// (any case) marked no marketing means no, and the first marketing_token found is for the
+// unsubscribe line. A failed lookup still offers the tick, with no unsubscribe line.
+async function emailReviewChoice(clientEmail) {
+  const email = String(clientEmail || '').trim();
+  if (!email) return { noOffers: false, token: null };
+  const { data, error } = await supabaseClient.from('clients').select('no_marketing_at, marketing_token')
+    .ilike('email', email.replace(/[\\%_]/g, '\\$&'));
+  if (error || !data) return { noOffers: true, token: null, unchecked: true }; // could not check: do not offer it
+  return { noOffers: data.some((c) => c.no_marketing_at), token: (data.find((c) => c.marketing_token) || {}).marketing_token || null };
 }
 
 // Makes a review request (and its unguessable link) for a client.

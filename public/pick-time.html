@@ -38,7 +38,7 @@
     const token = new URLSearchParams(location.search).get('token') || '';
     let data = null;
 
-    const notAvailable = (msg) => { root.innerHTML = `<div class="card"><h2 style="margin-top:0;">Not available</h2><p>${esc(msg || 'This link is not available.')}</p></div>`; };
+    const notAvailable = (msg) => { root.innerHTML = `<div class="card"><h2>Not available</h2><p>${esc(msg || 'This link is not available.')}</p></div>`; };
     const phoneLine = () => (data && data.company && data.company.phone ? ` or call <a href="tel:${esc(String(data.company.phone).replace(/[^+\d]/g, ''))}">${esc(data.company.phone)}</a>` : '');
 
     async function load() {
@@ -60,17 +60,17 @@
         ${who ? `<div class="pt-fact"><span class="k">Who</span><span>${esc(who)}</span></div>` : ''}`;
       if (o.status === 'picked') {
         const picked = o.options.find((x) => x.date === o.picked_date);
-        root.innerHTML = `<div class="card"><h2 style="margin-top:0;">You're booked in</h2>${facts}<div class="success-box" style="margin-top:12px;">${esc(picked ? picked.label : o.picked_date)}. We've sent you an email to confirm. If anything changes, reply to that email${phoneLine()}.</div></div>`;
+        root.innerHTML = `<div class="card"><h2>You're booked in</h2>${facts}<div class="success-box" style="margin-top:12px;">${esc(picked ? picked.label : o.picked_date)}. We've sent you an email to confirm. If anything changes, reply to that email${phoneLine()}.</div></div>`;
         return;
       }
       if (o.status === 'declined') {
-        root.innerHTML = `<div class="card"><h2 style="margin-top:0;">Thanks, we'll be in touch</h2>${facts}<p style="margin-top:12px;">You let us know none of these times suited. We'll come back to you with new ones${phoneLine()}.</p></div>`;
+        root.innerHTML = `<div class="card"><h2>Thanks, we'll be in touch</h2>${facts}<p style="margin-top:12px;">You let us know none of these times suited. We'll come back to you with new ones${phoneLine()}.</p></div>`;
         return;
       }
       if (o.status !== 'open') { notAvailable(`These times are no longer open. Please contact us${data.company && data.company.phone ? ' on ' + data.company.phone : ''}.`); return; }
       const open = o.options.filter((x) => !x.past);
       root.innerHTML = `<div class="card">
-        <h2 style="margin-top:0;">Pick a time that suits you</h2>
+        <h2>Pick a time that suits you</h2>
         <p class="subtitle" style="margin-bottom:10px;">Tap one of the options below and we'll lock it in straight away.</p>
         ${facts}
         ${o.message ? `<p style="margin-top:12px; white-space:pre-wrap;">${esc(o.message)}</p>` : ''}
@@ -107,7 +107,7 @@
         const { res, d } = await post({ date: btn.dataset.date });
         if (res.ok && d.ok) {
           const follow = d.emailed ? `We've sent you an email to confirm. If anything changes, reply to that email${phoneLine()}.` : `Your time is locked in. If anything changes, let us know${phoneLine() || ' by replying to our email'}.`;
-          root.innerHTML = `<div class="card"><h2 style="margin-top:0;">You're booked in</h2><div class="success-box">${esc(d.label || '')}. ${follow}</div></div>`;
+          root.innerHTML = `<div class="card"><h2>You're booked in</h2><div class="success-box">${esc(d.label || '')}. ${follow}</div></div>`;
           return;
         }
         problem = d.error || 'Could not book that. Please try again.';
@@ -127,7 +127,7 @@
       try {
         const { res, d } = await post({ decline: true, message: document.getElementById('pt-none-text').value.trim().slice(0, 1000) });
         if (!res.ok || !d.ok) throw new Error(d.error || 'Could not send that. Please try again.');
-        root.innerHTML = `<div class="card"><h2 style="margin-top:0;">Thanks, we'll be in touch</h2><p>We'll come back to you with new times${phoneLine()}.</p></div>`;
+        root.innerHTML = `<div class="card"><h2>Thanks, we'll be in touch</h2><p>We'll come back to you with new times${phoneLine()}.</p></div>`;
       } catch (err) {
         document.getElementById('pt-msg').innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
         btn.disabled = false;
@@ -136,5 +136,6 @@
 
     load();
   </script>
+  <script src="/js/client-footer.js?v=1" defer></script>
 </body>
 </html>

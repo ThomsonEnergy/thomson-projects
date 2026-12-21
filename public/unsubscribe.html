@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex, nofollow" />
+<script>document.documentElement.setAttribute('data-theme', 'navy');</script>
+<title>Unsubscribe - Thomson Energy</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/client-page.css?v=1" />
+<script src="/js/vendor/supabase-2.js?v=1"></script>
+<style>
+  body { padding-top: 0; }
+  .us-head { display:flex; align-items:center; padding:18px 16px; border-bottom:1px solid var(--border); }
+  .us-head img { height:34px; }
+  .us-wrap { max-width:520px; margin:0 auto; padding:20px 16px 20px; }
+  .us-wrap .card p { margin:0 0 10px; }
+  .us-quiet { font-size:13px; color:var(--muted); }
+  /* Skeleton handoff (docs/MOTION.md): the shimmer card fades into the answer, no hard swap. */
+  .us-skel span { display:block; height:14px; margin:10px 0; border-radius:6px; background:linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%); background-size:200% 100%; animation:us-shimmer 1.1s linear infinite; }
+  .us-skel span:first-child { height:20px; width:60%; }
+  .us-in { animation:us-in 220ms ease-out both; }
+  @keyframes us-shimmer { to { background-position:-200% 0; } }
+  @keyframes us-in { from { opacity:0; transform:translateY(4px); } }
+  @media (prefers-reduced-motion: reduce) { .us-skel span, .us-in { animation:none; } }
+</style>
+</head>
+<body class="client-page">
+  <div class="us-head"><img src="/icons/logo-wordmark-full.png" alt="Thomson Energy" /></div>
+  <div class="us-wrap" id="us-root" aria-live="polite">
+    <div class="card us-skel" aria-label="Loading"><span></span><span></span><span style="width:80%;"></span></div>
+  </div>
+
+  <script src="/js/supabase-client.js?v=172"></script>
+  <script>
+    // The page a client lands on from "Unsubscribe" at the foot of a marketing email (item 157 C,
+    // Spam Act 2003). Opening it is the whole job: it marks the client "no marketing" straight away
+    // through set_marketing_by_token (clients.no_marketing_at), and offers one quiet undo.
+    // ?t= is the client's marketing_token.
+    const token = new URLSearchParams(location.search).get('t') || '';
+    const root = document.getElementById('us-root');
+    const show = (html) => { root.innerHTML = `<div class="card us-in">${html}</div>`; };
+    const expired = () => show(`<h2>This link has expired</h2><p>Call us on <a href="tel:0455415464">0455 415 464</a> or reply to the email and we will take you off the list.</p>`);
+
+    async function setMarketing(off) {
+      if (!/^[0-9a-f-]{36}$/i.test(token)) return { ok: false };
+      try {
+        const { data, error } = await supabaseClient.rpc('set_marketing_by_token', { p_token: token, p_off: off });
+        return error || !data ? { ok: false } : data;
+      } catch (e) { return { ok: false }; }
+    }
+
+    async function unsubscribe() {
+      const r = await setMarketing(true);
+      if (!r.ok) return expired();
+      show(`<h2>You are unsubscribed</h2>
+        <p>You will not get offers from us${r.first_name ? ', ' + escapeHtml(r.first_name) : ''}. We will still email you about your own jobs, quotes and invoices.</p>
+        <a href="#" class="us-quiet" id="us-undo">That was a mistake, keep sending them</a>`);
+      document.getElementById('us-undo').addEventListener('click', undo);
+    }
+
+    async function undo(e) {
+      e.preventDefault();
+      e.target.textContent = 'One moment...';
+      const r = await setMarketing(false);
+      if (!r.ok) return expired();
+      show(`<h2>No problem, you are back on the list.</h2>
+        <a href="#" class="us-quiet" id="us-again">Unsubscribe again</a>`);
+      document.getElementById('us-again').addEventListener('click', (ev) => { ev.preventDefault(); unsubscribe(); });
+    }
+
+    unsubscribe();
+  </script>
+  <script src="/js/client-footer.js?v=1" defer></script>
+</body>
+</html>

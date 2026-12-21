@@ -7,11 +7,12 @@
 //   ({ text, html }), to (comma separated string), cc, subject, bodyText (may hold
 //   [[button: Label | url]] lines), attachments (from send-gmail's loadAttachments, or []),
 //   thread (email_threads row to reply in, or null), lastMessage (emails row for In-Reply-To, or
-//   null), tagProjectId, tagKind ('client' by default).
+//   null), tagProjectId, tagKind ('client' by default), listUnsubscribe (optional https link for the
+//   List-Unsubscribe header, marketing emails only).
 // Returns { thread, emailId, gmailMessageId, subject }.
 //
-// sendAsUser(admin, { userId, to, cc, subject, bodyText, tagProjectId, tagKind }) is the short form
-// for a new email from sales@ in a staff member's name with their signature.
+// sendAsUser(admin, { userId, to, cc, subject, bodyText, tagProjectId, tagKind, listUnsubscribe }) is the
+// short form for a new email from sales@ in a staff member's name with their signature.
 
 const { gmailRequest, gmailUploadSend, GMAIL_MAILBOX } = require('./google-client');
 const { sharedMailbox } = require('./mailboxes');
@@ -23,7 +24,7 @@ const KINDS = ['materials_quote', 'client', 'supplier', 'other'];
 const splitAddresses = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
 
 async function sendRecordedEmail(admin, opts) {
-  const { mailbox, fromName, fromAddress, senderId, signature, to, cc, subject, bodyText, thread: threadIn, lastMessage, tagProjectId, tagKind } = opts;
+  const { mailbox, fromName, fromAddress, senderId, signature, to, cc, subject, bodyText, thread: threadIn, lastMessage, tagProjectId, tagKind, listUnsubscribe } = opts;
   const attachments = opts.attachments || [];
   if (!mailbox || !to || !subject || !bodyText) throw new Error('to, subject and bodyText are required');
   // a sign off at the end of the reply goes: the signature adds "Kind regards," and the name
@@ -36,6 +37,7 @@ async function sendRecordedEmail(admin, opts) {
     fromName, fromAddress, to, cc, subject: finalSubject, bodyText: fullBody, bodyHtml: fullHtml,
     inReplyTo: lastMessage?.message_id_header || undefined,
     references: lastMessage?.message_id_header || undefined,
+    listUnsubscribe,
   };
 
   let sent;
@@ -130,7 +132,7 @@ async function answerOpenThreads(admin, { mailbox, threadId, recipients, senderI
 }
 
 // A new email from sales@ in a staff member's name (their signature), recorded on the job.
-async function sendAsUser(admin, { userId, to, cc, subject, bodyText, tagProjectId, tagKind }) {
+async function sendAsUser(admin, { userId, to, cc, subject, bodyText, tagProjectId, tagKind, listUnsubscribe }) {
   const [{ data: profile }, mailbox, signature] = await Promise.all([
     admin.from('profiles').select('full_name').eq('id', userId).maybeSingle(),
     sharedMailbox(admin),
@@ -139,7 +141,7 @@ async function sendAsUser(admin, { userId, to, cc, subject, bodyText, tagProject
   if (!mailbox) throw new Error('sales@ is not connected.');
   return sendRecordedEmail(admin, {
     mailbox, fromName: profile?.full_name || 'Thomson Energy Sales', fromAddress: GMAIL_MAILBOX, senderId: userId, signature,
-    to, cc, subject, bodyText, attachments: [], thread: null, lastMessage: null, tagProjectId, tagKind: tagKind || 'client',
+    to, cc, subject, bodyText, attachments: [], thread: null, lastMessage: null, tagProjectId, tagKind: tagKind || 'client', listUnsubscribe,
   });
 }
 

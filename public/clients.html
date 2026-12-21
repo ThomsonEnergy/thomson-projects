@@ -129,6 +129,9 @@
             </div>
             <div id="client-statement" style="margin-top:10px;"></div>
             <div id="client-portal" style="margin-top:10px;"></div>
+            <!-- Spam Act (item 157 C): a client who asks for no offers; every marketing send skips them on the server -->
+            <label style="display:flex; align-items:center; gap:6px; font-weight:400;"><input type="checkbox" id="c-no-marketing" style="margin:0; width:auto;" /> No marketing emails (offers and reminders)</label>
+            <p class="subtitle" style="margin:2px 0 0; font-size:11px;">Ticked when they ask us to stop, here or from the Unsubscribe link in an email. Quotes, invoices and bookings still go.</p>
             <label>Notes</label>
             <textarea id="c-notes" style="min-height:70px;"></textarea>
 
@@ -201,7 +204,7 @@
 
   <script src="/js/supabase-client.js?v=172"></script>
   <script src="/js/rate-cards.js?v=2"></script>
-  <script src="/js/clients-agreement.js?v=4"></script>
+  <script src="/js/clients-agreement.js?v=5"></script>
   <script src="/js/abn-search.js?v=2"></script>
   <script src="/js/client-cleanup.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -244,7 +247,7 @@
     // --- contacts sub-form ---
     // js/clients-portal.js (the portal card, item 74) comes down on first use, like the email composer.
     const loadClientPortalJs = () => loadJsOnce('/js/clients-portal.js?v=6', () => typeof renderClientPortal === 'function');
-    const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=3', () => typeof renderClientStatement === 'function');
+    const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=4', () => typeof renderClientStatement === 'function');
 
     // gets_paperwork / gets_bookings (backlog item 140): who gets the quotes and invoices and who gets
     // the booking emails on every job for this client; a site can change that below.
@@ -325,6 +328,8 @@
       document.getElementById('client-portal').innerHTML = '';
       document.getElementById('c-type').value = 'individual';
       document.getElementById('c-notes').value = '';
+      document.getElementById('c-no-marketing').checked = false;
+      document.getElementById('c-no-marketing').dataset.was = '0';
       document.getElementById('contacts-rows').innerHTML = '';
       document.getElementById('sites-rows').innerHTML = '';
       document.getElementById('delete-client-btn').style.display = 'none';
@@ -378,7 +383,7 @@
             <div class="meta">${[escapeHtml(c.email), escapeHtml(c.phone), mapsLink(c.address)].filter(Boolean).join(' &middot; ')} ${(c.client_contacts || []).length ? ' &middot; ' + c.client_contacts.length + ' contact' + (c.client_contacts.length === 1 ? '' : 's') : ''}${(c.client_sites || []).length ? ' &middot; ' + c.client_sites.length + ' site' + (c.client_sites.length === 1 ? '' : 's') : ''}${c.next_visit_count ? ` &middot; <span style="color:var(--orange, #e0a030);">${c.next_visit_count} for next visit</span>` : ''}</div>
           </div>
           <div style="text-align:right;">
-            <span class="badge draft">${escapeHtml((c.payment_terms || 'cod').replace('_', ' ').toUpperCase())}</span>
+            ${c.no_marketing_at ? '<span class="badge draft">no offers</span> ' : ''}<span class="badge draft">${escapeHtml((c.payment_terms || 'cod').replace('_', ' ').toUpperCase())}</span>
             <div class="subtitle" style="font-size:11px; margin-top:4px;">${c.client_type === 'company' ? 'Company' : 'Individual'}</div>
           </div>
         </div>
@@ -419,6 +424,8 @@
       loadClientStatementJs().then(() => renderClientStatement(c)).catch((err) => showToast(err.message, { error: true }));
       document.getElementById('c-type').value = c.client_type || 'individual';
       document.getElementById('c-notes').value = c.notes || '';
+      document.getElementById('c-no-marketing').checked = !!c.no_marketing_at;
+      document.getElementById('c-no-marketing').dataset.was = c.no_marketing_at ? '1' : '0';
       document.getElementById('contacts-rows').innerHTML = '';
       (c.client_contacts || []).forEach(addContactRow);
       if (!(c.client_contacts || []).length) addContactRow();
@@ -452,6 +459,10 @@
         ...(rateCardsLoaded ? { rate_card_id: document.getElementById('c-rate-card').value || null } : {}),
         client_type: document.getElementById('c-type').value,
         notes: document.getElementById('c-notes').value.trim(),
+        // Only written when the tick was changed in this form, so saving a phone number never
+        // undoes an Unsubscribe the client tapped after this page loaded. Ticking stamps now.
+        ...(document.getElementById('c-no-marketing').checked !== (document.getElementById('c-no-marketing').dataset.was === '1')
+          ? { no_marketing_at: document.getElementById('c-no-marketing').checked ? new Date().toISOString() : null } : {}),
       };
 
       let clientId = editingClientId;

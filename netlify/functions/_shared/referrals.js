@@ -15,6 +15,8 @@
 //   staffLinkInfo(admin, staff)         -> what their form shows: first name, the heard-of-us choices, the team
 //                                          (publicInfo() drops the user ids before it leaves the server)
 //   submitStaffLead(admin, staff, body) -> { kind: 'lead', id }
+// A client's referral with the friend's email also emails the friend once (sendReferredNotice in
+// portal-mail.js, Privacy Act notice, item 157) and marks the lead details.referral_notice_sent.
 // Writes leads, lead-uploads storage, projects (through portal-requests.js for "Me"), activity_log,
 // notifications.
 
@@ -22,6 +24,7 @@ const { addressColumns } = require('./address-parts');
 const crypto = require('crypto');
 const { fmtDay } = require('./schedule-emails');
 const R = require('./portal-requests');
+const { sendReferredNotice } = require('./portal-mail');
 
 class Refused extends Error { constructor(msg) { super(msg); this.statusCode = 400; } }
 const clean = (s, n) => String(s || '').trim().slice(0, n);
@@ -131,7 +134,8 @@ function checkFiles(raw) {
     return { mime, bytes, name: clean(f.name, 100).replace(/[^a-zA-Z0-9._ -]/g, '_') || 'photo' };
   });
 }
-// ...then saved in the private lead-uploads bucket and listed on the lead's details.
+// ...then saved in the private lead-uploads bucket and listed on the lead's details. Returns the
+// details as they now are on the lead.
 async function saveFiles(admin, leadId, files, details) {
   const attachments = [];
   for (const f of files) {
@@ -140,7 +144,10 @@ async function saveFiles(admin, leadId, files, details) {
     if (upErr) { console.error('referral photo not saved', upErr.message); continue; }
     attachments.push({ path, name: f.name, type: f.mime });
   }
-  if (attachments.length) await admin.from('leads').update({ details: { ...details, attachments } }).eq('id', leadId);
+  if (!attachments.length) return details;
+  const withFiles = { ...details, attachments };
+  await admin.from('leads').update({ details: withFiles }).eq('id', leadId);
+  return withFiles;
 }
 
 async function submitReferral(admin, client, body) {
@@ -172,14 +179,15 @@ async function submitReferral(admin, client, body) {
   const files = checkFiles(body.files); // before anything is written
 
   const already = await alreadyClient(admin, client, { email, phone, address });
+  const details = { ...answers, job_type: type, what_they_need: need, referred_by: client.name };
   const { data: lead, error } = await admin.from('leads').insert({
     source: 'portal_referral', name, phone: phone || null, email: email || null, address_formatted: address || null, ...leadAddress(person.addressParts, address),
-    details: { ...answers, job_type: type, what_they_need: need, referred_by: client.name },
-    referrer_client_id: client.id, referral_kind: kind, already_client: already, status: 'new',
+    details, referrer_client_id: client.id, referral_kind: kind, already_client: already, status: 'new',
   }).select('id').single();
   if (error) throw error;
 
-  await saveFiles(admin, lead.id, files, { ...answers, job_type: type, what_they_need: need, referred_by: client.name });
+  const saved = await saveFiles(admin, lead.id, files, details);
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) await tellReferred(admin, lead.id, saved, { to: email, name, referrer: client.name, type });
 
   await admin.from('activity_log').insert({ entity_type: 'client', entity_id: client.id, action: 'referral_sent', description: `${client.name} referred ${name} (${type}, ${kind})${already ? ', already a client' : ''}` });
   const office = await R.officeIds(admin);
@@ -187,6 +195,17 @@ async function submitReferral(admin, client, body) {
     await admin.rpc('create_notification', { p_user: uid, p_kind: 'lead', p_title: `Referral from ${client.name}: ${name}`, p_body: `${type}${address ? `, ${address.split(',').slice(-2).join(',').trim()}` : ''}. ${need.slice(0, 120)}`, p_link: '/leads.html', p_actor: null, p_dedupe: `referral:${lead.id}` });
   }
   return { kind: 'lead', id: lead.id };
+}
+
+// The person a client referred is told who gave us their details (Privacy Act). Never fails the
+// referral: a send that does not go is logged and the lead stays as it is.
+async function tellReferred(admin, leadId, details, notice) {
+  try {
+    await sendReferredNotice(admin, notice);
+    await admin.from('leads').update({ details: { ...details, referral_notice_sent: true } }).eq('id', leadId);
+  } catch (err) {
+    console.error('referral notice not sent', leadId, err.message);
+  }
 }
 
 // The referrer's referrals for their portal Quotes list: the person's name, the type and the suburb,

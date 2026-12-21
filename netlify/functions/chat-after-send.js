@@ -11,7 +11,8 @@ const { internalHeaders } = require('./_shared/require-internal');
 //  1. Pushes the notifications for those messages straight away, instead of
 //     waiting up to a minute for send-notifications.
 //  2. Starts chat-ai-background, which tags them to jobs, turns voice into
-//     text and answers @Sparky (each only for people with AI consent).
+//     text and answers @Sparky (for everyone: chat needs no AI consent, see
+//     _shared/chat-ai.js).
 
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InppYWtwa2xuemtiYmpqbnFna216Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwOTg2OTIsImV4cCI6MjEwMjY3NDY5Mn0.xuEorSGdx9rI_ySM6V4MOxoQLOTD1OCWdrSXKMKnFAE';
 const SERVER_CLIENT_OPTS = { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } };

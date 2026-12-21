@@ -255,7 +255,7 @@ async function tellReferrer(admin, reward) {
   // told_at is taken first in one conditional update, so two passes at once send one email
   const { data: mine } = await admin.from('lead_rewards').update({ told_at: new Date().toISOString() }).eq('id', reward.id).is('told_at', null).select('id');
   if (!mine || !mine.length) return false;
-  const { data: client } = await admin.from('clients').select('name, email, referral_token').eq('id', reward.referrer_client_id).maybeSingle();
+  const { data: client } = await admin.from('clients').select('name, email, referral_token, no_marketing_at, marketing_token').eq('id', reward.referrer_client_id).maybeSingle();
   if (!client || !client.email) return false; // no email on the client: nothing to send, and not asked again
   try {
     let invoice = null;
@@ -263,7 +263,7 @@ async function tellReferrer(admin, reward) {
       const { data: inv } = await admin.from('invoices').select('invoice_number, invoice_token, balance_due').eq('id', reward.applied_invoice_id).maybeSingle();
       invoice = inv ? { number: inv.invoice_number, token: inv.invoice_token, balance: inv.balance_due } : null;
     }
-    await sendRewardEarned(admin, { to: client.email, name: client.name, amount: reward.amount, person: reward.leads && reward.leads.name, invoice, referralToken: client.referral_token });
+    await sendRewardEarned(admin, { to: client.email, name: client.name, amount: reward.amount, person: reward.leads && reward.leads.name, invoice, referralToken: client.referral_token, noMarketingAt: client.no_marketing_at, marketingToken: client.marketing_token });
     return true;
   } catch (err) {
     await save(admin, reward.id, { told_at: null }); // not sent: the next pass tries again

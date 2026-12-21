@@ -14,9 +14,12 @@
 //
 // Table-based inline-styled HTML on purpose: email clients ignore most
 // modern CSS.
+//
+// Every signature ends with a small "Privacy policy" link to the public policy
+// (PRIVACY_URL in site-url.js, backlog item 157), in the HTML and the plain text.
 
 const fetch = require('node-fetch');
-const { publicBaseUrl } = require('./site-url');
+const { publicBaseUrl, PRIVACY_URL } = require('./site-url');
 
 // Every signature shows the shared sales contact details, never the sender's own.
 const SIGNATURE_EMAIL = 'sales@thomsonenergy.com.au';
@@ -80,6 +83,7 @@ function buildSignature(person, company) {
       ${socials ? `<table cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;"><tr>${socials}</tr></table>` : ''}
     </td>
   </tr></table>
+  <div style="margin-top:14px; font:11px Georgia,'Times New Roman',serif; color:#222222;"><a href="${esc(PRIVACY_URL)}" style="color:#0b3d91;">Privacy policy</a></div>
 </div>`;
 
   const text = [
@@ -94,6 +98,8 @@ function buildSignature(person, company) {
     company.address,
     company.website,
     licences.join('\n'),
+    '',
+    `Privacy policy: ${PRIVACY_URL}`,
   ].filter(v => v !== undefined && v !== null && v !== false).join('\n').replace(/\n{3,}/g, '\n\n');
 
   return { html, text };
