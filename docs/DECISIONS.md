@@ -16,6 +16,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): release PR 1001 live: items 160, 164, 166 and 167 (A, B), migrations 20270128000000, 20270201000000, 20270202000000 on production; feed tables backed up in `backups`.
 - 21 Dec 2026 (Cooper): items 166 (feed: who liked, edit own post or comment) and 167 A and B (typed contact role, Tenant, Invoice sent column) built and on staging; migrations 20270201000000 and 20270202000000. 167 C waits for PRs 935 and 936.
 - 21 Dec 2026 (Jasper): item 164 built, Build board as a live map (track, sets, report groups by page, PR checks), on `staging`. Plans name report record ids (`CLAUDE.md` Docs, part M); the planner task plans by page. Spec A42, built 164.
 - 21 Dec 2026 (Cooper): planned backlog 168 (Leads: Ignore for spam, doubles spotted and merged in one tap, Admin delete from Ignored). One migration, about 1.5 hours. Waiting on Cooper's yes.

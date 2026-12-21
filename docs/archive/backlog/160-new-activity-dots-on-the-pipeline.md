@@ -1,8 +1,8 @@
 # 160. New activity dots on the job pipeline
 
-**Status:** Built 21 Dec 2026 with days quiet and the Jobs and Quotes lists (PR 963), on `staging`, live at the next release. Spec A44.
+**Status:** Built 21 Dec 2026 with days quiet and the Jobs and Quotes lists (PR 963), live 21 Dec 2026 (release PR 1001, migration 20270128000000). Spec A44.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Cooper
 

@@ -1,8 +1,8 @@
 # 166. Feed: see who liked a post, and edit your own post or comment
 
-**Status:** Built 21 Dec 2026, on `staging`, waiting for release. Migration 20270201000000 (RLS: back up feed_posts, feed_comments, feed_mentions first). Spec A19.
+**Status:** Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Cooper
 

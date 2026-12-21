@@ -1,8 +1,8 @@
 # 167. Job page small things: contact roles, photo zoom, invoice sent date
 
-**Status:** Parts A and B built 21 Dec 2026, on `staging` (migration 20270202000000, spec A17, A06). Part C (photo zoom) after Jasper's PRs 935 and 936.
+**Status:** Parts A and B live 21 Dec 2026 (release PR 1001, migration 20270202000000, spec A17, A06). Part C (photo zoom) after Jasper's PRs 935 and 936.
 
-**Stage:** on staging
+**Stage:** planned
 
 **By:** Cooper
 
