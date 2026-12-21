@@ -1,8 +1,8 @@
 # 3. Native iPhone app (TEgo, Capacitor)
 
-**Status:** Stage 1 built, waiting on Apple Developer enrolment.
+**Status:** Stage 1 built and compiles (last built 18 Oct 2026), never signed or sent to Apple. Apple Developer membership is on (21 Dec 2026): owner is doing the setup steps in `docs/IOS_APP.md`. Rename to TEops planned, waiting on yes.
 
-**Stage:** waiting on others
+**Stage:** waiting on you
 
 **Summary:** Native iPhone app (TEgo, Capacitor)
 
@@ -17,6 +17,21 @@
 **Stage 1 decisions:** load the live site rather than bundling pages (one codebase, instant updates; bundle when offline mode is built); iPhone only, portrait; GitHub Actions on macOS for builds (free on this public repo), no Mac needed. Name TEgo can change any time; the bundle ID cannot.
 
 **Decision:** wrap the existing web app with Capacitor, no rewrite. iOS only (whole team on iPhone). Keep the web app Capacitor-ready.
+
+### Rename to TEops (owner, 21 Dec 2026: "we just call it teops too. Don't worry about Tego"), waiting on yes
+
+One name everywhere, done before the first upload to Apple (after it, renaming the build workflow would reset the build number Apple needs to keep rising).
+
+- The name a person sees: under the icon and in iPhone Settings (`capacitor.config.json`, `Info.plist` and its four permission sentences), the no-internet page, the two "turned off for TEgo" messages, the two labels on Settings > API Keys.
+- The names in the code: folder `tego-app/` becomes `teops-app/`, workflow `tego-ios.yml` becomes `teops-ios.yml` ("TEops iOS"), `window.TEgoNative` becomes `window.TEopsNative`, the user agent marker `TEgoApp` becomes `TEopsApp`.
+- Unchanged: the bundle ID `au.com.thomsonenergy.app` (it has no "tego" in it).
+- At Apple: App Store Connect name `TEops` (if taken, `TEops Thomson Energy`), SKU `teops`. The app ID description and push key name are labels only the owner sees.
+
+Done means: (1) Settings > API Keys says "TEops iPhone app"; (2) GitHub > Actions shows "TEops iOS" and its compile run on the PR is green; (3) a search of the repo for "TEgo" finds nothing outside `docs/archive/`; (4) on the first TestFlight install the icon says TEops (proved at step 8 of `docs/IOS_APP.md`).
+
+Touches: `supabase-client.js` (the `notifications.js?v=` line, so its own `?v=` on every page), `settings.html` (two labels), `public/js/notifications.js`, `public/js/native.js`, `public/js/save-app-step.js`, `netlify/functions/_shared/push.js` and `apns.js` (comments), `tego-app/` (renamed to `teops-app/`), `.github/workflows/tego-ios.yml` (renamed), `README.md`, `docs/IOS_APP.md`, `docs/ENV_VARS.md`, `docs/EXTERNAL_ACCOUNTS.md`, this item and items 2 and 7, spec A38 and the overview. No migration.
+
+**Before Apple's review (step 9):** the reviewer needs a login to look around, so a restricted review login has to exist on live by then. The first TestFlight install is also the first run on a real iPhone (login, photos, push, the security headers of item 15): expect a round of fixes.
 
 ### What native unlocks
 - **Offline (main reason):** on-device SQLite iOS won't clear, proper photo file storage, background upload/sync after the app closes.
