@@ -3,6 +3,8 @@
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
 - 21 Dec 2026 (Jasper): fix (owner's yes, PR 937): this log rolls itself again. `npm run docs` reads the day on each line; over 18 KB it rolls back to 14. Start every line with its day; on a merge clash here or in the archive keep both sides. The index's 4 Touches files landed in PR 939.
+- 21 Dec 2026 (Jasper): staging site is back (down since 15 Dec): `staging` had dropped off Netlify's Branch deploys list, owner added it back; login and Build board names (item 155) click-tested there. Cooper's GitHub and Supabase connections work. Note in `docs/STAGING.md`.
+
 - 21 Dec 2026: backlog 154 (owner): quarterly team bonus yes (share still to set); a call-back is a warranty job, any return to site unless it is billable. Detail in the item.
 
 - 21 Dec 2026: backlog 154 (owner): the team and who does what, now in `docs/BUSINESS_FACTS.md` ("The team"); KPIs set per person in the item; casuals (Andrew, Levi) carry no indirect overheads. Bonus share, call-back rule and Jade's tasks still open.
