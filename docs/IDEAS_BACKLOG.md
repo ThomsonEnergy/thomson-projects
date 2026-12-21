@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-61 open items. Next free item number: **164**.
+62 open items. Next free item number: **165**.
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
@@ -75,4 +75,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 161 | [My emails: my client conversations, who is waiting on who](backlog/161-my-emails-who-is-waiting-on-who.md) | waiting on you | Planned 21 Dec 2026 from Cooper's Bugs & Updates idea "My client emails section" (record 19a9970c). Waiting on the yes. | `inbox.html`, `home.html`, `inbox-mine.js`, `archive-completed-jobs.js` |
 | 162 | [Urgent: messages that stay in front until seen](backlog/162-urgent-messages-that-stay-in-front.md) | waiting on you | Planned 21 Dec 2026 from Nathan's Bugs & Updates idea "Urgent attention feed" (record 7b1d988a). Waiting on the yes. | `project.html`, `tasks.html`, `home.html`, `chat.html` +5 more |
 | 163 | [Ready to build pile, batched by shared pages](backlog/163-ready-to-build-pile-and-batches.md) | waiting on you | Planned 21 Dec 2026 (owner asked). Waiting on the yes. | `project.html`, `supabase-client.js`, `settings.html`, `style.css` +12 more |
+| 164 | [Build board as a live map: where it lives and what it touches](backlog/164-build-board-live-map.md) | waiting on you | Planned 21 Dec 2026 (owner asked). Waiting on the yes. | `MAP.md`, `TOUCHES.json`, `build-board.html`, `build-map.js` +9 more |
 <!-- index:end -->

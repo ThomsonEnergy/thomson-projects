@@ -1,0 +1,69 @@
+# 164. Build board as a live map: where it lives and what it touches
+
+**Status:** Planned 21 Dec 2026 (owner asked). Waiting on the yes.
+
+**Stage:** waiting on you
+
+**By:** Jasper
+
+**The problem (owner, 21 Dec 2026):** the Build board is hard to understand and too wordy. He wants it like the dashboards "that have moving strings and stuff, looks like a brain": interactive, and explaining where something lives and what it touches.
+
+**What is wrong today:** four columns of text. Every row carries a full Status sentence, the top of the page is a paragraph, and a tapped plan opens as raw markdown. Nothing shows which page an item changes, what else is on that page, or which tables sit behind it: that is only in each item's `Touches:` line and in `docs/MAP.md` (150 KB, written for chats, not people).
+
+**After this build:**
+
+- **The map fills the screen.** Every item is a dot with its number. Every page, script, function and table is a smaller dot. A string joins an item to each file it touches. The whole thing drifts gently and opens in the same shape each visit, so a person learns where things sit.
+- **Colour is the stage.** Needs you, building, on staging, planned, live. No sentence to read.
+- **Tap anything.** The rest fades, its strings light up with small lights running along them, and a short card says in plain words:
+  - an item: who is building it, the pages it lives in, the other items on those same pages, and a Read the plan button;
+  - a page, script or function: what it is for (its header comment), what it loads and calls, which tables it uses, and every item touching it with its stage and name;
+  - a table: what writes it, what reads it, and the items touching those files.
+- **Lights always run on what is being built**, so the busy part of the app is seen at a glance.
+- **The list is one line per item**, slim, on the left: number, title, name. The four groups stay (Needs you, In progress, Planned, Live) with Your to-dos and Open pull requests where they are now. The Status sentence moves into the card.
+- **Search flies to it.** Type an item number, a page or a table name.
+- **The plan reads properly:** headings, bullets and bold, not raw text.
+- **Phone:** the list first, as now. Tapping an item shows its own small web (the item, the files around it, the tables beyond). A Map button shows the whole thing; pinch zooms.
+
+**Plan (four parts):**
+
+1. **The data, written by `npm run docs`** (`scripts/code-map.js`, `scripts/docs-index.js`).
+   - `code-map.js` already works out the wiring for `docs/MAP.md`. It also writes it as `docs/MAP.json`: every page, script, function, shared file, table and RPC with its one line description, and the links (loads, calls, reads, writes).
+   - `docs-index.js` already reads every item's `Touches:` lines (the index shows four names, then "+8 more"). It also writes the full list for every open and built item to `docs/TOUCHES.json`.
+   - `npm run check` fails when either is out of date, the same as `docs/MAP.md`. Nothing to keep by hand.
+2. **The function** (`get-build-board.js`, `_shared/build-board.js`, `netlify.toml`).
+   - Reads the two new files with the five it reads now (GitHub on live, the deploy's own copy on staging, so both go in `included_files`). Staging's `TOUCHES.json` wins for an item that is further along on staging.
+   - A new `buildMap` in `_shared/build-board.js` joins items to files by name (`project.html`, `js/x.js`, `fn x`, `_shared/x`). A file a plan names that does not exist yet is a hollow "new" dot. Still `requireAdmin`: the app's wiring is never a public file.
+3. **The map** (new `public/js/build-map.js`, new `public/css/build-board.css`, new `public/js/vendor/d3-force.js`).
+   - Drawn on one canvas (works inside the native wrap). Layout by d3-force, saved into the repo (about 20 KB, nothing loaded from an outside site). Seeded, so the same data gives the same picture.
+   - Tap, drag a dot, scroll or pinch to zoom, search. Wiring strings between files and tables are drawn only for the tapped dot, so the default view is not a hairball.
+   - Still when the device asks for reduced motion, and paused when the tab is hidden.
+4. **The page** (`public/build-board.html`).
+   - List on the left, map in the rest, each scrolling on its own. The page keeps the login, the role check and the load; the drawing lives in the new script.
+   - Motion from `docs/MOTION.md`: tab pill glide on the group buttons, skeleton handoff while it loads, search expand on the search box, the card grows from the dot tapped (origin-aware), a dragged dot swings its strings (velocity tilt).
+   - The plan text formatter (headings, bullets, bold, code), escaped first.
+
+**With item 163:** it adds a Ready to build column and batches to these same files. Build this first, then 163 in the same chat: its pile becomes one more colour and group, and a batch is already visible here as items hanging off one page. 163's batches can read `docs/TOUCHES.json` instead of working the list out again.
+
+**Not in this build:** nothing is edited from the board (it stays read only), and open pull requests are not joined to files (GitHub would need one more call per PR).
+
+**Done means:**
+- Open Office > Build board on a laptop: the map fills the window and drifts, the list is one line per item, and there is no paragraph at the top.
+- Tap item 158 in the list: the map flies to it, the rest fades, its strings light up and the card names `schedule.html` and who has it.
+- Tap the `schedule.html` dot: the card says it is a page, what it loads, calls and which tables it uses, and lists every item touching it.
+- Type `invoices` in search: the map flies to the invoices table and shows what writes and reads it.
+- Tap Read the plan: headings and bullets, not raw text.
+- On a phone: the list shows first, tapping an item shows its own small web, the Map button shows everything and pinch zooms.
+
+Touches: `public/build-board.html`, `public/js/build-map.js` (new), `public/css/build-board.css` (new), `public/js/vendor/d3-force.js` (new), `netlify/functions/get-build-board.js`, `netlify/functions/_shared/build-board.js`, `scripts/code-map.js`, `scripts/docs-index.js`, `netlify.toml`, `docs/MAP.json` (new, written by `npm run docs`), `docs/TOUCHES.json` (new, written by `npm run docs`), `docs/spec/A42-build-board.md`.
+
+Overlaps: item 163 (Jasper, waiting on yes, no branch yet) names the same four Build board files and `scripts/docs-index.js`: one chat, this first, then 163. PR 937 (docs script guards, into `main`) edits `scripts/docs-index.js`: merge it first. PR 877 (item 1, draft) has a one line `?v=` bump on `build-board.html` and a line in `netlify.toml`.
+
+Kind: feature into `staging`. No migration. No money, stock, RLS or payroll.
+
+Size: large, about 4 hours, one PR, plus a likely small second PR for what the owner's look on staging finds. Four parts, so it splits into agents (`docs/BUILD_ORCHESTRATION.md`): the page and map to `ui-builder`. The owner's own time: about 10 minutes on staging.
+
+Test on staging: login `admin@staging.test`. Office > Build board. Tap an item in the list, tap a page dot, search `invoices`, tap Read the plan. No keys needed: the staging site reads the docs it was built from.
+
+Simpler: nobody reads a Status sentence to learn where an item stands (the colour says it), asks a chat what a build touches or what else is on that page (tap it), or checks two plans for a shared page before saying yes (they hang off the same dot). No toggle and no manual step: the map is written by the `npm run docs` every PR already runs.
+
+Best model: Opus 5.5, effort high, because it is a feature build with no database, money or stock.
