@@ -12,7 +12,8 @@
 -- * invoices_sync_stage: an invoice added, paid or removed re-runs those rules on its job.
 -- * projects_log_stage_move: every column change writes "Moved from X to Y" (with the reason when the
 --   database made the move, changed_by null; else the person who moved it).
--- * One-off: every open job put right by the same rules (the list was shown to the owner, 21 Dec 2026).
+-- * One-off (owner's B, 21 Dec 2026): jobs in quote columns and every job after the work put right by the
+--   same rules; jobs at Awaiting Our Action left as they are.
 --   J7015 and J7031 (Awaiting Payment, invoiced in ServiceM8, no invoice in the app) are left for the owner.
 -- Safe to run twice.
 
@@ -215,10 +216,11 @@ begin
   perform set_config('teops.stage_reason', 'a job is not a quote', true);
   update public.projects p set pipeline_stage = public.project_unbooked_stage(p.id)
     where p.job_number is not null and p.merged_into_project_id is null and p.pipeline_stage in ('lead', 'draft_quote', 'quote_sent');
-  -- The task gate, then the handover, invoice and paid rules, on every open job.
+  -- The handover, invoice and paid rules on every open job after the work. Jobs at Awaiting Our Action
+  -- are left as they are (owner, 21 Dec 2026): they move the next time one of their tasks changes.
   for r in select id from public.projects
     where job_number is not null and merged_into_project_id is null
-      and pipeline_stage in ('awaiting_action', 'ready_to_book', 'client_handover', 'ready_to_invoice', 'awaiting_payment')
+      and pipeline_stage in ('client_handover', 'ready_to_invoice', 'awaiting_payment')
       and job_number not in (7015, 7031)
   loop
     perform public.sync_project_stage(r.id);
