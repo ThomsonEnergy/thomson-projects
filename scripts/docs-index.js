@@ -4,19 +4,21 @@
 //   1. docs/IDEAS_BACKLOG.md is an index written from docs/backlog/<number>-<name>.md,
 //      one file per open item. Each item file starts "# <number>. <title>" and has a
 //      "**Status:** ..." line; the Touches column is read from the item's own
-//      "Touches:" lines. Check fails when the index is out of date, a title or status
-//      is too long, or two open items share a number.
+//      "Touches:" lines (the first TOUCHES_SHOWN files, the item file lists them all).
+//      Check fails when the index is out of date, a title or status is too long, or two
+//      open items share a number.
 //      Each open item also has a "**Stage:** <word>" line, one of the fixed words in
 //      netlify/functions/_shared/build-board.js, which the Build board page groups by.
 //      --write adds a missing one (guessed from the Status line); check fails on a
 //      missing or unknown word. docs/BUILT.md is the same kind of index for the built
 //      items in docs/archive/backlog/, for the board's Live column.
 //   2. docs/PROJECT_SPEC.md is an index written from docs/spec/*.md the same way.
-//   3. docs/DECISIONS.md holds one short line per decision. Check fails on a line over
-//      LINE_MAX characters or a file over DECISIONS_MAX bytes; --write moves the oldest
-//      days into docs/archive/DECISIONS_<yyyy-mm>.md until it is back under DECISIONS_KEEP.
-//      A log or archive with a heading it cannot read as a day is reported and never
-//      rewritten, so nothing under it can be lost.
+//   3. docs/DECISIONS.md holds one short line per decision, each starting with its day
+//      ("- 21 Dec 2026 (Jasper): ..."). Check fails on a line over LINE_MAX characters, a
+//      decision line with no day, or a file over DECISIONS_MAX bytes. Once the file is over
+//      DECISIONS_ROLL, --write moves the oldest days into docs/archive/DECISIONS_<yyyy-mm>.md
+//      until it is back under DECISIONS_KEEP. A log or archive with a heading it cannot
+//      read as a day is reported and never rewritten, so nothing under it can be lost.
 //
 // Why: these three files are read at the start of most chats (CLAUDE.md, "Docs"). On
 // 3 Dec 2026 they had grown to 800 KB between them. Reads and writes docs/ only.
@@ -30,12 +32,14 @@ const docs = path.join(root, 'docs');
 const write = require.main === module && process.argv.includes('--write');
 
 const INDEX_MAX = 20 * 1024;      // each index file
-const DECISIONS_MAX = 20 * 1024;  // docs/DECISIONS.md
-const DECISIONS_KEEP = 14 * 1024; // what --write rolls it back to
+const DECISIONS_MAX = 20 * 1024;  // docs/DECISIONS.md: check fails over this
+const DECISIONS_ROLL = 18 * 1024; // --write rolls the oldest days out once it is over this
+const DECISIONS_KEEP = 14 * 1024; // and takes it back to this
 const LINE_MAX = 300;             // one decision line
 const TITLE_MAX = 80;
 const STATUS_MAX = 160;
 const SHARED_FIRST = ['project.html', 'supabase-client.js', 'settings.html', 'style.css'];
+const TOUCHES_SHOWN = 4;           // files in the index's Touches column; the item file lists them all
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -72,8 +76,8 @@ function touches(text) {
   }
   const ordered = [...SHARED_FIRST.filter((n) => names.includes(n)), ...names.filter((n) => !SHARED_FIRST.includes(n))];
   if (!ordered.length) return 'not listed';
-  const shown = ordered.slice(0, 6).map((n) => `\`${n}\``).join(', ');
-  return ordered.length > 6 ? `${shown} +${ordered.length - 6} more` : shown;
+  const shown = ordered.slice(0, TOUCHES_SHOWN).map((n) => `\`${n}\``).join(', ');
+  return ordered.length > TOUCHES_SHOWN ? `${shown} +${ordered.length - TOUCHES_SHOWN} more` : shown;
 }
 
 function backlogItems(dir, strict) {
@@ -152,9 +156,20 @@ const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
 }
 
 // ---- 3. Decisions ----
-// A file is a header (everything before the first "## " line) and one block per day,
-// newest first. A "## " line that is not a day ("## 3 Dec 2026") makes the file unreadable
-// here: it is reported, and --write leaves the file exactly as it is.
+// The live log is a header, then one line per decision, newest first. A line carries its
+// own day ("- 21 Dec 2026 (Jasper): ...", how chats write them); a line without one takes
+// the "## 3 Dec 2026" heading it sits under (the older layout, and every archive).
+// A roll takes whole days out, oldest first, and leaves every other line where it stood.
+// A "## " line that is not a day makes a file unreadable here: it is reported, and
+// --write leaves that file exactly as it is.
+const DAY_HEADING = /^## (\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})$/;
+const DAY_ON_LINE = /^- (\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})\b/;
+// A match of either pattern as "2026-12-03", null when the month is not one.
+const dayKey = (m) => (m && MONTHS.includes(m[2]) ? `${m[3]}-${String(MONTHS.indexOf(m[2]) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}` : null);
+const dayHeading = (key) => `## ${parseInt(key.slice(8), 10)} ${MONTHS[parseInt(key.slice(5, 7), 10) - 1]} ${key.slice(0, 4)}`;
+const notADay = (rel, l) => problem(rel, `"${l.trim()}" is not a day heading: write it as "## 3 Dec 2026" (npm run docs will not touch this file until it is)`);
+
+// An archive: a header (everything before the first "## " line) and one block per day.
 function parseDays(text, rel) {
   const lines = text.replace(/\n+$/, '').split('\n');
   const first = lines.findIndex((l) => l.startsWith('## '));
@@ -164,11 +179,10 @@ function parseDays(text, rel) {
   let ok = true;
   for (const l of first < 0 ? [] : lines.slice(first)) {
     if (l.startsWith('## ')) {
-      const h = l.trimEnd().match(/^## (\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})$/);
-      if (!h || !MONTHS.includes(h[2])) { ok = false; problem(rel, `"${l.trim()}" is not a day heading: write it as "## 3 Dec 2026" (npm run docs will not touch this file until it is)`); continue; }
-      const key = `${h[3]}-${String(MONTHS.indexOf(h[2]) + 1).padStart(2, '0')}-${h[1].padStart(2, '0')}`;
+      const key = dayKey(l.trimEnd().match(DAY_HEADING));
+      if (!key) { ok = false; notADay(rel, l); continue; }
       day = days.find((d) => d.key === key);
-      if (!day) { day = { key, heading: `## ${parseInt(h[1], 10)} ${h[2]} ${h[3]}`, lines: [] }; days.push(day); }
+      if (!day) { day = { key, heading: dayHeading(key), lines: [] }; days.push(day); }
       continue;
     }
     if (day && l.trim()) day.lines.push(l);
@@ -178,22 +192,65 @@ function parseDays(text, rel) {
 }
 const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.heading}\n\n${d.lines.join('\n')}`).join('\n\n')}\n`;
 
+// The live log as rows: { l } for every line, plus key (its day) on a decision line and
+// heading on a "## " line. Header, notes and blank lines have neither and never roll.
+// needsHeading marks a line that gets its day from the heading above it.
+function parseLog(text, rel) {
+  const rows = [];
+  let under = null;
+  let ok = true;
+  for (const l of text.replace(/\n+$/, '').split('\n')) {
+    if (l.startsWith('## ')) {
+      under = dayKey(l.trimEnd().match(DAY_HEADING));
+      if (!under) { ok = false; notADay(rel, l); }
+      rows.push({ l, heading: true });
+      continue;
+    }
+    const own = dayKey(l.match(DAY_ON_LINE));
+    const key = own || (l.trim() ? under : null);
+    if (!key && l.startsWith('- ')) problem(rel, `"${l.slice(0, 60)}..." has no date: start it "- 21 Dec 2026 (Jasper): ..." so it can roll into the archive with its day`);
+    rows.push(key ? { l, key, needsHeading: !own } : { l });
+  }
+  return { rows, ok };
+}
+
+// The rows a roll left, as text: a heading no line needs any more goes too, and the gap
+// closes to one blank line.
+function renderLog(rows) {
+  const out = [];
+  rows.forEach((r, i) => {
+    if (r.gone) return;
+    if (r.heading) {
+      const next = rows.findIndex((x, j) => j > i && x.heading);
+      if (!rows.slice(i + 1, next < 0 ? rows.length : next).some((x) => x.needsHeading && !x.gone)) return;
+    }
+    if (!r.l.trim() && out.length && !out[out.length - 1].trim()) return;
+    out.push(r.l);
+  });
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  return `${out.join('\n')}\n`;
+}
+
 {
   const file = path.join(docs, 'DECISIONS.md');
   const rel = 'docs/DECISIONS.md';
   const text = read(file);
-  const log = parseDays(text, rel);
-  if (write && log.ok) {
+  const log = parseLog(text, rel);
+  if (write && log.ok && Buffer.byteLength(text) > DECISIONS_ROLL) {
+    const over = () => Buffer.byteLength(renderLog(log.rows)) > DECISIONS_KEEP;
+    const left = (key) => log.rows.filter((r) => r.key && r.key === key && !r.gone);
+    const days = [...new Set(log.rows.filter((r) => r.key).map((r) => r.key))].sort();
     // Oldest days go first; if one very busy day is still too big, its oldest lines (the bottom ones) go too.
+    while (days.length > 1 && over()) for (const r of left(days.shift())) r.gone = true;
+    for (const last = left(days[0]); last.length > 1 && over();) last.pop().gone = true;
+    // What went: one block per day, lines in the order they stood, under the month it belongs to.
     const moved = new Map();
-    const over = () => Buffer.byteLength(renderDays(log)) > DECISIONS_KEEP;
-    const move = (day) => moved.set(day.key.slice(0, 7), [...(moved.get(day.key.slice(0, 7)) || []), day]);
-    while (log.days.length > 1 && over()) move(log.days.pop());
-    if (over() && log.days.length) {
-      const last = log.days[0];
-      const tail = { key: last.key, heading: last.heading, lines: [] };
-      while (last.lines.length > 1 && over()) tail.lines.unshift(last.lines.pop());
-      if (tail.lines.length) move(tail);
+    for (const r of log.rows.filter((x) => x.gone)) {
+      const month = r.key.slice(0, 7);
+      if (!moved.has(month)) moved.set(month, []);
+      let day = moved.get(month).find((d) => d.key === r.key);
+      if (!day) { day = { key: r.key, heading: dayHeading(r.key), lines: [] }; moved.get(month).push(day); }
+      day.lines.push(r.l);
     }
     // Read every archive the days are going to before writing anything.
     const archives = [...moved.keys()].map((month) => {
@@ -204,7 +261,7 @@ const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.he
         : { ok: true, header: `# Decisions and progress log, ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}\n\nRolled out of \`docs/DECISIONS.md\` by \`npm run docs\`. Same format, newest first. Only read when the history matters.`, days: [] };
       return { month, archive, old };
     });
-    if (archives.every((a) => a.old.ok)) {
+    if (moved.size && archives.every((a) => a.old.ok)) {
       for (const { month, archive, old } of archives) {
         for (const day of moved.get(month)) {
           const there = old.days.find((d) => d.key === day.key);
@@ -216,8 +273,7 @@ const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.he
         fs.writeFileSync(archive, renderDays(old));
         console.log(`docs: rolled ${moved.get(month).length} day(s) of decisions into ${path.relative(root, archive)}`);
       }
-      const next = renderDays(log);
-      if (next !== text) fs.writeFileSync(file, next);
+      fs.writeFileSync(file, renderLog(log.rows));
     }
   }
   const now = write ? read(file) : text;
