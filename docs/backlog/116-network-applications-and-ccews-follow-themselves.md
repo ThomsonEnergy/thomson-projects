@@ -1,8 +1,8 @@
 # 116. Network applications and CCEWs follow themselves
 
-**Status:** Replanned 21 Dec 2026 as one build in 3 PRs; four answers given 21 Dec 2026; waiting on yes to build.
+**Status:** Building in `claude/dazzling-rubin-m4gotg` (PR 1, the emails read themselves); PRs 2 and 3 planned.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Jasper
 
