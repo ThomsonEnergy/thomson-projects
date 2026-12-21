@@ -1,8 +1,8 @@
 # 123. Walkthrough fixes, B1 to B8
 
-**Status:** PR 1 (B5 to B8) live 20 Dec 2026, B2 live 15 Dec. Left: PR 2 (B3, B4: Home strip) and PR 3 (B1: item 62 migration), waiting on yes.
+**Status:** PR 1 and PR 3 (B1) live, PR 2 (B3, B4) on `staging` for release night. Left: the owner to name other unneeded tasks (B7).
 
-**Stage:** waiting on you
+**Stage:** on staging
 
 **By:** Cooper
 
@@ -14,7 +14,7 @@
 
 From the owner's walkthrough with Cooper (2 Dec 2026). Causes checked in the code and read only on production.
 
-- **B1 Jobs do not move along the pipeline by themselves.** Item 62 as planned (three browser-only checks become database triggers, the stuck jobs put right). The list of stuck jobs is from 9 Nov and is re-checked at build time.
+- **B1 Jobs do not move along the pipeline by themselves.** **Live 21 Dec 2026 (PR 3, PR 967, built 62, spec A06).** Was: Item 62 as planned (three browser-only checks become database triggers, the stuck jobs put right). The list of stuck jobs is from 9 Nov and is re-checked at build time.
 - **B2 The Invoice tab asks for a percentage.** **Built 15 Dec 2026 as a bug fix (J7122), straight to `main`, spec A03.** The quote's payment schedule is saved (`payment_milestones`: label and percent) but the claim panel in `project.html` never reads it. Fix: the panel lists the schedule, shows which rows are already invoiced (worked out from what has been claimed), and has the next one picked with its amount; one tap raises it. The percentage box stays underneath for anything off the schedule. No migration.
 - **B3 A call request can be missed.** The alerts did fire for the 30 Nov requests (one when each came in, one "not done" at 7 am next day), and the same person had asked twice. They were lost among other notifications. Fix: a "Waiting on us" strip at the top of Home for Admin, Finance and Sales with each open call request (name, time asked for, tap to call, Called), there until it is done; a reminder 15 minutes before the time asked for, not only the next morning; a second request from the same phone joins the first.
 - **B4 A Priority email can sit unanswered.** Production: 222 Priority threads with no reply, 132 of them over 30 days old (back to August), so the box is never empty and a new one (18 Nov) is hidden. Fix: one-off, Priority threads with no reply and nothing new for 30 days go to All (owner's yes, reversible, a list first); from then on a Priority thread a customer is waiting on for a working day shows on the same Home strip and in the 7 am reminder, to whoever it is assigned to, else Admin and Sales.

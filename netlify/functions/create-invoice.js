@@ -393,12 +393,11 @@ exports.handler = async (event) => {
       }).in('id', billedEntryIdsNow).eq('project_id', projectId);
     }
 
-    // The final claim landing while the job's sitting at Ready to Invoice
-    // (reached once client handover is done) is exactly the "invoice
-    // sent" moment the pipeline board is waiting on - a progress claim
-    // raised earlier, mid-install, shouldn't touch the stage at all.
+    // The final claim landing once the work is done (Client Handover or Ready to Invoice) is the
+    // "invoice sent" moment the board is waiting on; a progress claim raised mid-install does not
+    // touch the stage. A job with no quote moves on any invoice: the database does that (item 62).
     if (isFinalClaim) {
-      await supabaseAdmin.from('projects').update({ pipeline_stage: 'awaiting_payment' }).eq('id', projectId).eq('pipeline_stage', 'ready_to_invoice');
+      await supabaseAdmin.from('projects').update({ pipeline_stage: 'awaiting_payment' }).eq('id', projectId).in('pipeline_stage', ['client_handover', 'ready_to_invoice']);
     }
 
     // No Airwallex payment link is created here. It's generated on demand

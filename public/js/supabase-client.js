@@ -3991,7 +3991,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     };
     overlay.querySelector('#cko-job-complete').addEventListener('click', async (e) => {
       lockJobStatus(true);
-      const { data: moved, error: mvErr } = await supabaseClient.from('projects').update({ pipeline_stage: 'client_handover' }).eq('id', project.id).in('pipeline_stage', ['job_booked', 'job_not_complete']).select('id');
+      // The database may move it on from Client Handover by itself (nothing left to do, an invoice already raised: item 62).
+      const { data: moved, error: mvErr } = await supabaseClient.from('projects').update({ pipeline_stage: 'client_handover' }).eq('id', project.id).in('pipeline_stage', ['job_booked', 'job_not_complete']).select('id, pipeline_stage');
       const statusMsg = overlay.querySelector('#cko-job-status-msg');
       if (mvErr) {
         statusMsg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(mvErr))}</div>`;
@@ -4004,9 +4005,11 @@ async function openClockOutModal(entry, onDone, opts = {}) {
         setTimeout(renderStep3, 3000);
         return;
       }
-      await logActivity('project', project.id, 'job_complete', 'Marked complete at clock-out - moved to Client Handover');
+      const landed = pipelineStageLabel(moved[0].pipeline_stage);
+      await logActivity('project', project.id, 'job_complete', `Marked complete at clock-out - now at ${landed}`);
       state.markedComplete = true;
-      renderStep3();
+      statusMsg.innerHTML = `<div class="success-box">Done. The job is now at ${escapeHtml(landed)}.</div>`;
+      setTimeout(renderStep3, 1500);
     });
 
     overlay.querySelector('#cko-job-not-complete').addEventListener('click', async () => {
@@ -4635,63 +4638,6 @@ function openQuickJobPanel(onCreated) {
 
   document.body.appendChild(overlay);
   overlay.querySelector('#qj-name').focus();
-}
-
-// Re-checked any time the handover data fields are saved or a
-// task_type='handover' job_task is completed - advances Client Handover
-// -> Ready to Invoice once both are true: every handover task done, AND
-// (solar jobs only - this data doesn't exist on the handover card for
-// anything else) NMI, panel/inverter serials, and a Formbay lodgement
-// status are all filled in.
-async function checkAndAdvanceHandover(projectId) {
-  const { data: project } = await supabaseClient
-    .from('projects')
-    .select('pipeline_stage, proposal_template, nmi, panel_serial_numbers, inverter_serial_numbers, formbay_lodgement_status')
-    .eq('id', projectId)
-    .maybeSingle();
-  if (!project || project.pipeline_stage !== 'client_handover') return;
-
-  if (project.proposal_template === 'solar') {
-    const dataComplete = !!(project.nmi || '').trim() && !!(project.panel_serial_numbers || '').trim()
-      && !!(project.inverter_serial_numbers || '').trim() && !!project.formbay_lodgement_status;
-    if (!dataComplete) return;
-  }
-  // A battery job needs the NMI and the Formbay lodgement; serials live on the Installed equipment card.
-  if (project.proposal_template === 'battery') {
-    if (!(project.nmi || '').trim() || !project.formbay_lodgement_status) return;
-  }
-
-  const { data: outstanding } = await supabaseClient
-    .from('job_tasks')
-    .select('id')
-    .eq('project_id', projectId)
-    .eq('task_type', 'handover')
-    .eq('completed', false);
-  if ((outstanding || []).length) return;
-
-  await supabaseClient.from('projects').update({ pipeline_stage: 'ready_to_invoice' }).eq('id', projectId).eq('pipeline_stage', 'client_handover');
-}
-
-// Mirrors advance-job-stage.js's server-side logic (run right after a
-// deposit is paid) - re-checked any time a required-before-scheduling
-// task is completed or a new one is added, but only while the job
-// hasn't been scheduled yet (awaiting_action/ready_to_book; awaiting_client_action is hand-moved only). Once it's
-// actually job_booked or further along, a task change shouldn't silently
-// move it backwards - see PROJECT_SPEC/the job-not-complete flow for
-// how a job returns to awaiting_action deliberately instead.
-async function refreshPipelineTaskGate(projectId) {
-  const { data: project } = await supabaseClient.from('projects').select('pipeline_stage').eq('id', projectId).maybeSingle();
-  if (!project || !['awaiting_action', 'ready_to_book'].includes(project.pipeline_stage)) return;
-  const { data: outstanding } = await supabaseClient
-    .from('job_tasks')
-    .select('id')
-    .eq('project_id', projectId)
-    .eq('required_before_scheduling', true)
-    .eq('completed', false);
-  const stage = (outstanding || []).length ? 'awaiting_action' : 'ready_to_book';
-  if (stage !== project.pipeline_stage) {
-    await supabaseClient.from('projects').update({ pipeline_stage: stage }).eq('id', projectId);
-  }
 }
 
 // Best-effort carry-over of a site inspection across lead -> quote -> job.
