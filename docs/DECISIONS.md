@@ -11,6 +11,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 21 Dec 2026
 
 - 21 Dec 2026 (Jasper): fix: Settings > API Keys Save keys works again (it said "permission denied" since the 24 Nov lockdown); saved by `save-api-keys.js` now. AssemblyAI and the Formbay webhook secret are not saved on live: `docs/OWNER_TODOS.md`. Spec part B.
+- 21 Dec 2026 (Jasper): item 165 planned: a rate card for subcontract solar installs (their panels, inverters, rail and batteries; our cable and conduit), run on the item 109 price list engine. Draft prices and five questions in the item. Waiting on yes. Backlog 165.
 - 21 Dec 2026 (Jasper): item 164 planned: the Build board becomes a live map (dots and moving strings): tap an item, page or table to see where it lives and what it touches; the list drops to one line each. Build before item 163 (same files). Waiting on yes. Backlog 164.
 - 21 Dec 2026 (Jasper): item 156 live: billable is job hours only (migration 20270122000000, spec A01).
 - 21 Dec 2026 (Jasper): staging site is back (down since 15 Dec): `staging` had dropped off Netlify's Branch deploys list, owner added it back; login and Build board names (item 155) click-tested there. Cooper's GitHub and Supabase connections work. Note in `docs/STAGING.md`.
