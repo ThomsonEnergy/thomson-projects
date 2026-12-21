@@ -20,7 +20,7 @@ module.exports = async (page, { shot }) => {
       .catch(() => { if (!prompted) throw new Error('the Copy button did nothing'); });
     if (!/^Build (item|batch) \d/.test(await copy.getAttribute('data-copy'))) throw new Error('the Copy button does not carry a build line');
   }
-  await page.fill('#board-search', 'build board');
+  await page.fill('#board-search', 'one page for what is built'); // item 149's title; "build board" alone now matches four rows
   if ((await page.locator('#board-cols .board-row').count()) > 3) throw new Error('search did not narrow the board');
   await page.locator('#board-cols .board-row', { hasText: 'Build board' }).first().click();
   await page.waitForFunction(() => /Done means/.test(document.querySelector('.te-modal .board-plan')?.textContent || ''));
