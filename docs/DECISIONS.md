@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): item 164 plan changed: a left to right stage track with a six step line and Next on every card, and groups made by themselves (sets of waiting plans by shared page, open reports by the page they name, 31 of 35 sorted). About 6 hours. Waiting on yes. Backlog 164.
 - 21 Dec 2026 (Jasper): item 15 part 2 live (PR 934, migration 20270131000000): active staff gate, sign-in record and alerts, bucket and form limits. Tested on staging first; backup in `backups.r20261221_*`. Part 3 (two-step login) next.
 - 21 Dec 2026 (Jasper): the 27 security checks are now standing rules to build by (not a checklist to run each time): never build anything that weakens one. `CLAUDE.md`, "Security rules".
 - 21 Dec 2026 (Jasper): item 15 part 1 live on `main` (PR 922). Part 2 built (active staff gate, sign-in record and alerts, bucket limits, form limits), waiting on yes to migration 20270131000000. Dashboard steps in `docs/OWNER_TODOS.md`. Backlog 15, spec A14.
