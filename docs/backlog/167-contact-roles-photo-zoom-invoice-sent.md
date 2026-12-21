@@ -1,8 +1,8 @@
 # 167. Job page small things: contact roles, photo zoom, invoice sent date
 
-**Status:** Planned 21 Dec 2026. Cooper's answers 21 Dec: Renter becomes Tenant. Invoice sent column on the Jobs page tab (to confirm). Waiting on the yes.
+**Status:** Yes 21 Dec 2026 (Cooper). Parts A and B building in `claude/jolly-carson-4fgu50`; part C after Jasper's PRs 935 and 936.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
