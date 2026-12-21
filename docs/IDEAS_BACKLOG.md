@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **166**.
+61 open items. Next free item number: **166**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -31,7 +31,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 58 | [Pylon is design only: the pull fills the quote](backlog/058-pylon-is-design-only-the-pull-fills-the-quote.md) | waiting on you |  | Planned 6 Nov 2026, waiting on yes. | `project.html`, `supabase-client.js`, `settings.html`, `pylon-equipment.js` +3 more |
 | 69 | [simPRO quote into a TEops job](backlog/069-simpro-quote-into-a-teops-job.md) | waiting on you |  | Idea 9 Nov 2026, waiting on yes. | `settings.html`, `simpro-import.html`, `sm8-import.html`, `simpro-import-extract.js` +7 more |
 | 74 | [Client portal and lead rewards](backlog/074-client-portal-and-lead-rewards.md) | on staging | Jasper | PRs 1 to 3b part 1 live; 3b part 2 on `staging`; 3c to come; 74b point 7 Part A live 4 Dec 2026, Part B needs Google API access. | `project.html`, `supabase-client.js`, `settings.html`, `style.css` +62 more |
-| 77 | [Whole screen on every page](backlog/077-whole-screen-on-every-page.md) | on staging | Jasper | On `staging` 13 Nov 2026 (PR 431), waiting for release. | `project.html`, `style.css`, `page-budgets.json`, `PROJECT_SPEC.md` +2 more |
+| 77 | [Whole screen on every page](backlog/077-whole-screen-on-every-page.md) | on staging | Jasper | On `staging` 13 Nov 2026 (PR 431), waiting for release. | `project.html`, `style.css`, `page-budgets.json`, `PROJECT_SPEC.md` +1 more |
 | 84 | [Supplier bills with fewer taps](backlog/084-supplier-bills-with-fewer-taps.md) | waiting on you |  | Reviewed 13 Nov 2026, waiting on yes (first slice in PR 475). Build after item 121. | `supabase-client.js`, `supplier-bill-intake.js`, `supplier-bill-inbox.js`, `po-bills.js` +8 more |
 | 87 | [A bill line takes over the hand-typed PO line it is for](backlog/087-a-bill-line-takes-over-the-hand-typed-po-line-it.md) | waiting on you |  | Bug found 13 Nov 2026, planned, waiting on yes. Build after item 121. | `supplier-bill-intake.js`, `po-bills.js`, `supplier-detail.html`, `supplier-bill-inbox.js` +2 more |
 | 89 | [Sparky draws on plans](backlog/089-sparky-draws-on-plans.md) | waiting on you |  | Planned 14 Nov 2026, waiting on yes; parts moved to items 114 and 115. Item 90 first. | `project.html`, `supabase-client.js`, `settings.html`, `electrical-symbols.js` +5 more |
@@ -73,7 +73,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 160 | [New activity dots on the job pipeline](backlog/160-new-activity-dots-on-the-pipeline.md) | on staging | Cooper | Built 21 Dec 2026 with days quiet and the Jobs and Quotes lists (PR 963), on `staging`, live at the next release. Spec A44. | `project.html`, `style.css`, `dashboard.html`, `projects.html` +4 more |
 | 161 | [My emails: my client conversations, who is waiting on who](backlog/161-my-emails-who-is-waiting-on-who.md) | waiting on you | Cooper | Planned 21 Dec 2026 from Cooper's Bugs & Updates idea "My client emails section" (record 19a9970c). Waiting on the yes. | `inbox.html`, `home.html`, `inbox-mine.js`, `archive-completed-jobs.js` |
 | 162 | [Urgent: messages that stay in front until seen](backlog/162-urgent-messages-that-stay-in-front.md) | waiting on you | Cooper | Planned 21 Dec 2026 from Nathan's Bugs & Updates idea "Urgent attention feed" (record 7b1d988a). Waiting on the yes. | `project.html`, `tasks.html`, `home.html`, `chat.html` +5 more |
-| 163 | [Ready to build pile, batched by shared pages](backlog/163-ready-to-build-pile-and-batches.md) | waiting on you | Jasper | Planned 21 Dec 2026 (owner asked). Waiting on the yes. | `build-board.js`, `docs-index.js`, `build-board.html`, `get-build-board.js` +8 more |
 | 164 | [Build board as a live map: where it lives and what it touches](backlog/164-build-board-live-map.md) | waiting on you | Jasper | Planned 21 Dec 2026 (owner asked). Waiting on the yes. Builds after item 163 (PR 947) merges. | `build-board.html`, `build-map.js`, `build-board.css`, `d3-force.js` +8 more |
 | 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | waiting on you |  | Planned 21 Dec 2026 (owner asked). Owner's prices are in; two prices and two readings still to confirm, then the yes to build. | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
 <!-- index:end -->

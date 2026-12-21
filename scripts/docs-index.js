@@ -14,6 +14,11 @@
 //      An item that is "building" or "on staging" also names whose chat is building it,
 //      "**By:** <first name>" under the Stage line (CLAUDE.md, "Two people build"); check
 //      fails without it, and the board shows the name on the card.
+//      An item at Stage "ready to build" (the plan has its yes) must be a whole plan: a
+//      file on a Touches line, a Done means list, and Kind, Size and Best model lines.
+//      docs/BATCHES.md is written from those items: the ones that share a page, script or
+//      function are one batch, built by one chat (backlog item 163; the rules for what
+//      joins a batch are in build-board.js).
 //   2. docs/PROJECT_SPEC.md is an index written from docs/spec/*.md the same way.
 //   3. docs/DECISIONS.md holds one short line per decision. Check fails on a line over
 //      LINE_MAX characters or a file over DECISIONS_MAX bytes; --write moves the oldest
@@ -30,7 +35,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { STAGES, guessStage } = require('../netlify/functions/_shared/build-board');
+const { STAGES, guessStage, BIG_SHARED, makeBatches, batchTable, sizeHours, namesModel } = require('../netlify/functions/_shared/build-board');
 
 const root = path.join(__dirname, '..');
 const docs = path.join(root, 'docs');
@@ -42,7 +47,6 @@ const DECISIONS_KEEP = 14 * 1024; // what --write rolls it back to
 const LINE_MAX = 300;             // one decision line
 const TITLE_MAX = 80;
 const STATUS_MAX = 160;
-const SHARED_FIRST = ['project.html', 'supabase-client.js', 'settings.html', 'style.css'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -67,21 +71,37 @@ function fillMarkers(file, name, body, max = INDEX_MAX) {
 }
 
 // ---- 1. Backlog ----
-function touches(text) {
+// The lines every plan ends with (CLAUDE.md, "Every plan ends with the same footer"). Some plans
+// write them as one paragraph, so each one stops where the next begins.
+const FOOTER = ['Touches', 'Overlaps', 'Kind', 'Size', 'Test on staging', 'Simpler', 'Best model', 'Done means'];
+const NEXT_FOOTER = new RegExp(`\\s\\**(?:${FOOTER.join('|')})\\b[^:\`\\n]{0,40}:`);
+const untilNextFooter = (s) => s.split(NEXT_FOOTER)[0];
+
+// Every file named on an item's Touches lines, the big shared ones first.
+function touchedFiles(text) {
   const names = [];
   for (const line of text.split('\n')) {
     const at = line.search(/(?<!`)Touches\b[^:`]{0,40}:/); // a `Touches:` quoted in backticks is prose about the line, not the line
     if (at < 0) continue;
-    for (const m of line.slice(at).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|json|toml|yml|sh|md))`/g)) {
+    for (const m of untilNextFooter(line.slice(at)).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|json|toml|yml|sh|md))`/g)) {
       const base = m[1].split('/').pop();
       if (!names.includes(base)) names.push(base);
     }
   }
-  const ordered = [...SHARED_FIRST.filter((n) => names.includes(n)), ...names.filter((n) => !SHARED_FIRST.includes(n))];
-  if (!ordered.length) return 'not listed';
-  const shown = ordered.slice(0, 4).map((n) => `\`${n}\``).join(', ');
-  return ordered.length > 4 ? `${shown} +${ordered.length - 4} more` : shown;
+  return [...BIG_SHARED.filter((n) => names.includes(n)), ...names.filter((n) => !BIG_SHARED.includes(n))];
 }
+
+// The index's Touches cell: the first 4, the item file lists them all.
+function touchesCell(files) {
+  if (!files.length) return 'not listed';
+  const shown = files.slice(0, 4).map((n) => `\`${n}\``).join(', ');
+  return files.length > 4 ? `${shown} +${files.length - 4} more` : shown;
+}
+
+// What a plan's footer line says: footerLine(text, 'Size') reads "Size: about 2 hours, one PR",
+// "- Size: ..." and "**Size:** ..." alike, at the start of a line or inside a one-paragraph
+// footer. '' when the plan has none (a `Size:` quoted in backticks is prose about the line).
+const footerLine = (text, name) => untilNextFooter((text.match(new RegExp(`(?:^|[^\`\\w])${name}\\**:\\**[ \\t]*(.+)$`, 'm')) || [])[1] || '').trim();
 
 function backlogItems(dir, strict) {
   const items = [];
@@ -110,7 +130,23 @@ function backlogItems(dir, strict) {
     } else if (strict && stage && !STAGES[stage]) problem(rel, `Stage "${stage}" is not one of: ${Object.keys(STAGES).join(', ')}`);
     const by = ((text.match(/^\*\*By:\*\* (.+)$/m) || [])[1] || '').trim();
     if (strict && !by && (stage === 'building' || stage === 'on staging')) problem(rel, `needs a "**By:** <first name>" line under the Stage line: whose chat is building it (CLAUDE.md, "Two people build")`);
-    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, touches: strict ? touches(text) : '' });
+    const files = strict ? touchedFiles(text) : [];
+    const size = footerLine(text, 'Size');
+    const model = footerLine(text, 'Best model');
+    if (strict && stage === 'ready to build') {
+      // A ready plan is built by a new chat that has only this file, so the file must be the whole plan.
+      const kind = footerLine(text, 'Kind');
+      const missing = [
+        !files.length && 'a file on a "Touches:" line',
+        !/^[^A-Za-z\n`]*Done means/m.test(text) && 'a "Done means" list',
+        !kind && 'a "Kind:" line',
+        !sizeHours(size) && 'a "Size:" line in hours ("Size: about 2 hours, one PR")',
+        !namesModel(model) && 'a "Best model:" line that names Fable, Opus, Sonnet or Haiku',
+      ].filter(Boolean);
+      if (/^\W*bug fix/i.test(kind)) problem(rel, 'is "ready to build" but its Kind is a bug fix: a bug fix skips the pile, the chat that got the yes builds it straight into main');
+      if (missing.length) problem(rel, `is "ready to build" but the plan is missing ${missing.join(', ')}: a new chat builds it from this file alone, so finish the plan or move the Stage back to "waiting on you"`);
+    }
+    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, files, size, model });
   }
   return items;
 }
@@ -128,9 +164,10 @@ const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
   const next = Math.max(0, ...open.map((i) => i.n), ...built.map((i) => i.n)) + 1;
   const cell = (s) => s.replace(/\|/g, '\\|');
   const rows = open.sort((a, b) => a.n - b.n || a.num.localeCompare(b.num))
-    .map((i) => `| ${i.num} | [${cell(i.title)}](backlog/${i.f}) | ${i.stage} | ${cell(i.by)} | ${cell(i.status)} | ${i.touches} |`);
+    .map((i) => `| ${i.num} | [${cell(i.title)}](backlog/${i.f}) | ${i.stage} | ${cell(i.by)} | ${cell(i.status)} | ${touchesCell(i.files)} |`);
   const body = [`${open.length} open items. Next free item number: **${next}**.`, '', '| # | Item | Stage | By | Status | Touches |', '|---|------|-------|----|--------|---------|', ...rows].join('\n');
   fillMarkers(path.join(docs, 'IDEAS_BACKLOG.md'), 'index', body);
+  fillMarkers(path.join(docs, 'BATCHES.md'), 'batches', batchTable(makeBatches(open)));
   const short = (s) => (s.length > STATUS_MAX ? `${s.slice(0, STATUS_MAX - 3)}...` : s);
   const builtRows = built.sort((a, b) => b.n - a.n || b.num.localeCompare(a.num))
     .map((i) => `| ${i.num} | [${cell(i.title)}](archive/backlog/${i.f}) | ${cell(i.by)} | ${cell(short(i.status))} |`);

@@ -26,7 +26,7 @@ Real keys and passwords never go in a chat. If Claude ever needs one it opens a 
 1. Open https://claude.ai/code (or the Code tab in the Claude app on your phone).
 2. Pick the repository **ThomsonEnergy/thomson-projects** (that is TEops) and the environment **thomson-projects** (made 20 Dec 2026, it can reach the test site and the staging database; Default cannot). Add **ThomsonEnergy/website-updates-9e18ed** only when the job is the public website.
 3. In the mode dropdown next to the message box pick **Auto**, so it does not stop for an Allow tap at every database call.
-4. Say what you want in plain words. It answers with a plan. Nothing is built until you say **yes**.
+4. Say what you want in plain words. It answers with a plan. Nothing is built until you say **yes**. A yes on a feature moves the plan to **Ready to build** on the Build board; a new chat builds it (tap Copy on its card and paste the line). A bug fix is built right there.
 5. See what Jasper and you each have on the go in TEops: **Office > Build board**. Your name is on the cards you are building.
 6. The day to day steps from idea to live (plan, yes, build, test, release, bugs, which model): `docs/HOW_WE_BUILD.md`.
 
