@@ -89,3 +89,16 @@ Facts the owner has confirmed, which the code and spec depend on. Update here wh
 
 - Hot water: we sell heat pumps mainly, and electric storage units as well. STCs and the NSW certificates (ESCs and PRCs) are all claimed through Formbay. Not the battery ones: Formbay does not cover the NSW battery PRCs for a home battery or a battery joining a VPP (BESS1, BESS2; checked 7 Dec 2026), so the NSW VPP incentive comes to the customer from the VPP retailer, not from us.
 - Air conditioning brands: Mitsubishi Heavy Industries (MHIA), Mitsubishi Electric, TCL and Daikin, split and ducted. The refrigerant work is done in-house.
+
+## The team
+
+Owner, 21 Dec 2026. Who does what (used by the KPI plan, backlog item 154, and by overheads).
+
+- **Jasper:** owner, does every job: project management, running the company, on-site management, fault finding, customer satisfaction, quoting.
+- **Nathan:** sales and project manager, sometimes on tools.
+- **Cooper:** SAA accredited; solar and electrical quotes, scheduling, invoicing, installing; sometimes on tools.
+- **Guy:** site supervisor, SAA accredited.
+- **Sean:** ordering, site work, some site supervising.
+- **Casey, Dempsey, Jayse:** on-site work only.
+- **Andrew, Levi:** casual only. Indirect overheads never go on casuals.
+- **Jade:** admin only, never on tools.
