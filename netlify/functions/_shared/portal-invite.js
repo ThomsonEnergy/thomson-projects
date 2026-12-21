@@ -29,7 +29,7 @@ async function sendPortalInvite(admin, rawEmail, { resend = false, actorId = nul
   // again by itself on the next save or tick.
   const password = S.newPassword();
   const now = new Date().toISOString();
-  const { error } = await admin.from('portal_accounts').upsert({ email, password_hash: S.hashPassword(password), must_change: true, updated_at: now }, { onConflict: 'email' });
+  const { error } = await admin.from('portal_accounts').upsert({ email, password_hash: S.hashPassword(password), must_change: true, temp_expires_at: new Date(Date.now() + S.TEMP_PASSWORD_DAYS * 24 * 60 * 60 * 1000).toISOString(), updated_at: now }, { onConflict: 'email' });
   if (error) throw error;
   await sendPortalWelcome(admin, { to: email, password, name: scope.firstName });
   await admin.from('portal_accounts').update({ welcome_sent_at: now }).eq('email', email);
