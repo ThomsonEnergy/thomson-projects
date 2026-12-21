@@ -51,7 +51,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=173"></script>
+  <script src="/js/supabase-client.js?v=175"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     function taskRow(task, showPickUp) {
@@ -119,10 +119,7 @@
               completed: true, completed_by: user.id, completed_at: new Date().toISOString(),
             }).eq('id', btn.dataset.id);
             if (doneErr) throw doneErr;
-            // Same gate as the job page: the last required task moves the job out of Awaiting Our Action.
-            if (task?.project_id && task.required_before_scheduling) await refreshPipelineTaskGate(task.project_id);
-            // Same as the job page: the last handover task moves the job on to Ready to Invoice.
-            if (task?.project_id && task.task_type === 'handover') await checkAndAdvanceHandover(task.project_id);
+            // The job's column follows by itself (job_tasks_sync_stage, item 62).
             if (task?.project_id) await logActivity('project', task.project_id, 'task_completed', `Task completed: ${task.description || ''}`);
             await loadTasks();
           } catch (err) {
@@ -317,7 +314,6 @@
           const { error } = await supabaseClient.from('job_tasks').delete().eq('id', prefill.id);
           if (error) throw error;
           overlay.remove();
-          if (prefill.project_id) await refreshPipelineTaskGate(prefill.project_id); // subtasks may have been required too
           if (prefill.project_id) await logActivity('project', prefill.project_id, 'task_deleted', `Task deleted: ${prefill.description || ''}`);
           await loadTasks();
         } catch (err) {
@@ -354,13 +350,7 @@
             ? await supabaseClient.from('job_tasks').update(fields).eq('id', prefill.id)
             : await supabaseClient.from('job_tasks').insert({ ...fields, created_by: user.id });
           if (error) throw error;
-          if (editing) {
-            if (prefill.required_before_scheduling || fields.required_before_scheduling) {
-              if (prefill.project_id) await refreshPipelineTaskGate(prefill.project_id);
-              if (selectedJobId && selectedJobId !== prefill.project_id) await refreshPipelineTaskGate(selectedJobId);
-            }
-            if (selectedJobId) await logActivity('project', selectedJobId, 'task_updated', `Task updated: ${description}`);
-          }
+          if (editing && selectedJobId) await logActivity('project', selectedJobId, 'task_updated', `Task updated: ${description}`);
           overlay.remove();
           await loadTasks();
         } catch (err) {
