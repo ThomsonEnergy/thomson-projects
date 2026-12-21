@@ -53,7 +53,7 @@
 
   <script src="/js/supabase-client.js?v=174"></script>
   <script src="/js/theme.js?v=2"></script>
-  <script src="/js/grow-box.js?v=1"></script>
+  <script src="/js/grow-box.js?v=2"></script>
   <script>
     function taskRow(task, showPickUp) {
       const TODAY = sydneyDateKey(new Date()); // per render, so a page left open overnight stays right
@@ -277,10 +277,7 @@
           overlay.querySelector('#at-required').checked = !!prefill.required_before_scheduling;
         }
       }
-      // Item 159: the description grows to show the whole title; Enter never adds a line break.
-      const descBox = overlay.querySelector('#at-desc');
-      descBox.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) e.preventDefault(); });
-      if (typeof growBoxes === 'function') growBoxes(overlay);
+      growBoxes(overlay); // the description shows the whole title (item 159)
       overlay.querySelector('#at-job-search').addEventListener('input', (e) => {
         clearTimeout(jobSearchTimeout);
         selectedJobId = null;
@@ -329,7 +326,7 @@
       });
       overlay.querySelector('#at-save-btn').addEventListener('click', async () => {
         const msg = overlay.querySelector('#at-msg');
-        const description = overlay.querySelector('#at-desc').value.replace(/\s*\n\s*/g, ' ').trim();
+        const description = overlay.querySelector('#at-desc').value.trim();
         if (!description) { msg.innerHTML = `<div class="error-box">Enter a description.</div>`; return; }
         const assignType = overlay.querySelector('#at-assign-type').value;
         const dueDate = overlay.querySelector('#at-due-date').value || null;

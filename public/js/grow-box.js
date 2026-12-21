@@ -1,6 +1,7 @@
-// Text boxes that grow to fit what is in them (item 159, 21 Dec 2026): a <textarea class="grow-box" rows="1">
-// shows all of its text, never a cut-off single line. Used by the job card's task title (project.html,
-// loaded with the task list) and the Tasks page's Add and Edit task panel (tasks.html).
+// One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a
+// <textarea class="grow-box" rows="1"> grows to fit, never a cut-off single line, and stays one line of
+// text: Enter adds no line break and a pasted one becomes a space. Used by the job card's task title
+// (project.html, loaded with the task list) and the Tasks page's Add and Edit task panel (tasks.html).
 // Typing and pasting resize a box by themselves; call growBoxes(root) after drawing boxes that already
 // hold text. Reads and writes nothing in the database.
 
@@ -13,16 +14,28 @@
   document.head.appendChild(s);
 })();
 
-function growBox(el) {
-  el.style.height = 'auto';
-  if (!el.scrollHeight) return; // not on screen yet: sized when it is drawn or typed in
-  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+const isGrowBox = (el) => el instanceof HTMLTextAreaElement && el.classList.contains('grow-box');
+
+// Every height reset, then every height read, then every height set: one layout for any number of boxes.
+function growBoxes(root) {
+  const boxes = isGrowBox(root) ? [root] : [...(root || document).querySelectorAll('textarea.grow-box')];
+  boxes.forEach((el) => { el.style.height = 'auto'; });
+  // a box not on screen yet (scrollHeight 0) is sized when it is drawn or typed in
+  const heights = boxes.map((el) => (el.scrollHeight ? el.scrollHeight + el.offsetHeight - el.clientHeight : 0));
+  boxes.forEach((el, i) => { if (heights[i]) el.style.height = `${heights[i]}px`; });
 }
 
-function growBoxes(root) {
-  (root || document).querySelectorAll('textarea.grow-box').forEach(growBox);
-}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.isComposing && isGrowBox(e.target)) e.preventDefault();
+});
 
 document.addEventListener('input', (e) => {
-  if (e.target instanceof HTMLTextAreaElement && e.target.classList.contains('grow-box')) growBox(e.target);
+  const el = e.target;
+  if (!isGrowBox(el)) return;
+  if (el.value.includes('\n')) {
+    const at = el.selectionStart;
+    el.value = el.value.replace(/\n/g, ' ');
+    el.setSelectionRange(at, at);
+  }
+  growBoxes(el);
 });

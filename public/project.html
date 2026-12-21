@@ -5460,7 +5460,7 @@
         .jt-detail { padding:2px 0 12px 52px; display:grid; gap:8px; }
         .jt-detail label { margin:0; font-size:12px; color:var(--muted); }
         .jt-detail textarea { min-height:60px; }
-        .jt-req { display:flex; align-items:center; gap:8px; margin:0; font-size:13px; color:var(--text); cursor:pointer; }
+        .jt-req { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); cursor:pointer; }
         .jt-req input { width:auto; margin:0; }
         .jt-detail-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .jt-actions { display:flex; gap:6px; flex-wrap:wrap; }
@@ -5501,18 +5501,8 @@
         supabaseClient.from('project_photos').select('id, url, task_id').eq('project_id', projectId).not('task_id', 'is', null).order('created_at'),
         supabaseClient.auth.getSession(),
         getMyRole(),
-        loadJsOnce('/js/grow-box.js?v=1', () => typeof growBoxes === 'function').catch(() => {}), // the task title box grows to fit (item 159)
       ]);
       if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-
-      const summaryEl = document.getElementById('summary-tasks-line');
-      if (summaryEl) {
-        const outstanding = (tasks || []).filter(t => !t.completed && !t.for_next_visit);
-        const requiredOutstanding = outstanding.filter(t => t.required_before_scheduling);
-        summaryEl.innerHTML = !outstanding.length
-          ? `<p class="subtitle">No open tasks.</p>`
-          : `<p class="subtitle">${outstanding.length} task${outstanding.length === 1 ? '' : 's'} outstanding${requiredOutstanding.length ? `, <span style="color:var(--red);">${requiredOutstanding.length} required before scheduling</span>` : ''}.</p>`;
-      }
 
       // A task carried from an earlier job shows that job's photos of it.
       const carried = (tasks || []).filter(t => t.source_task_id);
@@ -5526,6 +5516,19 @@
       bindJobTaskEvents(listEl);
       renderJobTasks(listEl);
       if (focusSelector) { const f = listEl.querySelector(focusSelector); if (f) f.focus(); }
+      // the task title box grows to fit (item 159); no box is open on first paint, so it loads alongside
+      loadJsOnce('/js/grow-box.js?v=2', () => typeof growBoxes === 'function').then(() => growBoxes(listEl), () => {});
+    }
+
+    // The Summary tab's task count, redrawn with the list so a tick or "Required" change shows at once.
+    function jtSummaryLine(tasks) {
+      const summaryEl = document.getElementById('summary-tasks-line');
+      if (!summaryEl) return;
+      const outstanding = tasks.filter(t => !t.completed && !t.for_next_visit);
+      const requiredOutstanding = outstanding.filter(t => t.required_before_scheduling);
+      summaryEl.innerHTML = !outstanding.length
+        ? `<p class="subtitle">No open tasks.</p>`
+        : `<p class="subtitle">${outstanding.length} task${outstanding.length === 1 ? '' : 's'} outstanding${requiredOutstanding.length ? `, <span style="color:var(--red);">${requiredOutstanding.length} required before scheduling</span>` : ''}.</p>`;
     }
 
     function jtSort(a, b) {
@@ -5538,6 +5541,7 @@
     // away and save in the background; a failed save flips back with a red note.
     function renderJobTasks(listEl) {
       listEl.innerHTML = jobTasksHtml(listEl);
+      jtSummaryLine(listEl._jt.tasks);
       if (typeof growBoxes === 'function') growBoxes(listEl);
     }
 
@@ -5729,13 +5733,16 @@
             jtShowError(listEl, parent.id, 'Could not reopen the main task: ' + friendlyError(err2));
           }
         }
-        // Follow-ups (activity log, scheduling gate, handover advance) run without holding the screen.
-        (async () => {
-          try {
-            await logActivity('project', projectId, done ? 'task_completed' : 'task_reopened', `Task ${done ? 'completed' : 'reopened'}: ${t.description || ''}`);
-            await refreshStageBadge(projectId);
-          } catch (e) { console.error('Task follow-up failed:', e); }
-        })();
+        followUp(projectId, done ? 'task_completed' : 'task_reopened', `Task ${done ? 'completed' : 'reopened'}: ${t.description || ''}`);
+      }
+
+      // Follow-ups to a tick (activity log, then the header badge after the database's stage check) run
+      // without holding the screen.
+      async function followUp(projectId, action, text) {
+        try {
+          await logActivity('project', projectId, action, text);
+          await refreshStageBadge(projectId);
+        } catch (e) { console.error('Task follow-up failed:', e); }
       }
 
       // The header badge follows a stage move the database made (Awaiting Our Action to Ready to Book, handover; item 62)
@@ -5750,13 +5757,9 @@
       // re-checks the job's stage on the change (job_tasks_sync_stage, item 62); the badge and the
       // "required before scheduling" count follow.
       async function setRequired(t, on) {
-        const { projectId } = state();
         if (!(await optimistic(t, { required_before_scheduling: on }, 'Could not change that', true))) return false;
-        try {
-          await logActivity('project', projectId, 'task_updated', `Task ${on ? 'now required' : 'no longer required'} before scheduling: ${t.description || ''}`);
-          await refreshStageBadge(projectId);
-          await reload();
-        } catch (e) { console.error('Task follow-up failed:', e); }
+        jtSummaryLine(state().tasks);
+        followUp(state().projectId, 'task_updated', `Task ${on ? 'now required' : 'no longer required'} before scheduling: ${t.description || ''}`);
         return true;
       }
 
@@ -5915,7 +5918,7 @@
           const v = el.value.trim() || null;
           if (v !== (t.notes || null) && await patch(t.id, { notes: v })) t.notes = v;
         } else if (el.classList.contains('jt-title-edit')) {
-          const v = el.value.replace(/\s*\n\s*/g, ' ').trim(); // one line, however it was pasted
+          const v = el.value.trim();
           if (!v) { el.value = t.description; return; }
           if (v !== t.description && await patch(t.id, { description: v })) {
             t.description = v;
@@ -5931,13 +5934,14 @@
         supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
         supabaseClient.from('projects').select('job_number').eq('id', projectId).single(),
         getMyRole(),
+        loadJsOnce('/js/grow-box.js?v=2', () => typeof growBoxes === 'function').catch(() => {}), // the description grows to fit (item 159)
       ]);
       // A Schedule booking is a pricing-role write (schedule_assignments policy), so only they get the tick.
       const canBook = isPricingRole(myRole);
       const overlay = openModal(`
           <h2>Add task</h2>
           <label style="margin-top:0">Description</label>
-          <input id="at-desc" placeholder="e.g. Check POs and order stock" />
+          <textarea id="at-desc" class="grow-box" rows="1" data-no-writing-help placeholder="e.g. Check POs and order stock"></textarea>
           <label>Type</label>
           <select id="at-task-type">
             <option value="quote">Quote - required before this quote is sent</option>
