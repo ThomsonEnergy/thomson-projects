@@ -1,8 +1,10 @@
 # 156. Billable tick only on job hours
 
-**Status:** Planned 17 Dec 2026 (bug, found while checking crew hours). Waiting on the owner's yes to the plan and the SQL.
+**Status:** Built and live 21 Dec 2026 (bug fix, migration 20270122000000, run on production the same day). Detail in spec A01.
 
-**Stage:** waiting on you
+**Stage:** built
+
+**By:** Jasper
 
 **The bug:** `time_entries.billable` (added 27 Nov 2026 for item 41, migration `20261127145316_invoice_billable_rows.sql`) defaults to true on every entry. So admin, maintenance, TAFE and quoting time (no job, never invoiced) all read as billable: on 17 Dec 2026 every one of the 1,146 entries on production was billable, about 350 of them not job time. Nothing reads the flag for non-job time today (`_shared/job-actuals.js` only loads a job's own entries), so no invoice or overhead figure is wrong, but any report or KPI that counts billable hours (item 154, crew scorecard) would count shed time.
 
@@ -13,7 +15,7 @@
 - The same migration fixes the old rows: `update time_entries set billable = false where (project_id is null or time_category <> 'job') and billable`. Safe to run twice.
 - No page changes. The invoice Bill tick only shows a job's own entries, so it is unchanged.
 
-**Touches:** `supabase/migrations/<new>_billable_job_hours_only.sql`. Read only: `netlify/functions/_shared/job-actuals.js`, `netlify/functions/create-invoice.js`, `netlify/functions/update-invoice-lines.js`.
+**Touches:** `supabase/migrations/20270122000000_billable_job_hours_only.sql`. Read only: `netlify/functions/_shared/job-actuals.js`, `netlify/functions/create-invoice.js`, `netlify/functions/update-invoice-lines.js`.
 
 **Done means:**
 - Clock some admin time in Timesheets: the entry saves with billable off.
