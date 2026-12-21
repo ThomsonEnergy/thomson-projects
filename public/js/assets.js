@@ -36,7 +36,6 @@ async function syncAssetSerialsToProject(projectId, assetType) {
   const value = Array.from(seen).join('\n');
   const { error: upErr } = await supabaseClient.from('projects').update({ [column]: value }).eq('id', projectId);
   if (upErr) return null;
-  if (typeof checkAndAdvanceHandover === 'function') await checkAndAdvanceHandover(projectId);
   return { [column]: value };
 }
 

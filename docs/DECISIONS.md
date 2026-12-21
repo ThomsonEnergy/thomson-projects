@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Cooper): fix: item 62 live (item 123 PR 3, PR 967): pipeline moves done by the database, migration 20270130000000 on production; 21 jobs put right, Awaiting Our Action ones left (owner's B). Backup `backups.r20261221_project_stages`. Spec A06.
 - 21 Dec 2026 (Jasper): the iPhone app is called TEops, not TEgo (owner). Rename planned in backlog 3 (one PR, before the first upload to Apple), waiting on yes. Item 7 (calls and texts) still waits on yes; only its last PR needs the app.
 - 21 Dec 2026 (Jasper): item 165 owner's prices in: panel as the panel prebuild less rail and panel, DC per metre as now, inverter 4 hours, tile feet $80, over 28 degrees $50 a panel, RCBO $120, battery $1,500, NETCC warranty. Four points open. Backlog 165.
 - 21 Dec 2026 (Jasper): Apple Developer membership is switched on (valid through 8 Dec 2027). Owner starting the 9 setup steps in `docs/IOS_APP.md`; steps 1 to 3 put the push keys in Settings > API Keys. Unblocks item 3. `docs/EXTERNAL_ACCOUNTS.md`.
