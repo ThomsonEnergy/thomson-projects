@@ -1,6 +1,6 @@
 # 116. Network applications and CCEWs follow themselves
 
-**Status:** Replanned 21 Dec 2026 as one build in 3 PRs (emails read themselves, Ready to install line and lodge sheet, after the install); waiting on yes and four answers.
+**Status:** Replanned 21 Dec 2026 as one build in 3 PRs (emails read themselves, Ready to install line and lodge sheet, after the install); four answers given 21 Dec 2026; waiting on yes to build.
 
 **Stage:** waiting on you
 
@@ -85,3 +85,12 @@ Size: large, 4 to 6 hours over 3 PRs.
 Test on staging: Admin test login; jobs seeded with copies of the real portal emails (staging has no Gmail key); the five Done means clicks. Fill with Claude is tested on the laptop in Chrome against a real draft application, never submitted.
 Simpler: nobody types an application into TEops, checks three portals for a status, retypes the job into a portal, or downloads and uploads a CCEW; nobody can book an install without seeing it is not approved. Still by hand: pressing Submit in each portal, because neither has an API and the installer is the one declaring.
 Best model: Opus 5.5, effort high, because it is a feature build with a known shape and small migrations (no money or stock).
+
+## Owner's answers and first hand reading, 21 Dec 2026
+
+- **Answers:** (1) a booking on a job that is not ready warns, never stops; (2) Nathan lodges now, Cooper can too, and neither can see the other's applications in the portals; (3) the three sites are now allowed on the cloud environment "Jaspers iPhone"; (4) yes to the API ask emails.
+- **Seeing each other's applications:** PR 1 fixes this inside TEops (every lodger's portal emails land in one list on the DNSP page), as long as each lodger's mailbox is connected (sales@, jasper@, nathan@, guy@ are; cooper@ is not). Whether either portal has a company login is asked in the two emails.
+- **Emails drafted in Jasper's Gmail (not sent):** to Essential Energy (`techconnect@essentialenergy.com.au`, the address on their past emails to us; check it is the right desk) and to the CER portal's support (no address: Service NSW runs support by phone, 13 77 88, Monday to Friday 8am to 4pm; Essential Energy's desk for testing and connection problems is 13 23 91). Each asks for company access, an API or bulk lodgement, and whether a browser assistant typing for a logged in person is allowed.
+- **Read first hand on `www.energy.nsw.gov.au` (page "The NSW Consumer Energy Resources Installer Portal"):** confirmed, an installer can only register, view or claim an installation once the DNSP application is approved in the DNSP's own portal (Essential Energy from 23 Nov 2026), so the grid application is the real gate before an install. Commissioning in the portal covers the CCEW and AEMO's register. The portal has two roles, Applicant and Installer. No API is mentioned. Portal: `installerportal.energy.nsw.gov.au/cer`.
+- **The CER portal's questions are in public guides** (support page `.../installer-portal/cer-installer-portal-support`, folder `/sites/default/files/2026-09/`): "QRG How to perform Installation Notification.pdf", "QRG How to Perform Registration Verification Testing.pdf", "QRG How to Perform Capability Testing.pdf", "CER-QRG-Available-Support-Channels-and-Common-Error-Codes.pdf". The build chat reads these for the commissioning sheet (PR 3), no screenshots needed.
+- **Still needed:** `www.essentialenergy.com.au` refuses automated readers (a "Just a moment" check page), so the Essential application's questions still need screenshots of one real application, taken by whoever lodges the next one. Only PR 2's lodge sheet waits on them; PR 1 does not.
