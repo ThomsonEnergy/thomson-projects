@@ -12,7 +12,8 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
-<link rel="stylesheet" href="/css/build-board.css?v=1" />
+<link rel="stylesheet" href="/css/motion.css?v=1" />
+<link rel="stylesheet" href="/css/build-board.css?v=2" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body class="bm-body" data-view="list">
@@ -32,44 +33,44 @@
       <h1>Build board</h1>
       <span class="bm-site-note" id="bm-site-note" hidden>Test site: the board as this site was built</span>
       <span class="bm-spacer"></span>
-      <div class="bm-search" id="bm-search">
-        <button type="button" class="bm-search-btn" id="bm-search-btn" aria-label="Search the map">
+      <div class="te-search" id="bm-search">
+        <button type="button" class="te-search-btn" id="bm-search-btn" aria-label="Search the map">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
         </button>
-        <input id="bm-q" type="search" placeholder="Item number, page or table" autocomplete="off" aria-label="Search the map" />
+        <input id="bm-q" class="te-search-q" type="search" placeholder="Item number, page or table" autocomplete="off" aria-label="Search the map" />
         <div class="bm-results" id="bm-results" hidden></div>
       </div>
     </header>
     <main class="bm-grid">
       <aside class="bm-side">
-        <nav class="bm-groups" id="bm-groups" aria-label="Stages"><div class="bm-pill" id="bm-pill"></div></nav>
+        <nav class="bm-groups" id="bm-groups" aria-label="Stages"><div class="te-pill" id="bm-pill"></div></nav>
         <div class="bm-list" id="bm-list">
-          <div class="bm-shimmer"></div><div class="bm-shimmer"></div><div class="bm-shimmer"></div><div class="bm-shimmer"></div><div class="bm-shimmer"></div><div class="bm-shimmer"></div>
+          <div class="te-shimmer"></div><div class="te-shimmer"></div><div class="te-shimmer"></div><div class="te-shimmer"></div><div class="te-shimmer"></div><div class="te-shimmer"></div>
         </div>
       </aside>
       <section class="bm-stage" id="bm-stage">
         <canvas id="bm-map" role="img" aria-label="Map of every build item and the pages, scripts, functions and tables it touches"></canvas>
         <div class="bm-hint" id="bm-hint">Left to right is how far along. Tap a dot to see what it touches.</div>
         <div class="bm-legend" id="bm-legend"></div>
-        <button type="button" class="bm-btn bm-fit" id="bm-fit">Whole map</button>
-        <div class="bm-card" id="bm-card" hidden></div>
-        <div class="bm-skel" id="bm-skel">Loading the map</div>
+        <button type="button" class="secondary btn-sm bm-fit" id="bm-fit">Whole map</button>
+        <div class="bm-card te-grow" id="bm-card" hidden></div>
+        <div class="te-skel" id="bm-skel">Loading the map</div>
       </section>
     </main>
   </div>
 
   <div class="bm-switch" id="bm-switch" role="tablist" aria-label="List or map">
-    <div class="bm-pill" id="bm-switch-pill"></div>
+    <div class="te-pill" id="bm-switch-pill"></div>
     <button type="button" data-view="list" class="on">List</button>
     <button type="button" data-view="map">Map</button>
   </div>
-  <div class="bm-plan" id="bm-plan" hidden><div class="bm-plan-box"><div class="bm-plan-head"><h2 id="bm-plan-title"></h2><button type="button" class="bm-btn" id="bm-plan-close">Close</button></div><div class="bm-md" id="bm-plan-body"></div></div></div>
 
   <script src="/js/supabase-client.js?v=175"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/vendor/d3-force.js?v=1"></script>
-  <script src="/js/build-map-list.js?v=1"></script>
-  <script src="/js/build-map.js?v=1"></script>
+  <script src="/js/motion.js?v=1"></script>
+  <script src="/js/build-map-list.js?v=2"></script>
+  <script src="/js/build-map.js?v=2"></script>
   <script>
     // Build board (backlog items 149, 163 and 164). Admin only. Logs in, checks the role, then hands the
     // map (public/js/build-map.js) a way to read get-build-board, which reads the backlog docs from

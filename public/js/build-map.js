@@ -7,69 +7,86 @@
 // one thing it writes is the settled file layout, cached in localStorage (te-build-map-layout-v1).
 // Lays out with d3-force (public/js/vendor/d3-force.js): the files from the wiring alone, in slices
 // across frames so the page stays alive; the items each load with a small, quick simulation.
+// It draws only while something moves: for 15 s after any activity (a read, a tap, a drag, a
+// flight), then it rests until the next one.
 function startBuildMap(opts) {
   'use strict';
   const LAYOUT_KEY = 'te-build-map-layout-v1';
-  const REFRESH_MS = 60000;
+  const REFRESH_MS = 60000, LIVE_MS = 15000;
   const $ = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  const ease = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const coarse = matchMedia('(pointer: coarse)').matches;
   const phone = matchMedia('(max-width: 860px)');
 
   const STAGES = {
     reported: { label: 'Reported', css: '--s-reported' },
-    you: { label: 'Needs your yes', css: '--s-you' },
-    ready: { label: 'Ready to build', css: '--s-ready' },
-    building: { label: 'Building', css: '--s-building' },
-    staging: { label: 'On staging', css: '--s-staging' },
     planned: { label: 'Planned', css: '--s-planned' },
     others: { label: 'Waiting on others', css: '--s-planned', hollow: true },
     idea: { label: 'Idea', css: '--s-planned', hollow: true },
+    you: { label: 'Needs your yes', short: 'Your yes', css: '--s-you' },
+    ready: { label: 'Ready to build', short: 'Ready', css: '--s-ready' },
+    building: { label: 'Building', css: '--s-building' },
+    staging: { label: 'On staging', short: 'Staging', css: '--s-staging' },
     live: { label: 'Live', css: '--s-live' },
   };
-  // The track, left to right, in the order a build moves along it.
-  const STOPS = [
-    { key: 'reported', title: 'Reported', stages: ['reported'] },
-    { key: 'planned', title: 'Planned', stages: ['planned', 'others', 'idea'] },
-    { key: 'you', title: 'Needs your yes', stages: ['you'] },
-    { key: 'ready', title: 'Ready to build', stages: ['ready'] },
-    { key: 'building', title: 'Building', stages: ['building'] },
-    { key: 'staging', title: 'On staging', stages: ['staging'] },
-    { key: 'live', title: 'Live', stages: ['live'] },
-  ];
-  const BIG = new Set(['project.html', 'js/supabase-client.js', 'settings.html', 'css/style.css']);
-  const RADIUS = { page: 5.5, script: 3.4, fn: 3.6, shared: 3.1, table: 3.8, style: 3.6, rpc: 3, new: 4.4 };
-  // How hard each kind of dot is pulled to its place. hub: strings to the four big shared files pull less.
-  const G = { fileX: 0.008, fileY: 0.05, itemX: 0.42, itemY: 0.34, link: 0.3, hub: 0.3 };
+  // The track, left to right, in the order a build moves along it. The list's groups come from it too.
+  const STOPS = [['reported', ['reported']], ['planned', ['planned', 'others', 'idea']], ['you', ['you']], ['ready', ['ready']], ['building', ['building']], ['staging', ['staging']], ['live', ['live']]]
+    .map(([key, stages]) => ({ key, stages, title: STAGES[key].label, short: STAGES[key].short || STAGES[key].label }));
+  const RADIUS = { page: 5.5, script: 3.4, fn: 3.6, shared: 3.1, table: 3.8, style: 3.6, new: 4.4 };
+  // Every force number, for the file layout, the item placement and the drag. hub: strings to the
+  // four big shared files pull less, so the stops hold.
+  const G = {
+    fileX: 0.008, fileY: 0.05, fileLink: 46, fileLinkK: 0.32, coLink: 40, coLinkK: 0.15, fileCharge: -34, chargeMax: 520, fileCollide: 6.5,
+    itemX: 0.42, itemY: 0.34, itemLink: 90, link: 0.3, hub: 0.3, mate: 30, mateK: 0.55, charge: -90, liveCharge: -30, itemChargeMax: 240,
+    collide: 17, liveCollide: 10.5, toFilesX: 0.02, toFilesY: 0.003,
+  };
   const KMIN = 0.16, KMAX = 5;
+  const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  const LABEL = [`11px ${FONT}`, `600 11px ${FONT}`];
 
   const canvas = $('bm-map'), ctx = canvas.getContext('2d'), stage = $('bm-stage'), card = $('bm-card');
+  const BIG = new Set(); // the four big shared files, as the server names them
   // Shared with build-map-list.js. The arrays are filled in place, so both files keep one reference.
   const M = {
-    dots: [], out: [], inn: [], fileItems: [], fileReports: [], links: [], mates: [],
+    dots: [], out: [], inn: [], fileItems: [], fileReports: [], links: [], mates: [], numAt: new Map(),
     D: null, F: 0, R0: 0, sel: null, group: 'you', groupStages: new Set(['you']),
-    STAGES, BIG, phone, reduce, coarse, loadPlan: opts.loadPlan,
+    STAGES, STOPS, BIG, phone, loadPlan: opts.loadPlan, $, clamp, cut, ease,
   };
   const { dots, out, inn, fileItems, fileReports } = M;
-  let flowsAlways = [], landmarks = new Set(), hover = -1;
+  let flowsAlways = [], landmarks = new Set(), hover = -1, byStage = {}, itemOrder = [], fileBuckets = [];
   const view = { x: 0, y: 0, k: 1 };
-  let W = 0, H = 0, dpr = 1, fitted = false, flight = null, sim = null, frameNo = 0, dirty = true;
-  let fileSim = null, settle = null, glide = null, moved = false, raf = 0, drawn = false;
-  let lastMap = null, lastSig = '', lastRead = 0, reading = false;
+  let W = 0, H = 0, dpr = 1, fitted = false, flight = null, sim = null, frameNo = 0, dirty = true, font = '';
+  let fileSim = null, settle = null, glide = null, moved = false, raf = 0, drawn = false, layoutKey = null;
+  let liveUntil = 0, clock = 0, lastNow = 0;
+  let lastMap = null, lastSig = '', lastPanel = '', lastRead = 0, reading = false;
   const col = {};
   let P = null; // the panels (build-map-list.js)
+
+  // Draw on the next frame; wake also lets the dots drift and the lights run for a while.
+  function kick() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+  function touch() { dirty = true; kick(); }
+  function wake() { liveUntil = performance.now() + LIVE_MS; touch(); }
+  function setFont(f) { if (font !== f) { ctx.font = f; font = f; } }
 
   function readColours() {
     const cs = getComputedStyle(document.documentElement);
     const v = (n) => cs.getPropertyValue(n).trim();
     for (const key of Object.keys(STAGES)) col[key] = v(STAGES[key].css);
     Object.assign(col, { ink: v('--dot-ink'), file: v('--file'), fileHot: v('--file-hot'), wire: v('--wire'), text: v('--text'), muted: v('--muted'), bg: v('--map-bg'), accent: v('--accent'), amber: v('--amber') });
-    dirty = true;
+    touch();
   }
 
   // ---- Data in, dots out ----
   const keyOf = (d) => (d.kind === 'file' ? `f:${d.id}` : d.kind === 'item' ? `i:${d.it.n}` : `r:${d.rp.id}`);
+  const stageOf = (d) => (d.kind === 'item' ? d.it.s : d.kind === 'report' ? 'reported' : null);
+  function inStages(stages) {
+    const list = [];
+    for (let i = M.F; i < dots.length; i++) if (stages.includes(stageOf(dots[i]))) list.push(i);
+    return list;
+  }
   // A steady wobble per dot, the same each visit (from its name, not its place in the list).
   function wobble(key, base, spread) {
     let h = 2166136261;
@@ -77,15 +94,23 @@ function startBuildMap(opts) {
     const r = (salt) => { const s = Math.sin((h >>> 0) / 4294967 + salt * 78.233) * 43758.5453; return s - Math.floor(s); };
     return { w1: base + r(1) * spread, w2: base + r(2) * spread, p1: r(3) * 6.28, p2: r(4) * 6.28 };
   }
-  const nums = (text) => (String(text || '').replace(/\+\d+ more/g, '').match(/\d+/g) || []);
+  // Each dot's name and its width, plain and bold, measured once.
+  function labelOf(d, text, withNum) {
+    const w = (t) => LABEL.map((f) => { setFont(f); return ctx.measureText(t).width; });
+    d.lab = text; d.lw = w(text);
+    if (withNum) { d.labN = withNum; d.lwN = w(withNum); }
+  }
 
   function build(data, map) {
     const prev = new Map(dots.map((d) => [keyOf(d), d]));
     for (const a of [dots, out, inn, fileItems, fileReports, M.links, M.mates]) a.length = 0;
+    M.numAt.clear();
+    BIG.clear();
+    for (const id of data.big || []) BIG.add(id);
     const items = data.items || [];
     const touched = new Set(items.flatMap((it) => it.files || []));
-    // 1. Files: the map's nodes (an RPC only when a plan names it), the files plans will add, less any nothing joins to.
-    let nodes = (map.nodes || []).filter((n) => n[1] !== 'rpc' || touched.has(n[0]));
+    // 1. Files: the map's nodes and the files plans will add, less any nothing joins to.
+    let nodes = (map.nodes || []).slice();
     const known = new Set(nodes.map((n) => n[0]));
     const wires = (map.links || []).filter(([a, b]) => known.has(a) && known.has(b));
     for (const f of touched) if (!known.has(f) && f.startsWith('new:')) { nodes.push([f, 'new', f.slice(4), '']); known.add(f); }
@@ -96,17 +121,25 @@ function startBuildMap(opts) {
     M.F = nodes.length;
     nodes.forEach(([id, k, name, about]) => {
       const old = prev.get(`f:${id}`);
-      dots.push({ kind: 'file', k, id, name, d: about, x: old ? old.x : NaN, y: old ? old.y : NaN, r: (RADIUS[k] || 3.6) + (BIG.has(id) ? 3 : 0), rmin: 1.5, amp: 2.2, ...wobble(id, 0.5, 0.6), sx: 0, sy: 0, rs: 0, open: 0 });
+      const d = { kind: 'file', k, id, name, d: about, x: old ? old.x : NaN, y: old ? old.y : NaN, r: (RADIUS[k] || 3.6) + (BIG.has(id) ? 3 : 0), rmin: 1.5, amp: 2.2, ...wobble(id, 0.5, 0.6), sx: 0, sy: 0, rs: 0, open: 0 };
+      labelOf(d, name);
+      dots.push(d);
       out.push([]); inn.push([]); fileItems.push([]); fileReports.push([]);
     });
     for (const [a, b, t] of wires) { const i = at.get(a), j = at.get(b); if (i == null || j == null) continue; M.links.push([i, j, t]); out[i].push({ o: j, t }); inn[j].push({ o: i, t }); }
-    // 2. Items: one dot each, a string to every file its plan names.
-    items.forEach((raw) => {
+    // 2. Items, in the board's order: one dot each, a string to every file its plan names.
+    byStage = {};
+    for (const raw of items) {
       const i = dots.length, s = STAGES[raw.stage] ? raw.stage : 'planned', live = s === 'live', old = prev.get(`i:${raw.num}`);
-      const it = { n: String(raw.num), t: raw.title || '', s, by: raw.by || '', st: raw.status || '', f: [...new Set((raw.files || []).map((f) => at.get(f)).filter((f) => f != null))], date: raw.date || 0, set: raw.set, ref: raw.ref, file: raw.file, from: raw.from || [], batch: null };
-      dots.push({ kind: 'item', it, x: old ? old.x : NaN, y: old ? old.y : NaN, was: old ? old.it.s : null, r: live ? 8 : 13, rmin: live ? 3.4 : 6, amp: 3, ...wobble(`i${it.n}`, 0.4, 0.5), sx: 0, sy: 0, rs: 0 });
+      const it = { n: String(raw.num), t: raw.title || '', s, by: raw.by || '', st: raw.status || '', f: [...new Set((raw.files || []).map((f) => at.get(f)).filter((f) => f != null))], ref: raw.ref, file: raw.file, from: raw.from || [], set: null, batch: null };
+      const d = { kind: 'item', it, x: old ? old.x : NaN, y: old ? old.y : NaN, was: old ? old.it.s : null, r: live ? 8 : 13, rmin: live ? 3.4 : 6, amp: 3, ...wobble(`i${it.n}`, 0.4, 0.5), sx: 0, sy: 0, rs: 0 };
+      d.own = it.f.filter((f) => !BIG.has(dots[f].id)); d.hub = it.f.filter((f) => BIG.has(dots[f].id));
+      labelOf(d, cut(it.t, 34), `${it.n} ${cut(it.t, 34)}`);
+      dots.push(d);
+      M.numAt.set(it.n, i);
+      (byStage[s] = byStage[s] || []).push(d);
       for (const f of it.f) { fileItems[f].push(i); if (!live) dots[f].open++; }
-    });
+    }
     M.R0 = dots.length;
     // 3. Reports with no plan yet: small dots under the Reported stop, each group tied to the page its words name.
     const rgroups = (data.rgroups || []).map((g) => ({ name: g.name, f: g.file && at.has(g.file) ? at.get(g.file) : null, line: g.line, dots: [] }));
@@ -114,38 +147,62 @@ function startBuildMap(opts) {
       const g = rgroups[rp.group];
       if (!g) continue;
       const i = dots.length, old = prev.get(`r:${rp.id}`);
-      dots.push({ kind: 'report', rp: { id: rp.id, t: rp.title || '', kind: rp.kind, page: rp.page || '', when: rp.when || '', text: rp.text || '', g: rp.group }, name: rp.title || '', x: old ? old.x : NaN, y: old ? old.y : NaN, r: 6.5, rmin: 3, amp: 1.4, ...wobble(`r${rp.id}`, 0.4, 0.5), sx: 0, sy: 0, rs: 0 });
+      const d = { kind: 'report', rp: { id: rp.id, t: rp.title || '', kind: rp.kind, page: rp.page || '', when: rp.when || '', text: rp.text || '', g: rp.group }, name: rp.title || '', x: old ? old.x : NaN, y: old ? old.y : NaN, r: 6.5, rmin: 3, amp: 1.4, ...wobble(`r${rp.id}`, 0.4, 0.5), sx: 0, sy: 0, rs: 0 };
+      labelOf(d, cut(d.name, 34));
+      dots.push(d);
       g.dots.push(i);
       if (g.f != null) fileReports[g.f].push(i);
     }
-    for (const g of rgroups) g.n = g.dots.length;
-    const numAt = new Map();
-    for (let i = M.F; i < M.R0; i++) numAt.set(dots[i].it.n, i);
-    const toDots = (list) => list.map((n) => numAt.get(String(n))).filter((i) => i != null);
+    const toDots = (list) => (list || []).map((n) => M.numAt.get(String(n))).filter((i) => i != null);
     const pairUp = (list) => list.forEach((a, x) => list.slice(x + 1).forEach((b) => M.mates.push([a, b])));
     // 4. Sets: plans waiting on a yes that are best built together. Batches: plans with a yes, one chat each.
-    const sets = (data.sets || []).map((s) => ({ f: at.has(s.file) ? at.get(s.file) : null, name: at.has(s.file) ? dots[at.get(s.file)].name : s.file, items: s.items, hours: s.hours, line: s.line, dots: toDots(s.items) }));
-    sets.forEach((s) => pairUp(s.dots));
-    const batches = (data.batches || []).map((b) => {
-      const holds = String(b.hold || '').split(';').map((h) => h.trim()).filter(Boolean).map((h) => ({ i: numAt.get((h.match(/^\d+/) || [''])[0]), by: (h.match(/\(([^)]+)\)/) || ['', ''])[1], text: h })).filter((h) => h.i != null);
-      return { id: String(b.id), items: b.items || [], shared: b.shared || '', hours: b.hours || '', model: b.model || '', line: b.line || '', hold: b.hold || '', join: b.join || '', dots: toDots(b.items || []), joinDots: toDots(nums(b.join)), holds };
-    });
+    const sets = (data.sets || []).map((s) => ({ f: at.has(s.file) ? at.get(s.file) : null, name: at.has(s.file) ? dots[at.get(s.file)].name : s.file, hours: s.hours, line: s.line, dots: toDots(s.items) }));
+    sets.forEach((s, n) => { pairUp(s.dots); for (const i of s.dots) dots[i].it.set = n; });
+    const batches = (data.batches || []).map((b) => ({
+      id: String(b.id), items: b.items || [], hours: b.hours || '', model: b.model || '', line: b.line || '', hold: b.hold || [], join: b.join || [],
+      dots: toDots(b.items), joinDots: toDots(b.join), holds: (b.hold || []).map((h) => ({ i: M.numAt.get(String(h.num)), by: h.by || '' })).filter((h) => h.i != null),
+    }));
     batches.forEach((b, n) => { pairUp(b.dots); for (const i of b.dots) dots[i].it.batch = n; });
     M.D = {
       live: data.live !== false, key: data.key || '', sets, rgroups, batches, todos: data.todos || [], pulls: data.pulls || [],
-      stops: STOPS.map((s) => ({ ...s, count: s.key === 'reported' ? dots.length - M.R0 : items.filter((it) => s.stages.includes(it.stage)).length, x: 0, r: 0 })),
+      stops: STOPS.map((s) => ({ ...s, count: inStages(s.stages).length, x: 0, r: 0 })),
       trackY: 0, itemY: 0, centres: {},
     };
     flowsAlways = [];
-    for (let i = M.F; i < M.R0; i++) { const d = dots[i]; if (d.it.s === 'building' || d.it.s === 'staging') for (const f of d.it.f) flowsAlways.push({ a: i, b: f, c: d.it.s }); }
+    for (const s of ['building', 'staging']) for (const d of byStage[s] || []) for (const f of d.it.f) flowsAlways.push({ a: dots.indexOf(d), b: f, c: s });
     const busiest = dots.slice(0, M.F).map((d, i) => i).filter((i) => dots[i].open > 0).sort((a, b) => dots[b].open - dots[a].open).slice(0, 10);
     landmarks = new Set(busiest);
     dots.forEach((d, i) => { if (i < M.F && BIG.has(d.id)) landmarks.add(i); });
     if (sim) sim.stop();
-    hover = -1; sim = null; down = null;
+    hover = -1; sim = null; down = null; M.sel = null;
+    bucketFiles(); orderItems();
   }
-  const idx = (n) => dots.findIndex((d) => d.kind === 'item' && d.it.n === String(n));
-  const stageOf = (d) => (d.kind === 'item' ? d.it.s : d.kind === 'report' ? 'reported' : null);
+
+  // ---- What each frame draws, worked out when it changes rather than every frame ----
+  function alphaOf(i, d) {
+    const sel = M.sel;
+    if (sel) return sel.hi.has(i) ? 1 : sel.soft.has(i) ? 0.6 : 0.1;
+    if (d.kind === 'item') return M.groupStages.has(d.it.s) ? 1 : 0.62;
+    if (d.kind === 'report') return M.groupStages.has('reported') ? 1 : 0.7;
+    return d.open ? 0.9 : 0.5;
+  }
+  // The file dots in buckets by how bright, how dark and what shape, so a frame is a few paths.
+  function bucketFiles() {
+    const sel = M.sel, map = new Map();
+    for (let i = 0; i < M.F; i++) {
+      const d = dots[i], a = alphaOf(i, d), hot = sel ? sel.hi.has(i) || sel.soft.has(i) : d.open > 0;
+      const type = d.k === 'table' ? 1 : d.k === 'new' ? 2 : 0, key = `${a}|${hot}|${type}`;
+      if (!map.has(key)) map.set(key, { a, hot: hot ? 1 : 0, type, list: [] });
+      map.get(key).list.push(d);
+    }
+    fileBuckets = [...map.values()].sort((x, y) => x.a - y.a || x.hot - y.hot || x.type - y.type);
+  }
+  // The items, live underneath, the brightest on top.
+  function orderItems() {
+    itemOrder = [];
+    for (let i = M.F; i < M.R0; i++) itemOrder.push({ d: dots[i], i, a: alphaOf(i, dots[i]) });
+    itemOrder.sort((x, y) => (x.d.it.s === 'live' ? 0 : 1) - (y.d.it.s === 'live' ? 0 : 1) || x.a - y.a);
+  }
 
   // ---- Layout: the files from the wiring alone, cached; the items on every load ----
   function readCache() {
@@ -154,19 +211,22 @@ function startBuildMap(opts) {
   function writeCache() {
     const pos = {};
     for (let i = 0; i < M.F; i++) pos[dots[i].id] = [Math.round(dots[i].x), Math.round(dots[i].y)];
+    layoutKey = M.D.key;
     try { localStorage.setItem(LAYOUT_KEY, JSON.stringify({ key: M.D.key, pos })); } catch (e) { /* storage full or blocked: lay out again next time */ }
   }
   // A file no wiring joins (a new file a plan will add) sits with the other files of the plans that name it.
   function coFiles(i) {
     const set = new Set();
-    for (const j of fileItems[i]) for (const f of dots[j].it.f) if (f !== i && !BIG.has(dots[f].id)) set.add(f);
+    for (const j of fileItems[i]) for (const f of dots[j].own) if (f !== i) set.add(f);
     return [...set];
   }
   function startFileLayout() {
-    const cache = readCache(), F = M.F;
+    const F = M.F;
+    if (dots.slice(0, F).every((d) => !isNaN(d.x))) { if (layoutKey !== M.D.key) writeCache(); return; }
+    const cache = readCache();
     for (let i = 0; i < F; i++) { const d = dots[i], p = cache && cache.pos[d.id]; if (isNaN(d.x) && p) { d.x = p[0]; d.y = p[1]; } }
     const have = dots.slice(0, F).filter((d) => !isNaN(d.x)).length;
-    if (have === F) { if (!cache || cache.key !== M.D.key) writeCache(); return; }
+    if (have === F) { layoutKey = cache.key; if (cache.key !== M.D.key) writeCache(); return; }
     const full = have < F * 0.5;
     if (full) {
       dots.slice(0, F).forEach((d, i) => { const a = i * 2.399963, r = 40 + 17 * Math.sqrt(i); d.x = Math.cos(a) * r * 1.5; d.y = Math.sin(a) * r * 0.55; });
@@ -190,22 +250,23 @@ function startBuildMap(opts) {
     const degree = new Array(F).fill(0);
     for (const l of L) { degree[l.source]++; degree[l.target]++; }
     fileSim = d3.forceSimulation(dots.slice(0, F))
-      .force('link', d3.forceLink(L).distance((l) => (l.co ? 40 : 46)).strength((l) => (l.co ? 0.15 : 0.32 / Math.min(degree[l.source.index], degree[l.target.index]))))
-      .force('charge', d3.forceManyBody().strength(-34).distanceMax(520).theta(0.9))
-      .force('collide', d3.forceCollide(6.5).strength(0.9))
+      .force('link', d3.forceLink(L).distance((l) => (l.co ? G.coLink : G.fileLink)).strength((l) => (l.co ? G.coLinkK : G.fileLinkK / Math.min(degree[l.source.index], degree[l.target.index]))))
+      .force('charge', d3.forceManyBody().strength(G.fileCharge).distanceMax(G.chargeMax).theta(0.9))
+      .force('collide', d3.forceCollide(G.fileCollide).strength(0.9))
       .force('x', d3.forceX(0).strength(G.fileX))
       .force('y', d3.forceY(0).strength(G.fileY))
       .stop();
     if (!full) fileSim.alpha(0.3);
     settle = { full, ticks: 0, max: full ? 300 : 90 };
     skeleton(reduce.matches ? 'Drawing the map' : null);
+    wake();
   }
   // A few ticks a frame, about 9 ms, so the map is seen settling rather than the page freezing.
   // A refresh that lands mid-settle (the tab was hidden) finishes it first, all at once.
   function stepLayout(budget) {
     const t0 = performance.now();
     do { fileSim.tick(); settle.ticks++; } while (performance.now() - t0 < budget && settle.ticks < settle.max && fileSim.alpha() >= 0.002);
-    if (settle.ticks % 30 < 2 && settle.full && !reduce.matches) placeItems(false);
+    if (settle.ticks % 30 < 2 && settle.full && !reduce.matches) placeItems(false, 25); // a quick preview while the files move
     if (settle.ticks >= settle.max || fileSim.alpha() < 0.002) {
       for (let i = 0; i < M.F; i++) { dots[i].fx = null; dots[i].fy = null; }
       const full = settle.full;
@@ -221,7 +282,7 @@ function startBuildMap(opts) {
   // Each stop is as wide as its cluster, left to right with a gap, centred over the files.
   // Items are pulled to their stop, apart from each other, to their set or batch mates, and a
   // little toward their own files (so a plan on the left of the files sits on the left of its stop).
-  function placeItems(animate) {
+  function placeItems(animate, ticks) {
     const D = M.D, F = M.F, R0 = M.R0;
     let cx = 0;
     const ys = [];
@@ -229,7 +290,7 @@ function startBuildMap(opts) {
     cx = F ? cx / F : 0;
     ys.sort((a, b) => a - b);
     const top = ys.length ? ys[Math.floor(ys.length * 0.03)] : 0;
-    for (const st of D.stops) st.r = st.key === 'reported' ? (st.count ? 128 : 80) : Math.max(80, Math.sqrt(st.count) * (st.key === 'live' ? 10.5 : 17) * 1.15 + 20);
+    for (const st of D.stops) st.r = st.key === 'reported' ? (st.count ? 128 : 80) : Math.max(80, Math.sqrt(st.count) * (st.key === 'live' ? G.liveCollide : G.collide) * 1.15 + 20);
     let x = 0;
     for (const st of D.stops) { x += st.r; st.x = x; x += st.r + 46; }
     const shift = cx - (x - 46) / 2;
@@ -242,23 +303,23 @@ function startBuildMap(opts) {
     const nodes = [], rank = {};
     for (let i = F; i < R0; i++) {
       const d = dots[i], s = d.it.s, [sx, sy] = D.centres[s];
-      const n = (rank[s] = (rank[s] || 0) + 1), a = n * 2.399963, r = 6 * Math.sqrt(n) * 3;
+      const n = (rank[s] = (rank[s] || 0) + 1), a = n * 2.399963, r = 18 * Math.sqrt(n);
       const warm = !isNaN(d.x) && (d.was == null || d.was === s);
-      const own = d.it.f.filter((f) => !BIG.has(dots[f].id));
-      nodes.push({ i, s, x: warm ? d.x : sx + Math.cos(a) * r, y: warm ? d.y : sy + Math.sin(a) * r, mx: own.length ? own.reduce((t, f) => t + dots[f].x, 0) / own.length : null, my: own.length ? own.reduce((t, f) => t + dots[f].y, 0) / own.length : null });
+      const mean = (key) => d.own.reduce((t, f) => t + dots[f][key], 0) / d.own.length;
+      nodes.push({ i, s, x: warm ? d.x : sx + Math.cos(a) * r, y: warm ? d.y : sy + Math.sin(a) * r, mx: d.own.length ? mean('x') : null, my: d.own.length ? mean('y') : null });
     }
     const at = new Map(nodes.map((n, j) => [n.i, j]));
     const mates = M.mates.map(([a, b]) => ({ source: at.get(a), target: at.get(b) }));
-    const toFiles = (alpha) => { for (const n of nodes) if (n.mx != null) { n.vx += (n.mx - n.x) * 0.02 * alpha; n.vy += (n.my - n.y) * 0.003 * alpha; } };
+    const toFiles = (alpha) => { for (const n of nodes) if (n.mx != null) { n.vx += (n.mx - n.x) * G.toFilesX * alpha; n.vy += (n.my - n.y) * G.toFilesY * alpha; } };
     const s2 = d3.forceSimulation(nodes)
       .force('x', d3.forceX((n) => D.centres[n.s][0]).strength(G.itemX))
       .force('y', d3.forceY(itemY).strength(G.itemY))
-      .force('collide', d3.forceCollide((n) => (n.s === 'live' ? 10.5 : 17)).strength(0.9))
-      .force('charge', d3.forceManyBody().strength((n) => (n.s === 'live' ? -30 : -90)).distanceMax(240))
-      .force('mate', d3.forceLink(mates).distance(30).strength(0.55))
+      .force('collide', d3.forceCollide((n) => (n.s === 'live' ? G.liveCollide : G.collide)).strength(0.9))
+      .force('charge', d3.forceManyBody().strength((n) => (n.s === 'live' ? G.liveCharge : G.charge)).distanceMax(G.itemChargeMax))
+      .force('mate', d3.forceLink(mates).distance(G.mate).strength(G.mateK))
       .force('files', toFiles)
       .stop();
-    for (let t = 0; t < 220; t++) s2.tick();
+    for (let t = 0; t < (ticks || 220); t++) s2.tick();
     const moves = [];
     const put = (d, x1, y1) => {
       if (animate && !isNaN(d.x) && !reduce.matches && Math.hypot(d.x - x1, d.y - y1) > 0.5) moves.push({ d, x0: d.x, y0: d.y, x1, y1 });
@@ -267,17 +328,18 @@ function startBuildMap(opts) {
     for (const n of nodes) { put(dots[n.i], n.x, n.y); dots[n.i].was = n.s; }
     // Report groups sit in a fixed grid under the Reported stop, a small ring per group.
     const COLS = [-96, 0, 96], rx = D.stops[0].x;
+    let low = Infinity;
     D.rgroups.forEach((g, n) => {
       const gx = rx + COLS[n % 3], gy = itemY - 84 + Math.floor(n / 3) * 76;
       g.dots.forEach((i, m) => {
         const ring = g.dots.length === 1 ? 0 : g.dots.length === 2 ? 9 : 14, a = (m / g.dots.length) * Math.PI * 2 - Math.PI / 2;
         put(dots[i], gx + Math.cos(a) * ring, gy + Math.sin(a) * ring);
+        low = Math.min(low, gy + Math.sin(a) * ring - 20);
       });
     });
-    const tops = [...nodes.map((n) => n.y - (n.s === 'live' ? 8 : 13)), ...dots.slice(R0).map((d, n) => (moves.find((m) => m.d === d) || { y1: d.y }).y1 - 20)];
-    D.trackY = Math.min(itemY - 60, ...tops) - 44;
+    D.trackY = Math.min(itemY - 60, low, ...nodes.map((n) => n.y - (n.s === 'live' ? 8 : 13))) - 44;
     glide = moves.length ? { t0: performance.now(), ms: 600, moves } : null;
-    dirty = true;
+    if (glide) wake(); else touch();
   }
 
   // ---- The view: fit, fly, zoom ----
@@ -286,7 +348,8 @@ function startBuildMap(opts) {
     W = r.width; H = r.height;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    dirty = true;
+    font = ''; // a resized canvas forgets its font
+    touch();
     if (W && H && M.D && !fitted) { fitted = true; if (M.sel) flyToSel(false); else fitAll(false); }
   }
   function boundsOf(list) {
@@ -300,8 +363,9 @@ function startBuildMap(opts) {
     return { k, x: pad.l + (W - pad.l - pad.r) / 2 - ((b.x0 + b.x1) / 2) * k, y: pad.t + (H - pad.t - pad.b) / 2 - ((b.y0 + b.y1) / 2) * k };
   }
   function fly(to, animate) {
-    if (animate === false || reduce.matches) { Object.assign(view, to); flight = null; dirty = true; return; }
+    if (animate === false || reduce.matches) { Object.assign(view, to); flight = null; touch(); return; }
     flight = { from: { x: view.x, y: view.y, k: view.k }, to, t0: performance.now(), ms: 560 };
+    wake();
   }
   function fitAll(animate) {
     if (!W || !M.D) return;
@@ -322,7 +386,7 @@ function startBuildMap(opts) {
     fly(target(b, pad, 1.9), animate);
   }
   function flyToStop(stop) {
-    const list = dots.map((d, i) => i).filter((i) => stop.stages.includes(stageOf(dots[i])));
+    const list = inStages(stop.stages);
     const b = list.length ? boundsOf(list) : { x0: stop.x - stop.r, x1: stop.x + stop.r, y0: M.D.itemY - stop.r, y1: M.D.itemY + stop.r };
     b.y0 = Math.min(b.y0, M.D.trackY - 30);
     fly(target(b, { l: 60, t: 58, r: 60, b: phone.matches ? 100 : 60 }, 1.6));
@@ -331,13 +395,13 @@ function startBuildMap(opts) {
     k2 = clamp(k2, KMIN, KMAX);
     view.x = px - (px - view.x) * (k2 / view.k);
     view.y = py - (py - view.y) * (k2 / view.k);
-    view.k = k2; dirty = true;
+    view.k = k2; wake();
   }
 
   // ---- Choosing a dot ----
   function select(i, o) {
     o = o || {};
-    if (i == null || i < 0) { M.sel = null; card.hidden = true; P.markRows(); dirty = true; return; }
+    if (i == null || i < 0) { M.sel = null; card.hidden = true; bucketFiles(); orderItems(); P.markRows(); wake(); return; }
     const d = dots[i], hi = new Set([i]), soft = new Set(), links = [];
     if (d.kind === 'item') {
       for (const f of d.it.f) {
@@ -346,7 +410,7 @@ function startBuildMap(opts) {
         for (const j of fileItems[f]) if (j !== i && dots[j].it.s !== 'live') soft.add(j);
         for (const e of out[f]) if (dots[e.o].k === 'table' && !hi.has(e.o)) { soft.add(e.o); links.push({ a: f, b: e.o, c: 'wire', w: 0.8, faint: true }); }
       }
-      if (d.it.set != null && M.D.sets[d.it.set]) for (const j of M.D.sets[d.it.set].dots) if (j !== i) soft.add(j);
+      if (d.it.set != null) for (const j of M.D.sets[d.it.set].dots) if (j !== i) soft.add(j);
       if (d.it.batch != null) for (const j of M.D.batches[d.it.batch].dots) if (j !== i) soft.add(j);
     } else if (d.kind === 'report') {
       const g = M.D.rgroups[d.rp.g]; // the whole group lights up: these are planned together
@@ -358,13 +422,17 @@ function startBuildMap(opts) {
       for (const e of out[i]) { hi.add(e.o); links.push({ a: i, b: e.o, c: 'wire', w: e.t === 'w' ? 1.6 : 1 }); }
       for (const e of inn[i]) { hi.add(e.o); links.push({ a: e.o, b: i, c: 'wire', w: e.t === 'w' ? 1.6 : 1 }); }
     }
-    M.sel = { i, hi, soft, links };
+    // The names shown with it: plans first, then pages, then the rest, at most 70.
+    const rank = (j) => (dots[j].kind === 'item' ? 0 : dots[j].k === 'page' ? 1 : 2);
+    const rest = [...hi].filter((j) => j !== i).sort((a, b) => rank(a) - rank(b)).slice(0, 70);
+    M.sel = { i, hi, soft, links, rest };
+    bucketFiles(); orderItems();
     $('bm-hint').classList.add('gone');
     if (stageOf(d) && !o.quiet) { const g = P.groupOf(stageOf(d)); if (g && g !== M.group) P.setGroup(g); }
     P.renderCard(o.from, o.quiet);
     if (o.fly !== false) { moved = true; flyToSel(); }
     P.markRows();
-    dirty = true;
+    wake();
   }
 
   // ---- Drawing ----
@@ -374,18 +442,12 @@ function startBuildMap(opts) {
     else if (d.k === 'fn' || d.k === 'shared') { const q = r * 1.25; ctx.moveTo(x, y - q); ctx.lineTo(x + q, y); ctx.lineTo(x, y + q); ctx.lineTo(x - q, y); ctx.closePath(); }
     else { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.2832); }
   }
-  function alphaOf(i, d) {
-    const sel = M.sel;
-    if (sel) return sel.hi.has(i) ? 1 : sel.soft.has(i) ? 0.6 : 0.1;
-    if (d.kind === 'item') return M.groupStages.has(d.it.s) ? 1 : 0.62;
-    if (d.kind === 'report') return M.groupStages.has('reported') ? 1 : 0.7;
-    return d.open ? 0.9 : 0.5;
-  }
-  const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
   const placed = [];
-  function label(text, x, y, colour, bold, align) {
-    ctx.font = `${bold ? '600 ' : ''}11px ${FONT}`;
-    const w = ctx.measureText(text).width, x0 = align === 'center' ? x - w / 2 : x;
+  // A name on the map, unless it would sit on top of one already placed. w: its width, when known.
+  function label(text, x, y, colour, bold, align, w) {
+    setFont(LABEL[bold ? 1 : 0]);
+    if (w == null) w = ctx.measureText(text).width;
+    const x0 = align === 'center' ? x - w / 2 : x;
     const box = { x0: x0 - 2, y0: y - 9, x1: x0 + w + 2, y1: y + 4 };
     if (box.x1 < 0 || box.x0 > W || box.y1 < 0 || box.y0 > H) return;
     for (const p of placed) if (box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0) return;
@@ -393,10 +455,15 @@ function startBuildMap(opts) {
     ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.strokeStyle = col.bg; ctx.strokeText(text, x0, y);
     ctx.fillStyle = colour; ctx.fillText(text, x0, y);
   }
-  const cut = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+  function name(i, colour, bold) {
+    const d = dots[i];
+    if (d.sx > W || d.sx < -300 || d.sy < -10 || d.sy > H + 10) return; // off screen: nothing to measure
+    const num = d.kind === 'item' && d.rs < 8.5;
+    label(num ? d.labN : d.lab, d.sx + d.rs + 4, d.sy + 3.5, colour, bold, 'left', (num ? d.lwN : d.lw)[bold ? 1 : 0]);
+  }
 
-  function draw(now) {
-    const t = now / 1000, k = view.k, still = reduce.matches, sel = M.sel, D = M.D, F = M.F, R0 = M.R0, gs = M.groupStages;
+  function draw() {
+    const t = clock / 1000, k = view.k, still = reduce.matches, sel = M.sel, D = M.D, F = M.F, R0 = M.R0, gs = M.groupStages;
     for (let i = 0; i < dots.length; i++) {
       const d = dots[i];
       const bx = still ? 0 : Math.sin(t * d.w1 + d.p1) * d.amp, by = still ? 0 : Math.cos(t * d.w2 + d.p2) * d.amp;
@@ -418,16 +485,13 @@ function startBuildMap(opts) {
     ctx.stroke();
 
     // 2. Item to file strings, in the item's stage colour. Strings to the four big shared files are lighter.
-    for (const s of Object.keys(STAGES)) {
-      const list = [];
-      for (let i = F; i < R0; i++) if (dots[i].it.s === s) list.push(dots[i]);
-      if (!list.length) continue;
+    for (const s of Object.keys(byStage)) {
       const base = sel ? 0.05 : gs.has(s) ? (s === 'live' ? 0.26 : 0.42) : (s === 'live' ? 0.07 : 0.13);
       ctx.strokeStyle = col[s];
-      for (const hub of [false, true]) {
-        ctx.globalAlpha = hub ? base * 0.45 : base;
+      for (const hub of ['own', 'hub']) {
+        ctx.globalAlpha = hub === 'hub' ? base * 0.45 : base;
         ctx.beginPath();
-        for (const d of list) for (const f of d.it.f) { const b = dots[f]; if (BIG.has(b.id) === hub && seen(d, b)) { ctx.moveTo(d.sx, d.sy); ctx.lineTo(b.sx, b.sy); } }
+        for (const d of byStage[s]) for (const f of d[hub]) { const b = dots[f]; if (seen(d, b)) { ctx.moveTo(d.sx, d.sy); ctx.lineTo(b.sx, b.sy); } }
         ctx.stroke();
       }
     }
@@ -489,40 +553,28 @@ function startBuildMap(opts) {
     }
 
     // 5. The file dots: square page, round script, diamond function, ring table, dashed new file.
-    const pass = (test, fill) => {
+    for (const b of fileBuckets) {
+      ctx.globalAlpha = b.a;
+      ctx.fillStyle = ctx.strokeStyle = b.hot ? col.fileHot : col.file;
       ctx.beginPath();
-      for (let i = 0; i < F; i++) { const d = dots[i]; if (test(i, d)) shape(d, d.rs); }
-      if (fill) ctx.fill(); else ctx.stroke();
-    };
-    const solid = (d) => d.k !== 'table' && d.k !== 'new';
-    for (const a of sel ? [0.1, 0.6, 1] : [0.5, 0.9]) {
-      const at = (i, d) => alphaOf(i, d) === a;
-      ctx.globalAlpha = a;
-      for (const hot of [false, true]) {
-        const tone = (i, d) => at(i, d) && (sel ? sel.hi.has(i) || sel.soft.has(i) : d.open > 0) === hot;
-        ctx.fillStyle = ctx.strokeStyle = hot ? col.fileHot : col.file;
-        pass((i, d) => tone(i, d) && solid(d), true);
-        ctx.lineWidth = 1.5; pass((i, d) => tone(i, d) && d.k === 'table', false);
-        ctx.setLineDash([2.5, 2]); ctx.lineWidth = 1.2; pass((i, d) => tone(i, d) && d.k === 'new', false); ctx.setLineDash([]);
-      }
+      for (const d of b.list) shape(d, d.rs);
+      if (b.type === 0) ctx.fill();
+      else { ctx.lineWidth = b.type === 1 ? 1.5 : 1.2; if (b.type === 2) ctx.setLineDash([2.5, 2]); ctx.stroke(); ctx.setLineDash([]); }
     }
     if (sel && sel.i < F) { const d = dots[sel.i]; ctx.globalAlpha = 1; ctx.strokeStyle = col.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(d.sx, d.sy, d.rs + 5, 0, 6.2832); ctx.stroke(); }
 
     // 6. The items: a dot in its stage colour, its number inside once there is room.
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const order = [];
-    for (let i = F; i < R0; i++) order.push(i);
-    order.sort((a, b) => (dots[a].it.s === 'live' ? 0 : 1) - (dots[b].it.s === 'live' ? 0 : 1) || alphaOf(a, dots[a]) - alphaOf(b, dots[b]));
-    for (const i of order) {
-      const d = dots[i], s = d.it.s, hollow = STAGES[s].hollow;
+    for (const { d, i, a } of itemOrder) {
+      const s = d.it.s, hollow = STAGES[s].hollow;
       if (d.sx < -30 || d.sx > W + 30 || d.sy < -30 || d.sy > H + 30) continue;
-      ctx.globalAlpha = alphaOf(i, d);
+      ctx.globalAlpha = a;
       ctx.beginPath(); ctx.arc(d.sx, d.sy, d.rs, 0, 6.2832);
       ctx.fillStyle = hollow ? col.bg : col[s]; ctx.fill();
       ctx.lineWidth = hollow ? 2 : 1.5; ctx.strokeStyle = hollow ? col[s] : col.bg; ctx.stroke();
       if (sel && sel.i === i) { ctx.lineWidth = 2; ctx.strokeStyle = col.text; ctx.beginPath(); ctx.arc(d.sx, d.sy, d.rs + 3.5, 0, 6.2832); ctx.stroke(); }
       if (d.rs >= 8.5) {
-        ctx.font = `650 ${Math.min(d.rs * (d.it.n.length > 2 ? 0.86 : 1), 12)}px ${FONT}`;
+        setFont(`650 ${Math.round(Math.min(d.rs * (d.it.n.length > 2 ? 0.86 : 1), 12))}px ${FONT}`);
         ctx.fillStyle = hollow ? col[s] : col.ink;
         ctx.fillText(d.it.n, d.sx, d.sy + 0.5);
       }
@@ -543,10 +595,9 @@ function startBuildMap(opts) {
     ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     placed.length = 0;
     drawTrack();
-    const name = (i, colour, bold) => { const d = dots[i]; label(d.kind === 'item' ? `${d.rs >= 8.5 ? '' : `${d.it.n} `}${cut(d.it.t, 34)}` : d.kind === 'report' ? cut(d.name, 34) : d.name, d.sx + d.rs + 4, d.sy + 3.5, colour, bold); };
     // What each ring is: the page a set shares, the page a group of reports names, the batch.
     for (const o of D.sets) if (o.dots.length > 1 && (o.mine || (!sel && gs.has('you') && k >= 0.8))) label(`${o.name}  ${o.dots.length} plans`, o.cx, o.cy - o.R - 4, col.you, true, 'center');
-    for (const o of D.rgroups) if (o.dots.length && (o.mine || (!sel && (gs.has('reported') ? k >= 0.45 : k >= 1.2)))) label(`${o.name}  ${o.n}`, o.cx, o.cy - o.R - 4, col.reported, true, 'center');
+    for (const o of D.rgroups) if (o.dots.length && (o.mine || (!sel && (gs.has('reported') ? k >= 0.45 : k >= 1.2)))) label(`${o.name}  ${o.dots.length}`, o.cx, o.cy - o.R - 4, col.reported, true, 'center');
     for (const b of D.batches) {
       if (!b.dots.length) continue;
       ctx.globalAlpha = b.lit ? 1 : 0.3;
@@ -556,9 +607,7 @@ function startBuildMap(opts) {
     }
     if (sel) {
       name(sel.i, col.text, true);
-      const rank = (i) => (dots[i].kind === 'item' ? 0 : dots[i].k === 'page' ? 1 : 2);
-      const rest = [...sel.hi].filter((i) => i !== sel.i).sort((a, b) => rank(a) - rank(b));
-      for (const i of rest.slice(0, 70)) name(i, col.text, false);
+      for (const i of sel.rest) name(i, col.text, false);
     }
     if (hover >= 0 && hover < dots.length) name(hover, col.text, true);
     if (!sel) {
@@ -582,17 +631,19 @@ function startBuildMap(opts) {
     ctx.stroke();
     stopBoxes = [];
     stops.forEach((s, n) => {
-      // The stop's name when there is room between its neighbours, else just its count.
+      // The stop's name when there is room between its neighbours, then its short name, else just its count.
       const room = Math.min(n ? xs[n] - xs[n - 1] : Infinity, n < xs.length - 1 ? xs[n + 1] - xs[n] : Infinity);
-      ctx.font = `700 12.5px ${FONT}`;
-      const narrow = ctx.measureText(`${s.title}  ${s.count}`).width > room - 14;
+      setFont(`700 12.5px ${FONT}`);
+      const fits = (t) => ctx.measureText(`${t}  ${s.count}`).width <= room - 14;
+      const name = fits(s.title) ? s.title : fits(s.short) ? s.short : '';
+      const narrow = !name;
       const lit = at ? s.stages.includes(at) : M.groupStages.has(s.stages[0]);
       const colour = col[s.stages[0]];
       ctx.globalAlpha = 1; ctx.fillStyle = col.bg; ctx.beginPath(); ctx.arc(xs[n], y, 7.5, 0, 6.2832); ctx.fill();
       ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(xs[n], y, lit ? 6.5 : 5, 0, 6.2832); ctx.fill();
       if (lit && at) { ctx.strokeStyle = colour; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(xs[n], y, 10.5, 0, 6.2832); ctx.stroke(); }
-      const text = narrow ? String(s.count) : `${s.title}  ${s.count}`;
-      ctx.font = `${lit ? '700' : '600'} ${narrow ? 11 : 12.5}px ${FONT}`;
+      const text = narrow ? String(s.count) : `${name}  ${s.count}`;
+      setFont(`${lit ? '700' : '600'} ${narrow ? 11 : 12.5}px ${FONT}`);
       const w = ctx.measureText(text).width, x0 = xs[n] - w / 2, ty = y - 14;
       ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = col.bg; ctx.strokeText(text, x0, ty);
       ctx.fillStyle = lit ? colour : col.muted; ctx.fillText(text, x0, ty);
@@ -606,34 +657,37 @@ function startBuildMap(opts) {
     const el = $('bm-skel');
     if (text) { el.textContent = text; el.classList.remove('gone'); } else el.classList.add('gone');
   }
+  // One frame. It asks for the next only while something moves or is waiting to be drawn, so an
+  // idle map costs nothing; kick() starts it again.
   function frame(now) {
     raf = 0;
-    if (document.hidden) return; // the loop stops while the tab is hidden; visibilitychange starts it again
-    raf = requestAnimationFrame(frame);
+    if (document.hidden) return; // visibilitychange starts it again
     frameNo++;
     if (fileSim) stepLayout(9); // goes on while the phone shows the list, so the map is ready when opened
-    if (!M.D || !W) return;
+    const drifting = !reduce.matches && now < liveUntil;
+    if (drifting && lastNow) clock += Math.min(now - lastNow, 50); // the drift's own clock, so it picks up where it stopped
+    lastNow = now;
     if (flight) {
-      const p = clamp((now - flight.t0) / flight.ms, 0, 1), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const p = clamp((now - flight.t0) / flight.ms, 0, 1), e = ease(p);
       for (const key of ['x', 'y', 'k']) view[key] = flight.from[key] + (flight.to[key] - flight.from[key]) * e;
       if (p >= 1) flight = null;
       dirty = true;
     }
     if (glide) { // a dot that changed stage glides to its new stop
-      const p = clamp((now - glide.t0) / glide.ms, 0, 1), e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const p = clamp((now - glide.t0) / glide.ms, 0, 1), e = ease(p);
       for (const g of glide.moves) { g.d.x = g.x0 + (g.x1 - g.x0) * e; g.d.y = g.y0 + (g.y1 - g.y0) * e; }
       if (p >= 1) glide = null;
       dirty = true;
     }
-    if (fileSim && reduce.matches) return; // still: the skeleton shows until the layout is done, then it draws once
-    const moving = !reduce.matches || (sim && sim.alpha() > 0.002);
-    if (!moving && !dirty) return;
-    if (coarse && !flight && !glide && frameNo % 2) return; // a phone draws at half rate unless something is flying
-    dirty = false;
-    if (!drawn) { drawn = true; if (!fileSim) skeleton(null); }
-    draw(now);
+    const busy = !!(fileSim || drifting || (sim && sim.alpha() > 0.002));
+    const ready = M.D && W && !(fileSim && reduce.matches); // still: the skeleton shows until the layout is done, then it draws once
+    if (ready && (dirty || busy) && !(coarse && !flight && !glide && frameNo % 2)) { // a phone draws at half rate unless something is flying
+      dirty = false;
+      if (!drawn) { drawn = true; if (!fileSim) skeleton(null); }
+      draw();
+    }
+    if (!raf && (busy || (dirty && ready))) raf = requestAnimationFrame(frame); // a kick() during this frame has already asked
   }
-  const kick = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); };
 
   // ---- Pointer: tap, drag a dot (mouse), pan, pinch, wheel ----
   function pick(px, py) {
@@ -658,9 +712,9 @@ function startBuildMap(opts) {
     for (const [a, b] of M.mates) links.push({ source: a, target: b, mate: true });
     const item = (d) => d.kind === 'item', live = (d) => d.it.s === 'live';
     return d3.forceSimulation(dots.slice(0, R0))
-      .force('link', d3.forceLink(links).distance((l) => (l.mate ? 30 : l.wiring ? 46 : 90)).strength((l) => (l.mate ? 0.55 : (l.wiring ? 0.32 : l.hub ? G.link * G.hub : G.link) / Math.max(1, Math.min(degree[l.source.index], degree[l.target.index])))))
-      .force('charge', d3.forceManyBody().strength((d) => (item(d) ? (live(d) ? -30 : -90) : -34)).distanceMax(520).theta(0.9))
-      .force('collide', d3.forceCollide().radius((d) => (item(d) ? (live(d) ? 10.5 : 17) : 6.5)).strength(0.9))
+      .force('link', d3.forceLink(links).distance((l) => (l.mate ? G.mate : l.wiring ? G.fileLink : G.itemLink)).strength((l) => (l.mate ? G.mateK : (l.wiring ? G.fileLinkK : l.hub ? G.link * G.hub : G.link) / Math.max(1, Math.min(degree[l.source.index], degree[l.target.index])))))
+      .force('charge', d3.forceManyBody().strength((d) => (item(d) ? (live(d) ? G.liveCharge : G.charge) : G.fileCharge)).distanceMax(G.chargeMax).theta(0.9))
+      .force('collide', d3.forceCollide().radius((d) => (item(d) ? (live(d) ? G.liveCollide : G.collide) : G.fileCollide)).strength(0.9))
       .force('x', d3.forceX((d) => (item(d) ? C[d.it.s][0] : 0)).strength((d) => (item(d) ? G.itemX : G.fileX)))
       .force('y', d3.forceY((d) => (item(d) ? C[d.it.s][1] : 0)).strength((d) => (item(d) ? G.itemY : G.fileY)))
       .alpha(0).stop();
@@ -676,11 +730,12 @@ function startBuildMap(opts) {
     $('bm-hint').classList.add('gone');
     if (ptrs.size === 1) down = { x: p.x, y: p.y, vx: view.x, vy: view.y, dot: pick(p.x, p.y), moved: false, dragging: false };
     else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, k: view.k }; down = null; moved = true; }
+    wake();
   });
   canvas.addEventListener('pointermove', (e) => {
     const p = at(e);
     if (!ptrs.has(e.pointerId)) {
-      if (!coarse) { const h = pick(p.x, p.y); if (h !== hover) { hover = h; canvas.classList.toggle('point', h >= 0); dirty = true; } }
+      if (!coarse) { const h = pick(p.x, p.y); if (h !== hover) { hover = h; canvas.classList.toggle('point', h >= 0); wake(); } }
       return;
     }
     ptrs.set(e.pointerId, p);
@@ -698,7 +753,7 @@ function startBuildMap(opts) {
     if (!down.moved) return;
     if (down.dragging) { const d = dots[down.dot]; d.fx = (p.x - view.x) / view.k; d.fy = (p.y - view.y) / view.k; }
     else { view.x = down.vx + p.x - down.x; view.y = down.vy + p.y - down.y; }
-    dirty = true;
+    wake();
   });
   function release(e) {
     const p = ptrs.get(e.pointerId);
@@ -710,13 +765,13 @@ function startBuildMap(opts) {
     else if (!down.moved && e.type === 'pointerup') {
       const hit = down.dot < 0 && stopBoxes.find((b) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1);
       if (hit) { select(null); P.setGroup(P.groupOf(hit.stop.stages[0])); moved = true; flyToStop(hit.stop); }
-      else select(down.dot, { from: p });
+      else select(down.dot, { from: { x: e.clientX, y: e.clientY } });
     }
     down = null;
   }
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('pointerleave', () => { if (hover >= 0) { hover = -1; canvas.classList.remove('point'); dirty = true; } });
+  canvas.addEventListener('pointerleave', () => { if (hover >= 0) { hover = -1; canvas.classList.remove('point'); touch(); } });
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     flight = null; moved = true;
@@ -728,43 +783,52 @@ function startBuildMap(opts) {
   function apply(data) {
     const map = data.map || lastMap;
     if (!map) throw new Error('The board came back without its map. Reload the page.');
-    const sig = JSON.stringify([data.live, data.items, data.sets, data.reports, data.rgroups, data.batches, data.todos, data.pulls]);
-    if (map === lastMap && sig === lastSig) return; // nothing changed since the last read
+    const sig = JSON.stringify([data.big, data.items, data.sets, data.reports, data.rgroups, data.batches]);
+    const panel = JSON.stringify([data.live, data.todos, data.pulls]);
+    if (map === lastMap && sig === lastSig) { // the map is as it was: only the list and the card may need a redraw
+      if (panel === lastPanel) return;
+      lastPanel = panel;
+      Object.assign(M.D, { live: data.live !== false, todos: data.todos || [], pulls: data.pulls || [] });
+      $('bm-site-note').hidden = M.D.live;
+      P.renderList(true);
+      if (M.sel) P.renderCard(null, true);
+      return;
+    }
     if (fileSim) stepLayout(Infinity);
     const first = !M.D, selKey = M.sel ? keyOf(dots[M.sel.i]) : null;
-    lastMap = map; lastSig = sig;
+    lastMap = map; lastSig = sig; lastPanel = panel;
     build(data, map);
     $('bm-site-note').hidden = M.D.live;
     startFileLayout();
-    placeItems(!first);
+    placeItems(!first, fileSim && settle.full ? 25 : 220);
     P.renderGroups();
     P.renderList(!first);
     if (selKey) { const i = dots.findIndex((d) => keyOf(d) === selKey); if (i >= 0) select(i, { fly: false, quiet: true }); else select(null); }
     if (first) { resize(); P.start(); }
-    dirty = true;
-    kick();
+    wake();
   }
   async function read() {
     if (reading) return;
     reading = true;
     try { apply(await opts.load(lastMap && M.D ? M.D.key : '')); lastRead = Date.now(); }
-    catch (err) { if (!M.D) P.failed(err); } // a failed refresh keeps the map as it is; the next one tries again
+    catch (err) { if (!lastRead) P.failed(err); } // a failed refresh keeps the map as it is; the next one tries again
     finally { reading = false; }
   }
 
   // ---- Start ----
-  Object.assign(M, { select, fitAll, flyToStop, idx, stageOf, resize, redraw: () => { dirty = true; } });
+  Object.assign(M, { select, fitAll, flyToStop, inStages, stageOf, resize, redraw: touch, regroup: () => { orderItems(); touch(); } });
   P = buildMapPanels(M);
   readColours();
   new MutationObserver(readColours).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  reduce.addEventListener('change', () => { dirty = true; });
+  reduce.addEventListener('change', touch);
   new ResizeObserver(resize).observe(stage);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    kick();
+    touch();
     if (M.D && Date.now() - lastRead >= REFRESH_MS) read();
   });
-  setInterval(() => { if (document.visibilityState === 'visible') read(); }, REFRESH_MS);
+  // Every minute while in view; a read just made by coming back to the tab counts.
+  setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastRead >= REFRESH_MS - 2000) read(); }, REFRESH_MS);
   skeleton('Loading the map');
   read();
 }

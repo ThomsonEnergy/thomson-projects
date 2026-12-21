@@ -25,7 +25,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### build-board.html: Build board - Thomson Energy
 
-- Loads: `supabase-client.js`, `theme.js`, `build-map-list.js`, `build-map.js`
+- Loads: `supabase-client.js`, `theme.js`, `motion.js`, `build-map-list.js`, `build-map.js`
 - Calls functions: `get-build-board`
 
 ### chat.html: Chat - TEops
@@ -378,6 +378,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **left-to-invoice.js**: Left to invoice on do and charge jobs (backlog item 85): the work done and not yet on an invoice, at the price the next invoice would carry, less ... Loaded by: project.html, projects.html. Calls: `jobs-left-to-invoice`.
 - **licence-share.js**: Zip download for shared licences / insurance (team.html and the public share-licences.html page). Loaded by: incident.html, share-licences.html, team.html.
 - **meeting-recorder.js**: Meeting recording + AI write-up (used by meetings.html). Loaded by: meetings.html. Calls: `analyze-meeting-background`, `transcribe-meeting`.
+- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: build-board.html.
 - **my-link.js**: Home > My link (backlog item 74b, point 7a): a staff member's personal link to send to people they bring in. Loaded by: home.html.
 - **native.js**: Only runs inside the TEgo iPhone app (Capacitor, see capacitor.config.json and docs/IOS_APP.md). Loaded by: notifications.js.
 - **new-hire.js**: New hire join link (backlog item 131): the one way to add a person to TEops. Loaded by: settings.html, team.html. Calls: `create-staff-invite`.

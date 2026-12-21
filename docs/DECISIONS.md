@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): item 164 built, Build board as a live map (track, sets, report groups by page, PR checks), on `staging`. Plans name report record ids (`CLAUDE.md` Docs, part M); the planner task plans by page. Spec A42, built 164.
 - 21 Dec 2026 (Cooper): item 159 built and live (PR 983, no migration): booking answers one per line, task titles wrap, Required tick on the job card, no `<text>` in Polish, prompts say Northern Rivers (`agents/prompts/company.js`). Spec A13, A18, A33.
 - 21 Dec 2026 (Cooper): planned backlog 166 (feed: who liked a post, edit your own post) and 167 (contact roles and Tenant, Jobs page Invoice sent column, photo zoom after Jasper's PRs 935 and 936), from Cooper's Bugs & Updates ideas. Both waiting on Cooper's answers and yes.
 - 21 Dec 2026 (Jasper): item 164 (Build board live map) has its yes and is building in `claude/elegant-lovelace-p22a3k`, into `staging`. Backlog 164.

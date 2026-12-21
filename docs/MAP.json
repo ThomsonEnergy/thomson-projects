@@ -127,6 +127,7 @@
 ["js/left-to-invoice.js","script","left-to-invoice.js","Left to invoice on do and charge jobs (backlog item 85): the work done and not yet on an invoice, at the price the next invoice would carry, less ...","public/js/left-to-invoice.js"],
 ["js/licence-share.js","script","licence-share.js","Zip download for shared licences / insurance (team.html and the public share-licences.html page).","public/js/licence-share.js"],
 ["js/meeting-recorder.js","script","meeting-recorder.js","Meeting recording + AI write-up (used by meetings.html).","public/js/meeting-recorder.js"],
+["js/motion.js","script","motion.js","Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css.","public/js/motion.js"],
 ["js/my-link.js","script","my-link.js","Home > My link (backlog item 74b, point 7a): a staff member's personal link to send to people they bring in.","public/js/my-link.js"],
 ["js/native.js","script","native.js","Only runs inside the TEgo iPhone app (Capacitor, see capacitor.config.json and docs/IOS_APP.md).","public/js/native.js"],
 ["js/new-hire.js","script","new-hire.js","New hire join link (backlog item 131): the one way to add a person to TEops.","public/js/new-hire.js"],
@@ -649,6 +650,7 @@
 ["css/document-fonts.css","style","document-fonts.css","The fonts the quote and invoice pages use, hosted here instead of on Google Fonts: one less.","public/css/document-fonts.css"],
 ["css/hr.css","style","hr.css","Shared by the HR pages: staff.html, incident.html, incidents.html, letter.html.","public/css/hr.css"],
 ["css/job.css","style","job.css","The job page (project.html) only: its columns, the quote steps rail and the job tab.","public/css/job.css"],
+["css/motion.css","style","motion.css","Shared motion moves (docs/MOTION.md), written once here and reused by any page that loads this.","public/css/motion.css"],
 ["css/plan.css","style","plan.css","The job plan (items 92 and 122): the Gantt chart drawn by js/plan-chart.js and its panels.","public/css/plan.css"],
 ["css/style.css","style","style.css","===================================================================.","public/css/style.css"]
 ],
@@ -662,6 +664,7 @@
 ["bugs.html","fn sync-bugs-to-repo","c"],
 ["build-board.html","js/supabase-client.js","l"],
 ["build-board.html","js/theme.js","l"],
+["build-board.html","js/motion.js","l"],
 ["build-board.html","js/build-map-list.js","l"],
 ["build-board.html","js/build-map.js","l"],
 ["build-board.html","fn get-build-board","c"],
