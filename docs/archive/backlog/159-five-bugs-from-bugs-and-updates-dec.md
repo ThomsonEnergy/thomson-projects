@@ -1,8 +1,8 @@
 # 159. Five bugs from Bugs & Updates (14 to 16 Dec 2026)
 
-**Status:** Yes 21 Dec 2026 (Cooper). Building in `claude/jolly-carson-4fgu50`, bug fix into `main`, no migration.
+**Status:** Built and live 21 Dec 2026 (Cooper), PR 983, bug fix into `main`, no migration. Detail in spec A13, A18, A33 and item 109.
 
-**Stage:** building
+**Stage:** built
 
 **By:** Cooper
 
