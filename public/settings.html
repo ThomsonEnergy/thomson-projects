@@ -2199,12 +2199,25 @@
         return;
       }
 
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      const rowsWithUser = rows.map(r => ({ ...r, updated_by: session.user.id }));
-      const { error } = await supabaseClient.from('api_keys').upsert(rowsWithUser);
+      // Saved on the server (save-api-keys.js): a browser cannot read key values, so it cannot overwrite one itself.
+      const btn = document.getElementById('save-keys-btn');
+      btn.disabled = true; // no second tap while the first save runs
+      let error = null;
+      try {
+        const res = await authedFetch('/.netlify/functions/save-api-keys', {
+          method: 'POST',
+          body: JSON.stringify({ keys: Object.fromEntries(rows.map(r => [r.key_name, r.key_value])) }),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out.ok) error = out.error || 'Could not save the keys. Try again.';
+      } catch {
+        error = 'Could not save the keys. Check the connection and try again.';
+      }
+      btn.disabled = false;
       msg.innerHTML = error
-        ? `<div class="error-box">${error.message}</div>`
+        ? `<div class="error-box">${escapeHtml(error)}</div>`
         : `<div class="success-box">Saved.</div>`;
+      msg.scrollIntoView({ block: 'nearest' }); // the message sits above the boxes, the button below them
 
       // Clear the fields immediately after a successful save - the value
       // just travelled to the database, no reason for it to keep sitting
