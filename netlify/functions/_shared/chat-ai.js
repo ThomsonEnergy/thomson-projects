@@ -1,6 +1,7 @@
 const fetch = require('node-fetch');
 const { getIntegrationKey } = require('./get-integration-key');
 const { claudeJson } = require('./claude-json');
+const { COMPANY } = require('../../../agents/prompts/company.js');
 const {
   CALC_TOOL, WEB_SEARCH_TOOL, QUERYABLE_TABLES, KB_TOOL, READ_ENTRY_TOOL, queryTool,
   runQuery, searchKnowledgeBase, readKnowledgeEntry, evaluate,
@@ -89,7 +90,7 @@ async function cleanTranscript(apiKey, raw, staffNames) {
     model: TAGGER_MODEL,
     max_tokens: 2000,
     output_config: { effort: 'low' },
-    system: `You fix speech-to-text transcripts of short voice messages between electricians and office staff at Thomson Energy (electrical and solar, Sydney). Fix only clear transcription mistakes: job and quote numbers said aloud become J or Q followed by digits (for example "jay seventy oh six" becomes J7006, "queue twelve fifty" becomes Q1250), staff names spelt as in this list: ${staffNames.join(', ')}, and electrical or solar trade words. Do not add, remove, summarise or reword anything else. Reply with the fixed transcript only. Never use em dashes.`,
+    system: `You fix speech-to-text transcripts of short voice messages between electricians and office staff at Thomson Energy (${COMPANY}). Fix only clear transcription mistakes: job and quote numbers said aloud become J or Q followed by digits (for example "jay seventy oh six" becomes J7006, "queue twelve fifty" becomes Q1250), staff names spelt as in this list: ${staffNames.join(', ')}, and electrical or solar trade words. Do not add, remove, summarise or reword anything else. Reply with the fixed transcript only. Never use em dashes.`,
     messages: [{ role: 'user', content: raw }],
   });
   return textOf(data) || raw;
@@ -168,7 +169,7 @@ async function tagMessage(admin, apiKey, msg, channel, people) {
     model: TAGGER_MODEL,
     max_tokens: 3000,
     output_config: { effort: 'low', format: { type: 'json_schema', schema: TAG_SCHEMA } },
-    system: `You match team chat messages at Thomson Energy (electrical and solar contractor, Sydney) to the job they are about. Jobs are J numbers, quotes are Q numbers. Only use numbers from the job list.
+    system: `You match team chat messages at Thomson Energy (${COMPANY}) to the job they are about. Jobs are J numbers, quotes are Q numbers. Only use numbers from the job list.
 - "sure": the message names the job unmistakably (its number, or a client or site name that matches exactly one job and nothing else in the list).
 - "guess": it is probably about one job but could be another, or relies on context.
 - "none": not about a specific job (greetings, general chat, admin, social talk), or you cannot tell. When in doubt between guess and none, choose none.

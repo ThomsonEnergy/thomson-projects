@@ -13,6 +13,7 @@ const { getIntegrationKey } = require('./get-integration-key');
 const { buildMimeMessage } = require('./build-mime-message');
 const { canMirror } = require('./mailboxes');
 const { claudeJson } = require('./claude-json');
+const { COMPANY } = require('../../../agents/prompts/company.js');
 
 const SUGGEST_MODEL = 'claude-haiku-5-5';
 const CONCURRENCY = 8;
@@ -143,7 +144,7 @@ async function suggestForSenders(admin, mailbox, usage) {
         model: SUGGEST_MODEL,
         max_tokens: 8000,
         output_config: { effort: 'low', format: { type: 'json_schema', schema: SUGGEST_SCHEMA } },
-        system: `You help the owner of Thomson Energy (electrical and solar contractor, Sydney) clean out a work inbox with thousands of old unread emails. For each sender say:
+        system: `You help the owner of Thomson Energy (${COMPANY}) clean out a work inbox with thousands of old unread emails. For each sender say:
 - "archive": newsletters, marketing, social media, automated notifications, receipts from services, anything bulk. Safe to archive all of it without reading.
 - "look": a real person or business they deal with (clients, builders, suppliers' reps, council, regulators, the ATO, banks, insurers, licensing) where something important could be hiding.
 - "keep": automated mail they still need in the inbox (for example account alerts they act on).
