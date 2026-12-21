@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-98 built items, newest number first.
+99 built items, newest number first.
 
 | # | Item | Status |
 |---|------|--------|
+| 156 | [Billable tick only on job hours](archive/backlog/156-billable-only-on-job-hours.md) | Built and live 21 Dec 2026 (bug fix, migration 20270122000000, run on production the same day). Detail in spec A01. |
 | 151 | [Site report: what I did and what I used, asked at clock-out](archive/backlog/151-site-report-what-i-did-and-used.md) | Live, released 17 Dec 2026 (PR 889). |
 | 149 | [Build board: one page for what is built, waiting, planned and live](archive/backlog/149-build-board.md) | Built 16 Dec 2026, on `staging`, waiting for release night. No migration. Spec A42. |
 | 147 | [Variations signed on site: estimate at schedule of rates or a quoted price](archive/backlog/147-variations-signed-on-site.md) | Live, released 17 Dec 2026 (PR 889). |
