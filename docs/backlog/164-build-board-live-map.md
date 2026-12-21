@@ -1,8 +1,8 @@
 # 164. Build board as a live map: where it lives and what it touches
 
-**Status:** Planned 21 Dec 2026 (owner asked), changed the same day: stage track, progress line, automatic groups. Waiting on the yes.
+**Status:** Approved 21 Dec 2026 (Jasper). Building in `claude/elegant-lovelace-p22a3k`.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Jasper
 
