@@ -103,12 +103,12 @@
     function batchBlock(batch, items) {
       const chips = [batch.hours, batch.model].filter(Boolean).map((c) => `<span class="board-chip">${escapeHtml(c)}</span>`).join('');
       const notes = [
-        batch.hold && `<span class="board-note board-hold">Hold, being built now: ${escapeHtml(batch.hold)}. Wait, or build this in that chat.</span>`,
+        batch.hold && `<span class="board-note board-hold">Hold, being built now: ${escapeHtml(batch.hold)}. It can start once that is on the test site.</span>`,
         batch.join && `<span class="subtitle board-note">Same files, still waiting on your yes: ${escapeHtml(batch.join)}</span>`,
         batch.shared && `<span class="subtitle board-note">Same files: ${escapeHtml(batch.shared)}</span>`,
       ].filter(Boolean).join('');
       return `<div class="board-batch"><div class="board-batch-head"><b>${batch.items.length > 1 ? `Batch ${escapeHtml(batch.id)}` : 'On its own'}</b>${chips}
-        <button type="button" class="secondary btn-sm board-copy" data-copy="${escapeHtml(batch.line)}">Copy</button></div>
+        ${batch.hold ? '' : `<button type="button" class="secondary btn-sm board-copy" data-copy="${escapeHtml(batch.line)}">Copy</button>`}</div>
         ${notes}${items.map((i) => itemRow(i, 'ready')).join('')}</div>`;
     }
 

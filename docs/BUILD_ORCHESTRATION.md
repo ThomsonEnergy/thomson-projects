@@ -11,7 +11,7 @@ Agents cost tokens to get their bearings, so splitting a small job costs more th
 
 ## How it runs
 
-1. **Plan in the main chat (Fable recommended, Opus if the account cannot run Fable, see below).** The normal plan and footer, plus a parts list: each part's files, its Done means checks, the decisions already made (table and column names, RPC names, API shapes) and the order (the migration before the page that reads it).
+1. **Plan in the main chat (Fable recommended, Opus if the account cannot run Fable, see below).** For a batch from the ready to build pile the plans are already written and approved: the build chat is the main chat, and it reads them and writes the parts list. The normal plan and footer, plus a parts list: each part's files, its Done means checks, the decisions already made (table and column names, RPC names, API shapes) and the order (the migration before the page that reads it).
 2. **`/new-feature` as normal.** One branch for the whole build. Agents work in that branch, never their own. A batch from the ready to build pile (`docs/BATCHES.md`) counts its parts across all its items: three small plans on one page are three parts.
 3. **Hand each part to an agent** (table below). Parts that touch different files run together in one message. Parts on the same file run one after the other.
 4. **Brief every agent fully.** It only knows what is in its prompt: the goal, the exact files it may touch, the decisions already made, what is out of scope, and the Done means checks it must meet. Tell it to follow `CLAUDE.md` and `/code-structure`.

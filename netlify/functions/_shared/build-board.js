@@ -109,10 +109,13 @@ function linkFiles(files) {
   return own.length ? own : code;
 }
 
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
 // A plan's "Size:" line as hours of chat build time { lo, hi }: the first figure it gives
-// ("about 2 hours", "3 to 6 hours"), else its size word on the scale in CLAUDE.md, else null.
+// ("about 2 hours", "3 to 6 hours", "two to three hours"), else its size word on the scale in
+// CLAUDE.md, else null.
 function sizeHours(text) {
-  const s = String(text || '').toLowerCase();
+  const s = String(text || '').toLowerCase().replace(/\b[a-z]+\b/g, (w) => (NUMBER_WORDS.includes(w) && w !== 'zero' ? String(NUMBER_WORDS.indexOf(w)) : w));
   const m = s.match(/(\d+(?:\.\d+)?)(?:\s*(?:to|-|\u2013)\s*(\d+(?:\.\d+)?))?\s*h(?:ours?|rs?)?\b/);
   if (m) return { lo: Number(m[1]), hi: Number(m[2] || m[1]) };
   if (/very large/.test(s)) return { lo: 10, hi: 20 };
@@ -129,6 +132,9 @@ function asked(list, text) {
   const m = String(text || '').split(/\bbecause\b/i)[0].match(new RegExp(`\\b(${list.join('|')})\\b`, 'i'));
   return m ? list.findIndex((w) => w.toLowerCase() === m[1].toLowerCase()) : -1;
 }
+
+// True when a "Best model:" line names one of the four models.
+const namesModel = (text) => asked(MODELS, text) >= 0;
 
 // items: every open item as { num, stage, by, files, size, model }, where files are the names
 // on its Touches lines and size and model are the text of its "Size:" and "Best model:" lines.
@@ -163,7 +169,7 @@ function makeBatches(items) {
       hours: [span, notSized ? `${notSized} not sized` : '', hi > LONG_HOURS ? 'long' : ''].filter(Boolean).join(', '),
       model: [best(MODELS), best(EFFORTS)].filter(Boolean).join(' '),
       // Someone is building on one of these files right now: wait for them, or build it in their chat.
-      hold: items.filter((o) => o.stage === 'building' && touching(o)).map((o) => ({ num: o.num, by: o.by || '', file: touching(o) })),
+      hold: items.filter((o) => o.stage === 'building' && touching(o)).map((o) => ({ num: o.num, by: o.by || '', file: touching(o) })).sort((a, b) => byNumberUp(a.num, b.num)),
       // A plan still waiting on its yes that names one of these files: say yes to it first and it builds in the same chat.
       join: items.filter((o) => o.stage === 'waiting on you' && touching(o)).map((o) => o.num).sort(byNumberUp),
     };
@@ -208,14 +214,18 @@ const buildLine = (b) => (b.items.length === 1 ? `Build item ${b.items[0]}`
 
 // The Ready to build column: each batch docs/BATCHES.md lists, keeping only items that are
 // still ready, then any ready item the file does not list yet as a batch of its own.
-function readyBatches(readyItems, parsed) {
+// stillBuilding: the numbers of the items being built right now. docs/BATCHES.md is main's
+// view, where an item stays "building" until the release; the board also reads staging, so a
+// Hold on an item that has reached the test site is dropped here (new work starts from staging).
+function readyBatches(readyItems, parsed, stillBuilding) {
   const left = new Set(readyItems.map((i) => i.num));
   const out = [];
   for (const b of parsed) {
     const items = b.items.filter((n) => left.has(n));
     if (!items.length) continue;
     items.forEach((n) => left.delete(n));
-    out.push({ ...b, id: items[0], items });
+    const hold = b.hold.split(';').map((h) => h.trim()).filter((h) => stillBuilding.has(h.split(' ')[0])).join('; ');
+    out.push({ ...b, id: items[0], items, hold });
   }
   for (const num of [...left].sort(byNumberUp)) out.push({ id: num, items: [num], shared: '', hours: '', model: '', hold: '', join: '' });
   return out.map((b) => ({ ...b, line: buildLine(b) }));
@@ -270,7 +280,8 @@ function buildBoard(texts) {
   const progressOrder = (i) => (i.stage === 'on staging' ? 0 : 1);
   columns.progress.sort((a, b) => progressOrder(a) - progressOrder(b) || byNumberDown(a, b));
   columns.live.sort((a, b) => lastDate(b.status) - lastDate(a.status) || byNumberDown(a, b));
-  return { columns, batches: readyBatches(columns.ready, parseBatches(texts.batches)), todos: parseTodos(texts.todos) };
+  const stillBuilding = new Set(columns.progress.filter((i) => i.stage === 'building').map((i) => i.num));
+  return { columns, batches: readyBatches(columns.ready, parseBatches(texts.batches), stillBuilding), todos: parseTodos(texts.todos) };
 }
 
-module.exports = { STAGES, guessStage, buildBoard, parsePulls, BIG_SHARED, makeBatches, batchTable };
+module.exports = { STAGES, guessStage, buildBoard, parsePulls, BIG_SHARED, makeBatches, batchTable, sizeHours, namesModel };

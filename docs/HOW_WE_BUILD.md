@@ -53,9 +53,9 @@ A batch is one plan, or a few plans that touch the same page. The Build board wo
 
 Three notes a batch can carry:
 
-- **Hold** (amber): the other person is building on the same page right now. Wait until it is on the test site, or ask them to build yours in their chat.
+- **Hold** (amber): someone is building on the same page right now. There is no Copy button until that build is on the test site; then the Hold clears by itself.
 - **Same files, still waiting on your yes:** plans that would build in the same chat if you approve them first. Worth a look before you tap Copy.
-- **long:** over 6 hours. The chat builds the first plans and leaves the rest in Ready to build for the next chat.
+- **long:** over 6 hours. The chat builds the first plans (about 6 hours' worth) and leaves the rest in Ready to build for the next chat.
 
 How many at once: two or three build chats between the two of you, each on a different batch. More than that and the testing piles up on you, not on Claude.
 

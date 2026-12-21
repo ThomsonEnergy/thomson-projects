@@ -35,7 +35,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { STAGES, guessStage, BIG_SHARED, makeBatches, batchTable } = require('../netlify/functions/_shared/build-board');
+const { STAGES, guessStage, BIG_SHARED, makeBatches, batchTable, sizeHours, namesModel } = require('../netlify/functions/_shared/build-board');
 
 const root = path.join(__dirname, '..');
 const docs = path.join(root, 'docs');
@@ -71,13 +71,19 @@ function fillMarkers(file, name, body, max = INDEX_MAX) {
 }
 
 // ---- 1. Backlog ----
+// The lines every plan ends with (CLAUDE.md, "Every plan ends with the same footer"). Some plans
+// write them as one paragraph, so each one stops where the next begins.
+const FOOTER = ['Touches', 'Overlaps', 'Kind', 'Size', 'Test on staging', 'Simpler', 'Best model', 'Done means'];
+const NEXT_FOOTER = new RegExp(`\\s\\**(?:${FOOTER.join('|')})\\b[^:\`\\n]{0,40}:`);
+const untilNextFooter = (s) => s.split(NEXT_FOOTER)[0];
+
 // Every file named on an item's Touches lines, the big shared ones first.
 function touchedFiles(text) {
   const names = [];
   for (const line of text.split('\n')) {
     const at = line.search(/(?<!`)Touches\b[^:`]{0,40}:/); // a `Touches:` quoted in backticks is prose about the line, not the line
     if (at < 0) continue;
-    for (const m of line.slice(at).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|json|toml|yml|sh|md))`/g)) {
+    for (const m of untilNextFooter(line.slice(at)).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|json|toml|yml|sh|md))`/g)) {
       const base = m[1].split('/').pop();
       if (!names.includes(base)) names.push(base);
     }
@@ -93,8 +99,9 @@ function touchesCell(files) {
 }
 
 // What a plan's footer line says: footerLine(text, 'Size') reads "Size: about 2 hours, one PR",
-// "- Size: ..." and "**Size:** ..." alike. '' when the plan has no such line.
-const footerLine = (text, name) => ((text.match(new RegExp(`^[^A-Za-z\\n\`]*${name}\\**:\\**[ \\t]*(.+)$`, 'm')) || [])[1] || '').trim();
+// "- Size: ..." and "**Size:** ..." alike, at the start of a line or inside a one-paragraph
+// footer. '' when the plan has none (a `Size:` quoted in backticks is prose about the line).
+const footerLine = (text, name) => untilNextFooter((text.match(new RegExp(`(?:^|[^\`\\w])${name}\\**:\\**[ \\t]*(.+)$`, 'm')) || [])[1] || '').trim();
 
 function backlogItems(dir, strict) {
   const items = [];
@@ -128,13 +135,15 @@ function backlogItems(dir, strict) {
     const model = footerLine(text, 'Best model');
     if (strict && stage === 'ready to build') {
       // A ready plan is built by a new chat that has only this file, so the file must be the whole plan.
+      const kind = footerLine(text, 'Kind');
       const missing = [
         !files.length && 'a file on a "Touches:" line',
         !/^[^A-Za-z\n`]*Done means/m.test(text) && 'a "Done means" list',
-        !footerLine(text, 'Kind') && 'a "Kind:" line',
-        !size && 'a "Size:" line',
-        !model && 'a "Best model:" line',
+        !kind && 'a "Kind:" line',
+        !sizeHours(size) && 'a "Size:" line in hours ("Size: about 2 hours, one PR")',
+        !namesModel(model) && 'a "Best model:" line that names Fable, Opus, Sonnet or Haiku',
       ].filter(Boolean);
+      if (/^\W*bug fix/i.test(kind)) problem(rel, 'is "ready to build" but its Kind is a bug fix: a bug fix skips the pile, the chat that got the yes builds it straight into main');
       if (missing.length) problem(rel, `is "ready to build" but the plan is missing ${missing.join(', ')}: a new chat builds it from this file alone, so finish the plan or move the Stage back to "waiting on you"`);
     }
     items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, files, size, model });

@@ -16,7 +16,7 @@ module.exports = async (page, { shot }) => {
     let prompted = false;
     page.once('dialog', (d) => { prompted = true; d.dismiss().catch(() => {}); });
     await copy.click();
-    await page.waitForFunction(() => /Copied\. Paste it/.test(document.body.textContent), null, { timeout: 5000 })
+    await page.waitForFunction(() => /Copied\. Paste it/.test(document.querySelector('.te-toast')?.textContent || ''), null, { timeout: 5000 })
       .catch(() => { if (!prompted) throw new Error('the Copy button did nothing'); });
     if (!/^Build (item|batch) \d/.test(await copy.getAttribute('data-copy'))) throw new Error('the Copy button does not carry a build line');
   }
