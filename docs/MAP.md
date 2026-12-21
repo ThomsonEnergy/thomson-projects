@@ -40,7 +40,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### dashboard.html: Pipeline - TEops
 
-- Loads: `supabase-client.js`, `theme.js`, `pipeline-plan.js`
+- Loads: `supabase-client.js`, `job-activity.js`, `theme.js`, `pipeline-plan.js`
 
 ### dnsp.html: DNSP - Thomson Energy
 
@@ -174,14 +174,14 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### project.html: Job - TEops
 
-- Loads: `supabase-client.js`, `template-questions.js`, `solar-roi.js`, `solar-roi-staff.js`, `solar-sizing.js`, `quote-plan-list.js`, `left-to-invoice.js`, `project-money.js`, `prebuild-form.js`, `feed.js`, `email-view.js`, `email-compose.js`, `po-bills-match.js`, `job-schedule.js`, `job-contacts.js`, `share-with-client.js`, `rate-cards.js`, `stage-order.js`, `assets.js`, `electrical-symbols.js`, `card-fold.js`, `variation-sign.js`, `theme.js`
+- Loads: `supabase-client.js`, `job-seen.js`, `template-questions.js`, `solar-roi.js`, `solar-roi-staff.js`, `solar-sizing.js`, `quote-plan-list.js`, `left-to-invoice.js`, `project-money.js`, `prebuild-form.js`, `feed.js`, `email-view.js`, `email-compose.js`, `po-bills-match.js`, `job-schedule.js`, `job-contacts.js`, `share-with-client.js`, `rate-cards.js`, `stage-order.js`, `assets.js`, `electrical-symbols.js`, `card-fold.js`, `variation-sign.js`, `theme.js`
 - Loads when needed: `job-time.js`, `quote-system-products.js`, `quote-savings-assumptions.js`, `site-sun.js`, `quote-autosave.js`, `quote-pictures.js`, `supplier-quotes.js`, `sm8-invoiced.js`, `photo-tags.js`, `job-address-email.js`, `job-merge.js`, `job-type.js`, `job-stage.js`, `client-due.js`, `referral-chip.js`, `site-reports-list.js`, `booking-notes-banner.js`, `job-window.js`, `quote-duplicate.js`, `quote-options.js`, `feed-client.js`, `formbay-card.js`, `variation-fixed-editor.js`
 - Calls functions: `approval-actions`, `create-invoice`, `create-variation`, `delete-variation`, `generate-client-document-pdf`, `generate-scope`, `generate-sow`, `get-accrued-labour-cost`, `get-invoiceable-actuals`, `manually-approve-quote`, `push-to-pylon`, `pylon-sync`, `read-electricity-bill`, `sync-sm8-deposits-to-xero`
 - Landmarks in its inline code, in order (search the page for the words): Full quote editor · payment milestones · shared wiring for the quote editor and the quote steps · Electricity bill on step 1 · the quote in steps · Valid until / Extend · Emails tab: conversations tagged to this job, and emailing from the job · STCs · Search within a job · Job card checklist
 
 ### projects.html: Jobs - TEops
 
-- Loads: `supabase-client.js`, `jobs-columns.js`, `left-to-invoice.js`, `theme.js`
+- Loads: `supabase-client.js`, `job-activity.js`, `jobs-columns.js`, `left-to-invoice.js`, `theme.js`
 - Loads when needed: `jobs-columns-panel.js`
 - Calls functions: `get-accrued-labour-cost`
 
@@ -201,7 +201,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### quotes.html: Quotes - Thomson Energy
 
-- Loads: `supabase-client.js`, `theme.js`
+- Loads: `supabase-client.js`, `job-activity.js`, `theme.js`
 
 ### rates.html: Schedule of Rates - Thomson Energy
 
@@ -354,10 +354,12 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **invoice-claim.js**: The claim panel on a quoted job: "Invoice project" and each stage's "Invoice next claim" on the job page, and the Variations tab's invoice button ... Loaded by: supabase-client.js. Calls: `bill-variations`, `create-invoice`, `price-variations`.
 - **invoice-notes.js**: Invoice notes (item 59): the "Work completed" note printed on the client's invoice and PDF above the terms (invoices.notes). Loaded by: invoice-actions.js, project-invoice-actuals.js. Calls: `generate-invoice-notes`.
 - **invoice-status.js**: Invoice status in plain words (item 61): the same words on the Invoices page and on the job's Invoices tab, worked out from the invoice row, its ... Loaded by: supabase-client.js.
+- **job-activity.js**: Item 160: new activity dots and days quiet badges on the Pipeline board (dashboard.html) and the Jobs and Quotes lists (projects.html, quotes.html). Loaded by: dashboard.html, projects.html, quotes.html.
 - **job-address-email.js**: Change a job's site address, client phone and client email (owner, 16 Dec 2026). Loaded by: project.html.
 - **job-contacts.js**: The job page's Contacts tab (docs/PROJECT_SPEC.md A17, backlog item 33): who to call on a job, in three groups. Loaded by: project.html.
 - **job-merge.js**: Merge a client's jobs into one job (docs/IDEAS_BACKLOG.md item 47, spec A13e). Loaded by: project.html.
 - **job-schedule.js**: The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed" badges, Move and Cancel per day, Email client booking ... Loaded by: project.html. Calls: `schedule-client`.
+- **job-seen.js**: Item 160: remembers that this person has looked at this job, so the new activity dot on the Pipeline board and the Jobs and Quotes lists ... Loaded by: project.html.
 - **job-service.js**: The card on a disconnect and reconnect job's Summary (backlog item 109), under Job type: the roofer's booking answers, the two sheets, what the job ... Loaded by: job-type.js. Calls: `service-job`.
 - **job-stage.js**: Pipeline stage picker in the job page header (20 Nov 2026): for pricing roles the read-only stage badge becomes a dropdown, so a job is moved along ... Loaded by: project.html.
 - **job-time.js**: The job page's Time tab and its accrued cost pop-up (backlog item 42, docs/PROJECT_SPEC.md A13d). Loaded by: project.html. Calls: `admin-update-time-entry`, `get-itemised-labour-cost`.
@@ -1084,6 +1086,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_variation_entries**: writes: _shared/approve-variation, fn approval-actions, fn bill-variations, fn create-invoice, fn create-variation, fn decline-by-client, fn delete-variation, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sweep-quote-expiry, fn variation-sign, project.html; reads: _shared/portal-data, _shared/variation-lines, fn accept-variation, home.html, js/supabase-client.js
 - **job_variation_hours**: writes: fn create-variation, project.html; reads: _shared/variation-lines
 - **job_variation_materials**: writes: project.html; reads: _shared/variation-lines, fn delete-variation
+- **job_views**: writes: js/job-seen.js
 - **job_window_moves**: reads: js/plan-panels.js
 - **job_windows**: writes: _shared/job-plan, js/job-window.js, js/plan-chart.js; reads: _shared/portal-data
 - **knowledge_entries**: writes: fn extract-knowledge-content-background, knowledge.html; reads: _shared/knowledge-reader, _shared/sparky-tools, js/global-search.js
@@ -1241,6 +1244,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **invoice_bill_to_client**: _shared/lead-rewards
 - **invoice_client_type**: fn create-credit-note
 - **is_pricing_role**: _shared/ops-actions
+- **job_activity**: js/job-activity.js
 - **job_email_recipients**: _shared/schedule-emails, js/email-compose.js
 - **job_material_costs**: project.html
 - **jobs_list_facts**: projects.html

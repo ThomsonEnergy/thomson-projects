@@ -78,6 +78,7 @@
   </div>
 
   <script src="/js/supabase-client.js?v=172"></script>
+  <script src="/js/job-activity.js?v=1"></script>
   <script src="/js/jobs-columns.js?v=3"></script>
   <script src="/js/left-to-invoice.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -266,6 +267,9 @@
 
       listEl.innerHTML = (factsError ? `<div class="error-box" style="margin:0 0 8px;">The dates, counts and materials costs could not be loaded: ${escapeHtml(factsError)}</div>` : '')
         + jobsTableHtml(filtered, jobCols, { today: sydneyDateKey(new Date()), costsLoaded, factsLoaded, leftLoaded: leftNow }, devMode);
+      // Item 160: the new activity dot and days quiet badge beside each J number (js/job-activity.js)
+      listEl.querySelectorAll('.project-link').forEach((a, i) => a.insertAdjacentHTML('beforeend', `<span class="ja-slot" data-ja-id="${escapeHtml(filtered[i].id)}"></span>`));
+      JobActivity.show(listEl);
 
       // The number and name are real links (long-press, new tab, copy); a
       // click anywhere else on the row follows them, except the Dev Mode tick box.
@@ -442,6 +446,7 @@
         await supabaseClient.auth.signOut();
         window.location.href = '/login.html';
       });
+      JobActivity.autoRefresh(document.getElementById('projects-list'));
       await loadProjects();
     })();
   </script>
