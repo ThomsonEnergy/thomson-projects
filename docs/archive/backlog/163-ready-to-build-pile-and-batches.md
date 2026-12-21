@@ -1,8 +1,6 @@
 # 163. Ready to build pile, batched by shared pages
 
-**Status:** Owner's yes 21 Dec 2026. Building in `claude/admiring-mccarthy-2ozp2i`.
-
-**Stage:** building
+**Status:** Built 21 Dec 2026, on `staging` (PR 947), waiting for release. No migration. The rule starts at the release. Spec A42.
 
 **By:** Jasper
 
@@ -27,7 +25,7 @@ Bug fixes skip the pile: the fix chat builds on the yes and goes all the way, as
    - `npm run check` fails a `ready to build` item that has no `Touches:` line naming a file, no `Done means` list, or no `Kind:`, `Size:` or `Best model:` line. So a chat starting cold always has what it needs.
 
 2. **Batches, written by `npm run docs`** (`scripts/docs-index.js`, new file `docs/BATCHES.md`).
-   - A new written file, not a column in the index: `docs/IDEAS_BACKLOG.md` is at its 20 KB limit (20,175 of 20,480 bytes on 21 Dec 2026).
+   - A new written file, not a column in the index: `docs/IDEAS_BACKLOG.md` was at its 20 KB limit when this was planned (PR 939 has since cut its Touches column to 4 files).
    - Two `ready to build` items are one batch when their `Touches:` lines share a page, script or function (`.html`, `.js`, `.css`). The four big shared files (`project.html`, `supabase-client.js`, `settings.html`, `style.css`, the `SHARED_FIRST` list) do not count, or everything would be one batch. An item that names only those four links on them. Chains join: A with B and B with C is one batch.
    - A batch is named by its lowest item number ("Batch 158"), so naming any item in it finds it.
    - Each batch line carries: the items in build order (number order), the files they share, the hours (from each `Size:` line, added up), and the strongest `Best model:` and effort among them.
@@ -76,3 +74,10 @@ Test on staging: login `admin@staging.test`. Office > Build board shows five col
 Simpler: nobody has to remember which plans touch the same page, check what the other person is building before starting, remember which plans have a yes, or work out the model for a build chat: the board says all four. One step stays manual: opening a new chat and pasting the batch line. It cannot be automatic without the scheduled build chat, which the owner left out for now.
 
 Best model: Opus 5.5, effort high, because it is a feature build with a known shape on four code files and no database, money or stock.
+
+**Built 21 Dec 2026 (PR 947), as planned, with these differences:**
+- The batch block's heading is "Batch 158" (or "On its own" for one plan) with the hours and the model as chips beside it, not one long heading line.
+- A row of `docs/BATCHES.md` names at most 6 shared files and 6 Could join items, then "+3 more".
+- `parseBatches` gives the board the Hold and Could join cells as the words to show, not as lists: the page only prints them.
+- No motion was added to the Copy button (a small row button, not the page's main button). The phone's column buttons are left for item 164, which rebuilds the page.
+- None of the 61 open plans is `ready to build` yet, so the column is empty until the first yes after the release. Plans written before 21 Dec 2026 mostly lack a `Best model:` line (and many a `Kind:` or `Size:` line): the chat that records the yes adds them, or `check` stops it.

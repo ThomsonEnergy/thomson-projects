@@ -19,7 +19,7 @@ Every feature and fix goes through the same steps. Each is a skill so any chat (
 | Step | Skill | What it makes sure of |
 |---|---|---|
 | 0. Plan | (exists) | The plan footer in `CLAUDE.md`, plus a **Done means** list |
-| 1. Isolate | `/new-feature` | Its own worktree and branch, no clash with other chats |
+| 1. Isolate | `/new-feature` | A whole batch from the ready to build pile, its own worktree and branch, no clash with other chats |
 | 2. Build | `/code-structure` | Code goes in the right place, reuses what exists, removes what it replaces |
 | 3. Prove | `/prove` | It works, it is not slower, nothing dead was left |
 | 4. Ship | `/ship` | PR with before and after screenshots, speed numbers, what was removed |
@@ -31,13 +31,16 @@ Same as today (plan footer: Touches, Overlaps, Kind, Size, Test on staging, Best
 
 - **Done means:** 3 to 6 checks written as clicks a person could do ("open Q1250, step 4, press Generate scope of works, the scope fills in under 20 seconds"). These are what step 3 proves and what the PR ticks off. If a chat cannot write them, the plan is not clear enough to build.
 
-### 1. Isolate: `/new-feature <short-name>`
+### 1. Isolate: `/new-feature <batch or item number>`
 
-1. `git fetch origin`.
-2. Check Overlaps (branches not merged into `staging`, open PRs, backlog items marked "Building in"). If another branch touches the same page, stop and say "build this in that chat".
-3. Make a fresh worktree: a feature from `origin/staging` on `feat/<short-name>`, a bug fix from `origin/main` on `fix/<short-name>`. Never build on `main` or `staging` directly.
+From 21 Dec 2026 (item 163) a feature plan with its yes waits in the ready to build pile (`docs/BATCHES.md`, written by `npm run docs`), grouped into batches with the other ready plans that share a page, script or function. The plan chat does not build. A new chat builds one whole batch. Bug fixes skip the pile.
+
+1. `git fetch origin main staging`.
+2. A batch: read its row in `docs/BATCHES.md` on `main` and every item in it. Stop on a Hold (someone is building on one of the same files) and say whose. A long batch (over 6 hours): the first items up to about 6 hours, the rest stay in the pile.
+3. Check Overlaps for work with no item yet (branches not merged into `staging`, open PRs). If another branch touches the same page, stop and say "build this in that chat".
+4. Claim every item on `main` first, as a docs PR merged at once: "Building in `<branch>`", Stage `building`, `**By:** <first name>` (whose chat it is). The batch leaves the pile before any code exists. A clash on a Stage line means another chat claimed it first: stop.
+5. Then one branch for the batch (on the laptop a fresh worktree): from `origin/staging` on `feat/batch-<number>-<short-name>`, a bug fix from `origin/main` on `fix/<short-name>`. Never build on `main` or `staging` directly.
    - Owner confirmed 27 Oct 2026: features from `staging`, fixes from `main`.
-4. Write "Building in: `feat/<short-name>`" and `**By:** <first name>` (whose chat it is) on the backlog item, so other chats see the claim before a PR exists.
 
 Cloud sessions are already their own copy of the repo; the worktree matters most on the laptop, where several chats share one folder.
 

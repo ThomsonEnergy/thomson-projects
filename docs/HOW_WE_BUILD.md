@@ -6,7 +6,7 @@ Written 21 Dec 2026. What to type and what you will see, one step at a time. The
 
 1. **Plan.** One idea, one new chat. It writes a plan.
 2. **Yes.** You answer its questions and approve the plan.
-3. **Build.** A new chat builds it, together with any other approved plan for the same page.
+3. **Build.** Tap Copy on the Build board and paste it into a new chat. It builds the plan together with any other approved plan for the same page.
 4. **Test.** You try it on the test site.
 5. **Release.** One word puts everything tested live.
 
@@ -31,30 +31,33 @@ Something live is broken? That is a bug, not a feature: go to "Bugs" below.
 
 Read three lines at the bottom of the plan before you approve it:
 
-- `Overlaps:` if it names another item, build the two together (Step 3).
+- `Overlaps:` what else is on the same pages.
 - `Size:` hours of chat build time and how many PRs.
 - `Simpler:` what people no longer have to do. If this line is weak, push back.
 
-Never approve a plan that still has a question open. A build chat has nobody to ask.
+Then type `yes` in that plan chat. What you will see: within a minute the plan moves to **Ready to build** on the Build board. The plan chat stops there. It does not build, and you can close it.
 
-To see which waiting plans belong together, ask any chat: `Which plans waiting on me touch the same pages? Group them.`
+Never approve a plan that still has a question open. A build chat has nobody to ask.
 
 ## Step 3. Build (one new chat per batch)
 
-A batch is one plan, or a few plans that touch the same page.
+A batch is one plan, or a few plans that touch the same page. The Build board works the batches out by itself.
 
-1. Open a **new** chat.
-2. Set the model the plan names on its last line (`Best model:`). With several plans, take the strongest. Type `/model` and pick it, then type `/effort high` (or the level it names).
-3. Type one of:
-   - `Build item 158. Yes to the plan.`
-   - `Build items 158 and 164 together on one branch. Yes to both plans.`
-4. What you will see: it checks nobody else is on the same pages, puts your name on the card (Build board, **Building and on staging**), builds, tests it in a real browser, and merges it onto the test site.
-5. If the build changes the database it stops once and shows you the SQL. Say `yes`.
-6. Leave that chat open until you have tested (Step 4). Then close it. The next batch gets a new chat.
+1. Open TEops, **Office > Build board**, column **Ready to build**. Each batch shows its hours and its model (for example `about 3 h`, `Opus high`).
+2. Tap **Copy** on the batch.
+3. Open a **new** chat. Set the model the batch shows: type `/model` and pick it, then `/effort high` (or the level it shows).
+4. Paste and send. The line looks like `Build batch 158 (items 158 and 164)`.
+5. What you will see: the batch moves to **Building and on staging** with your name on it, then the chat builds every plan in it, tests it in a real browser, and merges it onto the test site as one piece.
+6. If the build changes the database it stops once and shows you the SQL. Say `yes`.
+7. Leave that chat open until you have tested (Step 4). Then close it. The next batch gets a new chat.
 
-How many at once: two or three build chats between the two of you, each on a different part of the app (quotes, stock, inbox, schedule). More than that and the testing piles up on you, not on Claude.
+Three notes a batch can carry:
 
-Shortcut for now: saying `yes` in the plan chat still builds it right there. Fine for a small job that overlaps nothing.
+- **Hold** (amber): the other person is building on the same page right now. Wait until it is on the test site, or ask them to build yours in their chat.
+- **Same files, still waiting on your yes:** plans that would build in the same chat if you approve them first. Worth a look before you tap Copy.
+- **long:** over 6 hours. The chat builds the first plans and leaves the rest in Ready to build for the next chat.
+
+How many at once: two or three build chats between the two of you, each on a different batch. More than that and the testing piles up on you, not on Claude.
 
 ## Step 4. Test on the test site
 
@@ -94,11 +97,12 @@ Cooper: Fable runs on paid credits on your login. Where it says Fable, use Opus 
 ## The Build board (Office > Build board)
 
 - **Waiting on you:** plans that need a yes or an answer, and your to-dos.
+- **Ready to build:** plans with a yes, in batches, each with a Copy button.
 - **Building and on staging:** who is building what (the name on the card), and what is on the test site.
 - **Planned and ideas:** not started.
 - **Live:** what has shipped.
 
-Look at it before you start a build. If the other person's name is on the same page, ask them first.
+You do not have to check what the other person is building: a batch that shares a page with their work says **Hold** with their name.
 
 ## Do
 
@@ -109,10 +113,7 @@ Look at it before you start a build. If the other person's name is on the same p
 ## Do not
 
 - Keep one chat going for job after job. It gets long, starts forgetting detail and costs more per message.
-- Build the same page in two chats at once.
+- Build the same page in two chats at once (a batch on Hold is telling you this).
+- Say "build it" in a plan chat for a feature. The yes sends it to Ready to build; the new chat builds it.
 - Approve a plan with a question still open.
 - Paste a real password or key into a chat. Claude opens a secure form when it needs one.
-
-## Coming with item 163 (not built yet)
-
-The Build board gets a **Ready to build** column. Saying yes in the plan chat moves the plan there and the chat stops. Plans that touch the same page are grouped into batches by themselves, each showing the hours and the model. A Copy button gives you the line to paste into a new chat. Until that is live, Steps 2 and 3 are as written above.
