@@ -349,7 +349,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **formbay-note.js**: The Formbay accredited installer, shown to whoever books a job (item 101d). Loaded by: supabase-client.js.
 - **global-search.js**: Search box in the top bar that looks across the whole database (jobs, quotes, clients, leads, suppliers, POs, invoices, stock, staff, vehicles ... Loaded by: supabase-client.js.
 - **grow-box.js**: One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a <textarea class="grow-box" rows="1"> grows to fit, never a cut-off ... Loaded by: project.html, tasks.html.
-- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: book-people.js.
+- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: book-people.js, feed.js, job-contacts.js.
 - **hr-shared.js**: Shared HR workflow for admin/finance pages (staff.html, incident.html, incidents.html): written warnings and letters of counselling (create, sign and ... Loaded by: incident.html, incidents.html, staff.html.
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
 - **inbox-cleanup.js**: Clean up (Inbox > Tools): scans the whole Gmail inbox by sender and archives, marks read or unsubscribes a sender in one tap. Loaded by: inbox.html.
@@ -358,7 +358,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **invoice-actions.js**: The invoice panel and every action on an invoice after it is made (item 61): email to the client, send a reminder, push to Xero, edit amounts (while ... Loaded by: supabase-client.js. Calls: `create-credit-note`, `push-credit-note-to-xero`, `push-invoice-to-xero`, `raise-interest-invoice`, `update-invoice-details`.
 - **invoice-claim.js**: The claim panel on a quoted job: "Invoice project" and each stage's "Invoice next claim" on the job page, and the Variations tab's invoice button ... Loaded by: supabase-client.js. Calls: `bill-variations`, `create-invoice`, `price-variations`.
 - **invoice-notes.js**: Invoice notes (item 59): the "Work completed" note printed on the client's invoice and PDF above the terms (invoices.notes). Loaded by: invoice-actions.js, project-invoice-actuals.js. Calls: `generate-invoice-notes`.
-- **invoice-status.js**: Invoice status in plain words (item 61): the same words on the Invoices page and on the job's Invoices tab, worked out from the invoice row, its ... Loaded by: supabase-client.js.
+- **invoice-status.js**: Invoice status in plain words (item 61): the same words on the Invoices page and on the job's Invoices tab, worked out from the invoice row, its ... Loaded by: jobs-columns.js, supabase-client.js.
 - **job-activity.js**: Item 160 (spec A44): new activity dots and days quiet badges on the Pipeline board, the Jobs list (js/jobs-columns.js) and the Quotes list. Loaded by: dashboard.html, projects.html, quotes.html.
 - **job-address-email.js**: Change a job's site address, client phone and client email (owner, 16 Dec 2026). Loaded by: project.html.
 - **job-contacts.js**: The job page's Contacts tab (docs/PROJECT_SPEC.md A17, backlog item 33): who to call on a job, in three groups. Loaded by: project.html.
@@ -1085,7 +1085,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **invoice_claims**: writes: _shared/create-job-from-quote, fn create-invoice, fn update-invoice-lines, js/invoice-actions.js, js/supabase-client.js; reads: fn delete-variation
 - **invoice_events**: writes: _shared/invoice-events, js/invoice-actions.js
 - **invoice_line_items**: writes: fn create-invoice; reads: _shared/job-actuals, _shared/time-entry-moves, fn generate-invoice-notes, fn update-invoice-lines, js/job-time.js
-- **invoices**: writes: _shared/create-job-from-quote, _shared/interest-invoice, _shared/push-invoice-to-xero, _shared/update-invoice-in-xero, fn airwallex-webhook, fn create-invoice, fn generate-client-document-pdf, fn get-or-create-payment-link, fn update-invoice-details, fn update-invoice-lines, fn xero-webhook, js/invoice-actions.js, js/invoice-notes.js, js/supabase-client.js; reads: _shared/build-xero-invoice-payload, _shared/job-actuals, _shared/lead-rewards, _shared/portal-data, _shared/service-jobs, fn create-credit-note, fn generate-invoice-notes, fn push-invoice-to-xero, fn raise-interest-invoice, home.html, invoices.html, js/global-search.js, project.html
+- **invoices**: writes: _shared/create-job-from-quote, _shared/interest-invoice, _shared/push-invoice-to-xero, _shared/update-invoice-in-xero, fn airwallex-webhook, fn create-invoice, fn generate-client-document-pdf, fn get-or-create-payment-link, fn update-invoice-details, fn update-invoice-lines, fn xero-webhook, js/invoice-actions.js, js/invoice-notes.js, js/supabase-client.js; reads: _shared/build-xero-invoice-payload, _shared/job-actuals, _shared/lead-rewards, _shared/portal-data, _shared/service-jobs, fn create-credit-note, fn generate-invoice-notes, fn push-invoice-to-xero, fn raise-interest-invoice, home.html, invoices.html, js/global-search.js, js/jobs-columns.js, project.html
 - **job_client_messages**: writes: _shared/portal-requests, fn job-client-message; reads: _shared/portal-data, js/feed-client.js
 - **job_contacts**: writes: _shared/create-job-from-quote, _shared/schedule-emails, _shared/service-jobs, js/job-contacts.js, js/quote-duplicate.js; reads: _shared/portal-data, _shared/portal-requests, _shared/portal-session, fn portal-write
 - **job_material_usage**: writes: fn bill-variations, fn create-invoice, fn delete-variation; reads: _shared/invoice-items, _shared/job-actuals, fn update-invoice-lines, project.html
@@ -1223,6 +1223,8 @@ In square brackets: the caller checks the file names (none means it is public by
 - **compute_overhead_rates**: _shared/compute-labour-cost
 - **create_feed_post**: js/feed.js
 - **create_notification**: _shared/agent-log, _shared/approve-variation, _shared/email-agent, _shared/formbay-sync, _shared/job-plan, _shared/knowledge-reader, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/service-jobs, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, fn client-cleanup-background, fn decline-by-client, fn email-actions, fn notify-test, fn pick-time, fn portal-write, fn record-login, fn remind-client-bookings, fn remind-leads, fn send-notifications, fn submit-review, fn sweep-licence-expiry, fn sweep-quote-expiry
+- **edit_feed_comment**: js/feed.js
+- **edit_feed_post**: js/feed.js
 - **edit_invoice_lines**: fn update-invoice-lines
 - **email_label_sweep_candidates**: _shared/email-agent
 - **fill_job_contacts**: _shared/create-job-from-quote, js/job-contacts.js

@@ -5,6 +5,7 @@
 // is js/jobs-columns-panel.js, loaded when the button is pressed.
 // Called by projects.html, which loads the rows. Writes profiles.ui_prefs (the person's own row).
 // The # cell carries the new activity slot that js/job-activity.js fills (item 160).
+// jobsInvoiceSent(ids) reads the Invoice sent column's dates (item 167) from invoices and invoice_events.
 
 const JOB_TYPE_LABELS = { direct_job: 'Do and charge', new_build: 'New build', solar: 'Solar', battery: 'Battery', quick_estimate: 'Quick estimate', renovation: 'Renovation', service_work: 'Electrical work' };
 // The app's one status colour set (.badge in style.css): grey not started, amber waiting on
@@ -23,11 +24,20 @@ function jcDate(key, today, { weekday = false } = {}) {
   return new Date(`${key}T12:00:00Z`).toLocaleDateString('en-AU', opts);
 }
 const jcFact = (s, html) => (s.factsLoaded ? html() : JC_WAIT);
+// Invoice sent (item 167): the day the job's latest invoice went out, the SI number and days since
+// on hover; grey with the invoice's own date when no send was recorded (older or ServiceM8 invoices).
+function jcInvoiceSent(inv, s) {
+  if (!s.invoiceSentLoaded) return JC_WAIT;
+  if (!inv) return JC_DASH;
+  if (!inv.sent) return `<span class="subtitle" title="${escapeHtml(`${inv.number}: invoice date, no send recorded`)}">${jcDate(inv.day, s.today)}</span>`;
+  const ago = inv.days < 1 ? 'today' : inv.days === 1 ? '1 day ago' : `${inv.days} days ago`;
+  return `<span title="${escapeHtml(`${inv.number}, sent ${ago}`)}">${jcDate(inv.day, s.today)}</span>`;
+}
 // Long text (a job name, an address) stays within two lines so every row is the same short height; the full text is the tooltip.
 const jcClamp = (html, full, minWidth) => `<div title="${escapeHtml(full || '')}" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-width:${minWidth}px;">${html}</div>`;
 
 // One entry per column, in the default order. on: shown until the person says otherwise.
-// cell(p, s): p is the job row projects.html builds; s is { today, costsLoaded, factsLoaded, leftLoaded }.
+// cell(p, s): p is the job row projects.html builds; s is { today, costsLoaded, factsLoaded, leftLoaded, invoiceSentLoaded }.
 // The job number is always the first column (it is the row's link) and is not in this list.
 const JOBS_COLUMNS = [
   { key: 'name', label: 'Name', on: true, cell: (p) => jcClamp(`<a href="/project.html?id=${encodeURIComponent(p.id)}" style="color:inherit; text-decoration:none;">${escapeHtml(p.name || '')}</a>`, p.name, 160) },
@@ -40,6 +50,7 @@ const JOBS_COLUMNS = [
   { key: 'signed', label: 'Signed', on: true, num: true, cell: (p) => money(p.signed) },
   { key: 'cost', label: 'Cost outlayed', on: true, num: true, cell: (p, s) => (!s.costsLoaded ? JC_WAIT : p.costOutlayed == null ? JC_DASH : `${money(p.costOutlayed)}${p.costInclOverheads > p.costOutlayed ? `<div class="subtitle" style="font-size:11px; margin:0;">incl. overheads ${money(p.costInclOverheads)}</div>` : ''}`) },
   { key: 'invoiced', label: 'Partial invoiced', on: true, num: true, cell: (p) => money(p.invoiced) },
+  { key: 'invoice_sent', label: 'Invoice sent', on: true, nowrap: true, cell: (p, s) => jcInvoiceSent(p.invoiceSent, s) },
   { key: 'left', label: 'Left to invoice', on: true, num: true, cell: (p, s) => (p.leftToInvoice != null ? money(p.leftToInvoice) : (s.leftLoaded ? JC_DASH : JC_WAIT)) },
   // Profit (item 120): a quoted job is what was signed less cost so far; a do and charge job is invoiced plus left to invoice, less cost.
   { key: 'profit', label: 'Profit', on: true, num: true, cell: (p, s) => (p.profit != null ? `<span title="${p.isDnc ? 'Invoiced plus left to invoice' : 'Signed'}, less cost so far. Warranty jobs against a job are their own rows, not in this figure." style="color:var(--${p.profit >= 0 ? 'green' : 'red'});">${money(p.profit)}</span>` : (s.costsLoaded && (!p.isDnc || s.leftLoaded) ? JC_DASH : JC_WAIT)) },
@@ -60,7 +71,7 @@ const jobsColumnsClean = (keys) => (Array.isArray(keys) ? [...new Set(keys)].fil
 // Columns added to the app after people had already saved their choice. Each joins a saved list
 // once, straight after the column it follows by default; profiles.ui_prefs.jobs_columns_known
 // remembers it was offered, so unticking it afterwards sticks.
-const JOBS_COLUMNS_ADDED = ['profit'];
+const JOBS_COLUMNS_ADDED = ['profit', 'invoice_sent'];
 function jobsColumnsWith(keys, added) {
   const order = JOBS_COLUMNS.map((c) => c.key);
   const out = keys.slice();
@@ -71,18 +82,49 @@ function jobsColumnsWith(keys, added) {
   return out;
 }
 
-// The table for these rows and columns. devMode adds the bulk-delete tick box column.
+// The Invoice sent column's dates for these jobs (item 167): per job id { number, day, days, sent } for
+// its latest invoice (by invoice date, then made). day is the Sydney day of the newest emailed or "Sent
+// another way" in its history (INVOICE_SENT_KINDS, js/invoice-status.js) with sent true, or the
+// invoice's own date with sent false when none was recorded; days is how long ago. Pricing roles only
+// (invoices are theirs): {} for anyone else. 100 jobs a request (a job's invoices all come in one).
+async function jobsInvoiceSent(ids) {
+  if (!isPricingRole(await getMyRole())) return {};
+  await loadJsOnce('/js/invoice-status.js?v=3', () => typeof INVOICE_SENT_KINDS !== 'undefined');
+  const today = sydneyDateKey(new Date());
+  const out = {};
+  const chunks = [];
+  for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+  await Promise.all(chunks.map(async (chunk) => {
+    const { data, error } = await supabaseClient.from('invoices')
+      .select('project_id, invoice_number, sent_at, created_at, invoice_events(kind, created_at)')
+      .in('project_id', chunk)
+      .in('invoice_events.kind', INVOICE_SENT_KINDS)
+      .order('sent_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false });
+    if (error) { console.error('Invoice sent dates fetch failed:', error.message); return; }
+    (data || []).forEach((inv) => {
+      if (out[inv.project_id]) return; // newest first: the job's latest invoice is already in
+      const sent = Math.max(0, ...(inv.invoice_events || []).map((e) => Date.parse(e.created_at)));
+      const day = sydneyDateKey(new Date(sent || inv.sent_at || inv.created_at));
+      out[inv.project_id] = { number: inv.invoice_number, day, days: daysBetweenKeys(day, today), sent: !!sent };
+    });
+  }));
+  return out;
+}
+
+// The table for these rows and columns. devMode adds the bulk-delete tick box column. On a laptop
+// the box scrolls both ways under a stuck title row and J number (projects.html styles .jobs-table-box).
 function jobsTableHtml(rows, keys, s, devMode) {
   const cols = keys.map(jobsColumn).filter(Boolean);
   return `
-    <div style="overflow-x:auto;">
+    <div class="jobs-table-box">
     <table class="responsive-stack">
-      <thead><tr>${devMode ? '<th></th>' : ''}<th>#</th>${cols.map((c) => `<th${c.num ? ' class="num"' : ''}>${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
+      <thead><tr>${devMode ? '<th></th>' : ''}<th class="jc-pin">#</th>${cols.map((c) => `<th${c.num ? ' class="num"' : ''}>${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
       <tbody>
         ${rows.map((p) => `
           <tr class="project-row-link" style="cursor:pointer;">
             ${devMode ? `<td data-label=""><input type="checkbox" class="project-select" data-id="${escapeHtml(p.id)}" style="width:auto;" /></td>` : ''}
-            <td data-label="#"><a class="project-link" href="/project.html?id=${encodeURIComponent(p.id)}" style="color:inherit; text-decoration:none;">${escapeHtml(p.job_number ? 'J' + p.job_number : (p.quote_number ? 'Q' + p.quote_number : '-'))}<span class="ja-slot" data-ja-id="${escapeHtml(p.id)}"></span></a></td>
+            <td data-label="#" class="jc-pin"><a class="project-link" href="/project.html?id=${encodeURIComponent(p.id)}" style="color:inherit; text-decoration:none;">${escapeHtml(p.job_number ? 'J' + p.job_number : (p.quote_number ? 'Q' + p.quote_number : '-'))}<span class="ja-slot" data-ja-id="${escapeHtml(p.id)}"></span></a></td>
             ${cols.map((c) => `<td data-label="${escapeHtml(c.label)}"${c.num ? ' class="num"' : ''}${c.num || c.nowrap ? ' style="white-space:nowrap;"' : ''}>${c.cell(p, s)}</td>`).join('')}
           </tr>`).join('')}
       </tbody>

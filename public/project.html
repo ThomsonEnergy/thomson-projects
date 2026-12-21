@@ -49,12 +49,12 @@
     .roi-preview .roi-fig figcaption { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#1a6be6; margin-bottom:4px; }
   </style>
   <script src="/js/prebuild-form.js?v=7"></script>
-  <script src="/js/feed.js?v=11"></script>
+  <script src="/js/feed.js?v=12"></script>
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=19"></script>
   <script src="/js/po-bills-match.js?v=2"></script>
   <script src="/js/job-schedule.js?v=9"></script>
-  <script src="/js/job-contacts.js?v=7"></script>
+  <script src="/js/job-contacts.js?v=8"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
@@ -4436,9 +4436,9 @@
       // Duplicate as new quote (js/quote-duplicate.js), and the options on this proposal: the recommended
       // system and its alternatives (js/quote-options.js, item 133).
       const duplicateBtn = document.getElementById('duplicate-btn');
-      const dupJs = () => loadJsOnce('/js/quote-duplicate.js?v=2', () => typeof duplicateQuote === 'function');
+      const dupJs = () => loadJsOnce('/js/quote-duplicate.js?v=3', () => typeof duplicateQuote === 'function');
       if (duplicateBtn) duplicateBtn.addEventListener('click', () => dupJs().then(() => duplicateQuoteFromButton(duplicateBtn, { project, copyBillDocs, msg: document.getElementById('action-msg') })));
-      if (!project.job_number && pricingVisible && !editMode) loadJsOnce('/js/quote-options.js?v=2', () => typeof mountQuoteOptions === 'function')
+      if (!project.job_number && pricingVisible && !editMode) loadJsOnce('/js/quote-options.js?v=3', () => typeof mountQuoteOptions === 'function')
         .then(() => mountQuoteOptions(document.getElementById('quote-options'), { project, copyBillDocs })).catch(() => {});
 
       // Last, after every tab-specific click listener is attached: open the tab named in the URL.

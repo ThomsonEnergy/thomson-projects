@@ -173,7 +173,7 @@ async function mountQuoteOptions(box, ctx) {
         btn.disabled = true; btn.textContent = 'Copying the quote...';
         try {
           if (mainLabel !== (m.option_label || '') && !(await save(mainId, { option_label: mainLabel }))) throw new Error('Could not save this quote\'s name.');
-          await loadJsOnce('/js/quote-duplicate.js?v=2', () => typeof duplicateQuote === 'function');
+          await loadJsOnce('/js/quote-duplicate.js?v=3', () => typeof duplicateQuote === 'function');
           const id = await duplicateQuote(mainId, { alternativeOf: mainId, label: altLabel, copyBillDocs: ctx.copyBillDocs });
           window.location.href = `/project.html?id=${encodeURIComponent(id)}&tab=quote`;
         } catch (err) { btn.disabled = false; btn.textContent = 'Make the alternative'; say(friendlyError(err), true); }

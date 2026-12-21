@@ -1,10 +1,13 @@
 // The job page's Contacts tab (docs/PROJECT_SPEC.md A17, backlog item 33): who to call on a
-// job, in three groups. On site (owner, renter, builder, other trade), the client's people
+// job, in three groups. On site (owner, tenant, builder, other trade), the client's people
 // (project manager, site manager, job contact) and ours (site manager, project manager, sales
 // manager). Every role reads, adds, edits and removes rows (table job_contacts, migration
 // 20261121000000). The Thomson Energy site manager is the one asked "How's the job?" at
 // clock-out. Also fills the "Key people" card on the Summary tab. Loaded by project.html;
-// needs supabase-client.js (supabaseClient, escapeHtml, logActivity).
+// needs supabase-client.js (supabaseClient, escapeHtml, logActivity, loadJsOnce).
+// Item 167: "Tenant" is stored as the old key `renter` (no data moved). Every group's Other takes
+// a typed role (job_contacts.role_label, 40 characters) shown in place of "Other" on the badge,
+// Key people and the activity line. Remove is hold to remove (js/hold-confirm.js, loaded on demand).
 // Who gets the emails (backlog item 140): each client and site person with an email has two ticks,
 // Quotes & invoices (To or Cc) and Bookings. The tab fills itself in on opening (fill_job_contacts):
 // the client card's ticked people, who wrote the quote, the most senior person booked. Those rows
@@ -15,7 +18,7 @@
   const attr = (s) => esc(s).replace(/"/g, '&quot;');
   const SIDES = [
     { key: 'site', title: 'On site', blurb: 'The people at the site: who lets us in and who the work is for.',
-      roles: [['owner', 'Owner'], ['renter', 'Renter'], ['builder', 'Builder'], ['other_trade', 'Other trade'], ['real_estate', 'Real estate agent'], ['strata', 'Strata'], ['other', 'Other']] },
+      roles: [['owner', 'Owner'], ['renter', 'Tenant'], ['builder', 'Builder'], ['other_trade', 'Other trade'], ['real_estate', 'Real estate agent'], ['strata', 'Strata'], ['other', 'Other']] },
     { key: 'client', title: 'Client', blurb: "The client's people. Tick who gets the quotes and invoices (To or Cc) and who gets the booking emails; the client card fills these in by itself.",
       roles: [['project_manager', 'Project manager'], ['site_manager', 'Site manager'], ['job_contact', 'Job contact'], ['accounts', 'Accounts'], ['sales', 'Sales'], ['other', 'Other']] },
     { key: 'thomson', title: 'Thomson Energy', blurb: 'Our people on this job. The site manager is asked "How\'s the job?" at clock-out (when they have not clocked in that day, the highest site rank on the job is).',
@@ -28,6 +31,11 @@
 
   const sideOf = (key) => SIDES.find((s) => s.key === key);
   const roleLabel = (side, role) => { const s = sideOf(side); const r = s && s.roles.find((x) => x[0] === role); return r ? r[1] : role; };
+  // what a row's role reads as: the typed role for Other when there is one
+  const typedRole = (r) => (r.role === 'other' && r.role_label) || '';
+  const roleText = (r) => typedRole(r) || roleLabel(r.side, r.role);
+  const logRole = (r) => typedRole(r) || roleLabel(r.side, r.role).toLowerCase();
+  const loadHoldConfirm = () => loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function');
   const telHref = (p) => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
   const nameOf = (r) => r.side === 'thomson' ? ((r.profiles && r.profiles.full_name) || 'Someone') : (r.name || '');
   const phoneOf = (r) => r.side === 'thomson' ? (r.profiles && r.profiles.mobile_number) : r.phone;
@@ -55,7 +63,7 @@
     // the client card, the quote's writer and the bookings first (a failure just shows what is there)
     await supabaseClient.rpc('fill_job_contacts', { p_project_id: project.id }).then(() => {}, () => {});
     const { data, error } = await supabaseClient.from('job_contacts')
-      .select('id, side, role, name, company, phone, email, notes, profile_id, client_contact_id, sort_order, created_at, paperwork, gets_bookings, auto, ticks_by_hand, profiles!job_contacts_profile_id_fkey(full_name, mobile_number)')
+      .select('id, side, role, role_label, name, company, phone, email, notes, profile_id, client_contact_id, sort_order, created_at, paperwork, gets_bookings, auto, ticks_by_hand, profiles!job_contacts_profile_id_fkey(full_name, mobile_number)')
       .eq('project_id', project.id).order('sort_order').order('created_at');
     if (error) { errBox(document.getElementById('job-contacts-sections'), error.message); return; }
     S.rows = data || [];
@@ -110,7 +118,7 @@
           ${rows.length ? rows.map((r) => `
             <div class="js-row" data-id="${r.id}" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:8px 0; border-top:1px solid var(--border);">
               <div style="min-width:0;">
-                <div><span class="badge draft" style="font-size:10px; margin-right:6px;">${esc(roleLabel(r.side, r.role))}</span><b>${esc(nameOf(r))}</b>${r.auto ? ' <span class="subtitle" style="font-size:10px;" title="Added by the app from the client card, the quote or the bookings">auto</span>' : ''}</div>
+                <div><span class="badge draft" style="font-size:10px; margin-right:6px;">${esc(roleText(r))}</span><b>${esc(nameOf(r))}</b>${r.auto ? ' <span class="subtitle" style="font-size:10px;" title="Added by the app from the client card, the quote or the bookings">auto</span>' : ''}</div>
                 ${contactLine(r) ? `<div style="font-size:13px; margin-top:2px;">${contactLine(r)}</div>` : ''}
                 ${emailTicks(r)}
                 ${r.notes ? `<div class="subtitle" style="font-size:12px; margin-top:2px; white-space:pre-wrap;">${esc(r.notes)}</div>` : ''}
@@ -192,7 +200,7 @@
       ${picks.map(([label, r]) => {
         const phone = phoneOf(r);
         return `<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--border);">
-          <div style="min-width:0;"><div class="subtitle" style="font-size:11px;">${esc(label)} (${esc(roleLabel(r.side, r.role))})</div><div><b>${esc(nameOf(r))}</b>${r.company ? ` <span class="subtitle">${esc(r.company)}</span>` : ''}</div></div>
+          <div style="min-width:0;"><div class="subtitle" style="font-size:11px;">${esc(label)} (${esc(roleText(r))})</div><div><b>${esc(nameOf(r))}</b>${r.company ? ` <span class="subtitle">${esc(r.company)}</span>` : ''}</div></div>
           ${phone ? `<a class="btn secondary" href="${attr(telHref(phone))}" style="font-size:12px; padding:6px 12px; flex-shrink:0;">Call</a>` : ''}
         </div>`;
       }).join('')}`;
@@ -212,13 +220,18 @@
     const s = sideOf(side);
     if (!s) return;
     const isOurs = side === 'thomson';
-    const staff = isOurs ? await loadStaff() : [];
+    // the staff list, and hold to remove when editing (loaded once, the first time it is needed)
+    const [staff] = await Promise.all([isOurs ? loadStaff() : [], row ? loadHoldConfirm().catch(() => null) : null]);
     const role = row ? row.role : s.roles[0][0];
     const ov = overlay(`
       <h2 style="margin:0 0 4px;">${row ? 'Edit' : 'Add'} ${esc(s.title === 'Thomson Energy' ? 'one of ours' : s.title === 'Client' ? "one of the client's people" : 'a site contact')}</h2>
       <p class="subtitle" style="margin:0 0 10px; font-size:12px;">${esc(s.blurb)}</p>
       <label style="margin-top:0;">Role</label>
-      <select class="js-role">${s.roles.map(([k, l]) => `<option value="${k}" ${k === role ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      <select class="js-role">${s.roles.map(([k, l]) => `<option value="${attr(k)}" ${k === role ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      <div class="js-role-label-wrap" style="display:${role === 'other' ? '' : 'none'};">
+        <label>Their role</label>
+        <input class="js-role-label" maxlength="40" value="${attr(row && row.role === 'other' ? row.role_label : '')}" placeholder="e.g. Neighbour with the key" />
+      </div>
       ${isOurs ? `
         <label>Who</label>
         <select class="js-profile"><option value="">Pick a person</option>${staff.map((p) => `<option value="${p.id}" ${row && row.profile_id === p.id ? 'selected' : ''}>${esc(p.full_name || p.id)}</option>`).join('')}</select>
@@ -239,11 +252,20 @@
       <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="js-save">Save</button>
         <button type="button" class="secondary js-close">Cancel</button>
-        ${row ? `<button type="button" class="secondary js-remove" style="margin-left:auto; color:var(--red);">Remove</button>` : ''}
+        ${row ? `<button type="button" class="secondary js-remove" style="margin-left:auto; color:var(--red);">Hold to remove</button>` : ''}
       </div>`);
     let clientContactId = row ? row.client_contact_id : null;
     const msg = ov.querySelector('.js-msg');
     ov.querySelector('.js-close').addEventListener('click', () => ov.remove());
+    // Other shows the "Their role" box; any other role hides it (and Save clears the typed role)
+    const roleSel = ov.querySelector('.js-role');
+    const roleLabelWrap = ov.querySelector('.js-role-label-wrap');
+    const syncRoleLabel = () => {
+      const isOther = roleSel.value === 'other';
+      roleLabelWrap.style.display = isOther ? '' : 'none';
+      if (isOther && document.activeElement === roleSel) ov.querySelector('.js-role-label').focus();
+    };
+    roleSel.addEventListener('change', syncRoleLabel);
 
     const pickBtn = ov.querySelector('.js-pick-client');
     if (pickBtn) pickBtn.addEventListener('click', async () => {
@@ -260,13 +282,14 @@
         ov.querySelector('.js-phone').value = c.phone || '';
         ov.querySelector('.js-email').value = c.email || '';
         const r = CLIENT_TYPE_TO_ROLE[c.contact_type];
-        if (r) ov.querySelector('.js-role').value = r;
+        if (r) { roleSel.value = r; syncRoleLabel(); }
       });
     });
 
     ov.querySelector('.js-save').addEventListener('click', async () => {
       const btn = ov.querySelector('.js-save');
-      const fields = { side, role: ov.querySelector('.js-role').value, notes: ov.querySelector('.js-notes').value.trim() || null };
+      const fields = { side, role: roleSel.value, notes: ov.querySelector('.js-notes').value.trim() || null };
+      fields.role_label = fields.role === 'other' ? (ov.querySelector('.js-role-label').value.trim().slice(0, 40) || null) : null;
       if (isOurs) {
         fields.profile_id = ov.querySelector('.js-profile').value || null;
         if (!fields.profile_id) { errBox(msg, 'Pick a person.'); return; }
@@ -290,7 +313,7 @@
           const { error } = await supabaseClient.from('job_contacts').insert({ ...fields, project_id: S.project.id, sort_order: S.rows.filter((r) => r.side === side).length });
           if (error) throw error;
           const who = isOurs ? ((staff.find((p) => p.id === fields.profile_id) || {}).full_name || 'someone') : fields.name;
-          await logActivity('project', S.project.id, 'contact_added', `Added ${who} as ${s.title === 'Thomson Energy' ? 'Thomson Energy' : s.title.toLowerCase()} ${roleLabel(side, fields.role).toLowerCase()}`);
+          await logActivity('project', S.project.id, 'contact_added', `Added ${who} as ${s.title === 'Thomson Energy' ? 'Thomson Energy' : s.title.toLowerCase()} ${logRole(fields)}`);
         }
         ov.remove();
         loadJobContacts(S.project);
@@ -301,15 +324,16 @@
     });
 
     const removeBtn = ov.querySelector('.js-remove');
-    if (removeBtn) removeBtn.addEventListener('click', async () => {
-      if (!confirm(`Remove ${nameOf(row)} from this job's contacts?`)) return;
-      removeBtn.disabled = true;
+    if (removeBtn && typeof holdToConfirm === 'function') holdToConfirm(removeBtn, async () => {
+      removeBtn.disabled = true; removeBtn.textContent = 'Removing...';
       const { error } = await supabaseClient.from('job_contacts').delete().eq('id', row.id);
-      if (error) { errBox(msg, error.message); removeBtn.disabled = false; return; }
-      await logActivity('project', S.project.id, 'contact_removed', `Removed ${nameOf(row)} (${s.title} ${roleLabel(side, row.role).toLowerCase()})`);
+      if (error) { errBox(msg, error.message); removeBtn.disabled = false; removeBtn.textContent = 'Hold to remove'; return; }
+      await logActivity('project', S.project.id, 'contact_removed', `Removed ${nameOf(row)} (${s.title} ${logRole(row)})`);
       ov.remove();
       loadJobContacts(S.project);
     });
+    // js/hold-confirm.js did not load (a dropped connection): say so rather than do nothing
+    else if (removeBtn) removeBtn.addEventListener('click', () => errBox(msg, 'Could not load part of the app. Check the connection and try again.'));
   }
 
   function friendlyContactError(err) {
