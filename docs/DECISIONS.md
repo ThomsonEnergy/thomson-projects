@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): item 164 mock-up made for the owner to look at (private artifact, link in the item): real items and wiring on a live map, tap for where it lives and what it touches, with an example Ready to build batch. Still waiting on yes. Backlog 164.
 - 21 Dec 2026 (Jasper): Item 163 built, on `staging` (PR 947): a yes on a feature plan sends it to Ready to build, `docs/BATCHES.md` groups ready plans by shared files, a new chat builds a batch. Rule starts at the release. Spec A42, guide `docs/HOW_WE_BUILD.md`.
 - 21 Dec 2026 (Jasper): item 164 (Build board live map) will carry the Ready to build pile: own colour, a ring round each batch, Hold and Could join drawn in, Copy on the card. Order flipped: it builds after item 163 (PR 947) merges into staging. Backlog 164.
 - 21 Dec 2026 (Cooper): item 160 built (PR 963, into `staging`): new activity dots and days quiet on the Pipeline, Jobs and Quotes lists; feed posts give a dot only when they tag you. Migration 20270128000000. Spec A44.
