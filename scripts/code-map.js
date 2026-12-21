@@ -150,14 +150,14 @@ const pages = walk(pub, '.html').filter((p) => path.dirname(p) === pub).map((f) 
   const inline = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join('\n');
   const later = jsRefs(inline).filter((n) => !tags.includes(n));
   for (const n of [...tags, ...later]) loadedBy.get(n).add(name);
-  return { name, title: ((html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '').replace(/\s+/g, ' ').trim(), tags, later, inline, ...uses(inline, name, { browser: true }) };
+  return { name, file: slashed(f), title: ((html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '').replace(/\s+/g, ' ').trim(), tags, later, inline, ...uses(inline, name, { browser: true }) };
 });
 
 const scripts = scriptFiles.map((f) => {
   const name = scriptName(f);
   const text = read(f);
   for (const n of jsRefs(text)) if (n !== name) loadedBy.get(n).add(name);
-  return { name, text, ...uses(text, `js/${name}`, { browser: true }) };
+  return { name, file: slashed(f), text, ...uses(text, `js/${name}`, { browser: true }) };
 });
 const sw = path.join(pub, 'sw.js');
 if (fs.existsSync(sw)) for (const n of jsRefs(read(sw))) loadedBy.get(n).add('sw.js');
@@ -188,7 +188,7 @@ const functions = fnFiles.map((f) => {
   for (const n of shared) sharedUsedBy.get(n).add(name);
   for (const n of jsRefs(text)) loadedBy.get(n).add(`fn ${name}`);
   return {
-    name, text, shared,
+    name, file: slashed(f), text, shared,
     guards: uniq(text.match(/\brequire[A-Z][A-Za-z]+\b/g) || []).sort(),
     when: schedules.get(name) || (text.match(/schedule:\s*['"]([^'"]+)['"]/) || [])[1],
     ...uses(text, `fn ${name}`, { self: name }),
@@ -200,7 +200,7 @@ const shared = sharedFiles.map((f) => {
   const text = read(f);
   for (const n of sharedRefs(text, '\\./')) if (n !== name) sharedUsedBy.get(n).add(`_shared/${name}`);
   for (const n of jsRefs(text)) loadedBy.get(n).add(`_shared/${name}`);
-  return { name, text, ...uses(text, `_shared/${name}`) };
+  return { name, file: slashed(f), text, ...uses(text, `_shared/${name}`) };
 });
 
 // ---- Write it out ----
@@ -269,20 +269,20 @@ for (const r of [...rpcIndex.keys()].sort()) out.push(`- **${r}**: ${[...rpcInde
 out.push('');
 
 // ---- The same wiring as data: docs/MAP.json ----
-// nodes: [id, kind, name, what it is for]. Ids: "x.html", "js/x.js", "fn x", "_shared/x", "t:x" (table),
-// "rpc:x", "css/x.css". links: [from id, to id, l|c|u|r|w].
+// nodes: [id, kind, name, what it is for, repo path]. Ids: "x.html", "js/x.js", "fn x", "_shared/x",
+// "t:x" (table, no path), "css/x.css". links: [from id, to id, l|c|u|r|w]. RPCs stay in MAP.md only:
+// no Touches line names one, so the Build board would never show them.
 const nodes = [];
 const links = [];
 const seen = new Set();
 const link = (a, b, t) => { const k = `${a}>${b}`; if (a !== b && !seen.has(k)) { seen.add(k); links.push([a, b, t]); } };
 const tidyTitle = (t) => t.replace(/\s+-\s+(TEops|Thomson Energy)$/, '');
-for (const p of pages) nodes.push([p.name, 'page', p.name, tidyTitle(p.title)]);
-for (const s of scripts) nodes.push([`js/${s.name}`, 'script', s.name, describe(s.text)]);
-for (const f of functions) nodes.push([`fn ${f.name}`, 'fn', f.name, describe(f.text)]);
-for (const s of shared) nodes.push([`_shared/${s.name}`, 'shared', `_shared/${s.name}`, describe(s.text)]);
-for (const t of [...tableIndex.keys()].sort()) nodes.push([`t:${t}`, 'table', t, '']);
-for (const r of [...rpcIndex.keys()].sort()) nodes.push([`rpc:${r}`, 'rpc', r, '']);
-for (const c of walk(path.join(pub, 'css'), '.css')) nodes.push([`css/${path.basename(c)}`, 'style', path.basename(c), describe(read(c))]);
+for (const p of pages) nodes.push([p.name, 'page', p.name, tidyTitle(p.title), p.file]);
+for (const s of scripts) nodes.push([`js/${s.name}`, 'script', s.name, describe(s.text), s.file]);
+for (const f of functions) nodes.push([`fn ${f.name}`, 'fn', f.name, describe(f.text), f.file]);
+for (const s of shared) nodes.push([`_shared/${s.name}`, 'shared', `_shared/${s.name}`, describe(s.text), s.file]);
+for (const t of [...tableIndex.keys()].sort()) nodes.push([`t:${t}`, 'table', t, '', '']);
+for (const c of walk(path.join(pub, 'css'), '.css')) nodes.push([`css/${path.basename(c)}`, 'style', path.basename(c), describe(read(c)), slashed(c)]);
 // A label in the indexes above ("x.html", "js/x.js", "fn x", "_shared/x") is already a node id.
 for (const p of pages) { for (const n of [...p.tags, ...p.later]) link(p.name, `js/${n}`, 'l'); for (const c of p.calls) link(p.name, `fn ${c}`, 'c'); }
 for (const [n, by] of loadedBy) for (const who of by) if (/\.js$/.test(who) && !who.startsWith('fn ') && !who.startsWith('_shared/') && who !== 'sw.js') link(`js/${who}`, `js/${n}`, 'l');
@@ -294,19 +294,17 @@ for (const [t, { writers, readers }] of [...tableIndex].sort((a, b) => (a[0] < b
   for (const w of [...writers].sort()) link(w, `t:${t}`, 'w');
   for (const r of [...readers].sort()) if (!writers.has(r)) link(r, `t:${t}`, 'r');
 }
-for (const [r, by] of [...rpcIndex].sort((a, b) => (a[0] < b[0] ? -1 : 1))) for (const who of [...by].sort()) link(who, `rpc:${r}`, 'c');
 const ids = new Set(nodes.map((n) => n[0]));
 const json = `{\n"nodes": [\n${nodes.map((n) => JSON.stringify(n)).join(',\n')}\n],\n"links": [\n${links.filter(([a, b]) => ids.has(a) && ids.has(b)).map((l) => JSON.stringify(l)).join(',\n')}\n]\n}\n`;
 
-const next = out.join('\n');
-const stale = !fs.existsSync(mapFile) || read(mapFile) !== next;
-const staleJson = !fs.existsSync(jsonFile) || read(jsonFile) !== json;
-if (write && stale) fs.writeFileSync(mapFile, next);
-if (write && staleJson) fs.writeFileSync(jsonFile, json);
-if (!write && stale) console.error('MAP docs/MAP.md is out of date: run npm run docs and commit the result');
-if (!write && staleJson) console.error('MAP docs/MAP.json is out of date: run npm run docs and commit the result');
-if (require.main === module) {
-  console.log(`code-map: ${tableIndex.size} tables, ${rpcIndex.size} RPCs${write ? (stale || staleJson ? ', docs/MAP.md and MAP.json written' : ', docs/MAP.md and MAP.json already current') : ''}`);
-  process.exit(!write && (stale || staleJson) ? 1 : 0);
+// Write each file that changed (npm run docs), or name it as out of date (npm run check).
+const outOfDate = [[mapFile, out.join('\n')], [jsonFile, json]].filter(([file, text]) => !fs.existsSync(file) || read(file) !== text);
+for (const [file, text] of outOfDate) {
+  if (write) fs.writeFileSync(file, text);
+  else console.error(`MAP ${slashed(file)} is out of date: run npm run docs and commit the result`);
 }
-module.exports = { stale: !write && (stale || staleJson) };
+if (require.main === module) {
+  console.log(`code-map: ${tableIndex.size} tables, ${rpcIndex.size} RPCs${write ? (outOfDate.length ? ', docs/MAP.md and MAP.json written' : ', docs/MAP.md and MAP.json already current') : ''}`);
+  process.exit(!write && outOfDate.length ? 1 : 0);
+}
+module.exports = { stale: !write && outOfDate.length > 0 };

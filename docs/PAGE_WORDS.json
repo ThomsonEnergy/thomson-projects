@@ -1,5 +1,6 @@
 {
-"about": "The Build board (backlog item 164) sorts each Updates and ideas report onto the page its words name, so reports about one page are planned together. The first rule whose words match wins: the report's Page/feature line is tried first, then its title. A report no rule matches goes to the page whose title it uses, else to No page named. words is a regular expression (case ignored), group the name the board shows, file the page, script or function on the map (its id in docs/MAP.json). Add a rule when the board puts a report in the wrong group.",
+"about": "The Build board (backlog item 164) sorts each Updates and ideas report onto the page its words name, so reports about one page are planned together. The first rule whose words match wins: the report's Page/feature line is tried first, then its title. A report no rule matches goes to the page whose title it uses (except the pages in skip, whose titles are too general, such as Job and Welcome), else to No page named. words is a regular expression (case ignored), group the name the board shows, file the page, script or function on the map (its id in docs/MAP.json). Add a rule when the board puts a report in the wrong group.",
+"skip": ["index.html", "login.html", "project.html", "join.html", "onboarding.html", "review.html"],
 "rules": [
 {"words": "site report", "group": "Site reports", "file": "js/site-report.js"},
 {"words": "task", "group": "Job card tasks", "file": "project.html"},

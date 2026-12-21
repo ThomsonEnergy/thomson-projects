@@ -6,52 +6,26 @@
 // staging), BUGS_AND_UPDATES.md and docs/PAGE_WORDS.json in, plain objects out. No network.
 // Called by get-build-board.js.
 
-const { BIG_SHARED, sizeHours, lastDate } = require('./build-board');
+const { BIG_SHARED, CODE_FILE, sizeHours, hoursSpan, andList, byNumberUp } = require('./build-board');
 
 // The board's stage words as the map's stop keys.
 const STAGE_KEY = { 'waiting on you': 'you', 'ready to build': 'ready', building: 'building', 'on staging': 'staging', planned: 'planned', 'waiting on others': 'others', idea: 'idea', live: 'live' };
 const RANK = { page: 3, script: 2, fn: 1, shared: 1, style: 0, new: 0 }; // which shared file names a set
-const NOT_CODE = /\.(sql|md|json|toml|ya?ml|sh|txt)$/; // on a Touches line, but not a dot on the map
-const isBig = (id) => BIG_SHARED.includes(id.split('/').pop());
-const byNumberUp = (a, b) => parseInt(a, 10) - parseInt(b, 10) || String(a).localeCompare(String(b));
-const andList = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
-
-// docs/MAP.json as { nodes: [[id, kind, name, about]], links: [[from, to, type]] }; empty when unreadable.
-function parseMap(text) {
-  try {
-    const map = JSON.parse(text);
-    return { nodes: Array.isArray(map.nodes) ? map.nodes : [], links: Array.isArray(map.links) ? map.links : [] };
-  } catch (err) { return { nodes: [], links: [] }; }
-}
+const APP_FOLDER = /^(public|netlify|js|css|_shared)\//; // a Touches path with a folder outside these is not the app (scripts/, src/, agents/)
 
 // A JSON doc as an object, {} when missing or broken (the board still shows the rest).
 function parseJson(text) {
   try { return JSON.parse(text) || {}; } catch (err) { return {}; }
 }
 
-// The map's node ids by every name a Touches line may use for them.
-function nodeIndex(nodes) {
-  const ids = new Map(nodes.map((n) => [n[0], n[1]]));
-  const byName = new Map();
-  for (const [id, kind] of nodes) {
-    const name = kind === 'page' ? id : kind === 'script' || kind === 'style' ? id.split('/').pop()
-      : kind === 'fn' ? `${id.slice(3)}.js` : kind === 'shared' ? `${id.split('/').pop()}.js` : null;
-    if (name) byName.set(name, [...(byName.get(name) || []), id]);
-  }
-  return { ids, byName };
-}
-
-// One path from a Touches line to the map's node ids. The folder decides when it is given
-// (_shared/x.js, netlify/functions/x.js, js/x.js); a bare name matches every node of that name.
-// A file the map does not have yet is "new:<name>" on a plan, nothing on a built item.
-function touchedIds(token, index, open) {
+// One path from a Touches line to the map's node ids, by the repo path MAP.json gives each node:
+// "js/feed.js" is public/js/feed.js, "_shared/x.js" the shared code, a bare "x.js" every file of
+// that name. A file the map does not have yet is "new:<name>" on a plan, nothing on a built item.
+function touchedIds(token, byName, open) {
   const t = String(token).replace(/^\.?\//, '');
+  if (!CODE_FILE.test(t) || (t.includes('/') && !APP_FOLDER.test(t))) return [];
   const base = t.split('/').pop();
-  if (NOT_CODE.test(base) || /^(scripts|agents|supabase)\//.test(t)) return []; // the repo's own tools, not the app
-  const stem = base.replace(/\.js$/, '');
-  const want = base.endsWith('.css') ? `css/${base}` : t.includes('_shared/') ? `_shared/${stem}`
-    : t.includes('netlify/functions/') ? `fn ${stem}` : /(^|\/)js\//.test(t) ? `js/${base}` : null;
-  const found = want ? (index.ids.has(want) ? [want] : []) : index.byName.get(base) || [];
+  const found = (byName.get(base) || []).filter((n) => n[4] === t || n[4].endsWith(`/${t}`)).map((n) => n[0]);
   return found.length ? found : open ? [`new:${base}`] : [];
 }
 
@@ -60,15 +34,15 @@ function touchedIds(token, index, open) {
 // description is free text a person typed and may hold headings of its own.
 function parseReports(text) {
   const blocks = [];
-  let state = '';
+  let open = false;
   for (const line of String(text || '').replace(/\r\n/g, '\n').split('\n')) {
     const section = line.match(/^## (Open|In Progress|Resolved)\s*$/);
-    if (section) { state = section[1].toLowerCase(); continue; }
-    if (/^### (Bug|Update idea): /.test(line)) { if (state === 'open' || state === 'in progress') blocks.push({ state, lines: [line.slice(4)] }); else blocks.push(null); continue; }
+    if (section) { open = section[1] !== 'Resolved'; continue; }
+    if (/^### (Bug|Update idea): /.test(line)) { blocks.push(open ? [line.slice(4)] : null); continue; }
     const last = blocks[blocks.length - 1];
-    if (last) last.lines.push(line);
+    if (last) last.push(line);
   }
-  return blocks.filter(Boolean).map(({ state, lines }) => {
+  return blocks.filter(Boolean).map((lines) => {
     const block = lines.join('\n');
     const field = (name) => ((block.match(new RegExp(`^- \\*\\*${name}:\\*\\* *(.*)$`, 'm')) || [])[1] || '').trim();
     const body = (block.match(/\n- \*\*(?:What's happening|What they want):\*\* *([\s\S]*?)(?=\n- \*\*|$)/) || [])[1] || '';
@@ -78,20 +52,21 @@ function parseReports(text) {
       title: lines[0].replace(/^(bug|update idea):\s*/i, '').trim(),
       page: field('Page/feature'),
       when: (field('Reported').match(/^\d{1,2} \w+ \d{4}/) || [''])[0],
-      state,
       text: body.trim().slice(0, 900),
     };
   });
 }
 
-// The page a report is about: a docs/PAGE_WORDS.json rule, else a page whose title its words use. The Page/feature line is tried before the title, since it says it more plainly.
+// The page a report is about: a docs/PAGE_WORDS.json rule, else a page whose title its words use
+// (not the pages its "skip" list names, whose titles are too general: "Job", "Welcome").
+// The Page/feature line is tried before the title, since it says it more plainly.
 function pageFinder(words, nodes) {
   const rules = (Array.isArray(words.rules) ? words.rules : []).map((r) => {
     try { return { re: new RegExp(r.words, 'i'), name: String(r.group), file: String(r.file || '') }; } catch (err) { return null; }
   }).filter(Boolean);
+  const skip = Array.isArray(words.skip) ? words.skip : [];
   const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const vague = ['index.html', 'login.html', 'project.html', 'join.html', 'onboarding.html', 'review.html']; // titles too general to match on ("Job", "Welcome")
-  const pages = nodes.filter((n) => n[1] === 'page' && !vague.includes(n[0]) && String(n[3] || '').length >= 4)
+  const pages = nodes.filter((n) => n[1] === 'page' && !skip.includes(n[0]) && String(n[3] || '').length >= 4)
     .map((n) => ({ re: new RegExp(`\\b${escape(n[3])}s?\\b`, 'i'), name: n[3], file: n[0] }));
   return (report) => {
     for (const text of [report.page, `${report.page} ${report.title}`]) {
@@ -105,8 +80,8 @@ function pageFinder(words, nodes) {
 // Plans waiting on the owner's yes that are best built together: one set per page (failing that a
 // script or function) two or more of them name, the most named first, each plan in one set. The
 // four big shared files never make a set. A yes to a whole set becomes one batch (item 163).
-function makeSets(items, kindOf) {
-  const own = (it) => it.files.filter((f) => !isBig(f));
+function makeSets(items, kindOf, big) {
+  const own = (it) => it.files.filter((f) => !big.has(f));
   const rank = (f) => RANK[kindOf(f)] || 0;
   const sets = [];
   let pool = items.filter((i) => i.stage === 'you');
@@ -117,52 +92,48 @@ function makeSets(items, kindOf) {
     if (!best) break;
     const members = pool.filter((i) => own(i).includes(best[0])).sort((a, b) => byNumberUp(a.num, b.num));
     const sizes = members.map((i) => sizeHours(i.size)).filter(Boolean);
-    const lo = sizes.reduce((t, h) => t + h.lo, 0);
-    const hi = sizes.reduce((t, h) => t + h.hi, 0);
     const nums = members.map((i) => i.num);
-    sets.push({
-      file: best[0],
-      items: nums,
-      hours: sizes.length === members.length ? (lo === hi ? `about ${lo} h` : `${lo} to ${hi} h`) : '',
-      line: `Yes to items ${andList(nums)}`,
-    });
-    members.forEach((i) => { i.set = sets.length - 1; });
+    sets.push({ file: best[0], items: nums, hours: sizes.length === members.length ? hoursSpan(sizes).text : '', line: `Yes to items ${andList(nums)}` });
     pool = pool.filter((i) => !members.includes(i));
   }
   return sets;
 }
 
 // texts: { map, touchesMain, touchesStaging, reports, words }, each the file's text ('' when missing).
-// board: what buildBoard returned. Returns { map, items, sets, reports, rgroups }.
+// board: what buildBoard returned. Returns { map, big, items, sets, reports, rgroups }.
 function buildMap(board, texts) {
-  const map = parseMap(texts.map);
-  const index = nodeIndex(map.nodes);
+  const raw = parseJson(texts.map);
+  const nodes = Array.isArray(raw.nodes) ? raw.nodes : [];
+  const kinds = new Map(nodes.map((n) => [n[0], n[1]]));
+  const byName = new Map();
+  for (const n of nodes) if (n[4]) { const base = n[4].split('/').pop(); byName.set(base, [...(byName.get(base) || []), n]); }
+  const big = nodes.filter((n) => n[4] && BIG_SHARED.includes(n[4].split('/').pop())).map((n) => n[0]);
   const touches = { main: parseJson(texts.touchesMain), staging: parseJson(texts.touchesStaging) };
-  const kindOf = (id) => (id.startsWith('new:') ? 'new' : index.ids.get(id) || '');
+  const kindOf = (id) => (id.startsWith('new:') ? 'new' : kinds.get(id) || '');
 
-  // Every item in track order, with the dots it touches.
+  // Every item in the board's order (each column already sorted), with the dots it touches.
   const items = [];
-  for (const col of ['you', 'ready', 'progress', 'planned', 'live']) {
-    for (const it of board.columns[col] || []) {
+  for (const col of Object.values(board.columns)) {
+    for (const it of col) {
       const t = (it.ref === 'staging' ? touches.staging[it.num] || touches.main[it.num] : touches.main[it.num] || touches.staging[it.num]) || {};
       const open = !String(it.file).startsWith('archive/');
-      const files = [...new Set((t.files || []).flatMap((p) => touchedIds(p, index, open)))];
+      const files = [...new Set((t.files || []).flatMap((p) => touchedIds(p, byName, open)))];
       items.push({
         num: it.num, title: it.title, stage: STAGE_KEY[it.stage] || 'planned', by: it.by || '', status: it.status || '',
-        ref: it.ref, file: it.file, files, size: t.size || '', names: t.reports || [], date: lastDate(it.status), from: [],
+        ref: it.ref, file: it.file, files, from: [], size: t.size || '', names: t.reports || [],
       });
     }
   }
-  const sets = makeSets(items, kindOf);
+  const sets = makeSets(items, kindOf, new Set(big));
 
   // Reports a plan or a build names are covered: the item card lists them, the Reported stop does not.
   const namedBy = new Map();
   for (const it of items) for (const n of it.names) namedBy.set(n, [...(namedBy.get(n) || []), it]);
-  const findPage = pageFinder(parseJson(texts.words), map.nodes);
+  const findPage = pageFinder(parseJson(texts.words), nodes);
   const groups = new Map();
   for (const r of parseReports(texts.reports)) {
-    const by = [...new Set([...(namedBy.get(r.id) || []), ...(namedBy.get(r.title.toLowerCase()) || [])])];
-    if (by.length) { by.forEach((it) => it.from.push(r.title)); continue; }
+    const by = new Set([...(namedBy.get(r.id) || []), ...(namedBy.get(r.title.toLowerCase()) || [])]);
+    if (by.size) { by.forEach((it) => it.from.push(r.title)); continue; }
     const page = findPage(r);
     if (!groups.has(page.name)) groups.set(page.name, { name: page.name, file: page.file, list: [] });
     groups.get(page.name).list.push(r);
@@ -176,10 +147,15 @@ function buildMap(board, texts) {
     const line = g.list.length === 1 ? `Plan this Updates and ideas report: ${named[0]}`
       : g.name === 'No page named' ? `Plan these ${g.list.length} Updates and ideas reports (each on its own): ${named.join(', ')}`
         : `Plan these ${g.list.length} Updates and ideas reports together (${g.name}): ${named.join(', ')}`;
-    return { name: g.name, file: index.ids.has(g.file) ? g.file : '', count: g.list.length, line };
+    return { name: g.name, file: g.file, line };
   });
 
-  return { map, items: items.map(({ names, ...it }) => it), sets, reports, rgroups };
+  return {
+    map: { nodes: nodes.map((n) => n.slice(0, 4)), links: Array.isArray(raw.links) ? raw.links : [] }, // the page needs no repo paths
+    big,
+    items: items.map(({ names, size, ...it }) => it),
+    sets, reports, rgroups,
+  };
 }
 
 module.exports = { buildMap };
