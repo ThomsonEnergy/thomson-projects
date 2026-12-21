@@ -27,7 +27,7 @@ Bug fixes skip the pile: the fix chat builds on the yes and goes all the way, as
    - `npm run check` fails a `ready to build` item that has no `Touches:` line naming a file, no `Done means` list, or no `Kind:`, `Size:` or `Best model:` line. So a chat starting cold always has what it needs.
 
 2. **Batches, written by `npm run docs`** (`scripts/docs-index.js`, new file `docs/BATCHES.md`).
-   - A new written file, not a column in the index: `docs/IDEAS_BACKLOG.md` is 19.9 KB of its 20 KB limit.
+   - A new written file, not a column in the index: `docs/IDEAS_BACKLOG.md` is at its 20 KB limit (20,175 of 20,480 bytes on 21 Dec 2026).
    - Two `ready to build` items are one batch when their `Touches:` lines share a page, script or function (`.html`, `.js`, `.css`). The four big shared files (`project.html`, `supabase-client.js`, `settings.html`, `style.css`, the `SHARED_FIRST` list) do not count, or everything would be one batch. An item that names only those four links on them. Chains join: A with B and B with C is one batch.
    - A batch is named by its lowest item number ("Batch 158"), so naming any item in it finds it.
    - Each batch line carries: the items in build order (number order), the files they share, the hours (from each `Size:` line, added up), and the strongest `Best model:` and effort among them.

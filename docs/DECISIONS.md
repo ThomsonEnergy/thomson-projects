@@ -2,7 +2,7 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
-- 21 Dec 2026 (Jasper): heads up: `docs/IDEAS_BACKLOG.md` is 20.2 KB of its 20 KB limit (62 open items), so the next new item or two fails `check`. Offered fix, waiting on yes: the Touches column shows 4 files, not 6 (`scripts/docs-index.js`), which frees 1.7 KB.
+- 21 Dec 2026 (Jasper): heads up: `docs/IDEAS_BACKLOG.md` (20.2 KB) and this log (19.6 KB) are at their 20 KB limits, and `npm run docs` cannot roll this log (new lines sit above the first day heading). Fix offered in `scripts/docs-index.js`, waiting on yes; until then roll by hand as PR 899 did.
 - 21 Dec 2026 (Jasper): item 163 planned: a yes puts a feature plan in a Ready to build pile, batched by shared pages on the Build board, and a new chat builds a batch. No scheduled autobuild (owner). Waiting on yes. Day to day guide for Jasper and Cooper: `docs/HOW_WE_BUILD.md`.
 - 21 Dec 2026 (Jasper): item 116 answers: booking warns (never stops), Nathan and Cooper both lodge, API ask emails drafted in Gmail, NSW sites allowed on the cloud environment; CER portal guides found, Essential form still needs screenshots. Waiting on yes to build. Backlog 116.
 
