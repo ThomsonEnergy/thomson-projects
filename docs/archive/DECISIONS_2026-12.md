@@ -1,6 +1,6 @@
 # Decisions and progress log, December 2026
 
-Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
+Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. On a merge clash keep both sides, never one: `npm run docs` drops the repeats. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
 ## 16 Dec 2026
 
@@ -10,7 +10,6 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 16 Dec 2026: backlog 147 built (owner: yes), on `staging`: Sign on this device for any variation, Schedule of rates variations get an estimate and a client signature, email to sign, "not signed" in red. Migration 20270119000000 needs a yes for production. Spec A03.
 - 16 Dec 2026: backlog 145 built, on `staging` (PR 868): Not available on the Schedule (grey, striped, "Not in till 9am"), repeats weekly, every booking screen asks before booking over it, nobody is notified. Migration 20270118000000 needs production at release. Spec A41.
 - 16 Dec 2026: backlog 146 built, on `staging` (owner asked): White Card required for everyone (office too), electrical licence for electricians (not apprentices); red bar until added, rows ready in My licences, red tags on Team. No migration. Spec part B.
-- 16 Dec 2026: owner's rule: nine motion moves to use when building (toggle squash, hold to confirm, magnetic button and six more). Detail in `docs/MOTION.md`, pointers in `CLAUDE.md` and `/code-structure`. Nothing built yet.
 - 16 Dec 2026: bug fix (owner asked): the job's client phone can be changed in the same "Change address, phone or email" box, with the client card's numbers offered as you type. Spec A17.
 - 16 Dec 2026: bug fix (owner asked): a job's site address and client email can be changed again ("Change address or email" in the header); the email is picked from the client card, a new address saves as a client site. No migration. Spec A17.
 - 16 Dec 2026: bug fix (owner asked): a job's Client messages card moved from the Feed tab to the Emails tab, beside the job's emails, so nobody writes to the client by mistake; the client-message notification opens Emails. Spec A35.

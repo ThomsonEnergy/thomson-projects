@@ -22,6 +22,8 @@
 //      rewritten, so nothing under it can be lost.
 //      New lines are written at the top as "- 17 Dec 2026: ..."; --write files them under
 //      their day heading first, so they roll with the rest.
+//      Check fails a top line with no day. A line repeated within a day is kept once, so
+//      a merge clash in the log or an archive is settled by keeping both sides.
 //
 // Why: these three files are read at the start of most chats (CLAUDE.md, "Docs"). On
 // 3 Dec 2026 they had grown to 800 KB between them. Reads and writes docs/ only.
@@ -68,7 +70,7 @@ function fillMarkers(file, name, body, max = INDEX_MAX) {
 function touches(text) {
   const names = [];
   for (const line of text.split('\n')) {
-    const at = line.search(/Touches\b[^:`]{0,40}:/);
+    const at = line.search(/(?<!`)Touches\b[^:`]{0,40}:/); // a `Touches:` quoted in backticks is prose about the line, not the line
     if (at < 0) continue;
     for (const m of line.slice(at).matchAll(/`([^`\s*]+\.(?:html|js|css|sql|json|toml|yml|sh|md))`/g)) {
       const base = m[1].split('/').pop();
@@ -162,6 +164,9 @@ const built = backlogItems(path.join(docs, 'archive', 'backlog'), false);
 // A file is a header (everything before the first "## " line) and one block per day,
 // newest first. A "## " line that is not a day ("## 3 Dec 2026") makes the file unreadable
 // here: it is reported, and --write leaves the file exactly as it is.
+// A line repeated within a day is kept once, so a merge clash in the log or an archive is
+// settled by keeping both sides (two chats can roll different days; taking one side of the
+// archive would lose the days only the other side rolled).
 function parseDays(text, rel) {
   const lines = text.replace(/\n+$/, '').split('\n');
   const first = lines.findIndex((l) => l.startsWith('## '));
@@ -178,7 +183,7 @@ function parseDays(text, rel) {
       if (!day) { day = { key, heading: `## ${parseInt(h[1], 10)} ${h[2]} ${h[3]}`, lines: [] }; days.push(day); }
       continue;
     }
-    if (day && l.trim()) day.lines.push(l);
+    if (day && l.trim() && !day.lines.includes(l)) day.lines.push(l);
   }
   days.sort((a, b) => (a.key < b.key ? 1 : -1));
   return { header, days, ok };
@@ -190,6 +195,11 @@ const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.he
   const rel = 'docs/DECISIONS.md';
   const text = read(file);
   const log = parseDays(text, rel);
+  // A "- " line above the first heading with no day at its start can never be filed or rolled.
+  for (const l of log.header.split('\n')) {
+    const m = l.match(/^- (\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})\b/);
+    if (l.startsWith('- ') && !(m && MONTHS.includes(m[2]))) problem(rel, `"${l.slice(0, 60)}..." has no day: start it "- 21 Dec 2026 (Jasper): ..." so npm run docs can file it under its day and roll it`);
+  }
   // Chats add each new line at the very top as "- 17 Dec 2026: ..." or "- 17 Dec 2026 (Cooper): ...",
   // above the first day heading, where nothing below could roll it. --write files those lines under
   // their own day (newest first, the whole line kept), so every line can roll.
@@ -231,7 +241,7 @@ const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.he
       const [y, m] = month.split('-');
       const old = fs.existsSync(archive)
         ? parseDays(read(archive), path.relative(root, archive))
-        : { ok: true, header: `# Decisions and progress log, ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}\n\nRolled out of \`docs/DECISIONS.md\` by \`npm run docs\`. Same format, newest first. Only read when the history matters.`, days: [] };
+        : { ok: true, header: `# Decisions and progress log, ${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}\n\nRolled out of \`docs/DECISIONS.md\` by \`npm run docs\`. Same format, newest first. Only read when the history matters. On a merge clash keep both sides, never one: \`npm run docs\` drops the repeats.`, days: [] };
       return { month, archive, old };
     });
     if (archives.every((a) => a.old.ok)) {
