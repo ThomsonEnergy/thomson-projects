@@ -1,6 +1,6 @@
 // GET /.netlify/functions/get-build-board
-// Admin only. The Build board page (build-board.html, backlog item 149): what is waiting on the
-// owner, building or on staging, planned, and live. Reads the docs every chat already keeps,
+// Admin only. The Build board page (build-board.html, backlog items 149 and 163): what is waiting
+// on the owner, ready to build (in batches), building or on staging, planned, and live. Reads the docs every chat already keeps,
 // straight from GitHub on both branches (main is live, staging is the next release), so the board
 // is current the moment a PR merges, with no copy to go stale. Also lists the open pull requests
 // (who has what pushed and not merged). Writes nothing.
@@ -58,12 +58,11 @@ exports.handler = async (event) => {
       const text = await readDoc(q.ref === 'staging' ? 'staging' : 'main', q.file);
       return text ? json(200, { ok: true, text }) : json(404, { ok: false, error: 'That item has moved. Refresh the board.' });
     }
-    const [mainIndex, stagingIndex, mainBuilt, stagingBuilt, todos, pulls] = await Promise.all([
-      
+    const [mainIndex, stagingIndex, mainBuilt, stagingBuilt, todos, batches, pulls] = await Promise.all([
       readDoc('main', 'IDEAS_BACKLOG.md'), readDoc('staging', 'IDEAS_BACKLOG.md'),
-      readDoc('main', 'BUILT.md'), readDoc('staging', 'BUILT.md'), readDoc('main', 'OWNER_TODOS.md'), readPulls(),
+      readDoc('main', 'BUILT.md'), readDoc('staging', 'BUILT.md'), readDoc('main', 'OWNER_TODOS.md'), readDoc('main', 'BATCHES.md'), readPulls(),
     ]);
-    return json(200, { ok: true, live: !!process.env.GITHUB_TOKEN, pulls, ...buildBoard({ mainIndex, stagingIndex, mainBuilt, stagingBuilt, todos }) });
+    return json(200, { ok: true, live: !!process.env.GITHUB_TOKEN, pulls, ...buildBoard({ mainIndex, stagingIndex, mainBuilt, stagingBuilt, todos, batches }) });
   } catch (err) {
     console.error('get-build-board failed:', err.message);
     return json(502, { ok: false, error: 'Could not read the backlog from GitHub. Try again in a minute.' });
