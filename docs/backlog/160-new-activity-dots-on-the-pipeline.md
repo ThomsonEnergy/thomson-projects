@@ -1,8 +1,8 @@
 # 160. New activity dots on the job pipeline
 
-**Status:** Building in `claude/busy-planck-mswter` (Cooper, 21 Dec 2026), with days quiet and the Jobs and Quotes lists added.
+**Status:** Built 21 Dec 2026 with days quiet and the Jobs and Quotes lists (PR 963), on `staging`, live at the next release. Spec A44.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 

@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Cooper): item 160 built (PR 963, into `staging`): new activity dots and days quiet on the Pipeline, Jobs and Quotes lists; feed posts give a dot only when they tag you. Migration 20270128000000. Spec A44.
 - 21 Dec 2026 (Jasper): item 164 planned: the Build board becomes a live map (dots and moving strings): tap an item, page or table to see where it lives and what it touches; the list drops to one line each. Build before item 163 (same files). Waiting on yes. Backlog 164.
 - 21 Dec 2026 (Cooper): Book people folds past bookings away, one line per day, hold the x to remove (`js/hold-confirm.js`). On staging, spec A34.
 - 21 Dec 2026 (Jasper): item 156 live: billable is job hours only (migration 20270122000000, spec A01).
