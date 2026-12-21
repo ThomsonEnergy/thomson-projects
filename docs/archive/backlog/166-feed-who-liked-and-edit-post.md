@@ -1,8 +1,8 @@
 # 166. Feed: see who liked a post, and edit your own post or comment
 
-**Status:** Yes 21 Dec 2026 (Cooper). Building in `claude/jolly-carson-4fgu50`, feature into `staging`.
+**Status:** Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19.
 
-**Stage:** building
+**Stage:** live
 
 **By:** Cooper
 

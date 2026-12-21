@@ -1,8 +1,8 @@
 # 167. Job page small things: contact roles, photo zoom, invoice sent date
 
-**Status:** Yes 21 Dec 2026 (Cooper). Parts A and B building in `claude/jolly-carson-4fgu50`; part C after Jasper's PRs 935 and 936.
+**Status:** Parts A and B live 21 Dec 2026 (release PR 1001, migration 20270202000000, spec A17, A06). Part C (photo zoom) after Jasper's PRs 935 and 936.
 
-**Stage:** building
+**Stage:** planned
 
 **By:** Cooper
 

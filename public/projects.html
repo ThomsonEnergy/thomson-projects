@@ -19,12 +19,28 @@
   /* Phone: a job is one compact card, the number and name across the top and the rest two to a
      line with the label above, so a dozen columns do not make a dozen lines */
   @media (max-width: 700px) {
-    #projects-list table.responsive-stack tr { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; }
-    #projects-list table.responsive-stack td, #projects-list table.responsive-stack td.num { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 0; text-align: left; }
+    /* minmax(0, ...): a long value wraps in its half instead of pushing the card past the screen */
+    #projects-list table.responsive-stack tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; }
+    #projects-list table.responsive-stack td, #projects-list table.responsive-stack td.num { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0; padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+    #projects-list .jc-stage { white-space: normal; border-radius: 8px; }
     #projects-list table.responsive-stack td::before { font-size: 10px; }
     #projects-list td[data-label="#"], #projects-list td[data-label="Name"], #projects-list td[data-label="Site address"], #projects-list td[data-label="Client email"] { grid-column: 1 / -1; }
     #projects-list td[data-label="#"] { font-weight: 700; }
     #projects-list td[data-label="#"]::before { display: none; }
+  }
+  .jobs-table-box { overflow-x: auto; }
+  .jc-stage { white-space: nowrap; }
+  /* Laptop: the table box fills the rest of the window and scrolls both ways on its own, the title
+     row stuck to its top and the J number to its left (the page frame stops scrolling here) */
+  @media (min-width: 901px) {
+    .page-col:has(#projects-list), .page-col:has(#projects-list) > .card, #projects-list { display: flex; flex-direction: column; min-height: 0; }
+    .page-col:has(#projects-list) { overflow: hidden; }
+    .page-col:has(#projects-list) > .card, #projects-list { flex: 1; }
+    .jobs-table-box { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .jobs-table-box th { position: sticky; top: 0; z-index: 2; background: var(--surface); box-shadow: inset 0 -1px 0 var(--border); }
+    /* (a stuck cell draws its own lines: the table's shared borders stay behind when it scrolls) */
+    .jobs-table-box .jc-pin { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: inset -1px -1px 0 var(--border); }
+    .jobs-table-box th.jc-pin { z-index: 3; }
   }
 </style>
 </head>
@@ -77,8 +93,9 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=174"></script>
-  <script src="/js/jobs-columns.js?v=3"></script>
+  <script src="/js/supabase-client.js?v=175"></script>
+  <script src="/js/job-activity.js?v=5"></script>
+  <script src="/js/jobs-columns.js?v=6"></script>
   <script src="/js/left-to-invoice.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -134,12 +151,15 @@
 
     let loadSeq = 0; // a slower earlier load must not repaint over a newer one, or mark its figures as landed
     let listReady = false; // the jobs have landed: until then a redraw would say "No jobs yet"
+    let listView = ''; // the folder and search the table was last drawn for
     let factsLoaded = false, factsError = '';
     // Left to invoice on do and charge jobs lands in two goes: the jobs not archived with the list,
     // the archived ones the first time the Archived folder is opened (most old jobs end up there).
     let leftLoaded = false, leftArchivedLoaded = false;
     let loadArchivedLeft = () => {};
     let loadQuoteNumbers = () => {}; // read when the Quote column is switched on
+    let loadInvoiceSent = () => {}; // read when the Invoice sent column is switched on
+    let invoiceSentLoaded = false;
     async function loadProjects() {
       const seq = ++loadSeq;
       const live = () => seq === loadSeq;
@@ -157,6 +177,7 @@
       // yet invoiced at sell price (js/left-to-invoice.js), null until it lands or when not shown.
       let facts = {}, labour = { labour: {}, indirect: {}, hours: {} };
       const left = {}, quoteNumbers = {};
+      let invoiceSent = {};
       const buildRows = () => (projects || []).map(p => {
         const signed = (p.cost_centres || []).reduce((s, c) => s + (Number(c.quoted_amount) || 0), 0);
         const invoiced = (p.cost_centres || []).reduce((s, c) => s + (Number(c.invoiced_amount) || 0), 0);
@@ -170,15 +191,15 @@
         const price = isDnc ? (leftToInvoice == null ? null : invoiced + leftToInvoice) : signed;
         // (both halves of the cost must have landed for this job: half a cost would read as a high profit)
         const profit = !costsLoaded || labourCost == null || materials == null || price == null ? null : price - costOutlayed;
-        return { ...p, facts: f, quoteNumber: quoteNumbers[p.source_quote_id] || p.quote_number || null, signed, invoiced, costOutlayed, costInclOverheads: costOutlayed == null ? null : costOutlayed + (labour.indirect[p.id] || 0), hours: labour.hours[p.id], isDnc, leftToInvoice, profit };
+        return { ...p, facts: f, quoteNumber: quoteNumbers[p.source_quote_id] || p.quote_number || null, invoiceSent: invoiceSent[p.id] || null, signed, invoiced, costOutlayed, costInclOverheads: costOutlayed == null ? null : costOutlayed + (labour.indirect[p.id] || 0), hours: labour.hours[p.id], isDnc, leftToInvoice, profit };
       });
       const repaint = () => { if (!live()) return; allRows = buildRows(); renderProjects(); };
 
       // The list paints as soon as the jobs land; dates, costs and do and charge figures fill in after.
       const empty = !(projects && projects.length);
-      costsLoaded = factsLoaded = leftLoaded = leftArchivedLoaded = empty;
+      costsLoaded = factsLoaded = leftLoaded = leftArchivedLoaded = invoiceSentLoaded = empty;
       factsError = '';
-      loadArchivedLeft = loadQuoteNumbers = () => {};
+      loadArchivedLeft = loadQuoteNumbers = loadInvoiceSent = () => {};
       listReady = true;
       repaint();
       if (empty) return;
@@ -200,6 +221,15 @@
           });
         }
       };
+      // The Invoice sent dates (js/jobs-columns.js, pricing roles only) are read the first time the column shows.
+      let invoiceSentAsked = false;
+      loadInvoiceSent = () => {
+        if (invoiceSentAsked) return;
+        invoiceSentAsked = true;
+        jobsInvoiceSent(ids).catch(err => { console.error('Invoice sent dates fetch failed:', err.message); return {}; })
+          .then(m => { if (!live()) return; invoiceSent = m; invoiceSentLoaded = true; repaint(); });
+      };
+      if (jobCols.includes('invoice_sent')) loadInvoiceSent();
       const factsDone = loadFacts(ids).then(r => { if (!live()) return; facts = r.facts; factsError = r.error; factsLoaded = true; });
       const labourDone = loadLabourCosts(ids).then(l => { if (live()) labour = l; });
       factsDone.then(repaint);
@@ -242,6 +272,7 @@
       const folderRows = allRows.filter(p => inFolder(p, currentFolder));
       if (currentFolder === 'archived') loadArchivedLeft();
       if (jobCols.includes('quote')) loadQuoteNumbers();
+      if (jobCols.includes('invoice_sent')) loadInvoiceSent();
       const leftNow = currentFolder === 'archived' ? leftArchivedLoaded : leftLoaded;
       const filtered = q
         ? folderRows.filter(p => (p.name || '').toLowerCase().includes(q) || (p.client_name || '').toLowerCase().includes(q) || (p.client_address || '').toLowerCase().includes(q) || String(p.job_number || '').includes(q) || String(p.quote_number || '').includes(q))
@@ -264,8 +295,17 @@
       document.getElementById('bulk-delete-projects-controls').style.display = devMode ? 'flex' : 'none';
       document.getElementById('bulk-delete-projects-hint').style.display = devMode ? 'none' : 'block';
 
+      // figures landing later redraw the table: the box keeps its place unless the folder or search
+      // changed (the place is noted as it scrolls, so a redraw reads no layout)
+      const keep = listView === `${currentFolder}|${q}` ? listEl._jobsScroll : null;
+      listView = `${currentFolder}|${q}`;
+      listEl._jobsScroll = null;
       listEl.innerHTML = (factsError ? `<div class="error-box" style="margin:0 0 8px;">The dates, counts and materials costs could not be loaded: ${escapeHtml(factsError)}</div>` : '')
-        + jobsTableHtml(filtered, jobCols, { today: sydneyDateKey(new Date()), costsLoaded, factsLoaded, leftLoaded: leftNow }, devMode);
+        + jobsTableHtml(filtered, jobCols, { today: sydneyDateKey(new Date()), costsLoaded, factsLoaded, leftLoaded: leftNow, invoiceSentLoaded }, devMode);
+      JobActivity.show(listEl); // item 160: the dot and days quiet badge beside each J number
+      const box = listEl.querySelector('.jobs-table-box');
+      if (keep) { box.scrollTop = keep[0]; box.scrollLeft = keep[1]; listEl._jobsScroll = keep; }
+      box.addEventListener('scroll', () => { listEl._jobsScroll = [box.scrollTop, box.scrollLeft]; }, { passive: true });
 
       // The number and name are real links (long-press, new tab, copy); a
       // click anywhere else on the row follows them, except the Dev Mode tick box.
@@ -442,6 +482,7 @@
         await supabaseClient.auth.signOut();
         window.location.href = '/login.html';
       });
+      JobActivity.autoRefresh(document.getElementById('projects-list'));
       await loadProjects();
     })();
   </script>

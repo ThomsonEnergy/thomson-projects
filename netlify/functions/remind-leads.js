@@ -4,6 +4,9 @@
 // came in, and one per website call request still pending after its requested time. Leads older
 // than 30 days and call requests older than 7 days are left alone, so old data never floods anyone.
 // Kind 'lead' (the same tick box as the instant notification), one per lead per day.
+// Item 123 B4: also one 'email' notification per person with Priority emails a customer has waited on
+// for a working day or more (the last 30 days only): their own inbox's, the shared inbox's assigned to
+// them, and the unassigned shared ones for Admin and Sales. Home > Waiting on us lists them.
 
 const { getAdminClient } = require('./_shared/require-admin');
 const { runAgent } = require('./_shared/agent-log');
@@ -16,6 +19,47 @@ function sydneyHour() {
 }
 const sydneyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
 const sydneyNowHm = () => new Date().toLocaleTimeString('en-GB', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+// The time one working day ago (weekends skipped), the same rule as js/waiting-on-us.js.
+function workingDayAgo(now = new Date()) {
+  const d = new Date(now.getTime() - DAY);
+  const dow = () => new Date(d.toLocaleString('en-US', { timeZone: 'Australia/Sydney' })).getDay();
+  while (dow() === 0 || dow() === 6) d.setTime(d.getTime() - DAY);
+  return d;
+}
+
+async function remindPriorityEmails(admin, today) {
+  const dow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Australia/Sydney' })).getDay();
+  if (dow === 0 || dow === 6) return 0; // working days only
+  const [{ data: boxes, error: bErr }, { data: threads, error: tErr }, { data: shared }] = await Promise.all([
+    admin.from('mailboxes').select('id, kind, owner_id'),
+    admin.from('email_threads').select('id, mailbox_id, assigned_to')
+      .eq('section', 'priority').eq('last_direction', 'inbound').eq('is_done', false).is('answered_at', null)
+      .gte('last_message_at', new Date(Date.now() - 30 * DAY).toISOString()).lt('last_message_at', workingDayAgo().toISOString())
+      .limit(2000),
+    admin.from('profiles').select('id').in('role', ['admin', 'sales']).eq('active', true),
+  ]);
+  if (bErr) throw bErr;
+  if (tErr) throw tErr;
+  const box = Object.fromEntries((boxes || []).map((b) => [b.id, b]));
+  const count = new Map();
+  const add = (user) => { if (user) count.set(user, (count.get(user) || 0) + 1); };
+  for (const t of threads || []) {
+    const b = box[t.mailbox_id];
+    if (!b) continue;
+    if (b.kind !== 'shared') add(b.owner_id);
+    else if (t.assigned_to) add(t.assigned_to);
+    else (shared || []).forEach((p) => add(p.id));
+  }
+  for (const [user, n] of count) {
+    await admin.rpc('create_notification', {
+      p_user: user, p_kind: 'email', p_title: `${n} email${n === 1 ? '' : 's'} waiting on you`,
+      p_body: 'Priority emails a customer has waited on for a working day or more. They are on Home under Waiting on us.',
+      p_link: '/home.html', p_actor: null, p_dedupe: `priority-remind:${user}:${today}`,
+    });
+  }
+  return count.size;
+}
 
 exports.handler = async (event) => {
   const force = event && event.queryStringParameters && event.queryStringParameters.force === '1' && process.env.CONTEXT !== 'production';
@@ -47,7 +91,10 @@ exports.handler = async (event) => {
     const hm = sydneyNowHm();
     const overdue = (calls || []).filter((c) => c.requested_date < today || String(c.requested_time).slice(0, 5) <= hm);
 
-    if (!waiting.length && !overdue.length) return { summary: 'No leads or call requests waiting.', quiet: true };
+    const emailPeople = await remindPriorityEmails(admin, today);
+    if (!waiting.length && !overdue.length) {
+      return emailPeople ? { summary: `No leads or call requests waiting; ${emailPeople} person(s) reminded of Priority emails.` } : { summary: 'No leads or call requests waiting.', quiet: true };
+    }
 
     const { data: people } = await admin.from('profiles').select('id').in('role', PRICING_ROLES).eq('active', true);
     let sent = 0;
@@ -66,14 +113,14 @@ exports.handler = async (event) => {
     for (const c of overdue) {
       const who = c.name || c.phone;
       const title = `Call request not done: ${who}`;
-      const body = `Asked for a call ${c.requested_date} at ${String(c.requested_time).slice(0, 5)}. Call ${c.phone}, then mark it done on the Leads page.`;
+      const body = `Asked for a call ${c.requested_date} at ${String(c.requested_time).slice(0, 5)}. Call ${c.phone}, then tap Called on Home.`;
       for (const p of people || []) {
-        await admin.rpc('create_notification', { p_user: p.id, p_kind: 'lead', p_title: title, p_body: body, p_link: '/leads.html', p_actor: null, p_dedupe: `callback-remind:${c.id}:${today}` });
+        await admin.rpc('create_notification', { p_user: p.id, p_kind: 'lead', p_title: title, p_body: body, p_link: '/home.html', p_actor: null, p_dedupe: `callback-remind:${c.id}:${today}` });
         sent += 1;
       }
       lines.push(`call request ${who}`);
     }
-    const summary = `${waiting.length} lead(s) waiting over 2 days and ${overdue.length} call request(s) past their time, ${sent} reminder(s) sent.`;
+    const summary = `${waiting.length} lead(s) waiting over 2 days and ${overdue.length} call request(s) past their time, ${sent} reminder(s) sent; ${emailPeople} person(s) reminded of Priority emails.`;
     console.log(`remind-leads: ${summary}`);
     return { summary, details: lines.join('; ') };
   });

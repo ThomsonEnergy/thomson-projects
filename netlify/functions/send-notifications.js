@@ -44,27 +44,39 @@ function sydneyLocalToUtc(dateStr, timeStr) {
   return guess - offsetAt(guess - offsetAt(guess));
 }
 
-// A claimed call request becomes a "call_reminder" notification for whoever
-// claimed it from 5 minutes before its time (and for up to 15 minutes after, in
-// case a run was missed). The dedupe key means it is only ever made once.
+// A call request becomes a "call_reminder" notification from 15 minutes before its time (and for up
+// to 15 minutes after, in case a run was missed): for whoever claimed it, or Admin, Finance and Sales
+// when nobody has (item 123 B3). The dedupe key means each person gets it once.
+const PRICING_ROLES = ['admin', 'finance', 'sales']; // the same roles as is_pricing_role()
 async function createDueCallReminders(admin) {
   const now = Date.now();
   const day = (ms) => new Date(ms).toISOString().slice(0, 10);
   const { data: calls, error } = await admin.from('callback_requests')
     .select('id, name, phone, requested_date, requested_time, claimed_by')
-    .not('claimed_by', 'is', null).eq('status', 'scheduled')
+    .in('status', ['pending', 'scheduled'])
     .gte('requested_date', day(now - 2 * 86400000)).lte('requested_date', day(now + 2 * 86400000));
   if (error) throw error;
-  let made = 0;
-  for (const c of (calls || [])) {
+  const due = (calls || []).filter((c) => {
     const start = sydneyLocalToUtc(c.requested_date, c.requested_time);
-    if (now < start - 5 * 60000 || now > start + 15 * 60000) continue;
-    const at = new Date(start).toLocaleTimeString('en-AU', { timeZone: 'Australia/Sydney', hour: 'numeric', minute: '2-digit' });
-    await admin.rpc('create_notification', {
-      p_user: c.claimed_by, p_kind: 'call_reminder', p_title: `Call ${c.name || 'the customer'} at ${at}`,
-      p_body: c.phone ? `${c.phone} - starting soon` : 'Starting soon', p_link: '/home.html', p_actor: null, p_dedupe: `callback:${c.id}`,
-    });
-    made++;
+    return now >= start - 15 * 60000 && now <= start + 15 * 60000;
+  });
+  if (!due.length) return 0;
+  let office = null;
+  if (due.some((c) => !c.claimed_by)) {
+    const { data: people } = await admin.from('profiles').select('id').in('role', PRICING_ROLES).eq('active', true);
+    office = (people || []).map((p) => p.id);
+  }
+  let made = 0;
+  for (const c of due) {
+    const at = new Date(sydneyLocalToUtc(c.requested_date, c.requested_time)).toLocaleTimeString('en-AU', { timeZone: 'Australia/Sydney', hour: 'numeric', minute: '2-digit' });
+    const who = c.claimed_by ? [c.claimed_by] : office;
+    for (const user of who) {
+      await admin.rpc('create_notification', {
+        p_user: user, p_kind: 'call_reminder', p_title: `Call ${c.name || 'the customer'} at ${at}`,
+        p_body: `${c.phone ? c.phone + ' - ' : ''}${c.claimed_by ? 'starting soon' : 'nobody has claimed it yet'}`, p_link: '/home.html', p_actor: null, p_dedupe: `callback:${c.id}:${user}`,
+      });
+      made++;
+    }
   }
   return made;
 }

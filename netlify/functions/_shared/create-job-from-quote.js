@@ -463,10 +463,10 @@ async function createJobFromQuote(supabaseAdmin, { quoteId, approvedBy = null, a
 
   await carryQuoteCosts(supabaseAdmin, quote, job, quoteToJobStages(stages, newStages));
 
-  // The quote's contacts (Contacts tab) go with the job.
+  // The quote's contacts (Contacts tab) go with the job, a typed Other role (role_label, item 167) included.
   const { data: haveContacts } = retry ? await supabaseAdmin.from('job_contacts').select('id').eq('project_id', job.id).limit(1) : { data: [] };
   if (!(haveContacts || []).length) {
-    const { data: contacts } = await supabaseAdmin.from('job_contacts').select('side, role, name, company, phone, email, notes, profile_id, client_contact_id, sort_order, created_by, paperwork, gets_bookings, auto, ticks_by_hand').eq('project_id', quote.id);
+    const { data: contacts } = await supabaseAdmin.from('job_contacts').select('side, role, role_label, name, company, phone, email, notes, profile_id, client_contact_id, sort_order, created_by, paperwork, gets_bookings, auto, ticks_by_hand').eq('project_id', quote.id);
     if (contacts && contacts.length) {
       const { error: jcErr } = await supabaseAdmin.from('job_contacts').insert(contacts.map((c) => ({ ...c, project_id: job.id })));
       if (jcErr) throw jcErr;
