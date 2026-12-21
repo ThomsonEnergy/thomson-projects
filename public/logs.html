@@ -109,7 +109,7 @@
       if (!append) { loginOffset = 0; listEl.innerHTML = `<p class="subtitle">Loading...</p>`; }
       const { data: entries, error } = await supabaseClient
         .from('activity_log')
-        .select('id, description, created_at, profiles(full_name)')
+        .select('id, action, description, created_at, profiles(full_name)')
         .eq('entity_type', 'login')
         .order('created_at', { ascending: false })
         .range(loginOffset, loginOffset + PAGE_SIZE - 1);
@@ -117,7 +117,7 @@
 
       const rowsHtml = entries.map(e => `
         <div style="display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
-          <span>${escapeHtml(e.profiles?.full_name || 'Someone')}</span>
+          <span>${escapeHtml(e.profiles?.full_name || 'Someone')}${e.description && e.description !== 'Signed in' ? ` <span style="color:var(${e.action === 'failed' ? '--red' : '--muted'});">${escapeHtml(e.description)}</span>` : ''}</span>
           <span class="subtitle">${fmtWhen(e.created_at)}</span>
         </div>`).join('');
 

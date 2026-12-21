@@ -104,8 +104,8 @@ async function readPdfRange(buffer, start, count, usage, first) {
 
 // ---------- spreadsheets ----------
 
-// The xlsx package has known problems on a crafted file (prototype pollution, a regex that can
-// hang), so a spreadsheet over 5 MB is never opened, whoever sent it.
+// Spreadsheets come from outside, so one over 5 MB is never opened, whoever sent it. The reader is
+// the maker's patched release, kept in vendor/ because npm only has the old one (vendor/README.md).
 const MAX_SHEET_BYTES = 5 * 1024 * 1024;
 
 function sheetsOf(buffer) {

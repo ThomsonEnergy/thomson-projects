@@ -40,6 +40,7 @@ const { firstName } = require('./schedule-emails');
 const SESSION_DAYS = 30;
 const CODE_MINUTES = 10;
 const PASSWORD_MIN = 8;
+const TEMP_PASSWORD_DAYS = 7; // an emailed temporary password works this long (portal-invite.js sets it, portal-login.js checks it)
 const ACTIVITY_THROTTLE_MINUTES = 60; // one "client viewed this job" line an hour, not one a click
 const SEEN_REFRESH_MINUTES = 10;
 
@@ -149,4 +150,4 @@ async function requirePortalSession(event) {
   return { admin, session, scope, mustChange: !account || !!account.must_change, log };
 }
 
-module.exports = { requirePortalSession, portalScope, logPortalEvent, bearer, tokenHash, newToken, codeHash, newCode, hashPassword, verifyPassword, noPasswordHash, newPassword, json, normEmail, SESSION_DAYS, CODE_MINUTES, PASSWORD_MIN };
+module.exports = { requirePortalSession, portalScope, logPortalEvent, bearer, tokenHash, newToken, codeHash, newCode, hashPassword, verifyPassword, noPasswordHash, newPassword, json, normEmail, SESSION_DAYS, CODE_MINUTES, PASSWORD_MIN, TEMP_PASSWORD_DAYS };
