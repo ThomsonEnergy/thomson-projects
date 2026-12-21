@@ -361,7 +361,8 @@ function startBuildMap(opts) {
   function target(b, pad, kmax) {
     const w = Math.max(b.x1 - b.x0, 40), h = Math.max(b.y1 - b.y0, 40);
     const k = clamp(Math.min((W - pad.l - pad.r) / w, (H - pad.t - pad.b) / h), KMIN, kmax);
-    return { k, x: pad.l + (W - pad.l - pad.r) / 2 - ((b.x0 + b.x1) / 2) * k, y: pad.t + (H - pad.t - pad.b) / 2 - ((b.y0 + b.y1) / 2) * k };
+    // Centred; when it is taller than the room even fully zoomed out, its top (the track) stays in sight.
+    return { k, x: pad.l + (W - pad.l - pad.r) / 2 - ((b.x0 + b.x1) / 2) * k, y: pad.t + Math.max(0, (H - pad.t - pad.b - h * k) / 2) - b.y0 * k };
   }
   function fly(to, animate) {
     if (animate === false || reduce.matches) { Object.assign(view, to); flight = null; touch(); return; }
