@@ -12,6 +12,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - 21 Dec 2026 (Cooper): item 160 built (PR 963, into `staging`): new activity dots and days quiet on the Pipeline, Jobs and Quotes lists; feed posts give a dot only when they tag you. Migration 20270128000000. Spec A44.
 - 21 Dec 2026 (Cooper): item 123 PR 2 on `staging`: Home > Waiting on us (call requests, Priority emails waiting a working day), 15 min call reminders, 7am email reminder; Home Release bug fixed. No one-off email move needed. Spec A28, backlog 123.
+- 21 Dec 2026 (Cooper): staging has a busy fake Pipeline: 15 clients, 26 jobs and quotes in every column, with invoices, bookings and Plan dates. Load or clear with `scripts/staging-demo/` (staging only). How to run: `docs/STAGING.md`.
 - 21 Dec 2026 (Cooper): fix: item 62 live (item 123 PR 3, PR 967): pipeline moves done by the database, migration 20270130000000 on production; 21 jobs put right, Awaiting Our Action ones left (owner's B). Backup `backups.r20261221_project_stages`. Spec A06.
 - 21 Dec 2026 (Jasper): the iPhone app is called TEops, not TEgo (owner). Rename planned in backlog 3 (one PR, before the first upload to Apple), waiting on yes. Item 7 (calls and texts) still waits on yes; only its last PR needs the app.
 - 21 Dec 2026 (Jasper): item 165 owner's prices in: panel as the panel prebuild less rail and panel, DC per metre as now, inverter 4 hours, tile feet $80, over 28 degrees $50 a panel, RCBO $120, battery $1,500, NETCC warranty. Four points open. Backlog 165.
