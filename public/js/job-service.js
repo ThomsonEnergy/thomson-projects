@@ -26,11 +26,14 @@ async function renderJobService(project, el, pricing) {
     <div style="font-size:13px; display:grid; gap:6px;">
       <div>${sheetLine('disconnect', 'Disconnect')} &middot; ${sheetLine('reconnect', 'Reconnect')}</div>
       ${disconnected && d.missing.length ? `<div class="error-box" style="margin:0;">Photos not taken: ${d.missing.map(escapeHtml).join(', ')}</div>` : ''}
-      <div><span class="subtitle">Booking questions:</span> ${d.booking.length
-        ? d.booking.map((b) => `${escapeHtml(b.label)} <strong>${escapeHtml(b.value)}</strong>`).join(' &middot; ')
-        : 'not answered yet'}
-        ${pricing ? ` <button type="button" class="secondary" id="js-questions" style="font-size:12px; padding:3px 8px;">${d.booked ? 'Email the questions again' : 'Email the questions'}</button>
+      <div>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><span class="subtitle">Booking questions${d.booking.length ? '' : ': not answered yet'}</span>
+        ${pricing ? `<button type="button" class="secondary" id="js-questions" style="font-size:12px; padding:3px 8px;">${d.booked ? 'Email the questions again' : 'Email the questions'}</button>
         ${d.bookingUrl ? `<button type="button" class="secondary" id="js-copy" style="font-size:12px; padding:3px 8px;">Copy the link</button>` : ''}` : ''}</div>
+        ${d.booking.length ? `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:6px 14px; margin-top:4px;">
+          ${d.booking.map((b) => `<div><div class="subtitle" style="font-size:12px;">${escapeHtml(b.label)}</div><div style="font-weight:600; white-space:pre-line; overflow-wrap:anywhere;">${escapeHtml(b.value)}</div></div>`).join('')}
+        </div>` : ''}
+      </div>
       ${pricing ? `
       ${d.lines.length ? `<table style="font-size:13px; margin:2px 0;">
         <tbody>${d.lines.map((l) => `<tr><td>${escapeHtml(l.description)}</td><td class="num">${l.quantity} x ${money(l.unitPrice)}</td><td class="num">${money(l.amount)}</td></tr>`).join('')}

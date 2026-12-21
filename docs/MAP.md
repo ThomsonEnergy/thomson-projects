@@ -176,7 +176,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### project.html: Job - TEops
 
 - Loads: `supabase-client.js`, `template-questions.js`, `solar-roi.js`, `solar-roi-staff.js`, `solar-sizing.js`, `quote-plan-list.js`, `left-to-invoice.js`, `project-money.js`, `prebuild-form.js`, `feed.js`, `email-view.js`, `email-compose.js`, `po-bills-match.js`, `job-schedule.js`, `job-contacts.js`, `share-with-client.js`, `rate-cards.js`, `stage-order.js`, `assets.js`, `electrical-symbols.js`, `card-fold.js`, `variation-sign.js`, `theme.js`
-- Loads when needed: `job-time.js`, `quote-system-products.js`, `quote-savings-assumptions.js`, `site-sun.js`, `quote-autosave.js`, `quote-pictures.js`, `supplier-quotes.js`, `sm8-invoiced.js`, `photo-tags.js`, `job-address-email.js`, `job-merge.js`, `job-type.js`, `job-stage.js`, `client-due.js`, `referral-chip.js`, `site-reports-list.js`, `booking-notes-banner.js`, `job-window.js`, `quote-duplicate.js`, `quote-options.js`, `feed-client.js`, `formbay-card.js`, `variation-fixed-editor.js`
+- Loads when needed: `job-time.js`, `quote-system-products.js`, `quote-savings-assumptions.js`, `site-sun.js`, `quote-autosave.js`, `quote-pictures.js`, `supplier-quotes.js`, `sm8-invoiced.js`, `photo-tags.js`, `job-address-email.js`, `job-merge.js`, `job-type.js`, `job-stage.js`, `client-due.js`, `referral-chip.js`, `site-reports-list.js`, `booking-notes-banner.js`, `job-window.js`, `quote-duplicate.js`, `quote-options.js`, `feed-client.js`, `formbay-card.js`, `grow-box.js`, `variation-fixed-editor.js`
 - Calls functions: `approval-actions`, `create-invoice`, `create-variation`, `delete-variation`, `generate-client-document-pdf`, `generate-scope`, `generate-sow`, `get-accrued-labour-cost`, `get-invoiceable-actuals`, `manually-approve-quote`, `push-to-pylon`, `pylon-sync`, `read-electricity-bill`, `sync-sm8-deposits-to-xero`
 - Landmarks in its inline code, in order (search the page for the words): Full quote editor · payment milestones · shared wiring for the quote editor and the quote steps · Electricity bill on step 1 · the quote in steps · Valid until / Extend · Emails tab: conversations tagged to this job, and emailing from the job · STCs · Search within a job · Job card checklist
 
@@ -297,7 +297,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### tasks.html: Tasks - Thomson Energy
 
-- Loads: `supabase-client.js`, `theme.js`
+- Loads: `supabase-client.js`, `theme.js`, `grow-box.js`
 
 ### team.html: Team - TEops
 
@@ -346,6 +346,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **formbay-card.js**: The Formbay card on a job's STCs tab (item 101). Loaded by project.html when the tab opens. Loaded by: project.html. Calls: `formbay-create-form`, `formbay-sync`.
 - **formbay-note.js**: The Formbay accredited installer, shown to whoever books a job (item 101d). Loaded by: supabase-client.js.
 - **global-search.js**: Search box in the top bar that looks across the whole database (jobs, quotes, clients, leads, suppliers, POs, invoices, stock, staff, vehicles ... Loaded by: supabase-client.js.
+- **grow-box.js**: One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a <textarea class="grow-box" rows="1"> grows to fit, never a cut-off ... Loaded by: project.html, tasks.html.
 - **hr-shared.js**: Shared HR workflow for admin/finance pages (staff.html, incident.html, incidents.html): written warnings and letters of counselling (create, sign and ... Loaded by: incident.html, incidents.html, staff.html.
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
 - **inbox-cleanup.js**: Clean up (Inbox > Tools): scans the whole Gmail inbox by sender and archives, marks read or unsubscribes a sender in one tap. Loaded by: inbox.html.

@@ -2,7 +2,8 @@
 // "Work completed" note on a client's invoice from what the installers wrote on the job.
 // {{job}} is the job name and site, {{notes}} the site notes, feed posts and finished tasks,
 // {{lines}} what the invoice bills. A JS module so the function bundler ships it. No em dashes.
-const INVOICE_NOTES_PROMPT = `You write the "Work completed" note on a tax invoice for Thomson Energy Australia (electrical and solar contractor, Sydney). The client reads it to see what they are paying for.
+const { COMPANY } = require('./company.js');
+const INVOICE_NOTES_PROMPT = `You write the "Work completed" note on a tax invoice for Thomson Energy Australia (${COMPANY}). The client reads it to see what they are paying for.
 
 Job: {{job}}
 
