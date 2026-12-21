@@ -17,6 +17,8 @@
 //      days into docs/archive/DECISIONS_<yyyy-mm>.md until it is back under DECISIONS_KEEP.
 //      A log or archive with a heading it cannot read as a day is reported and never
 //      rewritten, so nothing under it can be lost.
+//      New lines are written at the top as "- 17 Dec 2026: ..."; --write files them under
+//      their day heading first, so they roll with the rest.
 //
 // Why: these three files are read at the start of most chats (CLAUDE.md, "Docs"). On
 // 3 Dec 2026 they had grown to 800 KB between them. Reads and writes docs/ only.
@@ -183,6 +185,29 @@ const renderDays = ({ header, days }) => `${header}\n\n${days.map((d) => `${d.he
   const rel = 'docs/DECISIONS.md';
   const text = read(file);
   const log = parseDays(text, rel);
+  // Chats add each new line at the very top as "- 17 Dec 2026: ..." or "- 17 Dec 2026 (Cooper): ...",
+  // above the first day heading, where nothing below could roll it. --write files those lines under
+  // their own day (newest first, the whole line kept), so every line can roll.
+  if (write && log.ok) {
+    const kept = [];
+    const filed = new Map();
+    for (const l of log.header.split('\n')) {
+      const m = l.match(/^- (\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})\b/);
+      if (!m || !MONTHS.includes(m[2])) { kept.push(l); continue; }
+      const key = `${m[3]}-${String(MONTHS.indexOf(m[2]) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      if (!filed.has(key)) filed.set(key, { key, heading: `## ${parseInt(m[1], 10)} ${m[2]} ${m[3]}`, lines: [] });
+      filed.get(key).lines.push(l);
+    }
+    if (filed.size) {
+      log.header = kept.join('\n').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '');
+      for (const day of filed.values()) {
+        const there = log.days.find((d) => d.key === day.key);
+        if (there) there.lines.unshift(...day.lines);
+        else log.days.push(day);
+      }
+      log.days.sort((x, y) => (x.key < y.key ? 1 : -1));
+    }
+  }
   if (write && log.ok) {
     // Oldest days go first; if one very busy day is still too big, its oldest lines (the bottom ones) go too.
     const moved = new Map();
