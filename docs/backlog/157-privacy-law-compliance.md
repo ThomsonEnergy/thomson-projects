@@ -2,7 +2,7 @@
 
 **Status:** Planned 20 Dec 2026 (owner asked for a privacy law check of TEops and the website). Four answers in, 20 Dec 2026. Waiting on the owner's yes to the plan.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Jasper
 
@@ -37,6 +37,8 @@ Fine as they are: no card data kept, no call recording, no location tracking, TF
 2. Checked on production, 20 Dec 2026: the Workplace Surveillance Notice, the AI Features Consent and the Location Tracking Consent are not loaded in TEops (only the contract, Code of Conduct, Company Property, Lead Bonus Scheme and Training policy are, signed by 10 to 13 people). Of 11 active staff, none has given AI consent or location consent. Three people connected Gmail and agreed to its notice, all three waiving the 14 days. So staff have not had the surveillance notice: this is the most urgent step (part E, then the owner loads it and 14 days run).
 3. Email owners (Sales > Customer equipment > Email owners tab) has never been used: `asset_reminder_log` is empty on production. No marketing email has gone without an unsubscribe; part C lands before the first one does.
 4. Privacy contact: Jasper, sales@thomsonenergy.com.au.
+
+**Part E, done 21 Dec 2026.** `docs/PRIVACY.md` (where we stand, what we hold, keep-for table, how to answer a request, breach plan). The three staff drafts are v2: the notice now says plainly that AI reads the shared work systems (chat, job feeds, sales@, meetings, site reports, uploads) for everyone on notice alone, as the lawyer advised for chat on 18 Oct 2026, and the AI consent covers only a person's own Gmail and future texts and calls. That matches what the code does (no function checks `ai_consent_at`). The adviser should confirm that split. The keep-for times are proposed, waiting on the owner's yes.
 
 **Done means.**
 - The website footer has Privacy; the page opens; the enquiry form shows the one line with the link.

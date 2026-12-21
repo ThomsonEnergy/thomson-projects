@@ -1,9 +1,9 @@
-DRAFT v1, 18 Oct 2026. For adviser review (Formby or HR adviser) before use.
+DRAFT v2, 21 Dec 2026. For adviser review (Formby or HR adviser) before use. v2 makes the notice match what TEops does today (backlog item 157): which work systems AI reads for everyone, and which are opt-in.
 
 Thomson Energy Australia Pty Ltd
 Notice of Workplace Surveillance and Computer Surveillance Policy
 
-This notice is given under the Workplace Surveillance Act 2005 (NSW). Signing it confirms you have received and read it. It does not mean you agree to the optional AI features or location tracking: those have their own consent forms, and you can say no to both.
+This notice is given under the Workplace Surveillance Act 2005 (NSW). Signing it confirms you have received and read it. It does not mean you agree to the optional features (AI reading your own connected work Gmail or your business texts and calls, and location tracking): those have their own consent forms, and you can say no to them.
 
 1. Who this covers
 All employees of Thomson Energy Australia Pty Ltd (the company), whether full time, part time or casual.
@@ -18,9 +18,13 @@ The following work systems are recorded and stored by the company:
 - Business text messages (SMS) and calls made or received through the company number in TEops, including voicemail and its transcript. Calls are not recorded unless you are told otherwise in writing first.
 - Work email: the shared sales@ inbox, and your own work Gmail only if you choose to connect it to TEops.
 - Meeting recordings made in TEops (everyone in the meeting is told before recording starts).
+- Site reports you speak or type at clock-out.
+- Documents and photos you upload to TEops (for example a licence or certificate, a supplier bill, a job photo).
 - Your activity in TEops (what you created or changed and when), as already shown in the app's activity log.
 
-AI processing of these systems only applies to staff who sign the separate AI Features Consent. If you do not consent, your messages are still stored as normal business records, but AI does not read, tag, summarise or draft from them.
+AI reads the shared work systems for everyone who uses them: TEops team chat, job feeds, comments and notes, the shared sales@ inbox, meeting recordings, site reports, and documents and photos uploaded to TEops. This notice is how you are told; it does not need a separate consent.
+
+AI reads the following only if you sign the separate AI Features Consent: your own work Gmail (if you connect it) and business texts, calls and voicemails on the company number (when those start). If you do not sign, those are still stored as normal business records, but AI does not read, tag, summarise or draft from them.
 
 4. What we do not record
 - Your personal phone, personal texts, personal email, personal social media or personal apps.
@@ -28,7 +32,7 @@ AI processing of these systems only applies to staff who sign the separate AI Fe
 - The Social channel in team chat is only scanned to spot work talk so it can be matched to a job. AI never summarises, reports on or keeps a record of personal chat.
 
 5. How it is carried out
-Messages, emails, texts and voice messages are stored in TEops (hosted by Supabase). Sparky (the AI) is a member of every TEops team chat and reads chat messages as they arrive. For email, texts and calls, AI reads them only for staff who consent, using these service providers: Anthropic (Claude), AssemblyAI (speech to text), Google (Gmail) and Twilio (texts and calls). Some of these providers process data outside Australia. Nothing is ever sent to a customer or supplier by AI without a person pressing send.
+Messages, emails, texts and voice messages are stored in TEops (hosted by Supabase in Sydney, Australia). Sparky (the AI) is a member of every TEops team chat and reads chat messages as they arrive. The shared sales@ inbox is read by AI as mail arrives. Your own connected Gmail, and texts and calls, are read by AI only if you consent. The service providers are Anthropic (Claude, the AI) and AssemblyAI (speech to text), which process data in the United States, Google (Gmail) and, when texts and calls start, Twilio. Nothing is ever sent to a customer or supplier by AI without a person pressing send.
 
 6. Continuous or intermittent
 Continuous and ongoing, for as long as you are employed. It is not for a limited period.
@@ -53,7 +57,8 @@ You will be given written notice of the start date at least 14 days before locat
 10. Your rights
 - You can withdraw AI consent or location consent at any time in TEops or by telling a director. It takes effect straight away.
 - Saying no or withdrawing has no effect on your employment, pay or the work you are given.
-- You can ask to see the information the company holds about you.
+- You can ask to see the information the company holds about you, and ask for it to be corrected.
+- The company's privacy policy is at thomsonenergy.com.au/privacy.
 
 11. Questions
 Ask Jasper Thomson (Director) on 0455 415 464 or jasper@thomsonenergy.com.au.
