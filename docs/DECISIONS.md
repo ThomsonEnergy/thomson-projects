@@ -10,6 +10,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Cooper): item 159 built and live (PR 983, no migration): booking answers one per line, task titles wrap, Required tick on the job card, no `<text>` in Polish, prompts say Northern Rivers (`agents/prompts/company.js`). Spec A13, A18, A33.
+- 21 Dec 2026 (Cooper): planned backlog 166 (feed: who liked a post, edit your own post) and 167 (contact roles and Tenant, Jobs page Invoice sent column, photo zoom after Jasper's PRs 935 and 936), from Cooper's Bugs & Updates ideas. Both waiting on Cooper's answers and yes.
 - 21 Dec 2026 (Jasper): item 164: owner asked if the board can do more than show. Options written in the item: yes with a tap, tick a report off, start a chat from the board, push alerts. Recommended: the first two inside 164. Waiting on his pick. Backlog 164.
 - 21 Dec 2026 (Cooper): not doing three of Cooper's Bugs & Updates ideas: AI summary at the top of the job feed (Jasper against it), side by side tabs on the job card, quotes on a Gantt. Do not plan them; to be marked resolved on the Bugs & Updates page.
 - 21 Dec 2026 (Jasper): item 164 plan changed: a left to right stage track with a six step line and Next on every card, and groups made by themselves (sets of waiting plans by shared page, open reports by the page they name, 31 of 35 sorted). About 6 hours. Waiting on yes. Backlog 164.

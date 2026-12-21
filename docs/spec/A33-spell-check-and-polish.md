@@ -5,3 +5,4 @@
 - **Polish** (mode polish, Claude Sonnet 5.5): button under a box with 5+ words while it has focus. Restructures in the person's voice (their inbox's own style if set to own, else the company voice, A18), keeps every fact, adds nothing. "Polished, Undo", which stays until the text is typed over or sent (item 123 B8, 20 Dec 2026); other messages go after 8 seconds.
 - Per person: Settings > Email Agent > Spell check: Automatic / Only when I press Fix spelling / Off (`profiles.spellcheck_mode`).
 - The text only changes in the box (input and change events fire), the page saves it as it always did. `cleanup-text.js` now checks the login too.
+- The text goes to the AI between `<text>` tags (so it is read as data, never instructions); the server strips the tags from every answer, unless the person typed them (item 159, 21 Dec 2026).
