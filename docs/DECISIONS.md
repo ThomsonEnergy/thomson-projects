@@ -8,10 +8,15 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`. On a merge clash here or in an archive keep both sides, never one.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 22 Dec 2026
+
+- 22 Dec 2026 (Jasper): item 165 prices confirmed: panel $99.98, edge protection $26 a metre, inverter $712.73, battery $1,500 with blackout protection. The card is final in the item; the build waits on the yes. Backlog 165.
+
 ## 21 Dec 2026
 
 - 21 Dec 2026 (Cooper): items 166 (feed: who liked, edit own post or comment) and 167 A and B (typed contact role, Tenant, Invoice sent column) built and on staging; migrations 20270201000000 and 20270202000000. 167 C waits for PRs 935 and 936.
 - 21 Dec 2026 (Jasper): item 164 built, Build board as a live map (track, sets, report groups by page, PR checks), on `staging`. Plans name report record ids (`CLAUDE.md` Docs, part M); the planner task plans by page. Spec A42, built 164.
+- 21 Dec 2026 (Cooper): planned backlog 168 (Leads: Ignore for spam, doubles spotted and merged in one tap, Admin delete from Ignored). One migration, about 1.5 hours. Waiting on Cooper's yes.
 - 21 Dec 2026 (Cooper): yes to backlog 166 (feed likes, edit posts and comments) and 167 parts A and B (Tenant and own role on contacts, Invoice sent column); building in `claude/jolly-carson-4fgu50`. Six item 159 reports marked resolved.
 - 21 Dec 2026 (Cooper): answers on backlog 166 (Admin cannot edit others' posts; comments editable too, one new RLS update policy) and 167 (Renter becomes Tenant). Both still waiting on the yes.
 - 21 Dec 2026 (Cooper): item 159 built and live (PR 983, no migration): booking answers one per line, task titles wrap, Required tick on the job card, no `<text>` in Polish, prompts say Northern Rivers (`agents/prompts/company.js`). Spec A13, A18, A33.
@@ -53,18 +58,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 21 Dec 2026 (Jasper): item 116 replanned: grid application, Formbay and CER portal shown as one Ready to install line before booking, portal emails read themselves, lodge sheet with Fill with Claude (Cooper's Updates idea folded in). No portal API. Waiting on yes. Backlog 116.
 - 21 Dec 2026 (Cooper): nine Bugs & Updates reports planned: bugs as item 159 (one fix PR), ideas as items 160 (pipeline activity dots), 161 (My emails), 162 (Urgent); site picker bug closed (PR 880 covers it); item 158 trimmed (Clocked in done by PR 916).
 - 21 Dec 2026 (Jasper): docs script guards (PR 937, on top of PRs 939 and 942): a quoted `Touches:` in prose is not read as a Touches line (item 163's row was wrong), a top line with no day fails `check`, and a merge clash in this log or its archive is settled by keeping both sides.
-
-## 20 Dec 2026
-
-- 20 Dec 2026 (Jasper): item 157 answers: turnover about $2.8m so the Privacy Act is by choice; production shows the surveillance notice and AI consent are not loaded and nobody has consented; Email owners never used. Detail in the item. Waiting on yes.
-- 20 Dec 2026 (Jasper): build orchestration: Fable recommended for planning and risky parts; when the account cannot run Fable (Cooper's is credits only) the chat and agents fall back to Opus at max. `docs/BUILD_ORCHESTRATION.md`.
-- 20 Dec 2026 (Jasper): big builds (3 or more parts) now split: Fable plans, subagents build each part with a set model and effort (ui-builder, supabase-builder, servicem8-integrator). `docs/BUILD_ORCHESTRATION.md`, `.claude/agents/`.
-- 20 Dec 2026 (Cooper): fix: item 123 PR 1 live: Schedule's Clocked in now is one line (B5), the Formbay battery task is before the job and ticks itself (B7), Polish Undo stays (B8); B6 was already done. PRs 2 and 3 wait on yes. Backlog 123.
-- 20 Dec 2026 (Cooper): backlog 158 planned from Cooper's idea "Schedule page improvements": Week bars sized by hours (6:00 to 4:00), hours per cell, Clocked in now as a one-line strip (Schedule and Team), slimmer Day board. Waiting on yes. `docs/backlog/158-schedule-page-easier-to-read.md`.
-- 20 Dec 2026 (Jasper): Cooper's Claude account is `sales@`, his GitHub and Supabase logins are `cooper@`; a chat on `sales@` is Cooper's (`CLAUDE.md`, "Two people build"). His GitHub connection works.
-- 20 Dec 2026 (Cooper): Supabase connector connected and checked (live project and staging branch visible, `select 1` on staging). Only the staging site is left, Jasper's Netlify step in `docs/OWNER_TODOS.md`.
-- 20 Dec 2026 (Cooper): setup check: repo, `check`, GitHub push and Auto ticked; Supabase connector missing and staging site "Not Found". New cloud environment `thomson-projects` for the staging hosts. `docs/OWNER_TODOS.md`, `docs/CLAUDE_CODE_SETUP.md`.
-- 17 Dec 2026 (Jasper): backlog 155 built, on `staging`: Build board cards show whose chat is building (`**By:**` line, `check` fails without it on building or on staging items) and an Open pull requests card with names. No migration. Spec A42.
-- 20 Dec 2026 (Jasper): Boss is a nickname, his name is Cooper: `CLAUDE.md`, the setup file and the to-do now say Cooper (older log lines say Boss, same person). His GitHub login is added to the repo as a collaborator.
-- 20 Dec 2026 (Jasper): `ThomsonEnergy` on GitHub is a personal account, not an organisation: Boss is added as a collaborator on the repo (Settings > Collaborators), no People page. `docs/OWNER_TODOS.md` and `docs/CLAUDE_CODE_SETUP.md` corrected.
-- 20 Dec 2026 (Jasper): privacy law check of TEops and the website (owner asked): no privacy policy or collection notice, marketing email with no unsubscribe, two public photo buckets, staff notices still draft. Plan in `docs/backlog/157-privacy-law-compliance.md`, waiting on yes and four answers.

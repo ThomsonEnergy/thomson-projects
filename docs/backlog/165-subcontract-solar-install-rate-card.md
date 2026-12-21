@@ -1,6 +1,6 @@
 # 165. Subcontract solar install rate card
 
-**Status:** Planned 21 Dec 2026 (owner asked). Owner's prices are in; two prices and two readings still to confirm, then the yes to build.
+**Status:** Planned 21 Dec 2026 (owner asked). Prices confirmed by the owner 22 Dec 2026. Waiting on the yes to build.
 
 **Stage:** waiting on you
 
@@ -19,9 +19,9 @@
 
 | Item | Price | Per | Set by |
 |---|---|---|---|
-| Panel install: their rail and panels fitted on a tin roof, single storey, pitch to 28 degrees, commissioned and handed over | $99.98 or $122.73 (open point 1) | panel, 16 panel minimum (draft) | Owner: "same as our panel prebuild but no rail or panel" |
+| Panel install: their rail and panels fitted on a tin roof, single storey, pitch to 28 degrees, commissioned and handed over | $99.98 | panel, 16 panel minimum (draft) | Owner, 22 Dec: the labour in the "WST-520NCX54-AW" panel prebuild, no rail or panel |
 | Solar DC circuit, our cable in conduit | $24.31, follows the prebuild "Solar DC Circuit (Per Metre)" | metre | Owner: "DC cable per metre stays the same" |
-| Inverter install | $712.73 (open point 3) | each | Owner: "inverter install is 4 hours" |
+| Inverter install: 4 hours, our 6 m of AC cable, isolator and plugs | $712.73 | each | Owner, 22 Dec |
 
 ### 2. Roof extras (on top of the install price)
 
@@ -29,7 +29,7 @@
 |---|---|---|---|
 | Tile roof: tile feet, supplied and fitted | $80 | each | Owner |
 | Roof over 28 degrees | $50 | panel | Owner |
-| Edge protection | price needed (open point 2) | metre | Owner: per metre |
+| Edge protection | $26 | metre | Owner, 22 Dec |
 | Klip-Lok or standing seam | $10 | panel | Draft |
 | Tilt frames | $35 | panel | Draft |
 | Double storey | $20 | panel | Draft |
@@ -60,7 +60,7 @@
 
 | Item | Price | Per | Set by |
 |---|---|---|---|
-| Battery install, blackout protection included (open point 4) | $1,500 | each | Owner |
+| Battery install, blackout protection included | $1,500 | each | Owner, 22 Dec |
 | Battery more than 3 m from the main switchboard | $50 | metre past 3 m | Owner |
 | Bollard | $100 | each | Owner |
 | FC sheet behind the battery | $250 | each | Owner |
@@ -150,18 +150,18 @@ They create and claim the STCs.
 - **DC circuit.** "Solar DC Circuit (Per Metre)": saddle, a quarter length of 25 mm solar conduit, 1 m of 4 mm twin solar cable, 0.14 hour labour, with sundries and contingency. Materials $4.91 at 45% markup is $7.13, labour $17.18: **$24.31 a metre**.
 - **Inverter.** "Solar Inverter Installation" has 2 hours labour, 6 m of 10 mm AC cable, an isolator and 2 MC4 pairs: $467.27 today. With the labour at 4 hours: labour $490.92 plus our materials $221.81 is **$712.73**. Labour alone is $490.92.
 - **Tile feet.** The "Tile feet" prebuild (one hook, screws, half an hour) works out to $70.57 today; the card says $80.
-- **Edge protection.** Nothing priced per metre was found in prebuilds, materials, products or quote lines.
+- **Edge protection.** Nothing priced per metre was in prebuilds, materials, products or quote lines on 21 Dec 2026; the owner set $26 a metre on 22 Dec, so the build adds it as a prebuild.
 
-A 20 panel tin roof job with one inverter and a 15 m DC run comes to $3,076.98 (panel at $99.98) or $3,531.98 (at $122.73), about 35 to 40 cents a watt on 440 W panels. The first draft had the same job at $2,300.
+A 20 panel tin roof job with one inverter and a 15 m DC run comes to $3,076.98 (20 x $99.98, $712.73, 15 x $24.31), about 35 cents a watt on 440 W panels. The first draft had the same job at $2,300.
 
-## Open points for the owner
+## The owner's answers (22 Dec 2026)
 
-1. Panel price: $99.98 or $122.73 (the two prebuilds above)? And does the 16 panel minimum stay?
-2. Edge protection: the price per metre.
-3. Inverter read as the prebuild at 4 hours, $712.73 with our AC cable, isolator and plugs. Or labour only, $490.92?
-4. Battery read as $1,500 with blackout protection included, and $50 a metre past 3 m from the main switchboard. Right?
+1. Panel: $99.98.
+2. Edge protection: $26 a metre.
+3. Inverter: $712.73 (the prebuild at 4 hours, with our AC cable, isolator and plugs).
+4. Battery: $1,500 with blackout protection included, $50 a metre past 3 m from the main switchboard.
 
-Taken as agreed because the owner did not change them: small parts (breaker, labels, flashing) ours inside the rates; payment 7 days from the install day with a new company's first three jobs paid up front.
+Taken as agreed because the owner did not change them: the 16 panel minimum ($1,599.68); small parts (breaker, labels, flashing) ours inside the rates; payment 7 days from the install day with a new company's first three jobs paid up front; every line marked Draft.
 
 ## Plan (the build)
 
@@ -176,10 +176,10 @@ Built in three parts (owner's rule, 20 Dec 2026): the migration (supabase-builde
 
 **Done means:**
 1. sales@staging.test, Prebuilds: a "Subcontract install rate card" card with the rows; Copy the rate card link, open it logged out: the card in groups with the terms, and it prints to a PDF.
-2. + New job (no quote), Kind of work Subcontract solar install, a test solar company: 20 panels on tile, one inverter, 15 m of DC, a battery. The Summary lists each line at the card price with the expected total; Send confirmation shows in the Inbox.
+2. + New job (no quote), Kind of work Subcontract solar install, a test solar company: 20 panels on tin, one inverter, 15 m of DC, a battery. The Summary shows the expected price $4,576.98 (20 x $99.98, $712.73, 15 x $24.31, $1,500); Send confirmation shows in the Inbox.
 3. staff@staging.test, clock on, My Day, Install sheet: the quantities are already there. Change panels to 18, add 2 mid clamps and 4 m of rail, take the photos, Finish.
-4. The Summary shows the new total and "Check and send price"; Invoice actual costs offers the lines locked, and the invoice shows one block "Subcontract solar install".
-5. Change the price on the "Solar DC Circuit (Per Metre)" prebuild: the rate card link shows the new price per metre.
+4. The Summary shows $4,469.02 and "Check and send price"; Invoice actual costs offers the lines locked, and the invoice shows one block "Subcontract solar install".
+5. An 8 panel job is charged the 16 panel minimum ($1,599.68). Change the price on the "Solar DC Circuit (Per Metre)" prebuild: the rate card link shows the new price per metre.
 6. A disconnect and reconnect job still goes through its two sheets and bills as before.
 
 Touches: `public/js/supabase-client.js` (the Kind of work option), `public/prebuilds.html`, `public/js/service-prices.js`, `public/js/prebuild-form.js`, `public/service-prices.html`, `public/js/job-type.js`, `public/js/job-service.js`, `public/job-sheet.html`, `public/my-day.html`, `public/js/portal.js`, `public/js/project-invoice-actuals.js`, `public/booking-questions.html`, `netlify/functions/_shared/service-jobs.js`, `netlify/functions/_shared/portal-requests.js`, `netlify/functions/_shared/job-actuals.js`, `netlify/functions/service-job.js`, `netlify/functions/service-prices.js`, `netlify/functions/service-booking.js`, one migration.
@@ -188,7 +188,7 @@ Overlaps: item 157 (PR 935, Jasper's, building) adds the privacy link to `bookin
 
 Kind: feature into `staging`; migration yes; money yes (what a client is invoiced), so a backup before the production migration; stock no; no new tables or RLS; payroll no.
 
-Size: large, about 4 hours of chat build time over 2 PRs (the card and its link first, then booking, sheet and invoice). The owner's time: the four open points, then about 15 minutes of clicks on staging.
+Size: large, about 4 hours of chat build time over 2 PRs (the card and its link first, then booking, sheet and invoice). The owner's time: about 15 minutes of clicks on staging.
 
 Test on staging: sales@staging.test for the card, the booking and the invoice, staff@staging.test for the sheet; the Gmail key on staging for the confirmation email.
 
