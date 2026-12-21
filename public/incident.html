@@ -221,7 +221,7 @@
             <div><label style="margin-top:0">Date</label>${inp('d-by-date', r.completed_date, 'date')}</div>
           </div>
           <label>Signature</label>
-          ${r.completed_signature_data_url ? `<div id="d-sig-existing"><img src="${r.completed_signature_data_url}" style="max-width:220px; background:#fff; border-radius:6px; display:block;" /><button type="button" class="secondary" id="d-sig-redo" style="font-size:12px; padding:5px 10px; margin-top:6px;">Sign again</button></div>` : ''}
+          ${r.completed_signature_data_url ? `<div id="d-sig-existing"><img src="${hrSafeSig(r.completed_signature_data_url)}" style="max-width:220px; background:#fff; border-radius:6px; display:block;" /><button type="button" class="secondary" id="d-sig-redo" style="font-size:12px; padding:5px 10px; margin-top:6px;">Sign again</button></div>` : ''}
           <div id="d-sig" style="${r.completed_signature_data_url ? 'display:none;' : ''}"></div>
         </div>
         </div>
@@ -408,7 +408,7 @@
         <h2>Statement: ${escapeHtml(p.name)}</h2>
         <p class="subtitle">Their own account, in their words. Write it with them (or hand them the device), then they sign it.</p>
         ${area('st-text', p.statement, 'What I saw and did, in order...')}
-        ${p.statement_signature_data_url ? `<p class="subtitle" style="margin-top:10px;">Signed ${fmt(p.statement_signed_at)}. Changing the text clears the signature.</p><img src="${p.statement_signature_data_url}" style="max-width:220px; background:#fff; border-radius:6px;" />` : ''}
+        ${p.statement_signature_data_url ? `<p class="subtitle" style="margin-top:10px;">Signed ${fmt(p.statement_signed_at)}. Changing the text clears the signature.</p><img src="${hrSafeSig(p.statement_signature_data_url)}" style="max-width:220px; background:#fff; border-radius:6px;" />` : ''}
         <label>Their signature${p.statement_signature_data_url ? ' (to sign again)' : ''}</label><div id="st-pad"></div>
         <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" id="st-save">Save</button><button type="button" class="secondary" id="st-cancel">Cancel</button></div>`, 620);
       o.querySelector('#st-text').style.minHeight = '180px';

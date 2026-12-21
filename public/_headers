@@ -21,3 +21,20 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /img/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+# Security headers on every page and file (item 15, 21 Dec 2026).
+#   Content-Security-Policy: every page runs inline scripts and styles, so those stay allowed; what
+#     this adds is no plugins, no <base> swap, forms post only to us, and nobody may frame the app.
+#     Scripts, pictures and connections stay https only. Tightening script-src needs the inline
+#     scripts moved to files first.
+#   X-Frame-Options / frame-ancestors: the app cannot be put inside another site (clickjacking).
+#   X-Content-Type-Options: a file is only ever treated as the type we say it is.
+#   Referrer-Policy: quote, invoice and portal links carry a token in the address; other sites
+#     only ever see our domain, never the full link.
+#   HSTS is sent by Netlify already.
+/*
+  Content-Security-Policy: default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https: wss: data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(self), microphone=(self), payment=(), usb=()

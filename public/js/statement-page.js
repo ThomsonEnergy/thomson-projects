@@ -55,7 +55,7 @@
       <section class="st-sheet">
         <div class="st-head">
           <div>
-            ${s.logo_url ? `<img class="st-logo" src="${s.logo_url}" alt="${esc(s.company_name || '')}" />` : `<div style="font-size:26px; font-weight:700;">${esc(s.company_name || '')}</div>`}
+            ${s.logo_url ? `<img class="st-logo" src="${esc(s.logo_url)}" alt="${esc(s.company_name || '')}" />` : `<div style="font-size:26px; font-weight:700;">${esc(s.company_name || '')}</div>`}
             ${s.website ? (() => { const u = /^https?:/i.test(s.website) ? s.website : 'https://' + s.website; return `<div class="st-web">${link(u, u)}</div>`; })() : ''}
           </div>
           <div class="st-contact">${contactLines.join('<br>')}</div>
