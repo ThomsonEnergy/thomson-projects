@@ -46,7 +46,7 @@
   </div>
 
   <script src="/js/supabase-client.js?v=173"></script>
-  <script src="/js/job-activity.js?v=3"></script>
+  <script src="/js/job-activity.js?v=4"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     (async function () {
@@ -266,13 +266,14 @@
           document.querySelectorAll('#quotes-tabs .settings-tab').forEach(b => b.classList.remove('active'));
           document.querySelectorAll('#list .settings-panel').forEach(p => p.classList.remove('active'));
           btn.classList.add('active');
-          document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
-          JobActivity.show(document.getElementById('panel-' + btn.dataset.panel));
+          const panel = document.getElementById('panel-' + btn.dataset.panel);
+          panel.classList.add('active');
+          JobActivity.show(panel);
         });
       });
       // the open tab's quotes are asked for now, each other tab's when it is opened
       JobActivity.show(document.getElementById('panel-active'));
-      JobActivity.autoRefresh(list);
+      JobActivity.autoRefresh(() => list.querySelector('.settings-panel.active'));
 
       if (pricingVisible) {
         wireBulkDelete(document.getElementById('panel-active'), projects);

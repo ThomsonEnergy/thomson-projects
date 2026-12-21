@@ -4,6 +4,7 @@
 // with a copy on the device so the list paints straight away. The Columns panel that changes it
 // is js/jobs-columns-panel.js, loaded when the button is pressed.
 // Called by projects.html, which loads the rows. Writes profiles.ui_prefs (the person's own row).
+// The # cell carries the new activity slot that js/job-activity.js fills (item 160).
 
 const JOB_TYPE_LABELS = { direct_job: 'Do and charge', new_build: 'New build', solar: 'Solar', battery: 'Battery', quick_estimate: 'Quick estimate', renovation: 'Renovation', service_work: 'Electrical work' };
 // The app's one status colour set (.badge in style.css): grey not started, amber waiting on
@@ -81,7 +82,7 @@ function jobsTableHtml(rows, keys, s, devMode) {
         ${rows.map((p) => `
           <tr class="project-row-link" style="cursor:pointer;">
             ${devMode ? `<td data-label=""><input type="checkbox" class="project-select" data-id="${escapeHtml(p.id)}" style="width:auto;" /></td>` : ''}
-            <td data-label="#"><a class="project-link" href="/project.html?id=${encodeURIComponent(p.id)}" style="color:inherit; text-decoration:none;">${escapeHtml(p.job_number ? 'J' + p.job_number : (p.quote_number ? 'Q' + p.quote_number : '-'))}</a></td>
+            <td data-label="#"><a class="project-link" href="/project.html?id=${encodeURIComponent(p.id)}" style="color:inherit; text-decoration:none;">${escapeHtml(p.job_number ? 'J' + p.job_number : (p.quote_number ? 'Q' + p.quote_number : '-'))}<span class="ja-slot" data-ja-id="${escapeHtml(p.id)}"></span></a></td>
             ${cols.map((c) => `<td data-label="${escapeHtml(c.label)}"${c.num ? ' class="num"' : ''}${c.num || c.nowrap ? ' style="white-space:nowrap;"' : ''}>${c.cell(p, s)}</td>`).join('')}
           </tr>`).join('')}
       </tbody>
