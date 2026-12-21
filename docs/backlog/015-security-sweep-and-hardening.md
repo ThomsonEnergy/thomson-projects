@@ -1,8 +1,12 @@
 # 15. Security sweep and hardening
 
-**Status:** Planned: last step, once major additions stop.
+**Status:** Building in `claude/tender-shannon-v32azg` (owner's yes 21 Dec 2026): sweep run again, fixes in three PRs.
 
-**Stage:** planned
+**Stage:** building
+
+**By:** Jasper
+
+**21 Dec 2026:** the 27 point check was run again. The findings and the fix detail are held out of the repo until it is private.
 
 **Summary:** Security sweep and hardening
 

@@ -1,8 +1,10 @@
 # 116. Network applications and CCEWs follow themselves
 
-**Status:** Part A planned 24 Nov 2026, waiting on yes; part B waiting on the portal's form questions.
+**Status:** Replanned 21 Dec 2026 as one build in 3 PRs (emails read themselves, Ready to install line and lodge sheet, after the install); waiting on yes and four answers.
 
 **Stage:** waiting on you
+
+**By:** Jasper
 
 **Summary:** Network applications and CCEWs follow themselves: TEops reads the Essential Connections and BCNSW eCert emails it already holds, so the job's network application (reference, status, approval PDF) and its CCEW file themselves; then a ready to lodge sheet for the Essential Connections form
 
@@ -52,3 +54,34 @@ Size: medium (a morning to a day).
 Test on staging: Admin test login; the Done means clicks on jobs seeded with copies of the real emails (staging has no Gmail key, so the emails are loaded as rows).
 Simpler: nobody types an application into the DNSP page, checks the portal for a status, or downloads a CCEW and uploads it to the job. No toggle and no manual step added; "Pick the job" exists only for an email that fits no job or two.
 Best model: Opus 5.5, effort high, because it is a feature build with a known shape and one small migration (no money or stock).
+
+## Replanned 21 Dec 2026 (Jasper): everything sorted before the install, pushed as far as each portal allows
+
+Owner, 21 Dec 2026: "the grid application, formbay and cer portal stuff needs to be sorted before we can install. and the ecert can be done once installed, teops needs to gather the appropriate info then ideally push it automatically into the dnsp and cer so its ready." Cooper's Updates page item of 20 Dec 2026, "Fill application via Claude button for CER Installer Portal applications", is folded in here (same sheet, same button).
+
+How far each one can go by itself:
+
+- **Formbay:** already automatic (item 101, spec A25): the form is made from the job through Formbay's API and its stage, serials, photos and CCEW come back by themselves.
+- **Essential Energy (Essential Connections):** no API (Salesforce portal). In: none. Out: every status email is already in TEops and can be read by itself (part A). Lodging: the lodge sheet, filled from the job, and "Fill with Claude" (Claude in Chrome types it in from the sheet and stops before Submit; the person checks and submits). Only if the portal's terms allow a helper typing for a logged in person: read the terms first, eCert's ban a bot outright.
+- **Endeavour and Energex:** same kind of emails ("FNCN, Thank you for your Application Submission", 3 since 26 Nov 2026), read the same way.
+- **NSW CER Installer Portal:** no public API found. Its emails come from `cer-installer-portal-no-reply@dcceew.nsw.gov.au` (only account emails held so far, no job emails yet). An approved network application is said to create the job in the portal by itself (to confirm first hand), so the portal work is on site: register, test, commission. TEops gives a commissioning sheet from the job and the Formbay form (serials, models, NMI, application reference), same "Fill with Claude" button.
+- **eCert CCEW:** solar and battery CCEWs come from the CER portal or Formbay and their "CCEW submitted" email files itself on the job (part A step 3). Non solar stays item 102 (BCNSW API, waiting on access).
+- Seen in the emails since 24 Nov 2026 that part A would have caught: "Connection Application, Requires Updates" and "Further information required" on 17 Dec 2026, "CCEW Follow-Up" twice, "Declined" twice.
+
+The build, 3 PRs into `staging`:
+
+1. **PR 1, the emails read themselves** (part A above, unchanged, plus Endeavour, Energex and the CER portal's senders).
+2. **PR 2, Ready to install.** One line on the job Summary and on the booking panel: Grid application (approved, with the reference), Formbay form (made), CER portal (job there), each green or amber, set by the emails and the Formbay sync, nothing ticked by hand. Booking an install on a job that is not ready shows the amber line and asks for a reason (the owner picks warn or stop, question 1). The lodge sheet: every answer the network form asks, in the form's order, from the job and the quote, missing ones red with a link to where they are typed; Copy all and Fill with Claude. The job tasks "Lodge the DNSP connection application" and "Create the Formbay form" tick themselves.
+3. **PR 3, after the install.** The commissioning sheet for the CER portal from the Formbay form's serials; the CCEW email files itself; handover check passes with nothing uploaded. Draft emails to Essential Energy and the CER portal support asking for an API or bulk upload for an installer's own software (part C).
+
+Needs from the owner: (1) warn or stop a booking when the job is not ready; (2) who lodges besides Nathan, and connect Cooper's mailbox in TEops if he does; (3) the form questions: screenshots of one real Essential application and one CER portal job, or add `www.essentialenergy.com.au`, `www.energy.nsw.gov.au` and `www.nsw.gov.au` to the cloud environment's allowed hosts; (4) yes to sending the two API ask emails.
+
+Done means: (1) open a solar job with an approved Essential application: Summary shows Grid application Approved with its reference, nothing typed; (2) book its install before approval: the amber line shows and asks for a reason; (3) open the lodge sheet on a new solar job: every answer filled, a missing NMI is red and links to the box; (4) a "Requires Updates" email lands: a task is on the job within 15 minutes; (5) submit the CCEW in the CER portal: it is on the job's Compliance card within 15 minutes.
+
+Touches: `public/project.html` (mounts new card files only), `public/js/supabase-client.js`, `public/dnsp.html`, `public/schedule.html` (the amber line, through `job-schedule.js`), `public/js/network-application-card.js` (new), `public/js/install-ready.js` (new), `public/js/lodge-sheet.js` (new), `netlify/functions/_shared/gmail-sync.js`, `netlify/functions/_shared/portal-email-intake.js` (new), `netlify/functions/_shared/email-attachment-files.js`, one migration per PR 1 and PR 2.
+Overlaps: PR 877 (item 1, draft) and PR 629 (item 113, draft) touch `project.html`, `supabase-client.js` and `dnsp.html` lightly; item 123 PRs 2 and 3 and item 158 (Cooper, Schedule page) share `schedule.html`: build PR 2's booking line after 158 or tell Cooper. Item 102 after this.
+Kind: feature into `staging`; migration yes; money, stock, RLS or payroll no (RLS only on new columns' table, already there).
+Size: large, 4 to 6 hours over 3 PRs.
+Test on staging: Admin test login; jobs seeded with copies of the real portal emails (staging has no Gmail key); the five Done means clicks. Fill with Claude is tested on the laptop in Chrome against a real draft application, never submitted.
+Simpler: nobody types an application into TEops, checks three portals for a status, retypes the job into a portal, or downloads and uploads a CCEW; nobody can book an install without seeing it is not approved. Still by hand: pressing Submit in each portal, because neither has an API and the installer is the one declaring.
+Best model: Opus 5.5, effort high, because it is a feature build with a known shape and small migrations (no money or stock).

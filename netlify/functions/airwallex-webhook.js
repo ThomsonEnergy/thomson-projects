@@ -9,6 +9,7 @@
 const crypto = require('crypto');
 const { getAdminClient } = require('./_shared/require-admin');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
+const { sameText } = require('./_shared/same-text');
 const { advanceToActionOrReady, checkAndAdvanceComplete } = require('./_shared/advance-job-stage');
 const { regenerateInvoicePdf } = require('./_shared/regenerate-invoice-pdf');
 const { logInvoiceEvent } = require('./_shared/invoice-events');
@@ -39,8 +40,17 @@ exports.handler = async (event) => {
     return { statusCode: 401, body: '' };
   }
 
+  // Airwallex stamps each call with the time (milliseconds; seconds are read too in case that
+  // changes): one more than 10 minutes out is a replay.
+  const stamp = Number(timestamp);
+  const age = Math.abs(Date.now() - (stamp < 1e12 ? stamp * 1000 : stamp));
+  if (!Number.isFinite(age) || age > 10 * 60 * 1000) {
+    console.error('Airwallex webhook: x-timestamp is more than 10 minutes out, refused.');
+    return { statusCode: 401, body: '' };
+  }
+
   const expected = crypto.createHmac('sha256', webhookSecret).update(timestamp + rawBody, 'utf8').digest('hex');
-  if (signature !== expected) {
+  if (!sameText(signature, expected)) {
     console.error(
       `Airwallex webhook: signature mismatch. Received length ${signature.length}, expected length ${expected.length}. ` +
       `Double-check Settings > API Keys > Airwallex Webhook Secret matches the secret shown when the webhook was created.`

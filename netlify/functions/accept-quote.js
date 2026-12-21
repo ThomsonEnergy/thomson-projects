@@ -93,6 +93,6 @@ exports.handler = async (event) => {
     return { statusCode: 200, body: JSON.stringify({ ok: true, jobNumber, invoiceToken }) };
   } catch (err) {
     console.error('accept-quote error:', err.message);
-    return { statusCode: 500, body: JSON.stringify({ ok: false, error: err.message }) };
+    return { statusCode: 500, body: JSON.stringify({ ok: false, error: 'Something went wrong on our side. Please try again, or call us.' }) };
   }
 };

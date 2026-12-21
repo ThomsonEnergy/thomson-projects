@@ -13,11 +13,8 @@
 const crypto = require('crypto');
 const { getAdminClient } = require('./_shared/require-admin');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
+const { sameText } = require('./_shared/same-text');
 
-const sameSecret = (a, b) => {
-  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
-  return x.length === y.length && crypto.timingSafeEqual(x, y);
-};
 
 // Best guess at the event name and job id from an undocumented payload.
 function pick(obj, keys) {
@@ -38,7 +35,7 @@ exports.handler = async (event) => {
   }
   const headers = Object.fromEntries(Object.entries(event.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
   const given = headers['x-webhook-secret'] || (event.queryStringParameters && event.queryStringParameters.secret) || '';
-  if (!given || !sameSecret(given.trim(), secret)) {
+  if (!given || !sameText(given.trim(), secret)) {
     console.error('Formbay webhook: missing or wrong X-Webhook-Secret header.');
     return { statusCode: 401, body: '' };
   }

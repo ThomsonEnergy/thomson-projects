@@ -58,6 +58,6 @@ exports.handler = async (event) => {
     return reply(400, { ok: false, error: 'A quote or variation token is required' });
   } catch (err) {
     console.error('decline-by-client error:', err.message);
-    return reply(500, { ok: false, error: err.message });
+    return reply(500, { ok: false, error: 'Something went wrong on our side. Please try again, or call us.' });
   }
 };

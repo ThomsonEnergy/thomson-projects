@@ -582,7 +582,7 @@
       const s = settings || {};
       s.logo_url = await smallLogoUrl(s.logo_url);
       if (s.logo_url) {
-        document.getElementById('brand-mark').innerHTML = `<img src="${s.logo_url}" style="max-height:28px;" />`;
+        document.getElementById('brand-mark').innerHTML = `<img src="${escapeHtml(s.logo_url)}" style="max-height:28px;" />`;
       } else if (s.company_name) {
         document.getElementById('brand-mark').textContent = s.company_name;
       }
@@ -713,14 +713,14 @@
         <span class="pg-date">${esc(docDate)}</span></div>`;
       const siteLink = s.website ? (/^https?:/i.test(s.website) ? s.website : 'https://' + s.website) : '';
       const lightLogoImg = s.logo_url
-        ? `<img class="pg-logo" src="${s.logo_url}" alt="${esc(s.company_name || '')}" />`
+        ? `<img class="pg-logo" src="${escapeHtml(s.logo_url)}" alt="${esc(s.company_name || '')}" />`
         : `<span class="pg-brand-name">${esc(s.company_name || '')}</span>`;
       const headHtml = lightPageHeadHtml = `<div class="pg-head"><div>${siteLink ? `<a href="${esc(siteLink)}">${lightLogoImg}</a>` : lightLogoImg}</div>${contactHtml}</div>`;
       // On the black pages (cover, investment header) the logo is drawn in its own
       // colours straight on the page, with no white box behind it.
       const darkLogoHtml = (cls) => lightLogo
         ? `<img class="logo-light ${cls}" src="${lightLogo}" alt="${esc(s.company_name || '')}" />`
-        : `<span class="logo-pill ${cls}"><img src="${s.logo_url}" alt="" /></span>`;
+        : `<span class="logo-pill ${cls}"><img src="${escapeHtml(s.logo_url)}" alt="" /></span>`;
       // the same header on the black investment block: logo in its own colours, details in white
       const darkContactHeadHtml = () => `<div class="pg-head"><div>${s.logo_url ? darkLogoHtml('logo-invest') : `<span class="pg-brand-name">${esc(s.company_name || '')}</span>`}</div>${contactHtml}</div>`;
       const darkHeadHtml = (cls) => `<div class="pg-head"><div>${s.logo_url ? darkLogoHtml(cls) : `<span class="pg-brand-name">${esc(s.company_name || '')}</span>`}</div><div class="pg-date">${esc(docDate)}</div></div>`;
@@ -1042,7 +1042,7 @@
         <div class="sec-title" style="margin-top:22px;">${esc(c.name)}</div>
         ${c.photo_groups.map(g => `
           <p class="note-line" style="margin:0 0 6px;">${esc(g.description || '')}</p>
-          <div class="gallery">${(g.photos || []).map(p => `<img src="${supaImageVariant(p.url || p, 500, 70)}" alt="" />`).join('')}</div>`).join('')}`).join('') : '';
+          <div class="gallery">${(g.photos || []).map(p => `<img src="${esc(supaImageVariant(p.url || p, 500, 70))}" alt="" />`).join('')}</div>`).join('')}`).join('') : '';
       const referenceHtml = picturesHtml && !onSystemPage ? `<div class="sec-title" style="margin-top:0;">What it will look like</div>${picturesHtml}` : '';
       const photosPageHtml = (referenceHtml || stagePhotosHtml) ? `
         <section class="pg">
