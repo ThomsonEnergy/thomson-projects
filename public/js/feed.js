@@ -45,10 +45,9 @@ function ensureFeedStyles() {
     .fd-body { color:var(--text); margin:10px 0 0; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; }
     .fd-tags { margin-top:8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; color:var(--muted); }
     .fd-actions { display:flex; gap:4px; margin-top:12px; padding-top:8px; border-top:1px solid var(--border); }
-    .fd-actions button, .fd-delete { background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px; padding:5px 10px; border-radius:6px; width:auto; }
-    .fd-actions button:hover, .fd-delete:hover { background:var(--surface-2); color:var(--text); }
+    .fd-actions button, .fd-head-btns button { background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px; padding:5px 10px; border-radius:6px; width:auto; }
+    .fd-actions button:hover, .fd-head-btns button:hover { background:var(--surface-2); color:var(--text); }
     .fd-actions button.liked { color:var(--accent); font-weight:700; }
-    .fd-delete { font-size:13px; flex:none; }
     .fd-head-btns { display:flex; gap:2px; flex:none; }
     .fd-mini { background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px; padding:1px 6px; border-radius:6px; width:auto; margin:0 0 0 auto; }
     .fd-mini:hover { background:var(--surface); color:var(--text); }
@@ -115,9 +114,7 @@ async function mountFeedComposer(el, opts) {
     <div class="feed-tagged" style="margin-top:6px; font-size:13px; color:var(--muted);"></div>
     <div class="feed-tag-panel" style="display:none; margin-top:6px; padding:10px; border:1px solid var(--border); border-radius:8px; max-height:180px; overflow-y:auto;">
       <p class="subtitle" style="margin:0 0 6px; font-size:13px;">They'll get a notification on their Home page.</p>
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:4px 12px;">
-        ${staff.map(s => `<label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400;"><input type="checkbox" class="feed-tag-check" value="${s.id}" data-name="${escapeHtml(s.full_name || 'Unnamed')}" style="width:auto;" /> ${escapeHtml(s.full_name || 'Unnamed')}</label>`).join('')}
-      </div>
+      ${feedTagGrid(staff, 'feed-tag-check', s => ` data-name="${escapeHtml(s.full_name || 'Unnamed')}"`)}
     </div>
     <div class="fd-pending feed-pending"></div>
     ${opts.projectId ? `<input type="file" class="feed-photo-input" accept="image/*" multiple style="display:none;" />` : ''}
@@ -229,9 +226,7 @@ async function openFeedPhotoPost(opts) {
       <textarea class="fpp-text" placeholder="Write a message (optional)..." style="min-height:70px; margin-top:10px;"></textarea>
       <p class="subtitle" style="margin:8px 0 4px; font-size:13px;">Tag people (they get a notification):</p>
       <div class="fd-tag-panel">
-        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:4px 12px;">
-          ${staff.map(s => `<label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400;"><input type="checkbox" class="fpp-tag" value="${s.id}" style="width:auto;" /> ${escapeHtml(s.full_name || 'Unnamed')}</label>`).join('')}
-        </div>
+        ${feedTagGrid(staff, 'fpp-tag')}
       </div>
       <label style="display:flex; align-items:center; gap:6px; margin:10px 0 0; font-weight:400; font-size:13px;"><input type="checkbox" class="fpp-home" style="width:auto;" /> Also show on the Home page</label>
       <div class="fpp-msg"></div>
@@ -266,6 +261,14 @@ async function openFeedPhotoPost(opts) {
   overlay.querySelector('.fpp-text').focus();
 }
 
+// The tick box grid of people to tag (the composer, a photo post, a comment, the edit box). cls is
+// each box's class; extra(person) adds attributes to its box (escaped by the caller).
+function feedTagGrid(people, cls, extra = () => '') {
+  return `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:4px 12px;">
+    ${people.map(p => `<label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400;"><input type="checkbox" class="${cls}" value="${escapeHtml(p.id)}"${extra(p)} style="width:auto;" /> ${escapeHtml(p.full_name || 'Unnamed')}</label>`).join('')}
+  </div>`;
+}
+
 // "Liked by You, Test Sales and 2 others" under a liked post (you first). Tapping it opens every
 // name in place; on a laptop the whole list is also the hover title. likes: feed_likes rows with
 // profiles(full_name), so people who have left still show by name.
@@ -291,9 +294,7 @@ function openFeedEditor(host, { text, tagged, staff, needsText, editBtn, save, o
   host.innerHTML = `
     <textarea class="fd-edit-text" aria-label="Edit the text" style="min-height:70px; margin:10px 0 0;">${escapeHtml(text || '')}</textarea>
     ${people.length ? `<p class="subtitle" style="margin:6px 0 4px; font-size:13px;">Tagged (anyone newly ticked gets a notification):</p>
-    <div class="fd-tag-panel"><div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:4px 12px;">
-      ${people.map(p => `<label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400;"><input type="checkbox" class="fd-edit-tag" value="${escapeHtml(p.id)}" style="width:auto;"${ticked.has(p.id) ? ' checked' : ''} /> ${escapeHtml(p.full_name || 'Unnamed')}</label>`).join('')}
-    </div></div>` : ''}
+    <div class="fd-tag-panel">${feedTagGrid(people, 'fd-edit-tag', p => (ticked.has(p.id) ? ' checked' : ''))}</div>` : ''}
     <div class="fd-edit-msg"></div>
     <div class="fd-edit-btns">
       <button type="button" class="fd-edit-save">Save</button>
@@ -391,8 +392,8 @@ async function renderFeedList(el, opts) {
             <div class="fd-time">${feedWhen(post.created_at)}${feedEditedMark(post)}${post.projects && opts.projectId && post.show_on_home ? ' &middot; also on Home' : ''}</div>
           </div>
           <div class="fd-head-btns">
-            ${mine ? `<button type="button" class="fd-delete feed-edit-btn" data-post-id="${post.id}" title="Edit the text and tags">Edit</button>` : ''}
-            ${(mine || opts.isAdmin) ? `<button type="button" class="fd-delete feed-delete-btn" data-post-id="${post.id}" title="Hold to delete this post and its comments">Delete</button>` : ''}
+            ${mine ? `<button type="button" class="feed-edit-btn" data-post-id="${post.id}" title="Edit the text and tags">Edit</button>` : ''}
+            ${(mine || opts.isAdmin) ? `<button type="button" class="feed-delete-btn" data-post-id="${post.id}" title="Hold to delete this post and its comments">Delete</button>` : ''}
           </div>
         </header>
         <div class="feed-post-text" data-post-id="${post.id}">
@@ -428,9 +429,7 @@ async function renderFeedList(el, opts) {
             <button type="button" class="secondary send-comment-btn" data-post-id="${post.id}" style="padding:8px 16px;">Send</button>
           </div>
           <div class="fd-tag-panel comment-tag-panel" data-post-id="${post.id}" style="display:none;">
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:4px 12px;">
-              ${staff.map(p => `<label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400;"><input type="checkbox" class="comment-tag-check" data-post-id="${post.id}" value="${p.id}" style="width:auto;" /> ${escapeHtml(p.full_name || 'Unnamed')}</label>`).join('')}
-            </div>
+            ${feedTagGrid(staff, 'comment-tag-check', () => ` data-post-id="${post.id}"`)}
           </div>
         </div>
       </article>`;
@@ -495,30 +494,25 @@ async function renderFeedList(el, opts) {
     await reload();
   }));
   // Edit, only on your own post or comment (Admin can delete but never edit someone's words).
-  const byId = (list, id) => (list || []).find(r => r.id === id);
-  el.querySelectorAll('.feed-edit-btn').forEach(btn => btn.addEventListener('click', () => {
-    const postId = btn.dataset.postId;
-    const post = byId(posts, postId);
-    openFeedEditor(el.querySelector(`.feed-post-text[data-post-id="${postId}"]`), {
-      text: post.message,
-      tagged: (mentions || []).filter(m => m.post_id === postId && !m.comment_id),
-      staff,
-      needsText: photosOf(postId).length ? '' : 'Write something, or delete the post.',
-      editBtn: btn,
-      save: (message, tagged) => supabaseClient.rpc('edit_feed_post', { p_post: postId, p_message: message, p_tagged: tagged }),
-      onSaved: reload,
-    });
-  }));
-  el.querySelectorAll('.comment-edit-btn').forEach(btn => btn.addEventListener('click', () => {
-    const commentId = btn.dataset.commentId;
-    openFeedEditor(el.querySelector(`.comment-text[data-comment-id="${commentId}"]`), {
-      text: byId(comments, commentId).message,
-      tagged: (mentions || []).filter(m => m.comment_id === commentId),
-      staff,
+  const editKinds = {
+    post: (id) => ({
+      host: `.feed-post-text[data-post-id="${id}"]`, row: posts.find(r => r.id === id),
+      tagged: (mentions || []).filter(m => m.post_id === id && !m.comment_id),
+      needsText: photosOf(id).length ? '' : 'Write something, or delete the post.',
+      save: (p_message, p_tagged) => supabaseClient.rpc('edit_feed_post', { p_post: id, p_message, p_tagged }),
+    }),
+    comment: (id) => ({
+      host: `.comment-text[data-comment-id="${id}"]`, row: (comments || []).find(r => r.id === id),
+      tagged: (mentions || []).filter(m => m.comment_id === id),
       needsText: 'A comment needs some words.',
-      editBtn: btn,
-      save: (message, tagged) => supabaseClient.rpc('edit_feed_comment', { p_comment: commentId, p_message: message, p_tagged: tagged }),
-      onSaved: reload,
+      save: (p_message, p_tagged) => supabaseClient.rpc('edit_feed_comment', { p_comment: id, p_message, p_tagged }),
+    }),
+  };
+  el.querySelectorAll('.feed-edit-btn, .comment-edit-btn').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.commentId || btn.dataset.postId;
+    const k = editKinds[btn.dataset.commentId ? 'comment' : 'post'](id);
+    openFeedEditor(el.querySelector(k.host), {
+      text: k.row.message, tagged: k.tagged, staff, needsText: k.needsText, editBtn: btn, save: k.save, onSaved: reload,
     });
   }));
   // Opening the feed counts as seeing the tags on the posts that are on it.

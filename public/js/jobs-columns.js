@@ -29,10 +29,9 @@ const jcFact = (s, html) => (s.factsLoaded ? html() : JC_WAIT);
 function jcInvoiceSent(inv, s) {
   if (!s.invoiceSentLoaded) return JC_WAIT;
   if (!inv) return JC_DASH;
-  const key = sydneyDateKey(new Date(inv.at));
-  if (!inv.sent) return `<span class="subtitle" title="${escapeHtml(`${inv.number}: invoice date, no send recorded`)}">${jcDate(key, s.today)}</span>`;
-  const days = daysBetweenKeys(key, s.today); // js/invoice-status.js, loaded by jobsInvoiceSent
-  return `<span title="${escapeHtml(`${inv.number}, sent ${days < 1 ? 'today' : days === 1 ? '1 day ago' : `${days} days ago`}`)}">${jcDate(key, s.today)}</span>`;
+  if (!inv.sent) return `<span class="subtitle" title="${escapeHtml(`${inv.number}: invoice date, no send recorded`)}">${jcDate(inv.day, s.today)}</span>`;
+  const ago = inv.days < 1 ? 'today' : inv.days === 1 ? '1 day ago' : `${inv.days} days ago`;
+  return `<span title="${escapeHtml(`${inv.number}, sent ${ago}`)}">${jcDate(inv.day, s.today)}</span>`;
 }
 // Long text (a job name, an address) stays within two lines so every row is the same short height; the full text is the tooltip.
 const jcClamp = (html, full, minWidth) => `<div title="${escapeHtml(full || '')}" style="display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-width:${minWidth}px;">${html}</div>`;
@@ -83,13 +82,15 @@ function jobsColumnsWith(keys, added) {
   return out;
 }
 
-// The Invoice sent column's dates for these jobs (item 167): per job id { number, at, sent } for its
-// latest invoice (by invoice date). at is the newest emailed or "Sent another way" in its history
-// (INVOICE_SENT_KINDS, js/invoice-status.js) with sent true, or the invoice's own date with sent false
-// when none was recorded. Pricing roles only (invoices are theirs): {} for anyone else. 100 jobs a request.
+// The Invoice sent column's dates for these jobs (item 167): per job id { number, day, days, sent } for
+// its latest invoice (by invoice date, then made). day is the Sydney day of the newest emailed or "Sent
+// another way" in its history (INVOICE_SENT_KINDS, js/invoice-status.js) with sent true, or the
+// invoice's own date with sent false when none was recorded; days is how long ago. Pricing roles only
+// (invoices are theirs): {} for anyone else. 100 jobs a request (a job's invoices all come in one).
 async function jobsInvoiceSent(ids) {
   if (!isPricingRole(await getMyRole())) return {};
   await loadJsOnce('/js/invoice-status.js?v=3', () => typeof INVOICE_SENT_KINDS !== 'undefined');
+  const today = sydneyDateKey(new Date());
   const out = {};
   const chunks = [];
   for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
@@ -97,14 +98,15 @@ async function jobsInvoiceSent(ids) {
     const { data, error } = await supabaseClient.from('invoices')
       .select('project_id, invoice_number, sent_at, created_at, invoice_events(kind, created_at)')
       .in('project_id', chunk)
-      .in('invoice_events.kind', INVOICE_SENT_KINDS);
+      .in('invoice_events.kind', INVOICE_SENT_KINDS)
+      .order('sent_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false });
     if (error) { console.error('Invoice sent dates fetch failed:', error.message); return; }
     (data || []).forEach((inv) => {
-      const dated = Date.parse(inv.sent_at), made = Date.parse(inv.created_at);
-      const was = out[inv.project_id];
-      if (was && (was.dated > dated || (was.dated === dated && was.made > made))) return;
+      if (out[inv.project_id]) return; // newest first: the job's latest invoice is already in
       const sent = Math.max(0, ...(inv.invoice_events || []).map((e) => Date.parse(e.created_at)));
-      out[inv.project_id] = { number: inv.invoice_number, at: sent || dated, sent: !!sent, dated, made };
+      const day = sydneyDateKey(new Date(sent || inv.sent_at || inv.created_at));
+      out[inv.project_id] = { number: inv.invoice_number, day, days: daysBetweenKeys(day, today), sent: !!sent };
     });
   }));
   return out;

@@ -32,8 +32,9 @@
   const sideOf = (key) => SIDES.find((s) => s.key === key);
   const roleLabel = (side, role) => { const s = sideOf(side); const r = s && s.roles.find((x) => x[0] === role); return r ? r[1] : role; };
   // what a row's role reads as: the typed role for Other when there is one
-  const roleText = (r) => (r.role === 'other' && r.role_label) ? r.role_label : roleLabel(r.side, r.role);
-  const logRole = (r) => (r.role === 'other' && r.role_label) ? r.role_label : roleLabel(r.side, r.role).toLowerCase();
+  const typedRole = (r) => (r.role === 'other' && r.role_label) || '';
+  const roleText = (r) => typedRole(r) || roleLabel(r.side, r.role);
+  const logRole = (r) => typedRole(r) || roleLabel(r.side, r.role).toLowerCase();
   const loadHoldConfirm = () => loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function');
   const telHref = (p) => 'tel:' + String(p || '').replace(/[^\d+]/g, '');
   const nameOf = (r) => r.side === 'thomson' ? ((r.profiles && r.profiles.full_name) || 'Someone') : (r.name || '');

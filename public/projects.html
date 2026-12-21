@@ -292,14 +292,17 @@
       document.getElementById('bulk-delete-projects-controls').style.display = devMode ? 'flex' : 'none';
       document.getElementById('bulk-delete-projects-hint').style.display = devMode ? 'none' : 'block';
 
-      // figures landing later redraw the table: the box keeps its place unless the folder or search changed
-      const box = listEl.querySelector('.jobs-table-box');
-      const keep = box && listView === `${currentFolder}|${q}` ? [box.scrollTop, box.scrollLeft] : null;
+      // figures landing later redraw the table: the box keeps its place unless the folder or search
+      // changed (the place is noted as it scrolls, so a redraw reads no layout)
+      const keep = listView === `${currentFolder}|${q}` ? listEl._jobsScroll : null;
       listView = `${currentFolder}|${q}`;
+      listEl._jobsScroll = null;
       listEl.innerHTML = (factsError ? `<div class="error-box" style="margin:0 0 8px;">The dates, counts and materials costs could not be loaded: ${escapeHtml(factsError)}</div>` : '')
         + jobsTableHtml(filtered, jobCols, { today: sydneyDateKey(new Date()), costsLoaded, factsLoaded, leftLoaded: leftNow, invoiceSentLoaded }, devMode);
-      if (keep) { const nb = listEl.querySelector('.jobs-table-box'); nb.scrollTop = keep[0]; nb.scrollLeft = keep[1]; }
       JobActivity.show(listEl); // item 160: the dot and days quiet badge beside each J number
+      const box = listEl.querySelector('.jobs-table-box');
+      if (keep) { box.scrollTop = keep[0]; box.scrollLeft = keep[1]; listEl._jobsScroll = keep; }
+      box.addEventListener('scroll', () => { listEl._jobsScroll = [box.scrollTop, box.scrollLeft]; }, { passive: true });
 
       // The number and name are real links (long-press, new tab, copy); a
       // click anywhere else on the row follows them, except the Dev Mode tick box.
