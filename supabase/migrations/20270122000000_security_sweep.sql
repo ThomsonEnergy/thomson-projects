@@ -183,7 +183,8 @@ begin
   -- Cloudflare's header cannot be set by the visitor; the forwarded-for list is the fallback
   v_ip := coalesce(nullif(v_headers ->> 'cf-connecting-ip', ''), nullif(trim(split_part(v_headers ->> 'x-forwarded-for', ',', 1)), ''));
   delete from public_form_hits where created_at < now() - interval '1 day';
-  select count(*) filter (where ip is not distinct from v_ip), count(*) into v_mine, v_all
+  -- no readable address: only the overall limit applies (never one shared count for everybody)
+  select count(*) filter (where v_ip is not null and ip = v_ip), count(*) into v_mine, v_all
   from public_form_hits where form = tg_table_name and created_at > now() - interval '1 hour';
   if v_mine >= 5 or v_all >= 60 then
     raise exception 'We are getting a lot of enquiries right now. Please call us on 0455 415 464.' using errcode = '42501';
