@@ -122,7 +122,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=173"></script>
+  <script src="/js/supabase-client.js?v=175"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/clock-activity.js?v=1"></script>
   <script src="/js/site-reports-list.js?v=1"></script>
@@ -860,10 +860,7 @@
               completed: true, completed_by: myUserId, completed_at: new Date().toISOString(),
             }).eq('id', btn.dataset.id);
             if (doneErr) throw doneErr;
-            // Same gate as the job page: the last required task moves the job out of Awaiting Our Action.
-            if (task?.project_id && task.required_before_scheduling) await refreshPipelineTaskGate(task.project_id);
-            // Same as the job page: the last handover task moves the job on to Ready to Invoice.
-            if (task?.project_id && task.task_type === 'handover') await checkAndAdvanceHandover(task.project_id);
+            // The job's column follows by itself (job_tasks_sync_stage, item 62).
             await loadTasks();
           } catch (err) {
             btn.disabled = false; btn.textContent = label;

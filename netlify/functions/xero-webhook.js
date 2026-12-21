@@ -14,7 +14,7 @@ const { getIntegrationKey } = require('./_shared/get-integration-key');
 const { sameText } = require('./_shared/same-text');
 const { xeroRequest } = require('./_shared/xero-client');
 const { regenerateInvoicePdf } = require('./_shared/regenerate-invoice-pdf');
-const { advanceToActionOrReady, checkAndAdvanceComplete } = require('./_shared/advance-job-stage');
+const { advanceToActionOrReady } = require('./_shared/advance-job-stage');
 const { logInvoiceEvent, moneyText } = require('./_shared/invoice-events');
 
 exports.handler = async (event) => {
@@ -103,7 +103,6 @@ exports.handler = async (event) => {
             await advanceToActionOrReady(supabaseAdmin, invoiceRow.project_id);
           }
         }
-        await checkAndAdvanceComplete(supabaseAdmin, invoiceRow.project_id);
       }
     }
   } catch (err) {

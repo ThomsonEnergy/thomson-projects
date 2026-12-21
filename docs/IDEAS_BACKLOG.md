@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-63 open items. Next free item number: **166**.
+62 open items. Next free item number: **166**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -29,7 +29,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 49 | [Purchase orders with less manual work](backlog/049-purchase-orders-with-less-manual-work.md) | waiting on you |  | Matcher fix live 5 Nov 2026; the rest planned, waiting on yes. | `supabase-client.js`, `purchase-order.html`, `po-line-actions.js`, `supplier-bill-intake.js` +3 more |
 | 52 | [Supplier bills and payments pushed to Xero](backlog/052-supplier-bills-and-payments-pushed-to-xero.md) | idea |  | Idea 5 Nov 2026, after item 51. | not listed |
 | 58 | [Pylon is design only: the pull fills the quote](backlog/058-pylon-is-design-only-the-pull-fills-the-quote.md) | waiting on you |  | Planned 6 Nov 2026, waiting on yes. | `project.html`, `supabase-client.js`, `settings.html`, `pylon-equipment.js` +3 more |
-| 62 | [Pipeline moves done by the database](backlog/062-pipeline-moves-done-by-the-database.md) | waiting on you |  | Planned 9 Nov 2026, waiting on yes (item 123 PR B carries it). | `project.html`, `supabase-client.js`, `tasks.html`, `my-day.html` +4 more |
 | 69 | [simPRO quote into a TEops job](backlog/069-simpro-quote-into-a-teops-job.md) | waiting on you |  | Idea 9 Nov 2026, waiting on yes. | `settings.html`, `simpro-import.html`, `sm8-import.html`, `simpro-import-extract.js` +7 more |
 | 74 | [Client portal and lead rewards](backlog/074-client-portal-and-lead-rewards.md) | on staging | Jasper | PRs 1 to 3b part 1 live; 3b part 2 on `staging`; 3c to come; 74b point 7 Part A live 4 Dec 2026, Part B needs Google API access. | `project.html`, `supabase-client.js`, `settings.html`, `style.css` +62 more |
 | 77 | [Whole screen on every page](backlog/077-whole-screen-on-every-page.md) | on staging | Jasper | On `staging` 13 Nov 2026 (PR 431), waiting for release. | `project.html`, `style.css`, `page-budgets.json`, `PROJECT_SPEC.md` +2 more |
@@ -57,7 +56,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 119 | [Xero actuals against the forecast](backlog/119-xero-actuals-against-the-forecast.md) | waiting on you |  | Planned 29 Nov 2026, waiting on yes. | `supabase-client.js`, `forecast.html`, `forecast.js`, `xero-actuals.js` +4 more |
 | 121 | [Stock prices keep themselves current; Add to Stock from every screen](backlog/121-stock-prices-keep-themselves-current-add-to.md) | on staging | Jasper | On `staging` 2 Dec 2026 (PR 686), waiting for release night (backup first). | `project.html`, `supabase-client.js`, `purchase-order.html`, `purchase-orders.html` +16 more |
 | 122 | [The job plan (Gantt) every job goes on](backlog/122-the-job-plan-gantt-every-job-goes-on.md) | planned |  | Part 1 live 16 Dec 2026 (PR 853, release PR 858, migration 20270117000000). Parts 2 and 3 to build. | `project.html`, `supabase-client.js`, `schedule.html`, `plan-chart.js` +16 more |
-| 123 | [Walkthrough fixes, B1 to B8](backlog/123-walkthrough-fixes-b1-to-b8.md) | on staging | Cooper | PR 1 (B5 to B8) live 20 Dec, B2 live 15 Dec, PR 2 (B3, B4) built 21 Dec, into `staging`. Left: PR 3 (B1: item 62 migration), SQL waiting on yes. | `project.html`, `supabase-client.js`, `invoice-claim.js`, `home.html` +12 more |
+| 123 | [Walkthrough fixes, B1 to B8](backlog/123-walkthrough-fixes-b1-to-b8.md) | on staging | Cooper | PR 1 and PR 3 (B1) live, PR 2 (B3, B4) on `staging` for release night. Left: the owner to name other unneeded tasks (B7). | `project.html`, `supabase-client.js`, `invoice-claim.js`, `home.html` +12 more |
 | 124 | [Invoice shows the stage name and a description](backlog/124-invoice-shows-the-stage-name-and-a-description.md) | on staging | Jasper | Built 2 Dec 2026, on `staging` (PR 692), waiting for release night. | `project.html`, `invoice-claim.js`, `invoice-actions.js`, `project-invoice-actuals.js` +3 more |
 | 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | planned |  | Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html` +12 more |
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | waiting on you |  | Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
