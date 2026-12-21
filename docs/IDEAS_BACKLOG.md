@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **164**.
+61 open items. Next free item number: **164**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -68,7 +68,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 152 | [Site plan on any proposal: aerial picture to scale, trenches and garden lights](backlog/152-site-plan-on-a-proposal-aerial-trenches-lights.md) | planned |  | Replaced 17 Dec 2026 by item 153 (the Plan builder page): the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask. | `project.html`, `supabase-client.js`, `settings.html`, `electrical-symbols.js` +4 more |
 | 153 | [Plan builder: its own page for drawing plans, with a Plans dashboard](backlog/153-plan-builder-its-own-page.md) | waiting on you |  | Planned 17 Dec 2026, mockups sent, waiting on yes and two questions. Replaces the drawing parts of items 152 and 114. | `project.html`, `supabase-client.js`, `plans.html`, `plan-builder.html` +7 more |
 | 154 | [Crew scorecard: KPIs from what the app already records](backlog/154-crew-scorecard-kpis-from-what-the-app-records.md) | waiting on you |  | Idea 17 Dec 2026; team and roles in 21 Dec 2026, numbers set per person. Waiting on three answers before the app part is planned. | `my-day.html`, `scorecard.html`, `scorecard.js` |
-| 156 | [Billable tick only on job hours](backlog/156-billable-only-on-job-hours.md) | waiting on you |  | Planned 17 Dec 2026 (bug, found while checking crew hours). Waiting on the owner's yes to the plan and the SQL. | `<new>_billable_job_hours_only.sql`, `job-actuals.js`, `create-invoice.js`, `update-invoice-lines.js` |
 | 157 | [Privacy law: policy, notices, unsubscribe, private photos](backlog/157-privacy-law-compliance.md) | building | Jasper | Planned 20 Dec 2026 (owner asked for a privacy law check of TEops and the website). Four answers in, 20 Dec 2026. Waiting on the owner's yes to the plan. | `supabase-client.js`, `style.css`, `assets.html`, `quote.html` +16 more |
 | 158 | [Schedule page easier to read at a glance](backlog/158-schedule-page-easier-to-read.md) | waiting on you | Cooper | Planned 20 Dec 2026 from Cooper's Bugs & Updates idea "Schedule page improvements" (record dc60dbad). Waiting on the yes. | `schedule.html`, `schedule-week.js` |
 | 159 | [Five bugs from Bugs & Updates (14 to 16 Dec 2026)](backlog/159-five-bugs-from-bugs-and-updates-dec.md) | waiting on you | Cooper | Planned 21 Dec 2026, one bug fix PR into `main`, no migration. Waiting on the yes. | `project.html`, `tasks.html`, `job-service.js`, `job-type.js` +7 more |
