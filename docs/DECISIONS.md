@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 172 answers: one job per authority, client may set a limit. Suggested: drop Part B (3 of 18 quotes signed online) for an offer on the first variation, email the approver, copy the client on each. Waiting on yes.
 - 22 Dec 2026 (Cooper): backlog 172 planned, variation approver: the client signs once that a named person (Matt on Red Shed J7002) can approve variations, emails go to them, server checks a limit. About 3 to 4 hours, 2 PRs. Waiting on Cooper's 3 answers and yes.
 - 22 Dec 2026 (Cooper): item 123 all live: PR 2 (Home > Waiting on us, call and email reminders) went live with the 22 Dec release (PR 1001). Item archived; B7's other tasks in `docs/OWNER_TODOS.md`.
 - 22 Dec 2026 (Cooper): yes to backlog 171 (brand spider chart: Settings, the quote, the proposal). Ready to build; Jasper builds it on Fable, after his item 157 is on staging. `docs/OWNER_TODOS.md`.
