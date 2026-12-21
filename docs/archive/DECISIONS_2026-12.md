@@ -2,8 +2,60 @@
 
 Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
+## 16 Dec 2026
+
+- 16 Dec 2026: owner's rule: nine motion moves to use when building (toggle squash, hold to confirm, magnetic button and six more). Detail in `docs/MOTION.md`, pointers in `CLAUDE.md` and `/code-structure`. Nothing built yet.
+- 16 Dec 2026: backlog 151 planned (owner asked): one Site report at clock-out (what I did, what I used, left to do), talk or type, any part goes on the job, replaces the note box (used 0 times in 30 days) and the stock popup. Waiting on yes and three questions.
+- 16 Dec 2026: backlog 149 built, on `staging` (owner: yes): Build board, Admin only, Office menu: waiting on you, building and on staging, planned, live, read live from GitHub. Every open item now has a `**Stage:**` line (`npm run docs` adds it). No migration. Spec A42.
+- 16 Dec 2026: backlog 147 built (owner: yes), on `staging`: Sign on this device for any variation, Schedule of rates variations get an estimate and a client signature, email to sign, "not signed" in red. Migration 20270119000000 needs a yes for production. Spec A03.
+- 16 Dec 2026: backlog 145 built, on `staging` (PR 868): Not available on the Schedule (grey, striped, "Not in till 9am"), repeats weekly, every booking screen asks before booking over it, nobody is notified. Migration 20270118000000 needs production at release. Spec A41.
+- 16 Dec 2026: backlog 146 built, on `staging` (owner asked): White Card required for everyone (office too), electrical licence for electricians (not apprentices); red bar until added, rows ready in My licences, red tags on Team. No migration. Spec part B.
+- 16 Dec 2026: owner's rule: nine motion moves to use when building (toggle squash, hold to confirm, magnetic button and six more). Detail in `docs/MOTION.md`, pointers in `CLAUDE.md` and `/code-structure`. Nothing built yet.
+- 16 Dec 2026: bug fix (owner asked): the job's client phone can be changed in the same "Change address, phone or email" box, with the client card's numbers offered as you type. Spec A17.
+- 16 Dec 2026: bug fix (owner asked): a job's site address and client email can be changed again ("Change address or email" in the header); the email is picked from the client card, a new address saves as a client site. No migration. Spec A17.
+- 16 Dec 2026: bug fix (owner asked): a job's Client messages card moved from the Feed tab to the Emails tab, beside the job's emails, so nobody writes to the client by mistake; the client-message notification opens Emails. Spec A35.
+- 16 Dec 2026: backlog 1 planned (owner asked): Airwallex deposits match themselves to invoices and post to Xero as one-tap lines, fees to 404 Merchant Fees, part payments recorded. Plan in the item file, waiting on yes.
+- 16 Dec 2026: backlog 1 (owner): no accountant sign-off needed for payment reconciliation, his yes is enough; try the existing Airwallex key first. Waiting on the merchant fee account code, then the full plan.
+- 16 Dec 2026: backlog 1 (owner): all customer money lands in the one Airwallex account; reconciliation to cover bank transfers, card fees as their own line, and one transfer paying several invoices. Detail in the item file. Not built.
+- 16 Dec 2026: backlog 150 planned (owner asked): the deposit invoice emails itself to the client (PDF and pay button) the moment a quote is accepted online or marked approved; no migration. Waiting on yes and one question (Xero push).
+- 16 Dec 2026: bug fix (owner asked): Settings works on a phone again; the tab strip was pushing every panel 1,400px wide, so cards were cut off and half the tabs could not be tapped. Now one column the width of the screen, tabs scroll sideways.
+- 16 Dec 2026: bug fix (owner asked): your own staff page now has Add or update my licences, opening Settings > My licences; the empty Licences card no longer sends staff to the Team page, where only admin can add. Spec part B.
+- 16 Dec 2026: backlog 145 planned (owner asked): a grey "Not available" block on the Schedule (not in till 9am Thursdays), weekly repeat, every booking screen asks before booking over it. Training with no job is already live (item 125, now archived as live). Waiting on yes.
+- 16 Dec 2026: release live (PR 858, `main` at ba16343c): items 122 part 1, 133, 141, 144. Production migrations 20270103000000, 20270115000000, 20270117000000 run and recorded, each matching staging; backup `backups.r20261216_*`. Server parts clicked on the release preview first.
+
+## 15 Dec 2026
+
+- 15 Dec 2026: backlog 148 researched (owner asked): Sigenergy sites read straight from the Sigen Cloud API onto Customer equipment, no Node-RED; VRM the same way later. Waiting on the owner to apply for developer access (OWNER_TODOS).
+- 15 Dec 2026: backlog 147 planned (owner asked): client signs variations on site on the tech's device or by email; "Schedule of rates" (estimate, billed on actuals) or "Quoted price". Waiting on yes and two questions.
+- 15 Dec 2026: item 122 part 1 (the job plan) on `staging`, PR 853 replaced draft PR 813: owner's yes to the SQL, migration now 20270117000000 (20270116 went to item 143), one-day bars drag again. Owner chose it ahead of item 100. Spec A36.
+- 15 Dec 2026: bug fix (4 Bugs & Updates reports): job from email fills blanks from the client card (J7123 fixed), one line per signed document and no re-signing unchanged ones (31 repeats deleted, backup kept), booking notes banner, Book people takes several dates. Specs A17, A18, A26, A34.
+- 15 Dec 2026: backlog 143 live (owner: yes): leave counts working days only, released on its own ahead of the rest of `staging`. Migration 20270116000000 is on production before 20270115000000 (item 141, still on `staging`): the next release applies 15 out of order.
+- 15 Dec 2026: backlog 143 built: leave counts working days only (7.6h), form names the public holidays and the hours, push makes Xero match, Schedule names holidays, How leave works page. Migration 20270116000000 needs a yes before production. Spec A01.
+- 15 Dec 2026: backlog 143 (owner): part time and casual staff are not paid public holidays, so a weekday public holiday inside their leave counts as a leave day (all business days); full-timers unchanged. Their "Days you would have worked" box starts at every weekday. Spec A01.
+- 15 Dec 2026: backlog 143 built, on `staging`: leave counts working days only (7.6h), form names the public holidays and the hours, push makes Xero match, Schedule names holidays, How leave works page. Migration 20270116000000 needs a yes before production. Spec A01.
+- 15 Dec 2026: backlog 143 (owner): a part-timer with no fixed days (Jade) gets one box on the leave form, "Days you would have worked", at 7.6h a day; full-timers stay automatic. Public holidays inside unpaid leave are still paid (Jayse).
+- 15 Dec 2026: backlog 144 planned (owner asked): when Admin asks for a licence update the person sees a red bar on every page, no close button, until the new expiry date or file is saved. No migration. Waiting on yes.
+- 15 Dec 2026: backlog 141 grows (owner): a Stage list under the three buttons changes stage on the fly (`switch_open_shift` does both); a fresh review's clock-out fixes are in (old page cannot write over an ended shift, missing stages filled). Spec A40.
+- 15 Dec 2026: backlog 141 built, on `staging` (PR 838): Packing, Travelling, On site buttons on Home and My Day, tags on Time tab, Timesheets and Invoice actual costs; the break question counts the whole run. Migration 20270115000000. Spec A40.
+- 15 Dec 2026: backlog 144 built (PR into `staging`): Admin's Ask to update puts a red bar on every page for that person, no close button, gone when the new expiry date or file is saved. No migration. Spec part B.
+- 15 Dec 2026: backlog 143 (owner: "7.6 for all"): contracts say 40h a week including 2 additional hours, so a leave day and an unworked public holiday are both 7.6h; the push changes from 8h to 7.6h in the build. Jade (30h a week) shows 7.6h a day in Xero, owner to check.
+- 15 Dec 2026: owner's rule: every reply ends with a status line (where the work is, then Needs input or No further input), now in `CLAUDE.md`. Backlog 141 (Packing, Travelling, On site, plus change stage on the fly) is built and on `staging` (PR 838), waiting for release.
+- 15 Dec 2026: backlog 143 planned (owner asked): leave counts working days only (7.6h each), public holidays named on the form, the Leave card and the Schedule, the push corrects Xero when its hours differ, plus a How leave works page. No migration. Waiting on yes.
+- 15 Dec 2026: backlog 142 grows (owner): a Next visit task also goes straight onto every open job already at that address; ticking it anywhere ticks every copy. Migration 20270114000000 on production. Spec A13.
+- 15 Dec 2026: backlog 142 live (owner: straight to main): Next visit tasks on the job Tasks tab copy onto the next job at the same site or address as "From J...", with photos; ticking the copy ticks the original. Migration 20270113000000. Spec A13.
+- 15 Dec 2026: Bugs & Updates tidy (owner): deleted 2 built and live (bell count, item 138; schedule meetings, item 125); Overheads (item 100) and the clocked-in shortcut (item 141, PR 838) in progress; 23 left open with no plan.
+- 15 Dec 2026: fix (J7122): Invoice project opens on the quote's payment schedule with the next payment picked, Other amount takes % or $ inc GST, the STC and BSTC credits always show, and a credit no longer lands on a $0 variation stage. Backlog 123 B2, spec A03.
+- 15 Dec 2026: backlog 140 live (owner: straight to main): who gets each email follows the client card (site bookings contact, Cc on quotes and invoices, job Contacts fill themselves in). Daily planner now adds to plans in progress, spec part M. Spec A34.
+
+## 14 Dec 2026
+
+- 14 Dec 2026: backlog 141 re-planned to the owner's design: Home shows the job you are clocked into (tap to open it) with three buttons, Packing, Travelling, On site; same row on My Day. No location used. Still waiting on yes.
+- 14 Dec 2026: backlog 141 made simpler (owner: "very easy for the guys onsite"): clock in stays one button, the phone works out Packing, Travelling or On site from where it is, then one big button (Leaving now, Arrived on site). Still waiting on yes.
+- 14 Dec 2026: backlog 141 planned (owner asked): every job shift says Packing, Travelling or On site (three buttons on My Day, one tap to move on), shown on the Time tab, timesheet and Invoice actual costs. Migration 20270112000000. Waiting on yes.
+
 ## 11 Dec 2026
 
+- Idea parked (owner): Thomson Energy Wrapped, a year-in-numbers Instagram carousel, waits for Dec 2027 when the whole year is in TEops. Fuel is the one gap (no fuel data in TEops). Backlog 139.
 - Fix (PO2035): PO page crashed ("insertAdjacentHTML" of null) on a PO with a bill and a line the bill does not charge for; the "Not on a bill" tag now goes on the item's group heading. `public/js/po-bills.js`.
 - Data fix (owner): J7086 archived (invoiced in ServiceM8); its TEops POs PO2035, PO2041, their follow-up tasks, 2 photos and 19 Nov bookings moved to J7102, empty Variation 1 removed (note copied to J7102). Shifts were already on J7102.
 - Fix (SI3014): invoice page shows PAID, not OVERDUE, when nothing is left to pay (a credit note or credits took the balance to $0). `public/invoice.html`.

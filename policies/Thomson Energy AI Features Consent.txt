@@ -1,16 +1,15 @@
-DRAFT v1, 18 Oct 2026. For adviser review (Formby or HR adviser) before use. Optional document: staff do not have to sign it.
+DRAFT v2, 21 Dec 2026. For adviser review (Formby or HR adviser) before use. Optional document: staff do not have to sign it.
 
 Thomson Energy Australia Pty Ltd
 AI Features Consent
 
 Please read the Notice of Workplace Surveillance and Computer Surveillance Policy first.
 
-This form is optional. If you do not sign it, nothing changes for your job or pay. You can still use TEops and tag messages to jobs yourself.
+This form is optional. If you do not sign it, nothing changes for your job or pay. You can still use TEops as normal.
 
 If you sign, I agree that AI (artificial intelligence) tools used by Thomson Energy may read and process:
-- My job feed posts, comments and notes.
 - Business text messages (SMS), calls and voicemails I send or receive through the company number in TEops.
-- My work Gmail, but only if I later choose to connect it. I can disconnect it at any time.
+- My own work Gmail, but only if I choose to connect it. I can disconnect it at any time.
 
 so that it can:
 - Match messages, emails and texts to the right job.
@@ -23,7 +22,8 @@ I understand that:
 - AI is not used to score, rate or rank me.
 - I can withdraw this consent at any time in TEops or by telling a director, and it stops straight away.
 - AI processing starts on the later of the date I sign this and the start date in the surveillance notice.
-- TEops team chat is not covered by this form: Sparky (the AI) is a member of every chat in the app, like any other member, and reads it to tag jobs, turn voice messages into text and answer questions. If I don't want that, I can message people outside the app.
+- The shared work systems are not covered by this form: TEops team chat, job feeds and notes, the shared sales@ inbox, meeting recordings, site reports and uploaded documents are read by AI for everyone, as set out in the surveillance notice. Sparky (the AI) is a member of every chat in the app, like any other member. If I don't want something read, I can say it outside the app.
+- Anthropic (Claude) and AssemblyAI (speech to text) process this in the United States.
 - I agree to a shorter notice period than the 14 days in the Workplace Surveillance Act 2005 (NSW): if I sign before the start date in the surveillance notice, AI processing of my messages can start on the day I sign.
 
 By signing, I consent to the AI features described above.
