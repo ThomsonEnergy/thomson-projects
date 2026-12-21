@@ -5460,8 +5460,8 @@
         .jt-detail { padding:2px 0 12px 52px; display:grid; gap:8px; }
         .jt-detail label { margin:0; font-size:12px; color:var(--muted); }
         .jt-detail textarea { min-height:60px; }
-        .jt-req { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); cursor:pointer; }
-        .jt-req input { width:auto; margin:0; }
+        .jt-detail .jt-req { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); cursor:pointer; }
+        .jt-detail .jt-req input { width:auto; margin:0; }
         .jt-detail-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .jt-actions { display:flex; gap:6px; flex-wrap:wrap; }
         .jt-actions button { font-size:12px; padding:5px 10px; }
@@ -5517,7 +5517,7 @@
       renderJobTasks(listEl);
       if (focusSelector) { const f = listEl.querySelector(focusSelector); if (f) f.focus(); }
       // the task title box grows to fit (item 159); no box is open on first paint, so it loads alongside
-      loadJsOnce('/js/grow-box.js?v=2', () => typeof growBoxes === 'function').then(() => growBoxes(listEl), () => {});
+      loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').then(() => growBoxes(listEl), () => {});
     }
 
     // The Summary tab's task count, redrawn with the list so a tick or "Required" change shows at once.
@@ -5934,7 +5934,7 @@
         supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
         supabaseClient.from('projects').select('job_number').eq('id', projectId).single(),
         getMyRole(),
-        loadJsOnce('/js/grow-box.js?v=2', () => typeof growBoxes === 'function').catch(() => {}), // the description grows to fit (item 159)
+        loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').catch(() => {}), // the description grows to fit (item 159)
       ]);
       // A Schedule booking is a pricing-role write (schedule_assignments policy), so only they get the tick.
       const canBook = isPricingRole(myRole);
