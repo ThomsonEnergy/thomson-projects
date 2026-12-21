@@ -13,10 +13,11 @@
 [functions]
   included_files = ["public/js/template-questions.js", "public/js/solar-roi.js", "public/js/solar-sizing.js", "public/js/plan-calc.js", "public/js/leave-hours.js", "public/js/product-sheets.js", "public/js/quote-option-pick.js", "agents/prompts/*.js"]
 
-# The Build board (item 149) reads the backlog docs from GitHub on the live site. On the staging
-# site, which has no GITHUB_TOKEN, it reads the docs the deploy was built from, so ship them with it.
+# The Build board (items 149 and 164) reads the backlog docs, the code map and the reports from
+# GitHub on the live site. On the staging site, which has no GITHUB_TOKEN, it reads the files the
+# deploy was built from, so ship them with it.
 [functions.get-build-board]
-  included_files = ["docs/IDEAS_BACKLOG.md", "docs/BUILT.md", "docs/OWNER_TODOS.md", "docs/BATCHES.md", "docs/backlog/*.md", "docs/archive/backlog/*.md"]
+  included_files = ["docs/IDEAS_BACKLOG.md", "docs/BUILT.md", "docs/OWNER_TODOS.md", "docs/BATCHES.md", "docs/MAP.json", "docs/TOUCHES.json", "docs/PAGE_WORDS.json", "BUGS_AND_UPDATES.md", "docs/backlog/*.md", "docs/archive/backlog/*.md"]
 
 # Headless Chromium (quote/invoice PDF rendering) needs more headroom than
 # the default Lambda allocation - it was OOM-killing consistently even

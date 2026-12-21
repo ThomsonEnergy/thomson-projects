@@ -20,9 +20,9 @@
 //      function are one batch, built by one chat (backlog item 163; the rules for what
 //      joins a batch are in build-board.js).
 //      docs/TOUCHES.json holds every item's full Touches list as written (folders kept, so
-//      the Build board's map can tell _shared/x.js from js/x.js), its Size line, and, for an
-//      open item, the Updates and ideas reports it names (a "record 1a2b3c4d" id or a quoted
-//      title), so the board knows which reports already have a plan (backlog item 164).
+//      the Build board's map can tell _shared/x.js from js/x.js), its Size line, and the
+//      Updates and ideas reports it names (a "record 1a2b3c4d" id or a quoted
+//      title), so the board knows which reports already have a plan or a build (backlog item 164).
 //   2. docs/PROJECT_SPEC.md is an index written from docs/spec/*.md the same way.
 //   3. docs/DECISIONS.md holds one short line per decision. Check fails on a line over
 //      LINE_MAX characters or a file over DECISIONS_MAX bytes; --write moves the oldest
@@ -102,7 +102,7 @@ function touchedFiles(paths) {
   return [...BIG_SHARED.filter((n) => names.includes(n)), ...names.filter((n) => !BIG_SHARED.includes(n))];
 }
 
-// The Updates and ideas reports an open plan names: "record 1a2b3c4d" (the first 8 characters of
+// The Updates and ideas reports a plan names: "record 1a2b3c4d" (the first 8 characters of
 // the report's id, CLAUDE.md asks every plan written from a report to say it) and any quoted
 // phrase, lower case, which the Build board matches against report titles.
 function namedReports(text) {
@@ -167,7 +167,7 @@ function backlogItems(dir, strict) {
       if (/^\W*bug fix/i.test(kind)) problem(rel, 'is "ready to build" but its Kind is a bug fix: a bug fix skips the pile, the chat that got the yes builds it straight into main');
       if (missing.length) problem(rel, `is "ready to build" but the plan is missing ${missing.join(', ')}: a new chat builds it from this file alone, so finish the plan or move the Stage back to "waiting on you"`);
     }
-    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, files, paths, size, model, names: strict ? namedReports(text) : [] });
+    items.push({ f, num, n: parseInt(num, 10), title: head[2], status: status || '', stage: stage || '', by, files, paths, size, model, names: namedReports(text) });
   }
   return items;
 }

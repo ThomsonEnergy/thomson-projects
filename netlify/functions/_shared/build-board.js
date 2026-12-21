@@ -4,6 +4,7 @@
 // Called by get-build-board.js (the page) and scripts/docs-index.js (the Stage words, the guess,
 // and the batches it writes to docs/BATCHES.md).
 // parsePulls does the same for GitHub's open pull requests (the board's "Open pull requests" card).
+// build-map.js (backlog item 164) uses BIG_SHARED, sizeHours and lastDate for the map's sets.
 
 // The one word each open item carries on its "**Stage:** ..." line, and the column it lands in.
 const STAGES = {
@@ -76,10 +77,13 @@ function parseTodos(text) {
 
 // GitHub's list of open pull requests as board rows: work a chat has pushed but not merged yet.
 // Whose it is comes from the PR's own "Built for: <first name>" line, else the GitHub login that opened it.
+// item is the backlog item its title names ("Item 164: ..."), sha the commit its check runs on.
 function parsePulls(pulls) {
   return (Array.isArray(pulls) ? pulls : []).map((p) => ({
     num: String(p.number),
     title: String(p.title || ''),
+    item: (String(p.title || '').match(/\bItems? (\d+[a-z]?)/i) || [])[1] || '',
+    sha: (p.head && p.head.sha) || '',
     by: ((String(p.body || '').match(/^Built for: *([^\n<.]{1,40})/m) || [])[1] || (p.user && p.user.login) || '').trim(),
     into: (p.base && p.base.ref) || '',
     draft: !!p.draft,
@@ -284,4 +288,4 @@ function buildBoard(texts) {
   return { columns, batches: readyBatches(columns.ready, parseBatches(texts.batches), stillBuilding), todos: parseTodos(texts.todos) };
 }
 
-module.exports = { STAGES, guessStage, buildBoard, parsePulls, BIG_SHARED, makeBatches, batchTable, sizeHours, namesModel };
+module.exports = { STAGES, guessStage, buildBoard, parsePulls, BIG_SHARED, makeBatches, batchTable, sizeHours, namesModel, lastDate };

@@ -1,0 +1,21 @@
+{
+"about": "The Build board (backlog item 164) sorts each Updates and ideas report onto the page its words name, so reports about one page are planned together. The first rule whose words match wins: the report's Page/feature line is tried first, then its title. A report no rule matches goes to the page whose title it uses, else to No page named. words is a regular expression (case ignored), group the name the board shows, file the page, script or function on the map (its id in docs/MAP.json). Add a rule when the board puts a report in the wrong group.",
+"rules": [
+{"words": "site report", "group": "Site reports", "file": "js/site-report.js"},
+{"words": "task", "group": "Job card tasks", "file": "project.html"},
+{"words": "feed|post\\b|likes?\\b", "group": "Feeds", "file": "js/feed.js"},
+{"words": "photo|picture", "group": "Job card photos", "file": "project.html"},
+{"words": "contact", "group": "Job card contacts", "file": "js/job-contacts.js"},
+{"words": "invoice", "group": "Job card invoices", "file": "js/invoice-actions.js"},
+{"words": "needs attention|urgent", "group": "Needs attention", "file": "home.html"},
+{"words": "pipeline", "group": "Pipeline", "file": "dashboard.html"},
+{"words": "schedul|gantt?\\b|week view|booking", "group": "Schedule", "file": "schedule.html"},
+{"words": "e-?mail|inbox|sparky", "group": "Emails", "file": "inbox.html"},
+{"words": "client card|client job|clients?\\b", "group": "Clients", "file": "clients.html"},
+{"words": "home ?page|\\bhome\\b", "group": "Home", "file": "home.html"},
+{"words": "timesheet|clock", "group": "Timesheets", "file": "timesheets.html"},
+{"words": "overhead", "group": "Overheads", "file": "overheads.html"},
+{"words": "licen[cs]e", "group": "Staff", "file": "staff.html"},
+{"words": "job car|job page|\\bjobs?\\b", "group": "Job card", "file": "project.html"}
+]
+}
