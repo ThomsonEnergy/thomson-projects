@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-64 open items. Next free item number: **169**.
+65 open items. Next free item number: **170**.
 
 | # | Item | Stage | Status | Touches |
 |---|------|-------|--------|---------|
@@ -78,4 +78,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 166 | [Feed: see who liked a post, and edit your own post or comment](backlog/166-feed-who-liked-and-edit-post.md) | building | Yes 21 Dec 2026 (Cooper). Building in `claude/jolly-carson-4fgu50`, feature into `staging`. | `project.html`, `feed.js`, `home.html`, `hold-confirm.js` |
 | 167 | [Job page small things: contact roles, photo zoom, invoice sent date](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | building | Yes 21 Dec 2026 (Cooper). Parts A and B building in `claude/jolly-carson-4fgu50`; part C after Jasper's PRs 935 and 936. | `project.html`, `supabase-client.js`, `job-contacts.js`, `projects.html` +3 more |
 | 168 | [Leads: ignore spam, merge a double enquiry, delete](backlog/168-leads-ignore-merge-delete.md) | waiting on you | Planned 21 Dec 2026 (Cooper asked). Waiting on Cooper's yes. | `leads.html`, `leads-tidy.js`, `hold-confirm.js`, `20270203000000_lead_ignore_merge.sql` |
+| 169 | [Change a job made from a lead by mistake back to a quote](backlog/169-change-a-lead-job-back-to-a-quote.md) | waiting on you | Planned 22 Dec 2026 (Cooper asked, after J7143). Waiting on Cooper's yes. | `project.html`, `style.css`, `job-type.js`, `new-project.html` +2 more |
 <!-- index:end -->

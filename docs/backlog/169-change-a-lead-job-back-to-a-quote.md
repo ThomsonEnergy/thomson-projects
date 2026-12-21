@@ -1,0 +1,40 @@
+# 169. Change a job made from a lead by mistake back to a quote
+
+**Status:** Planned 22 Dec 2026 (Cooper asked, after J7143). Waiting on Cooper's yes.
+
+**Stage:** waiting on you
+
+**The problem (Cooper, 22 Dec 2026):** "I had a lead come in and accidentally said create job instead of quote. Is there a way to convert it back to a quote?" J7143 (battery add-on) was made a job by one click on the lead.
+
+**What exists:**
+- `leads.html` `createJobFromLead()`: one click, no form. Makes the client (when no client has the lead's email or phone), a do and charge job with its J number and an empty Labour & Materials stage, and marks the lead converted.
+- No way back. The job's stage list hides the quote stages (`js/job-stage.js`), and Job type (`js/job-type.js`) only switches how it is invoiced. The only way out is Dev Mode (admin and its password), Jobs, tick, Delete selected. Then Create quote makes a second client unless someone picks the first one in the client search (`new-project.html` never picks one by itself).
+- Live on 22 Dec 2026: 10 leads turned into work, 7 jobs and 3 quotes. So the buttons stay where they are: making Create quote the main button would only move the mistake to the other side.
+
+**The plan:**
+1. **Change to quote** on the job Summary, beside Job type (`js/job-type.js`). It shows only on a job that came from a lead, not from a quote, with nothing on it yet: no time, bookings, supplier bills, POs, invoices, stock, stage lines, photos, documents, tasks, field notes, site inspections, linked emails or client messages. Sales, Finance and Admin (the roles that see Leads).
+2. Hold the button for a second (hold to confirm, `docs/MOTION.md` move 2; let go early and it drains back, no popup). It removes the job and its empty stage with `deleteProject()` (which checks again), puts the lead back to New, and opens the quote form filled from the lead, the same as Create quote.
+3. **A quote from a lead picks its client by itself** (`new-project.html`): the client with the lead's email or phone, the same lookup Create job uses, shown as "Using existing client: ...". The client the mistake made is reused, never doubled, and a returning customer's enquiry no longer makes a second client either.
+4. **Hold to confirm built once**, as `public/js/hold-confirm.js` plus its fill in `style.css`, so item 168's Delete and later deletes reuse it. `docs/MOTION.md` notes it as built.
+
+Once anything is on the job, the button is not shown: by then it is a real job, and the Dev Mode delete stays the way out. The J number used by the mistake is not reused (a gap, as with any deleted job).
+
+**Done means:**
+1. Admin login, Leads, a New enquiry, Create job: the job Summary shows Change to quote beside Job type. A job made from a quote, or one with an hour logged, does not show it.
+2. Hold Change to quote and let go halfway: it drains back and nothing changes. Hold the full second: the quote form opens filled from the lead and says "Using existing client: <name>".
+3. Save the quote: Leads shows the enquiry Converted and it opens the quote; the J number is gone from Jobs; Clients has one client for that person, not two.
+4. A New enquiry whose email matches an existing client, Create quote: the form picks that client by itself.
+
+Touches: `project.html` (only the `?v=` of `job-type.js`), `style.css` (the hold fill), `new-project.html` (lead prefill picks the client), `js/job-type.js` (the button, its checks, the undo), new `js/hold-confirm.js`, `docs/MOTION.md`, spec A03.
+
+Overlaps: none that clash. Item 168 (Cooper's, Leads ignore, merge and delete) plans to reuse `js/hold-confirm.js`, which does not exist yet: whichever builds first makes it, the other reuses it. Item 167 (Cooper's, building on `claude/jolly-carson-4fgu50`) is on the job page; this changes only one `?v=` line in `project.html`. PRs 935 (Jasper's) and 877 only bump `?v=` numbers in `new-project.html` and `leads.html`.
+
+Kind: feature into `staging`; migration no; money, stock, RLS and payroll no (it removes only a job with nothing on it).
+
+Size: small, about 1 hour of chat build time, 1 PR. Owner time: the staging test, about 5 minutes.
+
+Test on staging: admin@staging.test, then the Done means clicks.
+
+Simpler: nobody needs Dev Mode, an admin password or a chat with Claude to undo a wrong click, and nobody has to remember to pick the client in the search. Adds one button, shown only while it can do no harm; it cannot be automatic because the app cannot tell a wrong click from a real job.
+
+Best model: Opus 5.5, effort high, because it is a small feature with a known shape and no migration, money or stock.
