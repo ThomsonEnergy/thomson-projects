@@ -1,6 +1,6 @@
 # 15. Security sweep and hardening
 
-**Status:** Building in `claude/tender-shannon-v32azg`: part 1 live (PR 922), part 2 waiting on yes to migration 20270122000000, part 3 two-factor next.
+**Status:** Building in `claude/tender-shannon-v32azg`: part 1 live (PR 922), part 2 waiting on yes to migration 20270124000000, part 3 two-factor next.
 
 **Stage:** waiting on you
 
@@ -21,7 +21,7 @@
 - **Done means:** (1) admin@ signs in, is sent to set up, scans, lands on Home; (2) signs out and in: asked for the code, a wrong code is refused; (3) staff@ signs in with no code step; (4) an admin session with the password only cannot read a job through the API; (5) Reset two-step login on finance@ sends them to set up again and notifies the admins.
 - **Kind:** feature, into `staging`; one migration (RLS: yes, backup first); the owner tests on staging with admin@ and finance@ before release, since a mistake here locks out the two roles that run the business.
 
-**Touches:** `supabase/migrations/20270122000000_security_sweep.sql`, `public/login.html`, `public/logs.html`, `netlify/functions/record-login.js`, `netlify/functions/portal-login.js`, `netlify/functions/_shared/require-internal.js`, `_shared/client-ip.js`, `_shared/portal-session.js`, `_shared/portal-invite.js`, `public/_headers`; part 3: `public/login.html`, a new two-factor page, `_shared/require-*.js`, one migration.
+**Touches:** `supabase/migrations/20270124000000_security_sweep.sql`, `public/login.html`, `public/logs.html`, `netlify/functions/record-login.js`, `netlify/functions/portal-login.js`, `netlify/functions/_shared/require-internal.js`, `_shared/client-ip.js`, `_shared/portal-session.js`, `_shared/portal-invite.js`, `public/_headers`; part 3: `public/login.html`, a new two-factor page, `_shared/require-*.js`, one migration.
 
 **Done means (part 2):** (1) a person switched off in Settings > Users & Roles gets "not an active staff account" on their next click, on any page; (2) sign in on a new browser: you and every admin get "Signed in on a new device", and Logs shows it; (3) five wrong passwords for one staff email: admins get a notification and Logs shows a red line; (4) the sixth enquiry in an hour from one address on the website form is told to call instead; (5) a portal temporary password older than 7 days is refused with the code login offered.
 
