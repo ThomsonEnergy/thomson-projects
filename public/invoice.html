@@ -172,7 +172,7 @@
       const previousInvoices = data.previous_invoices || [];
       const isStandalone = !!data.is_standalone;
 
-      if (s.logo_url) document.getElementById('brand-mark').innerHTML = `<img src="${s.logo_url}" style="max-height:28px;" />`;
+      if (s.logo_url) document.getElementById('brand-mark').innerHTML = `<img src="${esc(s.logo_url)}" style="max-height:28px;" />`;
       else if (s.company_name) document.getElementById('brand-mark').textContent = s.company_name;
       document.title = `Tax invoice ${inv.invoice_number} - ${s.company_name || 'Thomson Energy'}`;
 
@@ -304,7 +304,7 @@
           ${isOverdue ? '<div class="inv-stamp">OVERDUE</div>' : (isPaid ? '<div class="inv-stamp paid">PAID</div>' : '')}
           <div class="inv-head">
             <div>
-              ${s.logo_url ? `<img class="inv-logo" src="${s.logo_url}" alt="${esc(s.company_name || '')}" />` : `<div style="font-size:26px; font-weight:700;">${esc(s.company_name || '')}</div>`}
+              ${s.logo_url ? `<img class="inv-logo" src="${esc(s.logo_url)}" alt="${esc(s.company_name || '')}" />` : `<div style="font-size:26px; font-weight:700;">${esc(s.company_name || '')}</div>`}
               ${s.website ? (() => { const u = /^https?:/i.test(s.website) ? s.website : 'https://' + s.website; return `<div class="inv-web"><a href="${esc(u)}" style="color:inherit; text-decoration:none;">${esc(u)}</a></div>`; })() : ''}
             </div>
             <div class="inv-contact">${contactLines.join('<br>')}</div>

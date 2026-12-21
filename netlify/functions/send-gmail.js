@@ -20,6 +20,7 @@
 
 const { requireActiveUser } = require('./_shared/require-active-user');
 const { PRICING_ROLES } = require('./_shared/require-pricing-role');
+const { FINANCE_ROLES } = require('./_shared/require-finance-role');
 const { GMAIL_MAILBOX } = require('./_shared/google-client');
 const { sharedMailbox, mailboxById, canUseMailbox, deleteGmailDraft } = require('./_shared/mailboxes');
 const { signatureForUser } = require('./_shared/build-email-signature');
@@ -60,11 +61,23 @@ async function checkJobPhotos(supabaseAdmin, paths) {
   if (missing) throw new Error(`A photo (${missing.split('/').pop()}) is not on a job any more. Take it off and add it again.`);
 }
 
-async function loadAttachments(supabaseAdmin, list) {
+// Files in project-documents that are not job files: a person's signed HR documents are theirs
+// (and Admin's and Finance's), and bills, statements and price lists are for the pricing roles.
+// Everything else in the bucket (job documents, quotes, forms) any staff member may attach.
+function mayAttach(a, auth) {
+  if (a.bucket !== 'project-documents') return true;
+  const path = a.path.replace(/^\/+/, '');
+  if (path.startsWith('signed-documents/')) return path.startsWith(`signed-documents/${auth.user.id}/`) || FINANCE_ROLES.includes(auth.role);
+  if (/^(bills|statements|price-lists|credentials|client-documents\/statements)\//.test(path)) return PRICING_ROLES.includes(auth.role);
+  return true;
+}
+
+async function loadAttachments(supabaseAdmin, list, auth) {
   if (!Array.isArray(list) || !list.length) return [];
   if (list.length > MAX_FILES) throw new Error(`Attach up to ${MAX_FILES} files.`);
   for (const a of list) {
     if (!a || !ALLOWED_BUCKETS.includes(a.bucket) || typeof a.path !== 'string' || !a.path || a.path.includes('..')) throw new Error('One of the attachments is not valid.');
+    if (!mayAttach(a, auth)) throw new Error('One of the attachments is not yours to send. Ask Admin or Finance.');
   }
   await checkJobPhotos(supabaseAdmin, list.filter(a => a.bucket === 'site-photos').map(a => a.path));
   // one at a time, stopping as soon as the total is over (no point holding big files we cannot send)
@@ -101,7 +114,7 @@ exports.handler = async (event) => {
     const { supabaseAdmin, user } = auth;
     const { data: profile } = await supabaseAdmin.from('profiles').select('full_name').eq('id', user.id).single();
     const shared = await sharedMailbox(supabaseAdmin);
-    const attachments = await loadAttachments(supabaseAdmin, attachmentRefs);
+    const attachments = await loadAttachments(supabaseAdmin, attachmentRefs, auth);
 
     let thread = null;
     let lastMessage = null;

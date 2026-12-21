@@ -31,12 +31,14 @@ function emailLinkify(escaped) {
 function emailSanitize(rawHtml, { allowImages = false, cidMap = {} } = {}) {
   const doc = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
   doc.querySelectorAll('script, iframe, frame, frameset, object, embed, applet, form, link, meta, base, noscript, audio, video, source, template').forEach(n => n.remove());
-  const dangerousUrl = /^\s*(javascript|vbscript|data:text\/html)/i;
+  // control characters and spaces are dropped before the test: a browser ignores a tab or a new line
+  // inside "java\tscript:"
+  const dangerousUrl = (v) => /^(javascript|vbscript|data:text\/html)/i.test(String(v).replace(/[\u0000-\u0020\u007f]/g, ''));
   doc.querySelectorAll('*').forEach(el => {
     [...el.attributes].forEach(a => {
       const n = a.name.toLowerCase();
       if (n.startsWith('on') || n === 'srcdoc' || n === 'formaction' || n === 'action') { el.removeAttribute(a.name); return; }
-      if ((n === 'href' || n === 'src' || n === 'xlink:href' || n === 'background') && dangerousUrl.test(a.value)) el.removeAttribute(a.name);
+      if ((n === 'href' || n === 'src' || n === 'xlink:href' || n === 'background') && dangerousUrl(a.value)) el.removeAttribute(a.name);
       if (n === 'style') {
         let v = a.value.replace(/expression\s*\(/gi, '(').replace(/@import[^;]*;?/gi, '');
         if (!allowImages) v = v.replace(/url\([^)]*\)/gi, 'none');
@@ -61,8 +63,11 @@ function emailSanitize(rawHtml, { allowImages = false, cidMap = {} } = {}) {
   });
   doc.querySelectorAll('[background]').forEach(el => el.removeAttribute('background'));
 
+  // Only real HTML style blocks are kept (one inside an <svg> or <math> is dropped with the rest of
+  // its kind below), and a "<" never survives, so the CSS cannot close its own tag.
+  doc.querySelectorAll('svg style, math style').forEach(st => st.remove());
   const styles = [...doc.querySelectorAll('style')].map(st => {
-    let css = st.textContent.replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(/gi, '(');
+    let css = st.textContent.replace(/</g, '').replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(/gi, '(');
     if (!allowImages) css = css.replace(/url\([^)]*\)/gi, 'none');
     st.remove();
     return `<style>${css}</style>`;
