@@ -25,7 +25,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### build-board.html: Build board - Thomson Energy
 
-- Loads: `supabase-client.js`, `theme.js`
+- Loads: `supabase-client.js`, `theme.js`, `motion.js`, `build-map-list.js`, `build-map.js`
 - Calls functions: `get-build-board`
 
 ### chat.html: Chat - TEops
@@ -325,6 +325,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **assets.js**: Customer assets (customer_assets / asset_reminder_log): what we've installed for whom, with warranty and servicing dates. Loaded by: assets.html, project.html. Calls: `send-gmail`.
 - **book-people.js**: Book people: the panel that books staff onto a job (work) or a quote (a site visit) from the job page, moved out of project.html on 15 Dec 2026 (bug ... Loaded by: supabase-client.js.
 - **booking-notes-banner.js**: Booking notes on the job Summary (bug fix 15 Dec 2026, Bugs & Updates "make booking notes obvious"): a note typed when someone is booked to a job ... Loaded by: project.html.
+- **build-map-list.js**: Build board list, cards, search and phone switch (backlog item 164). Loaded by: build-board.html.
+- **build-map.js**: Build board map (backlog item 164). Draws every build item, every report with no plan yet and every page, script, function and table on one canvas ... Loaded by: build-board.html.
 - **card-fold.js**: Long text on a card shows its first lines with a "Show all" button under it, so one wordy card does not push the rest of the page down (owner, 7 Dec ... Loaded by: project.html.
 - **chat.js**: Team chat (chat.html). Channels and DMs, threads, photos, files, voice messages, @mentions, job tags (type #) and Sparky (@Sparky answers, job tags ... Loaded by: chat.html. Calls: `chat-after-send`.
 - **circuit-background.js**: Faint wiring diagram behind a page, fixed to the viewport at z-index -1 so it sits under all the page content and never takes clicks. Loaded by: home.html, login.html, supabase-client.js.
@@ -376,6 +378,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **left-to-invoice.js**: Left to invoice on do and charge jobs (backlog item 85): the work done and not yet on an invoice, at the price the next invoice would carry, less ... Loaded by: project.html, projects.html. Calls: `jobs-left-to-invoice`.
 - **licence-share.js**: Zip download for shared licences / insurance (team.html and the public share-licences.html page). Loaded by: incident.html, share-licences.html, team.html.
 - **meeting-recorder.js**: Meeting recording + AI write-up (used by meetings.html). Loaded by: meetings.html. Calls: `analyze-meeting-background`, `transcribe-meeting`.
+- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: build-board.html.
 - **my-link.js**: Home > My link (backlog item 74b, point 7a): a staff member's personal link to send to people they bring in. Loaded by: home.html.
 - **native.js**: Only runs inside the TEgo iPhone app (Capacitor, see capacitor.config.json and docs/IOS_APP.md). Loaded by: notifications.js.
 - **new-hire.js**: New hire join link (backlog item 131): the one way to add a person to TEops. Loaded by: settings.html, team.html. Calls: `create-staff-invite`.
@@ -792,7 +795,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **generate-solar-tasks** [requireActiveUser]: Client-facing wrapper around _shared/word-solar-tasks.js, used from the quote page's compliance checklist panel to turn the missing items from ... Called by: js/supabase-client.js. Shared: require-active-user, word-solar-tasks.
 - **generate-sow** [requirePricingRole]: Drafts a full scope-of-works document from a brief, the stage names/ descriptions already generated, and optionally the actual content of uploaded ... Called by: project.html. Shared: claude-json, get-integration-key, require-pricing-role.
 - **get-accrued-labour-cost** [requireActiveUser]: Any active logged-in user (the labour-budget %, shown to every role, is derived from this even though the $ figure itself is only ever displayed to ... Called by: project.html, projects.html. Shared: compute-labour-cost, require-active-user.
-- **get-build-board** [requireAdmin]: Admin only. The Build board page (build-board.html, backlog items 149 and 163): what is waiting on the owner, ready to build (in batches), building ... Called by: build-board.html. Shared: build-board, require-admin.
+- **get-build-board** [requireAdmin]: Admin only. The Build board page (build-board.html, backlog items 149, 163 and 164): every item on one track by where it is at (reported, planned ... Called by: build-board.html. Shared: build-board, build-map, github-docs, require-admin.
 - **get-email-attachment** [requireActiveUser]: returns one attachment (or inline image) of an email in the Sales inbox or a My inbox as base64, fetched from Gmail on demand. Called by: js/email-compose.js. Shared: google-client, mailboxes, require-active-user.
 - **get-invoiceable-actuals** [requirePricingRole]: Pricing roles only - same audience as raising any invoice. A job with no quote behind it (proposal_template 'direct_job', see dashboard.html's "+ New ... Called by: js/project-invoice-actuals.js, project.html. Shared: job-actuals, require-pricing-role.
 - **get-itemised-labour-cost** [requireFinanceRole]: Admin/Finance only - narrower than the pricing-role gate used for aggregate cost figures elsewhere. Returns cost per individual time_entries row ... Called by: js/job-time.js. Shared: compute-labour-cost, require-finance-role.
@@ -915,8 +918,9 @@ In square brackets: the caller checks the file names (none means it is public by
 - **approve-variation**: Shared by accept-variation.js (the client signs on the variation page) and variation-approval.js (staff record an approval by email, phone or in ... Used by: accept-variation, approval-actions.
 - **auth-users**: Every login in Supabase Auth (email lives only there, not on profiles), paged: listUsers gives 50 a page by default, so past 50 accounts people ... Used by: _shared/portal-session, list-staff-emails, list-users, record-login, sm8-staff.
 - **bill-check**: Checks a supplier bill against its PO, line by line (spec A11c, migration 20261019030000). Used by: 8 files.
-- **build-board**: The Build board (backlog items 149 and 163): turns the docs every chat already keeps (the backlog index, the built list, the owner to-dos, the ... Used by: get-build-board.
+- **build-board**: The Build board (backlog items 149 and 163): turns the docs every chat already keeps (the backlog index, the built list, the owner to-dos, the ... Used by: _shared/build-map, _shared/github-docs, get-build-board.
 - **build-email-signature**: Builds the HTML (and plain-text fallback) email signature appended to everything sent from the shared inbox. Used by: _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, preview-email-signature, send-gmail.
+- **build-map**: The Build board's map (backlog item 164): every item on one track by where it is at, joined to the pages, scripts, functions and tables it touches ... Used by: get-build-board.
 - **build-mime-message**: Builds an RFC 2822 message for Gmail's users.messages.send. With bodyHtml it is multipart/alternative (plain text + HTML, so clients that can't or ... Used by: _shared/mailbox-cleanup, _shared/mailboxes, _shared/portal-mail, _shared/routing-replies, _shared/send-recorded-email, _shared/supplier-email.
 - **build-xero-credit-note-payload**: Shared by push-credit-note-to-xero.js - builds a Xero CreditNotes (ACCRECCREDIT) payload from a credit_notes row. Used by: create-credit-note, push-credit-note-to-xero.
 - **build-xero-invoice-payload**: Shared by push-invoice-to-xero.js (creates a new Xero DRAFT invoice) and update-invoice-in-xero.js (re-sends the same InvoiceID to update its line ... Used by: _shared/build-xero-credit-note-payload, _shared/lead-rewards, _shared/push-bill-to-xero, _shared/push-invoice-to-xero, _shared/update-invoice-in-xero, sync-sm8-deposits-to-xero.
@@ -940,6 +944,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **formbay-sync**: Formbay forms (solar PV, battery BSTC, and the two together) and the job they belong to (item 101). Used by: formbay-create-form, formbay-poll-background, formbay-sync.
 - **formbay**: Formbay (STC forms): the one place that talks to Formbay's Server API (trading.formbay.com.au). Used by: _shared/formbay-sync, formbay-create-form, formbay-poll-background, formbay-sync.
 - **get-integration-key**: Fetches a third-party integration key (ServiceM8, Anthropic, Pylon, ...) from the api_keys table instead of a baked-in environment variable, so an ... Used by: 49 files.
+- **github-docs**: Reads this repo on GitHub for the Build board (backlog items 149, 155 and 164): one file on a branch, and the open pull requests with their "check" ... Used by: get-build-board.
 - **gmail-sync**: Gmail -> email_threads / emails sync, shared by sync-gmail.js (the every-5-minutes schedule) and sync-gmail-now.js (the "Sync now" buttons). Used by: 11 files. Calls: `mailbox-work-background`.
 - **google-client**: Gmail API client. sales@thomsonenergy.com.au (the shared Sales inbox) is connected via a normal Google OAuth consent screen (log into sales@ once ... Used by: 17 files.
 - **image-size**: The width and height of a JPEG, PNG or GIF from its bytes, without decoding it. Used by: read-electricity-bill.

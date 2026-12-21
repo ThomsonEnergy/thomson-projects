@@ -4,6 +4,8 @@
 // Called by get-build-board.js (the page) and scripts/docs-index.js (the Stage words, the guess,
 // and the batches it writes to docs/BATCHES.md).
 // parsePulls does the same for GitHub's open pull requests (the board's "Open pull requests" card).
+// build-map.js (backlog item 164) uses BIG_SHARED, CODE_FILE, sizeHours, hoursSpan, andList and
+// byNumberUp for the map's sets.
 
 // The one word each open item carries on its "**Stage:** ..." line, and the column it lands in.
 const STAGES = {
@@ -15,6 +17,9 @@ const STAGES = {
   'waiting on others': 'planned', // held up by an outside party (Apple, an adviser, a supplier)
   idea: 'planned',              // written down, not planned
 };
+
+// How far along each Stage is, for when main and staging disagree ("waiting on others" and "idea" are not on it).
+const TRACK = ['planned', 'waiting on you', 'ready to build', 'building', 'on staging'];
 
 // Best guess from a free-text Status line, used once when an item has no Stage line yet.
 function guessStage(status) {
@@ -74,14 +79,24 @@ function parseTodos(text) {
   return todos;
 }
 
+// The items a PR builds, from a title that starts with them: "Item 164: ...", "Items 166 and 167: ..."
+// or "Batch 158: items 158 and 164, ..." (/ship). A docs or merge PR that only mentions an item names none.
+function pullItems(title) {
+  if (!/^\s*(items?|batch)\b/i.test(title)) return [];
+  const list = title.match(/\bitems? (\d+[a-z]?(?:(?:,? and |, )\d+[a-z]?)*)/i) || title.match(/^\s*batch (\d+[a-z]?)/i);
+  return list ? list[1].match(/\d+[a-z]?/g) : [];
+}
+
 // GitHub's list of open pull requests as board rows: work a chat has pushed but not merged yet.
 // Whose it is comes from the PR's own "Built for: <first name>" line, else the GitHub login that opened it.
+// items are the backlog items it builds, sha the commit its check runs on.
 function parsePulls(pulls) {
   return (Array.isArray(pulls) ? pulls : []).map((p) => ({
     num: String(p.number),
     title: String(p.title || ''),
+    items: pullItems(String(p.title || '')),
+    sha: (p.head && p.head.sha) || '',
     by: ((String(p.body || '').match(/^Built for: *([^\n<.]{1,40})/m) || [])[1] || (p.user && p.user.login) || '').trim(),
-    into: (p.base && p.base.ref) || '',
     draft: !!p.draft,
     text: String(p.body || '').slice(0, 6000),
   }));
@@ -100,11 +115,13 @@ const LONG_HOURS = 6; // past this a batch is marked long: the build chat takes 
 const SHOWN = 6;      // a table cell names this many files or items, then "+3 more"
 const MODELS = ['Haiku', 'Sonnet', 'Opus', 'Fable']; // weakest first
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const CODE_FILE = /\.(html|js|css)$/; // a page, script, function or stylesheet: the files that join plans and make dots on the map
 const byNumberUp = (a, b) => parseInt(a, 10) - parseInt(b, 10) || String(a).localeCompare(String(b));
+const andList = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
 
 // The pages, scripts and functions on a plan's Touches lines that can join it to another plan.
 function linkFiles(files) {
-  const code = (files || []).filter((f) => /\.(html|js|css)$/.test(f));
+  const code = (files || []).filter((f) => CODE_FILE.test(f));
   const own = code.filter((f) => !BIG_SHARED.includes(f));
   return own.length ? own : code;
 }
@@ -133,6 +150,14 @@ function asked(list, text) {
   return m ? list.findIndex((w) => w.toLowerCase() === m[1].toLowerCase()) : -1;
 }
 
+// The hours of several plans added up ({ lo, hi } each, from sizeHours): "about 3 h", "3 to 6 h", '' for none.
+function hoursSpan(sized) {
+  const sum = (key) => Math.round(sized.reduce((t, h) => t + h[key], 0) * 10) / 10;
+  const lo = sum('lo');
+  const hi = sum('hi');
+  return { lo, hi, text: !sized.length ? '' : lo === hi ? `about ${lo} h` : `${lo} to ${hi} h` };
+}
+
 // True when a "Best model:" line names one of the four models.
 const namesModel = (text) => asked(MODELS, text) >= 0;
 
@@ -156,10 +181,7 @@ function makeBatches(items) {
     const touching = (other) => linkFiles(other.files).find((f) => links.includes(f));
     const sizes = members.map((i) => sizeHours(i.size));
     const sized = sizes.filter(Boolean);
-    const sum = (key) => Math.round(sized.reduce((t, h) => t + h[key], 0) * 10) / 10;
-    const lo = sum('lo');
-    const hi = sum('hi');
-    const span = !sized.length ? '' : lo === hi ? `about ${lo} h` : `${lo} to ${hi} h`;
+    const { hi, text: span } = hoursSpan(sized);
     const notSized = sizes.length - sized.length;
     const best = (list) => list[Math.max(-1, ...members.map((i) => asked(list, i.model)))] || ''; // the strongest any plan asks for
     return {
@@ -195,22 +217,22 @@ function batchTable(batches) {
   return [head, '', '| Batch | Items | Shared files | Hours | Model | Hold | Could join |', '|---|---|---|---|---|---|---|', ...rows].join('\n');
 }
 
-// docs/BATCHES.md back for the board: the items as a list, the other cells as the words to show.
+// docs/BATCHES.md back for the board: the items as a list, Hold as { num, by, file } (the cell
+// batchTable writes as "123 (Jasper) on `x.html`; ..."), Could join as item numbers.
 function parseBatches(text) {
   return tableRows(text, 'batches').map((col) => ({
     id: col('batch'),
     items: col('items').split(',').map((x) => x.trim()).filter(Boolean),
-    shared: col('shared files').replace(/`/g, ''),
     hours: col('hours'),
     model: col('model'),
-    hold: col('hold').replace(/`/g, ''),
-    join: col('could join'),
+    hold: col('hold').split(';').map((h) => h.replace(/`/g, '').trim().match(/^(\d+[a-z]?)(?: \(([^)]*)\))?(?: on (.+))?$/)).filter(Boolean)
+      .map((m) => ({ num: m[1], by: m[2] || '', file: m[3] || '' })),
+    join: col('could join').replace(/\+\d+ more/, '').split(',').map((x) => x.trim()).filter((x) => /^\d+[a-z]?$/.test(x)),
   })).filter((b) => b.id && b.items.length);
 }
 
 // The line a person pastes into a new chat to build a batch.
-const buildLine = (b) => (b.items.length === 1 ? `Build item ${b.items[0]}`
-  : `Build batch ${b.id} (items ${b.items.slice(0, -1).join(', ')} and ${b.items[b.items.length - 1]})`);
+const buildLine = (b) => (b.items.length === 1 ? `Build item ${b.items[0]}` : `Build batch ${b.id} (items ${andList(b.items)})`);
 
 // The Ready to build column: each batch docs/BATCHES.md lists, keeping only items that are
 // still ready, then any ready item the file does not list yet as a batch of its own.
@@ -224,10 +246,9 @@ function readyBatches(readyItems, parsed, stillBuilding) {
     const items = b.items.filter((n) => left.has(n));
     if (!items.length) continue;
     items.forEach((n) => left.delete(n));
-    const hold = b.hold.split(';').map((h) => h.trim()).filter((h) => stillBuilding.has(h.split(' ')[0])).join('; ');
-    out.push({ ...b, id: items[0], items, hold });
+    out.push({ ...b, id: items[0], items, hold: b.hold.filter((h) => stillBuilding.has(h.num)) });
   }
-  for (const num of [...left].sort(byNumberUp)) out.push({ id: num, items: [num], shared: '', hours: '', model: '', hold: '', join: '' });
+  for (const num of [...left].sort(byNumberUp)) out.push({ id: num, items: [num], hours: '', model: '', hold: [], join: [] });
   return out.map((b) => ({ ...b, line: buildLine(b) }));
 }
 
@@ -248,7 +269,7 @@ const byNumberDown = (a, b) => parseInt(b.num, 10) - parseInt(a.num, 10);
 // main is the live site and staging the next release, so:
 //   live        = built on main
 //   on staging  = built on staging but not yet on main, or an open item whose Stage says so
-//   the rest    = open items by their Stage, staging's copy when it has one (it is the newer build state)
+//   the rest    = open items by their Stage, staging's copy once a build has reached it and it is further along
 //   batches     = the Ready to build column grouped as docs/BATCHES.md on main has it
 function buildBoard(texts) {
   const mainBuilt = parseIndex(texts.mainBuilt);
@@ -264,7 +285,9 @@ function buildBoard(texts) {
   for (const item of mainOpen) {
     if (stagedNums.has(item.num)) continue;
     const onStaging = stagingByNum.get(item.num);
-    const moved = onStaging && STAGES[onStaging.stage] === 'progress' && STAGES[item.stage] !== 'progress';
+    // Staging's copy wins once a build has reached it and is further along (main keeps a claimed
+    // item at "building" until the release, while staging's copy already says "on staging").
+    const moved = onStaging && STAGES[onStaging.stage] === 'progress' && TRACK.indexOf(onStaging.stage) > TRACK.indexOf(item.stage);
     open.push(moved ? { ...onStaging, ref: 'staging' } : { ...item, ref: 'main' });
   }
   // Items a feature branch added straight onto staging.
@@ -284,4 +307,4 @@ function buildBoard(texts) {
   return { columns, batches: readyBatches(columns.ready, parseBatches(texts.batches), stillBuilding), todos: parseTodos(texts.todos) };
 }
 
-module.exports = { STAGES, guessStage, buildBoard, parsePulls, BIG_SHARED, makeBatches, batchTable, sizeHours, namesModel };
+module.exports = { STAGES, guessStage, buildBoard, parsePulls, BIG_SHARED, CODE_FILE, makeBatches, batchTable, sizeHours, hoursSpan, namesModel, andList, byNumberUp };
