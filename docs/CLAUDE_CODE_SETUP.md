@@ -28,6 +28,7 @@ Real keys and passwords never go in a chat. If Claude ever needs one it opens a 
 3. In the mode dropdown next to the message box pick **Auto**, so it does not stop for an Allow tap at every database call.
 4. Say what you want in plain words. It answers with a plan. Nothing is built until you say **yes**.
 5. See what Jasper and you each have on the go in TEops: **Office > Build board**. Your name is on the cards you are building.
+6. The day to day steps from idea to live (plan, yes, build, test, release, bugs, which model): `docs/HOW_WE_BUILD.md`.
 
 Test site: https://staging--thomsonprojects.netlify.app, login `admin@staging.test`, password `StagingOnly-TEops-2026` (test only, fake data). Features land there first and go live when one of you says "release".
 
