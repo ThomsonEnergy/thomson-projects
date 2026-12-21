@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-101 built items, newest number first.
+102 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -64,6 +64,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 65 | [Jobs page in stage folders (owner's yes 9 Nov 2026, "build straight to main", LIVE the same day, spec A6)](archive/backlog/065-jobs-page-in-stage-folders.md) |  |  |
 | 64 | [Edit a do-and-charge invoice with its lines before it reaches Xero (owner's yes 9 Nov 2026, built the same day straight to `main`; spec A22)](archive/backlog/064-edit-a-do-and-charge-invoice-with-its-lines.md) |  |  |
 | 63 | [One-off items on a do-and-charge invoice (owner's yes 9 Nov 2026, built the same day straight to `main`; spec A22)](archive/backlog/063-one-off-items-on-a-do-and-charge-invoice.md) |  |  |
+| 62 | [Pipeline moves done by the database](archive/backlog/062-pipeline-moves-done-by-the-database.md) | Cooper | Live 21 Dec 2026 (item 123 PR 3, PR 967), migration 20270130000000 on production after a backup. |
 | 61 | [Invoices page as the accounts desk: status, history, and every action from the list (owner's yes 8 Nov 2026, built the same day straight to `main`)](archive/backlog/061-invoices-page-as-the-accounts-desk.md) |  |  |
 | 60 | [Finance and Admin add leave for anyone and delete any leave (owner's yes 8 Nov 2026, LIVE the same day straight to `main` under the weekend rule, migration 20261130020000; spec A1 Leave card)](archive/backlog/060-finance-and-admin-add-leave-for-anyone-and.md) |  |  |
 | 59 | [Invoice actual costs: pick a rate per clocked person, invoice notes written from the installers' notes, the terms note set in Settings (owner's yes 6 Nov 2026: built and shipped straight to `main`, migration 20261130010000; spec A22)](archive/backlog/059-invoice-actual-costs.md) |  |  |

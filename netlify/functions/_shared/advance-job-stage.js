@@ -22,22 +22,7 @@ async function advanceToActionOrReady(supabaseAdmin, projectId) {
   return stage;
 }
 
-// Run from both payment webhooks any time an invoice is marked paid -
-// only actually does anything once a job has reached 'awaiting_payment'
-// (the final claim was already sent) and every invoice tied to it
-// (deposit, any progress claims, the final claim) now has paid_at set.
-async function checkAndAdvanceComplete(supabaseAdmin, projectId) {
-  const { data: project } = await supabaseAdmin.from('projects').select('pipeline_stage').eq('id', projectId).maybeSingle();
-  if (!project || project.pipeline_stage !== 'awaiting_payment') return;
+// The move to Complete once every invoice is paid is done by the database now (invoices_sync_stage,
+// migration 20270130000000, item 62), whichever way the invoice was marked paid.
 
-  const { data: invoices } = await supabaseAdmin.from('invoices').select('paid_at').eq('project_id', projectId);
-  if (!invoices || !invoices.length || !invoices.every(inv => !!inv.paid_at)) return;
-
-  await supabaseAdmin
-    .from('projects')
-    .update({ pipeline_stage: 'complete', completed_at: new Date().toISOString() })
-    .eq('id', projectId)
-    .eq('pipeline_stage', 'awaiting_payment');
-}
-
-module.exports = { advanceToActionOrReady, checkAndAdvanceComplete };
+module.exports = { advanceToActionOrReady };
