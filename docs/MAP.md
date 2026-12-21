@@ -1087,7 +1087,6 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_variation_entries**: writes: _shared/approve-variation, fn approval-actions, fn bill-variations, fn create-invoice, fn create-variation, fn decline-by-client, fn delete-variation, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sweep-quote-expiry, fn variation-sign, project.html; reads: _shared/portal-data, _shared/variation-lines, fn accept-variation, home.html, js/supabase-client.js
 - **job_variation_hours**: writes: fn create-variation, project.html; reads: _shared/variation-lines
 - **job_variation_materials**: writes: project.html; reads: _shared/variation-lines, fn delete-variation
-- **job_views**: writes: js/job-seen.js
 - **job_window_moves**: reads: js/plan-panels.js
 - **job_windows**: writes: _shared/job-plan, js/job-window.js, js/plan-chart.js; reads: _shared/portal-data
 - **knowledge_entries**: writes: fn extract-knowledge-content-background, knowledge.html; reads: _shared/knowledge-reader, _shared/sparky-tools, js/global-search.js
@@ -1248,6 +1247,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_activity**: js/job-activity.js
 - **job_email_recipients**: _shared/schedule-emails, js/email-compose.js
 - **job_material_costs**: project.html
+- **job_seen**: js/job-seen.js
 - **jobs_list_facts**: projects.html
 - **kb_finish_read**: _shared/knowledge-reader
 - **lead_clear_already_ours**: js/leads-staff.js

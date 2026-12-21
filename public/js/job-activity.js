@@ -1,7 +1,7 @@
 // Item 160 (spec A44): new activity dots and days quiet badges on the Pipeline board, the Jobs list
 // (js/jobs-columns.js) and the Quotes list. A page puts an empty <span class="ja-slot" data-ja-id="<id>">
 // where they go and this fills it; tap the dot (or hover on a laptop) for the newest three.
-//   JobActivity.show(root, fresh)        fill the slots under root, asking for jobs not asked yet
+//   JobActivity.show(root, fresh)        fill the slots under root, then ask for jobs not asked this minute
 //                                        (fresh: ask again now, e.g. a card that just moved column)
 //   JobActivity.autoRefresh(root, done)  ask again every 2 minutes, on coming back to the page and on
 //                                        Back from a job; root may be a function (the open tab)
@@ -9,7 +9,7 @@
 // Reads the job_activity RPC. Needs supabase-client.js: supabaseClient, escapeHtml, msgAgo.
 const JobActivity = (() => {
   const rows = new Map(); // project id -> its job_activity row
-  const asked = new Set(); // project ids asked for (or being asked for)
+  const asked = new Map(); // project id -> when it was last asked for
   let pop = null, popDot = null, pinned = false, hoverT = 0, leaveT = 0;
 
   const st = document.createElement('style');
@@ -47,7 +47,8 @@ const JobActivity = (() => {
   const idsIn = (root) => [...new Set([...root.querySelectorAll('[data-ja-id]')].map((el) => el.dataset.jaId))];
 
   async function load(ids) {
-    ids.forEach((id) => asked.add(id)); // a redraw while this is out does not ask again
+    const now = Date.now();
+    ids.forEach((id) => asked.set(id, now)); // a redraw while this is out does not ask again
     const parts = [];
     for (let i = 0; i < ids.length; i += 1000) parts.push(ids.slice(i, i + 1000)); // the function's limit
     await Promise.all(parts.map(async (part) => {
@@ -82,7 +83,8 @@ const JobActivity = (() => {
   // fills at once (before its first await), so a page can count straight after
   async function show(root, fresh) {
     fill(root);
-    const ids = idsIn(root).filter((id) => fresh || !asked.has(id));
+    const now = Date.now();
+    const ids = idsIn(root).filter((id) => fresh || !(now - (asked.get(id) || 0) < 60000));
     if (!ids.length) return;
     await load(ids);
     fill(root);
@@ -90,18 +92,19 @@ const JobActivity = (() => {
 
   function autoRefresh(root, done) {
     let last = Date.now(), busy = false;
-    const run = async (soon) => {
-      if (busy || (!soon && Date.now() - last < 60000)) return;
+    const run = async (gap) => { // gap: skip if the last ask was sooner than this
+      if (busy || Date.now() - last < gap) return;
       busy = true;
       last = Date.now();
       const r = typeof root === 'function' ? root() : root;
       try { await load(idsIn(r)); fill(r); } finally { busy = false; }
       if (done) done();
     };
-    setInterval(() => { if (document.visibilityState === 'visible') run(); }, 120000);
-    // Back from a job always asks, so the dot just cleared goes
-    window.addEventListener('pageshow', (e) => { if (e.persisted) run(true); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run(); });
+    setInterval(() => { if (document.visibilityState === 'visible') run(60000); }, 120000);
+    // Back from a job always asks, so the dot just cleared goes; so does coming back from a job
+    // opened in another tab, unless that was moments ago
+    window.addEventListener('pageshow', (e) => { if (e.persisted) run(0); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') run(10000); });
   }
 
   const isNew = (id) => rows.get(id)?.new_count > 0;

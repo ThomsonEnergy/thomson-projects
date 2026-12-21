@@ -3,7 +3,7 @@
 -- writes job_views). Safe to run twice.
 --
 --  * job_views: when each person last opened each job, one row per person and job. Each person
---    reads and writes only their own rows (the job page upserts its row when it opens). The first
+--    reads and writes only their own rows (the job page calls job_seen when it opens). The first
 --    time this runs, every active person is marked as having seen every job (archived ones too,
 --    since the Jobs and Quotes lists show those), so nobody starts with dots everywhere. A job
 --    someone has never opened counts from when the job, or their login, was made.
@@ -44,6 +44,19 @@ drop policy if exists "People update their own job views" on public.job_views;
 create policy "People update their own job views" on public.job_views for update to authenticated
   using (profile_id = (select auth.uid()))
   with check (profile_id = (select auth.uid()));
+
+-- The job page calls this when it opens: the time comes from the server, never the device's clock.
+-- Runs as the person, so the own-rows policies above apply.
+create or replace function public.job_seen(p_project_id uuid) returns void
+language sql
+security invoker
+set search_path = public
+as $$
+  insert into job_views (project_id) values (p_project_id)
+  on conflict (profile_id, project_id) do update set seen_at = now();
+$$;
+revoke execute on function public.job_seen(uuid) from public, anon;
+grant execute on function public.job_seen(uuid) to authenticated;
 
 -- Day one: every active person has seen every job. Only while the table is empty, so running this
 -- again never clears a dot.
@@ -190,7 +203,10 @@ begin
       join email_job_links l on l.project_id = j.id
       join email_threads t on t.id = l.thread_id
      where t.is_done is not true and t.last_direction = 'inbound' and t.answered_at is null
-       and t.last_message_at > j.seen
+       -- when the newest one reached TEops, not its Date: Gmail is read every 5 minutes, so an
+       -- email dated before I opened the job can still arrive after
+       and (select max(e.created_at) from emails e
+             where e.thread_id = t.id and e.direction = 'inbound') > j.seen
     union all
     -- C. A feed post or comment on the job that tags me, by someone else, not yet marked seen
     -- (ordinary feed posts give no dot, Cooper 21 Dec 2026). The message on one line, cut at 80.
@@ -234,7 +250,8 @@ begin
     -- Days quiet, only for a stage with a limit: business days (Monday to Friday, public holidays
     -- skipped) after the Sydney day anything at all last happened on the job, by anyone (me too),
     -- up to and including today; 0 when something happened today. Anything: an activity log line
-    -- other than a portal view or a quote running out, an email in or out on its conversations, a
+    -- other than a portal view or a quote or variation running out (the nightly sweep), an email in
+    -- or out on its conversations, a
     -- feed post or comment, a clock-on, a move to another column; else when the job was made.
     left join lateral (
       select case when f.day >= v_today then 0
@@ -250,7 +267,7 @@ begin
                 j.pipeline_stage_changed_at,
                 (select al.created_at from activity_log al
                   where al.entity_type = 'project' and al.entity_id = j.id
-                    and al.action not in ('portal_view', 'quote_expired')
+                    and al.action not in ('portal_view', 'quote_expired', 'variation_expired')
                   order by al.created_at desc limit 1),
                 (select max(t.last_message_at)
                    from email_job_links l join email_threads t on t.id = l.thread_id
