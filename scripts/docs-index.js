@@ -72,8 +72,8 @@ function touches(text) {
   }
   const ordered = [...SHARED_FIRST.filter((n) => names.includes(n)), ...names.filter((n) => !SHARED_FIRST.includes(n))];
   if (!ordered.length) return 'not listed';
-  const shown = ordered.slice(0, 6).map((n) => `\`${n}\``).join(', ');
-  return ordered.length > 6 ? `${shown} +${ordered.length - 6} more` : shown;
+  const shown = ordered.slice(0, 4).map((n) => `\`${n}\``).join(', ');
+  return ordered.length > 4 ? `${shown} +${ordered.length - 4} more` : shown;
 }
 
 function backlogItems(dir, strict) {
