@@ -46,6 +46,7 @@
   </div>
 
   <script src="/js/supabase-client.js?v=173"></script>
+  <script src="/js/job-activity.js?v=5"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     (async function () {
@@ -124,7 +125,8 @@
         return rowProjects.map((p, i) => {
           const stageCount = p.cost_centres.length;
           const stageLabel = `${stageCount} stage${stageCount === 1 ? '' : 's'}`;
-          const nameDisplay = `${p.quote_number ? '#' + p.quote_number + ' - ' : ''}${escapeHtml(p.name)}${optionCount[p.id] ? ` <span class="badge draft" title="The client chooses between the options on this proposal">${optionCount[p.id] + 1} options</span>` : ''}`;
+          // the new activity dot and days quiet badge (item 160, js/job-activity.js) sit after the name
+          const nameDisplay = `${p.quote_number ? '#' + p.quote_number + ' - ' : ''}${escapeHtml(p.name)}<span class="ja-slot" data-ja-id="${escapeHtml(p.id)}"></span>${optionCount[p.id] ? ` <span class="badge draft" title="The client chooses between the options on this proposal">${optionCount[p.id] + 1} options</span>` : ''}`;
           // asked for in the client portal (item 74): who wants it and by when
           const portalChip = p.portal_requested_at && p.status === 'draft' ? ` <span class="badge sent" title="Asked for in the client portal by ${escapeHtml(p.portal_requested_by || '')}">From the portal${p.client_due_date ? `, due ${new Date(p.client_due_date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}</span>` : '';
           const isLast = i === rowProjects.length - 1;
@@ -264,9 +266,14 @@
           document.querySelectorAll('#quotes-tabs .settings-tab').forEach(b => b.classList.remove('active'));
           document.querySelectorAll('#list .settings-panel').forEach(p => p.classList.remove('active'));
           btn.classList.add('active');
-          document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+          const panel = document.getElementById('panel-' + btn.dataset.panel);
+          panel.classList.add('active');
+          JobActivity.show(panel);
         });
       });
+      // the open tab's quotes are asked for now, each other tab's when it is opened
+      JobActivity.show(document.getElementById('panel-active'));
+      JobActivity.autoRefresh(() => list.querySelector('.settings-panel.active'));
 
       if (pricingVisible) {
         wireBulkDelete(document.getElementById('panel-active'), projects);

@@ -68,6 +68,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A41. Schedule: Not available (grey time)](spec/A41-schedule-not-available.md)
 - [A42. Build board](spec/A42-build-board.md)
 - [A43. Site report: what I did, what I used, left to do (backlog item 151, built 17 Dec 2026, migration 20270121000000)](spec/A43-site-report.md)
+- [A44. Activity dots and days quiet on the Pipeline, Jobs and Quotes (backlog item 160, built 21 Dec 2026, migration 20270128000000)](spec/A44-activity-dots-and-days-quiet.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 
