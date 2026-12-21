@@ -6,6 +6,8 @@
 //   buildRfc822(...)       the message as a string (Gmail's upload endpoint takes this)
 //   buildMimeMessage(...)  the same, base64url-encoded: the { raw } shape the JSON
 //                          endpoint wants (used when there are no attachments)
+//   listUnsubscribe (optional): an https link, written as a List-Unsubscribe header so mail apps
+//                          show their own Unsubscribe button (marketing emails, backlog item 157)
 
 // A header value is one line: a CR or LF inside it would start another header (a hidden Bcc or
 // Reply-To). Every value written below goes through this first.
@@ -37,7 +39,7 @@ function fileNameParams(name) {
 const newBoundary = () => `te_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
 
 // attachments: [{ filename, mime, content: Buffer }]
-function buildRfc822({ fromName, fromAddress, to, cc, subject, bodyText, bodyHtml, inReplyTo, references, attachments }) {
+function buildRfc822({ fromName, fromAddress, to, cc, subject, bodyText, bodyHtml, inReplyTo, references, attachments, listUnsubscribe }) {
   const headers = [
     `From: ${encodeHeaderWord(fromName)} <${headerSafe(fromAddress)}>`,
     `To: ${(Array.isArray(to) ? to : [to]).map(headerSafe).join(', ')}`,
@@ -47,6 +49,7 @@ function buildRfc822({ fromName, fromAddress, to, cc, subject, bodyText, bodyHtm
   headers.push('MIME-Version: 1.0');
   if (inReplyTo) headers.push(`In-Reply-To: ${headerSafe(inReplyTo)}`);
   if (references) headers.push(`References: ${headerSafe(references)}`);
+  if (listUnsubscribe) headers.push(`List-Unsubscribe: <${headerSafe(listUnsubscribe).replace(/[<>]/g, '')}>`);
 
   // The readable part as { headerLine, lines } so it can sit at the top level or inside multipart/mixed.
   const readable = () => {

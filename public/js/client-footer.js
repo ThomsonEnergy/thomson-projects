@@ -1,0 +1,2 @@
+// The privacy line at the foot of each client page (item 157 B), loaded with defer.
+document.body.insertAdjacentHTML('beforeend', '<p class="te-foot"><style>.te-foot{margin:24px 12px;text-align:center;font-size:12px;color:#6b7280}.te-foot a{color:inherit}@media print{.te-foot{display:none}}</style>Thomson Energy Australia Pty Ltd · <a href="https://thomsonenergy.com.au/privacy/" target="_blank" rel="noopener">Privacy policy</a></p>');

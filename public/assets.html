@@ -102,7 +102,7 @@
   </div>
 
   <script src="/js/supabase-client.js?v=172"></script>
-  <script src="/js/assets.js?v=4"></script>
+  <script src="/js/assets.js?v=5"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allAssets = [];     // active + decommissioned, with the client's email joined on
@@ -116,10 +116,13 @@
     }
     const clientEmail = (a) => (a.clients && a.clients.email) || '';
     const customerName = (a) => (a.clients && a.clients.name) || a.client_name || 'Unknown';
+    // The client asked for no offers (item 157 C): reminders and Email owners leave them out.
+    const noOffers = (a) => !!(a.clients && a.clients.no_marketing_at);
+    const noOffersTag = '<span class="badge draft">no offers</span>';
 
     async function loadAll() {
       const [{ data: assets, error }, { data: log }] = await Promise.all([
-        supabaseClient.from('customer_assets').select('*, clients(name, email)').order('created_at', { ascending: false }),
+        supabaseClient.from('customer_assets').select('*, clients(name, email, no_marketing_at)').order('created_at', { ascending: false }),
         supabaseClient.from('asset_reminder_log').select('asset_id, kind, outcome, sent_at').gte('sent_at', new Date(Date.now() - 90 * 86400000).toISOString()),
       ]);
       if (error) { document.getElementById('asset-list').innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
@@ -176,7 +179,7 @@
       const el = document.getElementById('reminder-list');
       if (!due.length) { el.innerHTML = `<p class="subtitle" style="margin-top:10px;">Nothing due - you're all caught up.</p>`; return; }
       el.innerHTML = due.map((r, i) => {
-        const a = r.asset; const email = clientEmail(a);
+        const a = r.asset; const email = clientEmail(a); const off = noOffers(a);
         const days = assetDaysUntil(r.date);
         const why = r.kind === 'service'
           ? `${escapeHtml(typeLabel(a.asset_type))} service ${days < 0 ? 'overdue since' : 'due'} ${assetFmtDate(r.date)}`
@@ -185,10 +188,10 @@
           <div class="reminder-row">
             <div style="min-width:0;">
               <strong>${escapeHtml(customerName(a))}</strong> - ${escapeHtml(a.name)}
-              <div class="subtitle" style="font-size:12px; margin-top:2px;">${why}${email ? '' : ' &middot; <span style="color:var(--red);">no email on file</span>'}</div>
+              <div class="subtitle" style="font-size:12px; margin-top:2px;">${why}${email ? '' : ' &middot; <span style="color:var(--red);">no email on file</span>'}${off ? ' &middot; ' + noOffersTag : ''}</div>
             </div>
             <div style="display:flex; gap:6px;">
-              <button type="button" class="reminder-send" data-i="${i}" ${email ? '' : 'disabled title="Add an email to this client first"'} style="font-size:12px; padding:6px 12px;">Review &amp; send</button>
+              <button type="button" class="reminder-send" data-i="${i}" ${off ? 'disabled title="This client asked for no offers"' : email ? '' : 'disabled title="Add an email to this client first"'} style="font-size:12px; padding:6px 12px;">Review &amp; send</button>
               <button type="button" class="secondary reminder-skip" data-i="${i}" style="font-size:12px; padding:6px 10px;">Skip</button>
             </div>
           </div>`;
@@ -227,9 +230,12 @@
         if (!subject || !bodyText) { overlay.querySelector('#re-msg').innerHTML = `<div class="error-box">Subject and message are needed.</div>`; return; }
         btn.disabled = true; btn.textContent = 'Sending...';
         try {
-          await sendCustomerEmail({ to: clientEmail(a), subject, bodyText });
-          await logAssetEmail({ asset: a, kind: r.kind, subject, sentTo: clientEmail(a) });
+          const res = await sendMarketingEmail({ clientId: a.client_id, to: clientEmail(a), subject, bodyText });
+          // a client who asked for no offers is logged as skipped, which hides the reminder like Skip does
+          if (res.skipped === 'no_client') { overlay.querySelector('#re-msg').innerHTML = `<div class="error-box">Not sent: no client on file for this asset.</div>`; btn.disabled = false; btn.textContent = 'Send email'; return; }
+          await logAssetEmail({ asset: a, kind: r.kind, outcome: res.skipped ? 'skipped' : 'sent', subject, sentTo: res.skipped ? null : clientEmail(a) });
           overlay.remove();
+          if (res.skipped) showToast('Not sent: this client asked for no offers.');
           await loadAll();
         } catch (err) {
           overlay.querySelector('#re-msg').innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
@@ -251,7 +257,7 @@
       const byClient = new Map();
       matched.forEach(a => {
         const key = a.client_id || ('name:' + customerName(a));
-        if (!byClient.has(key)) byClient.set(key, { name: customerName(a), email: clientEmail(a), address: a.site_address, assets: [] });
+        if (!byClient.has(key)) byClient.set(key, { clientId: a.client_id, name: customerName(a), email: clientEmail(a), noOffers: noOffers(a), address: a.site_address, assets: [] });
         byClient.get(key).assets.push(a);
       });
       return [...byClient.values()];
@@ -260,16 +266,20 @@
       const names = c.assets.map(a => a.name);
       return { first_name: assetFirstName(c.name), asset: names.slice(0, 3).join(', ') + (names.length > 3 ? ` and ${names.length - 3} more` : ''), address: c.address || 'your property' };
     }
+    // Who an Email owners send really goes to: has an email and has not asked for no offers.
+    const campaignRecipients = (customers) => customers.filter(c => c.email && !c.noOffers);
     function renderCampaign() {
       const customers = campaignMatches();
-      const withEmail = customers.filter(c => c.email);
+      const withEmail = campaignRecipients(customers);
+      const noEmail = customers.filter(c => !c.email).length, off = customers.filter(c => c.email && c.noOffers).length;
+      const left = [noEmail ? `${noEmail} have no email on file` : '', off ? `${off} asked for no offers` : ''].filter(Boolean).join(', ');
       document.getElementById('camp-match').innerHTML = customers.length
-        ? `<strong>${withEmail.length}</strong> customer${withEmail.length === 1 ? '' : 's'} will get this${customers.length > withEmail.length ? ` (${customers.length - withEmail.length} more match but have no email on file)` : ''}.`
+        ? `<strong>${withEmail.length}</strong> customer${withEmail.length === 1 ? '' : 's'} will get this${left ? ` (${left})` : ''}.`
         : 'No active assets match yet - adjust the filters above.';
       document.getElementById('camp-recipients').innerHTML = customers.map(c => `
         <div style="display:flex; justify-content:space-between; gap:10px; padding:4px 0; border-bottom:1px solid var(--border); font-size:13px;">
-          <span>${escapeHtml(c.name)} <span class="subtitle">${escapeHtml(c.assets.map(a => a.name).join(', '))}</span></span>
-          <span class="subtitle">${c.email ? escapeHtml(c.email) : '<span style="color:var(--red);">no email</span>'}</span>
+          <span${c.noOffers ? ' style="text-decoration:line-through; opacity:0.7;"' : ''}>${escapeHtml(c.name)} <span class="subtitle">${escapeHtml(c.assets.map(a => a.name).join(', '))}</span></span>
+          <span class="subtitle">${c.noOffers ? noOffersTag : c.email ? escapeHtml(c.email) : '<span style="color:var(--red);">no email</span>'}</span>
         </div>`).join('');
       document.getElementById('camp-send-btn').textContent = withEmail.length ? `Send to ${withEmail.length} customer${withEmail.length === 1 ? '' : 's'}` : 'Send';
     }
@@ -284,7 +294,7 @@
       document.getElementById('camp-body').value = `Hi {first_name},\n\nGood news - battery prices have come down recently. As the owner of {asset} at {address}, you may be able to add storage and make much more of your own solar.\n\nIf you'd like a no-obligation quote, just reply to this email or give us a call.\n\nThanks,`;
     });
     document.getElementById('camp-preview-btn').addEventListener('click', () => {
-      const withEmail = campaignMatches().filter(c => c.email);
+      const withEmail = campaignRecipients(campaignMatches());
       const msgEl = document.getElementById('camp-msg');
       if (!withEmail.length) { msgEl.innerHTML = `<div class="error-box">No recipients match yet.</div>`; return; }
       const ctx = campaignContext(withEmail[0]);
@@ -294,26 +304,27 @@
     document.getElementById('camp-send-btn').addEventListener('click', async () => {
       const msgEl = document.getElementById('camp-msg');
       const subjectT = document.getElementById('camp-subject').value.trim(), bodyT = document.getElementById('camp-body').value.trim();
-      const recipients = campaignMatches().filter(c => c.email);
+      const recipients = campaignRecipients(campaignMatches());
       if (!subjectT || !bodyT) { msgEl.innerHTML = `<div class="error-box">Write a subject and message first.</div>`; return; }
       if (!recipients.length) { msgEl.innerHTML = `<div class="error-box">No recipients match.</div>`; return; }
       if (!confirm(`Send this email to ${recipients.length} customer${recipients.length === 1 ? '' : 's'} from sales@thomsonenergy.com.au?\n\nSubject: ${subjectT}`)) return;
       const btn = document.getElementById('camp-send-btn');
       btn.disabled = true;
-      let sent = 0; const failed = [];
-      for (const c of recipients) {
-        btn.textContent = `Sending ${sent + failed.length + 1} of ${recipients.length}...`;
+      let sent = 0, noMarketing = 0, noClient = 0; const failed = [];
+      for (const [i, c] of recipients.entries()) {
+        btn.textContent = `Sending ${i + 1} of ${recipients.length}...`;
         const ctx = campaignContext(c);
         const subject = assetMerge(subjectT, ctx), bodyText = assetMerge(bodyT, ctx);
         try {
-          await sendCustomerEmail({ to: c.email, subject, bodyText });
-          sent++;
-          for (const a of c.assets) await logAssetEmail({ asset: a, kind: 'campaign', campaignName: subjectT, subject, sentTo: c.email });
+          const res = await sendMarketingEmail({ clientId: c.clientId, to: c.email, subject, bodyText });
+          if (res.skipped === 'no_client') { noClient++; continue; }
+          if (res.skipped) noMarketing++; else sent++;
+          for (const a of c.assets) await logAssetEmail({ asset: a, kind: 'campaign', outcome: res.skipped ? 'skipped' : 'sent', campaignName: subjectT, subject, sentTo: res.skipped ? null : c.email });
         } catch (err) { failed.push(`${c.name}: ${err.message}`); }
         await new Promise(r => setTimeout(r, 400));
       }
       btn.disabled = false;
-      msgEl.innerHTML = `<div class="${failed.length ? 'error-box' : 'success-box'}">Sent ${sent} of ${recipients.length}.${failed.length ? '<br>Failed: ' + failed.map(escapeHtml).join('<br>') : ''}</div>`;
+      msgEl.innerHTML = `<div class="${failed.length ? 'error-box' : 'success-box'}">Sent ${sent} of ${recipients.length}.${marketingSkipText(noMarketing, noClient)}${failed.length ? '<br>Failed: ' + failed.map(escapeHtml).join('<br>') : ''}</div>`;
       await loadAll();
     });
 

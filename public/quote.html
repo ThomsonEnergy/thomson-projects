@@ -239,7 +239,8 @@
     body.has-approve-bar .q-approve-bar.away { display: none; }
     .q-approve-bar .ab-total span { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     .q-approve-bar .ab-total b { font-size: 17px; color: var(--text); }
-    body.has-approve-bar .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    /* on the body, not .wrap, so the privacy line under .wrap (client-footer.js) clears the bar too */
+    body.has-approve-bar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   }
 
   /* When the PDF is made (?print=1) the page is laid out at true sheet width before it is cut into
@@ -1433,5 +1434,6 @@
       }
     });
   </script>
+  <script src="/js/client-footer.js?v=1" defer></script>
 </body>
 </html>
