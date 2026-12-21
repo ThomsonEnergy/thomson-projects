@@ -1,78 +1,93 @@
 # 164. Build board as a live map: where it lives and what it touches
 
-**Status:** Planned 21 Dec 2026 (owner asked). Waiting on the yes. Builds after item 163 (PR 947) merges.
+**Status:** Planned 21 Dec 2026 (owner asked), changed the same day: stage track, progress line, automatic groups. Waiting on the yes.
 
 **Stage:** waiting on you
 
 **By:** Jasper
 
-**The problem (owner, 21 Dec 2026):** the Build board is hard to understand and too wordy. He wants it like the dashboards "that have moving strings and stuff, looks like a brain": interactive, and explaining where something lives and what it touches.
+**The problem (owner, 21 Dec 2026):** the Build board is hard to understand and too wordy. He wants it like the dashboards "that have moving strings and stuff, looks like a brain": interactive, and explaining where something lives and what it touches. Then: it must be easy to know where a build is at, at any time, and it should group by itself what is best built together and which bugs and updates should be planned together.
 
-**What is wrong today:** four columns of text. Every row carries a full Status sentence, the top of the page is a paragraph, and a tapped plan opens as raw markdown. Nothing shows which page an item changes, what else is on that page, or which tables sit behind it: that is only in each item's Touches line and in `docs/MAP.md` (150 KB, written for chats, not people).
+**Changed 21 Dec 2026 (owner's two questions: is this the best way to know where a build is at, and will it group things by itself):** the map got a left to right stage track and a progress line on every card, and two kinds of groups made by themselves (waiting plans best built together, reports to plan together). Item 163 is on `staging` (PR 947), so this can start from there.
+
+**What is wrong today:** four columns of text. Every row carries a full Status sentence, the top of the page is a paragraph, and a tapped plan opens as raw markdown. Nothing shows which page an item changes, what else is on that page, or which tables sit behind it: that is only in each item's Touches line and in `docs/MAP.md` (150 KB, written for chats, not people). Reports from Updates and ideas are not on the board at all: 32 open ones have no plan, and nothing says which of them belong together.
 
 **After this build:**
 
-- **The map fills the screen.** Every item is a dot with its number. Every page, script, function and table is a smaller dot. A string joins an item to each file it touches. The whole thing drifts gently and opens in the same shape each visit, so a person learns where things sit.
-- **Colour is the stage.** Needs you, ready to build, building, on staging, planned, live. No sentence to read.
-- **Ready to build is on the map (owner asked, 21 Dec 2026).** Plans with a yes have their own colour. A batch (item 163) is a ring drawn round its plans, which already hang off the same page dot. Tap a plan or its ring: the card shows the batch, its hours and model, and the Copy button with the line to paste into a new chat. A Hold is an amber string from the batch to the item being built on the same file, with that person's name. A Could join is a dashed ring on the waiting plan that shares the file.
-- **Tap anything.** The rest fades, its strings light up with small lights running along them, and a short card says in plain words:
-  - an item: who is building it, the pages it lives in, the other items on those same pages, and a Read the plan button;
-  - a page, script or function: what it is for (its header comment), what it loads and calls, which tables it uses, and every item touching it with its stage and name;
+- **Left to right is how far along.** A track runs across the top with seven stops, each with its count: Reported, Planned, Needs your yes, Ready to build, Building, On staging, Live. Every dot sits under its stop, in its stop's colour. The pages, scripts, functions and tables gather underneath, and a string joins each item to each file it touches. The map drifts gently and opens in the same shape each visit.
+- **Every plan's card says where it is at.** A six step line (Planned, Your yes, Ready, Building, Staging, Live) with the current step lit, and one "Next" line in plain words: "Next: your yes, or an answer to its question", "Jasper's chat is building it now. PR 935 is open (draft), check green", "Built and on the test site. Next: it goes live at the next release".
+- **It keeps itself up to date.** The page reads again every minute while it is open, and a dot that changed stage glides to its new stop. Nothing to reload.
+- **Tap anything.** The rest fades, its strings light up with small lights running along them, and the card says in plain words:
+  - an item: where it is at, who has it, the pages it lives in, the other plans on those pages, and a Read the plan button;
+  - a page, script or function: what it is for (its header comment), what it loads and calls, which tables it uses, every item touching it, and the reports about it;
   - a table: what writes it, what reads it, and the items touching those files.
-- **Lights always run on what is being built**, so the busy part of the app is seen at a glance.
-- **The list is one line per item**, slim, on the left: number, title, name. The five groups stay (Needs you, Ready to build with its batches and Copy buttons, In progress, Planned, Live) with Your to-dos and Open pull requests where they are now. The Status sentence moves into the card.
-- **Search flies to it.** Type an item number, a page or a table name.
+- **Lights always run on what is in progress** (building and on staging), so the busy part of the app is seen at a glance.
+- **Ready to build is on the map.** A batch (item 163) is a ring round its plans. Tap one: the card shows the batch, its hours and model, and the Copy button with the line to paste into a new chat. A Hold is an amber string to the item being built on the same file, with that person's name. A Could join is a dashed ring on the waiting plan.
+- **Waiting plans are grouped by themselves: "Best built together".** Plans waiting on a yes that name the same page sit together in a thin ring named by that page, and the list shows each set first with its plans, its hours and a Copy yes button ("Yes to items 58, 113, 114 and 153"). A plan's card says what it is best built with. Say yes to a set and it lands in Ready to build as one batch.
+- **Reports are grouped by themselves: "Plan together".** Every open bug or idea from Updates and ideas that has no plan yet is a small dot under the Reported stop (a bug is filled, an idea is a ring), tied by a string to the page it is about. Reports about the same page sit in one ring named by the page. Tap one: the card says "Next: one chat plans it with the 2 other reports about Pipeline", what the person typed, the plans and builds already on that page, and a Copy button with the line that has a new chat plan the whole group.
+- **The list is one line per item**, slim, on the left, in six groups in track order (Reported, Planned and ideas, Needs your yes, Ready to build, Building and on staging, Live), with Your to-dos and Open pull requests where they are now. The Status sentence moves into the card.
+- **Search flies to it.** Type an item number, a page, a table or a report.
 - **The plan reads properly:** headings, bullets and bold, not raw text.
-- **Phone:** the list first, as now. Tapping an item shows its own small web (the item, the files around it, the tables beyond). A Map button shows the whole thing; pinch zooms.
+- **Phone:** the list first, as now. Tapping an item opens the map flown to it with its card. A Map button shows the whole thing; pinch zooms.
 
-**Plan (four parts):**
+**Plan (five parts):**
 
 1. **The data, written by `npm run docs`** (`scripts/code-map.js`, `scripts/docs-index.js`).
    - `code-map.js` already works out the wiring for `docs/MAP.md`. It also writes it as `docs/MAP.json`: every page, script, function, shared file, table and RPC with its one line description, and the links (loads, calls, reads, writes).
-   - `docs-index.js` already holds every item's full file list (item 163 reads it for the batches; the index shows four names, then "+8 more"). It also writes that list for every open and built item to `docs/TOUCHES.json`.
+   - `docs-index.js` already holds every item's full file list (item 163 reads it for the batches). It also writes that list for every open and built item to `docs/TOUCHES.json`.
    - `npm run check` fails when either is out of date, the same as `docs/MAP.md`. Nothing to keep by hand.
 2. **The function** (`get-build-board.js`, `_shared/build-board.js`, `netlify.toml`).
-   - Reads the two new files with the six it reads after item 163 (`docs/BATCHES.md` is one of them) (GitHub on live, the deploy's own copy on staging, so both go in `included_files`). Staging's `TOUCHES.json` wins for an item that is further along on staging.
+   - Reads the two new files and `BUGS_AND_UPDATES.md` with the six it reads after item 163 (GitHub on live, the deploy's own copy on staging, so all three go in `included_files`). Staging's `TOUCHES.json` wins for an item that is further along on staging.
    - A new `buildMap` in `_shared/build-board.js` joins items to files by name (`project.html`, `js/x.js`, `fn x`, `_shared/x`). A file a plan names that does not exist yet is a hollow "new" dot. Still `requireAdmin`: the app's wiring is never a public file.
-3. **The map** (new `public/js/build-map.js`, new `public/css/build-board.css`, new `public/js/vendor/d3-force.js`).
-   - Drawn on one canvas (works inside the native wrap). Layout by d3-force, saved into the repo (about 20 KB, nothing loaded from an outside site). Seeded, so the same data gives the same picture.
-   - Tap, drag a dot, scroll or pinch to zoom, search. Wiring strings between files and tables are drawn only for the tapped dot, so the default view is not a hairball.
-   - Still when the device asks for reduced motion, and paused when the tab is hidden.
-4. **The page** (`public/build-board.html`).
+   - Each open pull request gets its item (the "Item 157" in its title) and its `check` result (one more GitHub call per open PR, eight today).
+3. **The groups** (`_shared/build-board.js`, new `docs/PAGE_WORDS.json`).
+   - **Sets of waiting plans** (`makeSets`, beside item 163's `makeBatches`): one set per page that two or more waiting plans name (failing a page, a script or function), the most shared first, each plan in one set. The four big shared files never make a set. Hours are the plans' `Size:` lines added up, shown only when every plan in the set is sized.
+   - Why not item 163's own rule: a batch also joins plans through a third plan (A with B, B with C), which is right for the few plans that have a yes (no two chats on one file) but over all 36 waiting plans it makes one lump of 17. A set is always part of one batch, so a yes to a whole set becomes exactly one batch.
+   - **Groups of reports** (`groupReports`): the open and in progress reports in `BUGS_AND_UPDATES.md` that no plan names. Each is sorted to a page by its words: first the "Page/feature" line the person typed, then its title, matched against the page names in `docs/MAP.json` and a short "also called" list in `docs/PAGE_WORDS.json` (job card, gantt, emails, homepage, the job card's tabs). No page found: the "No page named" group. First run on the real reports (21 Dec 2026): 31 of 35 sorted, 4 with no page named.
+   - A report leaves Reported when a plan names its record id (the first 8 characters, as items 158, 161 and 162 do) or its exact title, or when it is ticked resolved on Updates and ideas.
+   - Why words and not AI: it is free, instant and needs no key, and staff keep typing the page in their own words. An agent that reads each report as it is filed would sort the last few better but needs a key, a migration and its own test set: later, only if "No page named" grows.
+4. **The map** (new `public/js/build-map.js`, new `public/css/build-board.css`, new `public/js/vendor/d3-force.js`).
+   - Drawn on one canvas (works inside the native wrap). Layout by d3-force, saved into the repo (about 17 KB, nothing loaded from an outside site). Seeded, so the same data gives the same picture.
+   - Tap, drag a dot, scroll or pinch to zoom, search, tap a stop on the track. Still when the device asks for reduced motion, and paused when the tab is hidden.
+5. **The page and the rules** (`public/build-board.html`, `CLAUDE.md`, spec part M).
    - List on the left, map in the rest, each scrolling on its own. The page keeps the login, the role check and the load; the drawing lives in the new script.
    - Motion from `docs/MOTION.md`: tab pill glide on the group buttons, skeleton handoff while it loads, search expand on the search box, the card grows from the dot tapped (origin-aware), a dragged dot swings its strings (velocity tilt).
    - The plan text formatter (headings, bullets, bold, code), escaped first.
+   - One line in `CLAUDE.md`: a plan written from a report names its record id in the Status line. The daily planner's prompt (spec part M) gets the same line and one more: when it plans a new report it plans the whole group, every open report about the same page.
+   - One pass at build time over the reports already covered by a plan or a build that never named them (item 160 built what the three Pipeline reports ask for): the build chat lists them and the owner says which to tick off.
 
-**With item 163 (changed 21 Dec 2026):** item 163 has its yes and is being built now in PR 947 (Jasper, branch `claude/admiring-mccarthy-2ozp2i`), on these same files. So the order is 163 first: this build starts from `staging` once PR 947 has merged and is built on top of it. Nothing of 163 is redone: the batches, the Hold and Could join notes and the Copy line come from `docs/BATCHES.md` as 163 writes them, and the map only draws them.
+**With item 163:** merged into `staging` on 21 Dec 2026 (PR 947). This build starts from `staging` on top of it. Nothing of 163 is redone: the batches, the Hold and Could join notes and the Copy line come from `docs/BATCHES.md` as 163 writes them, and the map only draws them.
 
-**Mock-up (21 Dec 2026, owner asked to see it):** a clickable mock-up with the real items and wiring (728 dots, 163 items) is a private artifact on Jasper's Claude account: https://claude.ai/artifact/7g3WLqmPELBMC7kwyS2LbN. Not app code, nothing merged. What it settled:
-- Each stage gathers in its own patch of the map (needs you on the left, in progress on the right, live round the outside). Strings to the four big shared files pull less, so the patches hold.
-- Lights run on everything in progress: building and on staging.
-- Names: the busiest files always, pages from a closer zoom, everything when zoomed right in. No headings drawn on the map.
-- Phone: tapping an item in the list opens the map flown to that item, with the card above the List and Map switch.
-- The mock-up's `map.js` (drawing, tap, drag, zoom, search, the card, the plan formatter) is the starting point for `public/js/build-map.js`: read it from the artifact.
-- The Ready to build batch in it (items 4 and 158) is an example only: nothing has that stage yet.
+**Mock-up (21 Dec 2026, owner asked to see it):** a clickable mock-up with the real items, reports and wiring (728 file dots, 163 items, 32 reports) is a private artifact on Jasper's Claude account: https://claude.ai/artifact/7g3WLqmPELBMC7kwyS2LbN. Not app code, nothing merged. What it settled:
+- The track, the six step line and the "Next" line (above). The first version put each stage in its own patch with no order, which showed what a build touches but not where it is at.
+- Sets and report groups as thin rings named by their page, with Copy on each in the list and on the card.
+- Strings to the four big shared files pull less, so the stops hold. Lights run on everything building and on staging.
+- Names: the busiest files always, pages from a closer zoom, everything when zoomed right in.
+- Picking a stage in the list shows the whole map with that stage lit; tapping a stop on the track zooms to it.
+- Phone: tapping an item in the list opens the map flown to that item, with the card above the List and Map switch. The stage row keeps the chosen stage in sight.
+- The mock-up's `map.js` (drawing, track, tap, drag, zoom, search, the cards, the plan formatter) is the starting point for `public/js/build-map.js`: read it from the artifact. Its report sorting was a hand list of words; the build reads page names from `docs/MAP.json`.
+- The Ready to build batch in it (items 4 and 158) is an example only: nothing has that stage yet. The self refresh is not in the mock-up (it is a fixed copy of the data).
 
-**Not in this build:** nothing is edited from the board (it stays read only), and open pull requests are not joined to files (GitHub would need one more call per PR).
+**Not in this build:** nothing is edited from the board (it stays read only), a yes is still said in a chat (the Copy yes button only saves typing), reports are not changed from the board, and open pull requests are not joined to files.
 
 **Done means:**
-- Open Office > Build board on a laptop: the map fills the window and drifts, the list is one line per item, and there is no paragraph at the top.
-- Tap item 158 in the list: the map flies to it, the rest fades, its strings light up and the card names `schedule.html` and who has it. Read the plan opens with headings and bullets, not raw text.
-- Tap the `schedule.html` dot: the card says it is a page, what it loads, calls and which tables it uses, and lists every item touching it.
-- Type `invoices` in search: the map flies to the invoices table and shows what writes and reads it.
-- A plan with its yes shows in the Ready to build colour with a ring round its batch. Tap it: the card shows the batch, hours and model, and Copy puts the build line on the clipboard.
-- On a phone: the list shows first, tapping an item shows its own small web, the Map button shows everything and pinch zooms.
+- Open Office > Build board on a laptop: the map fills the window, the track across the top shows seven stops with counts, and there is no paragraph at the top.
+- Tap an item that is being built: its stop on the track lights up and the card shows the six steps with Building lit, who has it, and its PR with the check tick.
+- Open Needs your yes: the list starts with Best built together. Tap a plan in a set: its card names the plans it is best built with, and Copy yes puts "Yes to items ..." on the clipboard.
+- Open Reported: reports sit in groups named by page. Tap one: the card says which reports to plan with it and Copy puts the plan line on the clipboard. A report a plan names is not there.
+- Tap the `schedule.html` dot: the card says it is a page, what it loads, calls and which tables it uses, every item touching it and the reports about it. Type `invoices` in search: the map flies to the table.
+- On a phone: the list shows first, tapping an item opens the map at that item with its card, and pinch zooms.
 
-Touches: `public/build-board.html`, `public/js/build-map.js` (new), `public/css/build-board.css` (new), `public/js/vendor/d3-force.js` (new), `netlify/functions/get-build-board.js`, `netlify/functions/_shared/build-board.js`, `scripts/code-map.js`, `scripts/docs-index.js`, `netlify.toml`, `docs/MAP.json` (new, written by `npm run docs`), `docs/TOUCHES.json` (new, written by `npm run docs`), `scripts/steps/build-board.js`, `docs/spec/A42-build-board.md`.
+Touches: `public/build-board.html`, `public/js/build-map.js` (new), `public/css/build-board.css` (new), `public/js/vendor/d3-force.js` (new), `netlify/functions/get-build-board.js`, `netlify/functions/_shared/build-board.js`, `scripts/code-map.js`, `scripts/docs-index.js`, `netlify.toml`, `docs/MAP.json` (new, written by `npm run docs`), `docs/TOUCHES.json` (new, written by `npm run docs`), `docs/PAGE_WORDS.json` (new), `scripts/steps/build-board.js`, `CLAUDE.md`, `docs/spec/A42-build-board.md`, `docs/spec/part-M-bugs-and-updates-board.md`.
 
-Overlaps: item 163 (Jasper, building in PR 947, branch `claude/admiring-mccarthy-2ozp2i`) is on the same four Build board files, `scripts/docs-index.js` and `netlify.toml`: build this after PR 947 merges into `staging`, on top of it. PR 877 (item 1, draft) has a one line `?v=` bump on `build-board.html` and a line in `netlify.toml`.
+Overlaps: none building. Item 163 (the same Build board files) is on `staging`. PR 877 (item 1, draft) has a one line `?v=` bump on `build-board.html` and a line in `netlify.toml`. Item 91 (Sparky changes the app, waiting on a yes) reads the same reports but names none of these files.
 
 Kind: feature into `staging`. No migration. No money, stock, RLS or payroll.
 
-Size: large, about 4 hours, one PR, plus a likely small second PR for what the owner's look on staging finds. Four parts, so it splits into agents (`docs/BUILD_ORCHESTRATION.md`): the page and map to `ui-builder`. The owner's own time: about 10 minutes on staging.
+Size: large, about 6 hours, one PR, plus a likely small second PR for what the owner's look on staging finds. Five parts, so it splits into agents (`docs/BUILD_ORCHESTRATION.md`): the page and map to `ui-builder`. The owner's own time: about 15 minutes on staging, and a look over the list of reports to tick off.
 
-Test on staging: login `admin@staging.test`. Office > Build board. Tap an item in the list, tap a page dot, search `invoices`, tap Read the plan, tap a Ready to build plan and its Copy button. No keys needed: the staging site reads the docs it was built from.
+Test on staging: login `admin@staging.test`. Office > Build board. Tap an item in the list, open Needs your yes and tap Copy yes on a set, open Reported and tap a report, tap a page dot, search `invoices`. No keys needed: the staging site reads the docs and the reports file it was built from.
 
-Simpler: nobody reads a Status sentence to learn where an item stands (the colour says it), asks a chat what a build touches or what else is on that page (tap it), or checks two plans for a shared page before saying yes (they hang off the same dot). No toggle and no manual step: the map is written by the `npm run docs` every PR already runs.
+Simpler: nobody reads a Status sentence to learn where an item stands (its place on the track says it), asks a chat what a build touches (tap it), works out which plans to say yes to together (the sets), reads 32 reports to find the ones about one page (the groups), or reloads the page to see if a build moved. No toggle and no manual step: the map is written by the `npm run docs` every PR already runs, and the reports file is rewritten by the app at every report. Copy yes is a button and not automatic because the yes is the owner's decision.
 
 Best model: Opus 5.5, effort high, because it is a feature build with no database, money or stock.
