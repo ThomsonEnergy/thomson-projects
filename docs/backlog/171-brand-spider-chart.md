@@ -1,12 +1,14 @@
 # 171. Brand spider chart: Settings, the quote and the proposal
 
-**Status:** Planned 22 Dec 2026 (Cooper asked). Answers in; grown to the quote, the proposal and an AI first fill. Waiting on Cooper's yes.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until Jasper's item 157 is on staging.
 
-**Stage:** waiting on you
+**Stage:** ready to build
+
+**Who builds:** Jasper, in his own chat on Fable 5.2 (Cooper, 22 Dec 2026: Fable suits this build better). Cooper's chats leave it on the pile.
 
 **The ask (Cooper, 22 Dec 2026):** a spider diagram on the section that compares the inverters we use, to see each one's strengths and weaknesses. Each its own colour, toggled on and off, see-through so they overlay and compare directly.
 
-**Answers (Cooper, 22 Dec 2026):** one shape per brand; add Warranty as a spoke; show it on a quote too; yes to the chart on the quote, a minimal best fit line ("we will already have an idea of what will be used"), the AI first fill, and the chart on the proposal as an option; batteries fleshed out below.
+**Answers and yes (Cooper, 22 Dec 2026):** one shape per brand; add Warranty as a spoke; show it on a quote too; yes to the chart on the quote, a minimal best fit line ("we will already have an idea of what will be used"), the AI first fill, and the chart on the proposal as an option; batteries fleshed out below.
 
 **What exists:**
 - Settings > Company Details > **Brand pros and cons** (`js/settings-products.js`, table `brand_points`, spec A39): one brand at a time, pros beside cons, each point tagged with when it matters (`BRAND_POINT_TAGS`, `js/product-sheets.js`). Admin only, behind the Dev mode unlock.
@@ -67,4 +69,4 @@ Test on staging: admin@staging.test, the Done means clicks. Needs the Anthropic 
 
 Simpler: every brand's strengths and weaknesses on one picture, on the quote where the choice is made, with the scores filled by the AI and what the job needs drawn bold by itself. Adds two manual steps: ticking a brand's scores Checked (a claim about a brand has to be read before a client sees it, the same rule as pros and cons) and the proposal tick (a sales call per client).
 
-Best model: Fable 5.2, effort high, because a client facing token function and RLS go in with the code, and it splits into three parts for agents (database to `supabase-builder`, pages to `ui-builder`, the AI fill).
+Best model: Fable 5.2, effort high (in Jasper's chat), because a client facing token function and RLS go in with the code, and it splits into three parts for agents (database to `supabase-builder`, pages to `ui-builder`, the AI fill).
