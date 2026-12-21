@@ -331,6 +331,8 @@
       ov.remove();
       loadJobContacts(S.project);
     });
+    // js/hold-confirm.js did not load (a dropped connection): say so rather than do nothing
+    else if (removeBtn) removeBtn.addEventListener('click', () => errBox(msg, 'Could not load part of the app. Check the connection and try again.'));
   }
 
   function friendlyContactError(err) {
