@@ -12,4 +12,4 @@
 | sweep-job-booked | 13:05 and 14:05 UTC (00:05 Sydney with and without daylight saving, A6) |
 | sync-overheads-nightly | daily |
 | remind-client-bookings | 20:05 and 21:05 UTC, works only at 7am Sydney (bookings within 3 days with the client not told, A34) |
-| remind-leads | 20:20 and 21:20 UTC, works only at 7am Sydney (leads still new after 48 hours, call requests past their time, A28) |
+| remind-leads | 20:20 and 21:20 UTC, works only at 7am Sydney (leads still new after 48 hours, call requests past their time, Priority emails waiting a working day on working days, A28) |
