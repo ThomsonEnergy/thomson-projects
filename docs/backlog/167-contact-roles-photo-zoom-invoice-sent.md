@@ -1,8 +1,8 @@
 # 167. Job page small things: contact roles, photo zoom, invoice sent date
 
-**Status:** Planned 21 Dec 2026 from Cooper's Bugs & Updates ideas "client/site contacts", "photo zoom", "date invoice sent". Waiting on the yes.
+**Status:** Yes 21 Dec 2026 (Cooper). Parts A and B building in `claude/jolly-carson-4fgu50`; part C after Jasper's PRs 935 and 936.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
@@ -38,9 +38,9 @@ Why C waits: the viewer is in `supabase-client.js`, whose `?v=` line is on 61 pa
 - (C) Laptop, Site Photos: open a photo, roll the wheel over a corner: it zooms there; drag to look round; double click: back to fit.
 - (C) Phone: pinch zooms the photo, not the page; swipe still moves to the next photo when not zoomed.
 
-**Questions for Cooper (recommended answer first):**
-1. "Invoice sent tab": the Jobs page's "Invoice Sent - Awaiting Payment" tab (recommended: its exact name), or the Invoices page's "Awaiting payment" filter?
-2. Rename Renter to Tenant (recommended, old contacts follow) or keep both?
+**Answered (Cooper, 21 Dec 2026):**
+1. Which "invoice sent tab": taken as the Jobs page's "Invoice Sent - Awaiting Payment" tab, since Cooper's report was filed against "job page invoice sent tab". Explained in chat 21 Dec; Cooper to confirm.
+2. Rename Renter to Tenant: yes (old contacts follow, no data moves).
 
 Touches: `public/project.html` (`?v=` only: `job-contacts.js` line 57; part C `supabase-client.js` line 34), `public/js/supabase-client.js` (part C), the `supabase-client.js` `?v=` line on all 61 pages (part C), `public/js/job-contacts.js`, `public/projects.html`, `public/js/jobs-columns.js`, new `public/js/photo-zoom.js`, `netlify/functions/_shared/create-job-from-quote.js`, one migration.
 
