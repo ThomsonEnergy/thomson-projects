@@ -6,6 +6,8 @@
 
 **By:** Cooper
 
+Reports this builds: record 66cf064a (activity indicators), record 274a4fcd (pipeline tile timers), record 57fb08f3 (day sitting counter).
+
 **The problem (Cooper, 20 Dec 2026):** a job sits on the pipeline with no sign anything happened; to see a client reply or a change you open every job.
 
 ## What the live data says (read only, production, 21 Dec 2026)

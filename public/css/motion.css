@@ -1,0 +1,49 @@
+/* Shared motion moves (docs/MOTION.md), written once here and reused by any page that loads this
+   file after style.css. The JS half is public/js/motion.js. First used by build-board.html.
+   Every move is skipped under prefers-reduced-motion: the result is the same, it just does not move.
+   Colours come from the app theme in style.css. */
+
+/* Move 4, tab pill glide: the front edge moves first, the back catches up.
+   Use: the tab bar is position: relative and holds <div class="te-pill"></div>; call
+   movePill(pill, bar, chosenTab, oldIndex, newIndex) from motion.js on every switch. */
+.te-pill { position: absolute; background: var(--accent-dim); border-radius: 8px; pointer-events: none; }
+.te-pill.fwd { transition: bottom .2s cubic-bezier(.3,.7,.2,1), right .2s cubic-bezier(.3,.7,.2,1), top .36s cubic-bezier(.3,.7,.2,1), left .36s cubic-bezier(.3,.7,.2,1); }
+.te-pill.back { transition: top .2s cubic-bezier(.3,.7,.2,1), left .2s cubic-bezier(.3,.7,.2,1), bottom .36s cubic-bezier(.3,.7,.2,1), right .36s cubic-bezier(.3,.7,.2,1); }
+
+/* Move 5, skeleton handoff: the shimmer itself reveals the content, no hard swap.
+   Use: while loading, fill a list with <div class="te-shimmer"></div> rows; when the rows arrive,
+   put them in and add te-reveal to the list (they sweep in). Add still as well for a quiet redraw
+   (a refresh) that should not sweep again. A whole area waiting to draw (a map, a chart) gets an
+   overlay <div class="te-skel">Loading</div>; add gone to fade it away. */
+.te-shimmer { height: 22px; margin: 7px 8px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: te-shimmer 1.1s linear infinite; }
+@keyframes te-shimmer { to { background-position: -200% 0; } }
+.te-reveal > * { animation: te-reveal .32s ease-out both; }
+.te-reveal.still > * { animation: none; }
+@keyframes te-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.te-skel { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(100deg, transparent 30%, var(--surface-2) 50%, transparent 70%) var(--bg); background-size: 220% 100%; animation: te-shimmer 1.4s linear infinite; color: var(--muted); font-size: 13px; transition: opacity .35s ease-out; z-index: 3; }
+.te-skel.gone { opacity: 0; pointer-events: none; animation: none; }
+
+/* Move 7, origin-aware menu: a card or menu grows from the point that was tapped.
+   Use: give it class te-grow and call growFrom(el, x, y) from motion.js each time it opens
+   (x, y in page pixels; leave them out to grow from its top right corner). */
+.te-grow.in { animation: te-grow .22s cubic-bezier(.3,.7,.2,1) both; }
+@keyframes te-grow { from { transform: scale(.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Move 8, search expand: the icon unrolls into the field.
+   Use: <div class="te-search"><button class="te-search-btn">(icon)</button><input class="te-search-q"></div>;
+   add open on the button's click and focus the field, take it off when the field is left empty. */
+.te-search { position: relative; display: flex; align-items: center; height: 32px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface-2); flex: none; }
+.te-search .te-search-btn { width: 32px; height: 30px; display: grid; place-items: center; border-radius: 999px; flex: none; padding: 0; background: none; border: 0; min-height: 0; cursor: pointer; }
+.te-search .te-search-btn svg { width: 15px; height: 15px; stroke: var(--muted); }
+.te-search .te-search-q:not([type=checkbox]) { width: 0; min-height: 0; height: 30px; opacity: 0; border: 0; outline: 0; background: none; color: var(--text); padding: 0; border-radius: 0; transition: width .28s cubic-bezier(.3,.7,.2,1), opacity .2s, padding .28s; }
+.te-search.open .te-search-q:not([type=checkbox]), .te-search:focus-within .te-search-q:not([type=checkbox]) { width: min(240px, 46vw); opacity: 1; padding: 0 12px 0 2px; }
+@media (pointer: coarse) {
+  .te-search { height: 44px; }
+  .te-search .te-search-btn { width: 42px; height: 42px; }
+  .te-search .te-search-q:not([type=checkbox]) { height: 42px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .te-pill, .te-search .te-search-q:not([type=checkbox]), .te-skel { transition: none !important; }
+  .te-shimmer, .te-reveal > *, .te-skel, .te-grow.in { animation: none !important; }
+}

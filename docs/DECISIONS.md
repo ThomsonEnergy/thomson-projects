@@ -11,6 +11,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 21 Dec 2026
 
 - 21 Dec 2026 (Cooper): items 166 (feed: who liked, edit own post or comment) and 167 A and B (typed contact role, Tenant, Invoice sent column) built and on staging; migrations 20270201000000 and 20270202000000. 167 C waits for PRs 935 and 936.
+- 21 Dec 2026 (Jasper): item 164 built, Build board as a live map (track, sets, report groups by page, PR checks), on `staging`. Plans name report record ids (`CLAUDE.md` Docs, part M); the planner task plans by page. Spec A42, built 164.
 - 21 Dec 2026 (Cooper): yes to backlog 166 (feed likes, edit posts and comments) and 167 parts A and B (Tenant and own role on contacts, Invoice sent column); building in `claude/jolly-carson-4fgu50`. Six item 159 reports marked resolved.
 - 21 Dec 2026 (Cooper): answers on backlog 166 (Admin cannot edit others' posts; comments editable too, one new RLS update policy) and 167 (Renter becomes Tenant). Both still waiting on the yes.
 - 21 Dec 2026 (Cooper): item 159 built and live (PR 983, no migration): booking answers one per line, task titles wrap, Required tick on the job card, no `<text>` in Polish, prompts say Northern Rivers (`agents/prompts/company.js`). Spec A13, A18, A33.

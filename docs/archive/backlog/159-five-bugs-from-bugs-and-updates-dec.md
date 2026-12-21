@@ -8,6 +8,8 @@
 
 Causes checked in the code on 21 Dec 2026. "Choose site on job card" (15 Dec) is closed instead: the job card's "Change address, phone or email" (PR 880, 17 Dec) already picks from the client's saved sites or adds one (Cooper, 21 Dec: nothing more).
 
+Reports this covers: record 6ac4da1d (bug 2), record 5f17d69b (bug 3), record de935551 (choose site, closed).
+
 1. **Needs attention: booking questions run together** (Cooper, 16 Dec). `js/job-service.js` joins every answer on one line with dots, on purpose. Fix: each question on its own line, the question in grey and the answer bold under it, line breaks in an answer kept.
 2. **Task title cut off while editing** (Cooper, 14 Dec). The job card's task title edit is a one-line box (`project.html`, `.jt-title-edit`). Fix: a box that grows to show the whole title as you type; Enter still saves. The Tasks page's Edit box (`tasks.html`) gets the same.
 3. **"Required before scheduling" cannot be removed** (Cooper, 14 Dec). The job card's task panel has no tick for it (only the Tasks page Edit panel has one). Fix: a "Required before booking" tick in the job card's task panel, for Admin, Finance and Sales only (the people who can book, Cooper 21 Dec); unticking re-checks the job's pipeline stage straight away. Item 62 later moves that check into the database; this tick keeps working.
