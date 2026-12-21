@@ -1,8 +1,8 @@
 # 166. Feed: see who liked a post, and edit your own post or comment
 
-**Status:** Planned 21 Dec 2026. Cooper's answers 21 Dec: Admin cannot edit other people's posts; comments can be edited too. Waiting on the yes.
+**Status:** Yes 21 Dec 2026 (Cooper). Building in `claude/jolly-carson-4fgu50`, feature into `staging`.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
