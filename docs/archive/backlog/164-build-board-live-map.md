@@ -1,8 +1,8 @@
 # 164. Build board as a live map: where it lives and what it touches
 
-**Status:** Approved 21 Dec 2026 (Jasper). Building in `claude/elegant-lovelace-p22a3k`.
+**Status:** Built 21 Dec 2026 (PR 992), on `staging`, live at the next release. Spec A42.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Jasper
 

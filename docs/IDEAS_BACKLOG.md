@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **168**.
+61 open items. Next free item number: **168**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -72,7 +72,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 160 | [New activity dots on the job pipeline](backlog/160-new-activity-dots-on-the-pipeline.md) | on staging | Cooper | Built 21 Dec 2026 with days quiet and the Jobs and Quotes lists (PR 963), on `staging`, live at the next release. Spec A44. | `project.html`, `style.css`, `dashboard.html`, `projects.html` +4 more |
 | 161 | [My emails: my client conversations, who is waiting on who](backlog/161-my-emails-who-is-waiting-on-who.md) | waiting on you | Cooper | Planned 21 Dec 2026 from Cooper's Bugs & Updates idea "My client emails section" (record 19a9970c). Waiting on the yes. | `inbox.html`, `home.html`, `inbox-mine.js`, `archive-completed-jobs.js` |
 | 162 | [Urgent: messages that stay in front until seen](backlog/162-urgent-messages-that-stay-in-front.md) | waiting on you | Cooper | Planned 21 Dec 2026 from Nathan's Bugs & Updates idea "Urgent attention feed" (record 7b1d988a). Waiting on the yes. | `project.html`, `tasks.html`, `home.html`, `chat.html` +5 more |
-| 164 | [Build board as a live map: where it lives and what it touches](backlog/164-build-board-live-map.md) | building | Jasper | Approved 21 Dec 2026 (Jasper). Building in `claude/elegant-lovelace-p22a3k`. | `build-board.html`, `build-map.js`, `build-board.css`, `build-map-list.js` +16 more |
 | 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | waiting on you |  | Planned 21 Dec 2026 (owner asked). Owner's prices are in; two prices and two readings still to confirm, then the yes to build. | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](backlog/166-feed-who-liked-and-edit-post.md) | building | Cooper | Yes 21 Dec 2026 (Cooper). Building in `claude/jolly-carson-4fgu50`, feature into `staging`. | `project.html`, `feed.js`, `home.html`, `hold-confirm.js` |
 | 167 | [Job page small things: contact roles, photo zoom, invoice sent date](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | building | Cooper | Yes 21 Dec 2026 (Cooper). Parts A and B building in `claude/jolly-carson-4fgu50`; part C after Jasper's PRs 935 and 936. | `project.html`, `supabase-client.js`, `job-contacts.js`, `projects.html` +3 more |
