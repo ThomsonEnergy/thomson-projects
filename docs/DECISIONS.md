@@ -2,7 +2,11 @@
 
 Newest first. Every chat adds its lines before it ends (`CLAUDE.md`, "Keep every chat in the loop"). Read this first to catch up.
 
-- 21 Dec 2026 (Jasper): fix (owner's yes): this log rolls itself again (`npm run docs` reads the day on each line; over 18 KB it rolls back to 14) and the backlog index shows 4 Touches files, not 6 (20.2 KB down to 18.5). Every line must start with its day. `scripts/docs-index.js`.
+- 21 Dec 2026 (Jasper): fix (owner's yes, PR 937): this log rolls itself again. `npm run docs` reads the day on each line; over 18 KB it rolls back to 14. Start every line with its day; on a merge clash here or in the archive keep both sides. The index's 4 Touches files landed in PR 939.
+- 21 Dec 2026: backlog 154 (owner): quarterly team bonus yes (share still to set); a call-back is a warranty job, any return to site unless it is billable. Detail in the item.
+
+- 21 Dec 2026: backlog 154 (owner): the team and who does what, now in `docs/BUSINESS_FACTS.md` ("The team"); KPIs set per person in the item; casuals (Andrew, Levi) carry no indirect overheads. Bonus share, call-back rule and Jade's tasks still open.
+
 - 21 Dec 2026 (Jasper): item 163 planned: a yes puts a feature plan in a Ready to build pile, batched by shared pages on the Build board, and a new chat builds a batch. No scheduled autobuild (owner). Waiting on yes. Day to day guide for Jasper and Cooper: `docs/HOW_WE_BUILD.md`.
 - 21 Dec 2026 (Jasper): item 116 answers: booking warns (never stops), Nathan and Cooper both lodge, API ask emails drafted in Gmail, NSW sites allowed on the cloud environment; CER portal guides found, Essential form still needs screenshots. Waiting on yes to build. Backlog 116.
 
