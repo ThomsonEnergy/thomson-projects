@@ -2,7 +2,7 @@
 
 **Status:** Planned 20 Dec 2026 from Cooper's Bugs & Updates idea "Schedule page improvements" (record dc60dbad). Waiting on the yes.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -28,3 +28,5 @@ Overlaps: none open (PR 877 shows schedule changes only because it is built on `
 Kind: feature into `staging`, no migration, no money, stock, RLS or payroll.
 
 Size: small to medium, about 1 hour, one PR.
+
+Best model: Opus 5.5, effort high, because it is a page build with a known shape.

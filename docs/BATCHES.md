@@ -9,8 +9,12 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 - **Could join:** a plan still waiting on its yes that names one of the same files. Say yes to it first and it builds in the same chat.
 
 <!-- batches:start (written by npm run docs, do not edit) -->
-Nothing is ready to build.
+6 plans ready to build, in 4 batches.
 
 | Batch | Items | Shared files | Hours | Model | Hold | Could join |
 |---|---|---|---|---|---|---|
+| 91 | 91 |  | 1 to 2 h | Opus high |  |  |
+| 158 | 158 |  | about 1 h | Opus high |  | 4, 116, 123 |
+| 159 | 159, 161, 162 | `home.html`, `tasks.html` | 6.5 to 7.5 h, long | Opus high |  | 7, 62, 89, 90, 123, 148 |
+| 160 | 160 |  | 2 to 3 h | Opus high |  | 62, 123 |
 <!-- batches:end -->

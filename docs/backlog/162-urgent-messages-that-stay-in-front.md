@@ -2,7 +2,7 @@
 
 **Status:** Planned 21 Dec 2026 from Nathan's Bugs & Updates idea "Urgent attention feed" (record 7b1d988a). Waiting on the yes.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -30,3 +30,5 @@ Overlaps: item 159 (same task panel in `project.html` and `tasks.html`: build 15
 Kind: feature into `staging`; migration yes (columns and triggers, no new table or RLS); no money, stock or payroll.
 
 Size: large, 3 to 4 hours, two PRs (feed, tasks and Home first; chat second).
+
+Best model: Opus 5.5, effort high, because it is a page build with a known shape.

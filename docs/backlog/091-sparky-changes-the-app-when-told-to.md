@@ -2,7 +2,7 @@
 
 **Status:** Planned 14 Nov 2026, waiting on yes.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **Summary:** Sparky changes the app when told to: an admin's ask becomes an Updates board row and a Claude Code build in GitHub Actions on its own branch, a PR with the check and a preview link, the owner's "merge it" merges it; no migrations, secrets or deletes that way
 
