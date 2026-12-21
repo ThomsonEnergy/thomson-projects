@@ -30,18 +30,22 @@
     <div class="page-head">
       <div>
         <h1>DNSP</h1>
-        <p class="subtitle">Distribution network connection applications, tracked per job. No real DNSP portal to connect to yet - this is a reference/tracking log until that becomes possible.</p>
+        <p class="subtitle">Network connection applications, read from the networks' own emails. Nothing is typed here.</p>
       </div>
     </div>
 
     <div class="page-cols">
-      <div class="page-col">
+      <div class="page-col" style="flex-grow:2;">
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <h2 style="margin:0;">Connection applications</h2>
-            <button id="add-dnsp-btn">+ Add record</button>
-          </div>
+          <h2 style="margin:0 0 10px;">Network applications</h2>
           <div id="dnsp-list"><p class="subtitle">Loading...</p></div>
+        </div>
+      </div>
+      <div class="page-col" id="pick-col" style="display:none;">
+        <div class="card">
+          <h2 style="margin:0 0 4px;">Pick the job</h2>
+          <p class="subtitle" style="margin:0 0 10px;">Emails that fit no job, or more than one. Pick once and the rest files itself.</p>
+          <div id="pick-list"></div>
         </div>
       </div>
     </div>
@@ -49,100 +53,90 @@
 
   <script src="/js/supabase-client.js?v=172"></script>
   <script src="/js/theme.js?v=2"></script>
+  <script src="/js/network-application-card.js?v=1"></script>
   <script>
     let projectOptions = [];
-    const STATUS_LABELS = { not_started: 'Not started', submitted: 'Submitted', approved: 'Approved', energised: 'Energised' };
 
     async function loadDnsp() {
       const listEl = document.getElementById('dnsp-list');
       const { data, error } = await supabaseClient
         .from('dnsp_records')
-        .select('*, projects(name, job_number)')
-        .order('created_at', { ascending: false });
+        .select(NETWORK_COLS + ', projects(name, job_number)')
+        .not('project_id', 'is', null)
+        .order('portal_status_at', { ascending: false, nullsFirst: false })
+        .limit(300);
       if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-      if (!data.length) { listEl.innerHTML = `<p class="subtitle">No DNSP records yet.</p>`; return; }
-
+      if (!data.length) { listEl.innerHTML = `<p class="subtitle">No applications yet. They appear here when the network's first email arrives.</p>`; return; }
       listEl.innerHTML = `
         <table class="responsive-stack">
-          <thead><tr><th>Job</th><th>DNSP</th><th>Reference</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Job</th><th>Network</th><th>Reference</th><th>Status</th><th>When</th><th></th></tr></thead>
           <tbody>
             ${data.map(d => `
               <tr>
-                <td data-label="Job">${d.projects ? `#${escapeHtml(d.projects.job_number || '-')} ${escapeHtml(d.projects.name)}` : '-'}</td>
-                <td data-label="DNSP">${escapeHtml(d.dnsp_name)}</td>
-                <td data-label="Reference">${escapeHtml(d.application_reference || '-')}</td>
-                <td data-label="Status"><span class="badge draft">${escapeHtml(STATUS_LABELS[d.status] || d.status)}</span></td>
-                <td data-label=""><button class="secondary edit-dnsp-btn" data-id="${escapeHtml(d.id)}" style="font-size:12px; padding:6px 10px;">Edit</button></td>
+                <td data-label="Job"><a class="link-quiet" href="/project.html?id=${escapeHtml(d.project_id)}">${d.projects ? `J${escapeHtml(d.projects.job_number || '-')} ${escapeHtml(d.projects.name || '')}` : 'Job'}</a></td>
+                <td data-label="Network">${escapeHtml(d.dnsp_name)}</td>
+                <td data-label="Reference">${escapeHtml(networkRef(d))}</td>
+                <td data-label="Status">${networkStatusBadge(d)}</td>
+                <td data-label="When">${escapeHtml(networkWhen(d))}</td>
+                <td data-label="" style="white-space:nowrap;"><span style="display:inline-flex; gap:12px;">${networkLinks(d)}</span></td>
               </tr>`).join('')}
           </tbody>
         </table>`;
+      wireNetworkLinks(listEl);
+    }
 
-      listEl.querySelectorAll('.edit-dnsp-btn').forEach(btn => {
-        btn.addEventListener('click', () => openDnspPanel(data.find(d => d.id === btn.dataset.id)));
+    // One row per case or per certificate address, however many emails arrived about it.
+    async function loadPicks() {
+      const col = document.getElementById('pick-col');
+      const { data } = await supabaseClient.from('portal_email_log').select('email_id, kind, dnsp_record_id, detail, created_at, emails(thread_id, sent_at)').eq('outcome', 'pick').order('created_at', { ascending: false }).limit(200);
+      const seen = new Set();
+      const rows = (data || []).filter((r) => {
+        const key = r.kind === 'network' ? r.dnsp_record_id : (r.detail.address || r.email_id);
+        if (seen.has(key)) return false;
+        seen.add(key); return true;
+      });
+      col.style.display = rows.length ? '' : 'none';
+      const jobOptions = projectOptions.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(projectRef(p))}</option>`).join('');
+      document.getElementById('pick-list').innerHTML = rows.map((r) => {
+        const d = r.detail || {};
+        const what = r.kind === 'network' ? `${d.network || 'Network'} case ${d.case_number || ''}` : `CCEW${d.certificate ? ' ' + d.certificate : ''}`;
+        return `
+        <div class="pick-row" data-email="${escapeHtml(r.email_id)}" style="padding:8px 0; border-top:1px solid var(--border); font-size:13px;">
+          <div><strong>${escapeHtml(what)}</strong>${r.emails && r.emails.thread_id ? ` &middot; <a class="link-quiet" href="/inbox.html?thread=${escapeHtml(r.emails.thread_id)}">Email</a>` : ''}</div>
+          <div class="subtitle" style="margin:2px 0 6px;">${escapeHtml([d.customer, d.address, d.nmi ? 'NMI ' + d.nmi : ''].filter(Boolean).join(' · ') || 'No address in the email')}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            ${(d.candidates || []).map(c => `<button class="secondary pick-job-btn" data-job="${escapeHtml(c.id)}" style="font-size:12px; padding:5px 9px;">J${escapeHtml(c.job_number)} ${escapeHtml(c.name)}</button>`).join('')}
+            <select class="pick-job-select" style="width:auto; max-width:220px; margin:0; font-size:12px; padding:5px 8px;"><option value="">Another job...</option>${jobOptions}</select>
+            <button class="secondary pick-job-btn" data-job="" style="font-size:12px; padding:5px 9px;">Not our job</button>
+          </div>
+          <div class="pick-msg"></div>
+        </div>`;
+      }).join('');
+      document.querySelectorAll('.pick-row').forEach((row) => {
+        const send = (jobId) => pickJob(row, jobId);
+        row.querySelectorAll('.pick-job-btn').forEach(b => b.addEventListener('click', () => send(b.dataset.job || null)));
+        row.querySelector('.pick-job-select').addEventListener('change', (e) => { if (e.target.value) send(e.target.value); });
       });
     }
 
-    function openDnspPanel(record) {
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:16px;';
-      overlay.innerHTML = `
-        <div class="card" style="max-width:440px; width:100%; max-height:85vh; overflow-y:auto;">
-          <h2>${record ? 'Edit record' : 'Add record'}</h2>
-          <label style="margin-top:0">Job (optional)</label>
-          <select id="dnsp-project"><option value="">-- None --</option>${projectOptions.map(p => `<option value="${escapeHtml(p.id)}" ${record?.project_id === p.id ? 'selected' : ''}>${escapeHtml(projectRef(p))}</option>`).join('')}</select>
-          <label>DNSP</label>
-          <input id="dnsp-name" value="${escapeHtml(record?.dnsp_name || '')}" placeholder="e.g. Essential Energy, Ausgrid, Energex, Western Power" />
-          <label>Application reference</label>
-          <input id="dnsp-ref" value="${escapeHtml(record?.application_reference || '')}" />
-          <label>Status</label>
-          <select id="dnsp-status">
-            ${Object.entries(STATUS_LABELS).map(([k, v]) => `<option value="${k}" ${record?.status === k ? 'selected' : ''}>${v}</option>`).join('')}
-          </select>
-          <label>Notes</label>
-          <textarea id="dnsp-notes" style="min-height:60px;">${escapeHtml(record?.notes || '')}</textarea>
-          <div style="margin-top:14px; display:flex; justify-content:space-between;">
-            <div>
-              <button id="dnsp-save-btn">Save</button>
-              <button type="button" class="secondary" id="dnsp-cancel-btn">Cancel</button>
-            </div>
-            ${record ? `<button type="button" class="secondary" id="dnsp-delete-btn" style="color:var(--red);">Delete</button>` : ''}
-          </div>
-          <div id="dnsp-msg"></div>
-        </div>`;
-      document.body.appendChild(overlay);
-
-      overlay.querySelector('#dnsp-cancel-btn').addEventListener('click', () => overlay.remove());
-      overlay.querySelector('#dnsp-save-btn').addEventListener('click', async () => {
-        const msg = overlay.querySelector('#dnsp-msg');
-        const name = overlay.querySelector('#dnsp-name').value.trim();
-        if (!name) { msg.innerHTML = `<div class="error-box">DNSP name is required.</div>`; return; }
-        const fields = {
-          project_id: overlay.querySelector('#dnsp-project').value || null,
-          dnsp_name: name,
-          application_reference: overlay.querySelector('#dnsp-ref').value.trim() || null,
-          status: overlay.querySelector('#dnsp-status').value,
-          notes: overlay.querySelector('#dnsp-notes').value.trim() || null,
-        };
-        const { error } = record
-          ? await supabaseClient.from('dnsp_records').update(fields).eq('id', record.id)
-          : await supabaseClient.from('dnsp_records').insert(fields);
-        if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-        overlay.remove();
-        await loadDnsp();
-      });
-
-      if (record) {
-        overlay.querySelector('#dnsp-delete-btn').addEventListener('click', async () => {
-          if (!confirm('Delete this record?')) return;
-          const { error } = await supabaseClient.from('dnsp_records').delete().eq('id', record.id);
-          if (error) { alert(error.message); return; }
-          overlay.remove();
-          await loadDnsp();
+    async function pickJob(row, jobId) {
+      const msg = row.querySelector('.pick-msg');
+      row.querySelectorAll('button, select').forEach(b => { b.disabled = true; });
+      msg.innerHTML = `<p class="subtitle" style="margin:4px 0 0;">${jobId ? 'Filing...' : 'Removing...'}</p>`;
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        const res = await fetch('/.netlify/functions/portal-email-pick', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+          body: JSON.stringify({ email_id: row.dataset.email, project_id: jobId }),
         });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out.ok) throw new Error(out.error || 'Could not file that email.');
+        await Promise.all([loadDnsp(), loadPicks()]);
+      } catch (err) {
+        msg.innerHTML = `<div class="error-box" style="margin-top:6px;">${escapeHtml(err.message)}</div>`;
+        row.querySelectorAll('button, select').forEach(b => { b.disabled = false; });
       }
     }
-
-    document.getElementById('add-dnsp-btn').addEventListener('click', () => openDnspPanel(null));
 
     (async function () {
       const session = await requireLogin();
@@ -154,9 +148,9 @@
         await supabaseClient.auth.signOut();
         window.location.href = '/login.html';
       });
-      const { data: projects } = await supabaseClient.from('projects').select('id, name, job_number, quote_number').neq('pipeline_stage', 'archived').order('created_at', { ascending: false }).limit(200);
+      const { data: projects } = await supabaseClient.from('projects').select('id, name, job_number, quote_number').not('job_number', 'is', null).neq('pipeline_stage', 'archived').order('created_at', { ascending: false }).limit(300);
       projectOptions = projects || [];
-      await loadDnsp();
+      await Promise.all([loadDnsp(), loadPicks()]);
     })();
   </script>
 </body>

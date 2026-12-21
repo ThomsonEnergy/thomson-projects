@@ -15,6 +15,7 @@
 
 const { formbayCall, formbayPatch, formbayFile } = require('./formbay');
 const { FORMBAY_TASK } = require('./template-job-tasks');
+const { fileCcew } = require('./ccew-file');
 
 // Formbay's form status -> the STC line status the rest of the app uses (STC_STATUSES).
 const STC_STATUS = {
@@ -330,14 +331,9 @@ async function filePhoto(db, row, doc, bytes) {
 async function filePdf(db, row, doc, bytes) {
   const name = `${String(doc.name || 'Formbay document').replace(/[^a-zA-Z0-9 ._-]/g, '').trim() || 'Formbay document'}.pdf`;
   if (IS_CCEW.test(doc.name || '')) {
-    const path = `ccew/${row.project_id}/formbay-${doc.fileid}.pdf`;
-    const { error: upErr } = await db.storage.from('project-documents').upload(path, bytes, { contentType: 'application/pdf', upsert: true });
-    if (upErr) throw upErr;
     // Never replaces a certificate someone uploaded on the job.
-    const { data, error } = await db.from('projects').update({ ccew_file_path: path, ccew_not_required_reason: null })
-      .eq('id', row.project_id).is('ccew_file_path', null).select('id');
-    if (error) throw error;
-    if (data && data.length) return { ccew: path };
+    const ccew = await fileCcew(db, row.project_id, `formbay-${doc.fileid}.pdf`, bytes);
+    if (ccew) return { ccew };
   }
   const path = `${row.project_id}/formbay/${doc.fileid}-${name.replace(/\s+/g, '_')}`;
   const { error: upErr } = await db.storage.from('project-documents').upload(path, bytes, { contentType: 'application/pdf', upsert: true });

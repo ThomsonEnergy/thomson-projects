@@ -9,6 +9,8 @@
 // The battery job's Formbay task: done before the job, and ticked by itself when a Formbay form is
 // made or linked from the job's STCs tab (formbay-sync.js, item 123 B7). It does not hold the booking.
 const FORMBAY_TASK = 'Create the Formbay battery form (BSTC) from the STCs tab';
+// how the lodge task starts: _shared/portal-email-intake.js ticks it when the network's email arrives (item 116)
+const DNSP_TASK_START = 'Lodge the DNSP connection application';
 
 function tasksFor(template, a) {
   const pre = (description) => ({ description, task_type: 'prejob', required_before_scheduling: true });
@@ -56,7 +58,7 @@ function tasksFor(template, a) {
   if (template === 'battery') {
     rows.push(pre('Check the battery and inverter are on the CEC approved product list on the day of ordering (the list changes)'));
     rows.push(pre('Confirm the installer on the job holds SAA grid connected battery systems (GCBS) accreditation'));
-    rows.push(pre(`Lodge the DNSP connection application for the battery${a.dnsp ? ` (${a.dnsp})` : ''}${a.export_limit && a.export_limit !== 'Not known yet' ? `, export limit ${a.export_limit}` : ''}`));
+    rows.push(pre(`${DNSP_TASK_START} for the battery${a.dnsp ? ` (${a.dnsp})` : ''}${a.export_limit && a.export_limit !== 'Not known yet' ? `, export limit ${a.export_limit}` : ''}`));
     if (a.vpp_capable !== 'Yes') rows.push(pre('Battery not confirmed VPP capable: confirm with the supplier before ordering (required for the federal discount)'));
     if (a.cec_listed !== 'Yes') rows.push(pre('Battery not confirmed on the CEC approved list: confirm before ordering'));
     if (a.location_clear !== 'Yes') rows.push(pre('Agree a battery location that meets AS/NZS 5139 (not a habitable room, clear of exits, clearances, temperature) with the client'));
@@ -76,4 +78,4 @@ function tasksFor(template, a) {
   return rows;
 }
 
-module.exports = { tasksFor, FORMBAY_TASK };
+module.exports = { tasksFor, FORMBAY_TASK, DNSP_TASK_START };

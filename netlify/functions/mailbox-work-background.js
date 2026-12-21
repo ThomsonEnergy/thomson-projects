@@ -13,6 +13,8 @@
 //      drafts (_shared/email-agent.js).
 //   5. Supplier quotes (item 81): a supplier's reply to a request for quote with a file is filed on
 //      the job and read by Tally (_shared/supplier-quote-intake.js).
+//   6. Portal emails (item 116): Essential Energy, Endeavour and BCNSW eCert emails onto their jobs
+//      (_shared/portal-email-intake.js).
 // One run per mailbox at a time (mailboxes.busy_until). Starts itself again if time runs out.
 
 const { getAdminClient } = require('./_shared/require-admin');
@@ -22,6 +24,7 @@ const { scanInbox, suggestForSenders, runQueuedActions } = require('./_shared/ma
 const { runEmailAgent } = require('./_shared/email-agent');
 const { learnWritingStyle, wantsLearning } = require('./_shared/writing-style');
 const { sweepSupplierQuotes } = require('./_shared/supplier-quote-intake');
+const { sweepPortalEmails } = require('./_shared/portal-email-intake');
 const { runAgent } = require('./_shared/agent-log');
 const { requireInternal } = require('./_shared/require-internal');
 
@@ -161,6 +164,16 @@ async function mailboxWork() {
     } catch (err) {
       console.error('supplier quote sweep failed:', err.message);
       parts.push(`supplier quotes: ${String(err.message).slice(0, 120)}`);
+    }
+  }
+  // network application and BCNSW eCert emails onto their jobs (item 116)
+  if (Date.now() - startedAt < BUDGET_MS) {
+    try {
+      const pe = await sweepPortalEmails(admin);
+      if (pe.filed || pe.pick || pe.errors) parts.push(`portal emails: ${pe.filed} filed, ${pe.pick} waiting for a job${pe.errors ? `, ${pe.errors} failed` : ''}`);
+    } catch (err) {
+      console.error('portal email sweep failed:', err.message);
+      parts.push(`portal emails: ${String(err.message).slice(0, 120)}`);
     }
   }
   if (more) await startMailboxWork();

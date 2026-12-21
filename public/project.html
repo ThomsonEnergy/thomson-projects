@@ -3525,6 +3525,7 @@
 
             <div class="settings-panel${isStepQuote ? '' : ' active'}${!editMode ? ' job-card-grid' : ''}" id="panel-summary">
               ${project.job_number && !editMode ? '<div id="booking-notes-banner" style="grid-column:1 / -1; column-span:all;"></div>' : ''}
+              ${project.job_number && !editMode ? '<div id="network-application-card" style="grid-column:1 / -1; column-span:all;"></div>' : ''}
               ${!editMode && !isStepQuote && (project.notes || Object.keys(project.template_answers || {}).length) ? `
               <div class="card">
                 ${project.notes ? `
@@ -4410,6 +4411,7 @@
       if (document.getElementById('referral-chip') && (project.referrer_client_id || project.lead_id)) loadJsOnce('/js/referral-chip.js?v=3', () => typeof initReferralChip === 'function').then(() => initReferralChip(project)); // item 74b
       if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=1', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
       if (document.getElementById('booking-notes-banner')) loadJsOnce('/js/booking-notes-banner.js?v=1', () => typeof initBookingNotesBanner === 'function').then(() => initBookingNotesBanner(project)).catch(() => {}); // booking notes on the Summary
+      if (document.getElementById('network-application-card')) loadJsOnce('/js/network-application-card.js?v=1', () => typeof initNetworkApplicationCard === 'function').then(() => initNetworkApplicationCard(project)).catch(() => {}); // the job's network applications (item 116)
       if (document.getElementById('job-window-card')) loadJsOnce('/js/job-window.js?v=5', () => typeof initJobWindow === 'function').then(() => initJobWindow(project)); // item 92
 
       document.getElementById('toggle-line-items-btn').addEventListener('click', (e) => {
