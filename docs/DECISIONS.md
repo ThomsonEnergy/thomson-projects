@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 21 Dec 2026
 
+- 21 Dec 2026 (Jasper): item 164 (Build board live map) has its yes and is building in `claude/elegant-lovelace-p22a3k`, into `staging`. Backlog 164.
 - 21 Dec 2026 (Jasper): item 164: owner wants no extras on the Build board (yes with a tap, report tick-off, start a chat, push alerts): none saves real time. Plan stays as written, about 6 hours, waiting on yes. Backlog 164.
 - 21 Dec 2026 (Jasper): item 164: owner asked if the board can do more than show. Options written in the item: yes with a tap, tick a report off, start a chat from the board, push alerts. Recommended: the first two inside 164. Waiting on his pick. Backlog 164.
 - 21 Dec 2026 (Cooper): not doing three of Cooper's Bugs & Updates ideas: AI summary at the top of the job feed (Jasper against it), side by side tabs on the job card, quotes on a Gantt. Do not plan them; to be marked resolved on the Bugs & Updates page.
