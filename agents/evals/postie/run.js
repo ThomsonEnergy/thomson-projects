@@ -1,5 +1,5 @@
-// Runs Postie's filing cases (cases.json) through the real label pass
-// (_shared/email-agent.js chooseLabels) and prints pass or fail per case.
+// Runs Postie's cases (cases.json) through the real code (_shared/email-agent.js) and prints pass
+// or fail per case: filing (chooseLabels), and follow ups to an email nobody answered (writeDraft).
 //
 //   ANTHROPIC_API_KEY=... node agents/evals/postie/run.js
 //
@@ -7,13 +7,15 @@
 // environment for the run, never into the repo. Also checks the code's own evidence
 // check (evidenceFound) with no API call, so that part runs anywhere.
 const path = require('path');
-const { chooseLabels, evidenceFound, mentionsLabel, labelRuleFor } = require(path.join(__dirname, '..', '..', '..', 'netlify', 'functions', '_shared', 'email-agent.js'));
+const { chooseLabels, evidenceFound, mentionsLabel, labelRuleFor, draftTarget, draftTranscript, writeDraft } = require(path.join(__dirname, '..', '..', '..', 'netlify', 'functions', '_shared', 'email-agent.js'));
 const { withoutSignOff } = require(path.join(__dirname, '..', '..', '..', 'netlify', 'functions', '_shared', 'build-email-signature.js'));
+
+const { checkChase } = require('./check-chase.js');
 
 const cases = require('./cases.json');
 let failed = 0;
 const say = (ok, id, detail) => { if (!ok) failed++; console.log(`${ok ? 'pass' : 'FAIL'}  ${id}${detail ? `  ${detail}` : ''}`); };
-const CODE_CHECKS = 18;
+const CODE_CHECKS = 25;
 
 // 1. Code-only checks: the evidence rule and the pre-filter.
 say(evidenceFound('GC Wind Services', 'Subject: ... ats GC Wind Services Pty Ltd ...'), 'evidence: exact words found');
@@ -40,11 +42,24 @@ say(labelRuleFor(RULES, 'Eden <Eden@OceanBluePR.com.au>')?.label_id === 'L1', 'l
 say(labelRuleFor(RULES, 'Support <help@simpro.com>')?.label_id === null, 'label rule: the domain matches with no label');
 say(labelRuleFor(RULES, 'Someone <a@b.com>') === null, 'label rule: no rule, Postie decides');
 
+// Who a draft goes to (item 177): we wrote last, the people our own email went to; they did, them.
+const OWN = 'sales@thomsonenergy.com.au';
+for (const c of cases.chases) {
+  const t = draftTarget(c.messages, { ownAddress: OWN });
+  say(t && t.chase && t.to === c.expect.to && t.cc === c.expect.cc, `chase goes to our own last email's To and Cc: ${c.id}`);
+}
+const JAMES = cases.chases.find((c) => c.id === 'chase-after-a-conversation').messages;
+const reply = draftTarget(JAMES.slice(0, 1), { ownAddress: OWN });
+say(reply && !reply.chase && reply.to === 'james@example.com', 'draft: they wrote last, so a reply to them');
+const elsewhere = draftTarget(JAMES.slice(0, 1), { answered: { subject: 'Booking' }, ownAddress: OWN });
+say(elsewhere && elsewhere.chase && elsewhere.to === 'james@example.com', 'draft: we answered in another email, so a chase to them');
+say(draftTarget([{ ...JAMES[1], to_addresses: [OWN] }], { ownAddress: OWN }) === null, 'draft: an email only to ourselves has nobody to chase');
+
 // 2. The model, over the cases.
 (async () => {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    console.log(`skip  ${cases.cases.length} model cases: set ANTHROPIC_API_KEY to run them`);
+    console.log(`skip  ${cases.cases.length + cases.chases.length} model cases: set ANTHROPIC_API_KEY to run them`);
     process.exit(failed ? 1 : 0);
   }
   const codeFailed = failed;
@@ -65,6 +80,12 @@ say(labelRuleFor(RULES, 'Someone <a@b.com>') === null, 'label rule: no rule, Pos
     const ok = JSON.stringify(applied) === JSON.stringify(want) && newOk;
     say(ok, c.id, `applied ${JSON.stringify(applied)} (model said "${p.label}", sure ${p.sure}, evidence "${p.evidence}" ${p.verified ? 'found' : 'not found'}${p.new_label ? `, new label "${p.new_label}"` : ''}), wanted ${JSON.stringify(want)}`);
   }
-  console.log(`${CODE_CHECKS} code checks, ${codeFailed} failed; ${cases.cases.length} model cases, ${failed - codeFailed} failed, ${usage.input_tokens + usage.output_tokens} tokens`);
+  await Promise.all(cases.chases.map(async (c) => {
+    const transcript = draftTranscript(c.messages);
+    const body = await writeDraft(apiKey, { writer: 'the Thomson Energy office team (sales@)', subject: c.subject, transcript, chase: true, onRequest: true }, usage);
+    const wrong = checkChase(body || '', { transcript, ...c.expect });
+    say(!wrong.length, c.id, `${wrong.join('; ')}\n${body}\n`);
+  }));
+  console.log(`${CODE_CHECKS} code checks, ${codeFailed} failed; ${cases.cases.length + cases.chases.length} model cases, ${failed - codeFailed} failed, ${usage.input_tokens + usage.output_tokens} tokens`);
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error('run failed:', e.message); process.exit(2); });

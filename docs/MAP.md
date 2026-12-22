@@ -62,7 +62,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### inbox.html: Inbox - TEops
 
 - Loads: `supabase-client.js`, `theme.js`, `email-view.js`, `email-compose.js`, `inbox-mine.js`
-- Loads when needed: `inbox-connect.js`, `inbox-cleanup.js`
+- Loads when needed: `inbox-label-editor.js`, `inbox-connect.js`, `inbox-cleanup.js`
 - Calls functions: `sync-gmail-now`
 
 ### incident.html: Incident - Thomson Energy
@@ -359,7 +359,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
 - **inbox-cleanup.js**: Clean up (Inbox > Tools): scans the whole Gmail inbox by sender and archives, marks read or unsubscribes a sender in one tap. Loaded by: inbox.html.
 - **inbox-connect.js**: My inbox: connect (the Workplace Surveillance Act notice, the Google sign-in) and disconnect. Loaded by: inbox.html. Calls: `google-oauth-start`.
-- **inbox-mine.js**: Inbox > Mine (item 161): every open conversation the signed-in person is handling (email_threads.assigned_to, "I've got this"), in every inbox they ... Loaded by: home.html, inbox.html.
+- **inbox-label-editor.js**: The New label and Edit label box in the Inbox: name, what belongs here, finished, delete. Loaded by: inbox.html.
+- **inbox-mine.js**: Inbox > Mine (items 161 and 177): the conversations the signed-in person is handling (email_threads.assigned_to, "I've got this"), in every inbox ... Loaded by: home.html, inbox.html.
 - **inspection-templates.js**: Settings > Inspection Checklists (settings.html, pricing roles). Loaded by: settings.html.
 - **invoice-actions.js**: The invoice panel and every action on an invoice after it is made (item 61): email to the client, send a reminder, push to Xero, edit amounts (while ... Loaded by: supabase-client.js. Calls: `create-credit-note`, `push-credit-note-to-xero`, `push-invoice-to-xero`, `raise-interest-invoice`, `update-invoice-details`.
 - **invoice-claim.js**: The claim panel on a quoted job: "Invoice project" and each stage's "Invoice next claim" on the job page, and the Variations tab's invoice button ... Loaded by: supabase-client.js. Calls: `bill-variations`, `create-invoice`, `price-variations`.
@@ -781,7 +782,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **cut-out-picture** [requirePricingRole]: Pricing roles (the picture editor on a quote, js/photo-compose.js). Cuts the equipment out of a picture: sends the picture to the cut-out service and ... Called by: js/photo-compose.js. Shared: get-integration-key, require-pricing-role.
 - **decline-by-client**: Public, called from the client's own quote or variation page (the "Decline" button). Security is the random token, the same as accept-quote.js / ... Called by: quote.html. Shared: require-admin.
 - **delete-variation** [requireActiveUser]: Deletes a logged variation along with its stage (cost centre). Called by: project.html. Shared: require-active-user.
-- **draft-reply-background** [requireInternal]: Background: Draft reply pressed in the Inbox (item 55). Postie drafts one conversation the same way it drafts Priority mail, in the mailbox's voice ... Called by: fn email-actions. Shared: agent-log, email-agent, mailboxes, require-admin, require-internal.
+- **draft-reply-background** [requireInternal]: Background: Draft reply pressed in the Inbox (item 55), or Follow up in Inbox > Mine (item 177: we wrote last, so a short chase to the people we ... Called by: fn email-actions. Shared: agent-log, email-agent, mailboxes, require-admin, require-internal.
 - **email-actions** [requireActiveUser]: Everything on the Inbox page that also has to change Gmail, or that staff cannot write directly. Called by: js/email-compose.js, settings.html. Calls: `draft-reply-background`. Shared: check-caller, get-integration-key, gmail-sync, mailboxes, require-active-user, require-internal, site-url.
 - **extract-credential-doc** [requireActiveUser]: Any active logged-in user - covers both an admin adding a company insurance policy and a staff member uploading their own licence certificate from ... Called by: js/supabase-client.js. Shared: claude-json, get-integration-key, require-active-user.
 - **extract-email-job** [requireActiveUser]: Reads a shared-inbox conversation and pulls out what is needed to start a quote or a job from it: who the real client is (not always the sender - an ... Called by: js/email-compose.js. Shared: claude-json, get-integration-key, mailboxes, require-active-user.

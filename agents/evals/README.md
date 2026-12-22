@@ -13,4 +13,4 @@ A case holds the input as the agent would see it (names and private details remo
 
 Runners are written per agent because each one's inputs differ (an email thread, a chat message, a PDF). Until an agent has a runner, its `cases.json` is still the list a chat checks by hand after a change, and the PR says so.
 
-Sets today: `postie/` (filing and labels: 6 cases, the GCW dispute emails that were right and the 4 that were wrong on 27 Oct 2026, plus one topic label; `run.js` runs the code checks anywhere and the model cases with `ANTHROPIC_API_KEY` set).
+Sets today: `postie/` (filing and labels: 6 cases, the GCW dispute emails that were right and the 4 that were wrong on 27 Oct 2026, plus one topic label; 4 chase cases, the follow up written for an email nobody answered, 22 Dec 2026; `run.js` runs the code checks anywhere and the model cases with `ANTHROPIC_API_KEY` set).

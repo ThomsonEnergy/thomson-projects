@@ -1,4 +1,5 @@
-// Background: Draft reply pressed in the Inbox (item 55). Postie drafts one conversation the
+// Background: Draft reply pressed in the Inbox (item 55), or Follow up in Inbox > Mine (item 177:
+// we wrote last, so a short chase to the people we wrote to). Postie drafts one conversation the
 // same way it drafts Priority mail, in the mailbox's voice, and saves it as an open draft in
 // email_drafts and Gmail Drafts; the Inbox waits for that row and fills the reply box.
 //

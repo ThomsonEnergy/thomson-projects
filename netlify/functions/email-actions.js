@@ -16,7 +16,7 @@
 //   accept_job / dismiss_job       { thread_id }        the agent's suggested job
 //   assign           { thread_id, user_id | null }      who is handling it ("I've got this", assign, unassign)
 //   set_auto_labels  { mailbox_id, on }                 let the agent make labels itself (sales@: Admin, Finance, Sales)
-//   draft_reply      { thread_id }        Postie drafts this conversation in the background (draft-reply-background.js)
+//   draft_reply      { thread_id }        Postie drafts a reply, or a follow up when we wrote last, in the background (draft-reply-background.js)
 //   save_draft       { draft_id?, mailbox_id, thread_id?, to, cc, subject, body }
 //   discard_draft    { draft_id }
 //   cleanup_scan     { mailbox_id }                    start (or start again) the clean up scan
@@ -260,12 +260,13 @@ exports.handler = async (event) => {
         return json(200, { ok: true, label });
       }
       case 'draft_reply': {
-        // Draft reply in the Inbox (item 55): Postie drafts this one in the background
+        // Draft reply in the Inbox (item 55) and Follow up in Mine (item 177, we wrote last, they may
+        // never have written): Postie drafts this one in the background
         const t = await ownThread(body.thread_id);
         const { count } = await admin.from('email_drafts').select('id', { count: 'exact', head: true }).eq('thread_id', t.thread.id).eq('status', 'draft');
         if (count) throw new Refused('There is already a draft on this conversation.');
-        const { count: fromThem } = await admin.from('emails').select('id', { count: 'exact', head: true }).eq('thread_id', t.thread.id).eq('direction', 'inbound');
-        if (!fromThem) throw new Refused('Nothing to reply to: every email here is from us.');
+        const { count: emails } = await admin.from('emails').select('id', { count: 'exact', head: true }).eq('thread_id', t.thread.id);
+        if (!emails) throw new Refused('There is no email here to answer or follow up.');
         await getIntegrationKey('anthropic').catch(() => { throw new Refused('Drafting needs the AI key in Settings > API Keys.'); });
         const res = await fetch(`${selfBaseUrl()}/.netlify/functions/draft-reply-background`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', ...internalHeaders() },
