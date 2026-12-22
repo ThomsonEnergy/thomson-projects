@@ -10,6 +10,7 @@
 // email tables (through _shared/send-recorded-email.js).
 
 const { requireActiveUser } = require('./_shared/require-active-user');
+const { refusedAnswer } = require('./_shared/check-caller');
 const { sendAsUser } = require('./_shared/send-recorded-email');
 const E = require('./_shared/schedule-emails');
 const { portalLine } = require('./_shared/portal-mail');
@@ -22,7 +23,10 @@ const PRICING = ['admin', 'finance', 'sales'];
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
   const auth = await requireActiveUser(event);
-  if (!auth) return json(403, { ok: false, error: 'Not authorized' });
+  if (!auth) {
+    const { statusCode, error } = refusedAnswer(event, 'Nothing was sent. Try again.');
+    return json(statusCode, { ok: false, error });
+  }
   const { supabaseAdmin: admin, user } = auth;
   try {
     const body = JSON.parse(event.body || '{}');

@@ -19,6 +19,7 @@
 // not just in this app.
 
 const { requireActiveUser } = require('./_shared/require-active-user');
+const { refusedAnswer } = require('./_shared/check-caller');
 const { PRICING_ROLES } = require('./_shared/require-pricing-role');
 const { FINANCE_ROLES } = require('./_shared/require-finance-role');
 const { GMAIL_MAILBOX } = require('./_shared/google-client');
@@ -102,7 +103,8 @@ exports.handler = async (event) => {
 
   const auth = await requireActiveUser(event);
   if (!auth) {
-    return { statusCode: 403, body: JSON.stringify({ ok: false, error: 'Not authorized' }) };
+    const { statusCode, error } = refusedAnswer(event, 'Nothing was sent. Press Send again.');
+    return { statusCode, body: JSON.stringify({ ok: false, error }) };
   }
 
   try {
