@@ -1,6 +1,7 @@
 // Done means for item 158 (Schedule bars by hours), as clicks. Runs on the desktop view of
 // schedule.html as sales@staging.test. Makes its own bookings (note "item158") in a quiet week
 // and takes them out again at the end, also when a step fails.
+// No shot() while the mouse is down: a full page picture resizes the window and can end the drag.
 const WEEK = ['2027-03-01', '2027-03-02', '2027-03-03'];
 const NOTE = 'item158';
 
@@ -50,9 +51,9 @@ module.exports = async (page, { shot }) => {
     await page.mouse.move(from.x + 90, from.y + 12, { steps: 6 });
     await page.mouse.move(to.x + 40, to.y + 12, { steps: 8 });
     check(await page.locator('.wk-float').count() === 1, 'the bar lifts');
-    await shot('week-dragging');
     await page.mouse.up();
     await cellOf(ids.a, WEEK[2]).locator(`[data-id="${id('a', 0, '07')}"]`).waitFor(); // moved to the other day
+    await shot('week-moved');
     await barOf(id('b', 0, '07')).click({ button: 'right' });
     await page.locator('.sm-menu').waitFor();
     await shot('week-menu');
@@ -99,9 +100,11 @@ module.exports = async (page, { shot }) => {
     await page.mouse.move(board.x + board.width - 20, l.y + 10, { steps: 8 });
     await page.waitForFunction(() => /^19:00 - 20:00/.test((document.querySelector('.drag-tip') || {}).textContent || ''));
     await page.mouse.move(board.x + board.width - 200, l.y + 10, { steps: 5 });
-    const tip = await page.textContent('.drag-tip'); await shot('day-evening'); await page.mouse.up();
+    await page.waitForTimeout(500); // held still inside the board: it must not turn into a delete
+    const tip = await page.textContent('.drag-tip'); await page.mouse.up();
     await page.locator('.undo-toast', { hasText: tip.slice(0, 13) }).waitFor(); await settle();
-    check(tip >= '16', `dropped after 4pm (${tip})`);
+    check(/^1[6-9]:\d\d - /.test(tip), `dropped after 4pm (${tip})`);
+    await shot('day-evening');
     const now = await late.boundingBox();
     check(now.x > board.x && now.x + now.width < board.x + board.width + 2, 'the booking just dropped is still on screen');
 
