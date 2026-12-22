@@ -117,12 +117,15 @@
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/email-compose.js?v=19"></script>
   <script src="/js/theme.js?v=2"></script>
+  <script src="/js/lead-client.js?v=1"></script>
   <script>
     // Editing a saved quote now happens on the quote's own page, in steps (backlog item 27).
     const editId = new URLSearchParams(window.location.search).get('id');
     if (editId) window.location.replace(`/project.html?id=${encodeURIComponent(editId)}&tab=quote`);
 
     let prefillLeadId = null;
+    let fillFromLead = null; // puts the lead's own details in the client and site boxes
+    let leadAddress = '';
     let prefillReferrerId = null;
     let prefillLeadAnswers = {};
     let prefillEmailThreadId = null; // quote started from an inbox conversation
@@ -161,7 +164,9 @@
 
     document.getElementById('clear-client-btn').addEventListener('click', () => {
       document.getElementById('client-search-input').value = '';
+      const hadClient = !!selectedClientId;
       setSelectedClient(null);
+      if (fillFromLead && hadClient) fillFromLead();
     });
 
     let clientSearchTimeout = null;
@@ -194,6 +199,9 @@
             const client = data.find(c => c.id === row.dataset.id);
             document.getElementById('client-search-input').value = client.name;
             setSelectedClient(client);
+            // the last client's address went with them: a lead's work is still at the lead's own site
+            const address = document.getElementById('p-address');
+            if (leadAddress && !address.value) address.value = leadAddress;
           });
         });
         resultsEl.style.display = 'block';
@@ -373,18 +381,29 @@
       if (prefillLeadId) {
         const { data: lead } = await supabaseClient.from('leads').select('*').eq('id', prefillLeadId).maybeSingle();
         if (lead) {
-          const sourceLabels = { package: 'Package click', brand: 'Brand click', calculator: 'Solar calculator', enquiry_modal: 'Enquiry form' };
-          document.getElementById('p-name').value = `${lead.name || 'New enquiry'} - ${lead.ai_title || sourceLabels[lead.source] || lead.source}`;
-          document.getElementById('p-client').value = lead.name || '';
-          document.getElementById('p-email').value = lead.email || '';
-          document.getElementById('p-phone').value = lead.phone || '';
-          document.getElementById('p-address').value = lead.address_formatted || lead.address_line || '';
+          document.getElementById('p-name').value = leadWorkName(lead);
+          // the client with the lead's email or phone is picked first (item 170), then what the lead typed goes
+          // on this quote; anything the lead left out stays as the client has it. Clear goes back to the lead alone.
+          leadAddress = lead.address_formatted || lead.address_line || '';
+          fillFromLead = () => {
+            const fromLead = { 'p-client': lead.name, 'p-email': lead.email, 'p-phone': lead.phone, 'p-address': leadAddress };
+            for (const [id, v] of Object.entries(fromLead)) if (v || !selectedClientId) document.getElementById(id).value = v || '';
+            if (!selectedClientId) document.getElementById('p-payment-terms').value = 'cod';
+            sitePicker.refresh();
+          };
+          try {
+            const client = await findClientForLead(lead);
+            if (client) {
+              document.getElementById('client-search-input').value = client.name;
+              setSelectedClient(client);
+            }
+          } catch (err) {
+            console.error('lead client lookup:', err.message);
+            document.getElementById('selected-client-note').textContent = 'Could not check for an existing client. Search above before you create the quote.';
+          }
+          fillFromLead();
           prefillBrief = lead.ai_summary || '';
-          const qandaRows = Object.entries(lead.details || {}).filter(([k]) => k !== 'attachments');
-          const qanda = qandaRows.length
-            ? qandaRows.map(([k, v]) => `${k}: ${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v}`).join('\n')
-            : '(no further details captured)';
-          document.getElementById('p-notes').value = `Website enquiry (${sourceLabels[lead.source] || lead.source}), ${new Date(lead.created_at).toLocaleDateString('en-AU')}.\n\n${lead.ai_summary ? lead.ai_summary + '\n\n' : ''}${qanda}`;
+          document.getElementById('p-notes').value = leadContextText(lead);
           prefillLeadNeedsVisit = !!lead.needs_site_visit;
           // a referred lead (item 74b): who sent it (no reward when they were already a client), and the
           // answers given on the referral link under the quote's own question ids

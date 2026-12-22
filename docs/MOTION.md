@@ -1,6 +1,6 @@
 # Motion: how TEops moves
 
-Owner's rule from 16 Dec 2026: use these nine moves when building, so the app feels alive. `CLAUDE.md` ("How the owner works") and `/code-structure` point here. Each one goes in as the page it belongs to is touched, written once in `style.css`, `public/css/motion.css` or `public/js/` and reused, never copied per page. Built so far (21 Dec 2026, item 164, Build board): tab pill glide, skeleton handoff, search expand and origin-aware grow, in `public/css/motion.css` and `public/js/motion.js`; velocity tilt (22 Dec 2026, item 158, Schedule), `dragTilt` in `motion.js` on its own; the next page loads those two files rather than writing its own.
+Owner's rule from 16 Dec 2026: use these nine moves when building, so the app feels alive. `CLAUDE.md` ("How the owner works") and `/code-structure` point here. Each one goes in as the page it belongs to is touched, written once in `style.css`, `public/css/motion.css` or `public/js/` and reused, never copied per page. Built so far (21 Dec 2026, item 164, Build board): tab pill glide, skeleton handoff, search expand and origin-aware grow, in `public/css/motion.css` and `public/js/motion.js`; velocity tilt (22 Dec 2026, item 158, Schedule), `dragTilt` in `motion.js` on its own; the next page loads those two files rather than writing its own. Hold to confirm is built too, in `public/js/hold-confirm.js` (`holdToConfirm(button, onConfirm, ms)`): booked people, feed posts, job contacts and Change to quote use it.
 
 ## The nine moves (owner's words)
 
