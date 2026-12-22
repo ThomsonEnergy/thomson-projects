@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-112 built items, newest number first.
+113 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 176 | [Edit amounts keeps a credit variation on the invoice](archive/backlog/176-edit-amounts-keeps-a-credit-variation.md) |  | Built 22 Dec 2026, straight to `main` (bug fix, migration 20270208000000). Spec A22. |
 | 175 | [Save changes on an invoice straight after creating it](archive/backlog/175-save-changes-after-an-invoice-is-created.md) |  | Built 22 Dec 2026, straight to `main` (bug fix). Spec A22. |
 | 170 | [Change a job made from a lead by mistake back to a quote](archive/backlog/170-change-a-lead-job-back-to-a-quote.md) | Cooper | Built 22 Dec 2026 (Cooper), on `staging` in PR 1041, goes live on release night. Spec A03. |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](archive/backlog/166-feed-who-liked-and-edit-post.md) | Cooper | Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19. |

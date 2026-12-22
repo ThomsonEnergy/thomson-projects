@@ -560,6 +560,7 @@ function openEditInvoicePanel(invoice, project, onDone) {
       const stcCap = Math.max(0, credit.stcRemaining + sumOf(rows, 'stc'));
       const bstcCap = Math.max(0, credit.bstcRemaining + sumOf(rows, 'bstc'));
       if (newRows.some((r, i) => ['labour', 'material', 'stc', 'bstc'].some(k => r[k] < 0 && r[k] !== rows[i][k]))) throw new Error('Amounts cannot be negative.');
+      if (newRows.some((r, i) => !rows[i].credit && r.labour + r.material < 0)) throw new Error('A stage total cannot be negative.');
       if (rows.some(r => r.credit) && sumOf(newRows, 'labour') + sumOf(newRows, 'material') <= 0) throw new Error('This invoice carries a credit, so it needs more work on it than the credit.');
       if (sumOf(newRows, 'stc') > stcCap + 0.01) throw new Error(`The STC credit on this invoice can be at most ${money(stcCap)}: the quote's credit less what other invoices already hold.`);
       if (sumOf(newRows, 'bstc') > bstcCap + 0.01) throw new Error(`The BSTC credit on this invoice can be at most ${money(bstcCap)}: the quote's credit less what other invoices already hold.`);
