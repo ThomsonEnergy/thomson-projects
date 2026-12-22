@@ -90,7 +90,8 @@
     <div id="mt-detail-view" style="display:none;"></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=181"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
+  <script src="/js/urgent.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/meeting-recorder.js?v=2"></script>
   <script>
@@ -259,6 +260,7 @@
       if (!rows.length) { el.innerHTML = '<p class="subtitle">Nothing here.</p>'; return; }
       el.innerHTML = rows.map(t => actionRow(t, true)).join('');
       bindActionEvents(el, rows, null);
+      teUrgent.fill(el);
     }
 
     // ---------- action rows ----------
@@ -279,7 +281,7 @@
       return `<div class="mt-row" data-id="${t.id}">
         <input type="checkbox" class="mt-check" data-act="toggle" data-id="${t.id}" ${t.completed ? 'checked' : ''} title="${t.completed ? 'Mark as not done' : 'Tick off when done'}" />
         <div class="mt-main">
-          <div class="mt-desc ${t.completed ? 'done' : ''}">${escapeHtml(t.description)}</div>
+          <div class="mt-desc ${t.completed ? 'done' : ''}">${escapeHtml(t.description)}${t.urgent && !t.completed ? ' ' + teUrgent.mark : ''}</div>
           <div class="mt-meta">
             <span>${escapeHtml(who)}</span>
             ${t.projects ? `<a class="link-quiet" href="/project.html?id=${t.project_id}">${escapeHtml(projectRef(t.projects))}</a>` : ''}
@@ -289,6 +291,7 @@
             ${showMeeting && t.meetings ? `<a class="link-quiet" href="/meetings.html?id=${t.meeting_id}">From: ${escapeHtml(t.meetings.title)}</a>` : ''}
             ${actionStatus(t)}
           </div>
+          ${t.urgent && t.assigned_to_user_id ? teUrgent.seenLine('task', t.id, t.assigned_to_user_id) : ''}
           <div class="mt-btns">
             ${t.completed && !t.followed_up_at ? `<button type="button" data-act="confirm" data-id="${t.id}">Confirm followed up</button>` : ''}
             ${reminderDue ? `<button type="button" class="secondary" data-act="snooze1" data-id="${t.id}">Snooze 1 day</button><button type="button" class="secondary" data-act="snooze7" data-id="${t.id}">Snooze 1 week</button>` : ''}
@@ -381,6 +384,7 @@
         <input id="ap-desc" value="${editing ? escapeHtml(task.description) : ''}" placeholder="e.g. Send Bob the revised quote" />
         <label>Who is responsible</label>
         <select id="ap-who">${staffOptions(editing ? task.assigned_to_user_id : null, 'Nobody yet - anyone can pick it up')}</select>
+        ${teUrgent.tick()}
         <label>Due date</label>
         <input type="date" id="ap-due" value="${editing && task.due_date ? task.due_date : ''}" />
         <label>Job</label>
@@ -411,6 +415,13 @@
         else if (p === 'week') o.querySelector('#ap-remind').value = `${addDays(todayStr(), 7)}T08:00`;
         else setRemind(null, p === 'due-before' ? -1 : 0);
       }));
+      // Urgent: once it is for someone else (item 187)
+      const whoEl = o.querySelector('#ap-who');
+      const aimUrgent = () => teUrgent.aim(o, !!whoEl.value && whoEl.value !== me && !(editing && task.completed));
+      whoEl.addEventListener('change', aimUrgent);
+      aimUrgent();
+      const tickShown = () => !o.querySelector('.urg-tick').hidden;
+      if (editing && task.urgent && tickShown()) o.querySelector('.urg-check').checked = true;
       o.querySelector('#ap-cancel').addEventListener('click', () => o.remove());
       o.querySelector('#ap-save').addEventListener('click', async () => {
         const msg = o.querySelector('#ap-msg');
@@ -421,6 +432,8 @@
           description, assigned_to_user_id: who, due_date: o.querySelector('#ap-due').value || null,
           remind_at: fromLocalInput(o.querySelector('#ap-remind').value),
           project_id: o.querySelector('#ap-job').value || null,
+          // no tick to see (it is mine, or done): saving leaves it as it was
+          urgent: tickShown() ? teUrgent.ticked(o) : !!(editing && task.urgent && who === task.assigned_to_user_id),
         };
         const btn = o.querySelector('#ap-save'); btn.disabled = true;
         const res = editing
@@ -671,6 +684,7 @@
       tasks.sort((a, b) => rank(a) - rank(b));
       el.innerHTML = tasks.map(t => actionRow(t, false)).join('');
       bindActionEvents(el, tasks, currentMeeting || m);
+      teUrgent.fill(el);
     }
 
     // ---------- tabs / boot ----------

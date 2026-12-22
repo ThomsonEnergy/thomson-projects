@@ -10,7 +10,7 @@
 // Reads feed_posts. Remembers on this device, per person, the newest post they have had on screen.
 let _homeFeedScript = null;
 function homeFeedScript() {
-  _homeFeedScript = _homeFeedScript || loadJsOnce('/js/feed.js?v=14', () => typeof renderFeedList === 'function')
+  _homeFeedScript = _homeFeedScript || loadFeed()
     .catch((err) => { _homeFeedScript = null; throw err; });
   return _homeFeedScript;
 }

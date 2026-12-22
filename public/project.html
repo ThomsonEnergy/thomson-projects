@@ -31,7 +31,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=181"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -49,7 +49,6 @@
     .roi-preview .roi-fig figcaption { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#1a6be6; margin-bottom:4px; }
   </style>
   <script src="/js/prebuild-form.js?v=7"></script>
-  <script src="/js/feed.js?v=14"></script>
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=20"></script>
   <script src="/js/po-bills-match.js?v=2"></script>
@@ -4184,6 +4183,7 @@
       if (feedTab) {
         let feedLoaded = false;
         feedTab.addEventListener('click', async () => {
+          try { await loadFeed(); } catch (err) { document.getElementById('job-feed-list').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; return; }
           const { data: { user } } = await supabaseClient.auth.getUser();
           const feedOpts = { myUserId: user.id, projectId: project.id, isAdmin: (await getMyRole()) === 'admin' };
           if (!feedLoaded) {
@@ -7068,7 +7068,7 @@
     }
 
     // Select mode (item 30): tapping a photo picks it instead of opening it; "Post to feed" then
-    // posts the picked photos to the job feed with a message and tags (openFeedPhotoPost, feed.js).
+    // posts the picked photos to the job feed with a message and tags (openFeedPhotoPost, js/feed.js, loadFeed).
     const sitePhotoSelect = { on: false, ids: [], urlById: {} };
     function sitePhotoSelectRefresh() {
       document.querySelectorAll('#site-photos-list .site-photo-view').forEach(img => {
@@ -7162,7 +7162,7 @@
         });
         img.addEventListener('click', () => openPhotoLightbox(urls, parseInt(img.dataset.i), {
           captions,
-          onPostToFeed: (i) => openFeedPhotoPost({ projectId, photos: [{ id: photos[i].id, url: photos[i].url }], onPosted: () => {
+          onPostToFeed: async (i) => { await loadFeed(); openFeedPhotoPost({ projectId, photos: [{ id: photos[i].id, url: photos[i].url }], onPosted: () => {
             sitePhotoPostedMsg();
             const m = document.getElementById('lb-msg');
             if (m) { m.style.color = '#86efac'; m.textContent = 'Posted to the job feed.'; }
@@ -7216,9 +7216,10 @@
       });
       document.getElementById('site-photo-select-btn')?.addEventListener('click', () => sitePhotoSelectMode(true));
       document.getElementById('site-photo-select-cancel')?.addEventListener('click', () => sitePhotoSelectMode(false));
-      document.getElementById('site-photo-post-btn')?.addEventListener('click', () => {
+      document.getElementById('site-photo-post-btn')?.addEventListener('click', async () => {
         const picked = sitePhotoSelect.ids.map(id => ({ id, url: sitePhotoSelect.urlById[id] })).filter(p => p.url);
         if (!picked.length) return;
+        await loadFeed();
         openFeedPhotoPost({ projectId, photos: picked, onPosted: () => { sitePhotoSelectMode(false); sitePhotoPostedMsg(); } });
       });
     }

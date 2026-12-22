@@ -2791,7 +2791,7 @@ function loadGlobalSearch() {
   if (window.__globalSearchScript || !document.querySelector('.topbar-right')) return;
   window.__globalSearchScript = true;
   const s = document.createElement('script');
-  s.src = '/js/global-search.js?v=7';
+  s.src = '/js/global-search.js?v=8';
   document.head.appendChild(s);
 }
 
@@ -2944,7 +2944,7 @@ function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
   const s = document.createElement('script');
-  s.src = '/js/notifications.js?v=19';
+  s.src = '/js/notifications.js?v=20';
   document.head.appendChild(s);
 }
 
@@ -6797,9 +6797,11 @@ function loadJsOnce(src, isLoaded) {
   });
 }
 // js/urgent.js (item 162) for the feed and the job's Tasks card. No signal: they still draw, without the Urgent parts.
-const loadUrgent = () => loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent).catch(() => {
+const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
+// The company feed's file: Home, a job's Feed tab and photo posts, and the tag boxes on Updates and ideas.
+const loadFeed = () => loadJsOnce('/js/feed.js?v=15', () => typeof renderFeedList === 'function');
 // Address boxes (item 103): any <input data-address> gets Google's address suggestions the first
 // time it is focused, on every page, and addressColumnsFor(input) gives the parts to save beside
 // its text ({ address_parts, lat, lng }). The how is in /js/address-box.js.
