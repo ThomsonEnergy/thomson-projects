@@ -26,6 +26,7 @@
 10. **Add a line (Cooper, 22 Dec 2026):** a box at the bottom of every open note except PDFs: type, Enter, it goes on the end. It is added to the latest text on the server, so two people adding at once both keep their line, with no "changed" warning. Works with no signal like any other typing.
 11. **Photos in a note (Cooper, 22 Dec 2026):** a camera button on every open entry, PDFs too: take one or pick many, shown as small pictures under the text, tap to see full size, with an optional caption that search and Sparky find. Whoever added it and the pricing roles can remove one. Deleting a note keeps its photos for Bring back. A photo needs signal to upload; a failed one stays with Retry.
 12. **Favourites (Cooper, 22 Dec 2026):** a star on each entry, each person's own; starred ones sit at the top of the list on every device they use.
+13. **Long entries never take over the page (Cooper, 23 Dec 2026, on the 46 page Selectronic PDF):** an open entry's title line, with its buttons and a **Close** button, stays at the top of the list while its text scrolls under it (under the top bar on a phone). Close folds it and lands back on that entry in the list, not somewhere else. Only one entry is open at a time: opening another closes the last (anything typed is saved first; if it could not save, it stays open). Tapping the title of a PDF opens the PDF itself, which reads properly; its raw text stays behind a small "Show the text".
 
 How: the list and editor move out of the page into new `public/js/knowledge-list.js`; `holdToConfirm` from `js/hold-confirm.js` is reused. One migration: tables `knowledge_photos` (files in the `knowledge-files` bucket, through `compressImage()`) and `knowledge_favourites` (own rows only), a function that adds one line to an entry, captions included in Sparky's search, table `knowledge_versions` (staff read, written only by a trigger on `knowledge_entries`; one copy per person per editing session, not one per autosave; a delete stores the whole row and its photo rows, with no foreign key so it outlives the entry), a function that puts a deleted entry back with its old id (its pages rebuild by the trigger already there), a function to remove one for good, and a delete policy on `knowledge_entries` for the person who added it and the pricing roles.
 
@@ -41,6 +42,8 @@ How: the list and editor move out of the page into new `public/js/knowledge-list
 - Two phones each add a line to the same note at once: both lines are there.
 - Add two photos to a note, one with a caption: both open full size, searching the caption finds the note, and they come back with it after Delete and Bring back.
 - Star a note: it is at the top for you, on the phone and the laptop, and not for anyone else.
+- Open the text of a 46 page PDF and scroll to page 20: its title and Close are still at the top. Tap Close: it folds and you are back on that entry. Same on a phone.
+- Open a second note: the first one closes.
 - Search everything, tap a Knowledge result: that entry is open.
 - Ask Sparky about the new line: it finds it.
 
