@@ -4,7 +4,7 @@
 module.exports = async (page, { base, shot }) => {
   const check = (ok, what) => { if (!ok) throw new Error(what); };
   const inv = (id) => page.evaluate(async (i) => (await supabaseClient.from('invoices').select('id, invoice_number, invoice_token, show_quote_lines, notes, pdf_path, labour_amount, material_amount, invoice_line_items(id)').eq('project_id', i).order('created_at')).data, id);
-  const stock = (id) => page.evaluate(async (i) => Number((await supabaseClient.from('materials').select('quantity_on_hand').eq('id', i).single()).data.quantity_on_hand), id);
+  const stock = (id) => page.evaluate(async (i) => Number((await supabaseClient.from('material_stock_by_location').select('quantity').eq('material_id', i).eq('location_type', 'warehouse').single()).data.quantity), id);
   const clean = () => page.evaluate(async () => {
     const { data: jobs } = await supabaseClient.from('projects').select('id').like('name', 'item175 %');
     const ids = (jobs || []).map(j => j.id);
@@ -25,6 +25,9 @@ module.exports = async (page, { base, shot }) => {
     await page.click(btn);
   };
 
+  let refused = '';
+  page.on('response', async (r) => { if (r.status() >= 400 && !/polish-text/.test(r.url()) && /netlify\/functions/.test(r.url())) refused = `${r.url().split('/').pop()}: ${await r.text().catch(() => '')}`; });
+
   await clean();
   try {
     const d = await page.evaluate(async () => {
@@ -41,6 +44,7 @@ module.exports = async (page, { base, shot }) => {
       const q = await job('item175 quoted', { status: 'accepted', pipeline_stage: 'job_booked' });
       await centre(q, 'Switchboard', 0, 1000);
       const mat = must(await supabaseClient.from('materials').insert({ name: 'item175 powerpoint', cost_price: 10, quantity_on_hand: 20, kind: 'part' }).select('id').single()).id;
+      must(await supabaseClient.rpc('stock_set_count', { p_material_id: mat, p_loc: 'warehouse', p_vehicle_id: null, p_new: 20, p_reason: 'item175' }));
       return { a, b, q, mat };
     });
 
@@ -52,13 +56,13 @@ module.exports = async (page, { base, shot }) => {
     await page.fill('#vsp-qty', '2'); await page.fill('#vsp-search', 'item175');
     await page.locator('.vsp-row').first().click();
     await page.waitForSelector('.ia-item-qty');
-    await page.locator('[class*="ia-"][title="Bill this line"]').first().uncheck();
+    await page.locator('[class*="ia-"][title="Bill this line"]').first().click(); // click, not uncheck: the row moves down and uncheck would press the next one too
     await save.click();
-    await page.waitForSelector('.ia-foot .success-box:has-text("Created")', { timeout: 60000 });
+    await page.waitForSelector('.ia-foot .success-box:has-text("Created")', { timeout: 30000 });
     check(!(await save.isVisible()), 'no Save while nothing is changed');
-    check(await stock(d.mat) === 18, 'Stock went out once on create');
-    check(await page.locator('.ia-row-hours:enabled').count() === 1, 'the shift left off stays off');
+    { const n = await stock(d.mat); check(n === 18, `Stock went out once on create (${n})`); }
     await shot('created');
+    { const rows = await page.locator('.ia-row-hours').evaluateAll(els => els.map(e => `${e.value}${e.disabled ? ' off' : ''}`)); check(rows.length === 2 && rows.filter(r => / off/.test(r)).length === 1, `the shift left off stays off: ${rows}`); }
 
     // 3. Save shows on a change and goes when it is undone; Close asks
     await page.check('#ia-show-lines'); check(await save.isVisible(), 'Save shows');
@@ -72,7 +76,7 @@ module.exports = async (page, { base, shot }) => {
     let [i] = await inv(d.a);
     check(!/item175 powerpoint/.test(await linePage(i.invoice_token)), 'lines hidden before');
     await save.click();
-    await page.waitForSelector('.ia-foot .success-box:has-text("updated")', { timeout: 60000 });
+    await page.waitForSelector('.ia-foot .success-box:has-text("updated")', { timeout: 30000 });
     [i] = await inv(d.a);
     check(i.show_quote_lines === true, 'the tick is saved');
     check(/item175 powerpoint/.test(await linePage(i.invoice_token)), 'the client sees every line');
@@ -91,9 +95,10 @@ module.exports = async (page, { base, shot }) => {
 
     // 5. Two cost centres, separate invoices
     await openForm(d.b, '#invoice-actual-btn');
+    for (const n of [0, 1]) await page.locator('.ia-row-rate').nth(n).fill('100');
     await page.check('input[name="ia-mode"][value="separate"]');
     await save.click();
-    await page.waitForFunction(() => document.querySelectorAll('.ia-made').length === 2, null, { timeout: 60000 });
+    await page.waitForFunction(() => document.querySelectorAll('.ia-made').length === 2, null, { timeout: 30000 });
     await shot('separate-list');
     await page.locator('.ia-open-btn').first().click();
     await page.waitForSelector('#ip-card #ip-quote-lines');
@@ -104,11 +109,11 @@ module.exports = async (page, { base, shot }) => {
     await page.waitForSelector('#inv-confirm-btn');
     await page.waitForTimeout(1500);
     await page.click('#inv-confirm-btn');
-    await page.waitForSelector('#ip-card #ip-quote-lines', { timeout: 60000 });
+    await page.waitForSelector('#ip-card #ip-quote-lines', { timeout: 30000 });
     check(await page.locator('#inv-confirm-btn').count() === 0, 'the form has gone');
     await page.check('#ip-quote-lines');
     await page.waitForSelector('#ip-card ol li:has-text("line")');
     check((await inv(d.q))[0].show_quote_lines === true, 'the tick saved itself');
     await shot('quoted-panel');
-  } finally { await clean(); }
+  } catch (err) { throw new Error(refused ? `${refused} (${err.message.split('\n')[0]})` : err.message); } finally { await clean(); }
 };

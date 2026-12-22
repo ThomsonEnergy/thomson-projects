@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): the staging database had lost the server's right to run 30 functions (no invoice could be made there); the 6 invoicing needs were granted back by hand, the other 24 are not. Production has them all.
 - 22 Dec 2026 (Cooper): item 175 built, straight to `main`: changes made on an invoice after Create now save (Save button on a change, Email saves first), quoted form opens the invoice's own panel. Spec A22.
 - 22 Dec 2026 (Cooper): yes to backlog 175 (save changes after an invoice is created), bug fix on Opus, building in `claude/sharp-sagan-z0ozfc`.
 - 22 Dec 2026 (Cooper): backlog 175 planned (bug fix): changes made on an invoice after Create are lost (SI3063). Save button appears on a change, Email saves first, the quoted form too. No migration, 1 to 1.5 hours. Waiting on Cooper's yes.

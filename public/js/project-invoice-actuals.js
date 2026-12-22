@@ -270,6 +270,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   overlay.innerHTML = `
     <style>
       .ia-foot { position:sticky; bottom:-14px; margin:14px -16px -14px; padding:10px 16px 12px; background:var(--surface); border-top:1px solid var(--border); z-index:1; }
+      #ia-msg .error-box { margin:0 0 8px; }
       .ia-foot [hidden] { display:none; }
       .ia-working { position:relative; overflow:hidden; }
       .ia-working::after { content:''; position:absolute; left:0; right:0; bottom:0; height:3px; background:currentColor; transform-origin:left; animation:ia-work 6s ease-out forwards; }
@@ -323,7 +324,11 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     </div>`;
 
   wireInvoiceDueDate(overlay, { dateSel: '#ia-date', dueSel: '#ia-due-date', noteSel: '#ia-due-note', clientId: project.client_id });
-  if (edit && edit.due_date) overlay.querySelector('#ia-due-date').dispatchEvent(new Event('input')); // the saved due date is the person's own
+  if (edit && edit.due_date) { // the saved due date is the person's own (put back: a job with no client fills the box straight away)
+    const dueEl = overlay.querySelector('#ia-due-date');
+    dueEl.value = edit.due_date;
+    dueEl.dispatchEvent(new Event('input'));
+  }
   const centresEl = overlay.querySelector('#ia-centres');
   const modeWrap = overlay.querySelector('#ia-mode-wrap');
   const rateNote = overlay.querySelector('#ia-rate-note');
@@ -353,8 +358,9 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   function refreshTotals() {
     const picked = centres.filter(c => c.include);
     const total = picked.reduce((s, c) => s + centreTotal(c), 0);
+    const wasTotal = edit ? r2((edit.invoice_claims || []).reduce((s, k) => s + (Number(k.labour_amount) || 0) + (Number(k.material_amount) || 0), 0)) : 0;
     overlay.querySelector('#ia-total').textContent = picked.length
-      ? `${mode === 'separate' && picked.length > 1 ? `${picked.length} invoices, ` : ''}${money(total)} ex GST${edit ? ` (was ${money(r2((edit.invoice_claims || []).reduce((s, k) => s + (Number(k.labour_amount) || 0) + (Number(k.material_amount) || 0), 0)))})` : ''}`
+      ? `${mode === 'separate' && picked.length > 1 ? `${picked.length} invoices, ` : ''}${money(total)} ex GST${edit && Math.abs(total - wasTotal) > 0.004 ? ` (was ${money(wasTotal)})` : ''}`
       : 'Tick at least one cost centre.';
     centres.forEach((c, i) => {
       const box = centresEl.querySelector(`[data-ci="${i}"]`);
@@ -623,6 +629,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
 
   // What is wrong with the ticked cost centres, in words, or '' when they can be sent.
   const problem = (picked) => {
+    if (notesWriteBtn.disabled && notesWriteBtn.textContent === 'Writing...') return 'The notes are still being written. Try again in a moment.';
     if (!picked.length) return 'Tick at least one cost centre.';
     const empty = picked.find(c => centreTotal(c) <= 0);
     if (empty) return `${empty.name} has nothing to invoice. Enter an amount, add a line, or untick it.`;
@@ -682,9 +689,22 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     card.inert = false;
   });
 
+  // A credit variation taken off this invoice (create-invoice adds it itself) is a stage with no lines, which
+  // this form cannot show and a save would drop: that invoice goes to its own panel, where the tick, dates and notes save.
+  const hasCredit = !!edit && (edit.invoice_claims || []).some(k => (Number(k.labour_amount) || 0) + (Number(k.material_amount) || 0) < 0 && !editLines.some(l => l.cost_centre_id === k.cost_centre_id));
+  if (made && hasCredit) {
+    show();
+    showCreatedList([{ invoiceId: edit.id, invoiceNumber: made.invoiceNumber, invoiceToken: made.invoiceToken }], '');
+    return;
+  }
   if (edit) {
     const picked = () => centres.filter(c => c.include);
-    const snapshot = () => JSON.stringify({ claims: picked().map(toClaim), ...marks(picked()), ...details() });
+    // what would be saved, in a fixed order: a line unticked and ticked again moves on screen but is no change
+    const sorted = (list) => list.map(x => JSON.stringify(x)).sort();
+    const snapshot = () => {
+      const { billable, notBillable } = marks(picked());
+      return JSON.stringify([picked().map(toClaim).map(c => ({ ...c, items: sorted(c.items) })), ...[billable, notBillable].flatMap(m => [sorted(m.timeEntryIds), sorted(m.usageIds)]), details()]);
+    };
     const opened = snapshot();
     const changed = () => snapshot() !== opened;
     // something on the job not yet on any invoice starts ticked, so Save is offered from the start
@@ -738,7 +758,10 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
       card.scrollTop = made.scroll;
       const emailBtn = overlay.querySelector('#ia-email-btn');
       // unsaved changes go in first: this click saves, and the panel that comes back opens the email
-      emailBtn.addEventListener('click', (e) => { if (changed()) { e.stopImmediatePropagation(); save('email'); } });
+      emailBtn.addEventListener('click', (e) => {
+        const wrong = problem(picked());
+        if (wrong) { e.stopImmediatePropagation(); showError(wrong); } else if (changed()) { e.stopImmediatePropagation(); save('email'); }
+      });
       wireEmail(emailBtn, edit.id, msg, () => { made.emailed = true; });
       if (made.emailNow) emailBtn.click();
     }
@@ -769,7 +792,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     showCreatedList(created, failed);
   });
 
-  // Several invoices made at once: the form goes, so no box is left that saves nothing.
+  // Several invoices made at once (or one this form cannot edit): the form goes, so no box is left that saves nothing.
   function showCreatedList(created, failed) {
     card.inert = false;
     card.style.maxWidth = '560px';
