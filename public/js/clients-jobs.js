@@ -1,4 +1,4 @@
-// Every job on the client card (item 179, spec A46): the Jobs tile at the top of the open client on
+// Every job on the client card (item 179, spec A47): the Jobs tile at the top of the open client on
 // the Clients page, the counts on the client list and finding a client by J or Q number. Called by
 // clients.html. Reads projects and the jobs_list_facts RPC (coming bookings); writes nothing.
 //   readClientJobs()               every job and quote linked to a client, newest first
@@ -98,6 +98,7 @@ function cjStyles() {
     .cj-row:hover { background: var(--surface-2); }
     .cj-row.hit { background: var(--accent-dim); }
     .cj-text { flex: 1; min-width: 0; }
+    .cj-row > .badge { white-space: normal; max-width: 45%; text-align: center; border-radius: 8px; }
     .cj-text > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
     .cj-text > .cj-sub { font-size: 12px; color: var(--muted); }
     .cj-one { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

@@ -253,7 +253,7 @@
     const formChanged = () => savedForm !== null && formNow() !== savedForm;
     function leaveForm(go) {
       if (!formChanged()) { go(); return; }
-      askSaveFirst({ save: () => saveClient(), leave: () => { savedForm = null; go(); } });
+      askSaveFirst({ save: () => { showEditTab(); return saveClient(); }, leave: () => { savedForm = null; go(); } });
     }
     // The open client is in the address, so Back from one of their jobs returns to them.
     const setClientUrl = (id) => history.replaceState(history.state, '', '/clients.html' + (id ? '?id=' + encodeURIComponent(id) : ''));
@@ -272,10 +272,10 @@
     });
     // Back can bring this page out of the browser's memory: read it again, the job may have moved on.
     window.addEventListener('pageshow', (e) => { if (e.persisted && editingClientId && !formChanged()) reloadClients(editingClientId); });
-    function showClientJobs(c, opts) {
+    async function showClientJobs(c, opts) {
       const el = document.getElementById('client-jobs');
       if (clientJobsError) { el.innerHTML = `<div class="error-box">Jobs did not load: ${escapeHtml(clientJobsError)}</div>`; return; }
-      renderClientJobs(el, c, clientJobs.of(c.id), opts).catch(err => { el.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`; });
+      try { await renderClientJobs(el, c, clientJobs.of(c.id), opts); } catch (err) { el.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`; }
     }
 
     function showEditTab() {
@@ -343,8 +343,8 @@
         if (jobs && !confirm(`${jobs} job${jobs === 1 ? ' uses' : 's use'} this site. The jobs keep their address; the site just drops off this list. Remove it?`)) return;
         row.remove();
       });
-      row.querySelector('.st-jobs')?.addEventListener('click', () => {
-        showClientJobs(allClients.find(c => c.id === editingClientId), { siteId: id });
+      row.querySelector('.st-jobs')?.addEventListener('click', async () => {
+        await showClientJobs(allClients.find(c => c.id === editingClientId), { siteId: id });
         document.getElementById('client-jobs').scrollIntoView({ block: 'nearest' });
       });
       // names typed in the contacts above show up in the pickers when opened
