@@ -13,38 +13,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
-<style>
-  .sched-day { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); margin:12px 0 2px; }
-  .sched-day:first-child { margin-top:0; }
-  .sched-item { display:flex; gap:12px; padding:7px 0; border-bottom:1px solid var(--border); font-size:13px; text-decoration:none; color:var(--text); }
-  .sched-item:last-child { border-bottom:none; }
-  a.sched-item:hover .sched-what { color:var(--accent); }
-  .sched-time { color:var(--muted); white-space:nowrap; min-width:92px; }
-  .sched-what { overflow-wrap:anywhere; }
-  .quick-nav { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; margin-bottom:12px; }
-  .quick-nav a {
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
-    background:var(--surface); border:1px solid var(--border); border-radius:10px;
-    padding:10px 6px; text-decoration:none; color:var(--text); font-weight:600; font-size:13px;
-    text-align:center;
-  }
-  .quick-nav a:hover { border-color:var(--accent); }
-  .quick-nav .icon { font-size:20px; }
-  .action-item {
-    display:flex; justify-content:space-between; align-items:center; gap:10px;
-    padding:7px 0; border-bottom:1px solid var(--border);
-  }
-  .action-item:last-child { border-bottom:none; }
-  .feed-post { border-bottom:1px solid var(--border); padding:10px 0; }
-  .feed-post:last-child { border-bottom:none; }
-  .feed-author { font-weight:600; }
-  .feed-meta { color:var(--muted); font-size:12px; }
-  .feed-actions { display:flex; gap:16px; margin-top:8px; }
-  .feed-like-btn { background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px; padding:2px 0; }
-  .feed-like-btn.liked { color:var(--accent); font-weight:600; }
-  .feed-comment { padding:8px 0 0 0; font-size:13px; }
-  .feed-comment .feed-author { font-size:13px; }
-</style>
+<link rel="stylesheet" href="/css/motion.css?v=2" />
+<link rel="stylesheet" href="/css/home.css?v=1" />
 </head>
 <body>
   <div class="topbar">
@@ -58,139 +28,163 @@
     </div>
   </div>
 
-  <div class="wrap fill">
+  <div class="wrap fill home">
     <div class="page-head">
       <h1 id="greeting">Home</h1>
-      <div style="text-align:right;">
-        <div style="display:inline-flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
-          <button type="button" class="secondary" id="switch-job-btn" style="display:none; white-space:nowrap;">Switch job</button>
-          <button type="button" id="clock-btn" class="btn" style="white-space:nowrap;">Clock in</button>
+      <!-- On a phone, clocked in: one card, the job on top (it opens it), what I am doing, Switch job and Clock out (css/home.css) -->
+      <div class="home-clock" id="home-clock">
+        <a class="hc-job home-phone" id="clock-job" hidden></a>
+        <div class="hc-btns">
+          <button type="button" class="secondary" id="switch-job-btn" style="display:none;">Switch job</button>
+          <button type="button" id="clock-btn" class="btn">Clock in</button>
         </div>
-        <div id="clocked-into-line" class="subtitle" style="display:none; margin-top:6px; font-size:13px;"></div>
-        <div id="clock-activity-row" style="display:none; margin-top:6px; min-width:min(280px, 100%);"></div>
+        <div id="clocked-into-line" class="subtitle home-laptop" style="display:none;"></div>
+        <div class="hc-ask home-phone" id="clock-ask" hidden>What are you doing?</div>
+        <div id="clock-activity-row" style="display:none;"></div>
       </div>
     </div>
 
     <div id="urgent-strip"></div><!-- js/urgent.js: urgent messages until Seen (item 162) -->
     <!-- On a computer: shortcuts and My schedule, then Waiting on us and Needs attention, then the
-         Company feed, each column scrolling on its own (item 77). Stacks on a phone. -->
+         Company feed, each column scrolling on its own (item 77). On a phone: one column, each
+         .home-tile a slim tile that opens (item 180, js/home-tiles.js). -->
     <div class="page-cols">
       <div class="page-col">
-      <div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <p class="subtitle" style="margin:0;">Your shortcuts - star any tab up top to add one, or edit here.</p>
-          <button type="button" class="secondary" id="edit-quick-nav-btn" style="font-size:12px; padding:6px 10px;">Edit</button>
+      <div class="home-shorts">
+        <div class="home-shorts-head">
+          <p class="subtitle home-laptop" style="margin:0;">Your shortcuts - star any tab up top to add one, or edit here.</p>
+          <button type="button" class="secondary" id="edit-quick-nav-btn"><span class="home-laptop">Edit</span><span class="home-phone" role="img" aria-label="Edit Home">&#9998;</span></button>
         </div>
-        <button type="button" id="gear-arrived-btn" style="width:100%; margin-bottom:10px;" title="Take a photo of the delivery note: it receives what came and back orders the rest">Gear arrived</button>
+        <button type="button" id="gear-arrived-btn" title="Take a photo of the delivery note: it receives what came and back orders the rest">Gear arrived</button>
         <div class="quick-nav" id="quick-nav"><p class="subtitle">Loading...</p></div>
-        <p id="daily-quote" class="subtitle" style="display:none; margin:0 0 12px; font-size:13px;"></p>
       </div>
-      <div class="card" id="my-schedule-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-          <h2 style="margin:0;">My schedule</h2>
-          <a href="/schedule.html" class="link-quiet" style="font-size:12px;">Full schedule &rarr;</a>
+      <p id="daily-quote" class="subtitle" style="display:none;"></p>
+      <section class="card home-tile" data-tile="schedule" data-title="My schedule">
+        <div class="ht-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+            <h2 class="home-laptop" style="margin:0;">My schedule</h2>
+            <a href="/schedule.html" class="link-quiet" style="font-size:12px;">Full schedule &rarr;</a>
+          </div>
+          <div id="my-schedule-list"><p class="subtitle">Loading...</p></div>
         </div>
-        <div id="my-schedule-list"><p class="subtitle">Loading...</p></div>
-      </div>
-      <div class="card" id="my-link-card" style="display:none;"></div><!-- js/my-link.js: the person's own link, its leads and bonuses (item 74b 7a) -->
+      </section>
+      <section class="card home-tile" data-tile="link" data-title="My link" style="display:none;">
+        <div class="ht-body" id="my-link-card"></div><!-- js/my-link.js: the person's own link, its leads and bonuses (item 74b 7a) -->
+      </section>
       </div>
       <div class="page-col">
       <div class="card" id="waiting-card" style="display:none;"></div><!-- js/waiting-on-us.js: call requests and Priority emails waiting on us (item 123 B3, B4) -->
 
-      <div class="card">
-        <h2>Needs attention</h2>
-        <div id="action-items"><p class="subtitle">Loading...</p></div>
-      </div>
+      <section class="card home-tile" data-tile="attention" data-title="Needs attention">
+        <div class="ht-body">
+          <h2 class="home-laptop">Needs attention</h2>
+          <div id="action-items"><p class="subtitle">Loading...</p></div>
+        </div>
+      </section>
       </div>
       <div class="page-col" style="flex-grow:1.3;">
-      <div class="card">
-        <h2>Company feed</h2>
-        <p class="subtitle" style="margin-bottom:10px;">Posts from the team, plus job notes people have chosen to share here - click a job number to jump to it.</p>
-        <div id="feed-composer"></div>
-        <div id="feed-list" style="margin-top:10px;"><p class="subtitle">Loading...</p></div>
-      </div>
+      <section class="card home-tile" data-tile="feed" data-title="Company feed">
+        <div class="ht-body">
+          <h2 class="home-laptop">Company feed</h2>
+          <p class="subtitle home-laptop" style="margin-bottom:10px;">Posts from the team, plus job notes people have chosen to share here - click a job number to jump to it.</p>
+          <div id="feed-composer"></div>
+          <div id="feed-list" style="margin-top:10px;"><p class="subtitle">Loading...</p></div>
+        </div>
+      </section>
       </div>
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=178"></script>
-  <script src="/js/feed.js?v=13"></script>
-  <script src="/js/my-link.js?v=3"></script>
+  <script src="/js/home-tiles.js?v=1"></script><!-- first: the tiles are drawn while the big file below is still coming -->
+  <script src="/js/supabase-client.js?v=179"></script>
+  <script src="/js/home-attention.js?v=1"></script>
+  <script src="/js/home-feed.js?v=1"></script>
+  <script src="/js/my-link.js?v=4"></script>
   <script src="/js/inbox-mine.js?v=4"></script>
   <script src="/js/urgent.js?v=1"></script>
-  <script src="/js/waiting-on-us.js?v=2"></script>
+  <script src="/js/waiting-on-us.js?v=3"></script>
   <script src="/js/clock-activity.js?v=1"></script>
   <script src="/js/app-tour.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/circuit-background.js?v=17"></script>
   <script>
     addCircuitBackground(0.05);
-    let myUserId, myRole, myName;
+    let myUserId, myRole, myName, companyFeed;
 
     // Reflects whether you're actually clocked in right now, rather than
     // always saying "Clock in" - clocking out from here uses the same
     // midnight-safe logic as My Day, so someone who just wants to knock
     // off doesn't have to go find the button on another page.
     async function refreshClockButton() {
-      const btn = document.getElementById('clock-btn');
-      const lineEl = document.getElementById('clocked-into-line');
-      const switchBtn = document.getElementById('switch-job-btn');
-      const { data } = await supabaseClient
+      const el = (id) => document.getElementById(id);
+      const btn = el('clock-btn'), switchBtn = el('switch-job-btn'), lineEl = el('clocked-into-line'), job = el('clock-job');
+      const since = new Date(Date.now() - 2 * 86400000).toISOString();
+      const { data: recent, error } = await supabaseClient
         .from('time_entries')
-        .select('id, staff_id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, projects(name, job_number, quote_number)')
+        .select('id, staff_id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, clock_out, projects(name, job_number, quote_number, client_address)')
         .eq('staff_id', myUserId)
-        .is('clock_out', null)
-        .order('clock_in', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (data) {
-        btn.textContent = 'Clock out';
-        btn.classList.add('danger');
-        btn.onclick = () => openClockOutModal(data, refreshClockButton);
-        switchBtn.style.display = '';
-        switchBtn.onclick = () => openJobSwitchModal(data, refreshClockButton);
-        // The job is a link to its page; under it, Packing, Travelling or On site (item 141).
-        const jobLabel = data.projects ? projectRef(data.projects) : (timeCategoryLabel(data.time_category) || 'General / Office');
-        lineEl.innerHTML = data.project_id
-          ? `Clocked into: <a href="/project.html?id=${escapeHtml(data.project_id)}" style="font-weight:600;">${escapeHtml(jobLabel)}</a>`
-          : `Clocked into: ${escapeHtml(jobLabel)}`;
-        lineEl.style.display = 'block';
-        renderClockActivityButtons(document.getElementById('clock-activity-row'), data, refreshClockButton);
-      } else {
+        .or(`clock_out.is.null,clock_in.gte."${since}"`)
+        .order('clock_in', { ascending: false });
+      // No signal is not "clocked out": what is on screen stays. Gives the error, or null once it is drawn.
+      const toMyDay = () => { window.location.href = '/my-day.html'; };
+      if (error) { btn.onclick = btn.onclick || toMyDay; return error; }
+      const data = recent.find(e => !e.clock_out); // the shift that is open now
+      el('home-clock').classList.toggle('on', !!data);
+      job.hidden = !data;
+      el('clock-ask').hidden = !(data && data.project_id);
+      switchBtn.style.display = data ? '' : 'none';
+      lineEl.style.display = data ? 'block' : 'none';
+      btn.classList.toggle('danger', !!data);
+      renderClockActivityButtons(el('clock-activity-row'), data, clockChanged);
+      if (!data) {
         btn.textContent = 'Clock in';
-        btn.classList.remove('danger');
         btn.disabled = false;
-        btn.onclick = () => { window.location.href = '/my-day.html'; };
-        switchBtn.style.display = 'none';
-        lineEl.style.display = 'none';
-        renderClockActivityButtons(document.getElementById('clock-activity-row'), null);
+        btn.onclick = toMyDay;
+        return null;
       }
+      btn.textContent = 'Clock out';
+      btn.onclick = () => openClockOutModal(data, clockChanged);
+      switchBtn.onclick = () => openJobSwitchModal(data, clockChanged);
+      // The job is a link to its page; with it, Packing, Travelling or On site (item 141).
+      const p = data.projects;
+      const jobLabel = escapeHtml(p ? projectRef(p) : (timeCategoryLabel(data.time_category) || 'General / Office'));
+      const href = data.project_id ? `/project.html?id=${encodeURIComponent(data.project_id)}` : '';
+      lineEl.innerHTML = `Clocked into: ${href ? `<a href="${href}" style="font-weight:600;">${jobLabel}</a>` : jobLabel}`;
+      // On a phone the top of the card. Since: when they started on this job, not when they last
+      // tapped Packing, Travelling or On site (each tap starts a new piece of the same run).
+      const start = (shiftRunRows(data, recent)[0] || data).clock_in;
+      if (href) job.href = href; else job.removeAttribute('href');
+      job.innerHTML = `<span><small>${href ? "You're on this job, since" : 'Clocked in since'} ${clockSinceText(start)}</small><b>${jobLabel}</b>${p && p.client_address ? `<small>${escapeHtml(p.client_address)}</small>` : ''}</span>${href ? '<span class="hc-go" aria-hidden="true">&rsaquo;</span>' : ''}`;
+      return null;
+    }
+
+    // A clock out, a job switch or Packing, Travelling or On site has saved. With no signal to read it
+    // back, it says so and keeps trying, with Clock out and Switch job held until it knows.
+    let clockCatchingUp = false;
+    async function clockChanged() {
+      let failed = await refreshClockButton();
+      if (!failed || clockCatchingUp) return;
+      clockCatchingUp = true;
+      const hold = (on) => ['clock-btn', 'switch-job-btn'].forEach(id => { document.getElementById(id).disabled = on; });
+      hold(true);
+      showToast(isNetworkError(failed) ? 'Saved. No signal right now, so this page catches up when it is back.' : `Saved, but this page could not catch up. ${friendlyError(failed)}`);
+      for (let wait = 3000; failed && isNetworkError(failed); wait = Math.min(wait * 2, 30000)) {
+        await new Promise(ok => setTimeout(ok, wait));
+        failed = await refreshClockButton();
+      }
+      hold(false);
+      clockCatchingUp = false;
     }
 
     // Driven by profiles.home_shortcuts (see MAIN_NAV_ITEMS/
     // getMyHomeShortcuts in supabase-client.js) - the same starred set the
     // topbar tabs' star toggle writes to, so starring a tab up top and
     // editing the order here are two views onto the one list.
-    // Same role rules as the menu, so Home never offers a tile that then
-    // says "Not available for your role".
-    function homeNavItemsFor(role) {
-      return MAIN_NAV_ITEMS.filter(item => (!item.adminOnly || role === 'admin') && (!item.pricingOnly || isPricingRole(role)) && (!item.financeOnly || isFinanceRole(role)));
-    }
-    // Field staff who have never edited their tiles start on the pages they
-    // actually use; admin, finance and sales keep the office set.
-    const STAFF_HOME_SHORTCUTS = ['my-day', 'chat', 'tasks', 'timesheets', 'knowledge', 'team', 'documents', 'projects'];
-    async function homeShortcutsFor(role) {
-      const saved = await getMyHomeShortcuts();
-      if (saved === DEFAULT_HOME_SHORTCUTS && !isPricingRole(role)) return STAFF_HOME_SHORTCUTS;
-      return saved;
-    }
+    const homeShortcutsFor = async (role) => effectiveHomeShortcuts(await getMyHomeShortcuts(), role);
 
-    async function renderQuickNav(role = myRole) {
+    async function renderQuickNav(role) {
       const el = document.getElementById('quick-nav');
-      if (!role) role = await getMyRole();
-      const available = homeNavItemsFor(role);
-      const byKey = {}; available.forEach(i => { byKey[i.key] = i; });
+      const byKey = {}; navItemsForRole(role).forEach(i => { byKey[i.key] = i; });
       const shortcuts = await homeShortcutsFor(role);
       const ordered = shortcuts.map(k => byKey[k]).filter(Boolean);
       el.innerHTML = ordered.length
@@ -198,157 +192,33 @@
         : `<p class="subtitle">No shortcuts yet - star a tab up top, or click Edit to add some.</p>`;
     }
 
-    // Persists a new shortcuts order/set - reverts the in-memory list and
-    // shows what actually went wrong if the save fails, rather than
-    // leaving the UI showing a change that never actually made it to the
-    // database (exactly what happened before migration_107 - the write
-    // itself was fine, but a missing column-level SELECT grant made every
-    // *read-back* silently fall back to the defaults, which looked
-    // identical to "didn't save").
-    async function persistShortcuts(newShortcuts, previousShortcuts, msgEl) {
+    // The pencil (Edit on a laptop): the order of the sections and the shortcuts, js/home-edit.js.
+    document.getElementById('edit-quick-nav-btn').addEventListener('click', async () => {
       try {
-        await setMyHomeShortcuts(newShortcuts);
-        if (msgEl) msgEl.innerHTML = '';
-        return true;
-      } catch (err) {
-        if (msgEl) msgEl.innerHTML = `<div class="error-box">Could not save: ${err.message}</div>`;
-        newShortcuts.length = 0;
-        newShortcuts.push(...previousShortcuts);
-        return false;
-      }
-    }
-
-    function openEditQuickNavPanel() {
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:16px;';
-      overlay.innerHTML = `<div class="card" style="max-width:480px; width:100%; max-height:85vh; overflow-y:auto;"><p class="subtitle">Loading...</p></div>`;
-      document.body.appendChild(overlay);
-
-      (async () => {
         const role = myRole || await getMyRole();
-        const available = homeNavItemsFor(role);
-        const byKey = {}; available.forEach(i => { byKey[i.key] = i; });
-        let shortcuts = (await homeShortcutsFor(role)).filter(k => byKey[k]);
-        const notShown = () => available.filter(i => !shortcuts.includes(i.key));
-        // Hoisted above render() so it survives the re-renders a drag
-        // itself triggers (each swap rebuilds the whole list, which would
-        // otherwise reset a locally-scoped drag state back to "not
-        // dragging" after the very first swap). dragStartOrder is
-        // captured once, at pointerdown - "previous" for a revert-on-
-        // failure has to mean "before this drag started", not "one swap
-        // ago", or a failed save would just re-show the already-reordered
-        // list instead of actually reverting anything.
-        let draggingKey = null;
-        let dragStartOrder = null;
-
-        function render() {
-          overlay.innerHTML = `
-            <div class="card" style="max-width:480px; width:100%; max-height:85vh; overflow-y:auto;">
-              <h2>Edit shortcuts</h2>
-              <p class="subtitle" style="margin-bottom:10px;">Drag the handle to reorder, or remove/add below.</p>
-              <div id="eqn-current">
-                ${shortcuts.length ? shortcuts.map((key) => `
-                  <div class="eqn-row" data-key="${key}" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); background:var(--surface);">
-                    <span style="display:flex; align-items:center; gap:8px;">
-                      <span class="eqn-drag-handle" style="cursor:grab; touch-action:none; color:var(--muted); font-size:16px; padding:4px;">&#9776;</span>
-                      ${byKey[key].icon ? byKey[key].icon + ' ' : ''}${byKey[key].label}
-                    </span>
-                    <button type="button" class="secondary eqn-remove-btn" data-key="${key}" style="font-size:11px; padding:4px 8px;">Remove</button>
-                  </div>`).join('') : '<p class="subtitle">Nothing shown yet.</p>'}
-              </div>
-              <div id="eqn-msg"></div>
-
-              ${notShown().length ? `
-                <p class="subtitle" style="margin:14px 0 6px; font-weight:600;">Add</p>
-                <div id="eqn-add-list">
-                  ${notShown().map(item => `
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid var(--border);">
-                      <span>${item.icon ? item.icon + ' ' : ''}${item.label}</span>
-                      <button type="button" class="secondary eqn-add-btn" data-key="${item.key}" style="font-size:11px; padding:4px 8px;">+ Add</button>
-                    </div>`).join('')}
-                </div>
-              ` : ''}
-
-              <button type="button" id="eqn-close-btn" style="margin-top:14px; width:100%;">Done</button>
-            </div>`;
-
-          const msgEl = overlay.querySelector('#eqn-msg');
-          const listEl = overlay.querySelector('#eqn-current');
-
-          // Drag-to-reorder via Pointer Events (covers mouse and touch in
-          // one code path, unlike HTML5 drag-and-drop which never fires on
-          // touch at all - see the same fix applied to schedule.html).
-          // Swaps live as the pointer crosses another row's position,
-          // rather than trying to animate a floating dragged element -
-          // simpler to get right, and the list is short enough that a
-          // full re-render per swap is imperceptible.
-          listEl.querySelectorAll('.eqn-drag-handle').forEach(handle => {
-            handle.addEventListener('pointerdown', (e) => {
-              e.preventDefault();
-              draggingKey = handle.closest('.eqn-row').dataset.key;
-              dragStartOrder = shortcuts.slice();
-              handle.setPointerCapture(e.pointerId);
-              handle.closest('.eqn-row').style.opacity = '0.5';
-            });
-          });
-          listEl.addEventListener('pointermove', (e) => {
-            if (!draggingKey) return;
-            const overRow = document.elementFromPoint(e.clientX, e.clientY)?.closest('.eqn-row');
-            if (!overRow || overRow.dataset.key === draggingKey) return;
-            const fromIdx = shortcuts.indexOf(draggingKey);
-            const toIdx = shortcuts.indexOf(overRow.dataset.key);
-            if (fromIdx === -1 || toIdx === -1) return;
-            shortcuts.splice(toIdx, 0, shortcuts.splice(fromIdx, 1)[0]);
-            render();
-          });
-          listEl.addEventListener('pointerup', async () => {
-            if (!draggingKey) return;
-            draggingKey = null;
-            await persistShortcuts(shortcuts, dragStartOrder, msgEl);
-            render();
-            renderQuickNav();
-          });
-          listEl.addEventListener('pointercancel', () => { draggingKey = null; });
-
-          overlay.querySelectorAll('.eqn-remove-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-              const previous = shortcuts.slice();
-              shortcuts = shortcuts.filter(k => k !== btn.dataset.key);
-              await persistShortcuts(shortcuts, previous, msgEl);
-              render();
-              renderQuickNav();
-            });
-          });
-          overlay.querySelectorAll('.eqn-add-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-              const previous = shortcuts.slice();
-              shortcuts = [...shortcuts, btn.dataset.key];
-              await persistShortcuts(shortcuts, previous, msgEl);
-              render();
-              renderQuickNav();
-            });
-          });
-          overlay.querySelector('#eqn-close-btn').addEventListener('click', () => overlay.remove());
-        }
-        render();
-      })();
-    }
-    document.getElementById('edit-quick-nav-btn').addEventListener('click', openEditQuickNavPanel);
+        const [shortcuts] = await Promise.all([
+          homeShortcutsFor(role),
+          loadJsOnce('/js/motion.js?v=2', () => typeof dragTilt === 'function'),
+          loadJsOnce('/js/home-edit.js?v=1', () => typeof openHomeEdit === 'function'),
+        ]);
+        openHomeEdit({ items: navItemsForRole(role), shortcuts, onShortcuts: () => renderQuickNav(role) });
+      } catch (err) { showToast(friendlyError(err), { error: true }); }
+    });
     document.getElementById('gear-arrived-btn').addEventListener('click', () => openGearArrived());
 
     // The next 7 days of your own schedule, beside the shortcuts (today's
     // bookings used to be a line in Needs attention instead).
     const SCHEDULE_CATEGORY_LABELS = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', meeting: 'Meeting', office: 'Admin', other: 'Other' };
-    async function loadMySchedule() {
+    async function loadMySchedule({ keep = false } = {}) {
       const el = document.getElementById('my-schedule-list');
       const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       // Today is the Sydney date, whatever the device clock says.
       const today = new Date(sydneyDateKey(new Date()) + 'T00:00:00');
       const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
       const until = new Date(today); until.setDate(today.getDate() + 6);
-      const [{ data, error }, { data: holidays }] = await Promise.all([supabaseClient
+      const [{ data, error }, { data: holidays, error: noHolidays }] = await Promise.all([supabaseClient
         .from('schedule_assignments')
-        .select('id, project_id, assignment_date, start_time, end_time, block_type, note, projects(name, job_number, quote_number)')
+        .select('id, project_id, assignment_date, start_time, end_time, block_type, note, projects(name, job_number, quote_number, client_address)')
         .eq('staff_id', myUserId)
         .gte('assignment_date', ymd(today))
         .lte('assignment_date', ymd(until))
@@ -356,263 +226,72 @@
         .order('start_time'),
         supabaseClient.from('public_holidays').select('holiday_date, name').gte('holiday_date', ymd(today)).lte('holiday_date', ymd(until)).order('holiday_date'),
       ]);
-      if (error) { el.innerHTML = `<p class="subtitle" style="margin:0;">Could not load your schedule - ${escapeHtml(error.message)}</p>`; return; }
+      if (keep && (error || noHolidays)) return;
+      if (error) {
+        el.innerHTML = `<p class="subtitle" style="margin:0;">Could not load your schedule - ${escapeHtml(error.message)}</p>`;
+        homeTiles.fill('schedule', { line: 'Could not load your schedule' });
+        return;
+      }
       // A public holiday in the week is a row of its own, above that day's bookings (item 143).
       const rows = [...(holidays || []).map(h => ({ assignment_date: h.holiday_date, holiday: h.name || 'Public holiday' })), ...(data || [])]
         .sort((a, b) => (a.assignment_date === b.assignment_date ? (b.holiday ? 1 : 0) - (a.holiday ? 1 : 0) : a.assignment_date < b.assignment_date ? -1 : 1));
-      if (!rows.length) { el.innerHTML = '<p class="subtitle" style="margin:0;">Nothing booked in for the next 7 days.</p>'; return; }
-      const dayLabel = (dateStr) => {
-        if (dateStr === ymd(today)) return 'Today';
-        if (dateStr === ymd(tomorrow)) return 'Tomorrow';
-        return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
-      };
-      let html = '', lastDate = null;
-      rows.forEach(a => {
-        if (a.assignment_date !== lastDate) { html += `<div class="sched-day">${dayLabel(a.assignment_date)}</div>`; lastDate = a.assignment_date; }
-        if (a.holiday) { html += `<div class="sched-item"><span class="sched-what" style="color:#b45309; font-weight:600;">Public holiday: ${escapeHtml(a.holiday)}</span></div>`; return; }
-        const what = a.block_type === 'site_inspection'
+      if (!rows.length) {
+        el.innerHTML = '<p class="subtitle" style="margin:0;">Nothing booked in for the next 7 days.</p>';
+        homeTiles.fill('schedule', { line: 'Nothing booked in the next 7 days' });
+        return;
+      }
+      const nearDay = (dateStr) => (dateStr === ymd(today) ? 'Today' : dateStr === ymd(tomorrow) ? 'Tomorrow' : '');
+      const dayLabel = (dateStr) => nearDay(dateStr) || new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
+      const whatOf = (a) => (a.holiday ? `Public holiday: ${a.holiday}`
+        : a.block_type === 'site_inspection'
           ? `Inspection${a.projects ? ': ' + projectRef(a.projects) : ''}`
           : a.project_id
             ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects ? projectRef(a.projects) : 'Job'}`
             : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a) // grey "Not available" time (item 145)
-              : `${SCHEDULE_CATEGORY_LABELS[a.block_type] || 'Admin'}${a.note ? ' - ' + a.note : ''}`;
-        const inner = `<span class="sched-time">${(a.start_time || '').slice(0, 5)} - ${(a.end_time || '').slice(0, 5)}</span><span class="sched-what"${a.block_type === SCHEDULE_AWAY ? ' style="color:var(--muted); font-style:italic;"' : ''}>${escapeHtml(what)}</span>`;
+              : `${SCHEDULE_CATEGORY_LABELS[a.block_type] || 'Admin'}${a.note ? ' - ' + a.note : ''}`);
+      showNextBooking(rows, whatOf, (dateStr) => nearDay(dateStr) || dayKeyLabel(dateStr));
+      let html = '', lastDate = null;
+      rows.forEach(a => {
+        if (a.assignment_date !== lastDate) { html += `<div class="sched-day">${dayLabel(a.assignment_date)}</div>`; lastDate = a.assignment_date; }
+        if (a.holiday) { html += `<div class="sched-item"><span class="sched-what" style="color:#b45309; font-weight:600;">${escapeHtml(whatOf(a))}</span></div>`; return; }
+        const inner = `<span class="sched-time">${(a.start_time || '').slice(0, 5)} - ${(a.end_time || '').slice(0, 5)}</span><span class="sched-what"${a.block_type === SCHEDULE_AWAY ? ' style="color:var(--muted); font-style:italic;"' : ''}>${escapeHtml(whatOf(a))}</span>`;
         html += a.project_id ? `<a class="sched-item" href="/project.html?id=${a.project_id}">${inner}</a>` : `<div class="sched-item">${inner}</div>`;
       });
       el.innerHTML = html;
     }
 
-    async function loadActionItems() {
-      const el = document.getElementById('action-items');
-      const items = [];
-      const today = new Date();
-      // Date checks use the Sydney date, whatever the device clock says.
-      const todayStr = sydneyDateKey(today);
-      const in30 = new Date(today.getTime() + 30 * 86400000);
-      const in30Str = sydneyDateKey(in30);
-      const isPricing = ['admin', 'finance', 'sales'].includes(myRole);
-      const isFinance = myRole === 'admin' || myRole === 'finance';
-      const isAdmin = myRole === 'admin';
-      const none = { data: null };
-
-      // Overlapping timesheet entries and forgotten clock-outs - your own, or
-      // everyone's for admin/finance. The names lookup needs the problems
-      // first, so this one runs as its own little chain.
-      const timesheetProblems = async () => {
-        const { overlaps, stale } = await findTimesheetProblems({ staffId: isFinance ? null : myUserId });
-        let people = [];
-        if (overlaps.length || stale.length) {
-          const ids = [...new Set([...overlaps.map(o => o.staffId), ...stale.map(s => s.staff_id)])];
-          const { data } = await supabaseClient.from('profiles').select('id, full_name').in('id', ids);
-          people = data || [];
-        }
-        return { data: { overlaps, stale, people } };
-      };
-
-      // Every check is independent, so they all go out at once; a failed
-      // one just leaves its own lines out.
-      const queries = {
-        myTasks: supabaseClient.from('job_tasks').select('id').eq('completed', false).eq('for_next_visit', false)
-          .or(`assigned_to_user_id.eq.${myUserId},assigned_to_role.eq.${myRole}`),
-        meetingActs: supabaseClient.from('job_tasks')
-          .select('id, description, due_date, remind_at, completed, followed_up_at, assigned_to_user_id, meeting_id, meetings(id, title, created_by)')
-          .not('meeting_id', 'is', null).is('followed_up_at', null),
-        tags: supabaseClient.from('feed_mentions')
-          .select('post_id, comment_id, feed_comments(message, profiles(full_name)), feed_posts(message, project_id, profiles(full_name), projects(id, name, job_number, quote_number))')
-          .eq('profile_id', myUserId).is('seen_at', null).order('created_at', { ascending: false }),
-        notComplete: supabaseClient.from('projects').select('id, name, job_number').eq('pipeline_stage', 'job_not_complete'),
-        draftQuotes: isPricing ? supabaseClient.from('projects').select('id, name, quote_number').eq('pipeline_stage', 'draft_quote') : none,
-        invoices: isPricing ? supabaseClient.from('invoices').select('id, invoice_number, sent_at, paid_at, labour_amount, material_amount, stc_amount, bstc_amount').is('paid_at', null) : none,
-        timesheets: timesheetProblems(),
-        assets: isPricing ? supabaseClient.from('customer_assets')
-          .select('id, next_service_due, service_interval_months, warranty_expires, clients(email)')
-          .eq('status', 'active').eq('reminders_paused', false) : none,
-        assetLog: isPricing ? supabaseClient.from('asset_reminder_log').select('asset_id, kind, sent_at').gte('sent_at', new Date(Date.now() - 60 * 86400000).toISOString()) : none,
-        toBill: isPricing ? supabaseClient.from('job_variation_entries').select('project_id, projects(id, name, job_number)').eq('status', 'to_bill') : none,
-        pendingLeave: isFinance ? supabaseClient.from('leave_requests').select('id, profiles!leave_requests_staff_id_fkey(full_name)').eq('status', 'pending') : none,
-        allContracts: isFinance ? supabaseClient.from('employee_contracts').select('profile_id, status') : none,
-        activeStaff: isFinance ? supabaseClient.from('profiles').select('id, full_name').eq('active', true) : none,
-        myContract: supabaseClient.from('employee_contracts').select('status').eq('profile_id', myUserId).maybeSingle(),
-        credentials: isAdmin ? supabaseClient.from('company_credentials').select('name, expiry_date, notes').not('expiry_date', 'is', null).lte('expiry_date', in30Str) : none,
-        expiringLicences: isAdmin ? supabaseClient.from('profile_licences').select('profile_id, licence_name, expiry_date, notes').not('expiry_date', 'is', null).lte('expiry_date', in30Str) : none,
-        staffForLicences: isAdmin ? supabaseClient.from('profiles').select('id, full_name') : none,
-      };
-      const keys = Object.keys(queries);
-      const results = await Promise.all(keys.map(k => Promise.resolve(queries[k]).catch(err => {
-        console.error(`Needs attention check ${k} failed:`, err);
-        return { data: null, failed: true };
-      })));
-      const r = {};
-      const failed = {};
-      keys.forEach((k, i) => { r[k] = results[i].data; failed[k] = !!(results[i].failed || results[i].error); });
-
-      // Tasks assigned to you or your role
-      if (r.myTasks && r.myTasks.length) {
-        items.push({ group: 'job', label: `${r.myTasks.length} task${r.myTasks.length === 1 ? '' : 's'} assigned to you`, link: '/tasks.html' });
+    // The closed My schedule tile on a phone: the next booking that is not over yet (a public holiday
+    // only when nothing is booked), with a button for directions when the job has an address.
+    function showNextBooking(rows, whatOf, dayLabel) {
+      const today = sydneyDateKey(new Date());
+      const now = new Date().toLocaleTimeString('en-GB', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit' });
+      const next = rows.find(a => !a.holiday && (a.assignment_date > today || !a.end_time || a.end_time.slice(0, 5) > now)) || rows.find(a => a.holiday);
+      if (!next) { homeTiles.fill('schedule', { line: 'Nothing else booked in the next 7 days' }); return; }
+      const address = next.projects && next.projects.client_address;
+      let side = null;
+      if (address) {
+        side = document.createElement('a');
+        side.className = 'btn secondary';
+        side.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
+        side.target = '_blank';
+        side.rel = 'noopener';
+        side.title = `Directions to ${address}`;
+        side.setAttribute('aria-label', side.title);
+        side.textContent = 'Map';
       }
+      const time = (next.start_time || '').slice(0, 5).replace(/^0/, '');
+      homeTiles.fill('schedule', { side, line: escapeHtml(`${dayLabel(next.assignment_date)}${time ? ' ' + time : ''}, ${whatOf(next)}`) });
+    }
 
-      // Follow-ups from meetings: reminders that have come due, anything
-      // overdue, and (for whoever ran the meeting) done items waiting for a
-      // "yes, that was followed up" confirmation.
-      try {
-        const nowIso = new Date().toISOString();
-        let awaiting = 0, awaitingMeeting = null;
-        (r.meetingActs || []).forEach(t => {
-          const link = `/meetings.html?id=${t.meeting_id}`;
-          const title = t.meetings ? escapeHtml(t.meetings.title) : 'a meeting';
-          const snippet = escapeHtml(t.description.length > 60 ? t.description.slice(0, 60) + '...' : t.description);
-          if (!t.completed && t.assigned_to_user_id === myUserId) {
-            if (t.due_date && t.due_date < todayStr) items.push({ group: 'job', label: `Overdue follow-up from "${title}": ${snippet}`, link });
-            else if (t.remind_at && t.remind_at <= nowIso) items.push({ group: 'job', label: `Reminder, follow up from "${title}": ${snippet}`, link });
-          }
-          if (t.completed && t.meetings && t.meetings.created_by === myUserId) { awaiting++; awaitingMeeting = awaitingMeeting === null ? t.meeting_id : (awaitingMeeting === t.meeting_id ? awaitingMeeting : ''); }
-        });
-        if (awaiting) items.push({ group: 'job', label: `${awaiting} meeting follow-up${awaiting === 1 ? '' : 's'} done and waiting for you to confirm`, link: awaitingMeeting ? `/meetings.html?id=${awaitingMeeting}` : '/meetings.html' });
-      } catch (err) { console.error('Meeting follow-up check failed:', err); }
-
-      // Posts someone's tagged you in that you haven't opened yet.
-      try {
-        (r.tags || []).forEach(t => {
-          const post = t.feed_posts;
-          if (!post) return;
-          // Tagged in a comment: say who commented and show the comment; in a
-          // post: who posted and the post.
-          const source = t.feed_comments || post;
-          const who = (source.profiles && source.profiles.full_name) || 'Someone';
-          const snippet = escapeHtml(source.message.length > 60 ? source.message.slice(0, 60) + '...' : source.message);
-          const where = post.projects ? 'on ' + escapeHtml(projectRef(post.projects)) : (t.feed_comments ? 'in a comment' : 'in a post');
-          items.push({
-            group: 'job',
-            label: `${escapeHtml(who)} tagged you ${t.feed_comments && post.projects ? 'in a comment ' : ''}${where}: "${snippet}"`,
-            link: post.projects ? `/project.html?id=${post.projects.id}&tab=feed` : '#feed-list',
-          });
-        });
-      } catch (err) { console.error('Tag check failed:', err); }
-
-      // Jobs flagged Not Complete - relevant to everyone, no $ involved
-      (r.notComplete || []).forEach(p => {
-        items.push({ group: 'job', label: `Job flagged not complete: #${p.job_number || '-'} ${escapeHtml(p.name)}`, link: `/project.html?id=${p.id}` });
-      });
-
-      if (isPricing) {
-        (r.draftQuotes || []).forEach(p => {
-          items.push({ group: 'quotes', label: `Draft quote needs finishing: ${escapeHtml(projectRef(p))}`, link: `/project.html?id=${p.id}&tab=quote` });
-        });
-        (r.invoices || []).forEach(inv => {
-          const daysSince = (today - new Date(inv.sent_at)) / 86400000;
-          if (daysSince > 14) {
-            items.push({ group: 'invoices', label: `Overdue: invoice ${escapeHtml(inv.invoice_number)} (${Math.floor(daysSince)} days)`, link: '/invoices.html' });
-          }
-        });
-      }
-
-      // Timesheet problems link straight to the day to fix.
-      try {
-        if (r.timesheets) {
-          const { overlaps, stale, people } = r.timesheets;
-          const nameOf = (id) => (id === myUserId ? 'Your' : escapeHtml(people.find(p => p.id === id)?.full_name || 'A staff member') + "'s");
-          const ref = (e) => (e.projects ? escapeHtml(projectRef(e.projects)) : 'General / Office');
-          overlaps.forEach(o => {
-            items.push({ group: 'timesheets', label: `${nameOf(o.staffId)} timesheet overlaps on ${new Date(o.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}: ${ref(o.a)} and ${ref(o.b)} - fix it`, link: `/timesheets.html?fix=${o.date}&staff=${o.staffId}` });
-          });
-          stale.forEach(s => {
-            items.push({ group: 'timesheets', label: `${nameOf(s.staff_id)} still clocked in to ${ref(s)} since ${new Date(s.clock_in).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} - add the clock-out`, link: `/timesheets.html?fix=${sydneyDateKey(new Date(s.clock_in))}&staff=${s.staff_id}` });
-          });
-        }
-      } catch (err) { console.error('Timesheet check failed:', err); }
-
-      // Customer servicing / warranty reminders waiting to be reviewed and sent.
-      if (isPricing) {
-        try {
-          const log = r.assetLog;
-          const daysTo = (iso) => Math.round((new Date(iso + 'T00:00:00') - new Date(todayStr + 'T00:00:00')) / 86400000);
-          const done = (id, kind) => (log || []).some(l => l.asset_id === id && l.kind === kind);
-          let due = 0;
-          (r.assets || []).forEach(a => {
-            if (!(a.clients && a.clients.email)) return;
-            if (a.service_interval_months && a.next_service_due && daysTo(a.next_service_due) <= 30 && !done(a.id, 'service')) due++;
-            if (a.warranty_expires && daysTo(a.warranty_expires) <= 90 && daysTo(a.warranty_expires) >= 0 && !done(a.id, 'warranty')) due++;
-          });
-          if (due) items.push({ group: 'job', label: `${due} customer reminder${due === 1 ? '' : 's'} due to send (servicing / warranty)`, link: '/assets.html#reminders' });
-        } catch (err) { console.error('Asset reminder check failed:', err); }
-      }
-
-      // Out-of-scope work logged on jobs that nobody's billed or waived yet.
-      if (isPricing) {
-        try {
-          const byJob = {};
-          (r.toBill || []).forEach(v => { if (v.projects) (byJob[v.project_id] = byJob[v.project_id] || { p: v.projects, n: 0 }).n++; });
-          Object.values(byJob).forEach(({ p, n }) => {
-            items.push({ group: 'job', label: `${n} variation${n === 1 ? '' : 's'} logged to bill on ${escapeHtml(projectRef(p))}`, link: `/project.html?id=${p.id}&tab=variations` });
-          });
-        } catch (err) { console.error('Variation check failed:', err); }
-      }
-
-      if (isFinance) {
-        (r.pendingLeave || []).forEach(lr => {
-          items.push({ group: 'admin', label: `Leave request pending: ${lr.profiles ? escapeHtml(lr.profiles.full_name) : 'a staff member'}`, link: '/timesheets.html' });
-        });
-
-        // Onboarding no longer blocks on a pending employment contract (an
-        // admin might still be drafting it), so this is Finance/Admin's own
-        // visibility that one's still outstanding for an active staff
-        // member - easy to lose track of otherwise since nothing else
-        // surfaces it once someone's already using the app day to day.
-        (r.activeStaff || []).forEach(s => {
-          const c = (r.allContracts || []).find(x => x.profile_id === s.id);
-          if (!c || c.status !== 'signed') {
-            items.push({ group: 'admin', label: `Employment contract not completed: ${escapeHtml(s.full_name || 'a staff member')}${c ? ` (${c.status.replace(/_/g, ' ')})` : ' (not started)'}`, link: '/settings.html' });
-          }
-        });
-      }
-
-      // Your own employment contract, if not yet fully signed - the same
-      // reason as above, just addressed to you instead of Finance/Admin.
-      // Skipped when the check itself failed, rather than nagging wrongly.
-      const myContract = r.myContract;
-      if (!failed.myContract && (!myContract || myContract.status !== 'signed')) {
-        items.push({
-          group: 'admin',
-          label: `Your employment contract isn't completed yet${myContract?.status === 'ready_to_sign' ? " - it's ready for you to sign" : ' - still being prepared'}`,
-          link: '/onboarding.html',
-        });
-      }
-
-      if (isAdmin) {
-        (r.credentials || []).forEach(c => {
-          const isExpired = c.expiry_date < todayStr;
-          items.push({ group: 'licences', label: `${isExpired ? 'Expired' : 'Expiring soon'}: ${escapeHtml(c.name)} (${new Date(c.expiry_date).toLocaleDateString('en-AU')})${c.notes ? `. Note: ${escapeHtml(c.notes)}` : ''}`, link: '/team.html' });
-        });
-        (r.expiringLicences || []).forEach(l => {
-          const isExpired = l.expiry_date < todayStr;
-          const who = (r.staffForLicences || []).find(s => s.id === l.profile_id)?.full_name || 'a staff member';
-          items.push({ group: 'licences', label: `${isExpired ? 'Expired' : 'Expiring soon'}: ${escapeHtml(who)}'s ${escapeHtml(l.licence_name)} (${new Date(l.expiry_date).toLocaleDateString('en-AU')})${l.notes ? `. Note: ${escapeHtml(l.notes)}` : ''}`, link: '/team.html' });
-        });
-      }
-
-      if (!items.length) {
-        el.innerHTML = `<p class="subtitle">Nothing needs your attention right now.</p>`;
-        return;
-      }
-      const GROUPS = [
-        { key: 'job', title: 'Job specific' },
-        { key: 'timesheets', title: 'Timesheets' },
-        { key: 'quotes', title: 'Quotes' },
-        { key: 'invoices', title: 'Overdue invoices' },
-        { key: 'admin', title: 'Admin' },
-        { key: 'licences', title: 'Licences' },
-      ];
-      el.innerHTML = GROUPS.map(g => {
-        const groupItems = items.filter(i => i.group === g.key);
-        if (!groupItems.length) return '';
-        return `
-          <h3 style="font-size:13px; margin:16px 0 4px; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em;">${g.title} (${groupItems.length})</h3>
-          ${groupItems.map(i => `
-            <div class="action-item">
-              <span>${i.label}</span>
-              ${i.link ? `<a class="link-quiet" href="${i.link}" style="font-size:12px;">View</a>` : ''}
-            </div>`).join('')}`;
-      }).join('');
+    // Needs attention, js/home-attention.js: one list for the card and for the closed tile on a phone.
+    function showActionItems(items) {
+      drawAttention(document.getElementById('action-items'), items, showActionItems);
+      const { count, late, split, top } = attentionSummary(items);
+      homeTiles.fill('attention', { count, late, line: split ? `${split}<br>${top}` : top });
+    }
+    async function loadActionItems({ keep = false } = {}) {
+      const { items, failed } = await attentionItems(myUserId, myRole);
+      if (!(failed && keep)) showActionItems(items);
     }
 
     // Real, verified quotes only - an AI-generated "famous quote" risks
@@ -843,9 +522,7 @@
       quoteEl.style.display = '';
     }
 
-    async function loadFeed() {
-      await renderFeedList(document.getElementById('feed-list'), { myUserId, isAdmin: myRole === 'admin' });
-    }
+    const settle = (cards) => Promise.allSettled(cards).then(results => results.forEach(r => { if (r.status === 'rejected') console.error('Home card failed to load:', r.reason); }));
 
     (async function () {
       const session = await requireLogin();
@@ -863,7 +540,9 @@
       // lands. The clock, schedule and calls only need who you are, so they
       // start before the profile read; the tiles go first once the role is
       // known (the shortcuts read runs alongside the profile read).
-      const cards = [refreshClockButton(), loadMySchedule()];
+      // The order of the tiles is read on a laptop too: a tablet can be turned around.
+      const clock = refreshClockButton();
+      const cards = [clock, loadMySchedule(), homeTiles.loadOrder(myUserId)];
       const [{ data: profile }] = await Promise.all([
         typeof getMyProfile === 'function'
           ? getMyProfile().then(data => ({ data }))
@@ -875,16 +554,32 @@
       const firstName = myName ? myName.split(' ')[0] : '';
       loadDailyGreeting(firstName);
 
+      // Opening the feed marks the tags on its posts as seen, so they leave Needs attention too.
+      companyFeed = homeFeed({
+        myUserId,
+        isAdmin: myRole === 'admin',
+        onTagsSeen: (postIds) => attentionSeen(document.getElementById('action-items'), i => postIds.includes(i.postId), showActionItems),
+      });
       cards.unshift(renderQuickNav(myRole));
-      cards.push(
-        teUrgent.strip(),
-        loadWaitingOnUs(myUserId, myRole),
-        loadActionItems(),
-        mountFeedComposer(document.getElementById('feed-composer'), { myUserId, onPosted: loadFeed }),
-        loadFeed(),
-      );
-      const results = await Promise.allSettled(cards);
-      results.forEach(r => { if (r.status === 'rejected') console.error('Home card failed to load:', r.reason); });
+      cards.push(teUrgent.strip(), loadWaitingOnUs(myUserId, myRole), loadActionItems(), companyFeed.showLatest());
+      const loaded = settle(cards);
+      homeTiles.whenOpened('feed', companyFeed.open);
+      homeTiles.back(loaded);
+      const keep = { keep: true }; // a read that fails leaves what is on screen
+      homeTiles.refresh({
+        first: clock.then(failed => !failed),
+        always: async () => {
+          if (await refreshClockButton()) return false; // no signal: leave everything as it is
+          loadWaitingOnUs(myUserId, myRole, keep);
+          return true;
+        },
+        tiles: {
+          schedule: () => loadMySchedule(keep),
+          attention: () => loadActionItems(keep),
+          feed: () => companyFeed.showLatest(keep),
+        },
+      });
+      await loaded;
     })();
   </script>
 </body>
