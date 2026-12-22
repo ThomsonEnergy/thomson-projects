@@ -12,6 +12,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - 22 Dec 2026 (Cooper): yes to backlog 170 (Change to quote on a job made from a lead by mistake), ready to build, Opus 5.5; it makes `js/hold-confirm.js`. Backlog 168 left for Jasper to build on Fable.
 - 22 Dec 2026 (Cooper): yes to backlog 158 (Schedule bars by hours) and 161 with 162 (My emails, Urgent messages on Home). Ready to build on Opus 5.5 (no Fable on Cooper's account). `docs/BATCHES.md`.
+- 22 Dec 2026 (Cooper): backlog 173 planned (bug fix): a PO item billed on an invoice that was credited back in full can move to another job (PO2031, SI3034, J7073 to J7105). One function migration, under an hour. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): yes to backlog 172 (variation approver signed by the client). Ready to build; holds behind Jasper's 157 on `quote.html`, may join batch 171. `docs/BATCHES.md`.
 - 22 Dec 2026 (Cooper): backlog 172 changes taken in: Part B swapped for the offer on the first variation, approver emailed, client copied on each signed variation, wording in Settings. About 4 to 4.5 hours, 2 PRs. Waiting on yes to build.
 - 22 Dec 2026 (Cooper): backlog 172 answers: one job per authority, client may set a limit. Suggested: drop Part B (3 of 18 quotes signed online) for an offer on the first variation, email the approver, copy the client on each. Waiting on yes.
