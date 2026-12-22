@@ -892,6 +892,7 @@
 ["schedule.html","js/leave-hours.js","l"],
 ["schedule.html","js/schedule-repeat.js","l"],
 ["schedule.html","js/schedule-menu.js","l"],
+["schedule.html","js/motion.js","l"],
 ["schedule.html","js/schedule-week.js","l"],
 ["schedule.html","js/theme.js","l"],
 ["schedule.html","js/plan-calc.js","l"],

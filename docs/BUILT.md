@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-108 built items, newest number first.
+109 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -15,6 +15,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 163 | [Ready to build pile, batched by shared pages](archive/backlog/163-ready-to-build-pile-and-batches.md) | Jasper | Built 21 Dec 2026, on `staging` (PR 947), waiting for release. No migration. The rule starts at the release. Spec A42. |
 | 160 | [New activity dots on the job pipeline](archive/backlog/160-new-activity-dots-on-the-pipeline.md) | Cooper | Built 21 Dec 2026 with days quiet and the Jobs and Quotes lists (PR 963), live 21 Dec 2026 (release PR 1001, migration 20270128000000). Spec A44. |
 | 159 | [Five bugs from Bugs & Updates (14 to 16 Dec 2026)](archive/backlog/159-five-bugs-from-bugs-and-updates-dec.md) | Cooper | Built and live 21 Dec 2026 (Cooper), PR 983, bug fix into `main`, no migration. Detail in spec A13, A18, A33 and item 109. |
+| 158 | [Schedule page easier to read at a glance](archive/backlog/158-schedule-page-easier-to-read.md) | Cooper | Built 22 Dec 2026 (Cooper, record dc60dbad), on `staging` for the next release. What was built: spec A37. |
 | 156 | [Billable tick only on job hours](archive/backlog/156-billable-only-on-job-hours.md) | Jasper | Built and live 21 Dec 2026 (bug fix, migration 20270122000000, run on production the same day). Detail in spec A01. |
 | 155 | [Who built what: names on the Build board, open pull requests](archive/backlog/155-who-built-what.md) | Jasper | Built 17 Dec 2026, on `staging`, waiting for release night. No migration. Spec A42. |
 | 151 | [Site report: what I did and what I used, asked at clock-out](archive/backlog/151-site-report-what-i-did-and-used.md) |  | Live, released 17 Dec 2026 (PR 889). |

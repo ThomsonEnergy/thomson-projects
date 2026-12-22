@@ -11,6 +11,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 22 Dec 2026
 
 - 22 Dec 2026 (Cooper): item 170 built, on `staging` (PR 1041): Hold to change to quote on a job made from a lead by mistake, a quote from a lead picks its client, Create job works with no AI summary. Spec A03.
+- 22 Dec 2026 (Cooper): batch 158 built, on `staging`: Schedule bars as long as their hours, hours booked per cell, slimmer Day board that widens by itself. No migration. Spec A37.
+- 22 Dec 2026 (Cooper): batch 161 (items 161 and 162: My emails, Urgent messages) claimed, building in `claude/laughing-tesla-jhio6s`.
 - 22 Dec 2026 (Cooper): backlog 174 goes to Jasper to build on Fable, as 168 does (Cooper's account has no Fable). `docs/OWNER_TODOS.md`.
 - 22 Dec 2026 (Cooper): backlog 174 migration renumbered 20270205000000 (168 had 20270203000000 too). 174 stays its own batch: no file shared with batches 158, 161 or 170.
 - 22 Dec 2026 (Cooper): yes to backlog 174 (move PO items off a credited invoice, credit and move in one step, Ask Finance yes). Ready to build, one PR into `staging`. `docs/BATCHES.md`.

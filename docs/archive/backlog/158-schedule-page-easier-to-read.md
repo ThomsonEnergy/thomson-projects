@@ -1,8 +1,8 @@
 # 158. Schedule page easier to read at a glance
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Planned 20 Dec 2026 from Cooper's idea (record dc60dbad).
+**Status:** Built 22 Dec 2026 (Cooper, record dc60dbad), on `staging` for the next release. What was built: spec A37.
 
-**Stage:** ready to build
+**Stage:** on staging
 
 **By:** Cooper
 
@@ -21,7 +21,7 @@
 - The Day board fits more rows on a laptop screen than before, and a 5:30 start still shows.
 - Drag, right click menu and click to open still work on the Week view.
 
-Touches: `schedule.html`, `schedule-week.js`.
+Touches: `schedule.html`, `schedule-week.js`, `motion.js` (velocity tilt), `build-board.html` (version number only).
 
 Overlaps: none open (checked 22 Dec 2026: no branch or PR changes `schedule.html` or `schedule-week.js`; items 4, 101, 116 and 122 name `schedule.html` but none is building).
 
