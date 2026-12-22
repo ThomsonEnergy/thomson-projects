@@ -1,8 +1,8 @@
 # 165. Subcontract solar install rate card
 
-**Status:** Planned 21 Dec 2026 (owner asked). Prices confirmed by the owner 22 Dec 2026. Waiting on the yes to build.
+**Status:** Approved 23 Dec 2026 (Jasper). Ready to build. Waits for item 157.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **The ask (owner, 21 Dec 2026):** a rate card for installing solar for other solar companies. They supply panels, inverters, rail and batteries; we use our own cable and conduit. A charge for extra rail, mids and ends when they do not supply enough.
 
@@ -141,7 +141,7 @@ They create and claim the STCs.
 - Gear must be on the CEC approved lists. Our accredited installer can refuse a design or product that does not comply; the wasted trip charge then applies.
 - Roof: damage already there is photographed before we start. Brittle tiles that break under normal care are not ours; spare tiles are the customer's to supply.
 - Not included: the meter change (the customer's energy retailer), roof repairs, tree trimming, council approval, internet on site.
-- **Warranty (owner, 21 Dec 2026): the minimum the New Energy Tech Consumer Code (NETCC) allows.** Printed as "our workmanship is warranted for the minimum period under the New Energy Tech Consumer Code, 5 years today", so the wording follows the code. Five years is from retailer pages describing the code; the code's own clause was not read, check it before the card goes out. Their gear is under its maker's warranty through them.
+- **Warranty (owner, 21 Dec 2026): the minimum the New Energy Tech Consumer Code (NETCC) allows.** Printed as "our workmanship is warranted for the minimum period under the New Energy Tech Consumer Code, 5 years today", so the wording follows the code. Five years is from retailer pages describing the code; the code's own clause could not be opened from a cloud chat (23 Dec 2026). It does not hold up the build: the terms are text the owner can edit under the card, and checking the clause before the link goes out is on `docs/OWNER_TODOS.md`. Their gear is under its maker's warranty through them.
 - Licences (NSW and Qld contractor, SAA) and insurance certificates on request.
 
 ## Where the owner's figures come from (live TEops, 21 Dec 2026)
@@ -184,11 +184,11 @@ Built in three parts (owner's rule, 20 Dec 2026): the migration (supabase-builde
 
 Touches: `public/js/supabase-client.js` (the Kind of work option), `public/prebuilds.html`, `public/js/service-prices.js`, `public/js/prebuild-form.js`, `public/service-prices.html`, `public/js/job-type.js`, `public/js/job-service.js`, `public/job-sheet.html`, `public/my-day.html`, `public/js/portal.js`, `public/js/project-invoice-actuals.js`, `public/booking-questions.html`, `netlify/functions/_shared/service-jobs.js`, `netlify/functions/_shared/portal-requests.js`, `netlify/functions/_shared/job-actuals.js`, `netlify/functions/service-job.js`, `netlify/functions/service-prices.js`, `netlify/functions/service-booking.js`, one migration.
 
-Overlaps: item 157 (PR 935, Jasper's, building) adds the privacy link to `booking-questions.html` and `service-prices.html`; item 1 (PR 877, draft) changes `supabase-client.js`; item 105 (PR 560, paused) names `prebuilds.html` and `prebuild-form.js`. All small and on other lines: build this after PR 935 merges, in its own chat.
+Overlaps (checked 23 Dec 2026): item 157 (PR 935, Jasper's, building) adds one line each to `booking-questions.html` and `service-prices.html`, so the pile holds this until 157 is on staging. Not a hold: item 1 (PR 877, draft) changes `supabase-client.js` and only version numbers or a few lines in `job-sheet.html`, `my-day.html` and `prebuilds.html`; item 113 (PR 629, draft) names the same three and `prebuild-form.js`; item 111 (PR 607, draft) changes `portal.js`; item 105 (PR 560, paused) names `prebuilds.html` and `prebuild-form.js`.
 
 Kind: feature into `staging`; migration yes; money yes (what a client is invoiced), so a backup before the production migration; stock no; no new tables or RLS; payroll no.
 
-Size: large, about 4 hours of chat build time over 2 PRs (the card and its link first, then booking, sheet and invoice). The owner's time: about 15 minutes of clicks on staging.
+Size: large, about 4 hours of chat build time, one PR (a commit for the card and its link, then booking, sheet and invoice). The owner's time: about 15 minutes of clicks on staging.
 
 Test on staging: sales@staging.test for the card, the booking and the invoice, staff@staging.test for the sheet; the Gmail key on staging for the confirmation email.
 
