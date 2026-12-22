@@ -7,7 +7,7 @@ module.exports = async (page, { base, shot }) => {
   const phone = '04' + String(Date.now()).slice(-8);
   const db = (fn, arg) => page.evaluate(fn, arg);
   const mkLead = async (name, extra = {}) => {
-    const r = await db(async (l) => { const { error } = await supabaseClient.from('leads').insert(l); return error && error.message; },
+    const r = await db(async (l) => { const anon = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'anon170' } }); const { error } = await anon.from('leads').insert(l); return error && error.message; },
       { source: 'enquiry_modal', name, email, phone, address_formatted: '1 Test St, Sydney NSW 2000', ai_summary: 'Battery add-on', ai_title: 'Battery', ...extra });
     if (r) throw new Error('lead insert: ' + r);
     return db(async (n) => (await supabaseClient.from('leads').select('id').eq('name', n).single()).data.id, name);
@@ -24,10 +24,15 @@ module.exports = async (page, { base, shot }) => {
   await page.locator(button).scrollIntoViewIfNeeded();
   await shot('job-button');
   // hidden with an hour logged / a task, then back
-  const t = await db(async (id) => { const r = await supabaseClient.from('job_tasks').insert({ project_id: id, title: 'x' }).select('id').single(); return r.error ? 'ERR ' + r.error.message : r.data.id; }, jobId);
+  const t = await db(async (id) => { const r = await supabaseClient.from('job_tasks').insert({ project_id: id, description: 'x' }).select('id').single(); return r.error ? 'ERR ' + r.error.message : r.data.id; }, jobId);
   must(!t.startsWith('ERR'), 'task added ' + t);
-  must(await db(async (id) => (await isUntouchedLeadJob(id)) === false, jobId), 'not offered with a task on it');
+  must(await db(async (id) => (await isUntouchedLeadJob((await supabaseClient.from('projects').select('*').eq('id', id).single()).data)) === false, jobId), 'not offered with a task on it');
   await db(async (id) => { await supabaseClient.from('job_tasks').delete().eq('id', id); }, t);
+  for (const [col, v] of [['notes', 'gate code 1234'], ['client_address', '2 Other St'], ['ccew_not_required_reason', 'x']]) {
+    const r = await db(async ({ id, col, v }) => { const q = () => supabaseClient.from('projects').select('*').eq('id', id).single(); const old = (await q()).data;
+      await supabaseClient.from('projects').update({ [col]: v }).eq('id', id); const hidden = !(await isUntouchedLeadJob(old)); await supabaseClient.from('projects').update({ [col]: old[col] }).eq('id', id); return hidden; }, { id: jobId, col, v });
+    must(r, 'not offered once ' + col + ' was typed on');
+  }
   const te = await db(async (id) => { const { data: { user } } = await supabaseClient.auth.getUser(); const cc = (await supabaseClient.from('cost_centres').select('id').eq('project_id', id).single()).data; const now = Date.now();
     const r = await supabaseClient.from('time_entries').insert({ project_id: id, cost_centre_id: cc.id, staff_id: user.id, clock_in: new Date(now - 3600e3).toISOString(), clock_out: new Date(now).toISOString() }).select('id').single(); return r.error ? 'ERR ' + r.error.message : r.data.id; }, jobId);
   must(!te.startsWith('ERR'), 'hour logged ' + te);
@@ -61,6 +66,10 @@ module.exports = async (page, { base, shot }) => {
   await page.goto(`${base}/new-project.html?lead_id=${lead2}&template=new_build`);
   await page.waitForFunction(() => /Using existing client/.test(document.getElementById('selected-client-note').textContent), null, { timeout: 20000 });
   must(await page.inputValue('#p-email') === email && await page.inputValue('#p-client') === tag + ' again', 'returning customer picked, blank email kept from the client');
-  // a job from a quote / a quote never offers it
-  must(await db(async () => { const { data } = await supabaseClient.from('projects').select('id').not('source_quote_id', 'is', null).not('job_number', 'is', null).limit(1); return data.length; }) >= 0, 'done');
+  await page.click('#clear-client-btn');
+  must(await page.inputValue('#p-email') === '' && await page.inputValue('#p-phone') === phone && await page.inputValue('#p-client') === tag + ' again', 'Clear goes back to the lead alone');
+  // a job made from a quote never shows it
+  const fromQuote = await db(async () => { const { data } = await supabaseClient.from('projects').select('id').not('source_quote_id', 'is', null).not('job_number', 'is', null).limit(1); return data[0] && data[0].id; });
+  if (fromQuote) { await page.goto(`${base}/project.html?id=${fromQuote}`); await page.waitForSelector('#job-type-area', { state: 'attached' }); await page.waitForTimeout(3000); must(await page.locator('#job-to-quote').count() === 0, 'not on a job made from a quote'); }
+  else console.log('  no job from a quote on staging to check');
 };

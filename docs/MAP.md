@@ -372,7 +372,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **job-window.js**: The "When" card on a quote (backlog item 92), in step 3 of the quote steps on project.html. Loaded by: project.html.
 - **jobs-columns-panel.js**: The Jobs list's Columns panel (backlog item 85): tick, untick and reorder the columns. Loaded by: projects.html.
 - **jobs-columns.js**: The Jobs list's columns (backlog item 85): what each column shows, and which ones a person has switched on and in what order. Loaded by: projects.html.
-- **lead-client.js**: The client a website lead already belongs to: the one with the lead's email or phone. Loaded by: leads.html, new-project.html.
+- **lead-client.js**: A website lead read the same way everywhere: its labels, the text it puts in Notes, and the client it already belongs to. Loaded by: job-type.js, leads.html, new-project.html.
 - **leads-staff.js**: Leads page: who a lead came from, and the link bonuses (backlog item 74b, point 7a). Loaded by: leads.html.
 - **leave-form.js**: The leave forms on Timesheets (item 143): as the dates are picked, say what the request comes to before it is sent: days away, days and hours of ... Loaded by: timesheets.html.
 - **leave-hours.js**: Leave by the hour (item 118): the rules for a part day of leave, in one place. Loaded by: _shared/leave-hours-in-xero, fn push-timesheets-to-xero, leave-guide.html, my-day.html, schedule.html, timesheets.html.
@@ -1114,7 +1114,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **material_supplier_links**: writes: _shared/price-list-intake; reads: _shared/po-delivery, _shared/supplier-bill-intake, _shared/supplier-email, fn supplier-bill-inbox, fn supplier-checks, stock.html
 - **material_units**: reads: js/stock-kinds.js
 - **materials**: writes: _shared/price-list-intake, stock.html; reads: _shared/invoice-items, _shared/po-delivery, _shared/supplier-bill-intake, _shared/variation-lines, fn read-part-label, fn site-report-read, fn suggest-prebuild-components, fn supplier-bill-inbox, js/global-search.js, js/po-lines.js, js/site-report.js, js/stock-panels.js, js/stock-picker.js, js/stock-scan.js, js/supabase-client.js, js/supplier-quotes.js, js/variation-fixed-editor.js, price-lists.html, project.html, purchase-orders.html, supplier-detail.html, vehicle-stock.html
-- **meetings**: writes: fn analyze-meeting-background, fn transcribe-meeting, js/meeting-recorder.js, meetings.html; reads: js/global-search.js, project.html
+- **meetings**: writes: fn analyze-meeting-background, fn transcribe-meeting, js/meeting-recorder.js, meetings.html; reads: js/global-search.js, js/job-type.js, project.html
 - **notifications**: writes: _shared/push, fn send-notifications, inbox.html, js/notifications.js, js/supabase-client.js; reads: fn chat-after-send, fn notify-test
 - **onboarding_document_signatures**: writes: fn generate-signed-document, js/document-signing.js; reads: js/staff-editor.js, onboarding.html, settings.html, staff.html
 - **onboarding_documents**: writes: settings.html; reads: js/new-hire.js, js/staff-editor.js, onboarding.html, policy-update.html, staff.html
@@ -1157,7 +1157,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **routing_replies**: writes: _shared/routing-replies
 - **schedule_assignments**: writes: _shared/ai-actions, fn pick-time, fn schedule-client, js/book-people.js, js/job-schedule.js, js/schedule-menu.js, js/supabase-client.js, meetings.html, project.html, schedule.html; reads: _shared/job-plan, _shared/portal-data, _shared/schedule-emails, fn remind-client-bookings, home.html, js/booking-notes-banner.js, js/plan-chart.js, js/schedule-week.js, my-day.html
 - **schedule_emails**: writes: fn pick-time, fn schedule-client; reads: js/job-schedule.js
-- **schedule_time_offers**: writes: fn get-time-offer, fn pick-time, fn schedule-client; reads: _shared/portal-data, js/job-schedule.js
+- **schedule_time_offers**: writes: fn get-time-offer, fn pick-time, fn schedule-client; reads: _shared/portal-data, js/job-schedule.js, js/job-type.js
 - **service_price_items**: writes: js/service-prices.js; reads: _shared/portal-requests, _shared/service-jobs
 - **site_inspection_answers**: writes: js/site-inspection.js
 - **site_inspection_photos**: writes: js/site-inspection.js; reads: js/quote-pictures.js

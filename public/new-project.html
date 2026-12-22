@@ -124,6 +124,7 @@
     if (editId) window.location.replace(`/project.html?id=${encodeURIComponent(editId)}&tab=quote`);
 
     let prefillLeadId = null;
+    let fillFromLead = null; // puts the lead's own details in the client and site boxes
     let prefillReferrerId = null;
     let prefillLeadAnswers = {};
     let prefillEmailThreadId = null; // quote started from an inbox conversation
@@ -163,6 +164,7 @@
     document.getElementById('clear-client-btn').addEventListener('click', () => {
       document.getElementById('client-search-input').value = '';
       setSelectedClient(null);
+      if (fillFromLead) fillFromLead();
     });
 
     let clientSearchTimeout = null;
@@ -374,28 +376,28 @@
       if (prefillLeadId) {
         const { data: lead } = await supabaseClient.from('leads').select('*').eq('id', prefillLeadId).maybeSingle();
         if (lead) {
-          const sourceLabels = { package: 'Package click', brand: 'Brand click', calculator: 'Solar calculator', enquiry_modal: 'Enquiry form' };
-          document.getElementById('p-name').value = `${lead.name || 'New enquiry'} - ${lead.ai_title || sourceLabels[lead.source] || lead.source}`;
-          // the client with the lead's email or phone is picked first (item 170), then what the lead typed
-          // goes on this quote; anything the lead left out stays as the client has it
-          let lookupFailed = false;
+          document.getElementById('p-name').value = `${lead.name || 'New enquiry'} - ${lead.ai_title || sourceLabel(lead.source)}`;
+          // the client with the lead's email or phone is picked first (item 170), then what the lead typed goes
+          // on this quote; anything the lead left out stays as the client has it. Clear goes back to the lead alone.
+          fillFromLead = () => {
+            const fromLead = { 'p-client': lead.name, 'p-email': lead.email, 'p-phone': lead.phone, 'p-address': lead.address_formatted || lead.address_line };
+            for (const [id, v] of Object.entries(fromLead)) if (v || !selectedClientId) document.getElementById(id).value = v || '';
+            if (!selectedClientId) document.getElementById('p-payment-terms').value = 'cod';
+            sitePicker.refresh();
+          };
           try {
             const client = await findClientForLead(lead);
             if (client) {
               document.getElementById('client-search-input').value = client.name;
               setSelectedClient(client);
             }
-          } catch (err) { lookupFailed = true; console.error('lead client lookup:', err.message); }
-          const fromLead = { 'p-client': lead.name, 'p-email': lead.email, 'p-phone': lead.phone, 'p-address': lead.address_formatted || lead.address_line };
-          for (const [id, v] of Object.entries(fromLead)) if (v) document.getElementById(id).value = v;
-          sitePicker.refresh();
-          if (lookupFailed) document.getElementById('selected-client-note').textContent = 'Could not check for an existing client. Search above before you create the quote.';
+          } catch (err) {
+            console.error('lead client lookup:', err.message);
+            document.getElementById('selected-client-note').textContent = 'Could not check for an existing client. Search above before you create the quote.';
+          }
+          fillFromLead();
           prefillBrief = lead.ai_summary || '';
-          const qandaRows = Object.entries(lead.details || {}).filter(([k]) => k !== 'attachments');
-          const qanda = qandaRows.length
-            ? qandaRows.map(([k, v]) => `${k}: ${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v}`).join('\n')
-            : '(no further details captured)';
-          document.getElementById('p-notes').value = `Website enquiry (${sourceLabels[lead.source] || lead.source}), ${new Date(lead.created_at).toLocaleDateString('en-AU')}.\n\n${lead.ai_summary ? lead.ai_summary + '\n\n' : ''}${qanda}`;
+          document.getElementById('p-notes').value = leadContextText(lead);
           prefillLeadNeedsVisit = !!lead.needs_site_visit;
           // a referred lead (item 74b): who sent it (no reward when they were already a client), and the
           // answers given on the referral link under the quote's own question ids

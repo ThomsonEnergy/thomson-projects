@@ -87,25 +87,9 @@
       return `${days}d ago`;
     }
 
-    function sourceLabel(source) {
-      return { package: 'Package click', brand: 'Brand click', calculator: 'Solar calculator', enquiry_modal: 'Enquiry form', portal_referral: 'Referral link', staff_link: 'Staff link' }[source] || source;
-    }
-
     // Text from the website lead form, kept plain before it names a job or quote (S11).
     const plainText = (s) => String(s || '').replace(/[<>]/g, '').trim();
 
-    // Pretty labels for the flexible `details` JSON each source sends
-    // (see WEBSITE_LEAD_CAPTURE.md) - falls back to the raw key for
-    // anything not explicitly named here, rather than hiding it.
-    const DETAIL_FIELD_LABELS = {
-      enquiry_type: "What they're after", message: 'Message', preferred_contact_time: 'Preferred contact time',
-      roof_type: 'Roof type', system_size_kw: 'System size (kW)', estimated_annual_bill: 'Estimated annual bill',
-      estimated_savings_yearly: 'Estimated yearly savings', battery_interest: 'Interested in a battery',
-      package_name: 'Package', package_price: 'Price', brand_name: 'Brand', product_type: 'Product type',
-      // the referral link (item 74b)
-      referred_by: 'Referred by', job_type: 'Job type', what_they_need: 'What they need', with_battery: 'Battery as well', phases: 'Supply',
-      existing_pv: 'Solar there now', backup_needs: 'Keep on in a blackout', board_age: 'Switchboard age', board_reason: 'Why now', fault: 'Fault', urgency: 'Urgency', reno_scope: 'Renovation', reno_when: 'When',
-    };
     function detailsQandAHtml(details) {
       if (!details || !Object.keys(details).length) return `<p class="subtitle">No further details captured.</p>`;
       const rows = Object.entries(details).filter(([k]) => k !== 'attachments');
@@ -113,18 +97,6 @@
       return `<table><tbody>${rows.map(([k, v]) => `
         <tr><td style="font-weight:600; white-space:nowrap;">${escapeHtml(DETAIL_FIELD_LABELS[k] || k)}</td><td>${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : escapeHtml(String(v))}</td></tr>
       `).join('')}</tbody></table>`;
-    }
-
-    // Plain-text rendering of a lead's summary + full Q&A, for the
-    // persistent Notes field on whatever gets created from it (job or
-    // quote) - the AI summary alone is a paraphrase, this is the actual
-    // record of what was submitted.
-    function leadContextText(lead) {
-      const rows = Object.entries(lead.details || {}).filter(([k]) => k !== 'attachments');
-      const qanda = rows.length
-        ? rows.map(([k, v]) => `${DETAIL_FIELD_LABELS[k] || k}: ${typeof v === 'boolean' ? (v ? 'Yes' : 'No') : v}`).join('\n')
-        : '(no further details captured)';
-      return `Website enquiry (${sourceLabel(lead.source)}), ${new Date(lead.created_at).toLocaleDateString('en-AU')}.\n\n${lead.ai_summary ? lead.ai_summary + '\n\n' : ''}${qanda}`;
     }
 
     async function generateSummaryFor(lead) {
