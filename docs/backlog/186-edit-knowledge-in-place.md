@@ -23,10 +23,11 @@
 7. **Copy on a tap:** in Credentials, a line shaped "Name: value" gets a small Copy button.
 8. **Small things:** "Changed 9 Oct 2026" in Australian format, Delete is hold to confirm and says if it failed, tapping the title opens the entry, Add new takes the whole right column only when open.
 9. The redraw during a PDF read leaves an entry being edited alone.
+10. **Add a line (Cooper, 22 Dec 2026):** a box at the bottom of every open note except PDFs: type, Enter, it goes on the end. It is added to the latest text on the server, so two people adding at once both keep their line, with no "changed" warning. Works with no signal like any other typing.
+11. **Photos in a note (Cooper, 22 Dec 2026):** a camera button on every open entry, PDFs too: take one or pick many, shown as small pictures under the text, tap to see full size, with an optional caption that search and Sparky find. Whoever added it and the pricing roles can remove one. Deleting a note keeps its photos for Bring back. A photo needs signal to upload; a failed one stays with Retry.
+12. **Favourites (Cooper, 22 Dec 2026):** a star on each entry, each person's own; starred ones sit at the top of the list on every device they use.
 
-How: the list and editor move out of the page into new `public/js/knowledge-list.js`; `holdToConfirm` from `js/hold-confirm.js` is reused. One migration: table `knowledge_versions` (staff read, written only by a trigger on `knowledge_entries`; one copy per person per editing session, not one per autosave; a delete stores the whole row, with no foreign key so it outlives the entry), a function that puts a deleted entry back with its old id (its pages rebuild by the trigger already there), a function to remove one for good, and a delete policy on `knowledge_entries` for the person who added it and the pricing roles.
-
-**Suggested, waiting on Cooper's pick (not in the size):** an "Add a line" button at the bottom of each note for quick adds on site; photos inside a note (an inverter label); favourites pinned to the top.
+How: the list and editor move out of the page into new `public/js/knowledge-list.js`; `holdToConfirm` from `js/hold-confirm.js` is reused. One migration: tables `knowledge_photos` (files in the `knowledge-files` bucket, through `compressImage()`) and `knowledge_favourites` (own rows only), a function that adds one line to an entry, captions included in Sparky's search, table `knowledge_versions` (staff read, written only by a trigger on `knowledge_entries`; one copy per person per editing session, not one per autosave; a delete stores the whole row and its photo rows, with no foreign key so it outlives the entry), a function that puts a deleted entry back with its old id (its pages rebuild by the trigger already there), a function to remove one for good, and a delete policy on `knowledge_entries` for the person who added it and the pricing roles.
 
 **Left out:** bold, headings and bullets (the text is also what Sparky searches; plain is safest). Locking Credentials to some roles: the crew need inverter passwords on site.
 
@@ -37,19 +38,22 @@ How: the list and editor move out of the page into new `public/js/knowledge-list
 - As staff, change a note someone else added: it saves, there is no Delete, and the old copy can be put back.
 - Delete a PDF entry: it leaves the list and Sparky no longer finds it. Recently deleted > Bring back: it returns with its text and its file opens.
 - On a phone in flight mode, type a line: it says Waiting to send, and saves when signal is back.
+- Two phones each add a line to the same note at once: both lines are there.
+- Add two photos to a note, one with a caption: both open full size, searching the caption finds the note, and they come back with it after Delete and Bring back.
+- Star a note: it is at the top for you, on the phone and the laptop, and not for anyone else.
 - Search everything, tap a Knowledge result: that entry is open.
 - Ask Sparky about the new line: it finds it.
 
-Touches: `public/knowledge.html`, `public/js/knowledge-list.js` (new), a new migration (number taken at build).
+Touches: `public/knowledge.html`, `public/js/knowledge-list.js` (new), `netlify/functions/_shared/sparky-tools.js` (captions), a new migration (number taken at build).
 
-Overlaps: none (no branch, open PR or backlog plan changes `knowledge.html`).
+Overlaps: nothing being built. Plans 37, 89 and 90 also name `sparky-tools.js`; none is ready to build. No branch or open PR changes these files.
 
-Kind: Part A bug fix into `main`; Part B feature into `staging`. Part A no migration; Part B one migration with RLS (new table, delete policy), no money, stock or payroll.
+Kind: Part A bug fix into `main`; Part B feature into `staging`. Part A no migration; Part B one migration with RLS (three new tables, delete policy), no money, stock or payroll.
 
-Size: small to medium. Part A under half an hour, Part B 3 to 4 hours, one PR each.
+Size: large. Part A under half an hour, Part B 5 to 6 hours, one PR each.
 
 Test on staging: admin@staging.test, Knowledge, add a note, tap its text, type, tap away, refresh. Then staff@staging.test: change the same note, and put the old copy back. The Sparky check needs the AI key on staging.
 
 Simpler: no Edit, Update or Cancel buttons and no side form to change a note. No toggle added.
 
-Best model: Opus 5.5, effort xhigh, because Part B adds a table and changes who can delete (Part A alone: effort high).
+Best model: Opus 5.5, effort xhigh, because Part B adds three tables and changes who can delete (Part A alone: effort high).
