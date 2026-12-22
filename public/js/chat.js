@@ -273,6 +273,7 @@
     else if (keepScroll === 'stay') el.scrollTop = prevTop;
     else el.scrollTop = el.scrollHeight;
     fillImages(el);
+    teUrgent.fill(el);
   }
 
   function listHtml(list, inThread) {
@@ -336,7 +337,7 @@
       <div class="cm-av">${compact ? '' : avatar(person, m.is_bot)}</div>
       <div class="cm-main">
         ${compact ? '' : `<div class="cm-head"><b>${esc(name)}</b><span class="cm-time">${timeOf(m.created_at)}</span>${m.edited_at && !m.deleted_at ? '<span class="cm-edited">(edited)</span>' : ''}</div>`}
-        ${body}${tagHtml(m)}${thread}
+        ${m.urgent && !m.deleted_at ? `<div>${teUrgent.mark}</div>` : ''}${body}${tagHtml(m)}${thread}${m.urgent && !m.deleted_at && m.author_id === S.me ? teUrgent.seenLine('chat', m.id) : ''}
       </div>
       ${m.deleted_at ? '' : `<button type="button" class="cm-more" data-act="menu" data-id="${m.id}" aria-label="More">&#8943;</button>`}
     </div>`;
@@ -353,7 +354,7 @@
       <div class="cm-av">${avatar(me, false)}</div>
       <div class="cm-main">
         <div class="cm-head"><b>${esc(me ? me.full_name : 'Me')}</b><span class="cm-time">${timeOf(r.created_at)}</span></div>
-        ${r.body ? `<div class="cm-body">${renderBody(r.body)}</div>` : ''}${attachmentsHtml(atts, r._urls)}
+        ${r.urgent ? `<div>${teUrgent.mark}</div>` : ''}${r.body ? `<div class="cm-body">${renderBody(r.body)}</div>` : ''}${attachmentsHtml(atts, r._urls)}
         ${r.project_id ? `<div class="cm-tag"><span class="cm-chip">&#128204; ${esc(jobLabel(S.projects[r.project_id]))}</span></div>` : ''}
         ${status}
       </div>
@@ -461,6 +462,7 @@
     wireMessages(el);
     el.scrollTop = el.scrollHeight;
     fillImages(el);
+    teUrgent.fill(el);
   }
   function closeThread(silent) {
     S.threadRoot = null; S.threadMsgs = [];
@@ -641,6 +643,7 @@
     el.innerHTML = `<div class="cc">
       <div class="cc-pop" style="display:none;"></div>
       <div class="cc-chips"></div>
+      ${teUrgent.tick()}
       <div class="cc-recbar" style="display:none;"></div>
       <div class="cc-row" data-wh-anchor>
         <button type="button" class="cc-icon cc-attach" title="Photo or file">&#128206;</button>
@@ -687,7 +690,7 @@
       ta.value = before + insert + after;
       const pos = before.length + insert.length;
       ta.setSelectionRange(pos, pos); ta.focus();
-      hidePop(); grow(); saveDraft();
+      hidePop(); grow(); saveDraft(); aimUrgent();
     };
     const onType = () => {
       grow(); saveDraft();
@@ -713,8 +716,15 @@
         }, 200);
       }
     };
+    // Urgent (item 162) is offered once the message is for someone: a mention, or a one-to-one chat
+    const mentioned = () => S.staff.filter(s => s.full_name && ta.value.includes('@' + s.full_name)).map(s => s.id);
+    const aimUrgent = () => {
+      const c = chanById(ctx.channelId);
+      teUrgent.aim(el, !!(c && c.kind === 'dm' && c.members && c.members.length === 1) || mentioned().some(id => id !== S.me));
+    };
     const saveDraft = () => { try { if (ta.value) localStorage.setItem(draftKey, ta.value); else localStorage.removeItem(draftKey); } catch (e) { /* private mode */ } };
     ta.addEventListener('input', onType);
+    ta.addEventListener('input', aimUrgent);
     ta.addEventListener('blur', () => setTimeout(hidePop, 150));
     ta.addEventListener('keydown', (e) => {
       if (pop.style.display === 'block' && popItems.length) {
@@ -796,16 +806,17 @@
       if (window.teWriting && ta.value.trim()) await window.teWriting.beforeSend(ta);
       const body = ta.value.trim();
       if (!body && !state.files.length) return;
-      const mentionIds = S.staff.filter(s => s.full_name && body.includes('@' + s.full_name)).map(s => s.id);
+      const mentionIds = mentioned();
       const asksBot = botRegex().test(body);
       const rec = {
         client_id: crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random().toString(16).slice(2),
         author_id: S.me, channel_id: ctx.channelId, parent_id: ctx.parentId || null,
         body, mention_ids: mentionIds, project_id: state.projectId,
-        created_at: new Date().toISOString(), status: 'pending', asks_bot: asksBot,
+        created_at: new Date().toISOString(), status: 'pending', asks_bot: asksBot, urgent: teUrgent.ticked(el),
         files: state.files.map(({ blob, name, type, size, kind, duration }) => ({ blob, name, type, size, kind, duration })),
       };
       ta.value = ''; saveDraft(); grow();
+      teUrgent.aim(el, false); aimUrgent();
       state.files = []; state.projectId = null; state.mentions = {};
       renderChips();
       try { await outboxPut(rec); } catch (e) { /* IndexedDB blocked: still try to send from memory */ }
@@ -815,6 +826,7 @@
     }
     el.querySelector('.cc-send').addEventListener('click', send);
     grow();
+    aimUrgent();
     if (!isTouch()) ta.focus();
   }
 
@@ -841,7 +853,7 @@
           }
           let { data: row, error } = await supabaseClient.from('chat_messages').insert({
             client_id: rec.client_id, channel_id: rec.channel_id, parent_id: rec.parent_id, author_id: S.me,
-            body: rec.body, attachments, mention_ids: rec.mention_ids, project_id: rec.project_id, created_at: rec.created_at,
+            body: rec.body, attachments, mention_ids: rec.mention_ids, project_id: rec.project_id, created_at: rec.created_at, urgent: !!rec.urgent,
           }).select('*').single();
           if (error && error.code === '23505') ({ data: row, error } = await supabaseClient.from('chat_messages').select('*').eq('client_id', rec.client_id).single());
           if (error) throw error;
@@ -849,6 +861,7 @@
           (rec._urls || []).forEach(u => URL.revokeObjectURL(u));
           S.outbox = S.outbox.filter(x => x !== rec);
           if (rec.asks_bot) S.botWaiting[rec.channel_id + ':' + (rec.parent_id || '')] = Date.now();
+          if (rec.urgent && !row.urgent) showToast('Sent, but not as urgent: nobody you mentioned is in this chat.');
           await prepare([row]);
           upsertMessage(row);
           sentIds.push(row.id);

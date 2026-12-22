@@ -71,6 +71,7 @@
       </div>
     </div>
 
+    <div id="urgent-strip"></div><!-- js/urgent.js: urgent messages until Seen (item 162) -->
     <!-- On a computer: shortcuts and My schedule, then Waiting on us and Needs attention, then the
          Company feed, each column scrolling on its own (item 77). Stacks on a phone. -->
     <div class="page-cols">
@@ -113,9 +114,11 @@
   </div>
 
   <script src="/js/supabase-client.js?v=177"></script>
-  <script src="/js/feed.js?v=12"></script>
+  <script src="/js/feed.js?v=13"></script>
   <script src="/js/my-link.js?v=3"></script>
-  <script src="/js/waiting-on-us.js?v=1"></script>
+  <script src="/js/inbox-mine.js?v=1"></script>
+  <script src="/js/urgent.js?v=1"></script>
+  <script src="/js/waiting-on-us.js?v=2"></script>
   <script src="/js/clock-activity.js?v=1"></script>
   <script src="/js/app-tour.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -874,6 +877,7 @@
 
       cards.unshift(renderQuickNav(myRole));
       cards.push(
+        teUrgent.strip(),
         loadWaitingOnUs(myUserId, myRole),
         loadActionItems(),
         mountFeedComposer(document.getElementById('feed-composer'), { myUserId, onPosted: loadFeed }),

@@ -14,6 +14,9 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 22 Dec 2026 (Cooper): item 175 built, straight to `main`: changes made on an invoice after Create now save (Save button on a change, Email saves first), quoted form opens the invoice's own panel. Spec A22.
 - 22 Dec 2026 (Cooper): yes to backlog 175 (save changes after an invoice is created), bug fix on Opus, building in `claude/sharp-sagan-z0ozfc`.
 - 22 Dec 2026 (Cooper): backlog 175 planned (bug fix): changes made on an invoice after Create are lost (SI3063). Save button appears on a change, Email saves first, the quoted form too. No migration, 1 to 1.5 hours. Waiting on Cooper's yes.
+- 22 Dec 2026 (Cooper): batch 161 built, PR 1042: Inbox > Mine and Urgent messages, migrations 20270206000000 and 20270207000000. A closed job closes its emails, except a client email nobody has answered. Specs A18, A20.
+- 22 Dec 2026 (Cooper): item 170 built, on `staging` (PR 1041): Hold to change to quote on a job made from a lead by mistake, a quote from a lead picks its client, Create job works with no AI summary. Spec A03.
+- 22 Dec 2026 (Cooper): batch 158 built, on `staging`: Schedule bars as long as their hours, hours booked per cell, slimmer Day board that widens by itself. No migration. Spec A37.
 - 22 Dec 2026 (Cooper): batch 161 (items 161 and 162: My emails, Urgent messages) claimed, building in `claude/laughing-tesla-jhio6s`.
 - 22 Dec 2026 (Cooper): backlog 174 goes to Jasper to build on Fable, as 168 does (Cooper's account has no Fable). `docs/OWNER_TODOS.md`.
 - 22 Dec 2026 (Cooper): backlog 174 migration renumbered 20270205000000 (168 had 20270203000000 too). 174 stays its own batch: no file shared with batches 158, 161 or 170.

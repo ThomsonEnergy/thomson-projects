@@ -5,16 +5,20 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-108 built items, newest number first.
+112 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
 | 175 | [Save changes on an invoice straight after creating it](archive/backlog/175-save-changes-after-an-invoice-is-created.md) |  | Built 22 Dec 2026, straight to `main` (bug fix). Spec A22. |
+| 170 | [Change a job made from a lead by mistake back to a quote](archive/backlog/170-change-a-lead-job-back-to-a-quote.md) | Cooper | Built 22 Dec 2026 (Cooper), on `staging` in PR 1041, goes live on release night. Spec A03. |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](archive/backlog/166-feed-who-liked-and-edit-post.md) | Cooper | Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19. |
 | 164 | [Build board as a live map: where it lives and what it touches](archive/backlog/164-build-board-live-map.md) | Jasper | Built 21 Dec 2026 (PRs 992, 993), live 21 Dec 2026 (release PR 1001). Spec A42. |
 | 163 | [Ready to build pile, batched by shared pages](archive/backlog/163-ready-to-build-pile-and-batches.md) | Jasper | Built 21 Dec 2026, on `staging` (PR 947), waiting for release. No migration. The rule starts at the release. Spec A42. |
+| 162 | [Urgent: messages that stay in front until seen](archive/backlog/162-urgent-messages-that-stay-in-front.md) | Cooper | Built 22 Dec 2026, on `staging` with PR 1042 (batch 161). Spec A20. Approved 22 Dec 2026 (Cooper), record 7b1d988a. |
+| 161 | [My emails: my client conversations, who is waiting on who](archive/backlog/161-my-emails-who-is-waiting-on-who.md) | Cooper | Built 22 Dec 2026, on `staging` with PR 1042 (batch 161). Spec A18. Approved 22 Dec 2026 (Cooper), record 19a9970c. |
 | 160 | [New activity dots on the job pipeline](archive/backlog/160-new-activity-dots-on-the-pipeline.md) | Cooper | Built 21 Dec 2026 with days quiet and the Jobs and Quotes lists (PR 963), live 21 Dec 2026 (release PR 1001, migration 20270128000000). Spec A44. |
 | 159 | [Five bugs from Bugs & Updates (14 to 16 Dec 2026)](archive/backlog/159-five-bugs-from-bugs-and-updates-dec.md) | Cooper | Built and live 21 Dec 2026 (Cooper), PR 983, bug fix into `main`, no migration. Detail in spec A13, A18, A33 and item 109. |
+| 158 | [Schedule page easier to read at a glance](archive/backlog/158-schedule-page-easier-to-read.md) | Cooper | Built 22 Dec 2026 (Cooper, record dc60dbad), on `staging` for the next release. What was built: spec A37. |
 | 156 | [Billable tick only on job hours](archive/backlog/156-billable-only-on-job-hours.md) | Jasper | Built and live 21 Dec 2026 (bug fix, migration 20270122000000, run on production the same day). Detail in spec A01. |
 | 155 | [Who built what: names on the Build board, open pull requests](archive/backlog/155-who-built-what.md) | Jasper | Built 17 Dec 2026, on `staging`, waiting for release night. No migration. Spec A42. |
 | 151 | [Site report: what I did and what I used, asked at clock-out](archive/backlog/151-site-report-what-i-did-and-used.md) |  | Live, released 17 Dec 2026 (PR 889). |

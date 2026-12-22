@@ -2,13 +2,14 @@ const { getAdminClient } = require('./_shared/require-admin');
 const { deliverPending } = require('./_shared/push');
 const { runAgent } = require('./_shared/agent-log');
 
-// Runs every minute (netlify.toml). Three jobs:
+// Runs every minute (netlify.toml). Four jobs:
 //  1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time
 //     has come becomes a "task_reminder" notification for whoever it is assigned to.
 //  2. Phone push: sends every new notification row to its owner's subscribed
 //     devices. (Rows themselves are made by database triggers when things happen.)
 //  3. Tidy (backlog 138): tidy_notifications() removes bell rows nobody needs any more:
 //     replaced by a newer one, dealt with by anyone, past their date, or news a week old.
+//  4. Urgent messages (item 162): one not seen an hour on is pushed to the phone once more.
 
 async function createDueReminders(admin) {
   const now = new Date();
@@ -81,6 +82,17 @@ async function createDueCallReminders(admin) {
   return made;
 }
 
+// Clearing pushed_at hands the row back to deliverPending below; reminded_at makes it once only. The
+// two days match deliverPending's own window.
+async function remindUnseenUrgent(admin) {
+  const now = Date.now();
+  const { data, error } = await admin.from('notifications').update({ reminded_at: new Date(now).toISOString(), pushed_at: null })
+    .eq('kind', 'urgent').is('read_at', null).is('reminded_at', null).not('pushed_at', 'is', null)
+    .lt('created_at', new Date(now - 3600000).toISOString()).gt('created_at', new Date(now - 2 * 86400000).toISOString()).select('id');
+  if (error) throw error;
+  return (data || []).length;
+}
+
 exports.sydneyLocalToUtc = sydneyLocalToUtc;
 // Reports to the ops manager (_shared/agent-log.js) as a heartbeat only: runs every minute,
 // so only failures are logged.
@@ -88,11 +100,12 @@ exports.handler = () => runAgent('send-notifications', async () => {
   const admin = getAdminClient();
   const reminders = await createDueReminders(admin);
   const callReminders = await createDueCallReminders(admin);
+  const urgentReminders = await remindUnseenUrgent(admin);
   const pushed = await deliverPending(admin);
   const { data: tidied, error: tidyErr } = await admin.rpc('tidy_notifications');
   if (tidyErr) throw tidyErr;
   // housekeeping: read notifications older than 60 days, any older than 180
   await admin.from('notifications').delete().lt('created_at', new Date(Date.now() - 180 * 86400000).toISOString());
   await admin.from('notifications').delete().not('read_at', 'is', null).lt('created_at', new Date(Date.now() - 60 * 86400000).toISOString());
-  return { quiet: true, response: { statusCode: 200, body: JSON.stringify({ ok: true, reminders, callReminders, pushed, tidied }) } };
+  return { quiet: true, response: { statusCode: 200, body: JSON.stringify({ ok: true, reminders, callReminders, urgentReminders, pushed, tidied }) } };
 });
