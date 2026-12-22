@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-69 open items. Next free item number: **191**.
+67 open items. Next free item number: **191**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -70,12 +70,10 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | building | Jasper | Building in `claude/vigilant-cannon-x955i5` (approved 23 Dec 2026, Jasper). | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
 | 167 | [Job page small things: contact roles, photo zoom, invoice sent date](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | planned | Cooper | Parts A and B live 21 Dec 2026. Part C (photo zoom) after Jasper's PRs 935 and 936. | `project.html`, `supabase-client.js`, `job-contacts.js`, `projects.html` +3 more |
 | 168 | [Leads: ignore spam, merge a double enquiry, delete](backlog/168-leads-ignore-merge-delete.md) | waiting on you |  | Planned 21 Dec 2026 (Cooper asked). Waiting on the yes; Jasper builds it on Fable (Cooper, 22 Dec 2026). | `leads.html`, `leads-tidy.js`, `hold-confirm.js`, `20270203000000_lead_ignore_merge.sql` |
-| 169 | [Site report double ups](backlog/169-site-report-double-ups.md) | building | Jasper | Building in `claude/amazing-shannon-j9547z` (approved 22 Dec 2026, Jasper). | `project.html`, `site-reports-list.js`, `site-report.js`, `site-report-read.js` +2 more |
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until Jasper's item 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`; may join batch 171. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
 | 174 | [Move PO items off a credited invoice, and credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Item 173 folded in; Ask Finance yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
 | 179 | [Every job on the client card](backlog/179-job-list-on-the-client-card.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Build after PR 935 is on `staging`. | `clients.html`, `clients-jobs.js`, `new-project.html` |
-| 180 | [A short Home page on a phone: slim tiles that open](backlog/180-short-home-page-on-a-phone.md) | building | Cooper | Building in `claude/laughing-lovelace-zdec9z` (approved 22 Dec 2026, Cooper). No migration. | `home.html`, `home-tiles.js`, `home-attention.js`, `feed.js` +3 more |
 | 181 | [Quick buttons at the top of a job on a phone](backlog/181-quick-buttons-on-a-job-on-a-phone.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `project.html`, `supabase-client.js`, `job.css`, `job-quick-bar.js` +2 more |
 | 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | idea |  | Saved for later 22 Dec 2026 (Cooper). | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
 | 186 | [Edit Knowledge in place](backlog/186-edit-knowledge-in-place.md) | building | Cooper | Building in `claude/ecstatic-knuth-omer30`. | `knowledge.html`, `knowledge-list.js`, `sparky-tools.js` |
