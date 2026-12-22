@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 178 part B built, straight to `main`: an email Gmail has taken never shows as failed, and the Gmail sync finishes the job and sender. Item 190 noted: Email owners resends to everyone after a failure. Spec A18.
 - 23 Dec 2026 (Cooper): item 178 part B (no double sent emails) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/blissful-bell-aid6ts`. The overlap is a few lines, settled in PR 935 when it next takes in `main`.
 - 23 Dec 2026 (Cooper): backlog 189 planned: click the empty Search everything box and your last 5 jobs opened from it are there, the same on laptop and phone, no migration. Waiting on Cooper's yes.
 - 23 Dec 2026 (Jasper): WA company liability written up: a claim stops at the WA company unless a guarantee is signed, the director is personally on the hook (tax, super, safety) or the paperwork blurs the two companies. What protects it: `docs/WA_FIFO_WORK.md`.

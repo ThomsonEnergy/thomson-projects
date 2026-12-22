@@ -8,7 +8,13 @@
 //   [[button: Label | url]] lines), attachments (from send-gmail's loadAttachments, or []),
 //   thread (email_threads row to reply in, or null), lastMessage (emails row for In-Reply-To, or
 //   null), tagProjectId, tagKind ('client' by default).
-// Returns { thread, emailId, gmailMessageId, subject }.
+// Returns { thread, threadId, emailId, gmailMessageId, subject }. It throws only when Gmail did not take
+// the email. Once Gmail has, the person must never see an error, or they send it twice (item 178): the
+// saving is tried again, and if the database is still down the answer has saving: true, emailId null and
+// maybe no thread. The Gmail sync then files it within about 5 minutes (gmail-sync.js).
+//
+// linkSentToJob, claimFor, startedByUs, answerOpenThreads: the pieces the sync does that with.
+// afterSend(what, run) runs a step that follows a send: a failure is logged, never thrown.
 //
 // sendAsUser(admin, { userId, to, cc, subject, bodyText, tagProjectId, tagKind }) is the short form
 // for a new email from sales@ in a staff member's name with their signature.
@@ -31,11 +37,14 @@ async function sendRecordedEmail(admin, opts) {
   const fullBody = `${plainTextWithoutButtons(body)}\n\n${signature.text}`;
   const fullHtml = `${plainTextToHtml(body)}${signature.html}`;
   let thread = threadIn || null;
+  const projectId = tagProjectId && UUID.test(tagProjectId) ? tagProjectId : null;
+  const kind = KINDS.includes(tagKind) ? tagKind : 'client';
   const finalSubject = thread && !/^re:/i.test(subject) ? `Re: ${subject}` : subject;
   const mail = {
     fromName, fromAddress, to, cc, subject: finalSubject, bodyText: fullBody, bodyHtml: fullHtml,
     inReplyTo: lastMessage?.message_id_header || undefined,
     references: lastMessage?.message_id_header || undefined,
+    sentRef: { projectId, kind, senderId },
   };
 
   let sent;
@@ -48,60 +57,110 @@ async function sendRecordedEmail(admin, opts) {
     sent = await gmailRequest('messages/send', { method: 'POST', body: sendBody }, mailbox);
   }
 
-  if (!thread) {
-    const { data: newThread, error: threadErr } = await admin
-      .from('email_threads')
-      .insert({ gmail_thread_id: sent.threadId, subject: finalSubject, mailbox_id: mailbox.id, is_read: true, section: 'other', section_by: 'person', triaged_at: new Date().toISOString() })
-      .select('*').single();
-    if (threadErr) throw threadErr;
-    thread = newThread;
-  }
-
+  // From here the email has gone: nothing below may throw.
   // Keep the Message-ID Gmail gave this email, so the next reply in the thread can point at it
   // (In-Reply-To / References) and stays threaded for the client. Best effort.
-  let sentMessageId = null;
-  try {
-    const meta = await gmailRequest(`messages/${sent.id}?format=metadata&metadataHeaders=Message-ID`, {}, mailbox);
-    sentMessageId = ((meta.payload && meta.payload.headers) || []).find((h) => /^message-id$/i.test(h.name))?.value || null;
-  } catch (e) { console.error('send-recorded-email: could not read the Message-ID', e.message); }
+  const meta = await afterSend('read the Message-ID', () => gmailRequest(`messages/${sent.id}?format=metadata&metadataHeaders=Message-ID`, {}, mailbox));
+  const sentMessageId = ((meta && meta.payload && meta.payload.headers) || []).find((h) => /^message-id$/i.test(h.name))?.value || null;
 
-  const nowIso = new Date().toISOString();
-  const { data: emailRow, error: emailErr } = await admin.from('emails').insert({
-    thread_id: thread.id,
-    gmail_message_id: sent.id,
-    message_id_header: sentMessageId,
-    direction: 'outbound',
-    from_address: `${fromName} <${fromAddress}>`,
-    to_addresses: splitAddresses(to),
-    cc_addresses: splitAddresses(cc),
-    subject: finalSubject,
-    body_text: fullBody,
-    body_html: fullHtml,
-    // our own sent mail keeps where each file lives in storage, so it can be opened later
-    attachments: attachments.map((a) => ({ part_id: null, name: a.filename, mime: a.mime, size: a.content.length, cid: null, inline: false, storage: a.storage })),
-    sent_at: nowIso,
-    created_by: senderId || null,
-  }).select('id').single();
-  if (emailErr) throw emailErr;
+  const at = new Date().toISOString();
+  let emailId = null;
+  // The email's own row goes last: the Gmail sync leaves an email alone once it has a row, so a row must
+  // mean the job and the sender are saved too.
+  const saved = await saveSteps([
+    async (signal) => { if (!thread) thread = await threadForSent(admin, { mailbox, gmailThreadId: sent.threadId, subject: finalSubject, at, signal }); },
+    (signal) => linkSentToJob(admin, { threadId: thread.id, projectId, kind, senderId, signal }),
+    async (signal) => must(await admin.from('email_threads').update({
+      last_message_at: at, last_direction: 'outbound', is_read: true, ...(threadIn ? {} : startedByUs(at)), ...claimFor(thread, senderId, at),
+    }).eq('id', thread.id).abortSignal(signal)),
+    async (signal) => {
+      const row = must(await admin.from('emails').upsert({
+        thread_id: thread.id,
+        gmail_message_id: sent.id,
+        message_id_header: sentMessageId,
+        direction: 'outbound',
+        from_address: `${fromName} <${fromAddress}>`,
+        to_addresses: splitAddresses(to),
+        cc_addresses: splitAddresses(cc),
+        subject: finalSubject,
+        body_text: fullBody,
+        body_html: fullHtml,
+        // our own sent mail keeps where each file lives in storage, so it can be opened later
+        attachments: attachments.map((a) => ({ part_id: null, name: a.filename, mime: a.mime, size: a.content.length, cid: null, inline: false, storage: a.storage })),
+        sent_at: at,
+        created_by: senderId || null,
+      }, { onConflict: 'thread_id,gmail_message_id' }).select('id').abortSignal(signal).single());
+      emailId = row.id;
+    },
+  ]);
+  const out = { thread, threadId: thread ? thread.id : null, emailId, gmailMessageId: sent.id, subject: finalSubject };
+  if (!saved) return { ...out, saving: true };
 
-  // sending claims an unclaimed conversation for the sender, so the team sees who has it
-  const claim = !thread.assigned_to && senderId ? { assigned_to: senderId, assigned_by: senderId, assigned_at: nowIso } : {};
-  await admin.from('email_threads').update({ last_message_at: nowIso, last_direction: 'outbound', is_read: true, ...claim }).eq('id', thread.id);
   // an email to a person answers their other open Priority conversations too (item 80)
-  try {
-    await answerOpenThreads(admin, { mailbox, threadId: thread.id, recipients: [...splitAddresses(to), ...splitAddresses(cc)], senderId, emailId: emailRow.id, at: nowIso });
-  } catch (e) { console.error('send-recorded-email: could not mark other conversations answered', e.message); }
-
-  if (tagProjectId && UUID.test(tagProjectId)) {
-    // already tagged to that job? leave the existing tag as it is
-    await admin.from('email_job_links').upsert(
-      { thread_id: thread.id, project_id: tagProjectId, kind: KINDS.includes(tagKind) ? tagKind : 'client', created_by: senderId || null },
-      { onConflict: 'thread_id,project_id', ignoreDuplicates: true }
-    );
-  }
-
-  return { thread, emailId: emailRow.id, gmailMessageId: sent.id, subject: finalSubject };
+  await afterSend('mark other conversations answered', () => answerOpenThreads(admin, { mailbox, threadId: thread.id, recipients: [...splitAddresses(to), ...splitAddresses(cc)], senderId, emailId, at }));
+  return out;
 }
+
+const SAVE_FAILS = 3;     // give up at the third failure, whichever step it was
+const SAVE_MS = 5000;     // how long one step may take before it counts as a failure
+const SAVE_PAUSE_MS = 500;
+const AFTER_MS = 5000;
+const must = ({ data, error }) => { if (error) throw error; return data; };
+
+// Runs the steps in order, trying a failed one again. Each is safe to repeat, because one that timed out
+// may have been saved after all. True when every step is done.
+async function saveSteps(steps) {
+  let fails = 0;
+  for (const step of steps) {
+    for (;;) {
+      try { await step(AbortSignal.timeout(SAVE_MS)); break; } catch (err) {
+        fails += 1;
+        console.error(`send-recorded-email: sent, but not saved yet (failure ${fails})`, String(err.message || err).slice(0, 200));
+        if (fails >= SAVE_FAILS) return false;
+        await new Promise((resolve) => setTimeout(resolve, SAVE_PAUSE_MS));
+      }
+    }
+  }
+  return true;
+}
+
+// Returns what run() gives, or null when it fails or takes too long.
+async function afterSend(what, run) {
+  let timer;
+  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('took too long')), AFTER_MS); });
+  try { return await Promise.race([run(), late]); } catch (err) {
+    console.error(`after an email was sent, could not ${what}:`, err.message);
+    return null;
+  } finally { clearTimeout(timer); }
+}
+
+// The conversation a new email started. The Gmail sync, or a try that timed out, may have made it already.
+async function threadForSent(admin, { mailbox, gmailThreadId, subject, at, signal }) {
+  const { data, error } = await admin.from('email_threads')
+    .insert({ gmail_thread_id: gmailThreadId, subject, mailbox_id: mailbox.id, ...startedByUs(at) })
+    .select('*').abortSignal(signal).single();
+  if (!error) return data;
+  if (error.code !== '23505') throw error;
+  return must(await admin.from('email_threads').select('*').eq('mailbox_id', mailbox.id).eq('gmail_thread_id', gmailThreadId).abortSignal(signal).single());
+}
+
+// Puts a sent email's conversation on its job: when it is sent, and by the Gmail sync for one that could
+// not be saved then. signal is optional.
+async function linkSentToJob(admin, { threadId, projectId, kind, senderId, signal }) {
+  if (!projectId) return;
+  // already tagged to that job? leave the existing tag as it is
+  const query = admin.from('email_job_links').upsert(
+    { thread_id: threadId, project_id: projectId, kind: KINDS.includes(kind) ? kind : 'client', created_by: senderId || null },
+    { onConflict: 'thread_id,project_id', ignoreDuplicates: true }
+  );
+  const { error } = await (signal ? query.abortSignal(signal) : query);
+  if (error && error.code !== '23503') throw error; // 23503: the job has since been deleted
+}
+
+// sending claims an unclaimed conversation for the sender, so the team sees who has it
+const claimFor = (thread, senderId, at) => (!thread.assigned_to && senderId ? { assigned_to: senderId, assigned_by: senderId, assigned_at: at } : {});
+// a conversation we started needs no sorting by the email agent
+const startedByUs = (at) => ({ is_read: true, section: 'other', section_by: 'person', triaged_at: at });
 
 // Any email to a person answers their open Priority conversations in this inbox, even a new
 // email (a booking, a quote) rather than a reply in their own thread. Those conversations get
@@ -143,4 +202,4 @@ async function sendAsUser(admin, { userId, to, cc, subject, bodyText, tagProject
   });
 }
 
-module.exports = { sendRecordedEmail, sendAsUser, KINDS, UUID };
+module.exports = { sendRecordedEmail, sendAsUser, afterSend, linkSentToJob, claimFor, startedByUs, answerOpenThreads, KINDS, UUID };

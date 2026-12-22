@@ -3,7 +3,7 @@
 //   emailLocalFilePicker(el, opts)  "Attach files" (and "Add from job") + chips + running total
 //   emailAttachLimitError(n, bytes) the 10 file / 20 MB limit as a message, or ''
 //   emailJobFilesReady()       downloads js/email-job-files.js once, when a page first needs it
-//   emailSendNow(payload)      uploads nothing itself: posts to send-gmail and returns { threadId }
+//   emailSendNow(payload)      uploads nothing itself: posts to send-gmail and returns { threadId } (null while still saving)
 //   openEmailComposer(opts)    the compose / reply window; with opts.projectId, Add from job (email-job-files.js)
 //   openTagEmailModal(opts)    tag a conversation to a job (or pick a conversation for a job)
 //   EMAIL_KINDS                why an email is tagged to a job
@@ -27,14 +27,18 @@ async function fetchStoredAttachment(att) {
 }
 
 // Posts to a Netlify function as the signed-in person; returns its answer or throws its error.
-// failText: what went wrong, in words, when the answer is not { ok: true }.
+// failText: what went wrong, in words, when the answer is not { ok: true }. err.noAnswer: the server never
+// answered, so what was asked for may still have happened.
 async function emailPostFn(name, body, failText) {
   const { data: { session } } = await supabaseClient.auth.getSession();
-  const res = await fetch('/.netlify/functions/' + name, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body),
-  });
-  const text = await res.text();
-  let data; try { data = JSON.parse(text); } catch (e) { throw new Error(`${failText} (status ${res.status}). Try again.`); }
+  let res, text;
+  try {
+    res = await fetch('/.netlify/functions/' + name, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify(body),
+    });
+    text = await res.text();
+  } catch (e) { e.noAnswer = true; throw e; }
+  let data; try { data = JSON.parse(text); } catch (e) { throw Object.assign(new Error(`${failText} (status ${res.status}). Try again.`), { noAnswer: true }); }
   if (!data.ok) throw new Error(data.error || failText + '.');
   return data;
 }
@@ -130,11 +134,23 @@ async function fillJobRecipients(overlay, opts) {
 }
 
 const emailAction = (action, body) => emailPostFn('email-actions', { action, ...(body || {}) }, 'That did not work');
-const emailSendNow = (payload) => emailPostFn('send-gmail', payload, 'The email did not go');
+// Nothing here may lead to the same email going twice (item 178): saving: true means it went but is not in
+// TEops yet (the Gmail sync finishes it, threadId may be null), and with no answer it may have gone.
+const emailSendNow = async (payload) => {
+  let data;
+  try { data = await emailPostFn('send-gmail', payload, 'The email did not go'); } catch (err) {
+    if (!err.noAnswer) throw err;
+    throw new Error(navigator.onLine === false
+      ? 'You are offline, so the email did not go. Send it again when you have signal.'
+      : 'No answer came back, so this email may have gone. Check the Emails tab or the Inbox in about 5 minutes before you send it again.');
+  }
+  if (data.saving) showToast(payload.tagProjectId ? 'Sent. Still saving it to the job.' : 'Sent. Still saving it in TEops.', { ms: 6000 });
+  return data;
+};
 
 // opts: { title, to, cc, subject, body, replyToThreadId, projectId, tagKind, quoteLink: {url, label, buttonText, checked},
 //         reviewRequest: {projectId, clientName, clientEmail} (shows "Ask for a review"),
-//         attachOptions: [{ group, label, bucket, path, name, size, checked }], onSent(threadId, { attachments, to }),
+//         attachOptions: [{ group, label, bucket, path, name, size, checked }], onSent(threadId or null, { attachments, to }),
 //         mailbox: { id, address, kind } (send from My inbox instead of sales@), draftId (a saved draft: Save draft
 //         button, and the draft is cleared once sent), onDraftSaved(),
 //         invoiceEvent: { invoiceId, kind: 'emailed' | 'reminder' } (js/invoice-actions.js: the send goes in the invoice's history),
@@ -238,6 +254,7 @@ function openEmailComposer(opts) {
         mailboxId: opts.mailbox && !opts.replyToThreadId ? opts.mailbox.id : undefined, draftId: draftId || undefined,
         invoiceEvent: opts.invoiceEvent || undefined, // an invoice's email or reminder: recorded in its history once sent (item 61)
       });
+      reviewRow = null; // it is in an email that has gone: a slip in onSent must not delete the link
       overlay.remove();
       // the files that went, so the caller can tell a quote PDF going out from any other email (project.html)
       if (opts.onSent) await opts.onSent(data.threadId, { attachments, to });

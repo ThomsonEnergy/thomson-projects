@@ -26,6 +26,8 @@ const fetch = require('node-fetch');
 const { getBillLabelId, isSupplierBillMessage, startSupplierBillProcessing, INVOICE_ADDRESS } = require('./supplier-bill-intake');
 const { looksLikePriceListEmail, startPriceListProcessing } = require('./price-list-intake');
 const { startStatementProcessing } = require('./statement-intake');
+const { REF_HEADER, readSentRef } = require('./build-mime-message');
+const { linkSentToJob, claimFor, startedByUs, answerOpenThreads } = require('./send-recorded-email');
 
 function headerValue(headers, name) {
   return (headers || []).find(h => h.name.toLowerCase() === name.toLowerCase())?.value || null;
@@ -108,6 +110,22 @@ async function findClientIdForAddress(supabaseAdmin, address) {
   return contact?.client_id || null;
 }
 
+// An email TEops sent but could not save (the database dropped after Gmail took it, item 178) carries its
+// job, kind and sender in a header. Believed only on mail Gmail marks as sent from this mailbox: anyone
+// can write a header on mail they send us. A job or person since deleted comes back as null.
+async function sentRefOf(admin, headers, labels) {
+  const ref = labels.includes('SENT') ? readSentRef(headerValue(headers, REF_HEADER)) : null;
+  if (!ref) return null;
+  const still = async (table, id) => {
+    if (!id) return null;
+    const { data, error } = await admin.from(table).select('id').eq('id', id).maybeSingle();
+    if (error) throw error;
+    return data ? data.id : null;
+  };
+  const [projectId, senderId] = await Promise.all([still('projects', ref.projectId), still('profiles', ref.senderId)]);
+  return { ...ref, projectId, senderId };
+}
+
 // Returns { bill, priceList, inbound }: whether the message came in through invoice@ (a supplier
 // bill), whether it looks like it carries a supplier price list, and whether it was received.
 // mailbox: a mailboxes row; without one it is sales@.
@@ -136,10 +154,12 @@ async function processMessageId(supabaseAdmin, messageId, billLabelId, mailbox =
   // invoice@ bills: hidden from the Sales tab, no "New email" notification, read by
   // process-supplier-bills-background.js instead
   const isBill = !personal && direction === 'inbound' && isSupplierBillMessage(msg, billLabelId);
+  const sentRef = direction === 'outbound' ? await sentRefOf(supabaseAdmin, headers, labels) : null;
 
   let threadQuery = supabaseAdmin.from('email_threads').select('*').eq('gmail_thread_id', msg.threadId);
   if (mailbox) threadQuery = threadQuery.eq('mailbox_id', mailbox.id);
   let { data: thread } = await threadQuery.maybeSingle();
+  const isNew = !thread;
   if (!thread) {
     const matchAddress = direction === 'inbound' ? fromAddress : firstAddress(headerValue(headers, 'To'));
     const clientId = await findClientIdForAddress(supabaseAdmin, matchAddress);
@@ -160,7 +180,10 @@ async function processMessageId(supabaseAdmin, messageId, billLabelId, mailbox =
     await supabaseAdmin.from('email_threads').update({ is_supplier_bill: true }).eq('id', thread.id);
   }
 
-  const { error: emailErr } = await supabaseAdmin.from('emails').insert({
+  // before the email's own row: once that is there this message is never looked at again
+  if (sentRef) await linkSentToJob(supabaseAdmin, { threadId: thread.id, ...sentRef });
+
+  const { data: emailRow, error: emailErr } = await supabaseAdmin.from('emails').insert({
     thread_id: thread.id,
     gmail_message_id: messageId,
     direction,
@@ -175,7 +198,8 @@ async function processMessageId(supabaseAdmin, messageId, billLabelId, mailbox =
     sent_at: sentAt ? new Date(sentAt).toISOString() : new Date().toISOString(),
     gmail_labels: labels,
     list_unsubscribe: headerValue(headers, 'List-Unsubscribe'),
-  });
+    created_by: sentRef ? sentRef.senderId : null,
+  }).select('id').single();
   if (emailErr) {
     if (emailErr.code === '23505') return {}; // another run saved it a moment ago
     throw emailErr;
@@ -196,9 +220,14 @@ async function processMessageId(supabaseAdmin, messageId, billLabelId, mailbox =
     const { data: tl } = await supabaseAdmin.from('email_thread_labels').select('label_id').eq('thread_id', thread.id);
     if (tl && tl.length) await supabaseAdmin.from('email_labels').update({ status: 'open' }).in('id', tl.map((x) => x.label_id)).eq('status', 'done');
   }
+  if (sentRef) Object.assign(patch, isNew ? startedByUs(sentIso) : {}, claimFor(thread, sentRef.senderId, sentIso));
   // our reply can turn a one-off into a conversation: the older-conversations pass reads it again (item 56)
   if (direction === 'outbound' && thread.suggested_label === '') patch.suggested_label = null;
   await supabaseAdmin.from('email_threads').update(patch).eq('id', thread.id);
+  if (sentRef && mailbox) {
+    const recipients = [...parseAddressList(headerValue(headers, 'To')), ...parseAddressList(headerValue(headers, 'Cc'))];
+    try { await answerOpenThreads(supabaseAdmin, { mailbox, threadId: thread.id, recipients, senderId: sentRef.senderId, emailId: emailRow.id, at: sentIso }); } catch (e) { console.error('gmail-sync: could not mark other conversations answered', e.message); }
+  }
   return { bill: isBill, priceList: !personal && direction === 'inbound' && looksLikePriceListEmail(subject, attachments), inbound: direction === 'inbound' };
 }
 

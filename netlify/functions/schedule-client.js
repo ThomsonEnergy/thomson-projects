@@ -166,10 +166,10 @@ exports.handler = async (event) => {
       const sent = await sendAsUser(admin, { userId: user.id, to, subject, bodyText: text, tagProjectId: project.id, tagKind: 'client' });
       const ids = rows.map((r) => r.id);
       await admin.from('schedule_assignments').update({ client_informed_at: new Date().toISOString(), client_informed_email_id: sent.emailId }).in('id', ids);
-      await admin.from('schedule_emails').insert({ project_id: project.id, kind: 'booking_confirmed', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.thread.id, assignment_ids: ids, sent_by: user.id });
+      await admin.from('schedule_emails').insert({ project_id: project.id, kind: 'booking_confirmed', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.threadId, assignment_ids: ids, sent_by: user.id });
       await log(admin, project.id, 'booking_client_informed', `Booking emailed to the client (${to}): ${E.whenLines(rows).join('; ')}`, user.id);
       await remember(admin, project, to);
-      return json(200, { ok: true, threadId: sent.thread.id });
+      return json(200, { ok: true, threadId: sent.threadId });
     }
 
     if (action === 'mark_informed') {
@@ -195,7 +195,7 @@ exports.handler = async (event) => {
         const subject = cleanSubject(body.subject, E.subjectFor(kind, project));
         sent = await sendAsUser(admin, { userId: user.id, to, subject, bodyText: cleanBody(body.body), tagProjectId: project.id, tagKind: 'client' });
         // on record straight away, so a failed update below cannot lose the fact the client was emailed
-        await admin.from('schedule_emails').insert({ project_id: project.id, kind, to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.thread.id, assignment_ids: ids, sent_by: user.id });
+        await admin.from('schedule_emails').insert({ project_id: project.id, kind, to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.threadId, assignment_ids: ids, sent_by: user.id });
         Object.assign(patch, { client_informed_at: new Date().toISOString(), client_informed_email_id: sent.emailId });
       } else {
         // the client was told the old time: it is tentative again until they hear the new one
@@ -235,7 +235,7 @@ exports.handler = async (event) => {
         if (offer) await admin.from('schedule_time_offers').update({ email_id: sent.emailId }).eq('id', offer.id);
         // on record straight away, before the delete below
         await remember(admin, project, to);
-        await admin.from('schedule_emails').insert({ project_id: project.id, kind: offer ? 'time_offer' : 'booking_cancelled', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.thread.id, assignment_ids: ids, offer_id: offer ? offer.id : null, sent_by: user.id });
+        await admin.from('schedule_emails').insert({ project_id: project.id, kind: offer ? 'time_offer' : 'booking_cancelled', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.threadId, assignment_ids: ids, offer_id: offer ? offer.id : null, sent_by: user.id });
       }
       const { error } = await admin.from('schedule_assignments').delete().in('id', ids);
       if (error) throw new Refused(`${sent ? 'The client was emailed but the bookings could not be removed' : 'The bookings could not be removed'}: ${error.message}. Reload and try again.`, 500);
@@ -258,7 +258,7 @@ exports.handler = async (event) => {
         throw err;
       }
       await admin.from('schedule_time_offers').update({ email_id: sent.emailId }).eq('id', offer.id);
-      await admin.from('schedule_emails').insert({ project_id: project.id, kind: 'time_offer', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.thread.id, offer_id: offer.id, sent_by: user.id });
+      await admin.from('schedule_emails').insert({ project_id: project.id, kind: 'time_offer', to_email: to, subject: sent.subject, email_id: sent.emailId, thread_id: sent.threadId, offer_id: offer.id, sent_by: user.id });
       await remember(admin, project, to);
       await log(admin, project.id, 'time_offer_sent', `Time options sent to the client (${to}): ${o.optionDates.map((d) => E.optionLabel(d, o.days, o.weekdaysOnly)).join(', ')}`, user.id);
       return json(200, { ok: true, offerId: offer.id, url: offerUrl(offer) });
