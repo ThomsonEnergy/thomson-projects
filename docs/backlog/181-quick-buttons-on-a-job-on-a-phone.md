@@ -20,7 +20,7 @@
 9. **Photos that never get lost (Cooper, 22 Dec 2026):** every photo is kept on the phone the moment it is taken or picked, with its job, the person and the time, and removed only once it is on the job. No signal: "3 photos waiting to send". They go by themselves when signal is back, or the next time any page of the app opens; the app has to be open to send (an iPhone does not let a web app upload while closed). Nothing sends twice. A photo waiting to go also shows on Site Photos, greyed. Post to feed waits until its photos are up. If the phone cannot keep a photo (storage full) it says so at once. Logging out with photos waiting warns first; they send only for the person who took them.
 10. **Less above it:** on a phone Edit stages and Schedule staff and Change address, phone or email move under a small "..." button (the crew see it with the last one only) and the job search becomes a magnifier that opens.
 
-How: new `public/js/job-quick-bar.js` and rules in `css/job.css`; the clock card's code moves out of `project.html` (which takes no new inline code) into it. New `public/js/photo-outbox.js` keeps the waiting photos in the phone's own storage (IndexedDB, as the team chat outbox in `chat.js` does), compressed first, each with its own id used in the file name, so a retry never makes a second copy. Reuses `wireSitePhotoInput`, `openFeedPhotoPost`, `mountFeedComposer`, `openJobEmailComposer` and the clock-in windows. The person picked for an email is passed with `jobRecipients: false`, or the window swaps them for the job's ticked contacts (`fillJobRecipients`).
+How: new `public/js/job-quick-bar.js` and rules in `css/job.css`; the clock card's code moves out of `project.html` (which takes no new inline code) into it. New `public/js/photo-outbox.js` keeps the waiting photos in the phone's own storage (IndexedDB, as the team chat outbox in `chat.js` does), compressed first, each with its own id used in the file name, so a retry never makes a second copy. Reuses `wireSitePhotoInput`, `openFeedPhotoPost`, `mountFeedComposer`, `openJobEmailComposer` and the clock-in windows. Call and Email read `job_contacts` (with the staff name and mobile) themselves on the tap, so the list is always current and the Contacts tab script is not changed. The person picked for an email is passed with `jobRecipients: false`, or the window swaps them for the job's ticked contacts (`fillJobRecipients`).
 
 Left out: a row each person sets up (the owner's rule: one obvious path, nothing to set). Site report (it asks by itself at clock-out). Opening a job with no signal at all (item 3); the page has to be open already.
 
@@ -36,9 +36,9 @@ Left out: a row each person sets up (the owner's rule: one obvious path, nothing
 - Map opens maps; a job with no address shows no Map.
 - On a laptop the job page looks as it does now.
 
-Touches: `public/project.html`, `public/css/job.css`, `public/js/job-quick-bar.js` (new), `public/js/photo-outbox.js` (new), `public/js/supabase-client.js`, `public/js/feed.js`, `public/js/job-contacts.js`.
+Touches: `public/project.html`, `public/css/job.css`, `public/js/job-quick-bar.js` (new), `public/js/photo-outbox.js` (new), `public/js/supabase-client.js`, `public/js/feed.js`.
 
-Overlaps: item 180 (ready to build) also changes `public/js/feed.js`, and its "You're on this job" tile opens this row: build both in one chat, 180 first. Items 7 and 172 name `public/js/job-contacts.js`.
+Overlaps: item 180 (ready to build) also changes `public/js/feed.js`, and its "You're on this job" tile opens this row: build both in one chat, 180 first. Not in the batch of items 171 and 172: this item reads the job's contacts but does not change the Contacts tab.
 
 Kind: feature into `staging`; no migration; no money, stock, RLS or payroll (clock-in uses the existing steps unchanged).
 
