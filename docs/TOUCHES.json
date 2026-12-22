@@ -180,5 +180,6 @@
 "182": {"files":["public/project.html","public/js/invoice-claim.js","public/js/project-invoice-actuals.js","public/my-day.html","public/team.html","public/js/job-followup.js","public/js/first-time-report.js","public/js/site-report.js"],"size":"large, 4 to 5 hours of chat build time, two PRs: part A about 3 hours, part B 1.5 to 2 hours.","reports":["d6bc4c34"]},
 "183": {"files":["public/js/lead-client.js","public/leads.html","public/new-project.html"],"size":"small, under an hour, one PR."},
 "184": {"files":["netlify/functions/_shared/portal-session.js","netlify/functions/portal-login.js"]},
-"185": {"files":["netlify/functions/portal-login.js","netlify/functions/_shared/portal-tries.js","netlify/functions/_shared/portal-session.js","netlify/functions/_shared/client-ip.js","netlify/functions/ops-digest.js","public/js/portal.js"]}
+"185": {"files":["netlify/functions/portal-login.js","netlify/functions/_shared/portal-tries.js","netlify/functions/_shared/portal-session.js","netlify/functions/_shared/client-ip.js","netlify/functions/ops-digest.js","public/js/portal.js"]},
+"186": {"files":["public/knowledge.html","public/js/knowledge-list.js"],"size":"small to medium. Part A under half an hour, Part B 1 to 1.5 hours, one PR each."}
 }
