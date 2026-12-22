@@ -55,3 +55,9 @@ Best model: Opus 5.5, effort high, because it is page code with a known cause an
 - D. **Call button** on Follow up rows when the client has a phone number.
 - E. **More rows on the phone:** the search box becomes an icon that opens (`docs/MOTION.md`, search expand).
 A, B, D and E add about 1 hour. C adds about 1 hour and an agent prompt with its eval cases.
+
+**Cooper's answers, 22 Dec 2026 (letters as in the chat, not the list above):**
+- Leaves by itself (B above): not when the job is booked or the quote approved. Only once the job is complete and invoiced (stage `awaiting_payment` or later), instead of waiting for it to be archived. A client's unanswered question always stays.
+- Call button (D above): not wanted, dropped.
+- Names (A above) and search as an icon (E above): mockup made for Cooper, waiting on the yes.
+- Follow up in one tap (C above): Cooper asked if Sparky already does this. Sparky drafts only replies to a client's email, never a chase when they have gone quiet (`draft_reply` refuses a conversation with no email from them). Waiting on yes or no.
