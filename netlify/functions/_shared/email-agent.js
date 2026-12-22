@@ -598,16 +598,24 @@ async function jobContext(admin, threadId) {
 
 // What a requested draft answers, and who it goes to. We wrote last, in this conversation or in
 // `answered`, the separate email that answered theirs (item 80): a chase, to the people our own last
-// email here went to. Otherwise a reply to their last email. Null when there is nobody to write to.
+// email to them went to. One we forwarded to a workmate or a supplier is not that email, so the
+// newest one that includes somebody who has written to us comes first. Otherwise a reply to their
+// last email. Null when there is nobody outside to write to.
 function draftTarget(list, { answered, ownAddress }) {
+  const own = String(ownAddress || '').toLowerCase(), domain = '@' + own.split('@')[1];
   const latest = list[list.length - 1];
-  const theirs = list.filter((m) => m.direction === 'inbound').slice(-1)[0];
+  const writers = list.filter((m) => m.direction === 'inbound').map((m) => addrOf(m.from_address));
+  const them = writers[writers.length - 1];
   if (latest && latest.direction === 'outbound') {
-    const others = (raw) => (raw || []).map(addrOf).filter((a) => a && a !== String(ownAddress || '').toLowerCase());
-    const to = others(latest.to_addresses);
-    return to.length ? { chase: true, to: to.join(', '), cc: others(latest.cc_addresses).join(', ') || null } : null;
+    const sent = list.filter((m) => m.direction === 'outbound').reverse().map((m) => ({
+      to: (m.to_addresses || []).map(addrOf).filter((a) => a && !a.endsWith(domain)),
+      cc: (m.cc_addresses || []).map(addrOf).filter((a) => a && a !== own),
+    })).filter((m) => m.to.length);
+    const ours = sent.find((m) => [...m.to, ...m.cc].some((a) => writers.includes(a))) || sent[0];
+    if (ours) return { chase: true, to: ours.to.join(', '), cc: ours.cc.join(', ') || null };
+    return them ? { chase: true, to: them, cc: null } : null;
   }
-  return theirs ? { chase: !!answered, to: addrOf(theirs.from_address), cc: null } : null;
+  return them ? { chase: !!answered, to: them, cc: null } : null;
 }
 
 const draftLine = (m, who) => `${who} ${String(m.sent_at).slice(0, 16).replace('T', ' ')}:\n${clip(m.body_text, 2500)}`;

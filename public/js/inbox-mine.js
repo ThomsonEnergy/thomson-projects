@@ -5,7 +5,8 @@
 //   Waiting on client  quiet for less than that; folded to its heading
 // Longest wait first. The last two are one row per job or quote (the newest email, the rest behind a
 // count), and leave out what needs no answer:
-//   isNotice      a booking, invoice, reminder or statement email the client has never written back on
+//   isNotice      a booking, invoice, reminder or statement email the client has never written back on,
+//                 with nothing typed after it
 //   jobsInvoiced  every job it is tagged to is at Invoice Sent, Complete or archived
 // Both are worked out when the list loads, so nothing is filed by hand and a job moved back brings its
 // emails back. Conversations tagged only as supplier emails (a PO, a materials quote) are not clients
@@ -48,14 +49,19 @@ function workingDaysSince(iso, holidays, now = new Date()) {
 // The jobs and quotes a conversation is tagged to as the client's
 const clientProjects = (t) => t.email_job_links.filter((l) => l.kind === 'client' && l.projects).map((l) => l.projects);
 
-// A notice nobody needs to answer. Never one the client has written on. "Pick a time" is a question
-// until they have picked. The subject catches invoices sent before their history was kept, and statements.
+// A notice nobody needs to answer. Never one the client has written on, nor one we wrote again on
+// afterwards (a question typed under it). "Pick a time" is a question until they pick or we withdraw it,
+// and when they decline every time we owe them new ones. The subject catches invoices sent before their
+// history was kept, and statements.
 const NOTICE_SUBJECT = /^(re:\s*)?(invoice \S*\d|reminder: invoice |statement from thomson energy)/i;
 function isNotice(t) {
   if (t.theirs.length) return false;
   const booking = [...t.schedule_emails].sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0];
-  if (booking) return booking.kind !== 'time_offer' || (booking.schedule_time_offers || { status: 'open' }).status !== 'open';
-  return t.invoice_events.length > 0 || NOTICE_SUBJECT.test(t.subject || '');
+  if (booking && booking.kind === 'time_offer' && !['picked', 'withdrawn'].includes((booking.schedule_time_offers || {}).status)) return false;
+  const sentAt = [...t.schedule_emails.map((s) => s.sent_at), ...t.invoice_events.map((e) => e.created_at)];
+  if (!sentAt.length && !NOTICE_SUBJECT.test(t.subject || '')) return false;
+  const noticeAt = Math.max(...(sentAt.length ? sentAt : [t.created_at]).map((at) => new Date(at).getTime()));
+  return new Date(t.last_message_at || 0).getTime() <= noticeAt + 2 * 60000; // recorded a moment after it went
 }
 // Tagged only to a quote: it stays until the quote closes.
 function jobsInvoiced(t) {
@@ -78,7 +84,7 @@ function foldByJob(threads) {
 
 async function loadMyEmails(myId) {
   const [{ data: all, error }, { data: cs }, { data: hols }] = await Promise.all([
-    myEmailsQuery(myId, '*, clients(name), email_job_links(kind, project_id, projects(id, name, job_number, quote_number, client_name, pipeline_stage)), schedule_emails(kind, sent_at, schedule_time_offers(status)), invoice_events(id), theirs:emails!emails_thread_id_fkey(id)')
+    myEmailsQuery(myId, '*, clients(name), email_job_links(kind, project_id, projects(id, name, job_number, quote_number, client_name, pipeline_stage)), schedule_emails(kind, sent_at, schedule_time_offers(status)), invoice_events(created_at), theirs:emails!emails_thread_id_fkey(id)')
       .eq('theirs.direction', 'inbound').limit(1, { referencedTable: 'theirs' }),
     supabaseClient.from('company_settings').select('email_follow_up_days').eq('id', 1).maybeSingle(),
     supabaseClient.from('public_holidays').select('holiday_date'),

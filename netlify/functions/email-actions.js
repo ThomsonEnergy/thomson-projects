@@ -31,6 +31,7 @@ const { requireActiveUser } = require('./_shared/require-active-user');
 const { refusedAnswer } = require('./_shared/check-caller');
 const { startMailboxWork } = require('./_shared/gmail-sync');
 const { selfBaseUrl } = require('./_shared/site-url');
+const { draftTarget } = require('./_shared/email-agent');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
 const { internalHeaders } = require('./_shared/require-internal');
 const {
@@ -265,8 +266,8 @@ exports.handler = async (event) => {
         const t = await ownThread(body.thread_id);
         const { count } = await admin.from('email_drafts').select('id', { count: 'exact', head: true }).eq('thread_id', t.thread.id).eq('status', 'draft');
         if (count) throw new Refused('There is already a draft on this conversation.');
-        const { count: emails } = await admin.from('emails').select('id', { count: 'exact', head: true }).eq('thread_id', t.thread.id);
-        if (!emails) throw new Refused('There is no email here to answer or follow up.');
+        const { data: emails } = await admin.from('emails').select('direction, from_address, to_addresses, cc_addresses').eq('thread_id', t.thread.id).order('sent_at', { ascending: true });
+        if (!draftTarget(emails || [], { ownAddress: t.mailbox.address })) throw new Refused('Nobody outside Thomson Energy to write to in this conversation.');
         await getIntegrationKey('anthropic').catch(() => { throw new Refused('Drafting needs the AI key in Settings > API Keys.'); });
         const res = await fetch(`${selfBaseUrl()}/.netlify/functions/draft-reply-background`, {
           method: 'POST', headers: { 'Content-Type': 'application/json', ...internalHeaders() },

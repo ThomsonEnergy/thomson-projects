@@ -62,7 +62,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### inbox.html: Inbox - TEops
 
 - Loads: `supabase-client.js`, `theme.js`, `email-view.js`, `email-compose.js`, `inbox-mine.js`
-- Loads when needed: `inbox-label-editor.js`, `inbox-connect.js`, `inbox-cleanup.js`
+- Loads when needed: `inbox-labels.js`, `inbox-connect.js`, `inbox-cleanup.js`
 - Calls functions: `sync-gmail-now`
 
 ### incident.html: Incident - Thomson Energy
@@ -359,7 +359,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
 - **inbox-cleanup.js**: Clean up (Inbox > Tools): scans the whole Gmail inbox by sender and archives, marks read or unsubscribes a sender in one tap. Loaded by: inbox.html.
 - **inbox-connect.js**: My inbox: connect (the Workplace Surveillance Act notice, the Google sign-in) and disconnect. Loaded by: inbox.html. Calls: `google-oauth-start`.
-- **inbox-label-editor.js**: The New label and Edit label box in the Inbox: name, what belongs here, finished, delete. Loaded by: inbox.html.
+- **inbox-labels.js**: Labels in the Inbox: the New label and Edit label box, and a label's right-click (or hold) menu. Loaded by: inbox.html.
 - **inbox-mine.js**: Inbox > Mine (items 161 and 177): the conversations the signed-in person is handling (email_threads.assigned_to, "I've got this"), in every inbox ... Loaded by: home.html, inbox.html.
 - **inspection-templates.js**: Settings > Inspection Checklists (settings.html, pricing roles). Loaded by: settings.html.
 - **invoice-actions.js**: The invoice panel and every action on an invoice after it is made (item 61): email to the client, send a reminder, push to Xero, edit amounts (while ... Loaded by: supabase-client.js. Calls: `create-credit-note`, `push-credit-note-to-xero`, `push-invoice-to-xero`, `raise-interest-invoice`, `update-invoice-details`.
@@ -783,7 +783,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **decline-by-client**: Public, called from the client's own quote or variation page (the "Decline" button). Security is the random token, the same as accept-quote.js / ... Called by: quote.html. Shared: require-admin.
 - **delete-variation** [requireActiveUser]: Deletes a logged variation along with its stage (cost centre). Called by: project.html. Shared: require-active-user.
 - **draft-reply-background** [requireInternal]: Background: Draft reply pressed in the Inbox (item 55), or Follow up in Inbox > Mine (item 177: we wrote last, so a short chase to the people we ... Called by: fn email-actions. Shared: agent-log, email-agent, mailboxes, require-admin, require-internal.
-- **email-actions** [requireActiveUser]: Everything on the Inbox page that also has to change Gmail, or that staff cannot write directly. Called by: js/email-compose.js, settings.html. Calls: `draft-reply-background`. Shared: check-caller, get-integration-key, gmail-sync, mailboxes, require-active-user, require-internal, site-url.
+- **email-actions** [requireActiveUser]: Everything on the Inbox page that also has to change Gmail, or that staff cannot write directly. Called by: js/email-compose.js, settings.html. Calls: `draft-reply-background`. Shared: check-caller, email-agent, get-integration-key, gmail-sync, mailboxes, require-active-user, require-internal, site-url.
 - **extract-credential-doc** [requireActiveUser]: Any active logged-in user - covers both an admin adding a company insurance policy and a staff member uploading their own licence certificate from ... Called by: js/supabase-client.js. Shared: claude-json, get-integration-key, require-active-user.
 - **extract-email-job** [requireActiveUser]: Reads a shared-inbox conversation and pulls out what is needed to start a quote or a job from it: who the real client is (not always the sender - an ... Called by: js/email-compose.js. Shared: claude-json, get-integration-key, mailboxes, require-active-user.
 - **extract-knowledge-content-background** [requireActiveUser]: Reads whatever a staff member added to the Knowledge Base - a pasted website URL, or an uploaded PDF/image/spreadsheet - into plain searchable text. Called by: knowledge.html. Shared: claude-json, get-integration-key, require-active-user.
@@ -947,7 +947,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **create-default-job-tasks**: Called from create-job-from-quote.js right after a job's cost centres are copied over from its source quote. Used by: _shared/create-job-from-quote.
 - **create-job-from-quote**: Shared by accept-quote.js (client approves online) and manually-approve-quote.js (staff records a verbal/email/phone approval) - both need to do ... Used by: accept-quote, manually-approve-quote.
 - **credit-room**: A variation that comes out below $0 is a credit (item 136). It comes off an invoice, so it can only be as big as what the job still has to invoice ... Used by: _shared/approve-variation, bill-variations, create-invoice, create-variation.
-- **email-agent**: The email agent (docs/AI_AGENTS_PLAN.md "Email"): sorts every conversation in the Sales inbox and each connected My inbox into a section, labels it ... Used by: _shared/email-matters, draft-reply-background, mailbox-work-background.
+- **email-agent**: The email agent (docs/AI_AGENTS_PLAN.md "Email"): sorts every conversation in the Sales inbox and each connected My inbox into a section, labels it ... Used by: _shared/email-matters, draft-reply-background, email-actions, mailbox-work-background.
 - **email-attachment-files**: A received email's attachment as a file on a job (backlog items 53 and 81): the file name it gets, and the mark on emails.attachments[].saved_to so ... Used by: _shared/supplier-quote-intake, save-email-attachment.
 - **email-matters**: Postie's older-conversations pass (item 56): a label for every conversation with no job. Used by: _shared/email-agent.
 - **energy-plans**: Retail electricity plans from the AER's Consumer Data Right product reference data (the data behind Energy Made Easy), for the plan suggestions on a ... Used by: sync-energy-plans-background.

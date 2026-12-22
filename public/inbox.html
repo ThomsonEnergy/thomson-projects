@@ -186,7 +186,7 @@
     .ib-row.under { min-height:40px; padding-left:28px; }
     .ib-row .chip.count { padding:0 9px; }
     .ib-row .chip.count::after { content:""; position:absolute; inset:-14px -5px; } /* a finger sized tap */
-    .ib-row .mid:has(.count) { overflow:visible; }
+    .ib-row .mid:has(.count) { padding:14px 0; margin:-14px 0; } /* room for that tap, chips still cut at the edge */
     .ib-list-body { padding-bottom:76px; } /* the last row clears the assistant button */
     .chase-btn { align-self:stretch; min-height:44px; margin:-3px 0; padding:0 12px; }
     button.job-group { min-height:44px; align-items:center; }
@@ -581,29 +581,6 @@
       showMenu(x, y, items);
     }
     const afterChange = async (threadId) => { await Promise.all([loadLabels(), loadDrafts()]); await renderSide(); await loadList(); if (threadId && S.activeThreadId === threadId) openThread(threadId, { keepUrl: true }); };
-    function labelMenu(label, x, y, src) {
-      const done = label.status === 'done';
-      showMenu(x, y, [
-        { head: label.name },
-        { label: 'Open', run: () => { S.view = 'label:' + label.id; S.activeThreadId = null; clearSearch(); renderSide(); loadList(); } },
-        { label: 'Rename', run: async () => { const name = prompt('New name', label.name); if (!name || !name.trim() || name.trim() === label.name) return; try { await act('update_label', { label_id: label.id, name: name.trim() }); } catch (err) { alert(err.message); } afterChange(); } },
-        { label: 'What belongs here', run: () => openLabelEditor(label) },
-        { label: 'Merge into...', run: () => pickLabel(x, y, { head: `Merge "${label.name}" into`, exclude: label.id, onPick: async (into) => {
-          if (!confirm(`Move every conversation from "${label.name}" into "${into.name}" and remove "${label.name}"?`)) return;
-          try { await act('merge_label', { label_id: label.id, into_label_id: into.id }); } catch (err) { alert(err.message); return; }
-          if (S.view === 'label:' + label.id) S.view = 'label:' + into.id;
-          afterChange();
-        } }) },
-        { label: done ? 'Reopen' : 'Finished', run: async () => { try { await act('update_label', { label_id: label.id, status: done ? 'open' : 'done' }); } catch (err) { alert(err.message); } afterChange(); } },
-        '-',
-        { label: 'Delete', danger: true, run: async () => {
-          if (!confirm(`Delete "${label.name}"? The emails stay, only the label goes.${label.by_ai ? ' Postie will not label these senders again.' : ''}`)) return;
-          try { await act('delete_label', { label_id: label.id }); } catch (err) { alert(err.message); return; }
-          if (S.view === 'label:' + label.id) S.view = 'priority';
-          afterChange();
-        } },
-      ], src);
-    }
     function rowMenu(t, x, y, src) {
       const inLabel = !S.search && S.view.startsWith('label:') ? S.view.slice(6) : null;
       const onThread = (S.rowLabels[t.id] || []).map(x2 => S.labels.find(l => l.id === x2.label_id)).filter(Boolean);
@@ -1024,12 +1001,15 @@
       // follow-up goes to the people we sent it to, not back to ourselves.
       const lastInbound = (emails || []).filter(m => m.direction === 'inbound').slice(-1)[0];
       const lastOutbound = (emails || []).filter(m => m.direction === 'outbound').slice(-1)[0];
-      const replyCc = draft?.cc_addresses || '';
-      const replyTo = draft?.to_addresses || (lastInbound
+      let replyCc = draft?.cc_addresses || '';
+      let replyTo = draft?.to_addresses || (lastInbound
         ? emailAddressOnly(lastInbound.from_address || '')
         : (lastOutbound ? (lastOutbound.to_addresses || []).map(a => emailAddressOnly(a)).filter(Boolean).join(', ') : ''));
       const replyName = lastInbound ? addrName(lastInbound.from_address) : (lastOutbound ? addrName((lastOutbound.to_addresses || [])[0]) : '');
-      const drafting = !draft && S.draftingThread === threadId && Date.now() < S.draftingUntil;
+      // a draft that landed (or a reply sent) ends the wait for it
+      const stopWaiting = () => { if (S.draftingThread === threadId) { S.draftingThread = null; S.draftRun++; } };
+      if (draft) stopWaiting();
+      const drafting = S.draftingThread === threadId && Date.now() < S.draftingUntil;
       // newest first, open; every older email folded to one line (Outlook's reading pane)
       const ordered = [...(emails || [])].reverse();
 
@@ -1167,7 +1147,8 @@
             // typed or attached something meanwhile: never wipe it. Save and Send now update and
             // close this draft, so it is never left open beside the reply.
             draft = data[0];
-            msg().innerHTML = `<p class="subtitle" style="font-size:12px;">The draft is ready. <a href="#" id="reply-ai-use">Use it</a> (replaces what you have typed), or Save draft to keep yours in its place.</p>`;
+            replyTo = draft.to_addresses || replyTo; replyCc = draft.cc_addresses || '';
+            msg().innerHTML = `<p class="subtitle" style="font-size:12px;">The draft is ready, to ${escapeHtml(replyTo)}${replyCc ? `, cc ${escapeHtml(replyCc)}` : ''}. <a href="#" id="reply-ai-use">Use it</a> (replaces what you have typed), or Save draft to keep yours in its place.</p>`;
             document.getElementById('reply-ai-use').addEventListener('click', (e) => { e.preventDefault(); reload(true); });
             document.getElementById('reply-ai-btn')?.remove();
             return;
@@ -1207,6 +1188,7 @@
           const uploaded = await emailUploadFiles(replyPicker.files());
           btn.textContent = 'Sending...';
           await emailSendNow({ to: replyTo, cc: replyCc || undefined, subject, bodyText, replyToThreadId: threadId, draftId: draft ? draft.id : undefined, attachments: [...uploaded, ...refs].map(u => ({ bucket: u.bucket, path: u.path, name: u.name })) });
+          stopWaiting();
           reload(true);
         } catch (err) {
           msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
@@ -1218,13 +1200,15 @@
 
     // ---------- labels ----------
 
-    // js/inbox-label-editor.js, loaded when it is opened
-    async function openLabelEditor(label) {
+    // js/inbox-labels.js, loaded when it is first used
+    async function withLabels(run) {
       try {
-        await loadJsOnce('/js/inbox-label-editor.js?v=1', () => typeof renderLabelEditor === 'function');
-        renderLabelEditor(label, { S, act, mb, refresh: async () => { await loadLabels(); await renderSide(); await loadList(); } });
+        await loadJsOnce('/js/inbox-labels.js?v=1', () => typeof renderLabelEditor === 'function');
+        run({ S, act, mb, showMenu, pickLabel, afterChange, clearSearch, renderSide, loadList, openLabelEditor });
       } catch (err) { alert(err.message); }
     }
+    const openLabelEditor = (label) => withLabels((page) => renderLabelEditor(label, page));
+    const labelMenu = (label, x, y, src) => withLabels((page) => renderLabelMenu(label, x, y, src, page));
 
     // ---------- My inbox: connect and disconnect (js/inbox-connect.js, loaded when needed) ----------
 
@@ -1276,6 +1260,7 @@
         const q = e.target.value.trim();
         if (q === S.search || !mb()) return;
         S.search = q; S.activeThreadId = null; clearInterval(S.cleanupTimer);
+        document.getElementById('inbox-layout').classList.add('searching'); // so a tablet turned upright still shows the box
         if (S.view === 'cleanup') { S.view = 'all'; renderSide(); }
         loadList();
       }, 300);
