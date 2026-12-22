@@ -596,29 +596,28 @@ async function jobContext(admin, threadId) {
     .map((p) => `${jobRef(p) || ''} ${p.name || ''} | client ${p.client_name || '?'} | site ${p.client_address || '?'} | stage ${p.pipeline_stage || '?'}`).join('\n');
 }
 
-// Who a draft goes to, and what the model may read for it. They wrote last: a reply to them, unless a
-// separate email of ours (`answered`, item 80) answered it. We wrote last (on request only): the To and
-// Cc of our own last email to them. One we only forwarded to a workmate or a supplier is not that email.
-// { chase, to, cc, emails }: emails leaves out every email the person it goes to was not part of, so a
-// private forward or a supplier's price never reaches a client. chase is false when, without those, they
-// wrote last after all. Null when there is nobody to write to.
+// Who a draft goes to, and what the model reads for it: { chase, to, cc, emails }, or null when there
+// is nobody to write to. They wrote last: a reply to them, from the whole conversation; a chase when a
+// separate email of ours (`answered`, item 80) answered it. We wrote last (on request only): a chase to
+// the To and Cc of our newest email outside the company. A forward (Fwd:) is not that email; when
+// forwards are all we sent, it is a reply to the last person who wrote. A chase, and that reply, leave
+// out every email the person it goes to was not part of: a private forward, a supplier's price.
 function draftTarget(list, { answered, ownAddress }) {
   const latest = list[list.length - 1];
   if (!latest) return null;
   const from = (m) => addrOf(m.from_address);
-  if (latest.direction === 'inbound') return { chase: !!answered, to: from(latest), cc: null, emails: list };
+  const people = (m) => (m.direction === 'inbound' ? [from(m)] : [...(m.to_addresses || []), ...(m.cc_addresses || [])].map(addrOf));
+  const withAny = (who) => list.filter((m) => people(m).some((a) => who.includes(a)));
+  if (latest.direction === 'inbound') return { chase: !!answered, to: from(latest), cc: null, emails: answered ? withAny([from(latest)]) : list };
   const own = String(ownAddress || '').toLowerCase(), domain = '@' + own.split('@')[1];
   const outside = (a) => !!a && !a.endsWith(domain);
-  const inbound = list.filter((m) => m.direction === 'inbound');
-  const writers = inbound.map(from).filter(outside);
-  const people = (m) => (m.direction === 'inbound' ? [from(m)] : [...(m.to_addresses || []), ...(m.cc_addresses || [])].map(addrOf));
-  const sent = list.filter((m) => m.direction === 'outbound' && (m.to_addresses || []).map(addrOf).some(outside)).reverse();
-  const ours = sent.find((m) => people(m).some((a) => writers.includes(a))) || sent.find((m) => !/^(fwd?|fw):/i.test(m.subject || ''));
-  if (!ours && !writers.length) return inbound.length ? { chase: true, to: from(inbound[inbound.length - 1]), cc: null, emails: list } : null;
-  const to = ours ? (ours.to_addresses || []).map(addrOf).filter(outside) : [writers[writers.length - 1]];
+  const ours = list.filter((m) => m.direction === 'outbound' && (m.to_addresses || []).map(addrOf).some(outside) && !/^fwd?:/i.test(m.subject || '')).pop();
+  const inbound = list.filter((m) => m.direction === 'inbound').map(from);
+  const writer = inbound.filter(outside).pop() || inbound.pop();
+  if (!ours && !writer) return null;
+  const to = ours ? ours.to_addresses.map(addrOf).filter(outside) : [writer];
   const cc = ours ? (ours.cc_addresses || []).map(addrOf).filter((a) => a && a !== own) : [];
-  const them = [...to, ...cc].filter(outside);
-  const emails = list.filter((m) => people(m).some((a) => them.includes(a)));
+  const emails = withAny([...to, ...cc.filter(outside)]);
   return { chase: emails[emails.length - 1].direction === 'outbound', to: to.join(', '), cc: cc.join(', ') || null, emails };
 }
 
