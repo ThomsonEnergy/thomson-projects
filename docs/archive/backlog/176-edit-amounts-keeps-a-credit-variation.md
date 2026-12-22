@@ -1,10 +1,8 @@
 # 176. Edit amounts keeps a credit variation on the invoice
 
-**Status:** Building in `claude/sharp-sagan-z0ozfc`. Approved 22 Dec 2026 (Cooper). Bug fix, straight to `main`.
+**Status:** Built 22 Dec 2026, straight to `main` (bug fix, migration 20270208000000). Spec A22.
 
-**Stage:** building
 
-**By:** Cooper
 
 **The problem (found while building item 175):** a credit variation (say -$200) comes off a do and charge invoice by itself when the invoice is made (item 136). Edit amounts on that invoice then drops it: the total goes up by $200, the credit goes back to waiting on its stage, and the variation still says it was billed on this invoice.
 

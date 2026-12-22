@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): item 176 built, straight to `main`: Edit amounts keeps a credit variation on the invoice and shows it. Migration 20270208000000. Spec A22.
 - 22 Dec 2026 (Cooper): backlog 176 planned (bug fix): Edit amounts drops a credit variation off a do and charge invoice. No live invoice affected. One function migration, 1 to 1.5 hours, before 174. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): the staging database had lost the server's right to run 30 functions (no invoice could be made there); the 6 invoicing needs were granted back by hand, the other 24 are not. Production has them all.
 - 22 Dec 2026 (Cooper): item 175 built, straight to `main`: changes made on an invoice after Create now save (Save button on a change, Email saves first), quoted form opens the invoice's own panel. Spec A22.
