@@ -30,7 +30,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### chat.html: Chat - TEops
 
-- Loads: `supabase-client.js`, `theme.js`, `chat.js`
+- Loads: `supabase-client.js`, `theme.js`, `urgent.js`, `chat.js`
 
 ### clients.html: Clients - TEops
 
@@ -56,11 +56,11 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### home.html: Home - Thomson Energy
 
-- Loads: `supabase-client.js`, `feed.js`, `my-link.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
+- Loads: `supabase-client.js`, `feed.js`, `my-link.js`, `inbox-mine.js`, `urgent.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
 
 ### inbox.html: Inbox - TEops
 
-- Loads: `supabase-client.js`, `theme.js`, `email-view.js`, `email-compose.js`
+- Loads: `supabase-client.js`, `theme.js`, `email-view.js`, `email-compose.js`, `inbox-mine.js`
 - Loads when needed: `inbox-connect.js`, `inbox-cleanup.js`
 - Calls functions: `sync-gmail-now`
 
@@ -102,7 +102,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### leads.html: Leads - TEops
 
-- Loads: `supabase-client.js`, `theme.js`, `leads-staff.js`
+- Loads: `supabase-client.js`, `theme.js`, `leads-staff.js`, `lead-client.js`
 - Calls functions: `generate-lead-summary`
 
 ### leave-guide.html: How leave works - Thomson Energy
@@ -132,7 +132,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### new-project.html: New quote - TEops
 
-- Loads: `supabase-client.js`, `template-questions.js`, `email-compose.js`, `theme.js`
+- Loads: `supabase-client.js`, `template-questions.js`, `email-compose.js`, `theme.js`, `lead-client.js`
 
 ### onboarding.html: Welcome - Thomson Energy
 
@@ -226,7 +226,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### schedule.html: Schedule - TEops
 
-- Loads: `supabase-client.js`, `leave-hours.js`, `schedule-repeat.js`, `schedule-menu.js`, `schedule-week.js`, `theme.js`
+- Loads: `supabase-client.js`, `leave-hours.js`, `schedule-repeat.js`, `schedule-menu.js`, `motion.js`, `schedule-week.js`, `theme.js`
 - Loads when needed: `plan-calc.js`, `plan-chart.js`
 
 ### service-prices.html: Price list - Thomson Energy
@@ -236,7 +236,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### settings.html: Settings - TEops
 
 - Loads: `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `staff-xero-link.js`, `theme.js`
-- Loads when needed: `settings-proposal-pictures.js`, `settings-photo-tags.js`, `settings-rewards.js`, `settings-product-pictures.js`, `settings-products.js`, `settings-email-rules.js`, `inspection-templates.js`
+- Loads when needed: `settings-proposal-pictures.js`, `settings-photo-tags.js`, `settings-rewards.js`, `settings-product-pictures.js`, `settings-products.js`, `settings-email-rules.js`, `settings-inbox.js`, `inspection-templates.js`
 - Calls functions: `check-api-keys-status`, `email-actions`, `get-xero-chart-of-accounts`, `google-oauth-start`, `learn-writing-style`, `link-employee-to-xero`, `list-users`, `lookup-xero-ids`, `preview-email-signature`, `push-pay-rates-to-xero`, `save-api-keys`, `set-user-password`, `sync-gmail-now`, `toggle-user-active`, `verify-dev-mode`
 
 ### share-licences.html: Licences and insurance - Thomson Energy
@@ -297,7 +297,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### tasks.html: Tasks - Thomson Energy
 
-- Loads: `supabase-client.js`, `theme.js`, `grow-box.js`
+- Loads: `supabase-client.js`, `theme.js`, `grow-box.js`, `urgent.js`
 
 ### team.html: Team - TEops
 
@@ -349,11 +349,12 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **formbay-note.js**: The Formbay accredited installer, shown to whoever books a job (item 101d). Loaded by: supabase-client.js.
 - **global-search.js**: Search box in the top bar that looks across the whole database (jobs, quotes, clients, leads, suppliers, POs, invoices, stock, staff, vehicles ... Loaded by: supabase-client.js.
 - **grow-box.js**: One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a <textarea class="grow-box" rows="1"> grows to fit, never a cut-off ... Loaded by: project.html, tasks.html.
-- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: book-people.js, feed.js, job-contacts.js.
+- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: book-people.js, feed.js, job-contacts.js, job-type.js.
 - **hr-shared.js**: Shared HR workflow for admin/finance pages (staff.html, incident.html, incidents.html): written warnings and letters of counselling (create, sign and ... Loaded by: incident.html, incidents.html, staff.html.
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
 - **inbox-cleanup.js**: Clean up (Inbox > Tools): scans the whole Gmail inbox by sender and archives, marks read or unsubscribes a sender in one tap. Loaded by: inbox.html.
 - **inbox-connect.js**: My inbox: connect (the Workplace Surveillance Act notice, the Google sign-in) and disconnect. Loaded by: inbox.html. Calls: `google-oauth-start`.
+- **inbox-mine.js**: Inbox > Mine (item 161): every open conversation the signed-in person is handling (email_threads.assigned_to, "I've got this"), in every inbox they ... Loaded by: home.html, inbox.html.
 - **inspection-templates.js**: Settings > Inspection Checklists (settings.html, pricing roles). Loaded by: settings.html.
 - **invoice-actions.js**: The invoice panel and every action on an invoice after it is made (item 61): email to the client, send a reminder, push to Xero, edit amounts (while ... Loaded by: supabase-client.js. Calls: `create-credit-note`, `push-credit-note-to-xero`, `push-invoice-to-xero`, `raise-interest-invoice`, `update-invoice-details`.
 - **invoice-claim.js**: The claim panel on a quoted job: "Invoice project" and each stage's "Invoice next claim" on the job page, and the Variations tab's invoice button ... Loaded by: supabase-client.js. Calls: `bill-variations`, `create-invoice`, `price-variations`.
@@ -372,13 +373,14 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **job-window.js**: The "When" card on a quote (backlog item 92), in step 3 of the quote steps on project.html. Loaded by: project.html.
 - **jobs-columns-panel.js**: The Jobs list's Columns panel (backlog item 85): tick, untick and reorder the columns. Loaded by: projects.html.
 - **jobs-columns.js**: The Jobs list's columns (backlog item 85): what each column shows, and which ones a person has switched on and in what order. Loaded by: projects.html.
+- **lead-client.js**: A website lead read the same way everywhere: its labels, the text it puts in Notes, and the client it already belongs to. Loaded by: job-type.js, leads.html, new-project.html.
 - **leads-staff.js**: Leads page: who a lead came from, and the link bonuses (backlog item 74b, point 7a). Loaded by: leads.html.
 - **leave-form.js**: The leave forms on Timesheets (item 143): as the dates are picked, say what the request comes to before it is sent: days away, days and hours of ... Loaded by: timesheets.html.
 - **leave-hours.js**: Leave by the hour (item 118): the rules for a part day of leave, in one place. Loaded by: _shared/leave-hours-in-xero, fn push-timesheets-to-xero, leave-guide.html, my-day.html, schedule.html, timesheets.html.
 - **left-to-invoice.js**: Left to invoice on do and charge jobs (backlog item 85): the work done and not yet on an invoice, at the price the next invoice would carry, less ... Loaded by: project.html, projects.html. Calls: `jobs-left-to-invoice`.
 - **licence-share.js**: Zip download for shared licences / insurance (team.html and the public share-licences.html page). Loaded by: incident.html, share-licences.html, team.html.
 - **meeting-recorder.js**: Meeting recording + AI write-up (used by meetings.html). Loaded by: meetings.html. Calls: `analyze-meeting-background`, `transcribe-meeting`.
-- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: build-board.html.
+- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: build-board.html, schedule.html.
 - **my-link.js**: Home > My link (backlog item 74b, point 7a): a staff member's personal link to send to people they bring in. Loaded by: home.html.
 - **native.js**: Only runs inside the TEgo iPhone app (Capacitor, see capacitor.config.json and docs/IOS_APP.md). Loaded by: notifications.js.
 - **new-hire.js**: New hire join link (backlog item 131): the one way to add a person to TEops. Loaded by: settings.html, team.html. Calls: `create-staff-invite`.
@@ -420,6 +422,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **schedule-week.js**: The Week view on the Schedule page (owner, 4 Dec 2026: "schedule needs a week view"): one row per person, Monday to Friday across the top (Saturday ... Loaded by: schedule.html.
 - **service-prices.js**: The disconnect and reconnect price list, on the Prebuilds page (backlog item 109). Loaded by: prebuilds.html. Calls: `service-job`.
 - **settings-email-rules.js**: Settings > Email Agent > Rules Postie learned (item 81). One rule per sender and inbox, taught by a person's label corrections in the Inbox: "sender ... Loaded by: settings.html.
+- **settings-inbox.js**: Settings > Email Agent > Follow up on clients (item 161): how many working days a client can be quiet before their row in Inbox > Mine turns orange ... Loaded by: settings.html.
 - **settings-photo-tags.js**: Settings > Company Details > Picture tags (backlog item 73b): the picture tagger's switch. Loaded by: settings.html. Calls: `tag-photos`.
 - **settings-product-pictures.js**: Settings > Company Details > Product pictures (backlog item 73c): a picture of each inverter and battery the business quotes, best with a clear ... Loaded by: settings.html.
 - **settings-products.js**: Settings > Company Details > Products, and Brand pros and cons (backlog item 133). Loaded by: settings.html.
@@ -715,6 +718,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - loadPoScan
     - loadPoSend
     - loadPoDelivery
+    - loadUrgent
     - loadAddressBox
     - loadBookPeople
     - loadFormbayNote
@@ -732,6 +736,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
+- **urgent.js**: Urgent messages (item 162): the Urgent tick on a feed post, a chat message or a task, the red strip at the top of Home that stays until each person ... Loaded by: chat.html, home.html, supabase-client.js, tasks.html.
 - **variation-fixed-editor.js**: The fixed-price (quoted price) variation editor, also the estimate on a schedule of rates one (item 147) (backlog item 43, docs/PROJECT_SPEC.md ... Loaded by: project.html. Calls: `approval-actions`, `create-variation`.
 - **variation-sign.js**: Variations signed by the client (backlog item 147, docs/spec "Variations"): the signing part of each card on the job page's Variations tab. Loaded by: project.html. Calls: `variation-sign`.
 - **waiting-on-us.js**: Home > Waiting on us (item 123 B3 and B4): one card at the top of Home with every customer who is waiting on us, there until it is done. Loaded by: home.html.
@@ -861,7 +866,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **save-email-attachment** [requireActiveUser]: Saves one attachment of a received email onto a job it is tagged to (backlog item 53): photos -> site-photos/<job id>/<ts>-<name> + a project_photos ... Called by: js/email-job-files.js. Shared: email-attachment-files, gmail-sync, google-client, mailboxes, require-active-user, require-admin, require-pricing-role, supplier-quote-intake.
 - **schedule-client** [requireActiveUser]: The job Schedule tab's server side. Any active staff member may read; Admin, Finance and Sales (the roles that may book, same as the ... Called by: js/job-schedule.js. Shared: portal-mail, require-active-user, schedule-emails, send-recorded-email, site-url.
 - **send-gmail** [requireActiveUser]: Any active staff member. Sends as sales@thomsonenergy.com.au (or, for a reply in your own My inbox or with your own mailboxId, as your own address) ... Called by: js/assets.js, js/email-compose.js. Shared: build-email-signature, google-client, invoice-events, mailboxes, push-invoice-to-xero, require-active-user, require-finance-role, require-pricing-role, send-recorded-email.
-- **send-notifications** (* * * * *): Runs every minute (netlify.toml). Three jobs: 1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time has come becomes a ... Called by: nothing found. Shared: agent-log, push, require-admin.
+- **send-notifications** (* * * * *): Runs every minute (netlify.toml). Four jobs: 1. Timed reminders: a meeting action (job_tasks.remind_at) whose reminder time has come becomes a ... Called by: nothing found. Shared: agent-log, push, require-admin.
 - **service-booking**: the booking questions for one job The roofer's link to the booking questions on a disconnect and reconnect job (backlog item 109). Called by: booking-questions.html. Shared: require-admin, service-jobs.
 - **service-job** [requireActiveUser]: Price list jobs (disconnect and reconnect, backlog item 109). Called by: job-sheet.html, js/job-service.js, js/job-type.js, js/service-prices.js, js/supabase-client.js. Shared: require-active-user, service-jobs, site-url.
 - **service-prices**: The disconnect and reconnect price list page (service-prices.html, backlog item 109). Called by: service-prices.html. Shared: require-admin, service-jobs.
@@ -1041,13 +1046,13 @@ In square brackets: the caller checks the file names (none means it is public by
 - **client_merge_suggestions**: writes: _shared/client-duplicates; reads: fn client-cleanup
 - **client_merges**: reads: _shared/referrals, _shared/sm8-import
 - **client_sites**: writes: _shared/client-sites, _shared/portal-requests, clients.html, fn update-invoice-details, js/supabase-client.js; reads: _shared/client-duplicates
-- **clients**: writes: _shared/client-abns, _shared/lead-rewards, _shared/service-jobs, clients.html, fn client-referral, fn generate-client-document-pdf, fn portal-login, fn sm8-import-jobs, js/clients-agreement.js, js/clients-portal.js, js/email-compose.js, js/quote-autosave.js, js/supabase-client.js, leads.html, new-project.html, project.html; reads: _shared/client-duplicates, _shared/client-sites, _shared/create-job-from-quote, _shared/gmail-sync, _shared/interest-invoice, _shared/mailbox-cleanup, _shared/portal-data, _shared/portal-requests, _shared/portal-session, _shared/referrals, _shared/sm8-import, fn create-invoice, fn extract-email-job, fn suggest-quote-option, fn update-invoice-details, fn update-invoice-lines, inbox.html, js/assets.js, js/client-statement.js, js/global-search.js, js/invoice-actions.js, js/invoice-claim.js, js/job-address-email.js, js/quote-options.js, js/referral-chip.js
+- **clients**: writes: _shared/client-abns, _shared/lead-rewards, _shared/service-jobs, clients.html, fn client-referral, fn generate-client-document-pdf, fn portal-login, fn sm8-import-jobs, js/clients-agreement.js, js/clients-portal.js, js/email-compose.js, js/quote-autosave.js, js/supabase-client.js, leads.html, new-project.html, project.html; reads: _shared/client-duplicates, _shared/client-sites, _shared/create-job-from-quote, _shared/gmail-sync, _shared/interest-invoice, _shared/mailbox-cleanup, _shared/portal-data, _shared/portal-requests, _shared/portal-session, _shared/referrals, _shared/sm8-import, fn create-invoice, fn extract-email-job, fn suggest-quote-option, fn update-invoice-details, fn update-invoice-lines, inbox.html, js/assets.js, js/client-statement.js, js/global-search.js, js/invoice-actions.js, js/invoice-claim.js, js/job-address-email.js, js/lead-client.js, js/quote-options.js, js/referral-chip.js
 - **company_credentials**: writes: team.html; reads: fn get-licence-share, fn sweep-licence-expiry, home.html, incident.html
 - **company_documents**: writes: documents.html; reads: project.html
-- **company_settings**: writes: fn learn-writing-style, fn push-timesheets-to-xero, js/plan-panels.js, js/settings-photo-tags.js, js/settings-products.js, js/settings-proposal-pictures.js, js/settings-rate-cards.js, js/settings-rewards.js, settings.html, stcs.html; reads: _shared/agent-log, _shared/build-email-signature, _shared/chat-ai, _shared/compute-labour-cost, _shared/create-job-from-quote, _shared/email-agent, _shared/interest-invoice, _shared/job-actuals, _shared/job-plan, _shared/pdf-cover-page, _shared/portal-data, _shared/portal-mail, _shared/portal-requests, _shared/referrals, _shared/routing-replies, _shared/schedule-emails, _shared/service-jobs, _shared/supplier-bill-intake, _shared/variation-lines, _shared/writing-style, _shared/xero-tracking, fn ai-chat-background, fn approval-actions, fn create-invoice, fn create-variation, fn get-licence-share, fn get-review-request, fn get-time-offer, fn ops-digest, fn portal-write, fn push-pay-rates-to-xero, fn refer, fn service-job, fn sweep-quote-expiry, fn tag-photos, fn tag-photos-background, inbox.html, js/chat.js, js/hr-shared.js, js/invoice-actions.js, js/job-window.js, js/my-link.js, js/new-hire.js, js/notifications.js, js/plan-chart.js, js/po-lines.js, js/quote-autosave.js, js/quote-system-products.js, js/referral-chip.js, js/supabase-client.js, js/variation-fixed-editor.js, letter.html, new-project.html, project.html
+- **company_settings**: writes: fn learn-writing-style, fn push-timesheets-to-xero, js/plan-panels.js, js/settings-inbox.js, js/settings-photo-tags.js, js/settings-products.js, js/settings-proposal-pictures.js, js/settings-rate-cards.js, js/settings-rewards.js, settings.html, stcs.html; reads: _shared/agent-log, _shared/build-email-signature, _shared/chat-ai, _shared/compute-labour-cost, _shared/create-job-from-quote, _shared/email-agent, _shared/interest-invoice, _shared/job-actuals, _shared/job-plan, _shared/pdf-cover-page, _shared/portal-data, _shared/portal-mail, _shared/portal-requests, _shared/referrals, _shared/routing-replies, _shared/schedule-emails, _shared/service-jobs, _shared/supplier-bill-intake, _shared/variation-lines, _shared/writing-style, _shared/xero-tracking, fn ai-chat-background, fn approval-actions, fn create-invoice, fn create-variation, fn get-licence-share, fn get-review-request, fn get-time-offer, fn ops-digest, fn portal-write, fn push-pay-rates-to-xero, fn refer, fn service-job, fn sweep-quote-expiry, fn tag-photos, fn tag-photos-background, inbox.html, js/chat.js, js/hr-shared.js, js/inbox-mine.js, js/invoice-actions.js, js/job-window.js, js/my-link.js, js/new-hire.js, js/notifications.js, js/plan-chart.js, js/po-lines.js, js/quote-autosave.js, js/quote-system-products.js, js/referral-chip.js, js/supabase-client.js, js/variation-fixed-editor.js, letter.html, new-project.html, project.html
 - **cost_centre_line_items**: writes: _shared/approve-variation, _shared/create-job-from-quote, fn bill-variations, fn delete-variation, fn sm8-import-jobs, js/quote-duplicate.js, js/supabase-client.js; reads: _shared/formbay-sync, project.html
 - **cost_centre_photo_groups**: writes: _shared/create-job-from-quote, js/quote-duplicate.js, js/supabase-client.js
-- **cost_centres**: writes: _shared/approve-variation, _shared/create-job-from-quote, _shared/portal-requests, _shared/service-jobs, fn bill-variations, fn create-variation, fn delete-variation, fn sm8-import-jobs, fn sync-sm8-deposits-to-xero, js/email-compose.js, js/invoice-actions.js, js/quote-duplicate.js, js/supabase-client.js, leads.html, project.html; reads: _shared/compute-labour-cost, _shared/credit-room, _shared/job-actuals, _shared/time-entry-moves, _shared/variation-lines, fn create-invoice, fn update-invoice-lines, js/job-time.js, js/job-window.js, js/plan-chart.js, js/po-send.js, purchase-orders.html, timesheets.html
+- **cost_centres**: writes: _shared/approve-variation, _shared/create-job-from-quote, _shared/portal-requests, _shared/service-jobs, fn bill-variations, fn create-variation, fn delete-variation, fn sm8-import-jobs, fn sync-sm8-deposits-to-xero, js/email-compose.js, js/invoice-actions.js, js/quote-duplicate.js, js/supabase-client.js, leads.html, project.html; reads: _shared/compute-labour-cost, _shared/credit-room, _shared/job-actuals, _shared/time-entry-moves, _shared/variation-lines, fn create-invoice, fn update-invoice-lines, js/job-time.js, js/job-type.js, js/job-window.js, js/plan-chart.js, js/po-send.js, purchase-orders.html, timesheets.html
 - **credit_note_claims**: writes: fn create-credit-note; reads: fn create-invoice, js/invoice-actions.js
 - **credit_notes**: writes: fn create-credit-note, fn push-credit-note-to-xero; reads: _shared/build-xero-credit-note-payload
 - **customer_assets**: writes: _shared/formbay-sync, js/assets.js, js/formbay-card.js; reads: _shared/portal-data, assets.html, fn check-solar-compliance, home.html, js/global-search.js, project.html
@@ -1058,7 +1063,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **email_labels**: writes: _shared/email-agent, _shared/gmail-sync, _shared/mailboxes, fn email-actions; reads: inbox.html, js/settings-email-rules.js
 - **email_sender_rules**: writes: fn email-actions; reads: _shared/email-agent
 - **email_thread_labels**: writes: _shared/email-agent, fn email-actions; reads: _shared/email-matters, _shared/gmail-sync, inbox.html
-- **email_threads**: writes: _shared/email-agent, _shared/email-matters, _shared/gmail-sync, _shared/send-recorded-email, _shared/supplier-bill-intake, _shared/supplier-email, fn email-actions, inbox.html; reads: _shared/mailboxes, _shared/supplier-quote-intake, fn remind-leads, fn send-gmail, js/email-compose.js, js/waiting-on-us.js
+- **email_threads**: writes: _shared/email-agent, _shared/email-matters, _shared/gmail-sync, _shared/send-recorded-email, _shared/supplier-bill-intake, _shared/supplier-email, fn email-actions, inbox.html; reads: _shared/mailboxes, _shared/supplier-quote-intake, fn remind-leads, fn send-gmail, js/email-compose.js, js/inbox-mine.js, js/waiting-on-us.js
 - **emails**: writes: _shared/email-attachment-files, _shared/gmail-sync, _shared/send-recorded-email; reads: _shared/email-agent, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/writing-style, fn email-actions, fn extract-email-job, fn get-email-attachment, fn save-email-attachment, fn send-gmail, inbox.html, project.html
 - **employee_allowances**: writes: js/staff-editor.js
 - **employee_contracts**: writes: js/staff-editor.js; reads: home.html, onboarding.html, staff.html
@@ -1101,7 +1106,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **knowledge_pages**: writes: _shared/knowledge-reader; reads: _shared/sparky-tools, knowledge.html
 - **knowledge_read_jobs**: writes: _shared/knowledge-reader, knowledge.html; reads: fn read-knowledge-sweep
 - **lead_rewards**: writes: _shared/lead-rewards; reads: _shared/portal-data, js/clients-portal.js
-- **leads**: writes: _shared/referrals, leads.html, new-project.html; reads: fn remind-leads, js/global-search.js, js/referral-chip.js, quotes.html
+- **leads**: writes: _shared/referrals, js/job-type.js, leads.html, new-project.html; reads: fn remind-leads, js/global-search.js, js/referral-chip.js, quotes.html
 - **leave_balances**: writes: fn sync-leave-balances; reads: settings.html, staff.html, timesheets.html
 - **leave_requests**: writes: fn push-timesheets-to-xero, timesheets.html; reads: home.html, js/job-schedule.js, js/leave-form.js, js/schedule-menu.js, js/schedule-week.js, js/supabase-client.js, my-day.html, schedule.html
 - **licence_shares**: writes: fn get-licence-share, team.html
@@ -1113,7 +1118,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **material_units**: reads: js/stock-kinds.js
 - **materials**: writes: _shared/price-list-intake, stock.html; reads: _shared/invoice-items, _shared/po-delivery, _shared/supplier-bill-intake, _shared/variation-lines, fn read-part-label, fn site-report-read, fn suggest-prebuild-components, fn supplier-bill-inbox, js/global-search.js, js/po-lines.js, js/site-report.js, js/stock-panels.js, js/stock-picker.js, js/stock-scan.js, js/supabase-client.js, js/supplier-quotes.js, js/variation-fixed-editor.js, price-lists.html, project.html, purchase-orders.html, supplier-detail.html, vehicle-stock.html
 - **meetings**: writes: fn analyze-meeting-background, fn transcribe-meeting, js/meeting-recorder.js, meetings.html; reads: js/global-search.js, project.html
-- **notifications**: writes: _shared/push, fn send-notifications, inbox.html, js/notifications.js, js/supabase-client.js; reads: fn chat-after-send, fn notify-test
+- **notifications**: writes: _shared/push, fn send-notifications, inbox.html, js/notifications.js, js/supabase-client.js, js/urgent.js; reads: fn chat-after-send, fn notify-test
 - **onboarding_document_signatures**: writes: fn generate-signed-document, js/document-signing.js; reads: js/staff-editor.js, onboarding.html, settings.html, staff.html
 - **onboarding_documents**: writes: settings.html; reads: js/new-hire.js, js/staff-editor.js, onboarding.html, policy-update.html, staff.html
 - **overhead_lines**: writes: _shared/overheads-xero, overheads.html
@@ -1143,7 +1148,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **project_photos**: writes: _shared/formbay-sync, _shared/photo-tagger, _shared/service-jobs, fn sm8-copy-attachments-background, js/feed.js, js/photo-compose.js, js/photo-tags.js, js/quote-pictures.js, js/settings-photo-tags.js, js/supabase-client.js, project.html; reads: _shared/portal-data, fn check-solar-compliance, fn send-gmail, fn tag-photos, fn tag-photos-background, js/email-job-files.js, js/global-search.js
 - **projects**: writes: _shared/advance-job-stage, _shared/create-job-from-quote, _shared/formbay-sync, _shared/portal-requests, _shared/service-jobs, dashboard.html, fn accept-quote, fn airwallex-webhook, fn approval-actions, fn archive-completed-jobs, fn create-invoice, fn decline-by-client, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn generate-installer-summary, fn job-client-message, fn manually-approve-quote, fn pylon-sync, fn read-electricity-bill, fn site-sun, fn sm8-import-jobs, fn sweep-quote-expiry, fn sync-sm8-deposits-to-xero, fn update-invoice-details, fn xero-webhook, js/address-box.js, js/assets.js, js/email-compose.js, js/job-address-email.js, js/job-stage.js, js/job-type.js, js/plan-panels.js, js/quote-autosave.js, js/quote-duplicate.js, js/quote-option-advice.js, js/quote-options.js, js/quote-pictures.js, js/quote-savings-assumptions.js, js/rate-cards.js, js/supabase-client.js, leads.html, new-project.html, project.html; reads: _shared/ai-actions, _shared/build-xero-credit-note-payload, _shared/build-xero-invoice-payload, _shared/chat-ai, _shared/client-abns, _shared/client-duplicates, _shared/email-agent, _shared/interest-invoice, _shared/job-plan, _shared/photo-tagger, _shared/po-delivery, _shared/portal-data, _shared/rate-cards, _shared/referrals, _shared/schedule-emails, _shared/sm8-import, _shared/sm8-labour, _shared/supplier-quote-intake, _shared/time-entry-moves, clients.html, dnsp.html, fn analyze-meeting-background, fn check-solar-compliance, fn create-variation, fn generate-invoice-notes, fn get-time-offer, fn jobs-left-to-invoice, fn pick-time, fn remind-leads, fn schedule-client, fn site-report-read, fn sm8-copy-attachments-background, fn suggest-quote-option, fn update-invoice-lines, home.html, incident.html, js/chat.js, js/email-job-files.js, js/global-search.js, js/invoice-actions.js, js/job-merge.js, js/job-time.js, js/leads-staff.js, js/my-link.js, js/plan-chart.js, js/quote-system-products.js, meetings.html, my-day.html, projects.html, quotes.html, sm8-import.html, timesheets.html
 - **public_holiday_pay_pushes**: writes: fn push-timesheets-to-xero
-- **public_holidays**: reads: _shared/compute-labour-cost, _shared/job-actuals, _shared/job-plan, fn push-timesheets-to-xero, fn remind-client-bookings, home.html, js/job-window.js, js/leave-form.js, js/plan-chart.js, js/schedule-week.js, leave-guide.html, my-day.html, schedule.html, timesheets.html
+- **public_holidays**: reads: _shared/compute-labour-cost, _shared/job-actuals, _shared/job-plan, fn push-timesheets-to-xero, fn remind-client-bookings, home.html, js/inbox-mine.js, js/job-window.js, js/leave-form.js, js/plan-chart.js, js/schedule-week.js, leave-guide.html, my-day.html, schedule.html, timesheets.html
 - **purchase_order_line_items**: writes: _shared/supplier-bill-intake, js/po-lines.js, js/supabase-client.js, project.html, stock.html; reads: _shared/bill-check
 - **purchase_orders**: writes: fn generate-client-document-pdf, js/supabase-client.js, project.html, purchase-orders.html, stock.html, vehicle-stock.html; reads: _shared/bill-check, _shared/job-plan, _shared/ops-actions, _shared/po-delivery, _shared/portal-data, _shared/supplier-bill-intake, fn po-delivery, fn po-from-scan, fn supplier-bill-inbox, fn supplier-checks, js/global-search.js, js/job-time.js, js/plan-chart.js, js/supplier-bill-actions.js, supplier-bills.html, supplier-detail.html
 - **push_subscriptions**: writes: _shared/push, js/native.js, js/notifications.js; reads: fn notify-test
@@ -1345,6 +1350,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **tool_create**: tools.html
 - **tool_update**: tools.html
 - **tour_done**: js/app-tour.js
+- **urgent_seen**: js/urgent.js
 - **variation_material_add**: project.html
 - **variation_material_delete**: project.html
 - **variation_restage**: fn create-variation

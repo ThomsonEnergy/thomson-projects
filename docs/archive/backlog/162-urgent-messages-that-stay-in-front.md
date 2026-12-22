@@ -1,8 +1,8 @@
 # 162. Urgent: messages that stay in front until seen
 
-**Status:** Building in `claude/laughing-tesla-jhio6s` (batch 161). Approved 22 Dec 2026 (Cooper), record 7b1d988a.
+**Status:** Built 22 Dec 2026, on `staging` with PR 1042 (batch 161). Spec A20. Approved 22 Dec 2026 (Cooper), record 7b1d988a.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 

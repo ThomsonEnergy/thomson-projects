@@ -89,28 +89,31 @@
     .day-board-sidebar { width: 100%; }
   }
 
-  .day-time-header { display: flex; min-width: 900px; border-bottom: 1px solid var(--border); }
-  .day-time-header .staff-col-spacer { width: 120px; flex-shrink: 0; }
+  .day-time-header { display: flex; border-bottom: 1px solid var(--border); }
+  .day-time-header .staff-col-spacer { flex-shrink: 0; }
+  .staff-col-spacer, .staff-name-col { width: var(--name-col); position: sticky; left: 0; z-index: 2; background: var(--surface); }
   .day-time-header .hour-label { flex: 1; font-size: 11px; color: var(--muted); text-align:center; padding-bottom: 6px; }
   .day-time-header .hour-label.holiday-hdr { color: #eab308; }
 
-  .staff-row { display: flex; min-width: 900px; border-bottom: 1px solid var(--border); }
+  .staff-row { display: flex; border-bottom: 1px solid var(--border); }
   .staff-row.holiday-row { background: rgba(234, 179, 8, 0.08); }
   .staff-name-col {
-    width: 120px; flex-shrink: 0; display: flex; align-items: center;
-    font-size: 13px; font-weight: 600; padding: 10px 8px;
+    flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 0 4px; align-items: center; align-content: center;
+    font-size: 12.5px; line-height: 1.25; font-weight: 600; padding: 2px 8px 2px 4px;
   }
   .staff-timeline {
-    position: relative; flex-shrink: 0; min-height: 52px;
+    position: relative; flex-shrink: 0; min-height: 38px;
     background-image: repeating-linear-gradient(to right, var(--border), var(--border) 1px, transparent 1px, transparent calc(100% / var(--hour-count)));
   }
   .staff-timeline.drag-over { background-color: var(--accent-dim); }
 
   .day-block {
-    position: absolute; top: 4px; bottom: 4px;
+    position: absolute; top: 3px; bottom: 3px;
     background: var(--accent-dim); border: 1px solid var(--accent); border-radius: 4px;
-    padding: 3px 6px; font-size: 11px; color: var(--accent); overflow: hidden; cursor: pointer;
+    padding: 3px 6px; font-size: 11px; color: var(--accent); overflow: hidden; overflow: clip; cursor: pointer;
   }
+  /* the words stay beside the names when the board is scrolled past the start of a block */
+  .block-label { position: sticky; left: calc(var(--name-col) + 6px); display: inline-block; }
   .day-block.leave { background: var(--red); color: #fff; border-color: var(--red); opacity: 0.85; }
   .day-block.reconciled {
     background: var(--accent-dim); border-color: var(--green); color: var(--green);
@@ -144,7 +147,6 @@
     background: var(--surface-2);
   }
   .mobile-staff-block .msb-name { font-weight: 600; margin-bottom: 6px; }
-  .staff-name-col { flex-wrap: wrap; gap: 0 4px; }
   .you-tag { font-size: 11px; font-weight: 500; color: var(--accent); margin-left: 4px; }
   .mobile-entry {
     display: flex; justify-content: space-between; gap: 8px; padding: 6px 0 6px 10px;
@@ -176,26 +178,38 @@
   .undo-toast button { background: #38bdf8; color: #0f172a; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 700; cursor: pointer; }
   .day-block[data-id]:not([data-reconciled="1"]) { cursor: grab; }
 
-  /* The Week view (js/schedule-week.js): a row per person, a column per day, one-line chips. */
+  /* The Week view (js/schedule-week.js): a row per person, a column per day, a bar per booking as long as its hours. */
   #week-view { min-height: 0; }
   .wk-scroll { overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 8px; }
-  .wk-grid { display: grid; grid-template-columns: 132px repeat(var(--wk-days), minmax(120px, 1fr)); min-width: max-content; }
+  .wk-grid { display: grid; grid-template-columns: 132px repeat(var(--wk-days), minmax(120px, 1fr)); min-width: calc(132px + var(--wk-days) * 120px); }
   .wk-grid > * { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-width: 0; }
   .wk-corner, .wk-head { position: sticky; top: 0; z-index: 3; background: var(--surface-2); padding: 6px 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
-  .wk-corner { left: 0; z-index: 4; cursor: default; }
+  .wk-corner { left: 0; z-index: 4; cursor: default; color: var(--muted); font-weight: 500; }
   .wk-head.today { color: var(--accent); }
   .wk-name { position: sticky; left: 0; z-index: 2; background: var(--surface); padding: 6px 8px; font-size: 12.5px; font-weight: 600; }
-  .wk-cell { padding: 3px; min-height: 34px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+  .wk-cell { position: relative; padding: 3px 34px 3px 3px; min-height: 30px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
   .wk-cell.today { background: color-mix(in srgb, var(--accent) 7%, transparent); }
   .wk-cell.holiday, .wk-head.holiday { background: rgba(234, 179, 8, 0.08); }
   .wk-cell.past { opacity: 0.6; }
   .wk-cell.drop { outline: 2px dashed var(--accent); outline-offset: -2px; }
+  .wk-line { position: relative; height: 22px; flex: none; }
   .wk-chip {
+    position: absolute; top: 0; height: 22px; box-sizing: border-box;
     background: var(--btn-bg); color: var(--btn-text, #fff); border: 1px solid transparent; border-radius: 5px;
-    padding: 2px 6px; font-size: 11.5px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    font-size: 11.5px; line-height: 20px; cursor: pointer;
   }
+  .wk-text { position: absolute; top: 0; left: 0; box-sizing: border-box; padding: 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wk-chip.back .wk-text { left: auto; right: 0; text-align: right; }
+  /* the box runs to the edge of the cell: only its words are the booking, the space after them is the day */
+  .wk-text.off { color: var(--muted); pointer-events: none; }
+  .wk-text.off > * { pointer-events: auto; }
+  .wk-chip.wk-float * { pointer-events: none; } /* a drag looks for the cell under it */
+  .wk-hours { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .wk-cell .wk-hours { position: absolute; top: 6px; right: 4px; }
+  .wk-hours.full { color: var(--green); }
+  .wk-hours.long { color: var(--red); }
   .wk-chip .wk-time { opacity: 0.75; font-size: 10.5px; }
-  .wk-chip.no-job { background: var(--surface-1); color: var(--muted); border-color: var(--border); }
+  .wk-chip.no-job, .day-block.no-job { background: color-mix(in srgb, var(--muted) 30%, var(--surface)); color: var(--text); border-color: transparent; }
   .wk-chip.site-visit { background: rgba(234, 179, 8, 0.18); color: #eab308; border-color: #eab308; }
   .wk-chip.tentative { border: 1px dashed currentColor; }
   .wk-chip.leave { background: var(--red); color: #fff; cursor: default; }
@@ -304,8 +318,9 @@
   <script src="/js/supabase-client.js?v=178"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/schedule-repeat.js?v=2"></script>
-  <script src="/js/schedule-menu.js?v=2"></script>
-  <script src="/js/schedule-week.js?v=3"></script>
+  <script src="/js/schedule-menu.js?v=3"></script>
+  <script src="/js/motion.js?v=2"></script>
+  <script src="/js/schedule-week.js?v=4"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let viewYear, viewMonth; // month view state (0-indexed month)
@@ -449,8 +464,12 @@
 
     let dayViewDate; // Date - the single day currently shown in Day view
 
-    const DAY_START_HOUR = 5;
-    const DAY_END_HOUR = 20;
+    // The Day board runs 5:00 to 20:00 and opens showing 6:00 to 16:00 (ScheduleWeek.trackFor): the rest is a scroll away, so a
+    // booking can be dropped or dragged there. A booking outside either widens it by itself (item 158).
+    const BOARD_HOURS = { start: 5, end: 20 }, NAME_COL = 112; // px, the names beside the board
+    let dayStartHour = BOARD_HOURS.start, dayEndHour = BOARD_HOURS.end; // the hours on the board now
+    const lastDropMin = () => Math.min(dayEndHour * 60, 23 * 60 + 45); // the latest finish minutesToTimeStr can write
+    let boardDrawn = null; // { day, openedAt } once drawn: a redraw of the same day keeps where it was scrolled to
     let pxPerHour = 90; // recalculated to fit the container width on each render
 
     function sydneyDateStr(isoString) {
@@ -541,13 +560,23 @@
           document.getElementById('day-board-notice').innerHTML = `<p class="subtitle" style="margin:0 0 10px;">${n} booking${n === 1 ? '' : 's'} removed from this past day because nobody clocked on to ${n === 1 ? 'it' : 'them'}.</p>`;
         }
 
-        const hourCount = DAY_END_HOUR - DAY_START_HOUR;
+        // what each block shows: the clocked times once they are in, else the booked ones
+        const shownTimes = (a) => reconciledById[a.id] || { start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5) };
+        const shown = ScheduleWeek.trackFor(liveAssignments, shownTimes), shownStart = shown.start / 60, shownEnd = shown.end / 60;
+        const board = document.querySelector('.day-board-main');
+        // the hour at the left edge, when someone has scrolled this same day
+        const scrolledTo = boardDrawn && boardDrawn.day === dateStr && Math.abs(board.scrollLeft - boardDrawn.openedAt) > 2 ? dayStartHour + board.scrollLeft / pxPerHour : null;
+        dayStartHour = Math.min(BOARD_HOURS.start, ...liveAssignments.map(a => Math.floor(timeToMinutes(shownTimes(a).start) / 60)));
+        dayEndHour = Math.max(BOARD_HOURS.end, ...liveAssignments.map(a => Math.ceil(timeToMinutes(shownTimes(a).end) / 60)));
+        const hourCount = dayEndHour - dayStartHour;
+        board.style.setProperty('--name-col', `${NAME_COL}px`);
         const mainWidth = document.getElementById('day-time-header').parentElement.clientWidth || 900;
-        pxPerHour = Math.max(70, Math.floor((mainWidth - 90) / hourCount));
+        pxPerHour = Math.max(44, Math.floor((mainWidth - NAME_COL) / (shownEnd - shownStart)));
         const timelineWidth = pxPerHour * hourCount;
+        const hiddenLeft = (shownStart - dayStartHour) * pxPerHour; // scrolled past when the day opens
 
-        let headerHtml = `<div class="day-time-header" style="min-width:${90 + timelineWidth}px;"><div class="staff-col-spacer"></div>`;
-        for (let h = DAY_START_HOUR; h < DAY_END_HOUR; h++) {
+        let headerHtml = `<div class="day-time-header" style="min-width:${NAME_COL + timelineWidth}px;"><div class="staff-col-spacer"></div>`;
+        for (let h = dayStartHour; h < dayEndHour; h++) {
           headerHtml += `<div class="hour-label ${isHoliday ? 'holiday-hdr' : ''}" style="width:${pxPerHour}px; flex:none;">${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'am' : 'pm'}</div>`;
         }
         headerHtml += `</div>`;
@@ -564,15 +593,14 @@
 
           let blocksHtml = '';
           if (staffLeave && !partLeaveTag) {
-            blocksHtml += `<div class="day-block leave" style="left:0; width:${timelineWidth}px;">${escapeHtml(staff.full_name)} - leave (${escapeHtml(staffLeave.leave_type || 'approved')})</div>`;
+            blocksHtml += `<div class="day-block leave" style="left:0; width:${timelineWidth}px;"><span class="block-label">${escapeHtml(staff.full_name)} - leave (${escapeHtml(staffLeave.leave_type || 'approved')})</span></div>`;
           }
           staffAssignments.forEach(a => {
             const reconciled = reconciledById[a.id];
-            const displayStart = reconciled ? reconciled.start : a.start_time.slice(0, 5);
-            const displayEnd = reconciled ? reconciled.end : a.end_time.slice(0, 5);
-            const startMin = timeToMinutes(displayStart) - DAY_START_HOUR * 60;
-            const endMin = timeToMinutes(displayEnd) - DAY_START_HOUR * 60;
-            const left = Math.max(0, startMin) / 60 * pxPerHour;
+            const { start: displayStart, end: displayEnd } = shownTimes(a);
+            const startMin = timeToMinutes(displayStart) - dayStartHour * 60;
+            const endMin = timeToMinutes(displayEnd) - dayStartHour * 60;
+            const left = startMin / 60 * pxPerHour;
             const width = Math.max(20, (endMin - startMin) / 60 * pxPerHour);
             const label = a.block_type === 'site_inspection'
               ? `${displayStart} - Inspection${a.projects?.name ? ': ' + a.projects.name : ''}`
@@ -581,11 +609,10 @@
                 : ScheduleMenu.title(a); // time with no job, grey "Not available" time included
             const away = a.block_type === SCHEDULE_AWAY ? 'away' : ''; // grey, striped (item 145)
             const isNote = !a.project_id && a.block_type !== 'site_inspection' && !away;
-            const noteStyle = isNote && !reconciled ? 'background:var(--surface-1); color:var(--muted); border-color:var(--border);' : '';
             const siteVisitClass = (a.block_type === 'site_visit' || a.block_type === 'site_inspection') && !reconciled ? 'site-visit' : '';
             const tentative = a.project_id && !a.client_informed_at && !reconciled && a.block_type !== 'site_inspection' && a.assignment_date >= sydneyDateKey(new Date()) ? 'tentative' : '';
             blocksHtml += `
-              <div class="day-block ${reconciled ? 'reconciled' : ''} ${siteVisitClass} ${tentative} ${away}" data-id="${a.id}" data-project-id="${a.project_id || ''}" data-inspection-id="${a.site_inspection_id || ''}" data-reconciled="${reconciled ? '1' : ''}" style="left:${left}px; width:${width}px; ${noteStyle}">
+              <div class="day-block ${reconciled ? 'reconciled' : ''} ${siteVisitClass} ${tentative} ${away} ${isNote && !reconciled ? 'no-job' : ''}" data-id="${a.id}" data-project-id="${a.project_id || ''}" data-inspection-id="${a.site_inspection_id || ''}" data-reconciled="${reconciled ? '1' : ''}" style="left:${left}px; width:${width}px;">
                 ${!reconciled ? `<div class="block-resize-handle" data-edge="left" style="position:absolute; left:0; top:0; bottom:0; width:6px; cursor:ew-resize;"></div>` : ''}
                 <span class="block-label">${escapeHtml(label)}${reconciled ? ' &#10003;' : ''}${tentative ? ' (tentative)' : ''}</span>
                 ${!reconciled ? `<div class="block-resize-handle" data-edge="right" style="position:absolute; right:0; top:0; bottom:0; width:6px; cursor:ew-resize;"></div>` : ''}
@@ -593,7 +620,7 @@
           });
 
           rowsHtml += `
-            <div class="staff-row ${isHoliday ? 'holiday-row' : ''}" style="min-width:${90 + timelineWidth}px;">
+            <div class="staff-row ${isHoliday ? 'holiday-row' : ''}" style="min-width:${NAME_COL + timelineWidth}px;">
               <div class="staff-name-col"><span class="staff-name">${escapeHtml(staff.full_name || 'Unnamed')}</span>${staff.id === myId ? '<span class="you-tag">(you)</span>' : ''}${partLeaveTag}</div>
               <div class="staff-timeline" data-staff-id="${staff.id}" style="width:${timelineWidth}px; --hour-count:${hourCount};">
                 ${blocksHtml}
@@ -601,6 +628,9 @@
             </div>`;
         });
         document.getElementById('day-staff-rows').innerHTML = rowsHtml;
+        board.scrollLeft = hiddenLeft;
+        boardDrawn = { day: dateStr, openedAt: board.scrollLeft };
+        if (scrolledTo !== null) board.scrollLeft = (scrolledTo - dayStartHour) * pxPerHour;
 
         wireStaffTimelines();
         wireDayBlocks(liveAssignments);
@@ -741,6 +771,7 @@
         const startTime = overlay.querySelector('#mobile-add-start').value;
         const endTime = overlay.querySelector('#mobile-add-end').value;
         if (!startTime || !endTime) { msg.innerHTML = `<div class="error-box">Pick both times.</div>`; return; }
+        if (endTime <= startTime) { msg.innerHTML = `<div class="error-box">The finish time has to be after the start time.</div>`; return; }
 
         // Double tap guard: one booking per tap while the request is in flight.
         if (saveBtn.disabled) return;
@@ -791,7 +822,7 @@
 
     function minutesFromX(x, timelineEl) {
       const hours = x / pxPerHour;
-      let minutes = DAY_START_HOUR * 60 + hours * 60;
+      let minutes = dayStartHour * 60 + hours * 60;
       minutes = Math.round(minutes / 15) * 15; // snap to 15 min
       return minutes;
     }
@@ -807,14 +838,14 @@
     function sidebarDropStart(timeline, clientX) {
       const dur = currentSidebarDrag && currentSidebarDrag.job_number ? 8 * 60 : 60;
       const left = clientX - timeline.getBoundingClientRect().left;
-      const start = Math.max(DAY_START_HOUR * 60, Math.min(DAY_END_HOUR * 60 - dur, minutesFromX(Math.max(0, left), timeline)));
+      const start = Math.min(lastDropMin() - dur, minutesFromX(Math.max(0, left), timeline));
       return { start, dur };
     }
     function showSidebarDropGhost(timeline, clientX) {
       const { start, dur } = sidebarDropStart(timeline, clientX);
       if (!sidebarGhost) { sidebarGhost = document.createElement('div'); sidebarGhost.className = 'day-block drag-ghost'; }
       if (sidebarGhost.parentElement !== timeline) timeline.appendChild(sidebarGhost);
-      sidebarGhost.style.left = ((start - DAY_START_HOUR * 60) / 60 * pxPerHour) + 'px';
+      sidebarGhost.style.left = ((start - dayStartHour * 60) / 60 * pxPerHour) + 'px';
       sidebarGhost.style.width = (dur / 60 * pxPerHour) + 'px';
     }
     function clearSidebarDropGhost() {
@@ -871,7 +902,7 @@
           if (e.target.closest('.day-block')) return;
           const rect = timeline.getBoundingClientRect();
           const startMin = minutesFromX(e.clientX - rect.left, timeline);
-          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(DAY_END_HOUR * 60, startMin + 240)));
+          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(lastDropMin(), startMin + 240)));
           if (!category) return;
           const booking = {
             staff_id: timeline.dataset.staffId, project_id: null, block_type: category.type, note: category.note,
@@ -979,8 +1010,8 @@
       const origWidth = parseFloat(block.style.width);
       const grabOffsetX = e.clientX - rect.left;
       const durationMin = Math.round(origWidth / pxPerHour * 60);
-      const dayStartMin = DAY_START_HOUR * 60, dayEndMin = DAY_END_HOUR * 60;
-      let dragging = false, ghost = null;
+      const dayStartMin = dayStartHour * 60, dayEndMin = lastDropMin();
+      let dragging = false, ghost = null, tilt = null;
       let targetRow = originTimeline.closest('.staff-row');
       let overDelete = false;
       let finalStart = null, finalEnd = null;
@@ -1014,6 +1045,7 @@
           block.style.left = rect.left + 'px';
           block.style.width = rect.width + 'px';
           block.style.zIndex = '1000';
+          tilt = dragTilt(block);
         }
       }
 
@@ -1031,6 +1063,7 @@
         if (mode === 'move') {
           block.style.left = (ev.clientX - grabOffsetX) + 'px';
           block.style.top = (rect.top + (ev.clientY - startY)) + 'px';
+          tilt(ev.clientX);
 
           const br = board.getBoundingClientRect();
           const m = 28; // a bit of slack so dropping near the edge of the board doesn't delete
@@ -1130,11 +1163,8 @@
         const assignment = assignments.find(a => a.id === block.dataset.id);
         let suppressClick = false;
 
-        // Reconciled blocks represent real, already-paid hours - locked
-        // from drag/resize entirely, not just visually different. Only
-        // deleting one (an admin correcting a genuine mistake) is still
-        // possible, from the right click menu below. Drag/resize is also
-        // locked out entirely for Staff, same reason as wireStaffTimelines.
+        // Reconciled blocks are real, already-paid hours: no drag or resize, only Delete from
+        // the right click menu. Staff cannot drag either, same reason as wireStaffTimelines.
         if (!isReconciled && canEditSchedule() && assignment) {
           block.style.touchAction = 'none';
           block.addEventListener('pointerdown', (e) => {
@@ -1191,6 +1221,7 @@
 
     function setView(view) {
       currentView = view;
+      boardDrawn = null; // the Day board opens afresh
       ['month', 'week', 'day', 'plan'].forEach(v => {
         document.getElementById(v + '-view').style.display = v === view ? 'block' : 'none';
         document.getElementById(`view-${v}-btn`).style.borderColor = v === view ? 'var(--accent)' : '';
