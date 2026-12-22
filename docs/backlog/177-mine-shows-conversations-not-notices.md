@@ -47,3 +47,11 @@ Test on staging: sales@staging.test, Inbox > Mine. The build chat seeds a few `e
 Simpler: nobody scrolls past notices or marks them Done by hand; what needs chasing is on screen when the page opens. No new switch or setting.
 
 Best model: Opus 5.5, effort high, because it is page code with a known cause and no database change.
+
+**Extra ideas offered 22 Dec 2026 (not in the plan until Cooper picks):**
+- A. **Names, not addresses:** rows we wrote last show the client's name from the client card or job, the address only when there is no name.
+- B. **Leaves by itself when the job moves on:** an email we sent stops asking for a follow up once its job is booked or finished, or its quote is approved, after we wrote it. A client's unanswered question always stays.
+- C. **Follow up in one tap:** a button on a Follow up row opens the conversation with a short chase already written for checking. Draft reply today needs an email from them first (`email-actions` `draft_reply`, `draft-reply-background.js`), so that rule changes for these.
+- D. **Call button** on Follow up rows when the client has a phone number.
+- E. **More rows on the phone:** the search box becomes an icon that opens (`docs/MOTION.md`, search expand).
+A, B, D and E add about 1 hour. C adds about 1 hour and an agent prompt with its eval cases.
