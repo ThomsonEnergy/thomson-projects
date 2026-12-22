@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 179 planned: every job on the client card (active, quotes, finished folded), counts on the client list, + New quote with the client filled in. No migration, 1 to 1.5 hours, after PR 935. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): yes to backlog 178 (bug fix): false "Not authorized" on emails was a database timeout, not permission; plus no double sends. Planned only: Cooper wants the ideas planned one at a time first, builds at the end or in separate chats.
 - 22 Dec 2026 (Cooper): backlog 177 planned: Inbox > Mine drops booking and invoice notices nobody answered, one row per job, Follow up in its own group (Cooper's list 81 rows to 29). No migration, 1 to 1.5 hours. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): release PR 1053 live: items 158, 161, 162 and 170, migrations 20270206000000 and 20270207000000 on production, so `db push` no longer needs `--include-all`. 96 emails on closed jobs marked Done, listed in `backups.email_threads_closed_20270206`.

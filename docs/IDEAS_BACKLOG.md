@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **179**.
+63 open items. Next free item number: **180**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -76,4 +76,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 174 | [Move PO items off a credited invoice, and credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Item 173 folded in; Ask Finance yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
 | 177 | [Inbox > Mine: real conversations only, one row per job](backlog/177-mine-shows-conversations-not-notices.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper). Waiting on Cooper's yes. Follows item 161 (spec A18). | `inbox.html`, `inbox-mine.js`, `home.html` |
 | 178 | [Emails: no false "Not authorized", and no double sends](backlog/178-false-not-authorized-and-double-sent-emails.md) | planned | Cooper | Plan approved 22 Dec 2026 (Cooper), bug fix, not started. Build held until Cooper says build. Part B waits for PR 935. | `check-caller.js`, `require-active-user.js`, `require-admin.js`, `require-pricing-role.js` +8 more |
+| 179 | [Every job on the client card](backlog/179-job-list-on-the-client-card.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper asked). Waiting on Cooper's yes. No migration. | `clients.html`, `clients-jobs.js`, `new-project.html` |
 <!-- index:end -->
