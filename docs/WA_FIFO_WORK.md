@@ -49,6 +49,16 @@ What it costs, checked 23 Dec 2026 (confirm each before acting):
 - Tax office: GST is charged on top and passed on (register the new company on a cash basis so it is owed only once we are paid). Tax withheld from wages is about 30% of gross at these earnings and is paid monthly. Super is due within 7 business days of each pay run (payday super, from 1 July 2026).
 - Wage check (job ads, Dec 2026): camp maintenance electricians $53 to $75 an hour, fly-in fixed plant and gas project electricians $85 to $93 flat plus super.
 
+## How the two companies share (Jasper's plan, 23 Dec 2026)
+
+Two sister companies under the one Thomson Energy brand. The WA company has its own ABN, bank account, Xero file, workers compensation and WA contractor licence, and signs the WA contracts. Nothing registered yet.
+
+- **East coast staff on a WA swing** (the two stand-ins) stay Thomson Energy Australia employees, on its payroll and its workers compensation, with a letter setting their fly-in rate. Thomson Energy Australia invoices the WA company for their hours plus GST. Tell the NSW insurer they will work swings in WA for a related company. Ask the principal contractor whether a stand-in on another company's payroll is accepted on site.
+- **The four hired for the swings** are WA company employees: its payroll, its WA workers compensation policy.
+- **The name:** a registered business name has one holder, so the WA company cannot register the same one. It trades as its own full company name under the Thomson Energy logo, and every quote, invoice and contract shows its own legal name, ABN and WA licence number. The brand stays owned outside the WA company and is licensed to it in writing, so it can be withdrawn if partners buy in and things go wrong.
+- **Everything shared is invoiced:** staff, TEops, admin, Jasper's time, the brand. That fee sets the WA company's profit, which is what a partner buys, so it is fixed in a written services agreement before anyone buys in. It also keeps the two companies properly separate.
+- **What the separation does not do:** a ban or an incident still lands on the Thomson name. Grouped companies are each liable for the other's payroll tax. A guarantee from Thomson Energy Australia would join them again.
+
 ## Getting ready (the owner's list is in `docs/OWNER_TODOS.md`)
 
 1. Questions to the principal contractor before 6 Feb 2027, so the package answers them: who our contract is with; whether a new company is accepted; our rate (per hour or per room type) and what is paid for travel days and standby; who pays flights and from where; who buys and freights materials and when we can claim them; the retention (what percent of each claim, the limit as a share of the contract, when it comes back); the fines and their cap; payment days; insurance levels; tickets, medicals and inductions per person and how long they take; how many crews at once; the scope of the five room types.
@@ -61,7 +71,11 @@ What it costs, checked 23 Dec 2026 (confirm each before acting):
 
 ## TEops
 
-Nothing to build yet. Once the package shows what paperwork runs in their system and what runs in ours, the likely pieces are: a second company (its own Xero file, today TEops works with Thomson Energy Australia only, `docs/BUSINESS_FACTS.md`), room types as checklists, the daily sign on and close out, a test and tag register, and swing rosters on the Schedule. Raise them as backlog items then.
+TEops knows one company today: one Xero link (no organisation picker in `_shared/xero-client.js`), and the one row of `company_settings` is read in about 70 files. `docs/BUSINESS_FACTS.md` says TEops works only with Thomson Energy Australia, and that stands until a build changes it.
+
+- **First (small, plan it when the company exists):** the WA job runs in TEops for the roster, hours, checklists, sign-offs and photos. The WA money is done by hand in the WA Xero file: one claim and one pay run a month for four people. Not automatic because two companies' money in TEops is the very large build below, and one invoice a month does not justify it yet. The plan must make sure WA staff hours and the WA job never push to Thomson Energy Australia's Xero.
+- **Later (very large, when WA has a second client):** a company on every job, a second Xero link, and the right legal name, ABN, licence and bank details on every document. Money, payroll and RLS: Fable.
+- Other likely pieces once the package shows whose system the site paperwork runs in: room types as checklists, the daily sign on and close out, a test and tag register, swing rosters on the Schedule.
 
 ## Sources (23 Dec 2026)
 
@@ -69,4 +83,5 @@ Nothing to build yet. Once the package shows what paperwork runs in their system
 - Electricians and automatic recognition: Mutual Recognition (Automatic Deemed Registration Exemption, Western Australia) (Electricians) Declaration 2025, legislation.gov.au F2025L00668.
 - Payroll tax: wa.gov.au Payroll Tax Employer Guide (interstate group employer).
 - Workers compensation average rate: WorkCover WA, 2026-27 recommended premium rates. Payday super: ato.gov.au, "How Payday Super works".
+- Business names: asic.gov.au, "Registering a business name" and "Company name availability".
 - ASIC fees from 1 July 2026: asic.gov.au fees for commonly lodged documents (figure from third-party tables, check before lodging).
