@@ -1,8 +1,8 @@
 # 178. Emails: no false "Not authorized", and no double sends
 
-**Status:** Part A built 22 Dec 2026, straight to `main` (spec A18). Part B (no double sends, approved by Cooper) waits for PR 935.
+**Status:** Part B building in `claude/blissful-bell-aid6ts`, ahead of PR 935 on Cooper's yes (23 Dec 2026). Part A live (spec A18).
 
-**Stage:** planned
+**Stage:** building
 
 **By:** Cooper
 
