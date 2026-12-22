@@ -95,6 +95,7 @@
             <button type="button" class="secondary" id="camp-preview-btn" style="font-size:12px; padding:6px 10px;">Preview first email</button>
           </div>
           <div id="camp-msg"></div>
+          <div id="camp-maybe"></div>
           <button type="button" id="camp-send-btn" style="margin-top:14px;">Send</button>
         </div>
       </div>
@@ -102,7 +103,7 @@
   </div>
 
   <script src="/js/supabase-client.js?v=180"></script>
-  <script src="/js/assets.js?v=5"></script>
+  <script src="/js/assets.js?v=6"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allAssets = [];     // active + decommissioned, with the client's email joined on
@@ -232,19 +233,30 @@
           overlay.remove();
           await loadAll();
         } catch (err) {
-          overlay.querySelector('#re-msg').innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
+          overlay.querySelector('#re-msg').innerHTML = `<div class="error-box">${escapeHtml(err.refused ? err.message : MAYBE_GONE)}</div>`;
           btn.disabled = false; btn.textContent = 'Send email';
         }
       });
     }
 
     // ---------- Campaign ----------
+    // After a send where some failed (item 190), the customers it went to, or may have gone to, drop off
+    // the list, so Send only reaches the ones that failed. Changing the message or the filter starts again.
+    const custKey = (a) => a.client_id || ('name:' + customerName(a));
+    let campGone = new Set(), campMaybe = [], campBusy = false;
+    const CAMP_FIELDS = ['camp-type', 'camp-text', 'camp-before', 'camp-subject', 'camp-body', 'camp-tpl-storm', 'camp-tpl-battery'];
+    function newCampaign() {
+      if (!campGone.size) return;
+      campGone = new Set(); campMaybe = [];
+      document.getElementById('camp-msg').innerHTML = '';
+      renderCampaign();
+    }
     function campaignMatches() {
       const type = document.getElementById('camp-type').value;
       const text = document.getElementById('camp-text').value.trim().toLowerCase();
       const before = document.getElementById('camp-before').value;
       const matched = allAssets.filter(a =>
-        a.status === 'active' && !a.reminders_paused &&
+        a.status === 'active' && !a.reminders_paused && !campGone.has(custKey(a)) &&
         (!type || a.asset_type === type) &&
         (!text || [a.name, a.make, a.model].some(v => (v || '').toLowerCase().includes(text))) &&
         (!before || (a.installed_at && a.installed_at < before)));
@@ -272,8 +284,16 @@
           <span class="subtitle">${c.email ? escapeHtml(c.email) : '<span style="color:var(--red);">no email</span>'}</span>
         </div>`).join('');
       document.getElementById('camp-send-btn').textContent = withEmail.length ? `Send to ${withEmail.length} customer${withEmail.length === 1 ? '' : 's'}` : 'Send';
+      if (campGone.size) {
+        const n = withEmail.length;
+        document.getElementById('camp-match').innerHTML = `${n ? `<strong>${n}</strong> did not get this email.` : 'Nobody is left to send this to.'} Change the message or the filter to start a new email to everyone.`;
+        if (n) document.getElementById('camp-send-btn').textContent = `Send to the ${n} that failed`;
+      }
+      document.getElementById('camp-maybe').innerHTML = campMaybe.length ? `<div class="error-box" style="margin-top:8px;">No answer came back for these, so the email may have gone: ${campMaybe.map(escapeHtml).join(', ')}. They are left out of the button. Check the Inbox in about 5 minutes.</div>` : '';
+      document.getElementById('camp-send-btn').disabled = campBusy || (campGone.size > 0 && !withEmail.length);
     }
     ['camp-type', 'camp-text', 'camp-before'].forEach(id => document.getElementById(id).addEventListener('input', renderCampaign));
+    CAMP_FIELDS.forEach(id => document.getElementById(id).addEventListener(id.startsWith('camp-tpl') ? 'click' : 'input', newCampaign));
 
     document.getElementById('camp-tpl-storm').addEventListener('click', () => {
       document.getElementById('camp-subject').value = 'Get your {asset} ready for storm season';
@@ -299,19 +319,28 @@
       if (!recipients.length) { msgEl.innerHTML = `<div class="error-box">No recipients match.</div>`; return; }
       if (!confirm(`Send this email to ${recipients.length} customer${recipients.length === 1 ? '' : 's'} from sales@thomsonenergy.com.au?\n\nSubject: ${subjectT}`)) return;
       const btn = document.getElementById('camp-send-btn');
+      const again = new Set(); // failed for certain
+      const lockFields = (on) => CAMP_FIELDS.forEach(id => { document.getElementById(id).disabled = on; });
+      campBusy = true; lockFields(true); msgEl.innerHTML = '';
       btn.disabled = true;
       let sent = 0; const failed = [];
-      for (const c of recipients) {
-        btn.textContent = `Sending ${sent + failed.length + 1} of ${recipients.length}...`;
+      for (const [i, c] of recipients.entries()) {
+        btn.textContent = `Sending ${i + 1} of ${recipients.length}...`;
         const ctx = campaignContext(c);
+        const stopped = navigator.onLine === false ? 'you are offline' : (await supabaseClient.auth.getSession()).data.session ? '' : 'you have been signed out, log in again';
+        if (stopped) { failed.push(`${c.name}: ${stopped}`); again.add(c); continue; }
         const subject = assetMerge(subjectT, ctx), bodyText = assetMerge(bodyT, ctx);
         try {
           await sendCustomerEmail({ to: c.email, subject, bodyText });
           sent++;
           for (const a of c.assets) await logAssetEmail({ asset: a, kind: 'campaign', campaignName: subjectT, subject, sentTo: c.email });
-        } catch (err) { failed.push(`${c.name}: ${err.message}`); }
+        } catch (err) { if (err.refused) { failed.push(`${c.name}: ${err.message}`); again.add(c); } else campMaybe.push(c.name); }
         await new Promise(r => setTimeout(r, 400));
       }
+      campBusy = false; lockFields(false);
+      recipients.filter(c => !again.has(c)).forEach(c => campGone.add(custKey(c.assets[0])));
+      if (!again.size && !campMaybe.length) campGone = new Set(); // everyone has it: ready for a new email
+      renderCampaign();
       btn.disabled = false;
       msgEl.innerHTML = `<div class="${failed.length ? 'error-box' : 'success-box'}">Sent ${sent} of ${recipients.length}.${failed.length ? '<br>Failed: ' + failed.map(escapeHtml).join('<br>') : ''}</div>`;
       await loadAll();

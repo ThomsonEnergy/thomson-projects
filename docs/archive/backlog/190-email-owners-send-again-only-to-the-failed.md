@@ -1,8 +1,6 @@
 # 190. Email owners: Send again goes only to the ones that failed
 
-**Status:** Building in `claude/blissful-bell-aid6ts`, straight to `main`, ahead of PR 935 on Cooper's yes (23 Dec 2026).
-
-**Stage:** building
+**Status:** Built 23 Dec 2026, straight to `main` (bug fix, no migration), ahead of PR 935 on Cooper's yes. Spec A28.
 
 **By:** Cooper
 
