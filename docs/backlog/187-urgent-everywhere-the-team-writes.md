@@ -4,6 +4,8 @@
 
 **Stage:** ready to build
 
+**Build with:** item 189 as well (last 5 jobs in the search box), one chat, order 187, 189, 181 (Cooper, 23 Dec 2026). All three move the `supabase-client.js` version number: change it once.
+
 **The problem (Cooper, 23 Dec 2026):** a comment on a feed post has no Urgent tick. "Anywhere we make comments or chat to the team I'd like to be able to have the urgent tag."
 
 **What exists (read from the code 23 Dec 2026):** item 162 (spec A20, `js/urgent.js`, migration 20270207000000) put the tick on feed posts and job notes, team chat (threads too) and the two Add task panels. Three places are without it:

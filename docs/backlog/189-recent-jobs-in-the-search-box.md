@@ -1,8 +1,10 @@
-# 189. Last 5 jobs in the search box
+# 189. Last 5 jobs in search
 
-**Status:** Waiting on Cooper's yes.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
+
+**Build with:** items 181 and 187 in one chat (batch 181, Cooper, 23 Dec 2026), all from `staging`. Order: 187, 189, then 181. All three move the `supabase-client.js` version number, so change it once.
 
 **The problem (Cooper, 23 Dec 2026):** Search everything in the top bar starts empty every time, so going back to a job means typing it again. "Having a history in the search bar on the top right for the last 5 jobs searched could be convenient."
 
@@ -22,7 +24,7 @@
 - Change the columns on the Jobs page, then open a job from the search: both are still there after a refresh.
 - Type two letters: results replace the list. Clear the box: the list is back.
 
-Touches: `supabase-client.js` (one version number), `js/global-search.js`, version numbers on every page that loads `supabase-client.js`.
+Touches: `supabase-client.js` (one version number), `js/global-search.js`, `home.html` (version number) and the same version number on every other page that loads `supabase-client.js`.
 
 Overlaps: none on `js/global-search.js`. `supabase-client.js` is also changed in `claude/vigilant-cannon-x955i5` (165, Jasper) and `claude/sharp-sagan-z0ozfc`; here it is only a version number.
 
