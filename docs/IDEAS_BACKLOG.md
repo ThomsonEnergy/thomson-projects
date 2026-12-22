@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-66 open items. Next free item number: **189**.
+67 open items. Next free item number: **190**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -60,7 +60,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 127 | [A photo of the delivery note receives the PO](backlog/127-delivery-note-photo-receives-the-po.md) | planned |  | Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html` +12 more |
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | waiting on you |  | Planned 9 Dec 2026, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | waiting on you |  | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js` +6 more |
-| 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | idea |  | Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built. | not listed |
+| 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | idea |  | Idea, parked 11 Dec 2026 for December 2027. Not built. | not listed |
 | 148 | [Sigenergy sites live on Customer equipment (Sigen Cloud API, no Node-RED)](backlog/148-sigenergy-sites-on-customer-equipment.md) | waiting on you |  | Researched 15 Dec 2026, waiting on the owner to apply for Sigenergy developer access. | `project.html`, `settings.html`, `assets.html`, `assets.js` +4 more |
 | 150 | [The deposit invoice emails itself when a quote is approved](backlog/150-deposit-invoice-emails-itself-on-approval.md) | waiting on you |  | Planned 16 Dec 2026, waiting on the owner's yes to the plan and one question. | `create-job-from-quote.js`, `accept-quote.js`, `manually-approve-quote.js`, `deposit-invoice-email.js` +3 more |
 | 152 | [Site plan on any proposal: aerial picture to scale, trenches and garden lights](backlog/152-site-plan-on-a-proposal-aerial-trenches-lights.md) | planned |  | Replaced 17 Dec 2026 by item 153. | `project.html`, `supabase-client.js`, `settings.html`, `electrical-symbols.js` +4 more |
@@ -80,4 +80,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 186 | [Edit Knowledge in place](backlog/186-edit-knowledge-in-place.md) | waiting on you |  | Waiting on Cooper's yes. | `knowledge.html`, `knowledge-list.js`, `sparky-tools.js`, `extract-knowledge-content-background.js` |
 | 187 | [Urgent everywhere the team writes to each other](backlog/187-urgent-everywhere-the-team-writes.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `home.html`, `chat.html` +7 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
+| 189 | [Last 5 jobs in the search box](backlog/189-recent-jobs-in-the-search-box.md) | waiting on you |  | Waiting on Cooper's yes. | `supabase-client.js`, `global-search.js` |
 <!-- index:end -->
