@@ -27,7 +27,7 @@ const INVOICE_PANEL_PROJECT = 'projects(id, name, job_number, quote_number, clie
 const INVOICE_PANEL_SELECT = `*, balance_due, interest_accrued, interest_days, interest_daily, cost_centres(name, project_id, ${INVOICE_PANEL_PROJECT}), ${INVOICE_PANEL_PROJECT}, invoice_claims(*, cost_centres(name, sort_order)), credit_notes(*), invoice_line_items(id), invoice_events(*, actor:profiles(full_name))`;
 const INVOICE_BTN = 'font-size:12px; padding:6px 10px;';
 const loadInvoiceNotes = () => loadJsOnce('/js/invoice-notes.js?v=4', () => typeof openInvoiceNotesPanel === 'function');
-const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=3', () => typeof emailStatementForClient === 'function');
+const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=4', () => typeof emailStatementForClient === 'function');
 
 // One history line from the browser. The insert policy needs the actor to be the signed in person.
 // Throws when it could not be written: for "Sent another way" the line is the action itself, so the

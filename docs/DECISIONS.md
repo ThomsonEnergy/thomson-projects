@@ -10,6 +10,10 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 179 (every job on the client card) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/fervent-rubin-tnjugy`. The overlap on `clients.html` is small, settled in PR 935 when it next takes in `main`.
+- 23 Dec 2026 (Cooper): batch 181 (187 Urgent everywhere, 189 last 5 jobs in search, 181 quick buttons on a job on a phone) claimed, building in `claude/confident-brahmagupta-bhxaf9`.
+- 23 Dec 2026 (Cooper): item 178 part B built, straight to `main`: an email Gmail has taken never shows as failed, and the Gmail sync finishes the job and sender. Item 190 noted: Email owners resends to everyone after a failure. Spec A18.
+- 23 Dec 2026 (Cooper): batch 186 (Knowledge: edit in place, history, photos) claimed, building in `claude/ecstatic-knuth-omer30`.
 - 23 Dec 2026 (Cooper): item 178 part B (no double sent emails) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/blissful-bell-aid6ts`. The overlap is a few lines, settled in PR 935 when it next takes in `main`.
 - 23 Dec 2026 (Cooper): yes to backlog 189, ready to build: click the empty Search everything box and your last 5 jobs opened from it are there, on laptop and phone. No migration. Built with 181 and 187 in one chat (batch 181).
 - 23 Dec 2026 (Jasper): WA company liability written up: a claim stops at the WA company unless a guarantee is signed, the director is personally on the hook (tax, super, safety) or the paperwork blurs the two companies. What protects it: `docs/WA_FIFO_WORK.md`.
@@ -20,7 +24,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Jasper): item 165 (subcontract install rate card) claimed, building in `claude/vigilant-cannon-x955i5`, not waiting for item 157 on Jasper's say: the overlap is one script tag on two pages. Backlog 165.
 - 23 Dec 2026 (Jasper): item 165 approved and on the ready to build pile: the subcontract solar install rate card, billed by itself from the card. Held until item 157 (PR 935) is on staging. NETCC warranty years to check before the link goes out. Backlog 165.
 - 23 Dec 2026 (Jasper): WA fly-in fly-out camp work offered, start July 2027, walk-through 17 Feb 2027. Jasper leans to a separate WA company. What it needs and the get-ready list: `docs/WA_FIFO_WORK.md`, steps in `docs/OWNER_TODOS.md`. No names while the repo is public.
-- 23 Dec 2026 (Cooper): backlog 186 gains + New (one button always in view, no type to pick) and the open note beside the list like the Inbox. Out of the ready pile until Cooper's yes to those two. 6 to 7.5 hours.
+- 23 Dec 2026 (Cooper): backlog 186: no to a new add form and to the note beside the list; the "+ Add new" button there now is only made easy to see (blue, top right, always in view). Ready to build again, 5 to 6 hours.
 - 23 Dec 2026 (Cooper): Schedule Week view boxes always cover 6am to 4pm, straight to the site, no migration: one late booking no longer shrinks every bar in the week, it stops at the edge with its real times. The Day board still widens (spec A37).
 - 23 Dec 2026 (Cooper): item 177 straight to the site, no migration: Inbox > Mine shows real conversations only, one row per job, search is an icon on a phone (spec A18). The Follow up button with an AI chase is held back as backlog 188 until staging has an AI key.
 - 23 Dec 2026 (Jasper): yes to making the TEops repo private (Free plan). Only the owner can flip it: clicks in `docs/OWNER_TODOS.md`; a chat then changes the staging test password. History searched, no keys. `CLAUDE.md`: GitHub does not enforce `check`, chats wait for the tick.

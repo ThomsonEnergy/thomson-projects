@@ -88,9 +88,9 @@ exports.handler = async (event) => {
       try {
         const text = E.timeOfferPickedBody({ first: E.firstName(offer.to_name || project.client_name), project, rows, who, phone });
         const sent = await sendAsUser(admin, { userId: senderId, to: offer.to_email, subject: E.subjectFor('time_offer_picked', project), bodyText: text, tagProjectId: project.id, tagKind: 'client' });
-        await admin.from('schedule_assignments').update({ client_informed_email_id: sent.emailId }).in('id', ids);
-        await admin.from('schedule_emails').insert({ project_id: project.id, kind: 'time_offer_picked', to_email: offer.to_email, subject: sent.subject, email_id: sent.emailId, thread_id: sent.thread.id, assignment_ids: ids, offer_id: offer.id, sent_by: senderId });
         emailed = true;
+        await admin.from('schedule_assignments').update({ client_informed_email_id: sent.emailId }).in('id', ids);
+        await admin.from('schedule_emails').insert({ project_id: project.id, kind: 'time_offer_picked', to_email: offer.to_email, subject: sent.subject, email_id: sent.emailId, thread_id: sent.threadId, assignment_ids: ids, offer_id: offer.id, sent_by: senderId });
       } catch (err) { console.error('pick-time: confirmation email failed:', err.message); }
     }
     const when = E.whenLines(rows).join('; ');
