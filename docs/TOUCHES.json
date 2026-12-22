@@ -181,7 +181,7 @@
 "183": {"files":["public/js/lead-client.js","public/leads.html","public/new-project.html"],"size":"small, under an hour, one PR."},
 "184": {"files":["netlify/functions/_shared/portal-session.js","netlify/functions/portal-login.js"]},
 "185": {"files":["netlify/functions/portal-login.js","netlify/functions/_shared/portal-tries.js","netlify/functions/_shared/portal-session.js","netlify/functions/_shared/client-ip.js","netlify/functions/ops-digest.js","public/js/portal.js"]},
-"186": {"files":["public/knowledge.html","public/js/knowledge-list.js","netlify/functions/_shared/sparky-tools.js"],"size":"large, 5 to 6 hours of chat build time, one PR."},
+"186": {"files":["public/knowledge.html","public/js/knowledge-list.js","netlify/functions/_shared/sparky-tools.js","netlify/functions/extract-knowledge-content-background.js"],"size":"large, 6 to 7.5 hours of chat build time, one PR."},
 "187": {"files":["project.html","supabase-client.js","home.html","chat.html","tasks.html","meetings.html","bugs.html","js/feed.js","js/urgent.js","js/home-feed.js","js/notifications.js"],"size":"medium, 1 to 2 hours, one PR."},
 "188": {"files":["inbox.html","js/inbox-mine-list.js","agents/prompts/postie-drafts.js","netlify/functions/email-actions.js","netlify/functions/draft-reply-background.js","netlify/functions/_shared/email-agent.js","agents/evals/postie/cases.json","agents/evals/postie/run.js"],"size":"small, under an hour, one PR (the code is written)."}
 }
