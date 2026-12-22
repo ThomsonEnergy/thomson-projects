@@ -1,6 +1,8 @@
 // Home > Waiting on us (item 123 B3 and B4): one card at the top of Home with every customer who is
 // waiting on us, there until it is done.
-//   loadWaitingOnUs(myUserId, myRole)   draws into #waiting-card (hidden when nothing is waiting)
+//   loadWaitingOnUs(myUserId, myRole, { keep })   draws into #waiting-card (hidden when nothing is
+//     waiting). keep: a refresh, so when a read fails what is on screen stays
+// On a phone the first two rows show, with "Show all 5" under them (item 180, css/home.css hides the rest).
 // Call requests from the website (callback_requests): the ones nobody has claimed (everyone sees
 // them) and the ones this person claimed. Two requests from the same phone show as one row, "asked
 // 2 times". Claim, Release, and Called (marks every request in the row completed).
@@ -54,14 +56,14 @@ async function wouCalls(myUserId) {
 
 async function wouEmails(myUserId, myRole) {
   const since30 = new Date(Date.now() - 30 * 86400000).toISOString();
-  const [{ data: boxes }, { data: threads, error }] = await Promise.all([
+  const [{ data: boxes, error: noBoxes }, { data: threads, error }] = await Promise.all([
     supabaseClient.from('mailboxes').select('id, kind, owner_id'),
     supabaseClient.from('email_threads').select('id, subject, mailbox_id, assigned_to, last_message_at')
       .eq('section', 'priority').eq('last_direction', 'inbound').eq('is_done', false).is('answered_at', null)
       .gte('last_message_at', since30).lt('last_message_at', wouWorkingDayAgo().toISOString())
       .order('last_message_at').limit(200),
   ]);
-  if (error) throw error;
+  if (error || noBoxes) throw error || noBoxes;
   const box = Object.fromEntries((boxes || []).map(b => [b.id, b]));
   return (threads || []).filter(t => {
     const b = box[t.mailbox_id];
@@ -96,25 +98,32 @@ function wouEmailRow(t) {
     </a>`;
 }
 
-async function loadWaitingOnUs(myUserId, myRole) {
+async function loadWaitingOnUs(myUserId, myRole, { keep = false } = {}) {
   const card = document.getElementById('waiting-card');
   if (!card) return;
   let calls = [], emails = [], replied = 0;
   try { [calls, emails, replied] = await Promise.all([wouCalls(myUserId), wouEmails(myUserId, myRole), countMyClientReplies(myUserId)]); } catch (err) {
+    if (keep) return;
     card.style.display = 'block';
     card.innerHTML = `<h2>Waiting on us</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
     return;
   }
   if (!calls.length && !emails.length && !replied) { card.style.display = 'none'; return; }
   const more = emails.length - WOU_MAX_EMAILS;
+  const count = calls.length + emails.length + replied;
+  const rows = [
+    ...calls.map(g => wouCallRow(g, myUserId)),
+    ...(replied ? [`<a class="action-item link-quiet" href="/inbox.html?view=mine" style="text-decoration:none;"><span><strong>${replied} client${replied === 1 ? '' : 's'} replied</strong></span><span class="subtitle" style="font-size:12px; flex-shrink:0;">your emails &rarr;</span></a>`] : []),
+    ...emails.slice(0, WOU_MAX_EMAILS).map(wouEmailRow),
+    ...(more > 0 ? [`<a class="action-item link-quiet" href="/inbox.html">and ${more} more in the Inbox &rarr;</a>`] : []),
+  ];
+  const allLabel = () => (card.classList.contains('all') ? 'Show fewer' : `Show all ${count}`);
   card.style.display = 'block';
   card.innerHTML = `
-    <h2 style="margin-bottom:4px;">Waiting on us <span class="subtitle" style="font-size:13px;">${calls.length + emails.length + replied}</span></h2>
-    <p class="subtitle" style="margin:0 0 8px; font-size:12px;">Stays here until it is done. Calls remind whoever claimed them (or Admin, Finance and Sales) 15 minutes before.</p>
-    ${calls.map(g => wouCallRow(g, myUserId)).join('')}
-    ${replied ? `<a class="action-item link-quiet" href="/inbox.html?view=mine" style="text-decoration:none;"><span><strong>${replied} client${replied === 1 ? '' : 's'} replied</strong></span><span class="subtitle" style="font-size:12px; flex-shrink:0;">your emails &rarr;</span></a>` : ''}
-    ${emails.slice(0, WOU_MAX_EMAILS).map(wouEmailRow).join('')}
-    ${more > 0 ? `<a class="action-item link-quiet" href="/inbox.html">and ${more} more in the Inbox &rarr;</a>` : ''}
+    <h2 style="margin-bottom:4px;">Waiting on us <span class="subtitle" style="font-size:13px;">${count}</span></h2>
+    <p class="subtitle home-laptop" style="margin:0 0 8px; font-size:12px;">Stays here until it is done. Calls remind whoever claimed them (or Admin, Finance and Sales) 15 minutes before.</p>
+    ${rows.join('')}
+    ${rows.length > 2 ? `<button type="button" class="secondary btn-sm home-phone wou-all">${allLabel()}</button>` : ''}
     <div id="wou-msg"></div>`;
 
   const act = async (btn, patch) => {
@@ -123,6 +132,8 @@ async function loadWaitingOnUs(myUserId, myRole) {
     if (error) { card.querySelector('#wou-msg').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; btn.disabled = false; return; }
     await loadWaitingOnUs(myUserId, myRole);
   };
+  const all = card.querySelector('.wou-all');
+  if (all) all.addEventListener('click', () => { card.classList.toggle('all'); all.textContent = allLabel(); });
   card.querySelectorAll('.wou-claim').forEach(b => b.addEventListener('click', () => act(b, { claimed_by: myUserId, status: 'scheduled' })));
   card.querySelectorAll('.wou-release').forEach(b => b.addEventListener('click', () => act(b, { claimed_by: null, status: 'pending' })));
   card.querySelectorAll('.wou-called').forEach(b => b.addEventListener('click', () => act(b, { status: 'completed' })));
