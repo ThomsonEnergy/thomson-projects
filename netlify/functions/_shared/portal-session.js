@@ -71,9 +71,10 @@ const verifyPassword = (password, stored) => {
 // a stored hash nothing can match (random bytes where the scrypt result would be): verifyPassword
 // still does its scrypt against it, so an unknown email takes as long as a wrong password
 const noPasswordHash = () => `scrypt$${crypto.randomBytes(16).toString('base64')}$${crypto.randomBytes(64).toString('base64')}`;
-// a temporary password a person can read out: three short words and two digits
+// a temporary password a person can read out: three short words and four digits
 const WORDS = ['solar', 'volt', 'cable', 'switch', 'bright', 'north', 'river', 'valley', 'spark', 'panel', 'power', 'amp', 'copper', 'tweed', 'summit', 'harbour'];
-const newPassword = () => `${WORDS[crypto.randomInt(WORDS.length)]}-${WORDS[crypto.randomInt(WORDS.length)]}-${crypto.randomInt(10, 99)}`;
+const word = () => WORDS[crypto.randomInt(WORDS.length)];
+const newPassword = () => `${word()}-${word()}-${word()}-${crypto.randomInt(1000, 10000)}`;
 
 const ACTIVITY_ACTIONS = { viewed_job: 'viewed this job', opened_quote: 'opened the quote', opened_invoice: 'opened an invoice', opened_document: 'opened a document', opened_rates: 'opened the Schedule of Rates', opened_variation: 'opened a variation' };
 

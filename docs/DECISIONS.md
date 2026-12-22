@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): client portal sign-in tightened, straight to the site, no migration (built 185, spec A35): tries limited per person and place, a code works only on the device that asked, longer temporary passwords. Clients log in as before.
 - 23 Dec 2026 (Cooper): a website enquiry only matches a client whose email or phone is exactly the same (a `*` matched anyone; never happened live). Straight to the site, built 183. The portal sign-in got the same exact match (built 184).
 
 ## 22 Dec 2026
