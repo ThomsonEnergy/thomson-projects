@@ -32,7 +32,7 @@ document.addEventListener('click', (e) => {
 // Asks Supabase whether this browser's session is still alive. Only a
 // definite rejection logs out: offline or a server hiccup leaves it alone.
 let sessionCheck = null;
-let checkedUser = null; // as Supabase gave it at the last check
+let checkedUser = null; // from the last check
 function checkSessionAlive() {
   if (sessionCheck) return sessionCheck;
   sessionCheck = (async () => {
@@ -58,9 +58,7 @@ supabaseClient.auth.onAuthStateChange((event) => {
   }
 });
 
-// Logged out on another device: recheck when the tab comes back into view,
-// every 5 minutes while it's open, and whenever one of our API calls is
-// refused.
+// Logged out elsewhere: recheck back on the tab, every 5 minutes, and when a function refuses.
 if (!onLoginPage) {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkSessionAlive();

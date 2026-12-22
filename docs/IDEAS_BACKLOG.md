@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-67 open items. Next free item number: **191**.
+65 open items. Next free item number: **191**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -73,12 +73,10 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until Jasper's item 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`; may join batch 171. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
 | 174 | [Move PO items off a credited invoice, and credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Item 173 folded in; Ask Finance yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
-| 179 | [Every job on the client card](backlog/179-job-list-on-the-client-card.md) | building | Cooper | Building in `claude/fervent-rubin-tnjugy` (Cooper, 23 Dec 2026). | `clients.html`, `clients-jobs.js`, `new-project.html` |
 | 181 | [Quick buttons at the top of a job on a phone](backlog/181-quick-buttons-on-a-job-on-a-phone.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `project.html`, `supabase-client.js`, `job.css`, `job-quick-bar.js` +2 more |
 | 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | idea |  | Saved for later 22 Dec 2026 (Cooper). | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
 | 186 | [Edit Knowledge in place](backlog/186-edit-knowledge-in-place.md) | building | Cooper | Building in `claude/ecstatic-knuth-omer30`. | `knowledge.html`, `knowledge-list.js`, `sparky-tools.js` |
 | 187 | [Urgent everywhere the team writes to each other](backlog/187-urgent-everywhere-the-team-writes.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `project.html`, `supabase-client.js`, `home.html`, `chat.html` +7 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 189 | [Last 5 jobs in search](backlog/189-recent-jobs-in-the-search-box.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `supabase-client.js`, `global-search.js`, `home.html` |
-| 190 | [Email owners: Send again goes only to the ones that failed](backlog/190-email-owners-send-again-only-to-the-failed.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. Build after PR 935 (item 157, Jasper) is on `staging`: it changes how this screen sends. | `assets.html`, `assets.js`, `send-marketing-email.js` |
 <!-- index:end -->

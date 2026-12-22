@@ -11,6 +11,9 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 23 Dec 2026
 
 - 23 Dec 2026 (Jasper): item 15 part 3, two-step login for Admin and Finance, built in draft PR 1158 (migration 20270215000000), waiting on the yes to the SQL and TOTP switched on at Supabase. Detail: backlog 15, spec A14, `docs/OWNER_TODOS.md`.
+- 23 Dec 2026 (Cooper): item 179 built, on `staging`: every job and quote on the client card in one slim tile, found by J number, site or name, and unsaved client changes ask to save first. Spec A47.
+- 23 Dec 2026 (Cooper): item 190 built, straight to `main`: after a failed Email owners run the button sends only to the ones that failed, and one that may have gone is named, not sent again. Spec A28.
+- 23 Dec 2026 (Cooper): item 190 (Email owners) goes ahead of Jasper's PR 935 after all, as a bug fix straight to `main`, building in `claude/blissful-bell-aid6ts`. A note goes on PR 935.
 - 23 Dec 2026 (Cooper): yes to backlog 190, ready to build: after a failed Email owners run, the button sends only to the ones that failed. Goes into `staging` after Jasper's PR 935.
 - 23 Dec 2026 (Cooper): item 179 (every job on the client card) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/fervent-rubin-tnjugy`. The overlap on `clients.html` is small, settled in PR 935 when it next takes in `main`.
 - 23 Dec 2026 (Cooper): batch 181 (187 Urgent everywhere, 189 last 5 jobs in search, 181 quick buttons on a job on a phone) claimed, building in `claude/confident-brahmagupta-bhxaf9`.

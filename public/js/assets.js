@@ -102,16 +102,22 @@ async function sendCustomerEmail({ to, subject, bodyText }) {
     body: JSON.stringify({ to, subject, bodyText }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.ok) throw new Error(data.error || 'Could not send the email');
+  // refused: the server said why it did not go. Any other error means it may have gone (item 190)
+  if (!res.ok || !data.ok) throw Object.assign(new Error(data.error || MAYBE_GONE), { refused: !!data.error });
   return data;
 }
 async function logAssetEmail({ asset, clientId, kind, outcome = 'sent', campaignName = null, subject = null, sentTo = null }) {
-  const { data: { user } } = await supabaseClient.auth.getUser();
-  await supabaseClient.from('asset_reminder_log').insert({
-    asset_id: asset.id, client_id: clientId || asset.client_id || null, kind, outcome,
-    campaign_name: campaignName, subject, sent_to: sentTo, sent_by: user.id,
-  });
+  // never throws: by now the email has gone, and an error here would have it sent again (item 190)
+  try {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    const { error } = await supabaseClient.from('asset_reminder_log').insert({
+      asset_id: asset.id, client_id: clientId || asset.client_id || null, kind, outcome,
+      campaign_name: campaignName, subject, sent_to: sentTo, sent_by: user.id,
+    });
+    if (error) throw error;
+  } catch (err) { console.error('Could not save the reminder history:', err.message); }
 }
+const MAYBE_GONE = 'No answer came back, so this email may have gone. Check the Inbox in about 5 minutes before you send it again.';
 
 // The form payload marked serviced on `dateIso`, with the next due date worked
 // out, so Log service saves the form edits and the service in one write.
