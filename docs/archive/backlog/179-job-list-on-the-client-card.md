@@ -1,8 +1,8 @@
 # 179. Every job on the client card
 
-**Status:** Building in `claude/fervent-rubin-tnjugy` (Cooper, 23 Dec 2026).
+**Status:** Built 23 Dec 2026, on `staging` for release night. What was built: spec A47. No migration.
 
-**Stage:** building
+**Stage:** on staging
 **By:** Cooper
 
 **Order:** ahead of Jasper's PR 935 on Cooper's yes, 23 Dec 2026.
