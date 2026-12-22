@@ -1,6 +1,6 @@
 # 188. Follow up button in Mine: the chase is written for you
 
-**Status:** Built 23 Dec 2026 as part of item 177, held back (Cooper) until its wording is tested. Needs an AI key on the staging site.
+**Status:** Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging.
 
 **Stage:** waiting on you
 **By:** Cooper
@@ -21,7 +21,7 @@
 - Words already typed in the reply box are asked about, never wiped.
 - Every case in `agents/evals/postie/` passes.
 
-Touches: `inbox.html`, `js/inbox-mine.js`, `agents/prompts/postie-drafts.js`, `netlify/functions/email-actions.js`, `netlify/functions/draft-reply-background.js`, `netlify/functions/_shared/email-agent.js`, `agents/evals/postie/cases.json`, `agents/evals/postie/run.js`.
+Touches: `inbox.html`, `js/inbox-mine-list.js`, `agents/prompts/postie-drafts.js`, `netlify/functions/email-actions.js`, `netlify/functions/draft-reply-background.js`, `netlify/functions/_shared/email-agent.js`, `agents/evals/postie/cases.json`, `agents/evals/postie/run.js`.
 
 Kind: feature into `staging`; no migration; no money, stock, RLS or payroll.
 

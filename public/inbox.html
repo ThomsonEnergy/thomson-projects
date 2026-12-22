@@ -76,7 +76,7 @@
   .job-group { display:flex; justify-content:space-between; gap:8px; align-items:baseline; padding:8px 10px 3px; border-bottom:1px solid var(--border); }
   .job-group a { font-weight:700; font-size:13px; }
   .job-group .n { font-size:12px; color:var(--muted); white-space:nowrap; }
-  /* Mine (js/inbox-mine.js): the wait in the group's colour, the count chip and the older emails
+  /* Mine (js/inbox-mine-list.js): the wait in the group's colour, the count chip and the older emails
      under a row */
   .job-group.mine { font-family:inherit; font-size:13px; font-weight:700; }
   .job-group.waiting, .job-group .n.waiting, .ib-row .when.waiting { color:var(--red); font-weight:700; }
@@ -245,7 +245,8 @@
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=19"></script>
-  <script src="/js/inbox-mine.js?v=3"></script>
+  <script src="/js/inbox-mine.js?v=4"></script>
+  <script src="/js/inbox-mine-list.js?v=1"></script>
   <script>
     // Sales inbox (sales@, shared) and My inbox (the logged-in person's own Gmail, private).
     // The email agent sorts conversations into Priority (needs a reply), Other and
@@ -680,7 +681,7 @@
       } else if (draftsView) {
         // the rows come from S.drafts when the list paints
       } else if (S.view === 'my-emails') {
-        // what I am handling, both inboxes: client replied, follow up, waiting on client (js/inbox-mine.js)
+        // what I am handling, both inboxes: client replied, follow up, waiting on client (js/inbox-mine-list.js)
         try { my = await loadMyEmails(S.me.id); } catch (err) { if (seq === S.listSeq) listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; return; }
         if (seq !== S.listSeq) return;
         threads = my.threads;
