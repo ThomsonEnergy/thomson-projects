@@ -4,6 +4,8 @@
 
 **Stage:** ready to build
 
+**Build with:** item 189 as well (last 5 jobs in the search box), one chat, order 187, 189, 181 (Cooper, 23 Dec 2026). All three move the `supabase-client.js` version number: change it once.
+
 **The idea (Cooper, 22 Dec 2026):** a button section at the top of a job, mainly on the phone, to make things easier for the installation crew: camera, email, feed post.
 
 **What exists (read from the code 22 Dec 2026, not measured on a phone):** every action is there but buried. A photo is tab, Site Photos, file box, camera. A feed post is tab, Feed, box. An email is tab, Emails, Email the client. Call is on the Key people card, Summary only. Clock in and out is a card under the tabs, Summary only. On a phone the header, search and (for the office) the money strip and Edit stages push the tabs well down the page.
