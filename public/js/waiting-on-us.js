@@ -1,6 +1,7 @@
 // Home > Waiting on us (item 123 B3 and B4): one card at the top of Home with every customer who is
 // waiting on us, there until it is done.
 //   loadWaitingOnUs(myUserId, myRole)   draws into #waiting-card (hidden when nothing is waiting)
+// On a phone the first two rows show, with "Show all 5" under them (item 180, css/home.css hides .wou-extra).
 // Call requests from the website (callback_requests): the ones nobody has claimed (everyone sees
 // them) and the ones this person claimed. Two requests from the same phone show as one row, "asked
 // 2 times". Claim, Release, and Called (marks every request in the row completed).
@@ -107,14 +108,20 @@ async function loadWaitingOnUs(myUserId, myRole) {
   }
   if (!calls.length && !emails.length && !replied) { card.style.display = 'none'; return; }
   const more = emails.length - WOU_MAX_EMAILS;
+  const count = calls.length + emails.length + replied;
+  const rows = [
+    ...calls.map(g => wouCallRow(g, myUserId)),
+    ...(replied ? [`<a class="action-item link-quiet" href="/inbox.html?view=mine" style="text-decoration:none;"><span><strong>${replied} client${replied === 1 ? '' : 's'} replied</strong></span><span class="subtitle" style="font-size:12px; flex-shrink:0;">your emails &rarr;</span></a>`] : []),
+    ...emails.slice(0, WOU_MAX_EMAILS).map(wouEmailRow),
+    ...(more > 0 ? [`<a class="action-item link-quiet" href="/inbox.html">and ${more} more in the Inbox &rarr;</a>`] : []),
+  ];
+  const allLabel = () => (card.classList.contains('all') ? 'Show fewer' : `Show all ${count}`);
   card.style.display = 'block';
   card.innerHTML = `
-    <h2 style="margin-bottom:4px;">Waiting on us <span class="subtitle" style="font-size:13px;">${calls.length + emails.length + replied}</span></h2>
-    <p class="subtitle" style="margin:0 0 8px; font-size:12px;">Stays here until it is done. Calls remind whoever claimed them (or Admin, Finance and Sales) 15 minutes before.</p>
-    ${calls.map(g => wouCallRow(g, myUserId)).join('')}
-    ${replied ? `<a class="action-item link-quiet" href="/inbox.html?view=mine" style="text-decoration:none;"><span><strong>${replied} client${replied === 1 ? '' : 's'} replied</strong></span><span class="subtitle" style="font-size:12px; flex-shrink:0;">your emails &rarr;</span></a>` : ''}
-    ${emails.slice(0, WOU_MAX_EMAILS).map(wouEmailRow).join('')}
-    ${more > 0 ? `<a class="action-item link-quiet" href="/inbox.html">and ${more} more in the Inbox &rarr;</a>` : ''}
+    <h2 style="margin-bottom:4px;">Waiting on us <span class="subtitle" style="font-size:13px;">${count}</span></h2>
+    <p class="subtitle home-laptop" style="margin:0 0 8px; font-size:12px;">Stays here until it is done. Calls remind whoever claimed them (or Admin, Finance and Sales) 15 minutes before.</p>
+    ${rows.map((row, i) => (i < 2 ? row : row.replace('class="action-item', 'class="wou-extra action-item'))).join('')}
+    ${rows.length > 2 ? `<button type="button" class="secondary btn-sm home-phone wou-all">${allLabel()}</button>` : ''}
     <div id="wou-msg"></div>`;
 
   const act = async (btn, patch) => {
@@ -123,6 +130,8 @@ async function loadWaitingOnUs(myUserId, myRole) {
     if (error) { card.querySelector('#wou-msg').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; btn.disabled = false; return; }
     await loadWaitingOnUs(myUserId, myRole);
   };
+  const all = card.querySelector('.wou-all');
+  if (all) all.addEventListener('click', () => { card.classList.toggle('all'); all.textContent = allLabel(); });
   card.querySelectorAll('.wou-claim').forEach(b => b.addEventListener('click', () => act(b, { claimed_by: myUserId, status: 'scheduled' })));
   card.querySelectorAll('.wou-release').forEach(b => b.addEventListener('click', () => act(b, { claimed_by: null, status: 'pending' })));
   card.querySelectorAll('.wou-called').forEach(b => b.addEventListener('click', () => act(b, { status: 'completed' })));
