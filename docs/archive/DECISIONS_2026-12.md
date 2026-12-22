@@ -4,6 +4,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Jasper): building backlog 169 (site report double ups) in `claude/amazing-shannon-j9547z`, batch 169 claimed.
 - 22 Dec 2026 (Jasper): yes to backlog 169 (site report double ups): office clears flags, combined report above the separate ones, costs correct themselves. Ready to build.
 - 22 Dec 2026 (Cooper): backlog 186 takes in all three extras: Add a line, photos in a note, favourites. Part B now 5 to 6 hours, one migration. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): backlog 186 changed: everyone can edit every Knowledge entry (crew add things on site), Delete stays as now. Old copies and deleted notes can be brought back, typing survives no signal: one migration, 3 to 4 hours. Waiting on Cooper's yes.

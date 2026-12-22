@@ -1,8 +1,8 @@
 # 169. Site report double ups
 
-**Status:** Approved 22 Dec 2026 (Jasper). Ready to build.
+**Status:** Building in `claude/amazing-shannon-j9547z` (approved 22 Dec 2026, Jasper).
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Jasper
 
