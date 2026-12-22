@@ -1177,7 +1177,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **site_inspection_photos**: writes: js/site-inspection.js; reads: js/quote-pictures.js
 - **site_inspections**: writes: js/site-inspection.js, js/supabase-client.js; reads: leads.html
 - **site_report_days**: reads: _shared/site-report-combine, fn generate-invoice-notes, js/site-reports-list.js
-- **site_report_doubles**: reads: js/site-reports-list.js
+- **site_report_doubles**: reads: _shared/site-report-combine, js/site-reports-list.js
 - **site_reports**: reads: _shared/site-report-combine, fn generate-invoice-notes, js/site-report.js, js/site-reports-list.js
 - **sm8_attachment_copies**: writes: fn sm8-copy-attachments-background; reads: sm8-import.html
 - **sm8_copy_runs**: writes: fn sm8-copy-attachments-background; reads: sm8-import.html

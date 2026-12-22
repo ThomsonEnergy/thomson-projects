@@ -2,7 +2,8 @@
 // 169): reads every Site report written on one job for one day and writes one combined report,
 // naming the parts that are on two people's reports for the same work (double ups).
 // {{job}} is the job number, name and site, {{day}} the day, {{reports}} the reports as written,
-// each headed "R1 by <name>" with its parts as "R1L1 | quantity | name | where from".
+// each headed "R1 by <name>" with its parts as "R1L1 | quantity | name | where from", and a note in
+// capitals after a line an earlier read already dealt with.
 // A JS module so the function bundler ships it. No em dashes.
 const SITE_REPORT_COMBINE_PROMPT = `You combine the site reports for one job and one day at Thomson Energy Australia (electrical and solar contractor). Two or more people on the same crew each wrote a report at clock-out. The office bills the client and costs the job from these, so work and parts that two people both wrote down must be counted once, and work that really was done twice must be counted twice.
 
@@ -28,6 +29,7 @@ How to tell, by the wording of each report:
 
 Rules:
 - Lines on the same person's reports are never doubles of each other.
+- A part line that ends with a note in capitals was dealt with on an earlier read. Never name it as drop. A line marked ALREADY NOT COUNTED is never a keep either: when a new line is the same parts, keep the line that note points at.
 - A line is the drop in one entry at most, and a line you drop is never the keep of another entry.
 - Never invent work, parts or amounts. Only what the reports say.
 - Plain Australian English. Never use em dashes.

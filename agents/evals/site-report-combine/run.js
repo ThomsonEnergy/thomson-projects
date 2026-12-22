@@ -7,7 +7,7 @@
 // the run, never into the repo. The cases are made up (no real client is in this folder).
 const path = require('path');
 const root = path.join(__dirname, '..', '..', '..');
-const { combineSiteReports, combinePrompt, cleanCombine } = require(path.join(root, 'netlify', 'functions', '_shared', 'site-report-combine.js'));
+const { combineSiteReports, combinePrompt, cleanCombine, settledNotes } = require(path.join(root, 'netlify', 'functions', '_shared', 'site-report-combine.js'));
 const set = require('./cases.json');
 
 let failed = 0;
@@ -39,6 +39,8 @@ say(cleaned.doubles.length === 1 && cleaned.doubles[0].drop_report === 'r1' && c
   'clean: a code becomes the report id and line; a line dropped twice, a dropped line kept, the same person and unknown codes are left out');
 say(cleaned.work_done === 'Ran the 6mm, fitted RCBOs' && cleaned.left_to_do.length === 1, 'clean: em dashes out, blank lines out');
 say(cleanCombine({ doubles: [{ drop: 'R1L1', keep: 'R2L1', sure: 'true', why: '' }] }, two).doubles[0].sure === false, 'clean: sure is only ever a real true');
+const noted = combinePrompt({ job: 'J', day: 'd', reports: settledNotes(two, [{ drop_report_id: 'r1', drop_line: 0, keep_report_id: 'r2', keep_line: 0, status: 'once' }]) });
+say(/R1L1 \| 20 \| .* \| ALREADY NOT COUNTED \(the same parts as R2L1\)/.test(noted) && !/R2L1 \|.*ALREADY/.test(noted), 'prompt: a line an earlier read counted once says so, by code');
 say(cleanCombine(null, two).doubles.length === 0 && cleanCombine({}, two).work_done === '', 'clean: an empty answer changes nothing');
 
 // 2. The model over the cases.

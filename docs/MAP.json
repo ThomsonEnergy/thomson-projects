@@ -2924,6 +2924,7 @@
 ["_shared/site-report-combine","t:site_report_days","r"],
 ["fn generate-invoice-notes","t:site_report_days","r"],
 ["js/site-reports-list.js","t:site_report_days","r"],
+["_shared/site-report-combine","t:site_report_doubles","r"],
 ["js/site-reports-list.js","t:site_report_doubles","r"],
 ["_shared/site-report-combine","t:site_reports","r"],
 ["fn generate-invoice-notes","t:site_reports","r"],

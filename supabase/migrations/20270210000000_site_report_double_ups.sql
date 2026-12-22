@@ -13,7 +13,8 @@
 --      status 'both'  the office said both are real.
 --  * site_report_day_apply(...): server only (the combine step). All or nothing. A pair of lines
 --    that already has a row, either way round, is never touched again, so a person's decision is
---    never undone by a later read.
+--    never undone by a later read. A double up named against a line that is itself not counted is
+--    recorded against the line that covered it, so a third report's double up is never lost.
 --  * site_report_double_settle(id, 'once' | 'both'): the office's one tap (Admin, Finance, Sales).
 --    Count once puts the stock back and takes the cost off the job; Keep both after a correction
 --    takes the stock again on a new Stock PO.
@@ -277,6 +278,26 @@ returns uuid language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public._site_report_po_line(uuid, integer) from public, anon, authenticated;
 
+-- The line that is still counted behind a line: a line already counted once points at the one that
+-- covered it, and so on. Null when it leads nowhere (a ring, or more than five steps).
+create or replace function public._site_report_counted_line(p_report uuid, p_line integer, out o_report uuid, out o_line integer)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_r uuid;
+  v_l integer;
+begin
+  o_report := p_report; o_line := p_line;
+  for i in 1..6 loop
+    select x.keep_report_id, x.keep_line into v_r, v_l from site_report_doubles x
+      where x.drop_report_id = o_report and x.drop_line = o_line and x.status = 'once';
+    if not found then return; end if;
+    o_report := v_r; o_line := v_l;
+  end loop;
+  o_report := null; o_line := null;
+end;
+$$;
+revoke execute on function public._site_report_counted_line(uuid, integer) from public, anon, authenticated;
+
 -- Count a doubled line once: its stock goes back where it came from (as far as it moved the count),
 -- its cost comes off the job and its line comes off the Stock PO. A "Bought for this job" line cost
 -- nothing, so nothing moves. Raises, in plain words, when it cannot be done.
@@ -375,6 +396,7 @@ declare
   v_qty numeric;
   v_back numeric;
   v_have numeric;
+  v_took numeric;
   v_pull jsonb;
 begin
   select * into d from site_report_doubles where id = p_double for update;
@@ -387,6 +409,7 @@ begin
     if not found or u.qty_left < v_back - 0.005 then
       raise exception 'The drum % came off has been used or moved since. Take it on the job from My Day instead, then tap Keep both again.', d.undone->>'name';
     end if;
+    v_took := least(v_back, u.qty_left);
     v_pull := po_create_stock_pull(r.project_id, null, u.location_type, u.vehicle_id,
       jsonb_build_array(jsonb_build_object('material_id', d.undone->>'material_id', 'quantity', v_qty, 'left_after', greatest(u.qty_left - v_back, 0), 'unit_id', u.id)),
       'Stock used on site (site report, counted again)');
@@ -394,11 +417,14 @@ begin
     select coalesce(sum(quantity), 0) into v_have from material_stock_by_location
       where material_id = (d.undone->>'material_id')::uuid and location_type = d.undone->>'source'
         and (d.undone->>'source' = 'warehouse' or vehicle_id = nullif(d.undone->>'vehicle_id', '')::uuid);
+    v_took := least(v_back, v_have);
     v_pull := po_create_stock_pull(r.project_id, null, d.undone->>'source', nullif(d.undone->>'vehicle_id', '')::uuid,
       jsonb_build_array(jsonb_build_object('material_id', d.undone->>'material_id', 'quantity', v_qty, 'left_after', greatest(v_have - v_back, 0))),
       'Stock used on site (site report, counted again)');
   end if;
-  update site_reports set used = jsonb_set(used, array[d.drop_line::text, 'po_number'], to_jsonb(v_pull->>'po_number')) where id = r.id;
+  -- the line points at its new PO, and remembers how far this pull moved the count
+  update site_reports set used = jsonb_set(jsonb_set(used, array[d.drop_line::text, 'po_number'], to_jsonb(v_pull->>'po_number')),
+      array[d.drop_line::text, 'count_took'], to_jsonb(v_took)) where id = r.id;
   update site_report_doubles set undone = null where id = d.id;
 end;
 $$;
@@ -420,6 +446,10 @@ declare
   v_kn integer;
   v_dn integer;
   v_sure boolean;
+  v_turned boolean;
+  v_swap site_reports;
+  v_rid uuid;
+  v_rl integer;
   v_id uuid;
   v_once integer := 0;
   v_check integer := 0;
@@ -461,18 +491,35 @@ begin
     if not found then continue; end if;
     select * into v_drop from site_reports where id = (v_x->>'drop_report')::uuid and id = any(v_ids);
     if not found then continue; end if;
+    -- the same pair again, whichever way round it comes back: what was decided stands
+    if exists (select 1 from site_report_doubles x where (x.drop_report_id = v_drop.id and x.drop_line = v_dn and x.keep_report_id = v_keep.id and x.keep_line = v_kn)
+        or (x.drop_report_id = v_keep.id and x.drop_line = v_kn and x.keep_report_id = v_drop.id and x.keep_line = v_dn)) then continue; end if;
+    -- the line that stays must itself be counted: one already counted once stands for the line that covered it
+    select o_report, o_line into v_rid, v_rl from _site_report_counted_line(v_keep.id, v_kn);
+    if v_rid is null or (v_rid = v_drop.id and v_rl = v_dn) then continue; end if;
+    if v_rid <> v_keep.id or v_rl <> v_kn then
+      select * into v_keep from site_reports where id = v_rid;
+      v_kn := v_rl;
+    end if;
+    v_turned := false;
+    if exists (select 1 from site_report_doubles x where x.drop_report_id = v_drop.id and x.drop_line = v_dn) then
+      -- the line to drop already has a row against someone else. When it is still counted, put this
+      -- pair the other way round for the office to look at; a line not counted cannot be dropped again.
+      if exists (select 1 from site_report_doubles x where x.drop_report_id = v_drop.id and x.drop_line = v_dn and x.status = 'once')
+          or exists (select 1 from site_report_doubles x where x.drop_report_id = v_keep.id and x.drop_line = v_kn) then continue; end if;
+      v_swap := v_keep; v_keep := v_drop; v_drop := v_swap;
+      v_rl := v_kn; v_kn := v_dn; v_dn := v_rl;
+      v_turned := true;
+    end if;
+    if exists (select 1 from site_report_doubles x where (x.drop_report_id = v_drop.id and x.drop_line = v_dn and x.keep_report_id = v_keep.id and x.keep_line = v_kn)
+        or (x.drop_report_id = v_keep.id and x.drop_line = v_kn and x.keep_report_id = v_drop.id and x.keep_line = v_dn)) then continue; end if;
     v_kl := v_keep.used -> v_kn;
     v_dl := v_drop.used -> v_dn;
     -- a double up is the same part on two different people's reports
     if v_kl is null or v_dl is null or v_keep.staff_id = v_drop.staff_id then continue; end if;
-    -- a pair already looked at (by the reader or a person) stands, whichever way round it comes back
-    if exists (select 1 from site_report_doubles x where (x.drop_report_id = v_drop.id and x.drop_line = v_dn)
-        or (x.drop_report_id = v_keep.id and x.drop_line = v_kn and x.keep_report_id = v_drop.id and x.keep_line = v_dn)) then continue; end if;
-    -- never drop a line for one that is itself not counted (or waiting on the office)
-    if exists (select 1 from site_report_doubles x where x.drop_report_id = v_keep.id and x.drop_line = v_kn and x.status <> 'both') then continue; end if;
 
     -- sure only when the reader was, it is plainly the same Stock item, and the line that stays covers it
-    v_sure := coalesce((v_x->>'sure')::boolean, false)
+    v_sure := coalesce((v_x->>'sure')::boolean, false) and not v_turned
       and nullif(v_kl->>'material_id', '') is not distinct from nullif(v_dl->>'material_id', '')
       and (nullif(v_kl->>'material_id', '') is not null or lower(v_kl->>'name') = lower(v_dl->>'name'))
       and (v_dl->>'quantity')::numeric <= (v_kl->>'quantity')::numeric;
@@ -520,6 +567,8 @@ declare
   v_project uuid;
   v_date date;
   v_name text;
+  v_rid uuid;
+  v_rl integer;
 begin
   if auth.uid() is null or not is_pricing_role() then raise exception 'Only the office can settle a double up.'; end if;
   if p_action not in ('once', 'both') then raise exception 'Pick Count once or Keep both.'; end if;
@@ -532,9 +581,13 @@ begin
   select r.used -> d.drop_line ->> 'name' into v_name from site_reports r where r.id = d.drop_report_id;
 
   if p_action = 'once' and d.status <> 'once' then
-    -- the line that stays must itself be counted, or neither would be
-    if exists (select 1 from site_report_doubles x where x.drop_report_id = d.keep_report_id and x.drop_line = d.keep_line and x.status = 'once') then
+    -- the line that stays must itself be counted, or neither would be: follow it to the one that is
+    select o_report, o_line into v_rid, v_rl from _site_report_counted_line(d.keep_report_id, d.keep_line);
+    if v_rid is null or (v_rid = d.drop_report_id and v_rl = d.drop_line) then
       raise exception 'The same % on the other report is already not counted, so this one stays. Tap Keep both.', coalesce(v_name, 'part');
+    end if;
+    if v_rid <> d.keep_report_id or v_rl <> d.keep_line then
+      update site_report_doubles set keep_report_id = v_rid, keep_line = v_rl where id = d.id;
     end if;
     perform _site_report_uncount(d.id);
   elsif p_action = 'both' and d.status = 'once' then
@@ -552,15 +605,32 @@ $$;
 revoke execute on function public.site_report_double_settle(uuid, text) from public, anon;
 grant execute on function public.site_report_double_settle(uuid, text) to authenticated;
 
--- A report deleted (Admin only): the day's combined report no longer matches. With one report left
--- it goes; with two or more it is marked out of date, so it is read again when the job is next opened.
+-- A report deleted (Admin only). Before: a report whose line is the one that stayed counted for a
+-- double up cannot go while the other line is not counted (that part would be on no report's costs).
+-- After: with one report left the day's combined report goes; with two or more it is left out of
+-- date (its report list no longer matches), so it is read again when the job is next opened.
+create or replace function public.site_reports_before_delete()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  -- the whole job is being deleted: everything goes with it
+  if not exists (select 1 from projects where id = old.project_id) then return old; end if;
+  if exists (select 1 from site_report_doubles where keep_report_id = old.id and status = 'once') then
+    raise exception 'A part on another report was counted once against this report. On the job''s Site reports, tap Wrong? Keep both on it first, then delete this report.';
+  end if;
+  return old;
+end;
+$$;
+revoke execute on function public.site_reports_before_delete() from public, anon, authenticated;
+drop trigger if exists trg_site_reports_before_delete on public.site_reports;
+create trigger trg_site_reports_before_delete before delete on public.site_reports
+  for each row execute function public.site_reports_before_delete();
+
 create or replace function public.site_reports_after_delete()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
   if (select count(*) from site_reports where project_id = old.project_id and report_date = old.report_date) < 2 then
     delete from site_report_days where project_id = old.project_id and report_date = old.report_date;
   else
-    update site_report_days set report_ids = array_remove(report_ids, old.id) where project_id = old.project_id and report_date = old.report_date;
     perform _site_report_day_refresh(id) from site_report_days where project_id = old.project_id and report_date = old.report_date;
   end if;
   return null;

@@ -45,11 +45,12 @@ const COMBINE_SCHEMA = {
 const oneLine = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 const tidy = (s) => String(s || '').replace(/\s*\u2014\s*/g, ', ').replace(/[ \t]+/g, ' ').trim();
 
-// reports: [{ id, staff_id, who, work_done, left_to_do, used: [{ name, quantity, place, source }] }]
-// in the order they were written. The AI sees R1, R2 and R1L1 codes, never an id.
+// reports: [{ id, staff_id, who, work_done, left_to_do, used: [{ name, quantity, place, source, settled? }] }]
+// in the order they were written. The AI sees R1, R2 and R1L1 codes, never an id. settled is a note
+// on a line an earlier read already dealt with (see settledNotes).
 function combinePrompt({ job, day, reports }) {
   const text = (reports || []).slice(0, REPORTS).map((r, i) => {
-    const parts = (r.used || []).map((u, n) => `R${i + 1}L${n + 1} | ${Number(u.quantity) || 0} | ${oneLine(u.name)} | ${oneLine(u.source === 'bought' ? 'bought for this job' : u.place || u.source)}`);
+    const parts = (r.used || []).map((u, n) => `R${i + 1}L${n + 1} | ${Number(u.quantity) || 0} | ${oneLine(u.name)} | ${oneLine(u.source === 'bought' ? 'bought for this job' : u.place || u.source)}${u.settled ? ` | ${u.settled}` : ''}`);
     return [
       `R${i + 1} by ${oneLine(r.who) || 'someone'}`,
       `Work done: ${safeSlice(String(r.work_done || '').trim(), TEXT_CHARS)}`,
@@ -61,6 +62,17 @@ function combinePrompt({ job, day, reports }) {
     .replace('{{job}}', job || '(not given)')
     .replace('{{day}}', day || '(not given)')
     .replace('{{reports}}', text || '(none)');
+}
+
+// Marks the lines earlier reads already dealt with, so a later read (a third report) builds on them:
+// doubles is the day's site_report_doubles rows. Returns the reports with a settled note on those lines.
+function settledNotes(reports, doubles) {
+  const code = (id, line) => `R${reports.findIndex((r) => r.id === id) + 1}L${line + 1}`;
+  const notes = new Map((doubles || []).map((d) => [`${d.drop_report_id}:${d.drop_line}`,
+    d.status === 'once' ? `ALREADY NOT COUNTED (the same parts as ${code(d.keep_report_id, d.keep_line)})`
+      : d.status === 'both' ? `ALREADY CHECKED (real, not the same parts as ${code(d.keep_report_id, d.keep_line)})`
+        : `ALREADY FLAGGED (may be the same parts as ${code(d.keep_report_id, d.keep_line)})`]));
+  return reports.map((r) => ({ ...r, used: (r.used || []).map((u, n) => (notes.has(`${r.id}:${n}`) ? { ...u, settled: notes.get(`${r.id}:${n}`) } : u)) }));
 }
 
 // "R2L1" -> { report, line } (the report row and its 0-based line), or null when there is no such line.
@@ -111,12 +123,14 @@ async function combineSiteReports(apiKey, { job, day, reports }) {
 async function combineDay(supabaseAdmin, apiKey, { projectId, day }) {
   // two tries: a report that lands while the first is being read makes that answer stale
   for (let go = 0; go < 2; go++) {
-    const [{ data: settings }, { data: project }, { data: reports, error }, { data: dayRow }] = await Promise.all([
+    const [{ data: settings }, { data: project }, { data: reports, error }, { data: dayRow }, { data: doubles }] = await Promise.all([
       supabaseAdmin.from('company_settings').select('site_report_doubles_from').eq('id', 1).maybeSingle(),
       supabaseAdmin.from('projects').select('id, name, job_number, client_address').eq('id', projectId).maybeSingle(),
       supabaseAdmin.from('site_reports').select('id, staff_id, work_done, left_to_do, used, profiles(full_name)')
         .eq('project_id', projectId).eq('report_date', day).order('created_at'),
       supabaseAdmin.from('site_report_days').select('report_ids').eq('project_id', projectId).eq('report_date', day).maybeSingle(),
+      supabaseAdmin.from('site_report_doubles').select('keep_report_id, keep_line, drop_report_id, drop_line, status, site_report_days!inner(project_id, report_date)')
+        .eq('site_report_days.project_id', projectId).eq('site_report_days.report_date', day),
     ]);
     if (error) throw error;
     if (!project) throw new Error('Job not found');
@@ -129,7 +143,7 @@ async function combineDay(supabaseAdmin, apiKey, { projectId, day }) {
     const answer = ids.length < 2 ? { work_done: '', left_to_do: [], doubles: [] } : await combineSiteReports(apiKey, {
       job: `${project.job_number ? `J${project.job_number} ` : ''}${project.name || ''}${project.client_address ? `, ${project.client_address}` : ''}`,
       day,
-      reports: reports.map((r) => ({ ...r, who: r.profiles && r.profiles.full_name })),
+      reports: settledNotes(reports.map((r) => ({ ...r, who: r.profiles && r.profiles.full_name })), doubles),
     });
     const { data: applied, error: applyError } = await supabaseAdmin.rpc('site_report_day_apply', {
       p_project_id: projectId, p_report_date: day, p_report_ids: ids,
@@ -141,4 +155,4 @@ async function combineDay(supabaseAdmin, apiKey, { projectId, day }) {
   return { combined: false };
 }
 
-module.exports = { combineSiteReports, combinePrompt, cleanCombine, combineDay };
+module.exports = { combineSiteReports, combinePrompt, cleanCombine, settledNotes, combineDay };
