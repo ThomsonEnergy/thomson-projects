@@ -37,7 +37,7 @@ exports.handler = async (event) => {
 
     let pushed = null;
     try {
-      const { data: notes } = await supabaseAdmin.from('notifications').select('id').in('dedupe_key', mineIds.map((id) => 'chat:' + id)).is('pushed_at', null);
+      const { data: notes } = await supabaseAdmin.from('notifications').select('id').in('dedupe_key', mineIds.flatMap((id) => ['chat:' + id, 'urgent-chat:' + id])).is('pushed_at', null);
       if (notes && notes.length) pushed = await deliverPending(supabaseAdmin, { onlyIds: notes.map((n) => n.id) });
     } catch (err) {
       console.error('chat push failed (send-notifications will retry):', err.message);
