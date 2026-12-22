@@ -52,7 +52,7 @@ Nathan and Cooper on tools count in that job's crew numbers for the day, nothing
 
 **App part, to plan when the owner says build:** a job lead on every job (one name), a My scorecard card on My day, a Scorecard page for admin (per job, per crew, per person, by week and quarter), the six figures worked out server side from existing tables. Needs items 122 (live), 151 and 147 for numbers 4 and 5.
 
-**Also asked (Cooper, 20 Dec 2026, record d6bc4c34):** a "complete first time" record per person (jobs, how many needed a follow-up, which items were missing most), a report of each person's complete first time percentage by date range and job type, used as a KPI and for a team quality bonus (for example 90% or more in a month). On jobs with several staff, count it against the job lead or everyone on the job; later, a photo checklist per job type before a job can be marked complete. This fits number 3 (call-backs) and the close-out numbers.
+**Now its own item, 181** (planned 22 Dec 2026: ask for what is missing, and a first time score per person, counted against the person asked). This item reuses its table and score. What was asked (Cooper, 21 Dec 2026, record d6bc4c34): a "complete first time" record per person (jobs, how many needed a follow-up, which items were missing most), a report of each person's complete first time percentage by date range and job type, used as a KPI and for a team quality bonus (for example 90% or more in a month). On jobs with several staff, count it against the job lead or everyone on the job; later, a photo checklist per job type before a job can be marked complete. This fits number 3 (call-backs) and the close-out numbers.
 
 **Questions for the owner**
 
