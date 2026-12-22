@@ -23,7 +23,7 @@ module.exports = async (page, { shot }) => {
       const { data, error } = await supabaseClient.from('schedule_assignments').insert([
         row(a, days[0], '07:00', '10:00'), row(b, days[0], '07:00', '15:00'),
         row(a, days[1], '07:00', '18:00'), row(b, days[1], '07:00', '09:00', 'unavailable'), row(b, days[1], '14:00', '15:00'),
-        row(c, days[0], '00:00', '23:45', 'unavailable'),
+        row(c, days[0], '00:00', '23:45', 'unavailable'), row(c, days[2], '16:00', '19:00', 'unavailable'),
         row(b, days[2], '05:30', '09:00'),
       ]).select('id, staff_id, assignment_date, start_time');
       if (error) throw new Error(error.message);
@@ -41,7 +41,7 @@ module.exports = async (page, { shot }) => {
     check(await cellOf(ids.b, WEEK[0]).locator('.wk-hours.full').count() === 1, '8h is green');
     check(await cellOf(ids.a, WEEK[1]).locator('.wk-hours.long').count() === 1, '11h is red');
     check(await total('b', 1) === '1h', 'grey time is not counted');
-    check((await page.textContent('.wk-corner')).trim() === '5am to 6pm', 'a 5:30 start and a 6pm finish widen the track');
+    check((await page.textContent('.wk-corner')).trim() === '5am to 7pm', 'a 5:30 start and grey time to 7pm widen the track');
     await shot('week');
 
     // 2. drag, right click and click still work
@@ -77,7 +77,7 @@ module.exports = async (page, { shot }) => {
     check(row.height <= 40, `a row is ${row.height} px`);
     await shot('day');
     await goTo(WEEK[2], 'day');
-    check((await hours())[0] === '5am', 'a 5:30 start widens the board');
+    check((await hours())[0] === '5am' && (await hours()).pop() === '6pm', 'a 5:30 start and grey time after 4pm widen the board');
     const early = await page.locator(`.day-block[data-id="${id('b', 2, '05')}"]`).boundingBox(), line = await page.locator('.staff-timeline').first().boundingBox();
     check(early.x > line.x, 'the 5:30 booking is on the board');
     await shot('day-early');

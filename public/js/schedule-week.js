@@ -13,6 +13,7 @@
 //   ScheduleWeek.show({ el, date, staffList, myId, canEdit, onLabel(text, mondayStr), openDay(dateStr),
 //                       menuOpts() })  draws the week that holds `date`
 //   ScheduleWeek.reload()             draws it again after a change
+//   ScheduleWeek.trackFor(bookings, timesOf)  the hours to show, { start, end } in minutes (Day board too)
 // Reads schedule_assignments, leave_requests, public_holidays; writes through ScheduleMenu.change.
 // Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, sydneyDateKey, SCHEDULE_AWAY;
 // ScheduleMenu; LeaveHours; dragTilt from motion.js. Grey "Not available" time (item 145) is a grey bar and not counted; dropping a booking on it asks
@@ -37,12 +38,18 @@ const ScheduleWeek = (() => {
   const TRACK = { start: 6 * 60, end: 16 * 60 }; // what a cell covers in an ordinary week, in minutes
   const LONG_DAY = 10; // hours booked: red past this
   const mins = (t) => { const [h, m] = hhmm(t).split(':').map(Number); return h * 60 + m; };
-  function trackFor(all) {
-    const bookings = all.filter(a => a.block_type !== SCHEDULE_AWAY); // all-day grey time does not squash everyone's week
-    return {
-      start: Math.min(TRACK.start, ...bookings.map(a => Math.floor(mins(a.start_time) / 60) * 60)),
-      end: Math.max(TRACK.end, ...bookings.map(a => Math.ceil(mins(a.end_time) / 60) * 60)),
-    };
+  // The hours to show for these bookings: 6:00 to 4:00, wider in whole hours when one falls outside.
+  // Grey time over all of it (all day) does not squash everyone else. The Day board opens on the same
+  // rule; timesOf lets it pass clocked times.
+  function trackFor(bookings, timesOf = (a) => ({ start: a.start_time, end: a.end_time })) {
+    const track = { ...TRACK };
+    bookings.forEach(a => {
+      const t = timesOf(a), start = mins(t.start), end = mins(t.end);
+      if (a.block_type === SCHEDULE_AWAY && start <= TRACK.start && end >= TRACK.end) return;
+      track.start = Math.min(track.start, Math.floor(start / 60) * 60);
+      track.end = Math.max(track.end, Math.ceil(end / 60) * 60);
+    });
+    return track;
   }
   const hourName = (m) => `${(m / 60) % 12 || 12}${m % 1440 < 720 ? 'am' : 'pm'}`;
   // The hours a person is booked for that day; grey "Not available" time is not work.
@@ -113,10 +120,11 @@ const ScheduleWeek = (() => {
       attrs: `data-id="${escapeHtml(a.id)}" title="${escapeHtml(`${hhmm(a.start_time)} - ${hhmm(a.end_time)}  ${label(a)}`)}"`,
       html: `<span class="wk-time">${short(a.start_time)}-${short(a.end_time)}</span> ${escapeHtml(label(a))}`,
     });
+    const leaveText = (l) => (LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' leave' : 'Leave');
     // a full day of leave fills the cell; leave by the hour has no set time, so its bar sits at the start
     const leaveChip = (l) => barHtml({
       from: track.start, to: LeaveHours.isPartDay(l) ? track.start + l.hours * 60 : track.end, track, cls: ' leave', attrs: '',
-      html: `${LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' leave' : 'Leave'}${l.leave_type ? ` (${escapeHtml(l.leave_type)})` : ''}`,
+      html: `${leaveText(l)}${l.leave_type ? ` (${escapeHtml(l.leave_type)})` : ''}`,
     });
 
     const head = `<div class="wk-corner" title="What each day's box covers">${hourName(track.start)} to ${hourName(track.end)}</div>` + shown.map(d => {
@@ -124,9 +132,9 @@ const ScheduleWeek = (() => {
       return `<div class="wk-head${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}" data-date="${ds}">${d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}${holidayBadge(ds)}</div>`;
     }).join('');
     const rows = cfg.staffList.map(s => `<div class="wk-name">${escapeHtml(s.full_name || 'Unnamed')}${s.id === cfg.myId ? '<span class="you-tag">(you)</span>' : ''}</div>` + shown.map(d => {
-      const ds = key(d), l = leaveOn(s.id, ds);
+      const ds = key(d), l = leaveOn(s.id, ds), here = byCell[s.id + '|' + ds] || [];
       const fullLeave = l && !LeaveHours.isPartDay(l);
-      return `<div class="wk-cell${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}${ds < today ? ' past' : ''}${fullLeave ? ' on-leave' : ''}" data-date="${ds}" data-staff-id="${escapeHtml(s.id)}">${l ? leaveChip(l) : ''}${(byCell[s.id + '|' + ds] || []).map(chip).join('')}${bookedHtml(byCell[s.id + '|' + ds] || [])}</div>`;
+      return `<div class="wk-cell${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}${ds < today ? ' past' : ''}${fullLeave ? ' on-leave' : ''}" data-date="${ds}" data-staff-id="${escapeHtml(s.id)}">${l ? leaveChip(l) : ''}${here.map(chip).join('')}${bookedHtml(here)}</div>`;
     }).join('')).join('');
 
     // phone: the same week as a list, a day at a time
@@ -136,7 +144,7 @@ const ScheduleWeek = (() => {
         const l = leaveOn(s.id, ds), mineHere = byCell[s.id + '|' + ds] || [];
         if (!l && !mineHere.length) return '';
         return `<div class="wk-m-person"><div class="msb-name">${escapeHtml(s.full_name || 'Unnamed')} ${bookedHtml(mineHere)}</div>
-          ${l ? `<div class="mobile-entry leave"><span>${LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' leave' : 'Leave'}</span></div>` : ''}
+          ${l ? `<div class="mobile-entry leave"><span>${leaveText(l)}</span></div>` : ''}
           ${mineHere.map(a => `<div class="mobile-entry${chipClass(a, today)}" data-id="${escapeHtml(a.id)}"><span>${escapeHtml(label(a))}</span><span class="me-time">${short(a.start_time)}-${short(a.end_time)}</span></div>`).join('')}</div>`;
       }).join('');
       return `<div class="mobile-staff-block${ds === today ? ' today' : ''}">
@@ -265,5 +273,5 @@ const ScheduleWeek = (() => {
     document.addEventListener('keydown', onKey);
   }
 
-  return { show, reload, mondayOf };
+  return { show, reload, mondayOf, trackFor };
 })();
