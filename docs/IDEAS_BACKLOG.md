@@ -79,5 +79,4 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 179 | [Every job on the client card](backlog/179-job-list-on-the-client-card.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Build after PR 935 is on `staging`. | `clients.html`, `clients-jobs.js`, `new-project.html` |
 | 181 | [Quick buttons at the top of a job on a phone](backlog/181-quick-buttons-on-a-job-on-a-phone.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `job.css`, `job-quick-bar.js` +2 more |
 | 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | idea |  | Saved for later 22 Dec 2026 (Cooper). | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
-| 184 | [Portal sign-in: exact email only](backlog/184-portal-sign-in-exact-email.md) | waiting on you |  | Planned 23 Dec 2026, waiting on yes. | `portal-session.js`, `portal-login.js` |
 <!-- index:end -->
