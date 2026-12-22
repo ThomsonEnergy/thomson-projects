@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-118 built items, newest number first.
+119 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -17,6 +17,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 176 | [Edit amounts keeps a credit variation on the invoice](archive/backlog/176-edit-amounts-keeps-a-credit-variation.md) |  | Built 22 Dec 2026, straight to `main` (bug fix, migration 20270208000000). Spec A22. |
 | 175 | [Save changes on an invoice straight after creating it](archive/backlog/175-save-changes-after-an-invoice-is-created.md) |  | Built 22 Dec 2026, straight to `main` (bug fix). Spec A22. |
 | 170 | [Change a job made from a lead by mistake back to a quote](archive/backlog/170-change-a-lead-job-back-to-a-quote.md) | Cooper | Built 22 Dec 2026 (Cooper), PR 1041, live 22 Dec 2026 (release PR 1053). Spec A03. |
+| 169 | [Site report double ups](archive/backlog/169-site-report-double-ups.md) | Jasper | Built 23 Dec 2026, on `staging` (PR 1128, migration 20270210000000; Jasper's yes to the SQL 23 Dec 2026). Flag only on production to start. Spec A43. |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](archive/backlog/166-feed-who-liked-and-edit-post.md) | Cooper | Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19. |
 | 164 | [Build board as a live map: where it lives and what it touches](archive/backlog/164-build-board-live-map.md) | Jasper | Built 21 Dec 2026 (PRs 992, 993), live 21 Dec 2026 (release PR 1001). Spec A42. |
 | 163 | [Ready to build pile, batched by shared pages](archive/backlog/163-ready-to-build-pile-and-batches.md) | Jasper | Built 21 Dec 2026, on `staging` (PR 947), waiting for release. No migration. The rule starts at the release. Spec A42. |
