@@ -19,6 +19,7 @@
 // not just in this app.
 
 const { requireActiveUser } = require('./_shared/require-active-user');
+const { refusedAnswer } = require('./_shared/check-caller');
 const { PRICING_ROLES } = require('./_shared/require-pricing-role');
 const { FINANCE_ROLES } = require('./_shared/require-finance-role');
 const { GMAIL_MAILBOX } = require('./_shared/google-client');
@@ -102,7 +103,9 @@ exports.handler = async (event) => {
 
   const auth = await requireActiveUser(event);
   if (!auth) {
-    return { statusCode: 403, body: JSON.stringify({ ok: false, error: 'Not authorized' }) };
+    // no "press Send again": the campaign on assets.html shows this too, and its Send emails everyone again
+    const { statusCode, error } = refusedAnswer(event, 'This email was not sent.');
+    return { statusCode, body: JSON.stringify({ ok: false, error }) };
   }
 
   try {
