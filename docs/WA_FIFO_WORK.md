@@ -67,6 +67,18 @@ Two sister companies under the one Thomson Energy brand. The WA company has its 
 - **Under a different name:** keeps a site ban or an incident off the Thomson name, and gives partners a company that owns its own name outright (no licence back). It starts with no website or history, and it goes against "one brand" in `docs/GROWTH_PLAN.md`.
 - Suggested rule (Claude, not decided): a different name if the company is only the camp contracting that partners buy into, where the one customer already knows Jasper; the Thomson Energy name for the WA solar, off-grid and RAPTOR work he keeps.
 
+## If someone sues the WA company (asked 23 Dec 2026, general, the lawyer confirms)
+
+A company is its own legal person: a claim against the WA company reaches its assets and its insurance, not Thomson Energy Australia and not Jasper, whatever the name. Where that leaks:
+
+- **Anything signed:** a personal guarantee, or a guarantee from Thomson Energy Australia.
+- **The director himself:** unpaid tax withheld from wages, GST and super; trading while the company cannot pay its debts; and the WA safety law, where an officer can be charged personally and insurance may not pay the fine (section 272A), only the legal costs.
+- **Whoever did the work:** a person who causes the harm can be sued as well as the company. A stand-in on Thomson Energy Australia's payroll can bring that company into a claim, so its own insurance must cover its people working in WA.
+- **Blurred paperwork:** a quote on one company's letterhead and an invoice from the other lets a claimant argue both are in it.
+- **Money moved out just before a collapse** can be clawed back by a liquidator.
+
+What protects it: insurance in the WA company's own name at the level the contract asks (public liability, WA workers compensation, cover for the director's legal costs); a limit on liability and on the fines written into the contract; nothing valuable owned by the WA company (brand, TEops, vehicles and tools hired or licensed in); profits paid out as they are earned while it can pay its debts; no guarantees, or capped ones. One insurance broker to quote both companies.
+
 ## Getting ready (the owner's list is in `docs/OWNER_TODOS.md`)
 
 1. Questions to the principal contractor before 6 Feb 2027, so the package answers them: who our contract is with; whether a new company is accepted; our rate (per hour or per room type) and what is paid for travel days and standby; who pays flights and from where; who buys and freights materials and when we can claim them; the retention (what percent of each claim, the limit as a share of the contract, when it comes back); the fines and their cap; payment days; insurance levels; tickets, medicals and inductions per person and how long they take; how many crews at once; the scope of the five room types.
@@ -93,4 +105,5 @@ TEops knows one company today: one Xero link (no organisation picker in `_shared
 - Workers compensation average rate: WorkCover WA, 2026-27 recommended premium rates. Payday super: ato.gov.au, "How Payday Super works".
 - Business names: asic.gov.au, "Registering a business name" and "Company name availability".
 - Payroll tax grouping: wa.gov.au Payroll Tax Employer Guide (grouping); revenue.nsw.gov.au, common control and Commissioner's Practice Note 009.
+- WA safety law, officers and insurance for fines: worksafe.wa.gov.au "Officer responsibilities"; Work Health and Safety Act 2020 (WA) s 272A.
 - ASIC fees from 1 July 2026: asic.gov.au fees for commonly lodged documents (figure from third-party tables, check before lodging).
