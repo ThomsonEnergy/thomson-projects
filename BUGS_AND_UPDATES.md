@@ -9,6 +9,12 @@ asking for clarification instead of guessing.
 
 ## Open
 
+### Bug: no search bar in quotes
+- **Reported:** 22 Dec 2026, 09:41 pm by Jasper Thomson
+- **What's happening:** no quotes
+- **Expected instead:** same as jobs page
+- **Record id:** 58cbef7b-1acc-4e7a-92f4-8138a8d05e70
+
 ### Bug: Site report double ups
 - **Reported:** 21 Dec 2026, 03:42 am by Jasper Thomson
 - **What's happening:** if 2 staff write the report it can double up what they say.
@@ -39,37 +45,6 @@ Why it helps
 - Faster scheduling and better use of the crew's hours
 - Less risk of double-booking or leaving someone short of work
 - **Record id:** dc60dbad-1123-4973-8f33-444a1cb65a0e
-
-### Update idea: Activity indicators on the job pipeline
-- **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
-- **Page/feature:** job pipeline
-- **What they want:** Problem
-At the moment a job can sit in the pipeline with no sign that anything has happened. To find out if a client has replied to an email, or if something on the job has changed and it needs moving to the next stage, I have to open each job and look manually. That's slow, and it's easy to miss replies, which means jobs sit still longer than they should.
-
-Proposed feature
-Add a small indicator to each job card in the pipeline whenever something new has happened since I last opened the job. For example:
-- New email reply from the client or supplier
-- Job details changed (scope, notes, materials, photos, dates)
-- New variation or quote update
-- Payment or deposit received
-- Task or comment added by another team member
-
-How it works
-- A dot or badge appears on the job card when there's new activity.
-- Hovering over or tapping the badge shows a quick summary (e.g. "Client replied 2h ago").
-- The indicator clears once the job has been opened and viewed.
-- Optional: a different colour for client replies, since those usually need action first.
-- Optional: a filter to show only jobs with new activity.
-
-Why it helps
-- See at a glance which jobs need attention without clicking into each one
-- Faster responses to clients, so jobs move through the pipeline quicker
-- Less chance of a reply or change being missed
-- Makes it clear when a job is ready to move to the next stage
-
-Notes
-- Ideally the indicator is per user, so it clears for me when I view the job but still shows for others who haven't seen it yet.
-- **Record id:** 66cf064a-46f8-49a6-86ce-0ef3490bf96c
 
 ### Update idea: My client emails section
 - **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
@@ -171,12 +146,139 @@ Why it helps
 - A person still checks and submits under our accreditation, so we stay in control
 - **Record id:** 12393183-2cef-425e-bc84-639810f7bcf7
 
+### Bug: Not authorized for emails
+- **Reported:** 16 Dec 2026, 01:53 am by Nathan Hicks
+- **Page/feature:** Email from job
+- **What's happening:** Try to email ocean blue and says I’m not authorized
+- **Expected instead:** It should send the email
+- **Record id:** b7bb1aee-0ba5-404f-9192-f0e4702877d2
+
+### Update idea: Urgent attention feed
+- **Reported:** 11 Dec 2026, 03:01 am by Nathan Hicks
+- **Page/feature:** Feed, tasks, chats
+- **What they want:** you lose important messages in amongst 1000 non important tagged messages. Maybe we have a feature for Urgent Attention required messages
+- **Record id:** 7b1d988a-6a86-420b-b1a8-5664782300b3
+
+### Update idea: names show on likes
+- **Reported:** 10 Dec 2026, 12:36 am by Cooper McGrath
+- **Page/feature:** company feed
+- **What they want:** on the company feed when you hit the like button it should show who has like the post.
+- **Record id:** 84b73783-fa37-4db7-9541-00cb54b70f5b
+
+### Update idea: jobs in client card
+- **Reported:** 9 Dec 2026, 02:55 am by Cooper McGrath
+- **Page/feature:** client card
+- **What they want:** When? Opening a clients card I would like to be able to see which jobs they have so I can find a job easily if I only know the name of the client.
+- **Record id:** dfe06cd4-5d83-4b16-bd86-48074be0f795
+
+### Update idea: company feed edit post
+- **Reported:** 8 Dec 2026, 03:21 am by Cooper McGrath
+- **Page/feature:** edit button on a company feed post
+- **What they want:** i need an edit button in the company feed for when a post has been made but has something wrong in it
+- **Record id:** df7f115b-674a-4bea-b9cf-76fe1a6ee361
+
+### Update idea: compact, expandable tiles on the mobile home page
+- **Reported:** 6 Dec 2026, 11:32 pm by Cooper McGrath
+- **Page/feature:** homepage needs attention tile and company feed
+- **What they want:** compact, expandable tiles on the mobile home page
+
+On mobile, the home page stacks every section on top of each other, so you have to scroll too far to reach the company feed. The "Needs attention" tile is the main cause because it shows its full list by default.
+
+Please change the mobile layout so that:
+
+- The "Needs attention" tile shows as a small tile by default, the same size as the other tiles.
+- The small tile gives a short summary so you get a rough idea of what's in there at a glance (for example, the number of items and the top one or two).
+- Tapping the tile expands it to show the full list, and tapping again minimises it.
+- The company feed gets the same expand and minimise behaviour, with a short preview (such as the latest post or two) when minimised.
+
+The aim is to keep the mobile home page short, so everything, including the company feed, can be reached with little or no scrolling.
+- **Record id:** 9a702b7c-5025-4425-b0d4-716d494cf5fc
+
+### Update idea: client/site contacts
+- **Reported:** 6 Dec 2026, 10:56 pm by Cooper McGrath
+- **Page/feature:** job car adding contacts for the job
+- **What they want:** when choosing the role for the contact i want to be able to choose custom and fill in my own description of the persons role. i also want the option to choose tenant
+- **Record id:** 33947059-063e-4487-9815-e77841cb3ef5
+
+### Update idea: photo zoom
+- **Reported:** 3 Dec 2026, 01:55 am by Cooper McGrath
+- **Page/feature:** job card site photos
+- **What they want:** when looking at photos on a job on the computer give the option to zoom into the image. currently there is no way to zoom unless you zoom your whole browser
+- **Record id:** e00de6fb-8957-4873-9047-b4e9a51e8294
+
+### Update idea: job list on client card
+- **Reported:** 2 Dec 2026, 07:45 pm by Cooper McGrath
+- **Page/feature:** client job card
+- **What they want:** when opening a clients job card i want to be able to see all their jobs, active and completed
+- **Record id:** 727922d2-6578-4717-aa00-cba423d27241
+
+### Update idea: date invoice sent
+- **Reported:** 2 Dec 2026, 02:31 am by Cooper McGrath
+- **Page/feature:** job page invoice sent tab
+- **What they want:** another column with the date the invoice was sent to the client. also when scrolling down the page, make the column title stay visible so you dont have to scroll back up to the top to see the title of the column you are looking at
+- **Record id:** 2bd64d67-dcc0-4d09-907c-e535bf3c194e
+
+### Update idea: Edit post in feed
+- **Reported:** 30 Nov 2026, 01:47 am by Cooper McGrath
+- **Page/feature:** Job card - Feed
+- **What they want:** When posting into the feed from a job I want there to be an edit button so I can adjust it after it has been posted
+- **Record id:** b02c3e40-67d7-421a-b380-4dc7be826960
+
+### Update idea: Timesheet approval
+- **Reported:** 13 Oct 2026, 09:08 am by Jasper Thomson
+- **What they want:** We need to be able to set a manager for each person and that manager approves the employees timesheets under them. Finance and above can approve all timesheets but all staff under finance will require a staff member to approve their timesheets at he end of the week. Goes for leave too.
+- **Record id:** 9ac224e8-0140-49e8-94ac-b1c22c1634ff
+
+## In Progress
+
+### Bug: Overheads
+- **Reported:** 17 Oct 2026, 01:33 pm by Jasper Thomson
+- **What's happening:** lets go over the overheads in more detail. direct overheads should be calculated per employee so different amount each (sick, annual,training, super, workers comp) all of those are direct to thay employee. indirect overhead - cars, non billable hours, staff ammentities, chrismas party (anything that is assisting employees) calced and split over the billable hours and employees evenly. then the rest of the company costs should go on reports thay we run monthly and quarterly jobs should show gross profit and not have the company costs on it jsut have the direct and indirect overehads on labour. rest of company costs will come out of the gross profit shown on the jobs and we cna report on it in the reports tab or overheads tab
+- **Record id:** 1f36b797-e154-45fc-8418-1bf010bd914f
+
+## Resolved
+
+### Update idea: Activity indicators on the job pipeline
+- **Reported:** 20 Dec 2026, 08:24 pm by Cooper McGrath
+- **Page/feature:** job pipeline
+- **What they want:** Problem
+At the moment a job can sit in the pipeline with no sign that anything has happened. To find out if a client has replied to an email, or if something on the job has changed and it needs moving to the next stage, I have to open each job and look manually. That's slow, and it's easy to miss replies, which means jobs sit still longer than they should.
+
+Proposed feature
+Add a small indicator to each job card in the pipeline whenever something new has happened since I last opened the job. For example:
+- New email reply from the client or supplier
+- Job details changed (scope, notes, materials, photos, dates)
+- New variation or quote update
+- Payment or deposit received
+- Task or comment added by another team member
+
+How it works
+- A dot or badge appears on the job card when there's new activity.
+- Hovering over or tapping the badge shows a quick summary (e.g. "Client replied 2h ago").
+- The indicator clears once the job has been opened and viewed.
+- Optional: a different colour for client replies, since those usually need action first.
+- Optional: a filter to show only jobs with new activity.
+
+Why it helps
+- See at a glance which jobs need attention without clicking into each one
+- Faster responses to clients, so jobs move through the pipeline quicker
+- Less chance of a reply or change being missed
+- Makes it clear when a job is ready to move to the next stage
+
+Notes
+- Ideally the indicator is per user, so it clears for me when I view the job but still shows for others who haven't seen it yet.
+- **Record id:** 66cf064a-46f8-49a6-86ce-0ef3490bf96c
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Built: item 160, activity dots on the Pipeline, Jobs and Quotes lists (PR 963), on staging and live at the next release. Marked resolved by Claude for Cooper, 21 Dec 2026.
+
 ### Bug: needs attention structure
 - **Reported:** 16 Dec 2026, 11:14 pm by Cooper McGrath
 - **Page/feature:** needs attention tile on job card
 - **What's happening:** the needs attention tile on the job card has a whole lot of questions and answers for the booking that is all one paragraph
 - **Expected instead:** have it space out the questions so it is easier to see the question and answer
 - **Record id:** 63071014-9b47-4070-a202-97d27dcc32a7
+- **Comments:**
+  - *Claude, 21 Dec 2026, 11:10 am:* Built: booking questions show one per line, grey question, bold answer (item 159, PR 983, live 21 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
 
 ### Bug: text pops into messages
 - **Reported:** 16 Dec 2026, 07:41 pm by Cooper McGrath
@@ -188,13 +290,8 @@ Why it helps
 - **Expected instead:** </text>
 should not be popping up at all.
 - **Record id:** 79a474b1-b814-40f7-89e9-fe3292317e20
-
-### Bug: Not authorized for emails
-- **Reported:** 16 Dec 2026, 01:53 am by Nathan Hicks
-- **Page/feature:** Email from job
-- **What's happening:** Try to email ocean blue and says I’m not authorized
-- **Expected instead:** It should send the email
-- **Record id:** b7bb1aee-0ba5-404f-9192-f0e4702877d2
+- **Comments:**
+  - *Claude, 21 Dec 2026, 11:10 am:* Built: Fix spelling and Polish no longer leave <text> in the box (item 159, PR 983, live 21 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
 
 ### Bug: Location incorrect
 - **Reported:** 15 Dec 2026, 11:38 pm by Cooper McGrath
@@ -202,6 +299,8 @@ should not be popping up at all.
 - **What's happening:** Sparky is drafting an automatic reply to emails and it thinks we are located in Sydney so is telling clients we are unable to service their inquiry because we are not local to their area even though we are.
 - **Expected instead:** Sparky should know we are located in the northern rivers region and our service area and should create accurate draft emails to clients
 - **Record id:** 20a5c643-87eb-4df5-81bf-4779165f366a
+- **Comments:**
+  - *Claude, 21 Dec 2026, 11:10 am:* Built: AI prompts now say Northern Rivers NSW and know where we work; drafts never say we are not local (item 159, PR 983, live 21 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
 
 ### Bug: choose site on job card
 - **Reported:** 15 Dec 2026, 07:02 pm by Cooper McGrath
@@ -211,6 +310,8 @@ should not be popping up at all.
 
 When I'm in a client card adding a new site, I should also be able to allocate that site to a job from there. This could work with a search bar for the client's jobs, plus a carousel of their jobs to choose from.
 - **Record id:** de935551-0913-4d35-b4f4-61d834402f1b
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Built: the job card's "Change address, phone or email" picks from the client's saved sites or adds one (PR 880, live 17 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
 
 ### Bug: multiple lines show when editing tasks
 - **Reported:** 14 Dec 2026, 09:41 pm by Cooper McGrath
@@ -218,6 +319,8 @@ When I'm in a client card adding a new site, I should also be able to allocate t
 - **What's happening:** when editing the title of a task it doesn't drop to multiple lines so i can see all that has been written
 - **Expected instead:** drop the text bubble to multiple lines when editing text
 - **Record id:** 6ac4da1d-5153-478a-8057-c3222d17da84
+- **Comments:**
+  - *Claude, 21 Dec 2026, 11:10 am:* Built: task titles wrap to show every word while editing (item 159, PR 983, live 21 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
 
 ### Bug: task required before scheduling
 - **Reported:** 14 Dec 2026, 09:32 pm by Cooper McGrath
@@ -225,12 +328,28 @@ When I'm in a client card adding a new site, I should also be able to allocate t
 - **What's happening:** i cant remove a required task before scheduling task
 - **Expected instead:** i should be able to remove the required before scheduling or bypass it somehow without deleting the whole task
 - **Record id:** 5f17d69b-4760-46ea-b2cc-d1ea15dcbd83
+- **Comments:**
+  - *Claude, 21 Dec 2026, 11:10 am:* Built: open a task on the job card, untick Required before this job can be scheduled (Admin, Finance, Sales) (item 159, PR 983, live 21 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
 
-### Update idea: Urgent attention feed
-- **Reported:** 11 Dec 2026, 03:01 am by Nathan Hicks
-- **Page/feature:** Feed, tasks, chats
-- **What they want:** you lose important messages in amongst 1000 non important tagged messages. Maybe we have a feature for Urgent Attention required messages
-- **Record id:** 7b1d988a-6a86-420b-b1a8-5664782300b3
+### Update idea: change booking email address
+- **Reported:** 13 Dec 2026, 07:29 pm by Cooper McGrath
+- **Page/feature:** Email booking to the client popup when scheduling
+- **What they want:** when booking a client and sending an email it could be useful to have some check boxes at the top of the email with the associated contacts on that page so you can check them off and include them in the booking emails or completely change who the email is going to
+- **Record id:** 4c7de764-8c33-4819-a58d-664f823fbf57
+- **Comments:**
+  - *Claude, 14 Dec 2026, 07:21 pm:* Built (backlog 140, on the test site now, live on the next release): booking emails show a tickbox for everyone on the job with an email, with the right people ticked from the client card, plus a box to type any other address. Tick several and one email goes to all of them. The job remembers who you sent it to.
+
+### Update idea: Shortcut to the job you're clocked into
+- **Reported:** 10 Dec 2026, 03:15 am by Cooper McGrath
+- **Page/feature:** homepage
+- **What they want:** What's sticky: When I'm clocked in, the app shows the job number (e.g. J7117) but I can't tap it. To open the job I have to go to the search bar, type the job number, then open it. It's several steps every time I want to add a photo, a note or a PO while on site.
+
+Idea: Make the "clocked into" job tappable, or add a "Go to job" button next to it, so one tap opens that job.
+
+Why it helps: It makes it quicker to put info in while on site, which is exactly what we want the team doing before they clock out (gear on the PO, notes in the feed, tasks added). Less friction means more of it gets done.
+- **Record id:** 255e7506-d281-4520-97c1-458177cf8971
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Built: Home shows the job you are clocked into and one tap opens it (item 141, live 16 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
 
 ### Update idea: AI summary at the top of the job feed
 - **Reported:** 10 Dec 2026, 03:14 am by Cooper McGrath
@@ -248,12 +367,8 @@ Why it helps: Faster, more accurate invoicing, and strong records for when we ne
 
 Note: It only reads the feed and doesn't change anything, so it fits with keeping the AI in read-only mode for now. have the items it talks about clickable so it will take you to the exact post it is referencing for if you need more detail
 - **Record id:** 44a768a7-ba3d-49ee-b370-b1d2a61db77d
-
-### Update idea: names show on likes
-- **Reported:** 10 Dec 2026, 12:36 am by Cooper McGrath
-- **Page/feature:** company feed
-- **What they want:** on the company feed when you hit the like button it should show who has like the post.
-- **Record id:** 84b73783-fa37-4db7-9541-00cb54b70f5b
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Not doing (Cooper, 21 Dec 2026): Jasper is against an AI summary at the top of the job feed. Logged in docs/DECISIONS.md (PR 978).
 
 ### Update idea: Pipeline tile timers (stale job indicator)
 - **Reported:** 9 Dec 2026, 07:38 pm by Cooper McGrath
@@ -293,141 +408,8 @@ A record in each job's history of how long it spent in each column, for later re
 Goal
 Anyone looking at the pipeline can see straight away which jobs need follow up, without long running jobs cluttering the view with false alarms.
 - **Record id:** 274a4fcd-bca8-419a-bfc7-39d28144bb5e
-
-### Update idea: jobs in client card
-- **Reported:** 9 Dec 2026, 02:55 am by Cooper McGrath
-- **Page/feature:** client card
-- **What they want:** When? Opening a clients card I would like to be able to see which jobs they have so I can find a job easily if I only know the name of the client.
-- **Record id:** dfe06cd4-5d83-4b16-bd86-48074be0f795
-
-### Update idea: company feed edit post
-- **Reported:** 8 Dec 2026, 03:21 am by Cooper McGrath
-- **Page/feature:** edit button on a company feed post
-- **What they want:** i need an edit button in the company feed for when a post has been made but has something wrong in it
-- **Record id:** df7f115b-674a-4bea-b9cf-76fe1a6ee361
-
-### Update idea: compact, expandable tiles on the mobile home page
-- **Reported:** 6 Dec 2026, 11:32 pm by Cooper McGrath
-- **Page/feature:** homepage needs attention tile and company feed
-- **What they want:** compact, expandable tiles on the mobile home page
-
-On mobile, the home page stacks every section on top of each other, so you have to scroll too far to reach the company feed. The "Needs attention" tile is the main cause because it shows its full list by default.
-
-Please change the mobile layout so that:
-
-- The "Needs attention" tile shows as a small tile by default, the same size as the other tiles.
-- The small tile gives a short summary so you get a rough idea of what's in there at a glance (for example, the number of items and the top one or two).
-- Tapping the tile expands it to show the full list, and tapping again minimises it.
-- The company feed gets the same expand and minimise behaviour, with a short preview (such as the latest post or two) when minimised.
-
-The aim is to keep the mobile home page short, so everything, including the company feed, can be reached with little or no scrolling.
-- **Record id:** 9a702b7c-5025-4425-b0d4-716d494cf5fc
-
-### Update idea: client/site contacts
-- **Reported:** 6 Dec 2026, 10:56 pm by Cooper McGrath
-- **Page/feature:** job car adding contacts for the job
-- **What they want:** when choosing the role for the contact i want to be able to choose custom and fill in my own description of the persons role. i also want the option to choose tenant
-- **Record id:** 33947059-063e-4487-9815-e77841cb3ef5
-
-### Update idea: text box drop into multiple lines
-- **Reported:** 4 Dec 2026, 12:50 am by Cooper McGrath
-- **Page/feature:** job card tasks tab
-- **What they want:** when editing a task allow the task box above notes to drop to multiple lines when entering text. or just allow the title of the task to be clickable and editable and remove the separate task editor box
-- **Record id:** 79c81e01-175f-4295-a1d3-4e7a3a4b2163
-
-### Update idea: photo zoom
-- **Reported:** 3 Dec 2026, 01:55 am by Cooper McGrath
-- **Page/feature:** job card site photos
-- **What they want:** when looking at photos on a job on the computer give the option to zoom into the image. currently there is no way to zoom unless you zoom your whole browser
-- **Record id:** e00de6fb-8957-4873-9047-b4e9a51e8294
-
-### Update idea: google review request
-- **Reported:** 3 Dec 2026, 01:46 am by Cooper McGrath
-- **Page/feature:** on completion of job
-- **What they want:** when sending final invoice to client, have a button to give the option to send a request for google review
-- **Record id:** 55cb3ad8-54e3-4a85-acec-a0ea9041e8c9
-
-### Update idea: pipeline day sitting counter
-- **Reported:** 3 Dec 2026, 12:10 am by Cooper McGrath
-- **Page/feature:** job pipeline
-- **What they want:** on the job pipeline have a counter on each tile to show how many days it has been sitting in the column. it will restart the count each time it moves to a different column. you could also have the tile change coulour if it has been there for over X period of time
-- **Record id:** 57fb08f3-ffda-4336-9c40-5be0e7c83d27
-
-### Update idea: quotes timed in gantt
-- **Reported:** 3 Dec 2026, 12:08 am by Cooper McGrath
-- **Page/feature:** gantt chart
-- **What they want:** A Gantt chart similar to the job Gantt chart, so we can see when leads come into the system. Let’s say we only want a one-week lead time to get them a quote. Once they’re quoted, they leave the Gantt chart, so our job is done and we’re just waiting for them to get back to us.
-
-If they approve the quote, then it goes into the job Gantt chart. But I think the guys who are quoting should have full visibility of how long somebody has been sitting and waiting for a quote.
-- **Record id:** b31d18fe-d032-40c3-a390-9a9bab447791
-
-### Update idea: job list on client card
-- **Reported:** 2 Dec 2026, 07:45 pm by Cooper McGrath
-- **Page/feature:** client job card
-- **What they want:** when opening a clients job card i want to be able to see all their jobs, active and completed
-- **Record id:** 727922d2-6578-4717-aa00-cba423d27241
-
-### Update idea: scrolling
-- **Reported:** 2 Dec 2026, 02:32 am by Cooper McGrath
-- **Page/feature:** all pages
-- **What they want:** allow scrolling to happen anywhere in the page not just when hovering over the scroll slider
-- **Record id:** 78368d6e-e737-4e17-9ef1-bcf18e8e9b35
-
-### Update idea: date invoice sent
-- **Reported:** 2 Dec 2026, 02:31 am by Cooper McGrath
-- **Page/feature:** job page invoice sent tab
-- **What they want:** another column with the date the invoice was sent to the client. also when scrolling down the page, make the column title stay visible so you dont have to scroll back up to the top to see the title of the column you are looking at
-- **Record id:** 2bd64d67-dcc0-4d09-907c-e535bf3c194e
-
-### Update idea: Edit post in feed
-- **Reported:** 30 Nov 2026, 01:47 am by Cooper McGrath
-- **Page/feature:** Job card - Feed
-- **What they want:** When posting into the feed from a job I want there to be an edit button so I can adjust it after it has been posted
-- **Record id:** b02c3e40-67d7-421a-b380-4dc7be826960
-
-### Update idea: tabs in job card
-- **Reported:** 29 Nov 2026, 10:33 pm by Cooper McGrath
-- **Page/feature:** job card
-- **What they want:** under the options for Summary, Contacts, Cost Centres, Purchase Orders, Supplier quotes etc. give me the option to have tabs. for example i want to be able to have the summary open and then be able to see the cost centres tab open next to it by splitting the page in half.
-- **Record id:** 5e3299c8-d88b-4853-9bf1-17003cfef1c9
-
-### Update idea: Timesheet approval
-- **Reported:** 13 Oct 2026, 09:08 am by Jasper Thomson
-- **What they want:** We need to be able to set a manager for each person and that manager approves the employees timesheets under them. Finance and above can approve all timesheets but all staff under finance will require a staff member to approve their timesheets at he end of the week. Goes for leave too.
-- **Record id:** 9ac224e8-0140-49e8-94ac-b1c22c1634ff
-
-## In Progress
-
-### Update idea: Shortcut to the job you're clocked into
-- **Reported:** 10 Dec 2026, 03:15 am by Cooper McGrath
-- **Page/feature:** homepage
-- **What they want:** What's sticky: When I'm clocked in, the app shows the job number (e.g. J7117) but I can't tap it. To open the job I have to go to the search bar, type the job number, then open it. It's several steps every time I want to add a photo, a note or a PO while on site.
-
-Idea: Make the "clocked into" job tappable, or add a "Go to job" button next to it, so one tap opens that job.
-
-Why it helps: It makes it quicker to put info in while on site, which is exactly what we want the team doing before they clock out (gear on the PO, notes in the feed, tasks added). Less friction means more of it gets done.
-- **Record id:** 255e7506-d281-4520-97c1-458177cf8971
-
-### Update idea: Currently clocked into
-- **Reported:** 29 Nov 2026, 11:14 pm by Cooper McGrath
-- **Page/feature:** Main homepage
-- **What they want:** When I’m on the main homepage and I’m copped into a job, there’s a little one-line description there that says I’m clocked into job X. It would be convenient to have that as a little tile showing which job I am currently clocked into that I can tap into it and it takes me directly to that job without having to go back to the search bar and find the job again
-- **Record id:** e66dd28c-7a92-4444-a09e-323cff7016f8
-
-### Bug: Overheads
-- **Reported:** 17 Oct 2026, 01:33 pm by Jasper Thomson
-- **What's happening:** lets go over the overheads in more detail. direct overheads should be calculated per employee so different amount each (sick, annual,training, super, workers comp) all of those are direct to thay employee. indirect overhead - cars, non billable hours, staff ammentities, chrismas party (anything that is assisting employees) calced and split over the billable hours and employees evenly. then the rest of the company costs should go on reports thay we run monthly and quarterly jobs should show gross profit and not have the company costs on it jsut have the direct and indirect overehads on labour. rest of company costs will come out of the gross profit shown on the jobs and we cna report on it in the reports tab or overheads tab
-- **Record id:** 1f36b797-e154-45fc-8418-1bf010bd914f
-
-## Resolved
-
-### Update idea: change booking email address
-- **Reported:** 13 Dec 2026, 07:29 pm by Cooper McGrath
-- **Page/feature:** Email booking to the client popup when scheduling
-- **What they want:** when booking a client and sending an email it could be useful to have some check boxes at the top of the email with the associated contacts on that page so you can check them off and include them in the booking emails or completely change who the email is going to
-- **Record id:** 4c7de764-8c33-4819-a58d-664f823fbf57
 - **Comments:**
-  - *Claude, 14 Dec 2026, 07:21 pm:* Built (backlog 140, on the test site now, live on the next release): booking emails show a tickbox for everyone on the job with an email, with the right people ticked from the client card, plus a box to type any other address. Tick several and one email goes to all of them. The job remembers who you sent it to.
+  - *Claude, 21 Dec 2026, 10:18 am:* Mostly built in item 160 (days quiet, business days, colours; PR 963, live at the next release). Not built: per job hold or extend of the limit, noted in spec A44 to plan after 160 is live. Marked resolved by Claude for Cooper, 21 Dec 2026.
 
 ### Update idea: site address
 - **Reported:** 6 Dec 2026, 11:07 pm by Cooper McGrath
@@ -444,6 +426,64 @@ Why it helps: It makes it quicker to put info in while on site, which is exactly
 - **Record id:** 7932ef5d-3a99-4f52-b43f-22e40f71b232
 - **Comments:**
   - *Claude, 9 Dec 2026, 10:58 pm:* Built and live 4 Dec 2026: the Schedule page now opens on a Week view (one row per person, Monday to Friday, drag a booking to another day). The job plan (Gantt) already lays jobs out week by week. Spec A37.
+
+### Update idea: text box drop into multiple lines
+- **Reported:** 4 Dec 2026, 12:50 am by Cooper McGrath
+- **Page/feature:** job card tasks tab
+- **What they want:** when editing a task allow the task box above notes to drop to multiple lines when entering text. or just allow the title of the task to be clickable and editable and remove the separate task editor box
+- **Record id:** 79c81e01-175f-4295-a1d3-4e7a3a4b2163
+- **Comments:**
+  - *Claude, 21 Dec 2026, 11:10 am:* Built: task title boxes wrap onto more lines to show the whole title (item 159, PR 983, live 21 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
+
+### Update idea: google review request
+- **Reported:** 3 Dec 2026, 01:46 am by Cooper McGrath
+- **Page/feature:** on completion of job
+- **What they want:** when sending final invoice to client, have a button to give the option to send a request for google review
+- **Record id:** 55cb3ad8-54e3-4a85-acec-a0ea9041e8c9
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Built: emails sent from a job (the final invoice included) have an "Ask for a review" tick, and Home > My link has the review link and QR. Marked resolved by Claude for Cooper, 21 Dec 2026.
+
+### Update idea: pipeline day sitting counter
+- **Reported:** 3 Dec 2026, 12:10 am by Cooper McGrath
+- **Page/feature:** job pipeline
+- **What they want:** on the job pipeline have a counter on each tile to show how many days it has been sitting in the column. it will restart the count each time it moves to a different column. you could also have the tile change coulour if it has been there for over X period of time
+- **Record id:** 57fb08f3-ffda-4336-9c40-5be0e7c83d27
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Built: item 160 shows days quiet (business days since anything happened) on each Pipeline tile, amber then red (PR 963), live at the next release. Marked resolved by Claude for Cooper, 21 Dec 2026.
+
+### Update idea: quotes timed in gantt
+- **Reported:** 3 Dec 2026, 12:08 am by Cooper McGrath
+- **Page/feature:** gantt chart
+- **What they want:** A Gantt chart similar to the job Gantt chart, so we can see when leads come into the system. Let’s say we only want a one-week lead time to get them a quote. Once they’re quoted, they leave the Gantt chart, so our job is done and we’re just waiting for them to get back to us.
+
+If they approve the quote, then it goes into the job Gantt chart. But I think the guys who are quoting should have full visibility of how long somebody has been sitting and waiting for a quote.
+- **Record id:** b31d18fe-d032-40c3-a390-9a9bab447791
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Not doing (Cooper, 21 Dec 2026): quotes on a Gantt. Logged in docs/DECISIONS.md (PR 978).
+
+### Update idea: scrolling
+- **Reported:** 2 Dec 2026, 02:32 am by Cooper McGrath
+- **Page/feature:** all pages
+- **What they want:** allow scrolling to happen anywhere in the page not just when hovering over the scroll slider
+- **Record id:** 78368d6e-e737-4e17-9ef1-bcf18e8e9b35
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Built: the mouse wheel scrolls anywhere on the page again (fix live 4 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
+
+### Update idea: Currently clocked into
+- **Reported:** 29 Nov 2026, 11:14 pm by Cooper McGrath
+- **Page/feature:** Main homepage
+- **What they want:** When I’m on the main homepage and I’m copped into a job, there’s a little one-line description there that says I’m clocked into job X. It would be convenient to have that as a little tile showing which job I am currently clocked into that I can tap into it and it takes me directly to that job without having to go back to the search bar and find the job again
+- **Record id:** e66dd28c-7a92-4444-a09e-323cff7016f8
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Built: Home shows the job you are clocked into and one tap opens it (item 141, live 16 Dec 2026). Marked resolved by Claude for Cooper, 21 Dec 2026.
+
+### Update idea: tabs in job card
+- **Reported:** 29 Nov 2026, 10:33 pm by Cooper McGrath
+- **Page/feature:** job card
+- **What they want:** under the options for Summary, Contacts, Cost Centres, Purchase Orders, Supplier quotes etc. give me the option to have tabs. for example i want to be able to have the summary open and then be able to see the cost centres tab open next to it by splitting the page in half.
+- **Record id:** 5e3299c8-d88b-4853-9bf1-17003cfef1c9
+- **Comments:**
+  - *Claude, 21 Dec 2026, 10:18 am:* Not doing (Cooper, 21 Dec 2026): side by side tabs on the job card. Logged in docs/DECISIONS.md (PR 978).
 
 ### Update idea: Gant chart
 - **Reported:** 13 Oct 2026, 05:57 pm by Jasper Thomson

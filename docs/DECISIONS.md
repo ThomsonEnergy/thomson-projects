@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): backlog 186 gains + New (one button always in view, no type to pick) and the open note beside the list like the Inbox. Out of the ready pile until Cooper's yes to those two. 6 to 7.5 hours.
 - 23 Dec 2026 (Cooper): Schedule Week view boxes always cover 6am to 4pm, straight to the site, no migration: one late booking no longer shrinks every bar in the week, it stops at the edge with its real times. The Day board still widens (spec A37).
 - 23 Dec 2026 (Cooper): item 177 straight to the site, no migration: Inbox > Mine shows real conversations only, one row per job, search is an icon on a phone (spec A18). The Follow up button with an AI chase is held back as backlog 188 until staging has an AI key.
 - 23 Dec 2026 (Jasper): yes to making the TEops repo private (Free plan). Only the owner can flip it: clicks in `docs/OWNER_TODOS.md`; a chat then changes the staging test password. History searched, no keys. `CLAUDE.md`: GitHub does not enforce `check`, chats wait for the tick.
@@ -21,6 +22,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Jasper): yes to backlog 169 (site report double ups): office clears flags, combined report above the separate ones, costs correct themselves. Ready to build.
 - 22 Dec 2026 (Cooper): backlog 186 takes in all three extras: Add a line, photos in a note, favourites. Part B now 5 to 6 hours, one migration. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): backlog 186 changed: everyone can edit every Knowledge entry (crew add things on site), Delete stays as now. Old copies and deleted notes can be brought back, typing survives no signal: one migration, 3 to 4 hours. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): backlog 186 planned: Edit in Knowledge is broken (hides the text), fix straight to the site; then tap the writing to edit it in place, saves by itself. No migration, about 2 hours. Waiting on Cooper's yes.
