@@ -1,8 +1,10 @@
 # 152. Site plan on any proposal: aerial picture to scale, trenches and garden lights
 
-**Status:** Replaced 17 Dec 2026 by item 153: the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask.
+**Status:** Replaced 17 Dec 2026 by item 153.
 
 **Stage:** planned
+
+Item 153 replaces this one: the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask.
 
 **Summary:** Any quote can carry a Site plan: a drone shot or Google Earth picture set to scale, trenches, pits, conduit and garden lights drawn on it with marks that stay movable, metres and counts offered as quote lines, the plan as its own page in the proposal. No new proposal type. Item 114 (Air Conditioning type) builds on it.
 
