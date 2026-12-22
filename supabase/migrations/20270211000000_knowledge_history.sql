@@ -128,7 +128,11 @@ declare
   last knowledge_versions;
 begin
   if (new.title, new.category, new.content) is not distinct from (old.title, old.category, old.content) then
-    if me is not null then new.created_by := old.created_by; end if;
+    if me is not null then
+      new.created_by := old.created_by;
+      new.updated_by := old.updated_by;
+      new.updated_at := old.updated_at;
+    end if;
     return new;
   end if;
   new.updated_at := now();

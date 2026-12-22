@@ -41,21 +41,32 @@ const kbNote = (() => {
   const pending = {};    // entry id -> photos still going up, or failed and waiting for Retry
   const $ = (sel) => n.row.querySelector(sel);
   const dirty = () => Object.keys(n.now).some(f => n.now[f] !== n.base[f]);
+  // typed and not on the server, or sent with no answer yet
+  const unsaved = () => dirty() || n.sent.length > 0;
+  let turn = 0;          // the newest open or close: a slower one before it gives way
   const same = (a, b) => Object.keys(a).every(f => a[f] === b[f]);
 
-  async function open(entry, row, query) {
+  // find() gives { entry, row } as they are now: the list may be redrawn while the text loads.
+  async function open(id, find, query) {
+    const mine = ++turn;
     const { data, error } = await supabaseClient.from('knowledge_entries')
-      .select('title, category, content, updated_at, updated_by, extraction_error').eq('id', entry.id).maybeSingle();
+      .select('title, category, content, updated_at, updated_by, extraction_error').eq('id', id).maybeSingle();
+    if (mine !== turn) return false;
     if (error) { showToast(friendlyError(error), { error: true }); return false; }
     if (!data) { showToast('This entry has been deleted.', { error: true }); return false; }
+    // One tab per draft: a second tab on the same entry keeps its own.
+    let key = id, release = await kbHold(`kb-note:${ctx.uid}:${key}`);
+    for (let tab = 2; !release && tab < 10; tab++) { key = `${id}~${tab}`; release = await kbHold(`kb-note:${ctx.uid}:${key}`); }
+    const { entry, row } = find() || {};
+    if (mine !== turn || !row) { release?.(); return false; }
     const pdf = kbIsPdf(entry);
     const text = data.content || '';
     const base = { title: data.title || '', category: data.category || '' };
     if (!pdf) base.content = text;
-    n = { entry, row, query, pdf, text, base, now: { ...base }, opened: { ...base }, at: data.updated_at,
-      reading: entry.entry_type !== 'text' && !text && !data.extraction_error, busy: Promise.resolve(), timer: 0, logged: false, photos: [] };
-    const draft = kbDrafts.get(ctx.uid, entry.id);
-    if (draft) { n.base = draft.base; n.now = draft.now; n.at = draft.at; }
+    n = { entry, row, key, release, sent: [], query, pdf, text, base, now: { ...base }, opened: { ...base }, at: data.updated_at,
+      reading: !text && ctx.waitingForText({ ...entry, extraction_error: data.extraction_error }), busy: Promise.resolve(), timer: 0, logged: false, photos: [] };
+    const draft = kbDrafts.get(ctx.uid, key);
+    if (draft) { n.base = draft.base; n.now = draft.now; n.at = draft.at; n.sent = draft.sent || []; }
     draw();
     loadPhotos();
     if (draft) save();
@@ -152,14 +163,16 @@ const kbNote = (() => {
   }
 
   function wire() {
+    // Only while this is still the open entry: a box on its way out must not write into the next one.
     const note = n;
-    $('.kb-title-in').addEventListener('input', (e) => typed('title', e.target.value));
-    $('.kb-cat-in').addEventListener('change', (e) => { typed('category', e.target.value); soon(150); });
-    $('.kb-text-in')?.addEventListener('input', (e) => typed('content', e.target.value));
-    n.row.querySelectorAll('.kb-title-in, .kb-text-in').forEach(el => el.addEventListener('blur', () => { if (n === note && dirty()) soon(150); }));
-    $('.kb-title-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
-    $('.kb-close').addEventListener('click', () => close());
-    $('.kb-undo').addEventListener('click', () => {
+    const on = (sel, type, fn) => $(sel)?.addEventListener(type, (e) => { if (n === note) fn(e); });
+    on('.kb-title-in', 'input', (e) => typed('title', e.target.value));
+    on('.kb-cat-in', 'change', (e) => { typed('category', e.target.value); soon(150); });
+    on('.kb-text-in', 'input', (e) => typed('content', e.target.value));
+    for (const sel of ['.kb-title-in', '.kb-text-in']) on(sel, 'blur', () => { if (dirty()) soon(150); });
+    on('.kb-title-in', 'keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+    on('.kb-close', 'click', close);
+    on('.kb-undo', 'click', () => {
       const was = n.now;
       n.now = { ...n.opened };
       n.opened = was;
@@ -168,17 +181,17 @@ const kbNote = (() => {
       fill();
       save();
     });
-    $('.kb-changed').addEventListener('click', openHistory);
-    $('.kb-text').addEventListener('click', async (e) => {
+    on('.kb-changed', 'click', openHistory);
+    on('.kb-text', 'click', async (e) => {
       const btn = e.target.closest('.kb-copy');
       if (!btn) return;
       try { await navigator.clipboard.writeText(btn.dataset.copy); showToast('Copied'); }
       catch (err) { showToast('Could not copy. Hold on the text to copy it.', { error: true }); }
     });
-    $('.kb-line')?.addEventListener('submit', (e) => { e.preventDefault(); addLine(); });
-    $('.kb-photo-in').addEventListener('change', (e) => { addPhotos([...e.target.files]); e.target.value = ''; });
-    $('.kb-open-file')?.addEventListener('click', () => kbOpenFile(n.entry));
-    $('.kb-reread')?.addEventListener('click', () => ctx.reread(n.entry));
+    $('.kb-line')?.addEventListener('submit', (e) => { e.preventDefault(); if (n === note) addLine(); });
+    on('.kb-photo-in', 'change', (e) => { addPhotos([...e.target.files]); e.target.value = ''; });
+    on('.kb-open-file', 'click', () => kbOpenFile(n.entry));
+    on('.kb-reread', 'click', () => ctx.reread(n.entry));
     const del = $('.kb-delete');
     if (del) holdToConfirm(del, () => remove(del));
   }
@@ -192,8 +205,8 @@ const kbNote = (() => {
     soon(1000);
   }
   function keep() {
-    if (!dirty()) { kbDrafts.drop(ctx.uid, n.entry.id); return; }
-    n.kept = kbDrafts.put(ctx.uid, n.entry.id, { base: n.base, now: n.now, at: n.at });
+    if (!unsaved()) { kbDrafts.drop(ctx.uid, n.key); return; }
+    n.kept = kbDrafts.put(ctx.uid, n.key, { base: n.base, now: n.now, at: n.at, sent: n.sent });
   }
   function soon(ms) { clearTimeout(n.timer); n.timer = setTimeout(save, ms); }
   function state(text, bad) {
@@ -217,17 +230,17 @@ const kbNote = (() => {
   function save() { clearTimeout(n.timer); return inTurn(saveNow); }
 
   async function saveNow() {
-    if (!dirty()) { if (n.saveState !== 'saved') { n.saveState = 'saved'; state(''); problem(''); } return; }
-    state('Saving...');
+    if (!unsaved()) { if (n.saveState !== 'saved') { n.saveState = 'saved'; state(''); problem(''); } return; }
     const note = n;
-    const sent = { ...n.now };
-    const res = await kbPush(n.entry.id, { base: n.base, now: sent, at: n.at });
+    const sent = kbFilled(n); // a cleared title waits here while the rest is saved
+    if (same(sent, n.base) && !n.sent.length) { n.saveState = 'empty'; problem(''); return state('Not saved: it cannot be empty', true); }
+    state('Saving...');
+    const res = await kbPush(ctx.uid, n.key, { base: n.base, now: sent, at: n.at, sent: n.sent });
     if (n !== note) return;
     n.saveState = res.state;
     if (res.state !== 'conflict' && res.state !== 'error' && res.state !== 'gone') problem('');
     if (res.state === 'saved') return saved(sent, res);
     if (res.state === 'waiting') return state(n.kept === false ? 'No signal, and this device is full: keep this page open' : 'Waiting to send', n.kept === false);
-    if (res.state === 'empty') return state('Not saved: it cannot be empty', true);
     state('Not saved', true);
     if (res.state === 'conflict') return conflict(res.latest);
     if (res.state === 'gone') return problem('Someone deleted this entry. What you typed is kept on this device: bring the entry back from Recently deleted, then open it again.');
@@ -242,6 +255,7 @@ const kbNote = (() => {
     n.opened = undo.conflict ? { ...res.values } : undo.values;
     n.base = { ...res.values };
     n.at = res.at;
+    n.sent = [];
     Object.assign(n.entry, { title: n.base.title, category: n.base.category, updated_at: n.at, updated_by: res.wrote ? ctx.uid : n.entry.updated_by });
     keep();
     fill();
@@ -256,30 +270,46 @@ const kbNote = (() => {
     problem(`${escapeHtml(who)} changed this while you were typing. Your text is still here. <button type="button" class="btn-sm kb-mine">Keep mine</button> <button type="button" class="secondary btn-sm kb-theirs">Use theirs</button> <span class="subtitle">Either way the other one stays in the old copies or under Undo.</span>`, el => {
       const theirs = {};
       for (const f of Object.keys(n.now)) theirs[f] = latest[f] || '';
-      el.querySelector('.kb-mine').onclick = () => { n.base = theirs; n.at = latest.updated_at; keep(); save(); };
+      el.querySelector('.kb-mine').onclick = () => {
+        // only what clashed: a title they changed and I did not stays theirs
+        n.now = kbMerge({ base: n.base, now: n.now, sent: n.sent }, latest).values;
+        n.base = theirs; n.at = latest.updated_at; n.sent = [];
+        keep(); fill(); save();
+      };
       el.querySelector('.kb-theirs').onclick = () => {
-        n.opened = n.now; n.now = { ...theirs }; n.base = theirs; n.at = latest.updated_at; n.undone = false;
+        n.opened = n.now; n.now = { ...theirs }; n.base = theirs; n.at = latest.updated_at; n.sent = []; n.undone = false;
         n.entry.updated_by = latest.updated_by; n.entry.updated_at = latest.updated_at;
         keep(); fill(); drawChanged(); n.saveState = 'saved'; problem(''); state('');
       };
     });
   }
 
+  // Everything typed goes up, a line still in its box included. False when it is not safe to leave.
+  async function settle() {
+    const note = n;
+    if (!addLine()) return false;
+    const filled = kbFilled(n);
+    if (!same(filled, n.now)) {
+      n.now = filled;
+      keep();
+      fill();
+      showToast(n.pdf || filled.content === n.base.content ? 'Left as it was: an entry cannot be empty.' : 'The title was left as it was: it cannot be empty.');
+    }
+    if (unsaved()) await save(); else await n.busy;
+    return n !== note || !unsaved() || (n.saveState === 'waiting' && n.kept !== false) || n.saveState === 'gone';
+  }
   async function close() {
+    turn++; // an entry still loading does not open after this
     if (!n) return true;
     const note = n;
-    if (dirty()) await save(); else await n.busy;
-    if (n !== note) return true;
-    if (dirty() && n.saveState === 'empty') {
-      kbDrafts.drop(ctx.uid, n.entry.id);
-      showToast('Left as it was: an entry cannot be empty.');
-    } else if (dirty() && !(n.saveState === 'waiting' && n.kept !== false) && n.saveState !== 'gone') return false;
-    fold();
+    if (!await settle()) return false;
+    if (n === note) fold();
     return true;
   }
   function fold() {
-    const { row, entry } = n;
-    clearTimeout(n.timer);
+    const { row, entry, release, timer } = n;
+    clearTimeout(timer);
+    release();
     n = null;
     row.classList.remove('is-open');
     row.querySelector('.kb-open').remove();
@@ -287,17 +317,19 @@ const kbNote = (() => {
   }
 
   // ---------- add a line ----------
+  const lineTyped = () => ($('.kb-line-in')?.value || '').trim();
   function addLine() {
     const input = $('.kb-line-in');
-    const text = input.value.trim();
-    if (!text) return;
+    const text = lineTyped();
+    if (!text) return true;
     const lines = kbDrafts.lines(ctx.uid);
     lines.push({ key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, entry_id: n.entry.id, text });
-    if (!kbDrafts.putLines(ctx.uid, lines)) { showToast('This device is full, so the line could not be kept. It is still in the box.', { error: true }); return; }
+    if (!kbDrafts.putLines(ctx.uid, lines)) { showToast('This device is full, so the line could not be kept. It is still in the box.', { error: true }); return false; }
     input.value = '';
     drawLines();
     if (dirty()) save();
     inTurn(() => ctx.sendLines());
+    return true;
   }
   // A line reached the server: show it, on top of anything typed since.
   function lineSent(line, result) {
@@ -306,7 +338,7 @@ const kbNote = (() => {
     const mine = kbMerge({ base: n.base, now: n.now }, theirs);
     if (!mine.conflict) { // otherwise the next save sorts it out
       const undo = kbMerge({ base: n.base, now: n.opened }, theirs);
-      n.now = mine.values; n.base = theirs; n.at = result.updated_at;
+      n.now = mine.values; n.base = theirs; n.at = result.updated_at; n.sent = [];
       if (!undo.conflict) n.opened = undo.values;
       keep();
       fill();
@@ -394,9 +426,9 @@ const kbNote = (() => {
 
   // ---------- old copies, delete ----------
   async function openHistory() {
-    if (dirty()) await save();
+    await settle();
     if (!n) return;
-    const { entry } = n;
+    const { entry, key } = n;
     const overlay = openModal('<h2>Old copies</h2><p class="subtitle">Loading...</p>', { maxWidth: 640, closeOnBackdrop: true });
     const card = overlay.querySelector('.card');
     const { data, error } = await supabaseClient.from('knowledge_versions').select('id, title, category, content, changed_by, changed_at')
@@ -417,19 +449,20 @@ const kbNote = (() => {
         </details>`).join('')}`;
     card.querySelector('.kb-x').onclick = () => overlay.remove();
     card.querySelectorAll('.kb-back').forEach(b => b.addEventListener('click', async () => {
+      if (n && unsaved()) { showToast('What you typed is not saved yet. Sort that out first, then put this back.', { error: true }); return; }
       b.disabled = true;
       const { error: err } = await supabaseClient.rpc('kb_restore_version', { p_version_id: b.dataset.id });
       if (err) { b.disabled = false; showToast(friendlyError(err), { error: true }); return; }
       logActivity('knowledge_entry', entry.id, 'updated', `Put back an old copy of "${entry.title}" in the Knowledge Base`);
       overlay.remove();
-      kbDrafts.drop(ctx.uid, entry.id);
+      kbDrafts.drop(ctx.uid, key);
       showToast('Put back. What was there is now in the old copies.');
       await ctx.reopen(entry.id);
     }));
   }
 
   async function remove(btn) {
-    const { entry } = n;
+    const { entry, key } = n;
     btn.disabled = true;
     const { data, error } = await supabaseClient.from('knowledge_entries').delete().eq('id', entry.id).select('id');
     if (error || !data.length) {
@@ -437,7 +470,7 @@ const kbNote = (() => {
       showToast(`Not deleted: ${error ? friendlyError(error) : 'only whoever added it, or the office, can delete it.'}`, { error: true });
       return;
     }
-    kbDrafts.drop(ctx.uid, entry.id);
+    kbDrafts.drop(ctx.uid, key);
     logActivity('knowledge_entry', entry.id, 'deleted', `Deleted "${entry.title}" from the Knowledge Base`);
     showToast('Deleted. It is kept in Recently deleted.');
     drop();
@@ -445,24 +478,26 @@ const kbNote = (() => {
   }
   // Lets go of the open entry without saving (deleted, or about to be loaded again).
   function drop() {
+    turn++;
     if (!n) return;
     clearTimeout(n.timer);
+    n.release();
     n.row.classList.remove('is-open');
     n.row.querySelector('.kb-open')?.remove();
     n = null;
   }
 
   window.addEventListener('beforeunload', (e) => {
-    const unsaved = n && dirty() && n.saveState !== 'waiting';
-    if (unsaved || Object.values(pending).some(list => list.length)) { e.preventDefault(); e.returnValue = ''; }
+    const losing = n && ((unsaved() && n.saveState !== 'waiting') || lineTyped());
+    if (losing || Object.values(pending).some(list => list.length)) { e.preventDefault(); e.returnValue = ''; }
   });
 
   return {
     setUp(c) { ctx = c; },
     open, close, drop, save, lineSent, drawLines,
     get id() { return n ? n.entry.id : null; },
+    get key() { return n ? n.key : null; },
     get row() { return n ? n.row : null; },
-    get dirty() { return !!n && dirty(); },
     get reading() { return !!n && n.reading; },
     waiting: () => !!n && n.saveState === 'waiting',
   };

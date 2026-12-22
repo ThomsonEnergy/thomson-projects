@@ -37,12 +37,13 @@ const kbList = (() => {
     }
     // the open entry keeps its own object, the editor is holding it
     const open = kbNote.id && entries.find(e => e.id === kbNote.id);
+    const fresh = list.data.find(e => e.id === kbNote.id);
     entries = list.data.map(e => (open && e.id === open.id ? open : e));
     hasText = new Set((withText.data || []).map(r => r.id));
     names = Object.fromEntries((people.data || []).map(p => [p.id, p.full_name]));
     favourites = new Set((favs.data || []).map(f => f.entry_id));
     watchReads();
-    if (kbNote.reading && hasText.has(kbNote.id)) await reopen(kbNote.id); // its text has arrived
+    if (kbNote.reading && fresh && !waitingForText(fresh)) await reopen(kbNote.id); // its text has arrived, or why it will not
     render();
   }
   async function loadJobs() {
@@ -106,7 +107,7 @@ const kbList = (() => {
     const lines = kbDrafts.lines(me).filter(l => l.entry_id === e.id);
     if (kbNote.id !== e.id) {
       if (stuck[e.id]) out += line('Your change is not saved yet: open it to sort it out.', true);
-      else if (lines.length || kbDrafts.get(me, e.id)) out += line('Waiting to send.');
+      else if (lines.length || kbDrafts.has(me, e.id)) out += line('Waiting to send.');
     }
     const j = jobs[e.id];
     const stop = j ? ` <button type="button" class="kb-link kb-stop" data-job="${j.id}">Stop</button>` : '';
@@ -147,10 +148,14 @@ const kbList = (() => {
     const turn = ++opening;
     if (!await kbNote.close()) { kbNote.row.scrollIntoView({ block: 'nearest' }); return; } // says why it is not saved
     if (turn !== opening) return;
-    const entry = entries.find(e => e.id === id);
-    const row = el('kb-list').querySelector(`[data-id="${CSS.escape(id)}"]`);
-    if (!entry || !row) return;
-    if (!await kbNote.open(entry, row, query)) return;
+    while (sending === id) await sendingDone; // what was typed offline is on its way up: open it with that in
+    const find = () => {
+      const entry = entries.find(e => e.id === id);
+      const row = el('kb-list').querySelector(`[data-id="${CSS.escape(id)}"]`);
+      return entry && row ? { entry, row } : null;
+    };
+    if (turn !== opening || !find() || !await kbNote.open(id, find, query)) return;
+    const { entry, row } = find();
     row.querySelector('.kb-job').innerHTML = statusLine(entry);
     wireStop(row);
     if (!quiet) row.scrollIntoView({ block: 'nearest' });
@@ -193,16 +198,27 @@ const kbList = (() => {
   }
 
   // ---------- what is still on this device ----------
+  let sending = null, sendingDone = null, busySending = false;
   async function sendWaiting() {
-    if (!me) return;
+    if (!me || busySending) return;
+    busySending = true;
+    try { await sendAllWaiting(); } finally { busySending = false; }
+  }
+  async function sendAllWaiting() {
     await sendLines();
-    for (const id of kbDrafts.ids(me)) {
-      if (id === kbNote.id) { if (kbNote.waiting()) kbNote.save(); continue; }
-      const res = await kbPush(id, kbDrafts.get(me, id));
+    if (kbNote.waiting()) kbNote.save();
+    for (const key of kbDrafts.keys(me)) {
+      const id = key.split('~')[0];
+      const release = await kbHold(`kb-note:${me}:${key}`);
+      if (!release) continue; // open here or in another tab: the editor there sends it
+      const draft = key === kbNote.key ? null : kbDrafts.get(me, key); // (a browser without locks)
+      if (!draft) { release(); continue; }
+      let res;
+      sending = id;
+      sendingDone = kbPush(me, key, draft).then(r => { res = r; if (r.state === 'saved') kbDrafts.drop(me, key); }).finally(() => { sending = null; release(); });
+      await sendingDone;
       if (res.state === 'waiting') return;
-      if (id === kbNote.id) continue; // opened meanwhile: the editor has it now
       if (res.state === 'saved') {
-        kbDrafts.drop(me, id);
         delete stuck[id];
         const e = entries.find(x => x.id === id);
         if (e) Object.assign(e, { title: res.values.title, category: res.values.category, updated_at: res.at, updated_by: me });
@@ -345,7 +361,7 @@ const kbList = (() => {
     me = uid;
     pricing = isPricingRole(role);
     kbNote.setUp({
-      uid, pricing, canDelete, sendLines, reopen,
+      uid, pricing, canDelete, waitingForText, sendLines, reopen,
       nameOf: (id) => names[id] || 'Someone',
       reread: openReadPanel,
       changed: (e) => { delete stuck[e.id]; hasText.add(e.id); },
@@ -363,7 +379,7 @@ const kbList = (() => {
     el('kb-deleted-btn').addEventListener('click', openDeleted);
     window.addEventListener('online', sendWaiting);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) sendWaiting(); });
-    setInterval(() => { if (kbNote.waiting() || kbDrafts.lines(me).length || kbDrafts.ids(me).length) sendWaiting(); }, 30000);
+    setInterval(() => { if (kbNote.waiting() || kbDrafts.lines(me).length || kbDrafts.keys(me).length) sendWaiting(); }, 30000);
 
     await load();
     const asked = new URLSearchParams(location.search).get('q'); // from Search everything

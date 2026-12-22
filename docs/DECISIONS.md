@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): Batch 186 built, into `staging`: Knowledge entries are edited by tapping the writing, saved by themselves, with old copies, Recently deleted, Add a line, photos and stars; everyone edits, only the adder and pricing roles delete. Migration 20270211000000. Spec A32.
 - 23 Dec 2026 (Cooper): yes to backlog 190, ready to build: after a failed Email owners run, the button sends only to the ones that failed. Goes into `staging` after Jasper's PR 935.
 - 23 Dec 2026 (Cooper): item 179 (every job on the client card) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/fervent-rubin-tnjugy`. The overlap on `clients.html` is small, settled in PR 935 when it next takes in `main`.
 - 23 Dec 2026 (Cooper): batch 181 (187 Urgent everywhere, 189 last 5 jobs in search, 181 quick buttons on a job on a phone) claimed, building in `claude/confident-brahmagupta-bhxaf9`.

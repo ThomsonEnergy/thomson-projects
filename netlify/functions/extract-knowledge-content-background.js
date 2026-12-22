@@ -269,9 +269,20 @@ exports.handler = async (event) => {
   const { supabaseAdmin } = auth;
   let entryId;
   let readWarning = null;
-  const saveProgress = async (partialContent) => {
-    await supabaseAdmin.from('knowledge_entries').update({ content: partialContent }).eq('id', entryId);
+  // The text can be opened and changed while a long one is still being read (item 186): each write goes
+  // in only on top of this read's own last write, so it never lands on what a person has typed.
+  let lastText = null;
+  const saveText = async (patch) => {
+    for (let tries = 0; tries < 3; tries++) {
+      const { data: now, error } = await supabaseAdmin.from('knowledge_entries').select('content, updated_at').eq('id', entryId).maybeSingle();
+      if (error) throw error;
+      if (!now || (now.content || null) !== lastText) return;
+      const { data, error: saveError } = await supabaseAdmin.from('knowledge_entries').update(patch).eq('id', entryId).eq('updated_at', now.updated_at).select('id');
+      if (saveError) throw saveError;
+      if (data.length) { lastText = patch.content || null; return; }
+    }
   };
+  const saveProgress = (partialContent) => saveText({ content: partialContent });
 
   try {
     const body = JSON.parse(event.body || '{}');
@@ -311,7 +322,7 @@ exports.handler = async (event) => {
       return { statusCode: 202, body: '' };
     }
 
-    await supabaseAdmin.from('knowledge_entries').update({ content, extraction_error: readWarning }).eq('id', entryId);
+    await saveText({ content, extraction_error: readWarning });
   } catch (err) {
     console.error('background extraction failed:', err);
     if (entryId) {
