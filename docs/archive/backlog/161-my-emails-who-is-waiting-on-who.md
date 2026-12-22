@@ -1,8 +1,8 @@
 # 161. My emails: my client conversations, who is waiting on who
 
-**Status:** Built 22 Dec 2026, on `staging` with PR 1042 (batch 161). Spec A18. Approved 22 Dec 2026 (Cooper), record 19a9970c.
+**Status:** Built 22 Dec 2026, PR 1042 (batch 161), live 22 Dec 2026 (release PR 1053, migration 20270206000000). Spec A18. Approved 22 Dec 2026 (Cooper), record 19a9970c.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Cooper
 

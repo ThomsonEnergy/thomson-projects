@@ -1,8 +1,8 @@
 # 158. Schedule page easier to read at a glance
 
-**Status:** Built 22 Dec 2026 (Cooper, record dc60dbad), on `staging` for the next release. What was built: spec A37.
+**Status:** Built 22 Dec 2026 (Cooper, record dc60dbad), live 22 Dec 2026 (release PR 1053). What was built: spec A37.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Cooper
 
