@@ -10,11 +10,14 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): Knowledge: Edit shows the writing again and every login can edit (Delete as before), straight to the site, no migration. Yes to the rest of backlog 186, ready to build. Spec A32.
 - 23 Dec 2026 (Cooper): client portal sign-in tightened, straight to the site, no migration (built 185, spec A35): tries limited per person and place, a code works only on the device that asked, longer temporary passwords. Clients log in as before.
 - 23 Dec 2026 (Cooper): a website enquiry only matches a client whose email or phone is exactly the same (a `*` matched anyone; never happened live). Straight to the site, built 183. The portal sign-in got the same exact match (built 184).
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 186 takes in all three extras: Add a line, photos in a note, favourites. Part B now 5 to 6 hours, one migration. Waiting on Cooper's yes.
+- 22 Dec 2026 (Cooper): backlog 186 changed: everyone can edit every Knowledge entry (crew add things on site), Delete stays as now. Old copies and deleted notes can be brought back, typing survives no signal: one migration, 3 to 4 hours. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): backlog 186 planned: Edit in Knowledge is broken (hides the text), fix straight to the site; then tap the writing to edit it in place, saves by itself. No migration, about 2 hours. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): batch 177 (Inbox > Mine: no notices, one row per job, follow up in one tap) claimed, building in `claude/gallant-ritchie-v6okmp`.
 - 22 Dec 2026 (Cooper): item 178 part A built, straight to `main`: the staff check tries again when the database is slow, and emails say why in plain words instead of "Not authorized". Part B (no double sends) waits for PR 935. Spec A18.
