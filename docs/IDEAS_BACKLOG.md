@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-64 open items. Next free item number: **174**.
+65 open items. Next free item number: **175**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -77,5 +77,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 170 | [Change a job made from a lead by mistake back to a quote](backlog/170-change-a-lead-job-back-to-a-quote.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Planned 22 Dec 2026 (Cooper asked, after J7143). | `project.html`, `style.css`, `job-type.js`, `new-project.html` +2 more |
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until Jasper's item 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`; may join batch 171. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
-| 173 | [Move PO items off a job once their invoice is credited back](backlog/173-move-po-items-off-a-credited-invoice.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper asked, after PO2031). Waiting on Cooper's yes. | `20270203000000_po_move_off_credited_invoice.sql` |
+| 173 | [Move PO items off a job once their invoice is credited back](backlog/173-move-po-items-off-a-credited-invoice.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper asked, after PO2031). Waiting on Cooper's yes. Item 174 builds the friendlier flow on it. | `20270203000000_po_move_off_credited_invoice.sql` |
+| 174 | [Credit and move PO items in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper, after PO2031). Needs item 173 live first. Waiting on Cooper's 2 answers and yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
 <!-- index:end -->
