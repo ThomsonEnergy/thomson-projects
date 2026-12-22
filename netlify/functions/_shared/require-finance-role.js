@@ -6,32 +6,15 @@
 // for credit notes, which reverse money already recorded (and can
 // trigger a real refund), so use the same narrower gate rather than the
 // general pricing-role check invoicing/quoting uses.
+// Returns { supabaseAdmin, user }, or null (_shared/check-caller.js).
 
-const { getAdminClient, getAuthCheckClient } = require('./require-admin');
+const { checkCaller } = require('./check-caller');
 
 const FINANCE_ROLES = ['admin', 'finance'];
 
 async function requireFinanceRole(event) {
-  const authHeader = event.headers.authorization || event.headers.Authorization || '';
-  const token = authHeader.replace(/^Bearer\s+/i, '');
-  if (!token) return null;
-
-  const supabaseAdmin = getAdminClient();
-  const authCheckClient = getAuthCheckClient();
-
-  const { data: userData, error: userErr } = await authCheckClient.auth.getUser(token);
-  if (userErr || !userData?.user) return null;
-
-  const { data: profile, error: profileErr } = await supabaseAdmin
-    .from('profiles')
-    .select('role, active')
-    .eq('id', userData.user.id)
-    .single();
-
-  if (profileErr || !profile || !profile.active) return null;
-  if (!FINANCE_ROLES.includes(profile.role)) return null;
-
-  return { supabaseAdmin, user: userData.user };
+  const caller = await checkCaller(event, { name: 'requireFinanceRole', roles: FINANCE_ROLES });
+  return caller && { supabaseAdmin: caller.supabaseAdmin, user: caller.user };
 }
 
 module.exports = { requireFinanceRole, FINANCE_ROLES };

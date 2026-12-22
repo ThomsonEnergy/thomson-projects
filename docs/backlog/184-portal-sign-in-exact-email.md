@@ -1,4 +1,4 @@
-# 184. Portal sign-in takes only an exact email
+# 184. Portal sign-in: exact email only
 
 **Status:** Planned 23 Dec 2026, waiting on yes.
 

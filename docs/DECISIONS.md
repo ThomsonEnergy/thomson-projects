@@ -14,6 +14,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): item 178 part A built, straight to `main`: the staff check tries again when the database is slow, and emails say why in plain words instead of "Not authorized". Part B (no double sends) waits for PR 935. Spec A18.
 - 22 Dec 2026 (Cooper): item 178 part A (no false "Not authorized" when the database is slow) claimed, building in `claude/blissful-bell-aid6ts`. Part B still waits for PR 935.
 - 22 Dec 2026 (Cooper): backlog 182 saved for later, not to build yet: it may feed a bonus scheme with a counter that goes up and down with performance. Any chat planning bonuses, KPIs or scores suggests it (rule in CLAUDE.md).
 - 22 Dec 2026 (Cooper): item 180 (short Home page on a phone) claimed, building in `claude/laughing-lovelace-zdec9z`. Item 181 stays in the pile for the next chat.
@@ -26,6 +27,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 22 Dec 2026 (Cooper): yes to backlog 180: Home on a phone as slim tiles, sections each person can reorder in the Edit panel, refreshes by itself, tags can be cleared, red only when overdue, directions. No migration, about 3.5 hours, ready to build.
 - 22 Dec 2026 (Cooper): yes to backlog 179: jobs on the client card as a slim tile that opens, plus next booking on each job, tappable site counts, Call and Email, and a save question. About 2 hours, ready to build after PR 935.
 - 22 Dec 2026 (Cooper): yes to backlog 178 (bug fix): false "Not authorized" on emails was a database timeout, not permission; plus no double sends. Planned only: Cooper wants the ideas planned one at a time first, builds at the end or in separate chats.
+- 22 Dec 2026 (Cooper): yes to backlog 177 (Inbox > Mine: no notices, one row per job, names, search icon, leaves once invoiced, follow up in one tap). Ready to build on Opus 5.5, 3 to 3.5 hours. `docs/BATCHES.md`.
 - 22 Dec 2026 (Cooper): backlog 177 answers: an email leaves Mine only once its job is complete and invoiced, no call button. Mockup of names and the search icon shown, waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): five extra ideas for Mine written in backlog 177 (names, leaves when the job moves on, one tap follow up, call button, search as an icon). Waiting on Cooper to pick.
 - 22 Dec 2026 (Cooper): backlog 177 planned: Inbox > Mine drops booking and invoice notices nobody answered, one row per job, Follow up in its own group (Cooper's list 81 rows to 29). No migration, 1 to 1.5 hours. Waiting on Cooper's yes.
