@@ -49,22 +49,34 @@ const kbNote = (() => {
   // find() gives { entry, row } as they are now: the list may be redrawn while the text loads.
   async function open(id, find, query) {
     const mine = ++turn;
+    // One tab per draft, taken before the text loads: a second tab on the same entry keeps its own.
+    // One left behind (by a tab since closed) is picked up first.
+    await ctx.sent(id);
+    const left = kbDrafts.keys(ctx.uid).filter(k => k.split('~')[0] === id).sort();
+    let key, release = null;
+    for (key of new Set([...left, id, ...[2, 3, 4, 5, 6, 7, 8, 9].map(i => `${id}~${i}`)])) {
+      release = await kbHold(`kb-note:${ctx.uid}:${key}`);
+      if (release) break;
+    }
+    if (!release) { showToast('This entry is open in too many tabs. Close some first.', { error: true }); return false; }
+    const opened = await load(id, find, query, { mine, key, release });
+    if (!opened) release();
+    return opened;
+  }
+  async function load(id, find, query, { mine, key, release }) {
     const { data, error } = await supabaseClient.from('knowledge_entries')
       .select('title, category, content, updated_at, updated_by, extraction_error').eq('id', id).maybeSingle();
     if (mine !== turn) return false;
     if (error) { showToast(friendlyError(error), { error: true }); return false; }
     if (!data) { showToast('This entry has been deleted.', { error: true }); return false; }
-    // One tab per draft: a second tab on the same entry keeps its own.
-    let key = id, release = await kbHold(`kb-note:${ctx.uid}:${key}`);
-    for (let tab = 2; !release && tab < 10; tab++) { key = `${id}~${tab}`; release = await kbHold(`kb-note:${ctx.uid}:${key}`); }
     const { entry, row } = find() || {};
-    if (mine !== turn || !row) { release?.(); return false; }
+    if (!row) return false;
     const pdf = kbIsPdf(entry);
     const text = data.content || '';
     const base = { title: data.title || '', category: data.category || '' };
     if (!pdf) base.content = text;
     n = { entry, row, key, release, sent: [], query, pdf, text, base, now: { ...base }, opened: { ...base }, at: data.updated_at,
-      reading: !text && ctx.waitingForText({ ...entry, extraction_error: data.extraction_error }), busy: Promise.resolve(), timer: 0, logged: false, photos: [] };
+      reading: !text && (pdf || ctx.waitingForText({ ...entry, extraction_error: data.extraction_error })), busy: Promise.resolve(), timer: 0, logged: false, photos: [] };
     const draft = kbDrafts.get(ctx.uid, key);
     if (draft) { n.base = draft.base; n.now = draft.now; n.at = draft.at; n.sent = draft.sent || []; }
     draw();
@@ -335,9 +347,9 @@ const kbNote = (() => {
   function lineSent(line, result) {
     if (!n || n.entry.id !== line.entry_id) return;
     const theirs = { ...n.base, content: result.content };
-    const mine = kbMerge({ base: n.base, now: n.now }, theirs);
+    const mine = kbMerge({ base: n.base, now: n.now, sent: n.sent }, theirs);
     if (!mine.conflict) { // otherwise the next save sorts it out
-      const undo = kbMerge({ base: n.base, now: n.opened }, theirs);
+      const undo = kbMerge({ base: n.base, now: n.opened, sent: n.sent }, theirs);
       n.now = mine.values; n.base = theirs; n.at = result.updated_at; n.sent = [];
       if (!undo.conflict) n.opened = undo.values;
       keep();

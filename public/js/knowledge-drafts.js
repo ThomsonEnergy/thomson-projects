@@ -51,6 +51,18 @@ function kbMark(field, text) {
   for (let i = 0; i < text.length; i++) h = (h * 33 + text.charCodeAt(i)) % 9007199254740;
   return `${field}:${text.length}:${h}`;
 }
+// When their text is one of my own earlier saves whose answer got lost: what follows it there ('' or
+// lines added since). Null when it is not mine.
+function kbAfterMine(sent, field, them) {
+  if (sent.includes(kbMark(field, them))) return '';
+  if (field !== 'content') return null;
+  const lengths = sent.filter(m => m.startsWith('content:')).map(m => Number(m.split(':')[1])).sort((a, b) => b - a);
+  for (const n of lengths) {
+    const rest = them.slice(n);
+    if (n && /^[^\S\n]*\n/.test(rest) && sent.includes(kbMark(field, them.slice(0, n)))) return rest;
+  }
+  return null;
+}
 
 function kbMerge(draft, theirs) {
   const values = {};
@@ -58,7 +70,8 @@ function kbMerge(draft, theirs) {
   for (const f of Object.keys(draft.now)) {
     const base = draft.base[f] || '', mine = draft.now[f] || '', them = theirs[f] || '';
     const whole = base.trimEnd();
-    if ((draft.sent || []).includes(kbMark(f, them))) values[f] = mine; // my own earlier save, whose answer got lost
+    const after = kbAfterMine(draft.sent || [], f, them);
+    if (after !== null) values[f] = after ? mine.trimEnd() + after : mine;
     else if (mine === base) values[f] = them;
     else if (them === base || them === mine) values[f] = mine;
     else if (f === 'content' && whole && them.startsWith(whole) && /^[^\S\n]*\n/.test(them.slice(whole.length))) {
@@ -81,7 +94,10 @@ async function kbPush(uid, key, draft) {
     const nothing = !Object.keys(patch).length;
     if (nothing && (tries || !sent.length)) return { state: 'saved', values: d.now, at: d.at, wrote: tries > 0 };
     if (!nothing) {
-      for (const f of Object.keys(patch)) { const m = kbMark(f, patch[f] || ''); if (!sent.includes(m)) sent.push(m); }
+      for (const f of Object.keys(patch)) { 
+        // both ways: adding a line trims the end of the text before it
+        for (const m of [kbMark(f, patch[f] || ''), kbMark(f, (patch[f] || '').trimEnd())]) if (!sent.includes(m)) sent.push(m);
+      }
       const kept = kbDrafts.get(uid, key); // on the device before it goes, in case the page closes meanwhile
       if (kept) kbDrafts.put(uid, key, { ...kept, sent });
       const { data, error } = await supabaseClient.from('knowledge_entries').update(patch).eq('id', id).eq('updated_at', d.at).select('updated_at');

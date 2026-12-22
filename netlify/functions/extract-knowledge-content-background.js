@@ -276,11 +276,12 @@ exports.handler = async (event) => {
     for (let tries = 0; tries < 3; tries++) {
       const { data: now, error } = await supabaseAdmin.from('knowledge_entries').select('content, updated_at').eq('id', entryId).maybeSingle();
       if (error) throw error;
-      if (!now || (now.content || null) !== lastText) return;
+      if (!now || (now.content || null) !== lastText) return false;
       const { data, error: saveError } = await supabaseAdmin.from('knowledge_entries').update(patch).eq('id', entryId).eq('updated_at', now.updated_at).select('id');
       if (saveError) throw saveError;
-      if (data.length) { lastText = patch.content || null; return; }
+      if (data.length) { lastText = patch.content || null; return true; }
     }
+    return false;
   };
   const saveProgress = (partialContent) => saveText({ content: partialContent });
 
@@ -322,7 +323,9 @@ exports.handler = async (event) => {
       return { statusCode: 202, body: '' };
     }
 
-    await saveText({ content, extraction_error: readWarning });
+    if (!await saveText({ content, extraction_error: readWarning })) {
+      await supabaseAdmin.from('knowledge_entries').update({ extraction_error: 'This was changed while it was still being read, so the rest of it was not added.' }).eq('id', entryId);
+    }
   } catch (err) {
     console.error('background extraction failed:', err);
     if (entryId) {

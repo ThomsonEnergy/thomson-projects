@@ -43,7 +43,7 @@ const kbList = (() => {
     names = Object.fromEntries((people.data || []).map(p => [p.id, p.full_name]));
     favourites = new Set((favs.data || []).map(f => f.entry_id));
     watchReads();
-    if (kbNote.reading && fresh && !waitingForText(fresh)) await reopen(kbNote.id); // its text has arrived, or why it will not
+    if (kbNote.reading && fresh && (hasText.has(fresh.id) || (!kbIsPdf(fresh) && !waitingForText(fresh)))) await reopen(kbNote.id); // its text has arrived, or why it will not
     render();
   }
   async function loadJobs() {
@@ -148,13 +148,12 @@ const kbList = (() => {
     const turn = ++opening;
     if (!await kbNote.close()) { kbNote.row.scrollIntoView({ block: 'nearest' }); return; } // says why it is not saved
     if (turn !== opening) return;
-    while (sending === id) await sendingDone; // what was typed offline is on its way up: open it with that in
     const find = () => {
       const entry = entries.find(e => e.id === id);
       const row = el('kb-list').querySelector(`[data-id="${CSS.escape(id)}"]`);
       return entry && row ? { entry, row } : null;
     };
-    if (turn !== opening || !find() || !await kbNote.open(id, find, query)) return;
+    if (!find() || !await kbNote.open(id, find, query)) return;
     const { entry, row } = find();
     row.querySelector('.kb-job').innerHTML = statusLine(entry);
     wireStop(row);
@@ -209,14 +208,10 @@ const kbList = (() => {
     if (kbNote.waiting()) kbNote.save();
     for (const key of kbDrafts.keys(me)) {
       const id = key.split('~')[0];
-      const release = await kbHold(`kb-note:${me}:${key}`);
-      if (!release) continue; // open here or in another tab: the editor there sends it
-      const draft = key === kbNote.key ? null : kbDrafts.get(me, key); // (a browser without locks)
-      if (!draft) { release(); continue; }
-      let res;
       sending = id;
-      sendingDone = kbPush(me, key, draft).then(r => { res = r; if (r.state === 'saved') kbDrafts.drop(me, key); }).finally(() => { sending = null; release(); });
-      await sendingDone;
+      sendingDone = sendDraft(key).finally(() => { sending = null; });
+      const res = await sendingDone;
+      if (!res) continue;
       if (res.state === 'waiting') return;
       if (res.state === 'saved') {
         delete stuck[id];
@@ -226,6 +221,17 @@ const kbList = (() => {
         render();
       } else if (!stuck[id]) { stuck[id] = res.state; render(); }
     }
+  }
+  async function sendDraft(key) {
+    const release = await kbHold(`kb-note:${me}:${key}`);
+    if (!release) return null; // open here or in another tab: the editor there sends it
+    try {
+      const draft = key === kbNote.key ? null : kbDrafts.get(me, key); // (a browser without locks)
+      if (!draft) return null;
+      const res = await kbPush(me, key, draft);
+      if (res.state === 'saved') kbDrafts.drop(me, key);
+      return res;
+    } finally { release(); }
   }
   const sendLines = () => kbSendLines(me, async (line, result) => {
     kbNote.lineSent(line, result);
@@ -362,6 +368,8 @@ const kbList = (() => {
     pricing = isPricingRole(role);
     kbNote.setUp({
       uid, pricing, canDelete, waitingForText, sendLines, reopen,
+      // what was typed offline may be on its way up: an entry opens once that is in
+      sent: async (id) => { while (sending === id) await sendingDone.catch(() => {}); },
       nameOf: (id) => names[id] || 'Someone',
       reread: openReadPanel,
       changed: (e) => { delete stuck[e.id]; hasText.add(e.id); },
