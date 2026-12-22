@@ -1067,16 +1067,6 @@ async function generateClientPdf(docType, recordId) {
 
 // Starts making a quote's PDF in the background (nobody waits for it), so it is already there when
 // the quote is emailed. keepalive lets the request finish even as the page moves on.
-function autoGenerateInvoicePdf(invoiceId) {
-  try {
-    if (!invoiceId) return;
-    supabaseClient.auth.getSession().then(({ data: { session } }) => fetch('/.netlify/functions/generate-client-document-pdf', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, keepalive: true,
-      body: JSON.stringify({ doc_type: 'invoice', record_id: invoiceId }),
-    })).catch(() => {});
-  } catch (e) { /* the Generate PDF button is still there */ }
-}
-
 function autoGenerateQuotePdf(project) {
   try {
     if (!project || !project.id || !project.quote_token || project.proposal_template === 'direct_job') return;
@@ -6837,16 +6827,16 @@ const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof s
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
 // The invoice panel and its helpers (item 61): the Invoices page, the job's Invoices tab and the Invoice
 // actual costs panel. The three files do not depend on each other at load, so they come down together.
-const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=14', () => typeof openInvoiceActualCostsPanel === 'function');
+const loadInvoiceActuals = () => loadJsOnce('/js/project-invoice-actuals.js?v=15', () => typeof openInvoiceActualCostsPanel === 'function');
 // Picking or adding a Stock item (js/stock-picker.js): the Stock / prebuild picker on variations and
 // invoices, what a picker shows beside an item, and the Add to Stock panel and tick (item 121).
 const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof openVariationStockPicker === 'function');
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
-const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=4', () => typeof openInvoiceProjectPanel === 'function');
+const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=5', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=19', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
-  loadJsOnce('/js/invoice-actions.js?v=11', () => typeof openInvoicePanel === 'function'),
+  loadJsOnce('/js/invoice-actions.js?v=12', () => typeof openInvoicePanel === 'function'),
 ]);
 
 // Warehouse-or-van buttons for the Scan a part panel. place = { type, vehicleId }.
