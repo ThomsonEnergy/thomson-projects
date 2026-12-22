@@ -1,5 +1,5 @@
 // The quick buttons on a job on a phone (item 181): Clock, Photo, Post, Call, Map and Email in one row
-// under the job's name, staying under the top bar on every tab; the "..." menu and the search icon that
+// under the job's name, staying at the top of the screen on every tab; the "..." menu and the search icon that
 // keep the rest of the header short; and the "On this job now" card, which shares the clock with the row.
 //   initJobQuickBar(project)      draws the row (phones only, up to 900 px; css/job.css hides it on a laptop)
 //   loadClockHereCard(project)    draws the card on Summary and the row's Clock button
