@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-60 open items. Next free item number: **177**.
+61 open items. Next free item number: **178**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -74,4 +74,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until Jasper's item 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`; may join batch 171. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
 | 174 | [Move PO items off a credited invoice, and credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Item 173 folded in; Ask Finance yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
+| 177 | [Inbox > Mine: real conversations only, one row per job](backlog/177-mine-shows-conversations-not-notices.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper). Waiting on Cooper's yes. Follows item 161 (spec A18). | `inbox.html`, `inbox-mine.js`, `home.html` |
 <!-- index:end -->

@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 177 planned: Inbox > Mine drops booking and invoice notices nobody answered, one row per job, Follow up in its own group (Cooper's list 81 rows to 29). No migration, 1 to 1.5 hours. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): release PR 1053 live: items 158, 161, 162 and 170, migrations 20270206000000 and 20270207000000 on production, so `db push` no longer needs `--include-all`. 96 emails on closed jobs marked Done, listed in `backups.email_threads_closed_20270206`.
 - 22 Dec 2026 (Cooper): migration 20270208000000 (item 176) is on production ahead of 20270206000000 and 20270207000000: at the next release `supabase db push` needs `--include-all`. Backups `backups.*_20261222_item176`, drop when happy.
 - 22 Dec 2026 (Cooper): item 176 built, straight to `main`: Edit amounts keeps a credit variation on the invoice and shows it. Migration 20270208000000. Spec A22.
