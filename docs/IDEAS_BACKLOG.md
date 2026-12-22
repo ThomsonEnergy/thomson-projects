@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-66 open items. Next free item number: **188**.
+67 open items. Next free item number: **189**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -80,4 +80,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | idea |  | Saved for later 22 Dec 2026 (Cooper). | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
 | 186 | [Edit Knowledge in place](backlog/186-edit-knowledge-in-place.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. | `knowledge.html`, `knowledge-list.js`, `sparky-tools.js` |
 | 187 | [Urgent everywhere the team writes to each other](backlog/187-urgent-everywhere-the-team-writes.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `home.html`, `chat.html` +7 more |
+| 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built 23 Dec 2026 as part of item 177, held back (Cooper) until its wording is tested. Needs an AI key on the staging site. | `inbox.html`, `inbox-mine.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 <!-- index:end -->

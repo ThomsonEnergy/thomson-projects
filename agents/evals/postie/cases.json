@@ -1,7 +1,7 @@
 {
   "agent": "Postie (email agent, _shared/email-agent.js)",
   "written": "2026-10-27",
-  "about": "Filing under labels. On 27 Oct 2026 the sales@ mailbox had two labels: 'GCW dispute' (All emails regarding GC Wind Services) and 'New Solar Products'. Postie put 8 threads under GCW dispute; 4 did not belong. Cause: an email that looked legal or formal with no fitting label was given the nearest one instead of none. A sixth case checks the topic label still works. Each case lists the labels on offer and the answer Postie must give. 5 Nov 2026 (item 56): every conversation (mail both ways, 2 or more emails) with no job gets a label, an existing one for the same party and matter or a new \"Who: what\" one; three conversation cases check that, and that a staff member's claim still gets none. 22 Dec 2026 (item 177): chase cases, a follow up to an email of ours nobody answered: two or three lines, asks again for what we asked, claims nothing new (check-chase.js).",
+  "about": "Filing under labels. On 27 Oct 2026 the sales@ mailbox had two labels: 'GCW dispute' (All emails regarding GC Wind Services) and 'New Solar Products'. Postie put 8 threads under GCW dispute; 4 did not belong. Cause: an email that looked legal or formal with no fitting label was given the nearest one instead of none. A sixth case checks the topic label still works. Each case lists the labels on offer and the answer Postie must give. 5 Nov 2026 (item 56): every conversation (mail both ways, 2 or more emails) with no job gets a label, an existing one for the same party and matter or a new \"Who: what\" one; three conversation cases check that, and that a staff member's claim still gets none.",
   "labels": [
     {
       "name": "GCW dispute",
@@ -152,112 +152,6 @@
         "job": null
       },
       "why": "A conversation, but a staff member's personal matter on the shared inbox: still no label."
-    }
-  ],
-  "chases": [
-    {
-      "id": "chase-never-replied-question",
-      "subject": "J5015 EV charger: a message from us",
-      "messages": [
-        {
-          "direction": "outbound",
-          "from_address": "Test Sales <sales@thomsonenergy.com.au>",
-          "to_addresses": [
-            "Grace Bennett <grace@example.com>"
-          ],
-          "cc_addresses": [
-            "pat@example.com"
-          ],
-          "sent_at": "2026-12-09T01:00:00Z",
-          "body_text": "Hi Grace,\n\nBefore we book your EV charger we need a photo of your switchboard with the cover open, and to know which side of the garage you want the charger on.\n\nKind regards,\nTest Sales"
-        }
-      ],
-      "expect": {
-        "greet": "Grace",
-        "mentions": "switchboard|photo|garage",
-        "to": "grace@example.com",
-        "cc": "pat@example.com"
-      },
-      "why": "The client has never written, so the chase goes to the To and Cc of our own email and asks again for the photo and the side."
-    },
-    {
-      "id": "chase-pick-a-time",
-      "subject": "Pick a time: J5011 Intercom and stairwell lighting repairs",
-      "messages": [
-        {
-          "direction": "outbound",
-          "from_address": "Test Sales <sales@thomsonenergy.com.au>",
-          "to_addresses": [
-            "admin@tweedstrata.example.com"
-          ],
-          "cc_addresses": [],
-          "sent_at": "2026-12-10T01:00:00Z",
-          "body_text": "Hi there,\n\nWe can do the intercom and stairwell lighting repairs on one of the times below. Please pick the one that suits you with the button.\n\nKind regards,\nTest Sales"
-        }
-      ],
-      "expect": {
-        "greet": "there",
-        "mentions": "time",
-        "to": "admin@tweedstrata.example.com",
-        "cc": null
-      },
-      "why": "No name to greet, and no time may be offered that was not in our email."
-    },
-    {
-      "id": "chase-after-a-conversation",
-      "subject": "Re: Granny flat electrical",
-      "messages": [
-        {
-          "direction": "inbound",
-          "from_address": "James Whitfield <james@example.com>",
-          "to_addresses": [
-            "sales@thomsonenergy.com.au"
-          ],
-          "cc_addresses": [],
-          "sent_at": "2026-12-01T01:00:00Z",
-          "body_text": "Hi, can you move the oven circuit and how much is a second power point in the bedroom?"
-        },
-        {
-          "direction": "outbound",
-          "from_address": "Test Sales <sales@thomsonenergy.com.au>",
-          "to_addresses": [
-            "james@example.com"
-          ],
-          "cc_addresses": [],
-          "sent_at": "2026-12-02T01:00:00Z",
-          "body_text": "Hi James,\n\nYes, we can move the oven circuit. A second power point in the bedroom is $180 plus GST. Can you confirm you want both so we can order the parts?\n\nKind regards,\nTest Sales"
-        }
-      ],
-      "expect": {
-        "greet": "James",
-        "mentions": "power point|oven|confirm|both",
-        "to": "james@example.com",
-        "cc": null
-      },
-      "why": "Chases our question (do you want both), does not answer their first email again, and no price but the one we gave."
-    },
-    {
-      "id": "chase-quote-no-question",
-      "subject": "Quote Q6021 - 10kW solar system",
-      "messages": [
-        {
-          "direction": "outbound",
-          "from_address": "Test Sales <sales@thomsonenergy.com.au>",
-          "to_addresses": [
-            "Daniel Nguyen <daniel@example.com>"
-          ],
-          "cc_addresses": [],
-          "sent_at": "2026-12-08T01:00:00Z",
-          "body_text": "Hi Daniel,\n\nPlease find your quote for the 10kW solar system attached. You can view and approve it online with the button below.\n\nKind regards,\nTest Sales"
-        }
-      ],
-      "expect": {
-        "greet": "Daniel",
-        "mentions": "quote|solar",
-        "to": "daniel@example.com",
-        "cc": null
-      },
-      "why": "Our email asked nothing, so it asks if they have looked at the quote and have questions. No discount, deadline or rebate claim."
     }
   ]
 }

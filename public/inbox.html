@@ -76,8 +76,8 @@
   .job-group { display:flex; justify-content:space-between; gap:8px; align-items:baseline; padding:8px 10px 3px; border-bottom:1px solid var(--border); }
   .job-group a { font-weight:700; font-size:13px; }
   .job-group .n { font-size:12px; color:var(--muted); white-space:nowrap; }
-  /* Mine (js/inbox-mine.js): the wait in the group's colour, the count chip, the older emails under a
-     row, and Follow up beside both lines so the row is no taller */
+  /* Mine (js/inbox-mine.js): the wait in the group's colour, the count chip and the older emails
+     under a row */
   .job-group.mine { font-family:inherit; font-size:13px; font-weight:700; }
   .job-group.waiting, .job-group .n.waiting, .ib-row .when.waiting { color:var(--red); font-weight:700; }
   .job-group.onit, .job-group .n.onit, .ib-row .when.onit { color:var(--amber); font-weight:700; }
@@ -87,10 +87,6 @@
   .ib-row .chip.count { min-height:0; padding:0 7px; font-size:10px; font-weight:700; background:transparent; border-color:var(--accent); color:var(--accent); position:relative; overflow:visible; }
   .ib-row.under { grid-template-columns:minmax(0,1fr) auto; padding-left:28px; }
   .ib-row.under .who { color:var(--muted); font-size:12px; }
-  .ib-row.chase { grid-template-columns:minmax(0,1fr) 34px auto; }
-  .ib-row.chase .mid { grid-column:1 / 3; }
-  .chase-btn { grid-column:3; grid-row:1 / 3; align-self:center; min-height:0; font-size:12px; padding:5px 10px; white-space:nowrap; }
-  .ib-row.chase .acts { right:96px; }
   .search-btn, .search-cancel { display:none; }
   @media (prefers-reduced-motion: reduce) { .fold-arrow { transition:none; } }
   .chip { display:inline-flex; align-items:center; gap:4px; font-size:10px; padding:0 7px; border:1px solid var(--border); border-radius:20px; white-space:nowrap; line-height:16px; }
@@ -188,7 +184,6 @@
     .ib-row .chip.count::after { content:""; position:absolute; inset:-14px -5px; } /* a finger sized tap */
     .ib-row .mid:has(.count) { padding:14px 0; margin:-14px 0; } /* room for that tap, chips still cut at the edge */
     .ib-list-body { padding-bottom:76px; } /* the last row clears the assistant button */
-    .chase-btn { align-self:stretch; min-height:44px; margin:-3px 0; padding:0 12px; }
     button.job-group { min-height:44px; align-items:center; }
     /* search is an icon at the start of the strip; tapped, the box takes the strip's place */
     .search-btn { display:grid; place-items:center; flex:none; width:40px; height:36px; min-height:0; padding:0; border-radius:999px; order:-1; }
@@ -264,7 +259,6 @@
       me: null, role: 'staff', assistant: 'Sparky', box: 'sales', view: 'priority', unreadOnly: false, mineOnly: false, search: '', staff: [],
       shared: null, mine: null, labels: [], drafts: [], activeThreadId: null, cleanupFilter: 'archive', cleanupTimer: null,
       rowThreads: {}, rowLabels: {}, showFinished: false, mineOpen: new Set(),
-      drafting: null, // the one draft being waited for: { id: thread, until }
       listSeq: 0, listKey: '',
     };
     const staffName = (id) => (S.staff.find(s => s.id === id) || {}).full_name || 'A team member';
@@ -782,7 +776,7 @@
         }
 
         // one row: who (From, or To when we wrote last) and the time, then subject, chips and status
-        const rowHtml = (id, { who, client, subject, st, chips: ch, when, whenCls, unread, title, acts, cls }) => `<a class="ib-row ${cls || ''} ${id === S.activeThreadId ? 'active' : ''} ${unread ? 'unread' : ''}" data-id="${id}" title="${escapeHtml(title || '')}">`
+        const rowHtml = (id, { who, client, subject, st, chips: ch, when, whenCls, unread, title, acts }) => `<a class="ib-row ${id === S.activeThreadId ? 'active' : ''} ${unread ? 'unread' : ''}" data-id="${id}" title="${escapeHtml(title || '')}">`
           + `<span class="who">${escapeHtml(who || 'unknown')}${client ? ` <span style="color:var(--muted); font-weight:400;">&middot; ${escapeHtml(client)}</span>` : ''}</span>`
           + `<span class="mid"><span class="subj">${escapeHtml(subject || '(no subject)')}</span>${st ? `<span class="st ${st.cls || ''}">${escapeHtml(st.text)}</span>` : ''}${ch || ''}</span>`
           + `<span class="when ${whenCls || ''}">${when}</span>${acts || ''}</a>`;
@@ -846,18 +840,11 @@
           if (d.thread_id) openThread(d.thread_id);
           else openEmailComposer({ title: 'Draft', to: d.to_addresses, cc: d.cc_addresses, subject: d.subject, body: d.body_text, mailbox: mb(), draftId: d.id, onDraftSaved: draftsChanged, onSent: async (tid) => { await loadDrafts(); await loadList(); openThread(tid); } });
         }));
-        // Mine: open or fold a group or a count, and Follow up, which opens the email and has a chase written
+        // Mine: open or fold a group or a count
         listEl.querySelectorAll('[data-fold]').forEach(b => b.addEventListener('click', (e) => {
           e.preventDefault(); e.stopPropagation();
           if (!S.mineOpen.delete(b.dataset.fold)) S.mineOpen.add(b.dataset.fold);
           paint(false);
-        }));
-        listEl.querySelectorAll('[data-chase]').forEach(b => b.addEventListener('click', (e) => { 
-          e.preventDefault(); e.stopPropagation();
-          // already open beside the list: draft in place, so words typed there are asked about, never wiped
-          const box = S.activeThreadId === b.dataset.chase && document.getElementById('reply-body');
-          if (box) { box.focus(); document.getElementById('reply-ai-btn')?.click(); }
-          else openRow(b.dataset.chase, { followUp: true });
         }));
         // right-click on a row: the menu (hold on the phone is bound once on the list, bindRowTouch)
         listEl.querySelectorAll('.ib-row').forEach(a => a.addEventListener('contextmenu', (e) => {
@@ -881,11 +868,11 @@
     }
 
     // A row in Mine can be in the other inbox: go to that one first, so the reply is sent from it
-    async function openRow(id, opts) {
+    async function openRow(id) {
       const t = S.rowThreads[id];
       const box = t && S.mine && t.mailbox_id === S.mine.id ? 'mine' : 'sales';
       if (t && box !== S.box && (box === 'sales' || mineConnected())) await showBox(box);
-      openThread(id, opts);
+      openThread(id);
     }
 
     // ---------- one conversation ----------
@@ -1007,15 +994,10 @@
       // follow-up goes to the people we sent it to, not back to ourselves.
       const lastInbound = (emails || []).filter(m => m.direction === 'inbound').slice(-1)[0];
       const lastOutbound = (emails || []).filter(m => m.direction === 'outbound').slice(-1)[0];
-      let replyCc = draft?.cc_addresses || '';
-      let replyTo = draft?.to_addresses || (lastInbound
+      const replyTo = draft?.to_addresses || (lastInbound
         ? emailAddressOnly(lastInbound.from_address || '')
         : (lastOutbound ? (lastOutbound.to_addresses || []).map(a => emailAddressOnly(a)).filter(Boolean).join(', ') : ''));
       const replyName = lastInbound ? addrName(lastInbound.from_address) : (lastOutbound ? addrName((lastOutbound.to_addresses || [])[0]) : '');
-      // a draft that landed (or a reply sent) ends the wait for it
-      const stopWaiting = () => { if (S.drafting?.id === threadId) S.drafting = null; };
-      if (draft) stopWaiting();
-      const drafting = S.drafting?.id === threadId && Date.now() < S.drafting.until;
       // newest first, open; every older email folded to one line (Outlook's reading pane)
       const ordered = [...(emails || [])].reverse();
 
@@ -1047,10 +1029,10 @@
           <div class="thread-chips" id="thread-labels"></div>
           <div class="thread-chips" id="thread-tags"></div>
           <div class="reply-card ${draft ? 'open' : ''}" id="reply-card">
-            <label class="reply-more">${draft ? (draft.by_ai ? `Reply drafted by ${escapeHtml(S.assistant)}: check it, fill any [gaps], then send` : 'Your draft reply') + `<br><span class="subtitle" style="font-size:12px;">To ${escapeHtml(replyTo)}${replyCc ? `, cc ${escapeHtml(replyCc)}` : ''}</span>` : 'Reply'}</label>
+            <label class="reply-more">${draft ? (draft.by_ai ? `Reply drafted by ${escapeHtml(S.assistant)}: check it, fill any [gaps], then send` : 'Your draft reply') : 'Reply'}</label>
             <div class="reply-top">
               <textarea id="reply-body" placeholder="Reply${replyName ? ' to ' + escapeHtml(replyName) : ''}...">${escapeHtml(draft ? draft.body_text : '')}</textarea>
-              ${!draft && ordered.length ? `<button type="button" class="secondary" id="reply-ai-btn" ${drafting ? 'disabled' : ''} style="white-space:nowrap; font-size:12px; padding:6px 10px;" title="${escapeHtml(S.assistant)} writes a draft for you to check">${drafting ? 'Drafting...' : 'Draft reply'}</button>` : ''}
+              ${!draft && S.draftingThread !== threadId && (emails || []).some(e => e.direction === 'inbound') ? `<button type="button" class="secondary" id="reply-ai-btn" style="white-space:nowrap; font-size:12px; padding:6px 10px;" title="${escapeHtml(S.assistant)} writes a draft for you to check">Draft reply</button>` : ''}
             </div>
             <div class="reply-more">
               <div id="reply-attach" style="margin-top:8px;"></div>
@@ -1117,7 +1099,7 @@
       document.getElementById('reply-save-btn').addEventListener('click', async () => {
         const msg = document.getElementById('reply-msg');
         try {
-          await act('save_draft', { draft_id: draft ? draft.id : undefined, mailbox_id: mb().id, thread_id: threadId, to: replyTo, cc: replyCc, subject: /^re:/i.test(subject) ? subject : 'Re: ' + subject, body: document.getElementById('reply-body').value });
+          await act('save_draft', { draft_id: draft ? draft.id : undefined, mailbox_id: mb().id, thread_id: threadId, to: replyTo, subject: /^re:/i.test(subject) ? subject : 'Re: ' + subject, body: document.getElementById('reply-body').value });
           msg.innerHTML = '<p class="subtitle" style="font-size:12px;">Draft saved' + (canMirror(mb()) ? ', also in Gmail.' : '.') + '</p>';
           await draftsChanged();
         } catch (err) { msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`; }
@@ -1125,7 +1107,7 @@
       // Draft reply (item 55): Postie only drafts by itself when an email asks for an answer;
       // for anything else it drafts on request, in the background, and the box fills when ready
       const aiBtn = document.getElementById('reply-ai-btn');
-      const writeDraft = async (alreadyAsked) => {
+      if (aiBtn) aiBtn.addEventListener('click', async () => {
         const msg = () => document.getElementById('reply-msg');
         // what is in the reply box now (looked up each time: the card may be drawn again meanwhile)
         const typed = () => {
@@ -1134,43 +1116,36 @@
         };
         const atClick = typed();
         if (atClick !== '|0' && !confirm('Replace what you have typed or attached with a draft from ' + S.assistant + '?')) return;
-        // one wait at a time: opening the conversation again takes over from the last
-        const run = S.drafting = { id: threadId, until: alreadyAsked ? S.drafting.until : Date.now() + 90000 };
+        S.draftingThread = threadId;
         aiBtn.disabled = true;
         aiBtn.textContent = 'Drafting...';
         msg().innerHTML = `<p class="subtitle" style="font-size:12px;">${escapeHtml(S.assistant)} is writing a draft. It takes about a minute and fills in here.</p>`;
         try {
-          if (!alreadyAsked) await act('draft_reply', { thread_id: threadId });
-          while (Date.now() < run.until) {
+          await act('draft_reply', { thread_id: threadId });
+          for (let i = 0; i < 30; i++) {
             await new Promise(r => setTimeout(r, 3000));
-            if (S.activeThreadId !== threadId || run !== S.drafting) return; // moved on: the draft waits in Drafts
+            if (S.activeThreadId !== threadId) return; // moved on: the draft waits in Drafts
             const { data } = await supabaseClient.from('email_drafts').select('*').eq('thread_id', threadId).eq('status', 'draft').order('updated_at', { ascending: false }).limit(1);
-            if (run !== S.drafting) return;
             if (!data || !data.length) continue;
-            S.drafting = null;
+            S.draftingThread = null;
             if (typed() === atClick) { reload(true); return; }
             // typed or attached something meanwhile: never wipe it. Save and Send now update and
             // close this draft, so it is never left open beside the reply.
             draft = data[0];
-            replyTo = draft.to_addresses || replyTo; replyCc = draft.cc_addresses || '';
-            msg().innerHTML = `<p class="subtitle" style="font-size:12px;">The draft is ready, to ${escapeHtml(replyTo)}${replyCc ? `, cc ${escapeHtml(replyCc)}` : ''}. <a href="#" id="reply-ai-use">Use it</a> (replaces what you have typed), or Save draft to keep yours in its place.</p>`;
+            msg().innerHTML = `<p class="subtitle" style="font-size:12px;">The draft is ready. <a href="#" id="reply-ai-use">Use it</a> (replaces what you have typed), or Save draft to keep yours in its place.</p>`;
             document.getElementById('reply-ai-use').addEventListener('click', (e) => { e.preventDefault(); reload(true); });
             document.getElementById('reply-ai-btn')?.remove();
             return;
           }
           throw new Error(`${S.assistant} did not finish a draft. Try again, or write it yourself.`);
         } catch (err) {
-          if (run !== S.drafting) return;
-          S.drafting = null;
+          S.draftingThread = null;
           if (S.activeThreadId !== threadId || !msg()) return;
           msg().innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
           const b = document.getElementById('reply-ai-btn');
           if (b) { b.disabled = false; b.textContent = 'Draft reply'; }
         }
-      };
-      if (aiBtn) aiBtn.addEventListener('click', () => writeDraft(false));
-      // Follow up on a row in Mine asks for the draft by itself; one already being written is waited for
-      if (aiBtn && (drafting || opts.followUp)) writeDraft(drafting);
+      });
       const discard = document.getElementById('reply-discard-btn');
       if (discard) discard.addEventListener('click', async () => {
         if (!confirm('Discard this draft?')) return;
@@ -1192,8 +1167,7 @@
         try {
           const uploaded = await emailUploadFiles(replyPicker.files());
           btn.textContent = 'Sending...';
-          await emailSendNow({ to: replyTo, cc: replyCc || undefined, subject, bodyText, replyToThreadId: threadId, draftId: draft ? draft.id : undefined, attachments: [...uploaded, ...refs].map(u => ({ bucket: u.bucket, path: u.path, name: u.name })) });
-          stopWaiting();
+          await emailSendNow({ to: replyTo, subject, bodyText, replyToThreadId: threadId, draftId: draft ? draft.id : undefined, attachments: [...uploaded, ...refs].map(u => ({ bucket: u.bucket, path: u.path, name: u.name })) });
           reload(true);
         } catch (err) {
           msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;

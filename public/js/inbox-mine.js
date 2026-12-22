@@ -108,7 +108,7 @@ async function loadMyEmails(myId) {
 
 // opts: activeId, latest (thread id to its newest email), open (a Set: 'quiet' and the thread ids whose
 // count was tapped), rowHtml(id, parts), chips(threadId) and acts(thread) from the page, myId and staffName(id).
-// Taps: data-id opens a conversation, data-fold opens a group or a count, data-chase drafts a follow up.
+// Taps: data-id opens a conversation, data-fold opens a group or a count.
 function myEmailsHtml(my, { activeId, latest, open, rowHtml, chips, acts, myId, staffName }) {
   const nameOf = (t, replied) => {
     const l = latest[t.id];
@@ -124,12 +124,12 @@ function myEmailsHtml(my, { activeId, latest, open, rowHtml, chips, acts, myId, 
     return `<a class="ib-row under ${t.id === activeId ? 'active' : ''} ${t.is_read ? '' : 'unread'}" data-id="${t.id}" title="${escapeHtml(t.subject || '')}"><span class="who">${escapeHtml(t.subject || '(no subject)')}</span><span class="when">${escapeHtml(by)} wrote ${whenShort(myEmailSince(t))}</span></a>`;
   };
   const row = (g) => ({ thread: t, others }) => {
-    const isOpen = open.has(t.id), chase = g.key === 'chase';
+    const isOpen = open.has(t.id);
     return rowHtml(t.id, {
-      ...nameOf(t, g.key === 'replied'), subject: t.subject, title: t.subject, unread: !t.is_read, cls: chase ? 'chase' : '',
+      ...nameOf(t, g.key === 'replied'), subject: t.subject, title: t.subject, unread: !t.is_read,
       when: timeAgo(myEmailSince(t)).replace(' ago', ''), whenCls: g.cls,
       chips: (others.length ? `<button type="button" class="chip count" data-fold="${t.id}" aria-expanded="${isOpen}">${others.length + 1} emails</button>` : '') + myEmailJobChips(t) + chips(t.id),
-      acts: (chase ? `<button type="button" class="secondary chase-btn" data-chase="${t.id}" title="Writes a short follow up for you to check and send">Follow up</button>` : '') + acts(t),
+      acts: acts(t),
     }) + (isOpen ? others.map(under).join('') : '');
   };
   return my.groups.map((g) => {
