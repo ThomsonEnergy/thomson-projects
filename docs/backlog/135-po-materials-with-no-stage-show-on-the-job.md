@@ -1,8 +1,10 @@
 # 135. Materials from a PO with no stage show on the job's stage cards
 
-**Status:** Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials"), planned, waiting on yes.
+**Status:** Planned 9 Dec 2026, waiting on yes.
 
 **Stage:** waiting on you
+
+Found 9 Dec 2026 on J7081 (owner: "the actual cost doesn't appear to show the materials").
 
 **Summary:** A PO raised with no stage costs its lines to the job but to no stage, so on a job with two or more stages the stage cards show almost no materials while the job total is right
 
