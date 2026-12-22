@@ -1,8 +1,8 @@
 # 169. Site report double ups
 
-**Status:** Built 23 Dec 2026 in `claude/amazing-shannon-j9547z`, migration 20270210000000. Waiting on Jasper's yes to the SQL.
+**Status:** Built 23 Dec 2026, on `staging` (PR 1128, migration 20270210000000; Jasper's yes to the SQL 23 Dec 2026). Flag only on production to start. Spec A43.
 
-**Stage:** waiting on you
+**Stage:** on staging
 
 **By:** Jasper
 

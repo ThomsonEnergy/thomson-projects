@@ -59,6 +59,14 @@ Two sister companies under the one Thomson Energy brand. The WA company has its 
 - **Everything shared is invoiced:** staff, TEops, admin, Jasper's time, the brand. That fee sets the WA company's profit, which is what a partner buys, so it is fixed in a written services agreement before anyone buys in. It also keeps the two companies properly separate.
 - **What the separation does not do:** a ban or an incident still lands on the Thomson name. Grouped companies are each liable for the other's payroll tax. A guarantee from Thomson Energy Australia would join them again.
 
+## The name, and what it does and does not change (asked 23 Dec 2026, Jasper still to choose)
+
+- **Payroll tax grouping follows control, not the name or the kind of work.** Two companies are grouped when the same person holds more than half the votes of the directors or of the shares in both, or when one's staff work in the other's business. A different name changes nothing. To stay out of the group Jasper would hold half or less of the votes and the board in the WA company and share no staff, and the accountant checks the trust rules. The tax office can leave a company out of a group only when it is run independently, which shared staff, brand and systems rule out.
+- What grouping costs: each company alone could sit under its state's threshold ($1 million in WA, $1.2 million in NSW, super counted as wages). Grouped, they share one. The 5.5% in the sums roughly covers both states' bills.
+- **Under the Thomson Energy name:** allowed. The WA company uses the logo with the owner's written licence, and shows its own company name, ABN and WA licence number on every quote, invoice, contract and advert. It does not sign or invoice as plain "Thomson Energy", which is a registered name with one holder.
+- **Under a different name:** keeps a site ban or an incident off the Thomson name, and gives partners a company that owns its own name outright (no licence back). It starts with no website or history, and it goes against "one brand" in `docs/GROWTH_PLAN.md`.
+- Suggested rule (Claude, not decided): a different name if the company is only the camp contracting that partners buy into, where the one customer already knows Jasper; the Thomson Energy name for the WA solar, off-grid and RAPTOR work he keeps.
+
 ## Getting ready (the owner's list is in `docs/OWNER_TODOS.md`)
 
 1. Questions to the principal contractor before 6 Feb 2027, so the package answers them: who our contract is with; whether a new company is accepted; our rate (per hour or per room type) and what is paid for travel days and standby; who pays flights and from where; who buys and freights materials and when we can claim them; the retention (what percent of each claim, the limit as a share of the contract, when it comes back); the fines and their cap; payment days; insurance levels; tickets, medicals and inductions per person and how long they take; how many crews at once; the scope of the five room types.
@@ -84,4 +92,5 @@ TEops knows one company today: one Xero link (no organisation picker in `_shared
 - Payroll tax: wa.gov.au Payroll Tax Employer Guide (interstate group employer).
 - Workers compensation average rate: WorkCover WA, 2026-27 recommended premium rates. Payday super: ato.gov.au, "How Payday Super works".
 - Business names: asic.gov.au, "Registering a business name" and "Company name availability".
+- Payroll tax grouping: wa.gov.au Payroll Tax Employer Guide (grouping); revenue.nsw.gov.au, common control and Commissioner's Practice Note 009.
 - ASIC fees from 1 July 2026: asic.gov.au fees for commonly lodged documents (figure from third-party tables, check before lodging).
