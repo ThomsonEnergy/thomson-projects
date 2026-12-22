@@ -11,10 +11,12 @@
 // by the time. Deleting a post is hold to delete (js/hold-confirm.js).
 // Loaded by home.html and project.html (Feed tab). Needs supabase-client.js
 // (supabaseClient, escapeHtml, friendlyError, showToast, loadJsOnce) first.
+// A post with someone tagged can be Urgent (item 162, js/urgent.js, loaded from here).
 // Writes feed_posts (create_feed_post, edit_feed_post, delete), feed_likes,
 // feed_comments (insert, edit_feed_comment), feed_mentions (comment tags,
 // seen_at) and project_photos (photos added from the composer).
 
+const loadUrgent = () => loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent);
 let _feedStaffCache = null;
 async function feedStaff() {
   if (!_feedStaffCache) {
@@ -108,7 +110,8 @@ function feedWhen(iso) {
 // post can tag people.
 async function mountFeedComposer(el, opts) {
   ensureFeedStyles();
-  const staff = (await feedStaff()).filter(s => s.id !== opts.myUserId);
+  const [people] = await Promise.all([feedStaff(), loadUrgent()]);
+  const staff = people.filter(s => s.id !== opts.myUserId);
   el.innerHTML = `
     <textarea class="feed-new-text" placeholder="${opts.projectId ? 'Write a note about this job...' : 'Post something to the team...'}" style="min-height:70px;"></textarea>
     <div class="feed-tagged" style="margin-top:6px; font-size:13px; color:var(--muted);"></div>
@@ -120,6 +123,7 @@ async function mountFeedComposer(el, opts) {
     ${opts.projectId ? `<input type="file" class="feed-photo-input" accept="image/*" multiple style="display:none;" />` : ''}
     <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px;">
       <button type="button" class="feed-post-btn">Post</button>
+      ${teUrgent.tick()}
       <button type="button" class="secondary feed-tag-btn" style="font-size:12px; padding:6px 10px;">@ Tag people</button>
       ${opts.projectId ? `<button type="button" class="secondary feed-photo-btn" style="font-size:12px; padding:6px 10px;">&#128247; Add photos</button>` : ''}
       ${opts.projectId ? `<label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400; font-size:13px;"><input type="checkbox" class="feed-home-check" style="width:auto;" /> Also show on the Home page</label>` : ''}
@@ -131,6 +135,7 @@ async function mountFeedComposer(el, opts) {
   const refreshTagged = () => {
     const names = [...el.querySelectorAll('.feed-tag-check:checked')].map(c => c.dataset.name);
     taggedEl.textContent = names.length ? `Tagging: ${names.join(', ')}` : '';
+    teUrgent.aim(el, names.length > 0);
   };
   el.querySelector('.feed-tag-btn').addEventListener('click', () => { tagPanel.style.display = tagPanel.style.display === 'none' ? 'block' : 'none'; });
   el.querySelectorAll('.feed-tag-check').forEach(c => c.addEventListener('change', refreshTagged));
@@ -192,6 +197,7 @@ async function mountFeedComposer(el, opts) {
       p_show_on_home: opts.projectId ? !!(homeCheck && homeCheck.checked) : true,
       p_tagged: tagged,
       p_photo_ids: uploadedIds,
+      p_urgent: teUrgent.ticked(el),
     });
     if (error) { msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; btn.disabled = false; return; }
     textEl.value = '';
@@ -215,7 +221,8 @@ async function openFeedPhotoPost(opts) {
   ensureDarkOverlayStyles();
   const { data: { session } } = await supabaseClient.auth.getSession();
   const myUserId = session && session.user && session.user.id;
-  const staff = (await feedStaff()).filter(s => s.id !== myUserId);
+  const [people] = await Promise.all([feedStaff(), loadUrgent()]);
+  const staff = people.filter(s => s.id !== myUserId);
   const overlay = document.createElement('div');
   overlay.className = 'feed-photo-post-overlay';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:400; display:flex; align-items:center; justify-content:center; padding:16px;';
@@ -230,13 +237,15 @@ async function openFeedPhotoPost(opts) {
       </div>
       <label style="display:flex; align-items:center; gap:6px; margin:10px 0 0; font-weight:400; font-size:13px;"><input type="checkbox" class="fpp-home" style="width:auto;" /> Also show on the Home page</label>
       <div class="fpp-msg"></div>
-      <div style="display:flex; gap:10px; margin-top:12px;">
+      <div style="display:flex; gap:10px; margin-top:12px; align-items:center;">
         <button type="button" class="fpp-post">Post</button>
+        ${teUrgent.tick()}
         <button type="button" class="secondary fpp-cancel">Cancel</button>
       </div>
     </div>`;
   const close = () => overlay.remove();
   overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  overlay.addEventListener('change', () => teUrgent.aim(overlay, !!overlay.querySelector('.fpp-tag:checked')));
   overlay.querySelector('.fpp-cancel').addEventListener('click', close);
   overlay.querySelector('.fpp-post').addEventListener('click', async () => {
     const btn = overlay.querySelector('.fpp-post');
@@ -248,6 +257,7 @@ async function openFeedPhotoPost(opts) {
       p_show_on_home: overlay.querySelector('.fpp-home').checked,
       p_tagged: [...overlay.querySelectorAll('.fpp-tag:checked')].map(c => c.value),
       p_photo_ids: opts.photos.map(p => p.id),
+      p_urgent: teUrgent.ticked(overlay),
     });
     if (error) {
       msgEl.innerHTML = `<div class="error-box" style="margin-top:10px;">${escapeHtml(friendlyError(error))}</div>`;
@@ -354,7 +364,8 @@ async function renderFeedList(el, opts) {
   if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
   if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; return; }
 
-  const staff = (await feedStaff()).filter(p => p.id !== opts.myUserId);
+  const [people] = await Promise.all([feedStaff(), loadUrgent()]);
+  const staff = people.filter(p => p.id !== opts.myUserId);
   const postIds = posts.map(p => p.id);
   const [{ data: likes }, { data: comments }, { data: mentions }, { data: postPhotos }] = await Promise.all([
     supabaseClient.from('feed_likes').select('post_id, author_id, profiles(full_name)').in('post_id', postIds).order('created_at'),
@@ -388,7 +399,7 @@ async function renderFeedList(el, opts) {
         <header class="fd-head">
           ${feedAvatar(author, false, post.profiles && post.profiles.photo_url)}
           <div class="fd-who">
-            <div class="fd-name">${escapeHtml(author)}${post.projects && !opts.projectId ? ` <a href="/project.html?id=${post.projects.id}&tab=feed" class="fd-pill" style="margin-left:6px;">${escapeHtml(projectRefOf(post.projects))}</a>` : ''}</div>
+            <div class="fd-name">${escapeHtml(author)}${post.projects && !opts.projectId ? ` <a href="/project.html?id=${post.projects.id}&tab=feed" class="fd-pill" style="margin-left:6px;">${escapeHtml(projectRefOf(post.projects))}</a>` : ''}${post.urgent ? ' ' + teUrgent.mark : ''}</div>
             <div class="fd-time">${feedWhen(post.created_at)}${feedEditedMark(post)}${post.projects && opts.projectId && post.show_on_home ? ' &middot; also on Home' : ''}</div>
           </div>
           <div class="fd-head-btns">
@@ -400,6 +411,7 @@ async function renderFeedList(el, opts) {
           ${post.message ? `<div class="fd-body">${escapeHtml(post.message)}</div>` : ''}
           ${tagLine(tagged)}
         </div>
+        ${post.urgent && mine ? teUrgent.seenLine('post', post.id) : ''}
         ${photoStrip(post.id)}
         ${feedLikersLine(postLikes, opts.myUserId)}
         <footer class="fd-actions">
@@ -434,6 +446,7 @@ async function renderFeedList(el, opts) {
         </div>
       </article>`;
   }).join('');
+  teUrgent.fill(el);
   if (posts.length >= limit) {
     el.insertAdjacentHTML('beforeend', `<button type="button" class="secondary feed-older-btn" style="width:100%; margin-top:4px;">${opts.projectId ? 'Show older notes' : 'Show older posts'}</button>`);
   }

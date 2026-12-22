@@ -31,7 +31,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=175"></script>
+  <script src="/js/supabase-client.js?v=176"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -49,7 +49,7 @@
     .roi-preview .roi-fig figcaption { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:#1a6be6; margin-bottom:4px; }
   </style>
   <script src="/js/prebuild-form.js?v=7"></script>
-  <script src="/js/feed.js?v=12"></script>
+  <script src="/js/feed.js?v=13"></script>
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=19"></script>
   <script src="/js/po-bills-match.js?v=2"></script>
@@ -5502,6 +5502,7 @@
         supabaseClient.from('project_photos').select('id, url, task_id').eq('project_id', projectId).not('task_id', 'is', null).order('created_at'),
         supabaseClient.auth.getSession(),
         getMyRole(),
+        loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent),
       ]);
       if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
 
@@ -5544,6 +5545,7 @@
       listEl.innerHTML = jobTasksHtml(listEl);
       jtSummaryLine(listEl._jt.tasks);
       if (typeof growBoxes === 'function') growBoxes(listEl);
+      teUrgent.fill(listEl);
     }
 
     // Redraws one task's title and meta line only, leaving its open detail panel and focus alone.
@@ -5589,6 +5591,7 @@
         if (t.recurrence) bits.push(`Repeats ${t.recurrence}`);
         if (t.schedule_assignment_id) bits.push('On calendar');
         if (t.required_before_scheduling && !t.completed) bits.push('<span style="color:var(--red);">Required before scheduling</span>');
+        if (t.urgent && !t.completed) bits.push(teUrgent.taskMark(t));
         const open = jtExpanded.has(t.id);
         return `
           <div class="jt-item ${isSub ? 'sub' : ''} ${t.completed ? 'done' : ''}" data-id="${t.id}">
@@ -5612,6 +5615,7 @@
                   </select></div>
                   <div><label>Due date</label><input type="date" class="jt-due" data-id="${t.id}" value="${t.due_date || ''}" /></div>
                 </div>
+                ${teUrgent.taskEdit(t, listEl._jt.userId)}
                 <div><label>Photos</label>
                   ${tPhotos.length ? `<div class="jt-photos">${tPhotos.map(p => isVideoUrl(p.url)
                     ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener" class="jt-photo jt-video">&#9654;</a>`
@@ -5865,6 +5869,7 @@
         }
         if (el.classList.contains('jt-check')) await setCompleted(t, el.checked);
         else if (el.classList.contains('jt-required')) { if (!(await setRequired(t, el.checked))) el.checked = !!t.required_before_scheduling; }
+        else if (el.classList.contains('jt-urgent')) { if (!(await optimistic(t, { urgent: el.checked }, 'Could not change that', true))) el.checked = !!t.urgent; teUrgent.fill(listEl); }
         else if (el.classList.contains('jt-assign')) {
           const ok = await optimistic(t, { assigned_to_user_id: el.value || null, assigned_to_role: el.value ? null : t.assigned_to_role }, 'Could not change who it is for', true);
           if (!ok) el.value = t.assigned_to_user_id || '';
@@ -5936,6 +5941,7 @@
         supabaseClient.from('projects').select('job_number').eq('id', projectId).single(),
         getMyRole(),
         loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').catch(() => {}), // the description grows to fit (item 159)
+        loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent),
       ]);
       // A Schedule booking is a pricing-role write (schedule_assignments policy), so only they get the tick.
       const canBook = isPricingRole(myRole);
@@ -6011,6 +6017,7 @@
         refreshCalendarRowVisibility();
       });
       overlay.querySelector('#at-due-date').addEventListener('change', refreshCalendarRowVisibility);
+      teUrgent.taskTick(overlay);
 
       function refreshRecurrenceHint() {
         const checked = overlay.querySelector('#at-recurring').checked;
@@ -6062,6 +6069,7 @@
             due_date: dueDate,
             recurrence: isRecurring ? overlay.querySelector('#at-recurrence').value : null,
             schedule_assignment_id: null,
+            urgent: teUrgent.ticked(overlay),
             created_by: user.id,
           }).select('id').single();
           if (error) throw error;

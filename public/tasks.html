@@ -51,9 +51,10 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=175"></script>
+  <script src="/js/supabase-client.js?v=176"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/grow-box.js?v=3"></script>
+  <script src="/js/urgent.js?v=1"></script>
   <script>
     function taskRow(task, showPickUp) {
       const TODAY = sydneyDateKey(new Date()); // per render, so a page left open overnight stays right
@@ -65,7 +66,7 @@
       return `
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px 12px; padding:7px 0; border-bottom:1px solid var(--border);">
           <div style="flex:1 1 200px; min-width:0;">
-            ${task.project_id ? `<a href="/project.html?id=${task.project_id}" class="link-quiet">${escapeHtml(task.description)}</a>` : `<span>${escapeHtml(task.description)}</span>`}
+            ${task.project_id ? `<a href="/project.html?id=${task.project_id}" class="link-quiet">${escapeHtml(task.description)}</a>` : `<span>${escapeHtml(task.description)}</span>`}${task.urgent ? ' ' + teUrgent.mark : ''}
             <p class="subtitle" style="margin:2px 0 0; font-size:12px;">
               ${jobLabel}
               ${dueHtml}
@@ -152,7 +153,7 @@
       });
       document.querySelectorAll('.edit-task-btn').forEach(btn => btn.addEventListener('click', () => {
         const t = allTasks.find(x => x.id === btn.dataset.id);
-        if (t) openAddTaskPanel({ id: t.id, description: t.description, task_type: t.task_type, assignee_id: t.assigned_to_user_id, assigned_to_role: t.assigned_to_role, due_date: t.due_date, recurrence: t.recurrence, project_id: t.project_id, project_label: projectRef(t.projects), required_before_scheduling: t.required_before_scheduling });
+        if (t) openAddTaskPanel({ id: t.id, description: t.description, task_type: t.task_type, assignee_id: t.assigned_to_user_id, assigned_to_role: t.assigned_to_role, due_date: t.due_date, recurrence: t.recurrence, project_id: t.project_id, project_label: projectRef(t.projects), required_before_scheduling: t.required_before_scheduling, urgent: t.urgent });
       }));
     }
 
@@ -277,6 +278,7 @@
           overlay.querySelector('#at-required').checked = !!prefill.required_before_scheduling;
         }
       }
+      teUrgent.taskTick(overlay, editing && prefill.urgent); // once it is for someone else (item 162)
       growBoxes(overlay); // the description shows the whole title (item 159)
       overlay.querySelector('#at-job-search').addEventListener('input', (e) => {
         clearTimeout(jobSearchTimeout);
@@ -344,6 +346,7 @@
             assigned_to_user_id: assignType === 'person' ? overlay.querySelector('#at-person').value : null,
             assigned_to_role: assignType === 'role' ? overlay.querySelector('#at-role').value : null,
             due_date: dueDate,
+            urgent: teUrgent.ticked(overlay),
             recurrence: isRecurring ? overlay.querySelector('#at-recurrence').value : null,
             required_before_scheduling: selectedJobId ? overlay.querySelector('#at-required').checked : false,
           };
