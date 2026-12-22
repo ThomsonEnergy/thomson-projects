@@ -27,12 +27,17 @@
   .js-photo.done .js-needed { background:var(--green); }
   .js-yn button { min-width:88px; height:44px; }
   .js-yn button.selected { background:var(--accent); color:#fff; border-color:var(--accent); }
+  .js-fold { border-top:1px solid var(--border); }
+  .js-fold:first-of-type { border-top:none; }
+  .js-fold > summary { cursor:pointer; padding:12px 0; font-weight:600; font-size:15px; }
+  .js-fold > summary .subtitle { font-weight:400; margin-left:4px; }
 </style>
 </head>
 <body>
-  <!-- The crew's sheet on a disconnect and reconnect job (backlog item 109): what came off or went
-       back on, the photos, and whether the old system is worth replacing. Quantities only: prices
-       never come to this page. Reads and writes through service-job.js. -->
+  <!-- The crew's sheet on a price list job: what came off or went back on (item 109) or what was
+       installed (item 165), the photos, and on a disconnect whether the old system is worth replacing.
+       Which sheets a job has, and what is on each, comes with the sheet (js/service-lists.js on the
+       server). Quantities only: prices never show here. Reads and writes through service-job.js. -->
   <div class="topbar">
     <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="document.getElementById('mobile-menu-dropdown').classList.toggle('open')">&#9776;</button>
     <div class="mobile-menu-dropdown" id="mobile-menu-dropdown"></div>
@@ -46,13 +51,14 @@
 
   <div class="wrap fill" id="content"><p class="subtitle">Loading...</p></div>
 
-  <script src="/js/supabase-client.js?v=178"></script>
+  <script src="/js/supabase-client.js?v=179"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const projectId = params.get('project');
-    let kind = params.get('kind') === 'reconnect' ? 'reconnect' : params.get('kind') === 'disconnect' ? 'disconnect' : null;
+    let kind = params.get('kind');
     let sheet = null;
+    let openGroups = null; // on a long list each group is a fold: which are open, kept when the page redraws
     let worthReplacing = null;
     const busy = {}; // item id -> 'uploading' or an error message
 
@@ -70,37 +76,60 @@
 
     const quantities = () => Object.fromEntries([...document.querySelectorAll('.js-qty input')].map((el) => [el.dataset.id, Math.max(0, parseFloat(el.value) || 0)]));
 
+    const finishedAt = (key) => (sheet.state[key] || {}).finished_at;
+    const thisSheet = () => sheet.sheets.find((s) => s.key === kind);
+    const countText = (items) => { const n = items.filter((i) => Number(i.quantity) > 0).length; return n ? `${n} counted` : ''; };
+
+    const itemRow = (i) => `
+                  <div class="js-row">
+                    <div><strong>${escapeHtml(i.name)}</strong><br><span class="subtitle">per ${escapeHtml(i.unitLabel)}${i.fromBooking ? ', from the booking' : ''}</span></div>
+                    <div class="js-qty"><button type="button" class="secondary" data-step="-1">&minus;</button><input type="number" min="0" step="${/metre/i.test(i.unitLabel) ? 'any' : 1}" inputmode="${/metre/i.test(i.unitLabel) ? 'decimal' : 'numeric'}" data-id="${escapeHtml(i.prebuildId)}" value="${Number(i.quantity) || 0}" /><button type="button" class="secondary" data-step="1">+</button></div>
+                  </div>`;
+
+    // The groups in the order they come, then what only the office fills in (never sent to the crew).
+    // More than three groups and each is a fold, open when something in it is counted or it is the first.
+    function groupsHtml() {
+      const crew = sheet.items.filter((i) => !i.office);
+      const office = sheet.items.filter((i) => i.office);
+      const groups = [...new Set(crew.map((i) => i.group || ''))].map((g) => ({ name: g, items: crew.filter((i) => (i.group || '') === g) }));
+      if (office.length) groups.push({ name: 'Office only', note: 'the crew do not see these', items: office });
+      if (groups.length <= 3) {
+        return groups.map((g) => `
+                ${g.name ? `<p class="subtitle" style="margin:10px 0 0; font-weight:600;">${escapeHtml(g.name)}</p>` : ''}
+                ${g.items.map(itemRow).join('')}`).join('');
+      }
+      if (!openGroups) openGroups = new Set(groups.filter((g, i) => i === 0 || countText(g.items)).map((g) => g.name));
+      return groups.map((g) => `
+                <details class="js-fold" data-group="${escapeHtml(g.name)}" ${openGroups.has(g.name) ? 'open' : ''}>
+                  <summary>${escapeHtml(g.name)}${g.note ? ` <span class="subtitle">(${g.note})</span>` : ''} <span class="subtitle js-count">${countText(g.items)}</span></summary>
+                  ${g.items.map(itemRow).join('')}
+                </details>`).join('');
+    }
+
     function render() {
-      const done = (sheet.state[kind] || {}).finished_at;
-      const groups = [...new Set(sheet.items.map((i) => i.group || ''))];
+      const cur = thisSheet();
+      const done = finishedAt(kind);
       const missing = sheet.checklist.filter((c) => c.needed && !(c.type === 'photo' ? c.photo : c.answer !== null && c.answer !== undefined));
-      const other = kind === 'disconnect' ? 'reconnect' : 'disconnect';
       document.getElementById('content').innerHTML = `
         <div class="page-head">
           <div>
             <a class="link-quiet" href="/project.html?id=${escapeHtml(projectId)}" style="font-size:13px;">&larr; ${escapeHtml(sheet.project.ref)}</a>
-            <h1 style="margin:2px 0 0;">${kind === 'disconnect' ? 'Disconnect' : 'Reconnect'} sheet ${done ? '<span class="badge accepted">Finished</span>' : ''}</h1>
+            <h1 style="margin:2px 0 0;">${escapeHtml(cur.name)} sheet ${done ? '<span class="badge accepted">Finished</span>' : ''}</h1>
             <p class="subtitle" style="margin:2px 0 0;">${escapeHtml(sheet.project.clientName || '')}${sheet.project.address ? ` - ${escapeHtml(sheet.project.address)}` : ''}</p>
           </div>
-          <a class="btn secondary" href="/job-sheet.html?project=${escapeHtml(projectId)}&kind=${other}">${other === 'disconnect' ? 'Disconnect' : 'Reconnect'} sheet</a>
+          ${sheet.sheets.filter((s) => s !== cur).map((s) => `<a class="btn secondary" href="/job-sheet.html?project=${escapeHtml(projectId)}&kind=${escapeHtml(s.key)}">${escapeHtml(s.name)} sheet</a>`).join('')}
         </div>
         <div class="page-cols">
           <div class="page-col">
             <div class="card">
-              <h2 style="margin-top:0;">${kind === 'disconnect' ? 'What came off' : 'What went back on'}</h2>
+              <h2 style="margin-top:0;">${escapeHtml(cur.heading)}</h2>
               ${sheet.items.length ? '' : '<p class="subtitle">Nothing is on the price list yet. Tell the office.</p>'}
-              ${groups.map((g) => `
-                ${g ? `<p class="subtitle" style="margin:10px 0 0; font-weight:600;">${escapeHtml(g)}</p>` : ''}
-                ${sheet.items.filter((i) => (i.group || '') === g).map((i) => `
-                  <div class="js-row">
-                    <div><strong>${escapeHtml(i.name)}</strong><br><span class="subtitle">per ${escapeHtml(i.unitLabel)}${i.fromBooking ? ', from the booking' : ''}</span></div>
-                    <div class="js-qty"><button type="button" class="secondary" data-step="-1">&minus;</button><input type="number" min="0" step="1" inputmode="numeric" data-id="${escapeHtml(i.prebuildId)}" value="${Number(i.quantity) || 0}" /><button type="button" class="secondary" data-step="1">+</button></div>
-                  </div>`).join('')}`).join('')}
+              ${groupsHtml()}
             </div>
-            ${sheet.booking.length ? `<div class="card"><h2 style="margin-top:0;">From the booking</h2>${sheet.booking.map((b) => `<div style="font-size:14px; padding:3px 0;"><span class="subtitle">${escapeHtml(b.label)}</span> ${escapeHtml(b.value)}</div>`).join('')}</div>` : ''}
+            ${sheet.booking.length ? `<div class="card"><h2 style="margin-top:0;">From the booking</h2><div ${sheet.booking.length > 10 ? 'style="columns:2 220px;"' : ''}>${sheet.booking.map((b) => `<div style="font-size:14px; padding:3px 0; break-inside:avoid;"><span class="subtitle">${escapeHtml(b.label)}</span> ${escapeHtml(b.value)}</div>`).join('')}</div></div>` : ''}
           </div>
           <div class="page-col">
-            ${kind === 'disconnect' ? `
+            ${cur.photos ? `
             <div class="card">
               <h2 style="margin-top:0;">Photos</h2>
               ${sheet.checklist.map((c) => `
@@ -113,14 +142,15 @@
                     ? `<label class="btn ${c.photo ? 'secondary' : ''} ${busy[c.id] === 'uploading' ? 'is-loading' : ''}">&#128247;<input type="file" accept="image/*" capture="environment" style="display:none;" ${busy[c.id] === 'uploading' ? 'disabled' : ''} /></label>`
                     : `<span class="js-yn"><button type="button" class="secondary ${c.answer === true ? 'selected' : ''}" data-yn="1">Yes</button> <button type="button" class="secondary ${c.answer === false ? 'selected' : ''}" data-yn="0">No</button></span>`}
                 </div>`).join('')}
-            </div>
+            </div>` : ''}
+            ${cur.worth ? `
             <div class="card">
               <h2 style="margin-top:0;">Is this system worth replacing?</h2>
               <p class="subtitle" style="margin-top:0;">Old, damaged or undersized. Yes makes a quote for a new system for the office to send.</p>
               <span class="js-yn"><button type="button" class="secondary ${worthReplacing === true ? 'selected' : ''}" data-worth="1">Yes</button> <button type="button" class="secondary ${worthReplacing === false ? 'selected' : ''}" data-worth="0">No</button></span>
             </div>` : ''}
             <div class="card">
-              ${kind === 'disconnect' && missing.length ? `<div class="error-box" style="margin-bottom:10px;">Needed photos not taken yet: ${missing.map((c) => escapeHtml(c.label)).join(', ')}. You can still finish; the office will see which are missing.</div>` : ''}
+              ${cur.photos && missing.length ? `<div class="error-box" style="margin-bottom:10px;">Needed photos not taken yet: ${missing.map((c) => escapeHtml(c.label)).join(', ')}. You can still finish; the office will see which are missing.</div>` : ''}
               <div id="js-msg"></div>
               <button type="button" id="js-finish" style="width:100%; height:48px;">${done ? 'Save changes' : 'Finish sheet'}</button>
               <button type="button" class="secondary" id="js-save" style="width:100%; height:44px; margin-top:8px;">Save and come back later</button>
@@ -131,13 +161,20 @@
     }
 
     function wire() {
+      document.querySelectorAll('.js-fold').forEach((f) => f.addEventListener('toggle', () => (f.open ? openGroups.add(f.dataset.group) : openGroups.delete(f.dataset.group))));
       document.querySelectorAll('.js-qty').forEach((box) => {
         const input = box.querySelector('input');
+        const item = sheet.items.find((i) => i.prebuildId === input.dataset.id);
+        const counted = () => {
+          item.quantity = Math.max(0, parseFloat(input.value) || 0);
+          const fold = box.closest('.js-fold');
+          if (fold) fold.querySelector('.js-count').textContent = countText([...fold.querySelectorAll('.js-qty input')].map((el) => ({ quantity: parseFloat(el.value) })));
+        };
         box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
           input.value = Math.max(0, (parseFloat(input.value) || 0) + Number(b.dataset.step));
-          sheet.items.find((i) => i.prebuildId === input.dataset.id).quantity = Number(input.value);
+          counted();
         }));
-        input.addEventListener('input', () => { sheet.items.find((i) => i.prebuildId === input.dataset.id).quantity = Math.max(0, parseFloat(input.value) || 0); });
+        input.addEventListener('input', counted);
       });
       document.querySelectorAll('.js-photo').forEach((row) => {
         const item = sheet.checklist.find((c) => c.id === row.dataset.item);
@@ -170,7 +207,7 @@
         try {
           const out = await api('save-sheet', { kind, quantities: quantities(), worthReplacing: worthReplacing === true, finish });
           if (finish) {
-            showToast(`${kind === 'disconnect' ? 'Disconnect' : 'Reconnect'} sheet finished${out.upgrade ? '. A quote for a new system was started for the office.' : ''}`);
+            showToast(`${thisSheet().name} sheet finished${out.upgrade ? '. A quote for a new system was started for the office.' : ''}`);
             window.location.href = '/my-day.html';
           } else {
             msg.innerHTML = '<div class="success-box">Saved. Finish the sheet before you leave site.</div>';
@@ -198,9 +235,9 @@
       if (!projectId) { document.getElementById('content').innerHTML = '<div class="error-box">No job specified.</div>'; return; }
       try {
         sheet = await api('sheet', {});
-        // the disconnect sheet first; once it is finished the link opens the reconnect sheet
-        if (!kind) kind = (sheet.state.disconnect || {}).finished_at ? 'reconnect' : 'disconnect';
-        const was = (sheet.state.disconnect || {}).worth_replacing;
+        // the first sheet not finished yet; once the disconnect is done the link opens the reconnect sheet
+        if (!thisSheet()) kind = (sheet.sheets.find((s) => !finishedAt(s.key)) || sheet.sheets[sheet.sheets.length - 1]).key;
+        const was = sheet.sheets.map((s) => (sheet.state[s.key] || {}).worth_replacing).find((v) => v !== undefined);
         worthReplacing = was === undefined ? null : !!was;
         render();
       } catch (err) {

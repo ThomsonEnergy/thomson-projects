@@ -7,11 +7,11 @@
   command = "node scripts/write-config.js"
 
 # The pre-quote question list is one file shared by the browser (quote pages) and the functions
-# (ready-to-send gate, job tasks), the job plan maths (plan-calc.js, item 92) likewise, and the
+# (ready-to-send gate, job tasks), the job plan maths (plan-calc.js, item 92) and the price lists (service-lists.js, item 165) likewise, and the
 # agent prompts live outside the functions folder:
 # make sure the bundler ships them with every function.
 [functions]
-  included_files = ["public/js/template-questions.js", "public/js/solar-roi.js", "public/js/solar-sizing.js", "public/js/plan-calc.js", "public/js/leave-hours.js", "public/js/product-sheets.js", "public/js/quote-option-pick.js", "agents/prompts/*.js"]
+  included_files = ["public/js/template-questions.js", "public/js/solar-roi.js", "public/js/solar-sizing.js", "public/js/plan-calc.js", "public/js/service-lists.js", "public/js/leave-hours.js", "public/js/product-sheets.js", "public/js/quote-option-pick.js", "agents/prompts/*.js"]
 
 # The Build board (items 149 and 164) reads the backlog docs, the code map and the reports from
 # GitHub on the live site. On the staging site, which has no GITHUB_TOKEN, it reads the files the

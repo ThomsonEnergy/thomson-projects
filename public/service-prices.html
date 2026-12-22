@@ -21,11 +21,41 @@
   .sp-group td { font-weight:600; padding-top:16px; border-bottom:2px solid var(--border); }
   .sp-desc { color: var(--muted); font-size:12.5px; }
   @media print { .sp-head button { display:none; } }
+  /* the rate card (item 165): its groups in two columns on a laptop, one on a phone and on paper */
+  .card-page .wrap { max-width: 1200px; }
+  .rc-intro { font-size:14px; margin:0 0 12px; white-space:pre-line; }
+  .rc-supply { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:4px; }
+  .rc-supply > div { border:1px solid var(--border); border-radius:8px; padding:10px 14px; font-size:13.5px; white-space:pre-line; }
+  .rc-supply h2, .rc-group h2, .rc-terms h2 { font-size:15px; margin:0 0 4px; }
+  .rc-groups { columns: 2; column-gap: 32px; }
+  .rc-group { margin:0; padding-top:16px; break-inside:avoid; }
+  .rc-group h2 { border-bottom:2px solid var(--border); padding-bottom:4px; margin:0; break-after:avoid; }
+  .rc-row { display:flex; justify-content:space-between; gap:14px; padding:6px 0; border-bottom:1px solid var(--border); font-size:13.5px; break-inside:avoid; }
+  .rc-row .n { text-align:right; white-space:nowrap; }
+  .rc-row .n small { display:block; color:var(--muted); font-size:12px; }
+  .rc-note { font-size:12.5px; color:var(--muted); white-space:pre-line; margin:6px 0 0; break-inside:avoid; break-before:avoid; }
+  .rc-terms { padding-top:20px; }
+  .rc-terms h2 { break-after:avoid; }
+  .rc-terms ul { margin:6px 0 0; padding-left:18px; font-size:13px; columns:2; column-gap:32px; }
+  .rc-terms li { margin:0 0 6px; break-inside:avoid; }
+  @media (max-width: 900px) { .rc-groups, .rc-terms ul { columns: 1; } }
+  @media (max-width: 600px) { .rc-supply { grid-template-columns:1fr; } }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    .card-page .sp-head { padding:0 0 8px; }
+    .card-page .wrap { max-width:none; padding:10px 0 0; }
+    .rc-groups, .rc-terms ul { columns: 1; }
+    .rc-supply { grid-template-columns:1fr 1fr; break-inside:avoid; }
+    .rc-group { padding-top:12px; break-inside:auto; }
+    .rc-row { padding:4px 0; font-size:12.5px; }
+    .rc-group h2 + .rc-row, .rc-terms li:first-child { break-before:avoid; }
+  }
 </style>
 </head>
 <body class="client-page">
-  <!-- The disconnect and reconnect price list (backlog item 109), for a roofer or any client holding
-       the link. Reads service-prices.js; nothing here can be changed. -->
+  <!-- The price list a client opens from its link: disconnect and reconnect (item 109) or the subcontract
+       solar install rate card (item 165), whichever the link is for. Reads service-prices.js; nothing here
+       can be changed. -->
   <div class="sp-head">
     <img src="/icons/logo-wordmark-full.png" alt="Thomson Energy" />
     <button class="secondary" onclick="window.print()">Print / Save as PDF</button>
@@ -37,6 +67,35 @@
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const money = (n) => `$${(Number(n) || 0).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const root = document.getElementById('sp-root');
+    const companyLine = (c) => `<p class="subtitle">${esc(c.name)}${c.abn ? `, ABN ${esc(c.abn)}` : ''}${c.phone ? `, ${esc(c.phone)}` : ''}. Prices are before GST.</p>`;
+
+    // The rate card: who supplies what, then each group with its note under it, then the terms. The words
+    // are company_settings.install_card, edited on the Prebuilds page.
+    function rateCardHtml(d, groups) {
+      const card = d.card || {};
+      const notes = card.notes || {};
+      const terms = (card.terms || []).filter(Boolean);
+      const supply = [['You supply', card.they_supply], ['We supply, inside the rates', card.we_supply]].filter(([, text]) => text);
+      // a heading with only a note (nothing priced under it) still shows, after the priced ones
+      const all = [...groups, ...Object.keys(notes).filter((g) => notes[g] && !groups.includes(g))];
+      return `
+        <h1 style="margin-bottom:4px;">Subcontract solar install rate card</h1>
+        ${companyLine(d.company)}
+        ${card.intro ? `<p class="rc-intro">${esc(card.intro)}</p>` : ''}
+        ${supply.length ? `<div class="rc-supply">${supply.map(([title, text]) => `<div><h2>${title}</h2>${esc(text)}</div>`).join('')}</div>` : ''}
+        <div class="rc-groups">${all.map((g) => `
+          <section class="rc-group">
+            ${g ? `<h2>${esc(g)}</h2>` : ''}
+            ${d.items.filter((i) => (i.group || '') === g).map((i) => `
+              <div class="rc-row"><div>${esc(i.name)}${i.description ? `<div class="sp-desc">${esc(i.description)}</div>` : ''}</div>
+              <div class="n">${esc(money(i.unitPrice))} ${i.unitLabel === 'each' ? 'each' : `per ${esc(i.unitLabel)}`}${i.minQuantity ? `<small>minimum ${esc(i.minQuantity)} (${esc(money(i.minQuantity * i.unitPrice))})</small>` : ''}</div></div>`).join('')}
+            ${notes[g] ? `<p class="rc-note">${esc(notes[g])}</p>` : ''}
+          </section>`).join('')}
+        </div>
+        ${d.items.length ? '' : '<p class="subtitle">The rate card is being updated. Please call us.</p>'}
+        ${terms.length ? `<div class="rc-terms"><h2>Terms</h2><ul>${terms.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}`;
+    }
+
     (async () => {
       const token = new URLSearchParams(location.search).get('token') || '';
       try {
@@ -44,9 +103,15 @@
         const d = await res.json();
         if (!res.ok || !d.ok) throw new Error(d.error || 'This link is not valid.');
         const groups = [...new Set(d.items.map((i) => i.group || ''))];
+        if (d.list === 'install') {
+          document.title = 'Subcontract solar install rate card - Thomson Energy';
+          document.body.classList.add('card-page');
+          root.innerHTML = rateCardHtml(d, groups);
+          return;
+        }
         root.innerHTML = `
           <h1 style="margin-bottom:4px;">Disconnect and reconnect price list</h1>
-          <p class="subtitle">${esc(d.company.name)}${d.company.abn ? `, ABN ${esc(d.company.abn)}` : ''}${d.company.phone ? `, ${esc(d.company.phone)}` : ''}. Prices are before GST.</p>
+          ${companyLine(d.company)}
           <p style="font-size:14px;">Solar panels or air conditioning that have to come off for roof work, and go back on after. No quote needed: book the job, we count what was done on site, and one invoice follows at these prices once everything is back on. Anything outside this list is done at our Schedule of Rates and shown separately.</p>
           <table class="sp-table">
             <thead><tr><th>Item</th><th class="n">Price each</th><th class="n">Minimum</th></tr></thead>

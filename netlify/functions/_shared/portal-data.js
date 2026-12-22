@@ -32,6 +32,7 @@ const { moneyText } = require('./invoice-events');
 const { renderedImageUrl } = require('./storage-image');
 const { requestOptions, peopleFor } = require('./portal-requests');
 const { referralRows } = require('./referrals');
+const { SERVICE_LISTS } = require('../../../public/js/service-lists.js');
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const isVideoUrl = (u) => /\.(mp4|mov|m4v|webm)(\?|$)/i.test(String(u || ''));
@@ -379,12 +380,14 @@ async function portalWork(admin, p) {
   const materials = priced.materials.map(({ line: m, amount }) => (
     { description: m.description, from: m.from, quantity: m.quantity, unitPrice: m.unitPrice, amount, invoiced: m.invoiced, invoiceNumber: m.invoiceNumber, when: m.createdAt ? fmtDay(localDateKey(m.createdAt)) : '' }
   ));
-  // A price list job (item 109): the sheet's lines at the price list price, shown once the panels are off
-  // (the disconnect sheet is finished). The two cost centres' halves of a line are one line here.
-  const sheetDone = !!(p.service_state && p.service_state.disconnect && p.service_state.disconnect.finished_at);
+  // A price list job (items 109 and 165): the sheet's lines at the price list price, shown once the first
+  // sheet is finished (the panels are off, or the install is done). Two cost centres' halves of a line are
+  // one line here.
+  const doneList = Object.values(SERVICE_LISTS).find((l) => ((p.service_state || {})[l.sheets[0].key] || {}).finished_at);
+  const sheetDone = !!doneList;
   const byItem = new Map();
   (sheetDone ? priced.service : []).forEach(({ line: s, amount }) => {
-    const row = byItem.get(s.prebuildId) || { description: s.name, from: 'Price list', quantity: s.fullQuantity, unitPrice: 0, amount: 0, invoiced: true, invoiceNumber: null, when: '' };
+    const row = byItem.get(s.prebuildId) || { description: s.name, from: doneList.listName.replace(/^./, (x) => x.toUpperCase()), quantity: s.fullQuantity, unitPrice: 0, amount: 0, invoiced: true, invoiceNumber: null, when: '' };
     row.unitPrice = r2(row.unitPrice + s.unitPrice);
     row.amount = r2(row.amount + r2(s.fullQuantity * s.unitPrice));
     row.invoiced = row.invoiced && s.invoiced;

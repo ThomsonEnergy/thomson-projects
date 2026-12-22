@@ -1,29 +1,31 @@
-// Price list jobs: disconnect and reconnect at fixed prices (backlog item 109). The one copy of how:
-// setting a job up, the crew's sheet, what the job is charged, the roofer's booking questions, the
-// price email and the upgrade quote. Called by service-job.js (staff), service-booking.js (the
-// roofer's link, no login), portal-requests.js (a request from the portal), job-actuals.js and
-// create-invoice.js / update-invoice-lines.js (the invoice). Plain inputs, plain results; throws
-// Refused (statusCode 400) with a message a person can read.
+// Price list jobs: work billed at fixed prices, not time (backlog items 109 and 165). The one copy of
+// how: setting a job up, the crew's sheets, what the job is charged, the client's booking questions,
+// the price emails and the upgrade quote. Which lists there are and how they differ (disconnect and
+// reconnect, subcontract solar install) is public/js/service-lists.js; every read here is for one list,
+// the one the job is on (projects.service_list). Called by service-job.js (staff), service-booking.js
+// (the client's link, no login), service-prices.js (the price list page), portal-requests.js (a request
+// from the portal), job-actuals.js and create-invoice.js / update-invoice-lines.js (the invoice). Plain
+// inputs, plain results; throws Refused (statusCode 400) with a message a person can read.
 //
-//   setupServiceJob(admin, projectId, actorId, { emailQuestions })  make a job a price list job
+//   setupServiceJob(admin, projectId, actorId, { list, emailQuestions })  make a job a price list job
 //   sheetData(admin, projectId, { withPrices })                     the sheet: items, quantities, photos
-//   saveSheet(admin, projectId, user, input)                        quantities, and finishing a sheet
+//   saveSheet(admin, projectId, user, input, { pricing })           quantities, and finishing a sheet
 //   saveAnswer(admin, projectId, user, input)                       one photo or yes / no on the sheet
 //   pricedLines(lines)                                              each line at the price list price
 //   serviceActuals(admin, projectId, centres, invItems)             per cost centre, for the invoice panel
 //   forceServicePrices(admin, projectId, claims)                    an invoice never carries another price
-//   bookingByToken / saveBooking                                    the roofer's answers
-//   priceListByToken(admin, token)                                  the price list page
+//   bookingByToken / saveBooking                                    the client's answers
+//   priceListByToken(admin, token) / priceListLink(admin, list)     the price list page and its link
+//   prebuildPrices(admin, list)                                     the prebuilds' own prices, for the editor
 //   priceEmailDraft / sendPriceEmail / sendQuestionsEmail
 // Writes projects (service_* columns), cost_centres, job_service_lines, job_sheet_answers, job_tasks,
 // job_contacts, project_photos, clients, activity_log, notifications.
 
 const crypto = require('crypto');
 const { publicBaseUrl } = require('./site-url');
+const { prebuildUnitPrice } = require('./invoice-items');
+const { SERVICE_LISTS, serviceListOf, serviceStartQuantity, serviceQuestionShows } = require('../../../public/js/service-lists.js');
 
-const GROUP = 'Disconnect and reconnect';
-const DISCONNECT = 'Disconnection';
-const RECONNECT = 'Reconnection';
 const UPGRADE_NOTE = 'Refitting your panels is already covered in your roofing quote, so it is allowed for in this price.';
 
 class Refused extends Error { constructor(msg) { super(msg); this.statusCode = 400; } }
@@ -54,19 +56,58 @@ function pricedLine(l) {
 }
 const pricedLines = (lines) => (lines || []).map(pricedLine).filter((l) => l.quantity > 0);
 
+// One list's rows, each at today's price. A row that follows its prebuild takes the prebuild's own price
+// (labour, plus materials with our markup), so a price changed there changes the list by itself; a
+// prebuild with nothing in it never makes a row free.
+async function listRows(admin, list) {
+  const [rows, settings] = await Promise.all([
+    admin.from('service_price_items')
+      .select('prebuild_id, heading, label, shown, unit_price, unit_label, min_quantity, disconnect_share, fills_from, follows_prebuild, crew_counts, sort_order, prebuilds(name, client_description, subcategory, prebuild_components(item_type, quantity, unit_cost))')
+      .eq('list', list.key).order('sort_order').then(must),
+    admin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle().then(must),
+  ]);
+  return (rows || []).map((r) => {
+    const prebuild = r.prebuilds || {};
+    return {
+      ...r, unit_price: (r.follows_prebuild && ownPrice(prebuild, settings)) || Number(r.unit_price) || 0,
+      name: r.label || prebuild.name || 'Item', group: r.heading || prebuild.subcategory || '', about: prebuild.client_description || '',
+    };
+  });
+}
+function ownPrice(prebuild, settings) {
+  const unit = prebuildUnitPrice(prebuild, Number(settings && settings.default_markup_percent) || 45);
+  return r2(unit.labour + unit.material);
+}
+
+// For the price list editor: what each prebuild on the list, or in its category, comes to by itself.
+async function prebuildPrices(admin, listKey) {
+  const list = serviceListOf(listKey);
+  const cols = 'id, prebuild_components(item_type, quantity, unit_cost)';
+  const [onList, inCategory, settings] = await Promise.all([
+    admin.from('service_price_items').select(`prebuilds(${cols})`).eq('list', list.key).then(must),
+    admin.from('prebuilds').select(cols).eq('category', list.name).then(must),
+    admin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle().then(must),
+  ]);
+  const prices = {};
+  [...(onList || []).map((r) => r.prebuilds), ...(inCategory || [])].filter(Boolean).forEach((p) => { prices[p.id] = ownPrice(p, settings); });
+  return { prices };
+}
+
 async function jobLines(admin, projectId) {
   return must(await admin.from('job_service_lines').select('*').eq('project_id', projectId).order('sort_order')) || [];
 }
 
-// The two cost centres a price list job is costed to.
+// The cost centres a price list job is costed to: one a visit. A job with one visit has the same one
+// as both, and carries each line's whole price.
 function serviceCentres(centres) {
-  const group = (centres || []).filter((c) => c.bill_group === GROUP);
-  const disconnect = group.find((c) => c.name === DISCONNECT) || group[0] || null;
-  const reconnect = group.find((c) => c.name === RECONNECT) || group.find((c) => c !== disconnect) || disconnect;
+  const list = Object.values(SERVICE_LISTS).find((l) => (centres || []).some((c) => c.bill_group === l.name));
+  const group = list ? centres.filter((c) => c.bill_group === list.name) : [];
+  const disconnect = list ? group.find((c) => c.name === list.centres[0]) || group[0] : null;
+  const reconnect = list && list.centres.length > 1 ? group.find((c) => c.name === list.centres[1]) || group.find((c) => c !== disconnect) || disconnect : disconnect;
   return { disconnect, reconnect, ids: new Set(group.map((c) => c.id)) };
 }
 
-// For the invoice panel and Left to invoice: what each of the two cost centres still has to bill.
+// For the invoice panel and Left to invoice: what each of the job's price list cost centres still has to bill.
 // A line is billed for a cost centre once an invoice line on that cost centre carries its prebuild;
 // what is left is the quantity charged less the quantity already on invoices.
 // invItems: the job's invoice_line_items ({ cost_centre_id, prebuild_id, kind, quantity, invoices }). Every
@@ -97,7 +138,7 @@ async function serviceActuals(admin, projectId, centres, invItems) {
 }
 
 // An invoice on a price list job never carries another price for a price list line: whatever the
-// panel sent, a prebuild on one of the two cost centres that is on the job's sheet is priced here.
+// panel sent, a prebuild on one of those cost centres that is on the job's sheet is priced here.
 // Changes the claims in place. Does nothing on any other job.
 async function forceServicePrices(admin, projectId, claims) {
   const project = must(await admin.from('projects').select('service_price_job').eq('id', projectId).maybeSingle());
@@ -128,18 +169,30 @@ async function tell(admin, ids, { title, body, link, dedupe }) {
 const log = (admin, projectId, action, description) => admin.from('activity_log').insert({ entity_type: 'project', entity_id: projectId, action, description });
 
 async function readProject(admin, projectId) {
-  const p = must(await admin.from('projects').select('id, name, job_number, quote_number, proposal_template, source_quote_id, client_id, client_name, client_email, client_phone, client_address, client_site_id, address_parts, lat, lng, service_price_job, service_booking, service_booking_token, service_state').eq('id', projectId).maybeSingle());
+  const p = must(await admin.from('projects').select('id, name, job_number, quote_number, proposal_template, source_quote_id, client_id, client_name, client_email, client_phone, client_address, client_site_id, address_parts, lat, lng, service_price_job, service_list, service_booking, service_booking_token, service_state').eq('id', projectId).maybeSingle());
   if (!p) throw new Refused('That job was not found.');
   return p;
 }
 
-// Makes a job a price list job: marked, two cost centres that bill as one, the two sheets as tasks,
-// and the roofer's link to the booking questions. A job with one cost centre keeps it as
-// Disconnection, so hours and materials already on it stay where they are. Safe to call twice.
-async function setupServiceJob(admin, projectId, actorId, { emailQuestions = false } = {}) {
+async function readServiceJob(admin, projectId) {
   const p = await readProject(admin, projectId);
-  if (!p.job_number) throw new Refused('Only a job can be a disconnect and reconnect job.');
+  if (!p.service_price_job) throw new Refused('This job is not billed from a price list.');
+  return { p, list: serviceListOf(p.service_list) };
+}
+// The first sheet is finished: the panels are off, or the install is done. The booking answers are closed
+// from then on, and the price is the one counted.
+const isClosed = (list, state) => !!(state && state[list.sheets[0].key] && state[list.sheets[0].key].finished_at);
+
+// Makes a job a price list job: marked with its list, a cost centre a visit that bill as one, the
+// sheets as tasks, and the client's link to the booking questions. A job with one cost centre keeps it
+// as the first visit, so hours and materials already on it stay where they are. Safe to call twice.
+async function setupServiceJob(admin, projectId, actorId, { list: listKey = 'reconnect', emailQuestions = false } = {}) {
+  const list = serviceListOf(listKey);
+  if (list.key !== listKey) throw new Refused('That is not one of our price lists.');
+  const p = await readProject(admin, projectId);
+  if (!p.job_number) throw new Refused(`Only a job can be ${list.what} job.`);
   if (p.source_quote_id) throw new Refused('This job came from a quote, so it is invoiced against the quote.');
+  if (p.service_price_job && serviceListOf(p.service_list).key !== list.key) throw new Refused(`This job is already ${serviceListOf(p.service_list).what} job.`);
   if (!p.service_price_job) {
     const { count, error } = await admin.from('invoices').select('id', { count: 'exact', head: true }).eq('project_id', projectId);
     if (error) throw error;
@@ -147,31 +200,24 @@ async function setupServiceJob(admin, projectId, actorId, { emailQuestions = fal
   }
   const centres = must(await admin.from('cost_centres').select('id, name, sort_order, bill_group, variation_entry_id').eq('project_id', projectId).order('sort_order')) || [];
   const own = centres.filter((c) => !c.variation_entry_id);
-  const has = (name) => centres.find((c) => c.bill_group === GROUP && c.name === name);
   const settings = must(await admin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle());
   const markup = Number(settings && settings.default_markup_percent) || 45;
   const lastSort = centres.reduce((m, c) => Math.max(m, Number(c.sort_order) || 0), 0);
-  if (!has(DISCONNECT)) {
-    if (own.length === 1 && !own[0].bill_group) {
-      must(await admin.from('cost_centres').update({ name: DISCONNECT, bill_group: GROUP }).eq('id', own[0].id).select('id'));
-    } else {
-      must(await admin.from('cost_centres').insert({ project_id: projectId, name: DISCONNECT, bill_group: GROUP, sort_order: lastSort + 1, markup_percent: markup }).select('id'));
-    }
-  }
-  if (!has(RECONNECT)) {
-    must(await admin.from('cost_centres').insert({ project_id: projectId, name: RECONNECT, bill_group: GROUP, sort_order: lastSort + 2, markup_percent: markup }).select('id'));
+  for (const [i, name] of list.centres.entries()) {
+    if (centres.some((c) => c.bill_group === list.name && c.name === name)) continue;
+    if (i === 0 && own.length === 1 && !own[0].bill_group) must(await admin.from('cost_centres').update({ name, bill_group: list.name }).eq('id', own[0].id).select('id'));
+    else must(await admin.from('cost_centres').insert({ project_id: projectId, name, bill_group: list.name, sort_order: lastSort + 1 + i, markup_percent: markup }).select('id'));
   }
   const state = { ...(p.service_state || {}) };
   if (!state.tasks) {
-    const rows = must(await admin.from('job_tasks').insert([
-      { project_id: projectId, description: 'Disconnect sheet: count what came off and take the photos', task_type: 'onsite', required_before_scheduling: false, created_by: actorId || null },
-      { project_id: projectId, description: 'Reconnect sheet: confirm what went back on', task_type: 'onsite', required_before_scheduling: false, created_by: actorId || null },
-    ]).select('id'));
-    state.tasks = { disconnect: rows[0].id, reconnect: rows[1].id };
+    const rows = must(await admin.from('job_tasks').insert(list.sheets.map((sh) => (
+      { project_id: projectId, description: sh.task, task_type: 'onsite', required_before_scheduling: false, created_by: actorId || null }
+    ))).select('id'));
+    state.tasks = Object.fromEntries(list.sheets.map((sh, i) => [sh.key, rows[i].id]));
   }
   const token = p.service_booking_token || crypto.randomUUID();
-  must(await admin.from('projects').update({ service_price_job: true, proposal_template: 'direct_job', service_booking_token: token, service_state: state }).eq('id', projectId).select('id'));
-  if (!p.service_price_job) await log(admin, projectId, 'job_type', 'Job type set to Disconnect and reconnect (billed from the price list)');
+  must(await admin.from('projects').update({ service_price_job: true, service_list: list.key, proposal_template: 'direct_job', service_booking_token: token, service_state: state }).eq('id', projectId).select('id'));
+  if (!p.service_price_job) await log(admin, projectId, 'job_type', `Job type set to ${list.name} (billed from the ${list.listName})`);
 
   let questions = null;
   if (emailQuestions && !p.service_booking) {
@@ -184,130 +230,133 @@ const bookingUrl = (token) => `${publicBaseUrl()}/booking-questions.html?token=$
 
 // ---------------------------------------------------------------- the sheet
 
-async function sheetTemplate(admin) {
-  const templates = must(await admin.from('inspection_checklist_templates').select('id, name').eq('checklist_type', 'job_sheet').eq('active', true).order('sort_order').limit(1));
-  if (!templates || !templates.length) return { items: [] };
-  const items = must(await admin.from('inspection_checklist_items').select('id, item_type, label, description, required, sort_order').eq('template_id', templates[0].id).order('sort_order'));
-  return { name: templates[0].name, items: items || [] };
-}
-
-// What the roofer told us, as starting quantities.
-function prefill(fillsFrom, booking) {
-  const b = booking || {};
-  const panels = Math.max(0, Math.round(Number(b.panel_count) || 0));
-  if (fillsFrom === 'panel_count') return panels;
-  if (fillsFrom === 'roof_change') return b.old_roof && b.new_roof && b.old_roof !== b.new_roof ? panels : 0;
-  return null;
+// The crew's photo list for this price list. One made before there were two lists is the reconnect's.
+async function sheetTemplate(admin, list) {
+  const templates = must(await admin.from('inspection_checklist_templates').select('id, service_list').eq('checklist_type', 'job_sheet').eq('active', true).order('sort_order'));
+  const template = (templates || []).find((t) => serviceListOf(t.service_list).key === list.key);
+  if (!template) return [];
+  return must(await admin.from('inspection_checklist_items').select('id, item_type, label, description, required, sort_order').eq('template_id', template.id).order('sort_order')) || [];
 }
 
 async function sheetData(admin, projectId, { withPrices = false } = {}) {
-  const p = await readProject(admin, projectId);
-  if (!p.service_price_job) throw new Refused('This is not a disconnect and reconnect job.');
-  const [prices, lines, template, answers, settings] = await Promise.all([
-    admin.from('service_price_items').select('prebuild_id, shown, unit_price, unit_label, min_quantity, disconnect_share, fills_from, sort_order, prebuilds(name, subcategory)').order('sort_order').then(must),
+  const { p, list } = await readServiceJob(admin, projectId);
+  const [rows, lines, template, answers, settings] = await Promise.all([
+    listRows(admin, list),
     jobLines(admin, projectId),
-    sheetTemplate(admin),
+    sheetTemplate(admin, list),
     admin.from('job_sheet_answers').select('item_id, answer_yes_no, photo_path').eq('project_id', projectId).then(must),
-    admin.from('company_settings').select('service_booking_questions, service_price_email_auto').eq('id', 1).maybeSingle().then(must),
+    admin.from('company_settings').select([list.settings.questions, list.settings.autoEmail].filter(Boolean).join(', ')).eq('id', 1).maybeSingle().then(must),
   ]);
   const lineBy = new Map(lines.map((l) => [l.prebuild_id, l]));
-  // every shown item, plus anything already counted on this job even if it has since been hidden
-  const items = (prices || []).filter((s) => s.shown || lineBy.has(s.prebuild_id)).map((s) => {
+  // every shown item, plus anything already counted on this job even if it has since been hidden. What only
+  // the office fills in (travel, a wasted trip) is not on the crew's sheet.
+  const items = rows.filter((s) => (s.shown || lineBy.has(s.prebuild_id)) && (withPrices || s.crew_counts !== false)).map((s) => {
     const line = lineBy.get(s.prebuild_id);
-    const start = prefill(s.fills_from, p.service_booking);
+    const start = serviceStartQuantity(s.fills_from, p.service_booking);
     return {
-      prebuildId: s.prebuild_id, name: line ? line.description : (s.prebuilds && s.prebuilds.name) || 'Item', group: (s.prebuilds && s.prebuilds.subcategory) || '',
+      prebuildId: s.prebuild_id, name: line ? line.description : s.name, group: s.group,
       unitLabel: s.unit_label, quantity: line ? Number(line.quantity) || 0 : (start || 0), fromBooking: !line && start != null,
+      ...(s.crew_counts === false ? { office: true } : {}),
       ...(withPrices ? { unitPrice: Number(line ? line.unit_price : s.unit_price) || 0, minQuantity: Number(line ? line.min_quantity : s.min_quantity) || null } : {}),
     };
   });
   const answerBy = new Map((answers || []).map((a) => [a.item_id, a]));
-  const checklist = template.items.map((it) => {
+  const checklist = template.map((it) => {
     const a = answerBy.get(it.id);
     return { id: it.id, type: it.item_type, label: it.label, description: it.description || '', needed: !!it.required, photo: (a && a.photo_path) || null, answer: a ? a.answer_yes_no : null };
   });
   const isDone = (c) => (c.type === 'photo' ? !!c.photo : c.answer !== null && c.answer !== undefined);
-  const questions = (settings && settings.service_booking_questions) || [];
+  const questions = (settings && settings[list.settings.questions]) || [];
+  const closed = isClosed(list, p.service_state);
   const out = {
     project: { id: p.id, ref: jobRef(p), name: p.name, clientName: p.client_name, address: p.client_address },
+    list: list.key, sheets: list.sheets, closed,
     items, checklist, missing: checklist.filter((c) => c.needed && !isDone(c)).map((c) => c.label),
     state: p.service_state || {},
     booking: questions.map((q) => ({ label: q.label, value: (p.service_booking || {})[q.key] })).filter((b) => b.value !== undefined && b.value !== null && b.value !== ''),
     booked: !!p.service_booking,
   };
   if (withPrices) {
-    const priced = pricedLines(lines);
-    out.lines = priced;
-    out.total = r2(priced.reduce((s, l) => s + l.amount, 0));
+    const totalled = (priced) => ({ lines: priced, total: r2(priced.reduce((s, l) => s + l.amount, 0)) });
+    Object.assign(out, totalled(pricedLines(lines)));
+    // what it should come to from the booking answers, until the crew have counted
+    const expected = list.confirms && !closed ? totalled(pricedLines(items.map((i) => ({
+      prebuild_id: i.prebuildId, description: i.name, unit_label: i.unitLabel, quantity: i.quantity, unit_price: i.unitPrice, min_quantity: i.minQuantity,
+    })))) : null;
+    out.expected = expected && expected.lines.length ? expected : null;
+    out.questions = questions;
+    out.answers = p.service_booking || {};
     out.bookingUrl = p.service_booking_token ? bookingUrl(p.service_booking_token) : null;
     out.clientEmail = p.client_email || '';
-    out.autoEmail = !!(settings && settings.service_price_email_auto);
+    out.autoEmail = !!(settings && list.settings.autoEmail && settings[list.settings.autoEmail]);
   }
   return out;
 }
 
-// input: { kind: 'disconnect' | 'reconnect', quantities: { prebuildId: number }, worthReplacing, finish }
+// input: { kind: one of the list's sheets, quantities: { prebuildId: number }, worthReplacing, finish }
 // Quantities only: the price is copied from the price list the first time an item is counted on a
-// job and never taken from the caller.
-async function saveSheet(admin, projectId, user, input) {
-  const p = await readProject(admin, projectId);
-  if (!p.service_price_job) throw new Refused('This is not a disconnect and reconnect job.');
-  const kind = input.kind === 'reconnect' ? 'reconnect' : 'disconnect';
+// job and never taken from the caller. What only the office fills in is taken from a pricing role
+// alone; when the crew finish without it, it goes on as the booking answers have it. All the lines
+// go in as one write, so a sheet is never half saved.
+async function saveSheet(admin, projectId, user, input, { pricing = false } = {}) {
+  const { p, list } = await readServiceJob(admin, projectId);
+  const sheet = list.sheets.find((sh) => sh.key === input.kind) || list.sheets[0];
+  const isFirst = sheet === list.sheets[0];
   const quantities = input.quantities && typeof input.quantities === 'object' ? input.quantities : {};
-  const [prices, lines] = await Promise.all([
-    admin.from('service_price_items').select('prebuild_id, shown, unit_price, unit_label, min_quantity, disconnect_share, sort_order, prebuilds(name)').then(must),
-    jobLines(admin, projectId),
-  ]);
+  const [rows, lines] = await Promise.all([listRows(admin, list), jobLines(admin, projectId)]);
   const lineBy = new Map(lines.map((l) => [l.prebuild_id, l]));
   const now = new Date().toISOString();
-  for (const s of prices || []) {
-    if (!(s.prebuild_id in quantities)) continue;
-    const qty = Number(quantities[s.prebuild_id]);
-    if (!Number.isFinite(qty) || qty < 0 || qty > 100000) throw new Refused('A quantity is not a number.');
+  const changed = [];
+  rows.forEach((s) => {
     const line = lineBy.get(s.prebuild_id);
+    const start = serviceStartQuantity(s.fills_from, p.service_booking) || 0;
+    const office = s.crew_counts === false;
+    let qty;
+    if (s.prebuild_id in quantities && (!office || pricing)) qty = Number(quantities[s.prebuild_id]);
+    else if (input.finish && office && !line && s.shown) qty = start;
+    else return;
+    if (!Number.isFinite(qty) || qty < 0 || qty > 100000) throw new Refused('A quantity is not a number.');
+    const saved = { project_id: projectId, prebuild_id: s.prebuild_id, quantity: qty, updated_at: now };
     if (line) {
-      if (Number(line.quantity) !== qty) must(await admin.from('job_service_lines').update({ quantity: qty, updated_at: now }).eq('id', line.id).select('id'));
-    } else if (qty > 0) {
-      if (!s.shown) throw new Refused('That item is no longer on the price list.');
-      must(await admin.from('job_service_lines').insert({
-        project_id: projectId, prebuild_id: s.prebuild_id, description: (s.prebuilds && s.prebuilds.name) || 'Item', unit_label: s.unit_label,
-        quantity: qty, unit_price: s.unit_price, min_quantity: s.min_quantity, disconnect_share: s.disconnect_share, sort_order: s.sort_order, created_by: user.id,
-      }).select('id'));
+      if (Number(line.quantity) !== qty) changed.push({ ...saved, description: line.description, unit_label: line.unit_label, unit_price: line.unit_price, min_quantity: line.min_quantity, disconnect_share: line.disconnect_share, sort_order: line.sort_order, created_by: line.created_by });
+      return;
     }
-  }
+    if (qty > 0 && !s.shown) throw new Refused('That item is no longer on the price list.');
+    // a zero is kept where the booking answers said otherwise, or the next sheet would fill it in again
+    if (qty > 0 || (s.shown && start > 0)) changed.push({ ...saved, description: s.name, unit_label: s.unit_label, unit_price: s.unit_price, min_quantity: s.min_quantity, disconnect_share: s.disconnect_share, sort_order: s.sort_order, created_by: user.id });
+  });
+  if (changed.length) must(await admin.from('job_service_lines').upsert(changed, { onConflict: 'project_id,prebuild_id' }).select('id'));
   if (!input.finish) return { ok: true, finished: false };
 
   const state = { ...(p.service_state || {}) };
-  const first = !(state[kind] && state[kind].finished_at);
-  state[kind] = { finished_at: now, finished_by: user.id, ...(kind === 'disconnect' ? { worth_replacing: !!input.worthReplacing } : {}) };
+  const first = !(state[sheet.key] && state[sheet.key].finished_at);
+  state[sheet.key] = { finished_at: now, finished_by: user.id, ...(sheet.worth ? { worth_replacing: !!input.worthReplacing } : {}) };
   must(await admin.from('projects').update({ service_state: state }).eq('id', projectId).select('id'));
-  const taskId = state.tasks && state.tasks[kind];
+  const taskId = state.tasks && state.tasks[sheet.key];
   if (taskId) await admin.from('job_tasks').update({ completed: true, completed_by: user.id, completed_at: now }).eq('id', taskId).eq('completed', false);
 
   const data = await sheetData(admin, projectId, { withPrices: true });
   const ref = jobRef(p);
-  const sheetName = kind === 'disconnect' ? 'Disconnect' : 'Reconnect';
-  await log(admin, projectId, 'job_sheet', `${sheetName} sheet finished: ${data.lines.map((l) => `${l.counted} x ${l.description}`).join(', ') || 'nothing counted'}${data.missing.length ? `. Photos not taken: ${data.missing.join(', ')}` : ''}`);
+  await log(admin, projectId, 'job_sheet', `${sheet.name} sheet finished: ${data.lines.map((l) => `${l.counted} x ${l.description}`).join(', ') || 'nothing counted'}${data.missing.length ? `. Photos not taken: ${data.missing.join(', ')}` : ''}`);
   let upgrade = null;
   if (first) {
     let emailed = false;
-    if (kind === 'disconnect' && data.autoEmail && p.client_email) {
+    if (isFirst && data.autoEmail && p.client_email) {
       try { await sendPriceEmail(admin, projectId, user.id, await priceEmailDraft(admin, projectId)); emailed = true; } catch (err) { console.error('service price email not sent', ref, err.message); }
     }
     await tell(admin, await officeIds(admin), {
-      title: kind === 'disconnect' ? `${ref}: disconnect done, ${emailed ? 'price sent' : 'check and send the price'}` : `${ref}: reconnect done, ready to invoice`,
-      body: `${p.name || ''}: ${money(data.total)} ex GST from the price list.${data.missing.length ? ` Photos not taken: ${data.missing.join(', ')}.` : ''}`.trim(),
-      link: `/project.html?id=${projectId}`, dedupe: `service-sheet:${projectId}:${kind}`,
+      title: `${ref}: ${sheet.name.toLowerCase()} done, ${!isFirst ? 'ready to invoice' : emailed ? 'price sent' : 'check and send the price'}`,
+      body: `${p.name || ''}: ${money(data.total)} ex GST from the ${list.listName}.${data.missing.length ? ` Photos not taken: ${data.missing.join(', ')}.` : ''}`.trim(),
+      link: `/project.html?id=${projectId}`, dedupe: `service-sheet:${projectId}:${sheet.key}`,
     });
-    if (kind === 'disconnect' && input.worthReplacing) upgrade = await createUpgradeQuote(admin, p, user.id, data);
+    if (sheet.worth && input.worthReplacing) upgrade = await createUpgradeQuote(admin, p, user.id, data);
   }
   return { ok: true, finished: true, missing: data.missing, upgrade };
 }
 
 // input: { itemId, photoPath?, answerYesNo? }. A photo also lands in the job's Photos, named by the item.
 async function saveAnswer(admin, projectId, user, input) {
-  const p = await readProject(admin, projectId);
-  if (!p.service_price_job) throw new Refused('This is not a disconnect and reconnect job.');
+  await readServiceJob(admin, projectId);
   const item = must(await admin.from('inspection_checklist_items').select('id, label, item_type, inspection_checklist_templates!inner(checklist_type)').eq('id', input.itemId || '').eq('inspection_checklist_templates.checklist_type', 'job_sheet').maybeSingle());
   if (!item) throw new Refused('That is not an item on the sheet.');
   const row = { project_id: projectId, item_id: item.id, answered_by: user.id, answered_at: new Date().toISOString() };
@@ -324,28 +373,35 @@ async function saveAnswer(admin, projectId, user, input) {
   return { ok: true };
 }
 
-// ---------------------------------------------------------------- the roofer's booking questions
+// ---------------------------------------------------------------- the client's booking questions
 
-async function questionSet(admin) {
-  const s = must(await admin.from('company_settings').select('service_booking_questions, company_name, phone, logo_url').eq('id', 1).maybeSingle());
-  return { questions: (s && s.service_booking_questions) || [], company: { name: (s && s.company_name) || 'Thomson Energy', phone: (s && s.phone) || '', logo: (s && s.logo_url) || '' } };
+async function questionSet(admin, list) {
+  const s = must(await admin.from('company_settings').select(`${list.settings.questions}, company_name, phone, logo_url`).eq('id', 1).maybeSingle());
+  return { questions: (s && s[list.settings.questions]) || [], company: { name: (s && s.company_name) || 'Thomson Energy', phone: (s && s.phone) || '', logo: (s && s.logo_url) || '' } };
 }
 
 async function bookingByToken(admin, token) {
   if (!/^[0-9a-f-]{36}$/i.test(String(token || ''))) return null;
-  const p = must(await admin.from('projects').select('id, name, job_number, quote_number, client_name, client_address, service_booking, service_state, service_price_job').eq('service_booking_token', token).maybeSingle());
+  const p = must(await admin.from('projects').select('id, name, job_number, quote_number, client_name, client_address, service_booking, service_state, service_price_job, service_list').eq('service_booking_token', token).maybeSingle());
   if (!p || !p.service_price_job) return null;
-  const { questions, company } = await questionSet(admin);
-  const closed = !!(p.service_state && p.service_state.disconnect && p.service_state.disconnect.finished_at);
-  return { id: p.id, ref: jobRef(p), name: p.name, clientName: p.client_name, address: p.client_address, questions, answers: p.service_booking || {}, closed, company };
+  const list = serviceListOf(p.service_list);
+  const { questions, company } = await questionSet(admin, list);
+  const closed = isClosed(list, p.service_state);
+  return { id: p.id, list: list.key, ref: jobRef(p), name: p.name, clientName: p.client_name, address: p.client_address, questions, answers: p.service_booking || {}, closed, company };
 }
 
-// Keeps only answers to the questions we ask, each as its own type.
+// Keeps only answers to the questions we ask, each as its own type. A question that does not apply is
+// left out, a blank one takes its default, and one the price needs has to be answered.
 function checkAnswers(questions, input) {
   const out = {};
   (questions || []).forEach((q) => {
-    const v = input ? input[q.key] : undefined;
-    if (v === undefined || v === null || v === '') return;
+    if (!serviceQuestionShows(q, out)) return;
+    let v = input ? input[q.key] : undefined;
+    if (v === undefined || v === null || v === '') v = q.default;
+    if (v === undefined || v === null || v === '') {
+      if (q.needed) throw new Refused(`Answer "${q.label}"`);
+      return;
+    }
     if (q.type === 'number') {
       const n = Math.round(Number(v));
       if (!Number.isFinite(n) || n < 0 || n > 5000) throw new Refused(`"${q.label}" needs a number.`);
@@ -363,12 +419,12 @@ function checkAnswers(questions, input) {
   return out;
 }
 
-// who: the words for the activity line ("the roofer, from the emailed link" or a portal email).
-async function saveBooking(admin, projectId, input, who) {
-  const p = await readProject(admin, projectId);
-  if (!p.service_price_job) throw new Refused('This is not a disconnect and reconnect job.');
-  if (p.service_state && p.service_state.disconnect && p.service_state.disconnect.finished_at) throw new Refused('The panels are already off, so these answers can no longer change. Please call us.');
-  const { questions } = await questionSet(admin);
+// who: the words for the activity line ("the client, from the emailed link", a portal email, "the
+// office"). quiet: the office filled it in, so the office is not told.
+async function saveBooking(admin, projectId, input, who, { quiet = false } = {}) {
+  const { p, list } = await readServiceJob(admin, projectId);
+  if (isClosed(list, p.service_state)) throw new Refused(list.closed);
+  const { questions } = await questionSet(admin, list);
   const answers = checkAnswers(questions, input);
   if (!Object.keys(answers).length) throw new Refused('Answer at least one question.');
   const firstTime = !p.service_booking;
@@ -381,24 +437,33 @@ async function saveBooking(admin, projectId, input, who) {
   }
   const summary = questions.filter((q) => answers[q.key] !== undefined).map((q) => `${q.label} ${answers[q.key]}`).join('; ').slice(0, 900);
   await log(admin, projectId, 'service_booking', `Booking questions answered by ${who}: ${summary}`);
-  await tell(admin, await officeIds(admin), {
+  if (!quiet) await tell(admin, await officeIds(admin), {
     title: `${jobRef(p)}: booking questions answered`, body: `${p.name || ''}: ${summary}`.slice(0, 280),
     link: `/project.html?id=${projectId}`, dedupe: `service-booking:${projectId}:${firstTime ? 'first' : Date.now()}`,
   });
   return { ok: true };
 }
 
-// The price list page: the shown items at their prices, for whoever holds the link's token.
+const pricesUrl = (token) => `${publicBaseUrl()}/service-prices.html?token=${token}`;
+async function priceListLink(admin, listKey) {
+  const { token } = serviceListOf(listKey).settings;
+  return pricesUrl(must(await admin.from('company_settings').select(token).eq('id', 1).single())[token]);
+}
+
+// The price list page: the shown items at their prices, for whoever holds that list's token.
 async function priceListByToken(admin, token) {
   if (!/^[0-9a-f-]{36}$/i.test(String(token || ''))) return null;
-  const s = must(await admin.from('company_settings').select('service_prices_token, company_name, abn, phone, website, logo_url').eq('id', 1).maybeSingle());
-  if (!s || s.service_prices_token !== token) return null;
-  const rows = must(await admin.from('service_price_items').select('unit_price, unit_label, min_quantity, sort_order, prebuilds(name, client_description, subcategory)').eq('shown', true).order('sort_order'));
+  const lists = Object.values(SERVICE_LISTS);
+  const cols = lists.flatMap((l) => [l.settings.token, l.settings.card]).filter(Boolean).join(', ');
+  const s = must(await admin.from('company_settings').select(`${cols}, company_name, abn, phone, website, logo_url`).eq('id', 1).maybeSingle());
+  const list = s && lists.find((l) => s[l.settings.token] === token);
+  if (!list) return null;
+  const rows = await listRows(admin, list);
   return {
+    list: list.key, title: list.editorTitle, card: (list.settings.card && s[list.settings.card]) || null,
     company: { name: s.company_name || 'Thomson Energy', abn: s.abn || '', phone: s.phone || '', website: s.website || '', logo: s.logo_url || '' },
-    items: (rows || []).map((r) => ({
-      name: (r.prebuilds && r.prebuilds.name) || '', description: (r.prebuilds && r.prebuilds.client_description) || '', group: (r.prebuilds && r.prebuilds.subcategory) || '',
-      unitPrice: r2(r.unit_price), unitLabel: r.unit_label, minQuantity: Number(r.min_quantity) || null,
+    items: rows.filter((r) => r.shown).map((r) => ({
+      name: r.name, description: r.about, group: r.group, unitPrice: r2(r.unit_price), unitLabel: r.unit_label, minQuantity: Number(r.min_quantity) || null,
     })),
   };
 }
@@ -406,54 +471,106 @@ async function priceListByToken(admin, token) {
 // ---------------------------------------------------------------- emails
 
 async function sendQuestionsEmail(admin, projectId, userId) {
-  const p = await readProject(admin, projectId);
+  const { p, list } = await readServiceJob(admin, projectId);
   if (!p.client_email) throw new Refused('The client has no email on the job, so the booking questions were not sent. Copy the link from the job instead.');
-  if (!p.service_booking_token) throw new Refused('Set the job up first.');
   const { sendAsUser } = require('./send-recorded-email');
-  const { questions } = await questionSet(admin);
+  const { questions } = await questionSet(admin, list);
   const bodyText = [
-    `Hi ${String(p.client_name || '').split(' ')[0] || 'there'},`,
+    `Hi ${firstName(p.client_name)},`,
     '',
-    `Thanks for the job at ${p.client_address || 'your site'} (${jobRef(p)}). So we turn up with the right gear, could you answer ${questions.length} quick questions:`,
+    list.confirms
+      ? `Thanks for the job at ${p.client_address || 'your site'} (${jobRef(p)}). So we can confirm it and send you the expected price, could you fill in these questions from your job pack:`
+      : `Thanks for the job at ${p.client_address || 'your site'} (${jobRef(p)}). So we turn up with the right gear, could you answer ${questions.length} quick questions:`,
     '',
     `[[button: Answer the booking questions | ${bookingUrl(p.service_booking_token)}]]`,
     '',
-    'It takes about a minute, and you can change your answers until the day the panels come off.',
+    `It takes ${list.confirms ? 'a few minutes' : 'about a minute'}, and you can change your answers ${list.changeUntil}.`,
   ].join('\n');
   await sendAsUser(admin, { userId, to: p.client_email, subject: `${jobRef(p)}: a few questions before we book ${p.client_address || 'your job'}`, bodyText, tagProjectId: projectId, tagKind: 'client' });
   await log(admin, projectId, 'service_booking', `Booking questions emailed to ${p.client_email}`);
   return { ok: true };
 }
 
-async function priceEmailDraft(admin, projectId) {
+const firstName = (name) => String(name || '').split(' ')[0] || 'there';
+const priceRows = (lines) => lines.map((l) => `${l.description}: ${l.quantity} x ${money(l.unitPrice)} = ${money(l.amount)}`);
+
+// The emails the office checks and sends. kind: 'confirm' is the booking confirmation with the expected
+// price and the terms, before the install; anything else is the price once the first sheet is finished.
+async function priceEmailDraft(admin, projectId, kind) {
   const data = await sheetData(admin, projectId, { withPrices: true });
   const p = data.project;
-  const rows = data.lines.map((l) => `${l.description}: ${l.quantity} x ${money(l.unitPrice)} = ${money(l.amount)}`);
+  const list = serviceListOf(data.list);
+  const site = p.address || 'the site';
+  if (list.confirms && kind === 'confirm') {
+    if (!data.expected || !data.booked) throw new Refused('Fill in the job details first.');
+    const s = must(await admin.from('company_settings').select(list.settings.card).eq('id', 1).maybeSingle());
+    const terms = ((s && s[list.settings.card]) || {}).terms || [];
+    return {
+      to: data.clientEmail, subject: `${p.ref}: booking confirmation for ${site}`,
+      bodyText: [
+        `Hi ${firstName(p.clientName)},`,
+        '',
+        `Thanks for the install at ${site} (${p.ref}). This is what we have for it, so tell us if any of it is wrong:`,
+        '',
+        ...data.booking.map((b) => `${b.label} ${b.value}`),
+        '',
+        'From those answers and our rate card, we expect it to come to:',
+        '',
+        ...priceRows(data.expected.lines),
+        '',
+        `Expected total: ${money(data.expected.total)} plus GST`,
+        '',
+        'The final price is what goes in on the day, counted on our sheet with photos.',
+        '',
+        `[[button: Open the rate card | ${await priceListLink(admin, list.key)}]]`,
+        ...(terms.length ? ['', 'Terms', ...terms.map((t) => `- ${t}`)] : []),
+      ].join('\n'),
+    };
+  }
+  if (list.confirms) {
+    if (!data.closed) throw new Refused('The install sheet is not finished yet, so there is no final price to send.');
+    return {
+      to: data.clientEmail, subject: `${p.ref}: price for the install at ${site}`,
+      bodyText: [
+        `Hi ${firstName(p.clientName)},`,
+        '',
+        `The install at ${site} (${p.ref}) is finished. This is what it comes to from the rate card, counted on the day:`,
+        '',
+        ...priceRows(data.lines),
+        '',
+        `Total: ${money(data.total)} plus GST`,
+        '',
+        'Your invoice follows. Call us if any of it is not what you expected.',
+      ].join('\n'),
+    };
+  }
   const bodyText = [
-    `Hi ${String(p.clientName || '').split(' ')[0] || 'there'},`,
+    `Hi ${firstName(p.clientName)},`,
     '',
-    `The panels are off at ${p.address || 'the site'} (${p.ref}). This is what the job comes to from the price list, so you can let your customer know about anything extra:`,
+    `The panels are off at ${site} (${p.ref}). This is what the job comes to from the price list, so you can let your customer know about anything extra:`,
     '',
-    ...rows,
+    ...priceRows(data.lines),
     '',
     `Total: ${money(data.total)} plus GST`,
     '',
     'One invoice follows once the panels are back on. Call us if any of it is not what you expected.',
   ].join('\n');
-  return { to: data.clientEmail, subject: `${p.ref}: price after the disconnect at ${p.address || 'the site'}`, bodyText };
+  return { to: data.clientEmail, subject: `${p.ref}: price after the disconnect at ${site}`, bodyText };
 }
 
 async function sendPriceEmail(admin, projectId, userId, input) {
   const to = clean(input.to, 300);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+/.test(to)) throw new Refused('The client has no email. Add one, then send.');
   const subject = clean(input.subject, 200);
-  const bodyText = clean(input.bodyText, 6000);
+  const bodyText = clean(input.bodyText, 12000);
   if (!subject || !bodyText) throw new Refused('The email needs a subject and some words.');
+  const { list } = await readServiceJob(admin, projectId);
+  const confirm = !!list.confirms && input.kind === 'confirm';
   const { sendAsUser } = require('./send-recorded-email');
   await sendAsUser(admin, { userId, to, subject, bodyText, tagProjectId: projectId, tagKind: 'client' });
   const p = await readProject(admin, projectId);
-  must(await admin.from('projects').update({ service_state: { ...(p.service_state || {}), price_sent_at: new Date().toISOString() } }).eq('id', projectId).select('id'));
-  await log(admin, projectId, 'service_price', `Price after the disconnect emailed to ${to}`);
+  must(await admin.from('projects').update({ service_state: { ...(p.service_state || {}), [confirm ? 'confirmed_at' : 'price_sent_at']: new Date().toISOString() } }).eq('id', projectId).select('id'));
+  await log(admin, projectId, 'service_price', `${confirm ? 'Booking confirmation with the expected price' : `Price after the ${list.sheets[0].name.toLowerCase()}`} emailed to ${to}`);
   return { ok: true };
 }
 
@@ -503,5 +620,5 @@ async function createUpgradeQuote(admin, p, userId, data) {
 module.exports = {
   Refused, serviceActuals, forceServicePrices,
   setupServiceJob, sheetData, saveSheet, saveAnswer,
-  bookingByToken, saveBooking, priceListByToken, sendQuestionsEmail, priceEmailDraft, sendPriceEmail, bookingUrl,
+  bookingByToken, saveBooking, priceListByToken, priceListLink, prebuildPrices, sendQuestionsEmail, priceEmailDraft, sendPriceEmail,
 };

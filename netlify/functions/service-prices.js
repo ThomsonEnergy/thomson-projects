@@ -1,7 +1,8 @@
 // GET /.netlify/functions/service-prices?token=...
-// The disconnect and reconnect price list page (service-prices.html, backlog item 109). Public by
-// design: no login, the token in the link (company_settings.service_prices_token) is the check, and
-// all it does is read the shown price list items. Writes nothing.
+// The price list page (service-prices.html): the disconnect and reconnect price list (item 109) or the
+// subcontract install rate card (item 165), whichever the token in the link belongs to. Public by
+// design: no login, that token (company_settings.service_prices_token, install_card_token) is the
+// check, and all it does is read that list's shown items and words. Writes nothing.
 
 const { getAdminClient } = require('./_shared/require-admin');
 const { priceListByToken } = require('./_shared/service-jobs');

@@ -55,6 +55,12 @@
   .pl-btn { display:inline-block; padding:6px 12px; font-size:13px; text-decoration:none; }
   .pl-lightbox { position:fixed; inset:0; background:rgba(0,0,0,0.92); display:flex; align-items:center; justify-content:center; z-index:50; }
   .pl-lightbox img { max-width:96vw; max-height:92vh; object-fit:contain; }
+  /* the booking questions on a request for a price list job (js/booking-fields.js) */
+  .rq-set { margin:6px 0 0 26px; }
+  .rq-set-install { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:0 12px; align-items:end; }
+  .rq-set-install .bf-long { grid-column:1 / -1; }
+  .bf-q { display:block; margin-top:6px; }
+  .bf-f { width:100%; font-size:16px; }
   /* the dates chart (item 92): only dates we told the client */
   .pc { font-size:12px; }
   .pc-weeks { position:relative; height:16px; color:var(--muted); font-size:11px; margin-left:0; }
@@ -98,6 +104,8 @@
     <p class="subtitle">Loading...</p>
   </div>
   <script src="/js/address-box.js?v=3"></script>
-  <script src="/js/portal.js?v=14"></script>
+  <script src="/js/service-lists.js?v=1"></script>
+  <script src="/js/booking-fields.js?v=1"></script>
+  <script src="/js/portal.js?v=15"></script>
 </body>
 </html>

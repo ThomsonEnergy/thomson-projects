@@ -18,6 +18,8 @@ const PREBUILD_SUBCATEGORIES = {
   // The price list group (item 109): tick which of these are shown, and their prices, on the Prebuilds
   // page (js/service-prices.js).
   'Disconnect and reconnect': ['Solar', 'Air conditioning'],
+  // The second one (item 165): the headings on the rate card, in the order they come.
+  'Subcontract solar install': ['The install', 'Roof extras', 'Electrical', 'Battery', 'Old system', 'Gear short on the day', 'Travel and gear', 'When it is not our doing', 'Paperwork'],
 };
 
 function prebuildFormHtml({ heading = 'Add a prebuild', inPopup = false } = {}) {

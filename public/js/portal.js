@@ -288,32 +288,32 @@
         <div id="rq-msg"></div>
         <div style="display:flex; gap:8px; margin-top:10px;"><button type="button" id="rq-send">Send request</button><button type="button" class="secondary" id="rq-cancel">Cancel</button></div>
       </div>`;
+    // jobs billed from a price list: [the kind sent, what the server offers this login, what it is]
+    const LISTS = { service: SERVICE_LISTS.reconnect, install: SERVICE_LISTS.install };
+    const pricedKinds = (c) => [
+      ['service', opts.service, 'Solar panels or air conditioning off for roof work and back on after, at our'],
+      ['install', c.install && opts.install, 'You supply the gear, we install it, at our'],
+    ].filter(([, o]) => o);
+    const setOf = (kind) => box.querySelector(`.rq-set-${kind}`);
     const clientSel = box.querySelector('#rq-client');
     const current = () => clients.find((c) => c.id === (clientSel ? clientSel.value : clients[0].id)) || clients[0];
     const drawClient = () => {
       const c = current();
+      const priced = pricedKinds(c);
       const site = box.querySelector('#rq-site');
       site.innerHTML = siteOptions(c);
       box.querySelector('#rq-address').style.display = site.value ? 'none' : 'block';
       box.querySelector('#rq-kinds').innerHTML = `
         <label style="display:flex; gap:8px; align-items:flex-start; font-weight:400;"><input type="radio" name="rq-kind" value="quote" checked style="width:auto; margin-top:3px;" /> <span><strong>Quote it</strong><br><span class="pl-muted">Needed by</span> <input type="date" id="rq-due" min="${esc(tomorrow)}" style="font-size:16px;" /></span></label>
         ${c.bookIn ? `<label style="display:flex; gap:8px; align-items:flex-start; font-weight:400; margin-top:8px;"><input type="radio" name="rq-kind" value="book" style="width:auto; margin-top:3px;" /> <span><strong>Book it in</strong> (charged at your rates)<br><span class="pl-muted">Days that suit you</span><br><input type="date" class="rq-day" min="${esc(tomorrow)}" style="font-size:16px;" /> <input type="date" class="rq-day" min="${esc(tomorrow)}" style="font-size:16px;" /> <input type="date" class="rq-day" min="${esc(tomorrow)}" style="font-size:16px;" /></span></label>` : ''}
-        ${opts.service ? `<label style="display:flex; gap:8px; align-items:flex-start; font-weight:400; margin-top:8px;"><input type="radio" name="rq-kind" value="service" style="width:auto; margin-top:3px;" /> <span><strong>Disconnect and reconnect</strong><br><span class="pl-muted">Solar panels or air conditioning off for roof work and back on after, at our <a href="${esc(opts.service.pricesUrl)}" target="_blank" rel="noopener">price list</a>. No quote needed.</span></span></label>
-        <div id="rq-service" style="display:none; margin:6px 0 0 26px;">${opts.service.questions.map(serviceQuestion).join('')}</div>` : ''}`;
-      // the booking questions show only for a disconnect and reconnect, where they replace "What do you need?"
+        ${priced.map(([kind, o, words]) => `<label style="display:flex; gap:8px; align-items:flex-start; font-weight:400; margin-top:8px;"><input type="radio" name="rq-kind" value="${kind}" style="width:auto; margin-top:3px;" /> <span><strong>${esc(LISTS[kind].name)}</strong><br><span class="pl-muted">${words} <a href="${esc(o.pricesUrl)}" target="_blank" rel="noopener">${esc(LISTS[kind].listName)}</a>. No quote needed.</span></span></label>
+        <div class="rq-set rq-set-${kind}" style="display:none;">${bookingFieldsHtml(o.questions, {}, { min: tomorrow, className: 'pl-muted', rows: 2 })}</div>`).join('')}`;
+      priced.forEach(([kind, o]) => wireBookingFields(setOf(kind), o.questions));
+      // a price list job's booking questions show only while it is the one picked
       box.querySelectorAll('input[name="rq-kind"]').forEach((r) => r.addEventListener('change', () => {
-        const svc = box.querySelector('#rq-service');
-        if (svc) svc.style.display = r.value === 'service' && r.checked ? 'block' : 'none';
+        priced.forEach(([kind]) => { setOf(kind).style.display = kind === r.value ? '' : 'none'; });
       }));
     };
-    // one booking question (company_settings.service_booking_questions, item 109) as a form field
-    function serviceQuestion(q) {
-      const at = `data-q="${esc(q.key)}" style="width:100%; font-size:16px;"`;
-      const field = q.type === 'choice' ? `<select ${at}><option value=""></option>${(q.options || []).map((o) => `<option>${esc(o)}</option>`).join('')}</select>`
-        : q.type === 'longtext' ? `<textarea ${at} rows="2" maxlength="2000"></textarea>`
-        : `<input ${at} type="${q.type === 'number' ? 'number' : q.type === 'date' ? 'date' : 'text'}" ${q.type === 'number' ? 'min="0" inputmode="numeric"' : ''} ${q.type === 'date' ? `min="${esc(tomorrow)}"` : ''} />`;
-      return `<label class="pl-muted" style="display:block; margin-top:6px;">${esc(q.label)}</label>${field}`;
-    }
     if (clientSel) clientSel.addEventListener('change', drawClient);
     box.querySelector('#rq-site').addEventListener('change', (e) => { box.querySelector('#rq-address').style.display = e.target.value ? 'none' : 'block'; });
     drawClient();
@@ -322,6 +322,13 @@
     box.querySelector('#rq-send').addEventListener('click', async (e) => {
       const msg = box.querySelector('#rq-msg');
       const kind = (box.querySelector('input[name="rq-kind"]:checked') || {}).value || 'quote';
+      const set = setOf(kind); // only the picked kind's answers: two sets can ask the same question
+      const empty = set && emptyBookingField(set);
+      if (empty) {
+        msg.innerHTML = `<p class="pl-muted" style="color:#c0272d;">Please answer: ${esc(empty.getAttribute('aria-label'))}</p>`;
+        empty.focus();
+        return;
+      }
       e.target.disabled = true;
       msg.innerHTML = '<p class="pl-muted">Sending...</p>';
       try {
@@ -331,7 +338,7 @@
           addressParts: box.querySelector('#rq-site').value ? null : await addressBoxParts(box.querySelector('#rq-address')),
           need: box.querySelector('#rq-need').value, kind, dueDate: (box.querySelector('#rq-due') || {}).value || '',
           dates: [...box.querySelectorAll('.rq-day')].map((x) => x.value).filter(Boolean), files,
-          booking: Object.fromEntries([...box.querySelectorAll('[data-q]')].map((x) => [x.dataset.q, x.value])),
+          booking: set ? readBookingFields(set) : {},
         });
         window.history.pushState({}, '', `/portal.html?job=${encodeURIComponent(out.id)}`);
         showJob(out.id);

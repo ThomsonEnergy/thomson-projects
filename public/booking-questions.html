@@ -15,45 +15,51 @@
   .bq-head { display:flex; align-items:center; gap:14px; padding:14px 16px; border-bottom:1px solid var(--border); }
   .bq-head img { height:34px; }
   .wrap { max-width: 560px; }
-  .bq-q { display:block; margin:12px 0 4px; font-size:14px; }
-  .bq-f { width:100%; font-size:16px; }
+  .bf-q { display:block; margin:12px 0 4px; font-size:14px; }
+  .bf-f { width:100%; font-size:16px; }
+  /* a long set of questions (the solar install) sits in columns on a laptop */
+  .wrap.many { max-width: 1100px; }
+  .many .bq-set { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:0 16px; align-items:end; }
+  .many .bf-long { grid-column:1 / -1; }
 </style>
 </head>
 <body class="client-page">
-  <!-- The booking questions on a disconnect and reconnect job (backlog item 109), opened from the link
-       we email the roofer. No login: the token in the link is the check (service-booking.js). -->
+  <!-- The booking questions on a price list job (items 109 and 165), opened from the link we email the
+       client. No login: the token in the link is the check (service-booking.js). -->
   <div class="bq-head"><img src="/icons/logo-wordmark-full.png" alt="Thomson Energy" /></div>
   <div class="wrap"><div id="bq-root"><p class="subtitle">Loading...</p></div></div>
+  <script src="/js/service-lists.js?v=1"></script>
+  <script src="/js/booking-fields.js?v=1"></script>
   <script>
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const root = document.getElementById('bq-root');
     const token = new URLSearchParams(location.search).get('token') || '';
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
 
-    function field(q, value) {
-      const at = `data-q="${esc(q.key)}" class="bq-f"`;
-      const v = value == null ? '' : value;
-      if (q.type === 'choice') return `<select ${at}><option value=""></option>${(q.options || []).map((o) => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-      if (q.type === 'longtext') return `<textarea ${at} rows="3" maxlength="2000">${esc(v)}</textarea>`;
-      const type = q.type === 'number' ? 'number' : q.type === 'date' ? 'date' : 'text';
-      return `<input ${at} type="${type}" value="${esc(v)}" ${q.type === 'number' ? 'min="0" inputmode="numeric"' : ''} ${q.type === 'date' ? `min="${today}"` : ''} />`;
-    }
-
     function show(d, saved) {
+      const list = serviceListOf(d.list);
+      root.parentElement.classList.toggle('many', d.questions.length > 10);
       root.innerHTML = `
         <h1 style="margin-bottom:4px;">Booking questions</h1>
         <p class="subtitle">${esc(d.ref)}: ${esc(d.address || d.name || '')}</p>
-        ${saved ? '<div class="success-box">Thanks, we have your answers. You can change them here until the day the panels come off.</div>' : ''}
-        ${d.closed ? '<div class="success-box">The panels are already off, so these answers can no longer change. Call us if something is different.</div>' : ''}
-        ${d.questions.map((q) => `<label class="bq-q">${esc(q.label)}</label>${field(q, d.answers[q.key])}`).join('')}
+        ${saved ? `<div class="success-box">Thanks, we have your answers. You can change them here ${esc(list.changeUntil)}.</div>` : ''}
+        ${d.closed ? `<div class="success-box">${esc(list.closed.replace(/ Please call us\.$/, ''))} Call us if something is different.</div>` : ''}
+        <div class="bq-set">${bookingFieldsHtml(d.questions, d.answers, { min: today })}</div>
         <div id="bq-msg"></div>
         ${d.closed ? '' : '<button type="button" id="bq-send" style="margin-top:14px; width:100%;">Send answers</button>'}
         <p class="subtitle" style="margin-top:14px;">${esc(d.company.name)}${d.company.phone ? `, ${esc(d.company.phone)}` : ''}</p>`;
+      wireBookingFields(root, d.questions);
       if (d.closed) root.querySelectorAll('[data-q]').forEach((el) => { el.disabled = true; });
       const btn = document.getElementById('bq-send');
       if (btn) btn.addEventListener('click', async () => {
         const msg = document.getElementById('bq-msg');
-        const answers = Object.fromEntries([...root.querySelectorAll('[data-q]')].map((el) => [el.dataset.q, el.value]));
+        const empty = emptyBookingField(root);
+        if (empty) {
+          msg.innerHTML = `<div class="error-box">Please answer: ${esc(empty.getAttribute('aria-label'))}</div>`;
+          empty.focus();
+          return;
+        }
+        const answers = readBookingFields(root);
         btn.disabled = true;
         btn.textContent = 'Sending...';
         try {

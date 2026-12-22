@@ -15,7 +15,18 @@
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   /* laptop: Library on the left, the editor on the right; a phone keeps the editor first */
-  @media (min-width: 901px) { .pb-lib-col { order: -1; } }
+  @media (min-width: 901px) {
+    .pb-lib-col { order: -1; }
+    /* the rate card has eight columns: while it is open its side takes most of the window */
+    .pb-lib-col:has(#pb-rate-card > .sp-box[open]) { flex-grow: 4; }
+  }
+  .sp-card-table { display: table !important; table-layout: fixed; min-width: 700px; font-size: 13px; }
+  .sp-card-table :is(th, td) { padding: 3px 5px; }
+  .sp-card-table [data-k]:not([type=checkbox], [data-k=heading]) { width: 100% !important; }
+  .sp-card-table th:nth-child(1) { width: 54px; } .sp-card-table th:nth-child(3) { width: 88px; }
+  .sp-card-table th:nth-child(4) { width: 72px; } .sp-card-table th:nth-child(5) { width: 74px; }
+  .sp-card-table th:nth-child(6) { width: 68px; } .sp-card-table th:nth-child(7) { width: 62px; }
+  .sp-card-table th:nth-child(8) { width: 150px; }
 </style>
 </head>
 <body>
@@ -42,7 +53,8 @@
         <div class="card" id="pb-form-root"></div>
       </div>
       <div class="page-col pb-lib-col">
-        <div class="card" id="pb-service-prices"></div>
+        <div class="card" id="pb-service-prices" style="padding:9px 16px;"></div>
+        <div class="card" id="pb-rate-card" style="padding:9px 16px;"></div>
         <div class="card">
           <h2>Library</h2>
           <input id="pb-search" placeholder="Search by name or category..." style="margin-bottom:12px; max-width:320px;" autocomplete="off" />
@@ -52,9 +64,10 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=178"></script>
-  <script src="/js/prebuild-form.js?v=7"></script>
-  <script src="/js/service-prices.js?v=1"></script>
+  <script src="/js/supabase-client.js?v=179"></script>
+  <script src="/js/prebuild-form.js?v=8"></script>
+  <script src="/js/service-lists.js?v=1"></script>
+  <script src="/js/service-prices.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     // The form itself is shared with the quote pages: js/prebuild-form.js.
@@ -139,9 +152,9 @@
 
       const formRoot = document.getElementById('pb-form-root');
       formRoot.innerHTML = prebuildFormHtml();
-      // the disconnect and reconnect price list (item 109) follows the library: a new prebuild in its category shows up as a row
-      const servicePrices = mountServicePrices(document.getElementById('pb-service-prices'));
-      prebuildForm = mountPrebuildForm(formRoot, { onSaved: () => { loadPrebuilds(); servicePrices.refresh(); } });
+      // the price lists (items 109 and 165) follow the library: a new prebuild in a list's category shows up as a row
+      const priceLists = [mountServicePrices(document.getElementById('pb-service-prices'), 'reconnect'), mountServicePrices(document.getElementById('pb-rate-card'), 'install')];
+      prebuildForm = mountPrebuildForm(formRoot, { onSaved: () => { loadPrebuilds(); priceLists.forEach((l) => l.refresh()); } });
       await loadPrebuilds();
     })();
   </script>

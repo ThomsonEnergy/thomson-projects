@@ -7,8 +7,9 @@
 //   createRequest(admin, scope, input)       Quote it (a draft quote with the date they need it by) or
 //                                            Book it in (a do and charge job with suggested days);
 //                                            files go in a "From client" folder they can see;
-//                                            or Disconnect and reconnect (item 109): a price list
-//                                            job with the booking questions answered, any client
+//                                            or a price list job with its booking questions answered:
+//                                            Disconnect and reconnect (item 109), any client, or a
+//                                            subcontract install (item 165), solar companies only
 //   addToRequest(admin, scope, p, input)     more words and files on a draft quote they asked for
 //   saveClientFiles(admin, projectId, files, email)
 //   postClientMessage(admin, scope, p, body) a message from the client on a job's thread
@@ -20,6 +21,7 @@ const { addressColumns } = require('./address-parts');
 const crypto = require('crypto');
 const { sydneyToday, addDays, fmtDay, jobRef } = require('./schedule-emails');
 const { sendPortalInvite } = require('./portal-invite');
+const { SERVICE_LISTS } = require('../../../public/js/service-lists.js');
 
 class Refused extends Error { constructor(msg) { super(msg); this.statusCode = 400; } }
 
@@ -61,13 +63,27 @@ async function requestOptions(admin, scope) {
   const clients = [];
   for (const c of scope.clients) {
     const { data: sites } = await admin.from('client_sites').select('id, label, address').eq('client_id', c.id).order('created_at');
-    clients.push({ id: c.id, name: c.name, sites: (sites || []).map((s) => ({ id: s.id, label: s.label || '', address: s.address })), bookIn: await canBookIn(admin, c.id) });
+    clients.push({ id: c.id, name: c.name, sites: (sites || []).map((s) => ({ id: s.id, label: s.label || '', address: s.address })), bookIn: await canBookIn(admin, c.id), install: await canSubcontract(admin, c.id) });
   }
   // Disconnect and reconnect (item 109) is offered to every client: its booking questions and the price list link
-  const { data: s } = await admin.from('company_settings').select('service_booking_questions, service_prices_token').eq('id', 1).maybeSingle();
-  const anyShown = await admin.from('service_price_items').select('prebuild_id', { count: 'exact', head: true }).eq('shown', true);
-  const service = s && (anyShown.count || 0) > 0 ? { questions: s.service_booking_questions || [], pricesUrl: `/service-prices.html?token=${s.service_prices_token}` } : null;
-  return { clients, service };
+  const service = await listOption(admin, SERVICE_LISTS.reconnect);
+  const install = clients.some((c) => c.install) ? await listOption(admin, SERVICE_LISTS.install) : null;
+  return { clients, service, install };
+}
+
+// Our subcontract rate card (item 165) is for solar companies only: a client whose first subcontract
+// install our office booked can ask for the next one here. Nobody else sees it.
+async function canSubcontract(admin, clientId) {
+  const { count } = await admin.from('projects').select('id', { count: 'exact', head: true }).eq('client_id', clientId).eq('service_list', 'install');
+  return (count || 0) > 0;
+}
+// a price list on the request form: its booking questions and its page. Nothing while no item is shown.
+async function listOption(admin, list) {
+  const [{ data: s }, shown] = await Promise.all([
+    admin.from('company_settings').select(`${list.settings.questions}, ${list.settings.token}`).eq('id', 1).maybeSingle(),
+    admin.from('service_price_items').select('prebuild_id', { count: 'exact', head: true }).eq('list', list.key).eq('shown', true),
+  ]);
+  return s && (shown.count || 0) > 0 ? { questions: s[list.settings.questions] || [], pricesUrl: `/service-prices.html?token=${s[list.settings.token]}` } : null;
 }
 
 // files: [{ name, type, data (base64, no prefix) }]. Saved under the project, visible to the client.
@@ -103,12 +119,13 @@ async function saveClientFiles(admin, projectId, checked, email) {
   return saved;
 }
 
-// input: { clientId, siteId | address, need, kind: 'quote' | 'book', dueDate, dates: [], files }
+// input: { clientId, siteId | address, need, kind: 'quote' | 'book' | 'service' | 'install', dueDate, dates: [], booking: {}, files }
 async function createRequest(admin, scope, input) {
   const client = scope.clients.find((c) => c.id === input.clientId) || (scope.clients.length === 1 ? scope.clients[0] : null);
   if (!client) throw new Refused('Pick which company this is for.');
-  const kind = input.kind === 'book' ? 'book' : input.kind === 'service' ? 'service' : 'quote';
-  const need = clean(input.need, 4000) || (kind === 'service' ? 'Disconnect and reconnect' : '');
+  const kind = ['book', 'service', 'install'].includes(input.kind) ? input.kind : 'quote';
+  const list = { service: SERVICE_LISTS.reconnect, install: SERVICE_LISTS.install }[kind]; // a price list job
+  const need = clean(input.need, 4000) || (list ? list.name : '');
   if (need.length < 5) throw new Refused('Tell us what you need.');
   const today = sydneyToday();
   const checked = checkFiles(input.files);
@@ -137,7 +154,7 @@ async function createRequest(admin, scope, input) {
 
   const { data: cl } = await admin.from('clients').select('id, name, email, phone').eq('id', client.id).single();
   const { data: settings } = await admin.from('company_settings').select('default_terms, default_markup_percent').eq('id', 1).maybeSingle();
-  const name = (kind === 'service' ? `Disconnect and reconnect: ${site.address}` : need.split(/\n/)[0]).slice(0, 80);
+  const name = (list ? `${list.name}: ${site.address}` : need.split(/\n/)[0]).slice(0, 80);
   const base = {
     // the client's own email; a portal login's when the client has none (never a label like "their referral link")
     name, client_id: cl.id, client_name: cl.name, client_email: cl.email || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(scope.email) ? scope.email : null), client_phone: cl.phone || null,
@@ -156,19 +173,20 @@ async function createRequest(admin, scope, input) {
     }).select('id, name, quote_number, job_number').single();
     if (error) throw error;
     project = data;
-  } else if (kind === 'service') {
-    // Disconnect and reconnect at the price list (item 109): a do and charge job set up as a price list
-    // job, with their answers to the booking questions. The day the panels come off is the day they ask for.
+  } else if (list) {
+    // Disconnect and reconnect (item 109) or a subcontract install (item 165): a do and charge job set up as
+    // a price list job, with their answers to the booking questions. The day they ask for is one of those.
+    if (kind === 'install' && !(await canSubcontract(admin, cl.id))) throw new Refused('Call us to book your first subcontract install.');
     const service = require('./service-jobs');
-    const off = String((input.booking || {}).roof_off_date || '');
-    if (!DATE.test(off) || off <= today) throw new Refused('Pick the day the panels need to come off, from tomorrow on.');
+    const day = String((input.booking || {})[list.day.key] || '');
+    if (!DATE.test(day) || day <= today) throw new Refused(list.day.missing);
     const { data, error } = await admin.from('projects').insert({
-      ...base, sow_text: need, proposal_template: 'direct_job', pipeline_stage: 'ready_to_book', status: 'in_progress', client_suggested_dates: [off],
+      ...base, sow_text: need, proposal_template: 'direct_job', pipeline_stage: 'ready_to_book', status: 'in_progress', client_suggested_dates: [day],
     }).select('id, name, quote_number, job_number').single();
     if (error) throw error;
     project = data;
     try {
-      await service.setupServiceJob(admin, project.id, null);
+      await service.setupServiceJob(admin, project.id, null, { list: list.key });
       await service.saveBooking(admin, project.id, input.booking, `${scope.email} in the client portal`);
     } catch (err) {
       await admin.from('projects').delete().eq('id', project.id); // a refused answer leaves no half made job behind
@@ -191,7 +209,7 @@ async function createRequest(admin, scope, input) {
   const files = await saveClientFiles(admin, project.id, checked, scope.email);
   const ref = jobRef(project);
   const { data: madeRow } = await admin.from('projects').select('client_suggested_dates').eq('id', project.id).single();
-  const what = kind === 'quote' ? `a quote, needed by ${fmtDay(input.dueDate)}` : `${kind === 'service' ? 'a disconnect and reconnect' : 'work'} booked in on ${((madeRow && madeRow.client_suggested_dates) || []).map(fmtDay).join(' or ')}`;
+  const what = kind === 'quote' ? `a quote, needed by ${fmtDay(input.dueDate)}` : `${list ? list.what : 'work'} booked in on ${((madeRow && madeRow.client_suggested_dates) || []).map(fmtDay).join(' or ')}`;
   await admin.from('activity_log').insert({ entity_type: 'project', entity_id: project.id, action: 'portal_request', description: `${scope.email} asked for ${what} in the client portal${files.length ? `, with ${files.length} file${files.length === 1 ? '' : 's'}` : ''}` });
   await tellOffice(admin, await officeIds(admin), {
     title: `New from the client portal: ${ref} ${project.name}`,

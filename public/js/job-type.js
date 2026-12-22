@@ -5,10 +5,11 @@
 // stays Quoted. Loaded on demand by project.html. Writes projects.proposal_template (new_build or
 // direct_job) and an activity log line, then reloads the page so the invoice card follows.
 //
-// A third type (item 109): Disconnect and reconnect, a do and charge job billed from the price list.
-// Picking it runs service-job.js "setup" (the job is marked, its one cost centre becomes Disconnection,
-// Reconnection and the sheets are added); refused there once the job has an invoice. A price list job
-// stays one, and shows its card under the type (js/job-service.js) to everyone on the job.
+// Two more types are do and charge jobs billed from a price list (js/service-lists.js): Disconnect and
+// reconnect (item 109) and Subcontract solar install (item 165). Picking one runs service-job.js "setup"
+// (the job is marked, its one cost centre becomes the list's first and the sheets are added); refused there
+// once the job has an invoice. A price list job stays one, and shows its card under the type
+// (js/job-service.js) to everyone on the job.
 //
 // Change to quote (item 170): beside the type on a job made from a lead by mistake, while nothing is on
 // it. Held for a second (js/hold-confirm.js) it deletes the job and its empty stage (deleteProject), puts
@@ -19,9 +20,11 @@ async function renderJobType(project, containerId) {
   if (!el || !project.job_number || project.source_quote_id) return;
   if (!['new_build', 'direct_job'].includes(project.proposal_template)) return;
   const role = await getMyRole();
+  await loadJsOnce('/js/service-lists.js?v=1', () => typeof serviceListOf === 'function');
   if (project.service_price_job) {
-    el.innerHTML = '<span class="subtitle">Job type:</span> <strong>Disconnect and reconnect</strong> <span class="subtitle">(billed from the price list)</span><div id="job-service-area" style="margin-top:8px;"></div>';
-    await loadJsOnce('/js/job-service.js?v=2', () => typeof renderJobService === 'function');
+    const list = serviceListOf(project.service_list);
+    el.innerHTML = `<span class="subtitle">Job type:</span> <strong>${escapeHtml(list.name)}</strong> <span class="subtitle">(billed from the ${escapeHtml(list.listName)})</span><div id="job-service-area" style="margin-top:8px;"></div>`;
+    await loadJsOnce('/js/job-service.js?v=3', () => typeof renderJobService === 'function');
     renderJobService(project, document.getElementById('job-service-area'), isPricingRole(role));
     return;
   }
@@ -31,21 +34,23 @@ async function renderJobType(project, containerId) {
     <select id="job-type-select" style="width:auto; display:inline-block; margin-left:6px; padding:4px 8px;">
       <option value="new_build" ${isDoAndCharge ? '' : 'selected'}>Quoted (invoice claims against the quote)</option>
       <option value="direct_job" ${isDoAndCharge ? 'selected' : ''}>Do and charge (invoice actual costs)</option>
-      <option value="service">Disconnect and reconnect (invoice from the price list)</option>
+      ${Object.values(SERVICE_LISTS).map(l => `<option value="${l.key}">${escapeHtml(l.name)} (invoice from the ${escapeHtml(l.listName)})</option>`).join('')}
     </select>
     <span id="job-to-quote"></span>`;
   renderChangeToQuote(project, el.querySelector('#job-to-quote')).catch(err => console.error('change to quote:', err.message));
   const sel = el.querySelector('#job-type-select');
   sel.addEventListener('change', async () => {
     const to = sel.value;
-    if (to === 'service') {
-      if (!confirm(`Switch ${projectRef(project)} to Disconnect and reconnect? It will be billed from the price list, not from time. Hours and materials already on the job stay under Disconnection. This cannot be switched back.`)) { sel.value = project.proposal_template; return; }
+    const list = SERVICE_LISTS[to];
+    if (list) {
+      if (!confirm(`Switch ${projectRef(project)} to ${list.name}? It will be billed from the ${list.listName}, not from time. Hours and materials already on the job stay under ${list.centres[0]}. This cannot be switched back.`)) { sel.value = project.proposal_template; return; }
       sel.disabled = true;
       try {
         const { data: { session } } = await supabaseClient.auth.getSession();
-        const res = await fetch('/.netlify/functions/service-job', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ action: 'setup', projectId: project.id }) });
+        const res = await fetch('/.netlify/functions/service-job', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ action: 'setup', projectId: project.id, list: list.key }) });
         const out = await res.json().catch(() => ({}));
         if (!res.ok || !out.ok) throw new Error(out.error || 'Could not switch the job');
+        if (list.confirms) sessionStorage.setItem('te-job-details', project.id); // the details form opens by itself
         location.reload();
       } catch (err) { alert(friendlyError(err)); sel.disabled = false; sel.value = project.proposal_template; }
       return;

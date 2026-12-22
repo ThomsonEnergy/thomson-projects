@@ -1,9 +1,10 @@
 // GET  /.netlify/functions/service-booking?token=...   the booking questions for one job
 // POST /.netlify/functions/service-booking             { token, answers }
-// The roofer's link to the booking questions on a disconnect and reconnect job (backlog item 109).
+// The client's link to the booking questions on a price list job (disconnect and reconnect, item 109;
+// subcontract solar install, item 165).
 // Public by design: no login, the random token in the link (projects.service_booking_token) is the
 // check, and all it can do is read that one job's questions and save the answers to them, until the
-// panels come off. Writes projects.service_booking, job_contacts, activity_log, notifications
+// panels come off or the install is done. Writes projects.service_booking, job_contacts, activity_log, notifications
 // (_shared/service-jobs.js).
 
 const { getAdminClient } = require('./_shared/require-admin');
