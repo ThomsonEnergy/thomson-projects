@@ -1,8 +1,8 @@
 # 181. Quick buttons at the top of a job on a phone
 
-**Status:** Planned 22 Dec 2026 (Cooper), mockup shown, his changes in. Waiting on Cooper's yes. No migration.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. No migration.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **The idea (Cooper, 22 Dec 2026):** a button section at the top of a job, mainly on the phone, to make things easier for the installation crew: camera, email, feed post.
 
@@ -24,7 +24,7 @@ How: new `public/js/job-quick-bar.js` and rules in `css/job.css`; the clock card
 
 Left out: a row each person sets up (the owner's rule: one obvious path, nothing to set). Site report (it asks by itself at clock-out). Opening a job with no signal at all (item 3); the page has to be open already.
 
-**Settled unless Cooper says otherwise:** the six buttons in this order (Clock, Photo, Post, Call, Map, Email), the same row for everyone.
+**Settled (Cooper, 22 Dec 2026):** the six buttons in this order (Clock, Photo, Post, Call, Map, Email), the same row for everyone.
 
 **Done means (on a phone):**
 - Open a job: the row shows without scrolling, and stays there on every tab and while scrolling.

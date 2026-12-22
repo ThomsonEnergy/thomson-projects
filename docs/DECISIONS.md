@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): yes to backlog 181 (quick buttons on a job on a phone, photos kept until sent), and the solid blue top on 180's job card. Both ready to build, one chat, 180 first. `docs/BATCHES.md`.
 - 22 Dec 2026 (Cooper): backlog 180: the "You're on this job" tile becomes one card with Packing, Travelling, On site, Switch job and Clock out inside it.
 - 22 Dec 2026 (Cooper): backlog 181 gains photos kept on the phone until sent (3 to 4 hours, still waiting on Cooper's yes); backlog 180 gains a "You're on this job" tile on Home (about 4 hours). Build 180 and 181 in one chat.
 - 22 Dec 2026 (Cooper): backlog 182 planned: ask the crew for missing photos, description or materials from the invoice panel, and a first time score per person (counted against the person asked). One migration, 4 to 5 hours. Waiting on Cooper's yes.
