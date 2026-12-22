@@ -2790,9 +2790,7 @@ function watchTopbarFit() {
 function loadGlobalSearch() {
   if (window.__globalSearchScript || !document.querySelector('.topbar-right')) return;
   window.__globalSearchScript = true;
-  const s = document.createElement('script');
-  s.src = '/js/global-search.js?v=8';
-  document.head.appendChild(s);
+  loadJsOnce('/js/global-search.js?v=8', () => false).catch(() => {});
 }
 
 // The notification bell + phone push setup live in their own file, loaded once
@@ -2943,9 +2941,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  const s = document.createElement('script');
-  s.src = '/js/notifications.js?v=20';
-  document.head.appendChild(s);
+  loadJsOnce('/js/notifications.js?v=20', () => false).catch(() => {});
 }
 
 // Floating "Ask AI" widget - piggybacks on renderMainNav() so it shows up
