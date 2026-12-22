@@ -371,7 +371,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **job-address-email.js**: Change a job's site address, client phone and client email (owner, 16 Dec 2026). Loaded by: project.html.
 - **job-contacts.js**: The job page's Contacts tab (docs/PROJECT_SPEC.md A17, backlog item 33): who to call on a job, in three groups. Loaded by: project.html.
 - **job-merge.js**: Merge a client's jobs into one job (docs/IDEAS_BACKLOG.md item 47, spec A13e). Loaded by: project.html.
-- **job-quick-bar.js**: The quick buttons on a job on a phone (item 181): Clock, Photo, Post, Call, Map and Email in one row under the job's name, staying under the top bar ... Loaded by: project.html.
+- **job-quick-bar.js**: The quick buttons on a job on a phone (item 181): Clock, Photo, Post, Call, Map and Email in one row under the job's name, staying at the top of the ... Loaded by: project.html.
 - **job-schedule.js**: The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed" badges, Move and Cancel per day, Email client booking ... Loaded by: project.html. Calls: `schedule-client`.
 - **job-seen.js**: Item 160: remembers that this person has looked at this job, so the new activity dot on the Pipeline board and the Jobs and Quotes lists ... Loaded by: project.html.
 - **job-service.js**: The card on a disconnect and reconnect job's Summary (backlog item 109), under Job type: the roofer's booking answers, the two sheets, what the job ... Loaded by: job-type.js. Calls: `service-job`.

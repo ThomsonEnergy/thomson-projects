@@ -119,7 +119,7 @@
 ["js/job-address-email.js","script","job-address-email.js","Change a job's site address, client phone and client email (owner, 16 Dec 2026).","public/js/job-address-email.js"],
 ["js/job-contacts.js","script","job-contacts.js","The job page's Contacts tab (docs/PROJECT_SPEC.md A17, backlog item 33): who to call on a job, in three groups.","public/js/job-contacts.js"],
 ["js/job-merge.js","script","job-merge.js","Merge a client's jobs into one job (docs/IDEAS_BACKLOG.md item 47, spec A13e).","public/js/job-merge.js"],
-["js/job-quick-bar.js","script","job-quick-bar.js","The quick buttons on a job on a phone (item 181): Clock, Photo, Post, Call, Map and Email in one row under the job's name, staying under the top bar ...","public/js/job-quick-bar.js"],
+["js/job-quick-bar.js","script","job-quick-bar.js","The quick buttons on a job on a phone (item 181): Clock, Photo, Post, Call, Map and Email in one row under the job's name, staying at the top of the ...","public/js/job-quick-bar.js"],
 ["js/job-schedule.js","script","job-schedule.js","The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with \"Client informed\" badges, Move and Cancel per day, Email client booking ...","public/js/job-schedule.js"],
 ["js/job-seen.js","script","job-seen.js","Item 160: remembers that this person has looked at this job, so the new activity dot on the Pipeline board and the Jobs and Quotes lists ...","public/js/job-seen.js"],
 ["js/job-service.js","script","job-service.js","The card on a disconnect and reconnect job's Summary (backlog item 109), under Job type: the roofer's booking answers, the two sheets, what the job ...","public/js/job-service.js"],
