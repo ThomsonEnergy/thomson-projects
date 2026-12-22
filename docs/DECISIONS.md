@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): batch 161 built, PR 1042: Inbox > Mine and Urgent messages, migrations 20270206000000 and 20270207000000. A closed job closes its emails, except a client email nobody has answered. Specs A18, A20.
 - 22 Dec 2026 (Cooper): batch 161 (items 161 and 162: My emails, Urgent messages) claimed, building in `claude/laughing-tesla-jhio6s`.
 - 22 Dec 2026 (Cooper): backlog 174 goes to Jasper to build on Fable, as 168 does (Cooper's account has no Fable). `docs/OWNER_TODOS.md`.
 - 22 Dec 2026 (Cooper): backlog 174 migration renumbered 20270205000000 (168 had 20270203000000 too). 174 stays its own batch: no file shared with batches 158, 161 or 170.
