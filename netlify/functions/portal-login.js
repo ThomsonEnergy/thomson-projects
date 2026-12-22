@@ -13,6 +13,7 @@
 //               and asks for a new password (mustChange).
 //   set_password a logged-in device sets the password (PASSWORD_MIN characters).
 //   logout      ends this device's session; logout_all ends every session for the email.
+// An address with a * in it is turned away before anything is looked up or stored.
 // Writes portal_logins, portal_sessions, portal_accounts, portal_events, clients.portal_last_login_at
 // and activity_log.
 
@@ -24,6 +25,7 @@ const { sendPortalCode } = require('./_shared/portal-mail');
 const MAX_ATTEMPTS = 5;
 const PER_EMAIL_HOUR = 3;
 const PER_IP_HOUR = 20;
+const TYPE_EMAIL = 'Please type your email address.';
 const SAME_ANSWER = 'If that email is on a client record, a code is on its way.';
 const TOO_MANY_TRIES = 'Too many wrong tries. Ask for a new code.';
 const WRONG_PASSWORD = 'That email and password do not match. Try again, or choose "Email me a code instead".';
@@ -42,6 +44,7 @@ exports.handler = async (event) => {
   const action = String(body.action || '');
   const email = S.normEmail(body.email);
   const device = String(body.device || '').slice(0, 200);
+  if (email.includes('*')) return S.json(400, { ok: false, error: TYPE_EMAIL });
   const admin = getAdminClient();
   try {
     if (action === 'password') return await password(admin, event, email, String(body.password || ''), device);
@@ -85,7 +88,7 @@ async function password(admin, event, email, pw, device) {
 }
 
 async function send(admin, event, email) {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return S.json(400, { ok: false, error: 'Please type your email address.' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return S.json(400, { ok: false, error: TYPE_EMAIL });
   const ip = ipOf(event);
   const [{ count: byEmail }, { count: byIp }] = await Promise.all([
     admin.from('portal_logins').select('id', { count: 'exact', head: true }).eq('email', email).not('code_hash', 'is', null).gte('created_at', hourAgo()),

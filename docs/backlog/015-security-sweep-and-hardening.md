@@ -6,7 +6,7 @@
 
 **By:** Jasper
 
-**21 Dec 2026:** the 27 point check was run again. The findings and the fix detail are held out of the repo until it is private.
+**21 Dec 2026:** the 27 point check was run again. The findings and the fix detail are held out of the repo until it is private. The same goes for what a review of the client portal sign-in found on 23 Dec 2026: ask Cooper for the list.
 
 **Part 1 (live 21 Dec 2026, PR 922):** security headers on every page (`public/_headers`), webhook secrets compared in constant time and stale Airwallex webhooks refused, escapes on the client pages, email attachments limited by role, sign-ups off in `supabase/config.toml`, `npm audit fix`.
 
