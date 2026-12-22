@@ -1,8 +1,8 @@
 # 162. Urgent: messages that stay in front until seen
 
-**Status:** Planned 21 Dec 2026 from Nathan's Bugs & Updates idea "Urgent attention feed" (record 7b1d988a). Waiting on the yes.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Planned 21 Dec 2026 from Nathan's idea (record 7b1d988a).
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -25,8 +25,14 @@
 
 Touches: `project.html` (task panel urgent tick), `tasks.html`, `home.html` (the strip), `chat.html`, `js/feed.js`, `js/chat.js`, `js/notifications.js`, `netlify/functions/send-notifications.js`, `_shared/push.js`, one migration (urgent columns on `feed_posts`, `chat_messages`, `job_tasks`; notification triggers; `tidy_notifications`).
 
-Overlaps: item 159 (same task panel in `project.html` and `tasks.html`: build 159 first). Item 123 PR 2 and item 161 also add to the top of `home.html`: build in that chat, after them, as one "Needs you now" area.
+Overlaps (checked 22 Dec 2026): items 159 and 123 PR 2 are live. Item 161 also adds to the top of `home.html`: same batch, build 162 after it, as one "Needs you now" area with the Waiting on us card. Items 3 and 7 (waiting on yes) name `notifications.js` and `push.js`; none is building.
 
 Kind: feature into `staging`; migration yes (columns and triggers, no new table or RLS); no money, stock or payroll.
 
 Size: large, 3 to 4 hours, two PRs (feed, tasks and Home first; chat second).
+
+Test on staging: admin@staging.test and sales@staging.test in two windows. As admin, post on the feed tagging the sales login with Urgent ticked; as sales, see the red strip on Home and tap Seen; as admin, see "Seen by". Repeat with a chat message and a task. The phone buzz needs a phone signed in to the staging site with notifications allowed.
+
+Simpler: nobody has to chase someone to check they saw something important, and the strip cannot be missed. The Urgent tick is a step the sender takes because only they know what is urgent; it only shows once someone is tagged, so there is no wrong way to use it.
+
+Best model: Opus 5.5, effort xhigh, because the migration adds notification triggers on three busy tables.
