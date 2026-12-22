@@ -7118,7 +7118,7 @@
         });
         img.addEventListener('click', () => openPhotoLightbox(urls, parseInt(img.dataset.i), {
           captions,
-          onPostToFeed: async (i) => { await loadFeed(); openFeedPhotoPost({ projectId, photos: [{ id: photos[i].id, url: photos[i].url }], onPosted: () => {
+          onPostToFeed: async (i) => { if (await feedReady()) openFeedPhotoPost({ projectId, photos: [{ id: photos[i].id, url: photos[i].url }], onPosted: () => {
             sitePhotoPostedMsg();
             const m = document.getElementById('lb-msg');
             if (m) { m.style.color = '#86efac'; m.textContent = 'Posted to the job feed.'; }
@@ -7175,8 +7175,7 @@
       document.getElementById('site-photo-post-btn')?.addEventListener('click', async () => {
         const picked = sitePhotoSelect.ids.map(id => ({ id, url: sitePhotoSelect.urlById[id] })).filter(p => p.url);
         if (!picked.length) return;
-        await loadFeed();
-        openFeedPhotoPost({ projectId, photos: picked, onPosted: () => { sitePhotoSelectMode(false); sitePhotoPostedMsg(); } });
+        if (await feedReady()) openFeedPhotoPost({ projectId, photos: picked, onPosted: () => { sitePhotoSelectMode(false); sitePhotoPostedMsg(); } });
       });
     }
 

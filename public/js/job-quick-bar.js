@@ -2,6 +2,7 @@
 // under the job's name, staying at the top of the screen on every tab; the "..." menu and the search icon that
 // keep the rest of the header short; and the "On this job now" card, which shares the clock with the row.
 //   initJobQuickBar(project)      draws the row (phones only, up to 900 px; css/job.css hides it on a laptop)
+//   feedReady()                   loads js/feed.js; false, and a message, when there is no signal for it
 //   loadClockHereCard(project)    draws the card on Summary and the row's Clock button
 // Photos go through js/photo-outbox.js, which keeps them on the phone until they are on the job, and
 // show greyed on Site Photos while they wait. Call and Email read job_contacts on the tap, so they are
@@ -30,12 +31,12 @@
     const el = byId('clock-here-card');
     if (!el) return;
     const { data: { user } } = await supabaseClient.auth.getUser();
-    if (!user) return; // no signal: leave what is there
+    if (!user) { clockAgain(project); return; } // no signal: leave what is there
     const [here, { data: mine, error }] = await Promise.all([
       fetchActiveClockIns(project.id),
       supabaseClient.from('time_entries').select('*, projects(name, job_number, quote_number)').eq('staff_id', user.id).is('clock_out', null).order('clock_in', { ascending: false }).limit(1).maybeSingle(),
     ]);
-    if (error) return;
+    if (error) { clockAgain(project); return; }
     const mineHere = mine && mine.project_id === project.id;
     const press = () => {
       const refresh = () => loadClockHereCard(project);
@@ -65,6 +66,12 @@
       </div>`;
     if (canClock) byId('clock-here-btn').addEventListener('click', press);
   }
+  // One bar of signal: the read failed though the phone never counted as offline
+  let clockTimer = null;
+  function clockAgain(project) {
+    clearTimeout(clockTimer);
+    clockTimer = setTimeout(() => { if (job === project) loadClockHereCard(project); }, 5000);
+  }
   function drawClockButton(label, press) {
     const btn = byId('jqb-clock');
     if (!btn) return;
@@ -74,6 +81,8 @@
     btn.querySelector('span').textContent = label || '';
     btn.onclick = press;
   }
+
+  const feedReady = () => loadFeed().then(() => true, (err) => { showToast(friendlyError(err), { error: true }); return false; });
 
   // ---------- a small sheet from the bottom of the screen ----------
   // rows: HTML of links or buttons. A tap on any of them, on Cancel or outside closes it. onPick(row, index).
@@ -142,7 +151,7 @@
   // ---------- post to the job's feed, over whatever tab is open ----------
   async function post() {
     if (byId('jqb-post-box')) return;
-    try { await loadFeed(); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
+    if (!await feedReady()) return;
     const project = job;
     const { data: { session } } = await supabaseClient.auth.getSession();
     const o = document.createElement('div');
@@ -169,7 +178,7 @@
   // ---------- photos ----------
   // batch: the photos added since the last Post to feed on this job, so Add more joins them in one post.
   let batch = null;
-  const newBatch = (projectId, ids = []) => ({ projectId, ids, sent: new Map(), keeping: 0, notKept: 0 });
+  const newBatch = (projectId) => ({ projectId, ids: [], sent: new Map(), keeping: 0, notKept: 0 });
   function photo() {
     if (isIos) { byId('jqb-roll').click(); return; } // the iPhone asks Take Photo or Photo Library itself
     sheet('Add photos', ['Take photo', 'Choose from camera roll'].map((t) => `<button type="button" class="jqb-row"><b>${t}</b></button>`),
@@ -235,7 +244,7 @@
     else if (what === 'done') { batch = newBatch(batch.projectId); drawPhotos(); }
     else if (what === 'post') {
       const mine = batch;
-      try { await loadFeed(); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
+      if (!await feedReady()) return;
       openFeedPhotoPost({
         projectId: mine.projectId, photos: mine.ids.filter((id) => mine.sent.has(id)).map((id) => ({ id, url: mine.sent.get(id) })),
         onPosted: () => { if (batch === mine) { batch = newBatch(mine.projectId); drawPhotos(); } showToast('Posted to the job feed'); refreshFeed(); },
@@ -309,10 +318,11 @@
     // Fetched now, not on the tap: with no signal it has to be here already
     const photoBtn = byId('jqb-photo');
     photoBtn.disabled = !window.photoOutbox;
+    if (!batch || batch.projectId !== project.id) batch = newBatch(project.id);
     loadPhotoOutbox().then(() => photoOutbox.ready).then(() => {
       if (job !== project) return;
       photoBtn.disabled = false;
-      if (!batch || batch.projectId !== project.id) batch = newBatch(project.id, photoOutbox.waiting(project.id).map((p) => p.id));
+      photoOutbox.waiting(project.id).forEach((p) => { if (!batch.ids.includes(p.id)) batch.ids.push(p.id); });
       drawPhotos();
     }).catch(() => {});
   }
@@ -322,5 +332,6 @@
   phone.addEventListener('change', () => { if (job) { initJobQuickBar(job); loadClockHereCard(job); } });
 
   window.initJobQuickBar = initJobQuickBar;
+  window.feedReady = feedReady;
   window.loadClockHereCard = loadClockHereCard;
 })();

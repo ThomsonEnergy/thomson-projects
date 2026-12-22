@@ -73,8 +73,8 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 .job-money .stat .value { font-size: 16px; margin-top: 0; }
 @media (max-width: 900px) { .job-money .stat { flex: 1 1 140px; } }
 
-/* Quick buttons on a phone (item 181, js/job-quick-bar.js): one row under the job's name that stays under
-   the top bar on every tab. The wrappers round it stop being boxes, so it can stick for the whole page. */
+/* Quick buttons on a phone (item 181, js/job-quick-bar.js): one row under the job's name that stays at
+   the top of the screen on every tab. The wrappers round it stop being boxes, so it can stick for the whole page. */
 #job-quick-bar, #jqb-icons, #site-photos-waiting:empty { display: none; }
 @media (max-width: 900px) {
   .jqb-laptop, #edit-toggle-btn, #schedule-staff-btn { display: none; }
@@ -90,7 +90,8 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
   .job-head #job-search-wrap.jqb-open { display: block; animation: jqb-unroll .28s cubic-bezier(.3,.7,.2,1); }
 
   /* the top bar scrolls away with the page; the red alert bar stays, so the row sits under that */
-  #job-quick-bar { display: block; position: sticky; top: calc(var(--alert-h, 0px) + env(safe-area-inset-top, 0px)); z-index: 30; margin: 6px 0 8px; padding: 4px 0; background: var(--bg); }
+  #job-quick-bar { display: block; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; margin: 6px 0 8px; padding: 4px 0; background: var(--bg); }
+  .has-alert-bar #job-quick-bar { top: var(--alert-h, 0px); }
   .jqb-buttons { display: flex; gap: 4px; }
   .jqb-buttons > * { flex: 1 1 0; min-width: 0; min-height: 52px; margin: 0; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 11px; font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: none; }
   .jqb-buttons > a:visited { color: var(--text); }

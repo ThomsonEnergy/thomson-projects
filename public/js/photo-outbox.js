@@ -69,7 +69,9 @@
   const ready = read().then(() => { changed(); send(); });
 
   async function add(projectId, files, onKept) {
-    if (!await whoAmI()) throw new Error('Log in again, then add the photos.');
+    // Not held up by a login that cannot be renewed with no signal: the photo is kept first
+    await Promise.race([whoAmI(), new Promise((ok) => setTimeout(ok, 800))]);
+    if (!me) throw new Error('Log in again, then add the photos.');
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // ask the phone not to clear them
     const start = Date.now();
     let notKept = 0;
@@ -98,6 +100,8 @@
     return ['23503', '42501', '22P02'].includes(err && err.code) || ['413', '415'].includes(String(err && err.statusCode)) || /row-level security/i.test(text);
   }
   async function sendOne(rec) {
+    const { data } = await supabaseClient.auth.getSession();
+    if (!data.session || data.session.user.id !== rec.staffId) throw new Error('Not logged in'); // waits, never refused
     const path = `${rec.projectId}/${rec.id}.${rec.ext}`;
     const bucket = supabaseClient.storage.from('site-photos');
     const { error } = await bucket.upload(path, new Blob([rec.data], { type: rec.type }), { contentType: rec.type });
@@ -138,6 +142,7 @@
   function send() {
     if (running) { again = true; return running; }
     if (!list.some((r) => !r.failed)) return Promise.resolve();
+    if (!navigator.onLine) { now = 'stuck'; changed(); return Promise.resolve(); } // the online event tries again
     const one = () => sendAll().catch((err) => { now = 'stuck'; console.error('Photos not sent:', err); changed(); });
     running = (navigator.locks ? navigator.locks.request('te-photo-outbox', one) : one()).finally(() => {
       running = null;

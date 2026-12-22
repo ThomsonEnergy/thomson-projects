@@ -38,9 +38,7 @@ function wireReportReplies(root, people, myId, onSent) {
     });
     const panel = box.querySelector('.rr-people');
     box.querySelector('.rr-people-btn').addEventListener('click', async () => {
-      try {
-        await loadFeed();
-      } catch (err) { showToast(friendlyError(err), { error: true }); return; }
+      try { await loadFeed(); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
       if (!panel.innerHTML) panel.innerHTML = feedTagGrid(others, 'rr-check', (p) => (tells.has(p.id) ? ' checked' : ''));
       panel.hidden = !panel.hidden;
     });
