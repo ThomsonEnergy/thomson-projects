@@ -22,6 +22,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Jasper): yes to backlog 169 (site report double ups): office clears flags, combined report above the separate ones, costs correct themselves. Ready to build.
 - 22 Dec 2026 (Cooper): backlog 186 takes in all three extras: Add a line, photos in a note, favourites. Part B now 5 to 6 hours, one migration. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): backlog 186 changed: everyone can edit every Knowledge entry (crew add things on site), Delete stays as now. Old copies and deleted notes can be brought back, typing survives no signal: one migration, 3 to 4 hours. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): backlog 186 planned: Edit in Knowledge is broken (hides the text), fix straight to the site; then tap the writing to edit it in place, saves by itself. No migration, about 2 hours. Waiting on Cooper's yes.
