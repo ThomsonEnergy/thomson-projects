@@ -226,7 +226,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### schedule.html: Schedule - TEops
 
-- Loads: `supabase-client.js`, `leave-hours.js`, `schedule-repeat.js`, `schedule-menu.js`, `schedule-week.js`, `theme.js`
+- Loads: `supabase-client.js`, `leave-hours.js`, `schedule-repeat.js`, `schedule-menu.js`, `motion.js`, `schedule-week.js`, `theme.js`
 - Loads when needed: `plan-calc.js`, `plan-chart.js`
 
 ### service-prices.html: Price list - Thomson Energy
@@ -378,7 +378,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **left-to-invoice.js**: Left to invoice on do and charge jobs (backlog item 85): the work done and not yet on an invoice, at the price the next invoice would carry, less ... Loaded by: project.html, projects.html. Calls: `jobs-left-to-invoice`.
 - **licence-share.js**: Zip download for shared licences / insurance (team.html and the public share-licences.html page). Loaded by: incident.html, share-licences.html, team.html.
 - **meeting-recorder.js**: Meeting recording + AI write-up (used by meetings.html). Loaded by: meetings.html. Calls: `analyze-meeting-background`, `transcribe-meeting`.
-- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: build-board.html.
+- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: build-board.html, schedule.html.
 - **my-link.js**: Home > My link (backlog item 74b, point 7a): a staff member's personal link to send to people they bring in. Loaded by: home.html.
 - **native.js**: Only runs inside the TEgo iPhone app (Capacitor, see capacitor.config.json and docs/IOS_APP.md). Loaded by: notifications.js.
 - **new-hire.js**: New hire join link (backlog item 131): the one way to add a person to TEops. Loaded by: settings.html, team.html. Calls: `create-staff-invite`.

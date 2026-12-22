@@ -1,0 +1,83 @@
+// Done means for item 158 (Schedule bars by hours), as clicks. Runs on the desktop view of
+// schedule.html as sales@staging.test. Makes its own bookings (note "item158 steps") in a quiet week
+// and takes them out again at the end, also when a step fails.
+const WEEK = ['2027-03-01', '2027-03-02', '2027-03-03'];
+const NOTE = 'item158 steps';
+
+module.exports = async (page, { shot }) => {
+  const settle = () => page.waitForFunction(() => !document.getElementById('schedule-card').classList.contains('is-loading'));
+  const check = (ok, what) => { if (!ok) throw new Error(what); };
+  const clean = () => page.evaluate((note) => supabaseClient.from('schedule_assignments').delete().eq('note', note), NOTE);
+  const goTo = async (date, view) => {
+    await page.click(`#view-${view}-btn`); await settle();
+    await page.evaluate((d) => goToDate(d), date); await settle();
+  };
+  const barOf = (id) => page.locator(`.wk-chip[data-id="${id}"]`);
+  const cellOf = (staff, date) => page.locator(`.wk-cell[data-staff-id="${staff}"][data-date="${date}"]`);
+
+  await clean();
+  try {
+    const ids = await page.evaluate(async ({ days, note }) => {
+      const [a, b] = [staffList[0].id, staffList[1].id];
+      const row = (staff_id, assignment_date, start_time, end_time, block_type = 'admin') => ({ staff_id, assignment_date, start_time, end_time, block_type, note });
+      const { data, error } = await supabaseClient.from('schedule_assignments').insert([
+        row(a, days[0], '07:00', '10:00'), row(b, days[0], '07:00', '15:00'),
+        row(a, days[1], '07:00', '18:00'), row(b, days[1], '07:00', '09:00', 'unavailable'), row(b, days[1], '14:00', '15:00'),
+        row(b, days[2], '05:30', '09:00'),
+      ]).select('id, staff_id, assignment_date, start_time');
+      if (error) throw new Error(error.message);
+      return { a, b, rows: data };
+    }, { days: WEEK, note: NOTE });
+    const id = (staff, day, start) => ids.rows.find((r) => r.staff_id === ids[staff] && r.assignment_date === WEEK[day] && r.start_time.startsWith(start)).id;
+
+    // 1. Week view: 3 hours is about a third as long as 8, the gap shows, and the totals are right
+    await goTo(WEEK[0], 'week');
+    const three = await barOf(id('a', 0, '07')).boundingBox(), eight = await barOf(id('b', 0, '07')).boundingBox();
+    check(Math.abs(three.width / eight.width - 3 / 8) < 0.02, `3h bar is ${three.width / eight.width} of the 8h bar`);
+    const total = async (staff, day) => (await cellOf(ids[staff], WEEK[day]).locator('.wk-hours').textContent()).trim();
+    check(await total('a', 0) === '3h' && await total('b', 0) === '8h', 'totals 3h and 8h');
+    check(await cellOf(ids.b, WEEK[0]).locator('.wk-hours.full').count() === 1, '8h is green');
+    check(await cellOf(ids.a, WEEK[1]).locator('.wk-hours.long').count() === 1, '11h is red');
+    check(await total('b', 1) === '1h', 'grey time is not counted');
+    check((await page.textContent('.wk-corner')).trim() === '5am to 6pm', 'a 5:30 start and a 6pm finish widen the track');
+    await shot('week');
+
+    // 2. drag, right click and click still work
+    const from = await barOf(id('a', 0, '07')).boundingBox(), to = await cellOf(ids.a, WEEK[2]).boundingBox();
+    await page.mouse.move(from.x + 5, from.y + 8); await page.mouse.down();
+    await page.mouse.move(from.x + 90, from.y + 12, { steps: 6 });
+    await page.mouse.move(to.x + 40, to.y + 12, { steps: 8 });
+    check(await page.locator('.wk-float').count() === 1, 'the bar lifts');
+    await shot('week-dragging');
+    await page.mouse.up();
+    await cellOf(ids.a, WEEK[2]).locator(`[data-id="${id('a', 0, '07')}"]`).waitFor(); // moved to the other day
+    await barOf(id('b', 0, '07')).click({ button: 'right' });
+    await page.locator('.sm-menu').waitFor();
+    await shot('week-menu');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(5, 5);
+    await cellOf(ids.a, WEEK[0]).click({ position: { x: 60, y: 12 } }); await settle();
+    check(await page.locator('#day-view').isVisible(), 'a click on an empty cell opens the day');
+
+    // 3. Day board: 6 to 4 on an ordinary day, wider for a 5:30 start, rows 38 px or so
+    const hours = () => page.locator('.day-time-header .hour-label').allTextContents();
+    await goTo(WEEK[0], 'day');
+    check((await hours())[0] === '6am' && (await hours()).length === 10, `ordinary day shows ${await hours()}`);
+    const row = await page.locator('.staff-row').first().boundingBox();
+    check(row.height <= 40, `a row is ${row.height} px`);
+    await shot('day');
+    await goTo(WEEK[2], 'day');
+    check((await hours())[0] === '5am', 'a 5:30 start widens the board');
+    const early = await page.locator(`.day-block[data-id="${id('b', 2, '05')}"]`).boundingBox(), line = await page.locator('.staff-timeline').first().boundingBox();
+    check(early.x > line.x, 'the 5:30 booking is on the board');
+    await shot('day-early');
+
+    // 4. stretch a booking past the 4pm edge of the board: it saves and the board widens
+    await goTo(WEEK[0], 'day');
+    const block = await page.locator(`.day-block[data-id="${id('b', 0, '07')}"]`).boundingBox(), px = block.width / 8;
+    await page.mouse.move(block.x + block.width - 3, block.y + 10); await page.mouse.down();
+    await page.mouse.move(block.x + block.width - 3 + px * 2, block.y + 10, { steps: 8 }); await page.mouse.up();
+    await page.waitForFunction(() => document.querySelectorAll('.day-time-header .hour-label').length === 11, null, { timeout: 15000 });
+    await shot('day-stretched');
+  } finally { await clean(); }
+};
