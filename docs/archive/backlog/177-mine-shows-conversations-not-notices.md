@@ -1,8 +1,8 @@
 # 177. Inbox > Mine: real conversations only, one row per job
 
-**Status:** Building in `claude/gallant-ritchie-v6okmp`. Follows item 161 (spec A18).
+**Status:** Built and live 23 Dec 2026, straight to the site (Cooper). What was built: spec A18. No migration. Point 9 (the Follow up button) was held back: backlog 188.
 
-**Stage:** building
+**Stage:** on staging
 **By:** Cooper
 
 **The problem (Cooper, 22 Dec 2026):** Mine is clogged with "Booking confirmed" emails. It was meant to organise talking with clients, not be a long list to scroll.
@@ -44,7 +44,7 @@ Of Cooper's 81, 36 are booking emails and 10 are invoices or invoice reminders w
 - On a phone, tap the search icon: the box opens, finds an email, and Cancel brings the tabs back.
 - The count beside Mine and Home > Waiting on us still match the Client replied group.
 
-Touches: `inbox.html`, `js/inbox-mine.js`, `home.html` (`?v=` only), `netlify/functions/email-actions.js`, `netlify/functions/draft-reply-background.js`, `netlify/functions/_shared/email-agent.js`, `agents/evals/postie/cases.json`, `agents/evals/postie/run.js`.
+Touches: `inbox.html`, `js/inbox-mine.js`, `js/inbox-mine-list.js`, `js/inbox-labels.js`, `css/motion.css`, `home.html` and `build-board.html` (`?v=` only).
 
 Overlaps (checked 22 Dec 2026): item 178 part A (Cooper, `claude/blissful-bell-aid6ts`) is building on `email-actions.js`, so this waits until that is on `staging`. Item 180 (`home.html`) is already on `staging`. Jasper's draft PR 935 (item 157) bumps one `?v=` on `inbox.html`: a one line clash at most. Item 7 (waiting on yes) also names `inbox.html`.
 
