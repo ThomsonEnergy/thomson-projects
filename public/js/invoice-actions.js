@@ -496,7 +496,8 @@ const invoiceEditRows = (invoice) => invoiceClaimRows(invoice).map(r => ({
 // AUTHORISED invoice, so a correction from then on is a credit note (openIssueCreditNotePanel).
 function openEditInvoicePanel(invoice, project, onDone) {
   const isMultiStage = invoice.invoice_claims && invoice.invoice_claims.length > 0;
-  const rows = invoiceEditRows(invoice);
+  // credit: a credit variation taken off this invoice (a stage below zero), shown but locked (item 176)
+  const rows = invoiceEditRows(invoice).map(r => ({ ...r, credit: r.labour + r.material < 0 }));
   const sumOf = (list, k) => list.reduce((s, r) => s + r[k], 0);
   const totalOf = (list) => sumOf(list, 'labour') + sumOf(list, 'material') - sumOf(list, 'stc') - sumOf(list, 'bstc');
 
@@ -519,10 +520,10 @@ function openEditInvoicePanel(invoice, project, onDone) {
           ${rows.map((r, i) => `
             <tr>
               <td>${escapeHtml(r.stageName)}</td>
-              <td class="num"><input type="number" step="0.01" class="ei-labour" data-i="${i}" value="${r.labour}" style="width:100px;" /></td>
-              <td class="num"><input type="number" step="0.01" class="ei-material" data-i="${i}" value="${r.material}" style="width:100px;" /></td>
-              <td class="num"><input type="number" step="0.01" class="ei-stc" data-i="${i}" value="${r.stc}" style="width:100px;" /></td>
-              <td class="num"><input type="number" step="0.01" class="ei-bstc" data-i="${i}" value="${r.bstc}" style="width:100px;" /></td>
+              <td class="num"><input type="number" step="0.01" class="ei-labour" data-i="${i}" value="${r.labour}" ${r.credit ? 'disabled title="A credit variation: it stays on the invoice as it is"' : ''} style="width:100px;" /></td>
+              <td class="num"><input type="number" step="0.01" class="ei-material" data-i="${i}" value="${r.material}" ${r.credit ? 'disabled title="A credit variation: it stays on the invoice as it is"' : ''} style="width:100px;" /></td>
+              <td class="num"><input type="number" step="0.01" class="ei-stc" data-i="${i}" value="${r.stc}" ${r.credit ? 'disabled title="A credit variation: it stays on the invoice as it is"' : ''} style="width:100px;" /></td>
+              <td class="num"><input type="number" step="0.01" class="ei-bstc" data-i="${i}" value="${r.bstc}" ${r.credit ? 'disabled title="A credit variation: it stays on the invoice as it is"' : ''} style="width:100px;" /></td>
             </tr>`).join('')}
         </tbody>
       </table>
@@ -558,7 +559,8 @@ function openEditInvoicePanel(invoice, project, onDone) {
       const credit = await invoiceCreditLeft(project.id);
       const stcCap = Math.max(0, credit.stcRemaining + sumOf(rows, 'stc'));
       const bstcCap = Math.max(0, credit.bstcRemaining + sumOf(rows, 'bstc'));
-      if (newRows.some(r => r.labour < 0 || r.material < 0 || r.stc < 0 || r.bstc < 0)) throw new Error('Amounts cannot be negative.');
+      if (newRows.some((r, i) => ['labour', 'material', 'stc', 'bstc'].some(k => r[k] < 0 && r[k] !== rows[i][k]))) throw new Error('Amounts cannot be negative.');
+      if (rows.some(r => r.credit) && sumOf(newRows, 'labour') + sumOf(newRows, 'material') <= 0) throw new Error('This invoice carries a credit, so it needs more work on it than the credit.');
       if (sumOf(newRows, 'stc') > stcCap + 0.01) throw new Error(`The STC credit on this invoice can be at most ${money(stcCap)}: the quote's credit less what other invoices already hold.`);
       if (sumOf(newRows, 'bstc') > bstcCap + 0.01) throw new Error(`The BSTC credit on this invoice can be at most ${money(bstcCap)}: the quote's credit less what other invoices already hold.`);
       if (sumOf(newRows, 'labour') + sumOf(newRows, 'material') <= 0 && sumOf(newRows, 'stc') + sumOf(newRows, 'bstc') > 0) throw new Error('An invoice cannot be only a credit. Give it a labour or materials amount, or issue a credit note instead.');

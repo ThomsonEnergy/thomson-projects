@@ -10,7 +10,7 @@
 // (js/project-invoice-actuals.js) sends the whole new set of lines; this prices them exactly as
 // create-invoice.js does (_shared/invoice-items.js: Stock cost plus markup, prebuilds, rate tiers at the
 // job's level, the commercial agreement line) and checks every shift and material is on the job and not
-// billed on another invoice; then edit_invoice_lines (migration 20261130040000) applies the change in one
+// billed on another invoice; then edit_invoice_lines (migration 20270208000000) applies the change in one
 // transaction: claims, lines, Stock in and out, each stage's invoiced_amount, the invoice totals and
 // dates, the PDF dropped, one history line. Pricing roles only. Refused once the invoice is in Xero or
 // paid (a credit note is the correction then).
@@ -46,7 +46,7 @@ exports.handler = async (event) => {
 
     const { data: invoice, error: invErr } = await supabaseAdmin
       .from('invoices')
-      .select('id, project_id, invoice_number, labour_amount, material_amount, xero_invoice_id, paid_at, invoice_claims(cost_centre_id, description, labour_amount, material_amount, stc_amount, bstc_amount), invoice_line_items(id, kind, description, quantity, unit_price, job_material_usage_id, time_entry_ids, prebuild_id)')
+      .select('id, project_id, invoice_number, labour_amount, material_amount, xero_invoice_id, paid_at, invoice_claims(cost_centre_id, description, labour_amount, material_amount, stc_amount, bstc_amount), invoice_line_items(id, cost_centre_id, kind, description, quantity, unit_price, job_material_usage_id, time_entry_ids, prebuild_id)')
       .eq('id', invoiceId)
       .maybeSingle();
     if (invErr) throw invErr;
@@ -67,6 +67,10 @@ exports.handler = async (event) => {
     const wanted = claims.filter(c => c && c.costCentreId && ((Array.isArray(c.items) && c.items.length) || Number(c.materialAmount) > 0));
     if (wanted.some(c => !centreById[c.costCentreId])) return bad('A stage on this invoice does not belong to this job.');
     if (!wanted.length) return bad('An invoice needs at least one line. To take it off the job, issue a credit note or leave the invoice as it is.');
+    // A credit variation on this invoice (a stage below zero with no lines, item 176) is never sent and never
+    // dropped: edit_invoice_lines leaves it alone, and it counts in the totals here.
+    const creditClaims = (invoice.invoice_claims || []).filter(c => (Number(c.labour_amount) || 0) + (Number(c.material_amount) || 0) < 0 && !(invoice.invoice_line_items || []).some(l => l.cost_centre_id === c.cost_centre_id));
+    const creditTotal = r2(creditClaims.reduce((s, c) => s + (Number(c.labour_amount) || 0) + (Number(c.material_amount) || 0), 0));
     // a stage that carries an STC or BSTC credit on this invoice has to keep at least one line
     const oldClaimByCentre = Object.fromEntries((invoice.invoice_claims || []).map(c => [c.cost_centre_id, c]));
     const droppedWithCredit = (invoice.invoice_claims || []).find(c => (Number(c.stc_amount) || 0) + (Number(c.bstc_amount) || 0) > 0 && !wanted.some(w => w.costCentreId === c.cost_centre_id));
@@ -121,7 +125,8 @@ exports.handler = async (event) => {
       };
     });
     if (payloadClaims.some(c => c.labour_amount < 0 || c.material_amount < 0)) return bad('A stage total cannot be negative. Check the Less line.');
-    const newTotal = r2(payloadClaims.reduce((s, c) => s + c.labour_amount + c.material_amount, 0));
+    const newTotal = r2(payloadClaims.reduce((s, c) => s + c.labour_amount + c.material_amount, 0) + creditTotal);
+    if (creditTotal < 0 && newTotal <= 0) return bad(`This invoice carries a ${moneyText(-creditTotal)} credit, so it needs more than ${moneyText(-creditTotal)} of work on it.`);
     if (newTotal <= 0) return bad('An invoice needs labour or materials on it.');
 
     // what changed, in words, for the history line
@@ -151,7 +156,7 @@ exports.handler = async (event) => {
       commercialAgreement = { name: rateCard.name, percent_off: rateCard.percentOff, amount: agreementTotal, sent_at: agreementClient?.agreement_sent_at || null };
     }
     const description = projectTotal <= 0
-      ? payloadClaims.map(c => centreById[c.cost_centre_id]).sort((a, b) => (a?.sort_order || 0) - (b?.sort_order || 0)).map(cc => cc?.name || 'Work').join(' + ').slice(0, 200)
+      ? [...payloadClaims, ...creditClaims].map(c => centreById[c.cost_centre_id]).sort((a, b) => (a?.sort_order || 0) - (b?.sort_order || 0)).map(cc => cc?.name || 'Work').join(' + ').slice(0, 200)
       : null;
     const sentAtOk = sentAt && !Number.isNaN(Date.parse(sentAt));
     const payload = {
