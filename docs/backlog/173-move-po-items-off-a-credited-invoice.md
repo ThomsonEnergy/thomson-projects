@@ -1,6 +1,6 @@
 # 173. Move PO items off a job once their invoice is credited back
 
-**Status:** Planned 22 Dec 2026 (Cooper asked, after PO2031). Waiting on Cooper's yes.
+**Status:** Planned 22 Dec 2026 (Cooper asked, after PO2031). Waiting on Cooper's yes. Item 174 builds the friendlier flow on it.
 
 **Stage:** waiting on you
 
@@ -20,6 +20,8 @@
 6. SI3034 itself is not changed: its lines keep their text and prices (the invoice and its credit note are already in Xero). Its link to the moved cost row clears by itself (the existing `on delete set null`), so a later look at SI3034 shows the lines as plain text.
 
 After the migration is on production, Cooper presses Move on PO2031 again and it goes through: no data fix by hand.
+
+A credit note for the materials only (labour, STC and BSTC left alone) already frees the items under this rule: it never looks at labour. Item 174 adds the button that makes that credit for just the items being moved.
 
 **Done means:**
 1. Admin login on staging: a job with a PO line received to it, invoice the job with that material, then Move the PO line to another job: it is refused with the message naming the SI number and the dollars of materials not credited back.

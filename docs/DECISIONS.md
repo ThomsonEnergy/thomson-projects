@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 174 planned: credit and move PO items in one step (credit just the items, materials only, to Xero by itself; or take them off an invoice not yet in Xero), credit note form gets Materials only and Pick items. Waiting on 2 answers and yes.
 - 22 Dec 2026 (Cooper): yes to backlog 170 (Change to quote on a job made from a lead by mistake), ready to build, Opus 5.5; it makes `js/hold-confirm.js`. Backlog 168 left for Jasper to build on Fable.
 - 22 Dec 2026 (Cooper): yes to backlog 158 (Schedule bars by hours) and 161 with 162 (My emails, Urgent messages on Home). Ready to build on Opus 5.5 (no Fable on Cooper's account). `docs/BATCHES.md`.
 - 22 Dec 2026 (Cooper): backlog 173 planned (bug fix): a PO item billed on an invoice that was credited back in full can move to another job (PO2031, SI3034, J7073 to J7105). One function migration, under an hour. Waiting on Cooper's yes.
