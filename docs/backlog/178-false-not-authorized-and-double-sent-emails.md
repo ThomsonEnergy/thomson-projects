@@ -1,6 +1,6 @@
 # 178. Emails: no false "Not authorized", and no double sends
 
-**Status:** Plan approved 22 Dec 2026 (Cooper), bug fix, not started. Build held until Cooper says build. Part B waits for PR 935.
+**Status:** Approved 22 Dec 2026 (Cooper), bug fix, not started. Part B waits for PR 935.
 
 **Stage:** planned
 

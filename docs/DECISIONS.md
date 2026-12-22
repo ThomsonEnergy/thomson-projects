@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 182 saved for later, not to build yet: it may feed a bonus scheme with a counter that goes up and down with performance. Any chat planning bonuses, KPIs or scores suggests it (rule in CLAUDE.md).
 - 22 Dec 2026 (Cooper): item 180 (short Home page on a phone) claimed, building in `claude/laughing-lovelace-zdec9z`. Item 181 stays in the pile for the next chat.
 - 22 Dec 2026 (Cooper): yes to backlog 181 (quick buttons on a job on a phone, photos kept until sent), and the solid blue top on 180's job card. Both ready to build, one chat, 180 first. `docs/BATCHES.md`.
 - 22 Dec 2026 (Cooper): backlog 180: the "You're on this job" tile becomes one card with Packing, Travelling, On site, Switch job and Clock out inside it.
