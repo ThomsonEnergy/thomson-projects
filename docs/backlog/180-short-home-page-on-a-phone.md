@@ -27,7 +27,7 @@
 12. **Clear tags:** each tag line in Needs attention has a tick that marks it seen, and the tags sit in their own "Tags" group with "Clear all". Only the person's own tags (the existing rule on `feed_mentions`). On the laptop card too, since it is the same list.
 13. **Red only when it matters:** the Needs attention count is red when something is overdue (an invoice, a follow-up, an expired licence) or a timesheet needs fixing, grey otherwise.
 14. **Directions:** a small map button beside the next job on the closed schedule tile, when the job has an address.
-15. **"You're on this job" (Cooper, 22 Dec 2026, mockup shown):** while clocked in to a job, a blue tile under the greeting with the J number, name, address and since when; the whole tile opens the job. It replaces the small "Clocked into" link. Switch job and Clock out sit under it as two equal buttons, then Packing, Travelling, On site as now. Clocked in to something that is not a job: the same tile with its name, no arrow. Not clocked in: no tile, Clock in as now. Item 181 puts the quick buttons on the job it opens.
+15. **"You're on this job" (Cooper, 22 Dec 2026, mockups shown):** while clocked in to a job, one card under the greeting holds everything about that job, clearly grouped. Its top (blue, unless Cooper picks the blue outline) has the J number, name, address and since when, and that whole top part opens the job. Inside the same card, on the normal card colour: "What are you doing?" with Packing, Travelling, On site (and the stage picker when the job has more than one stage), then Switch job and Clock out as two equal buttons, text centred. It replaces the small "Clocked into" link. Clocked in to something that is not a job: the same card with its name, no arrow. Not clocked in: no card, one full width Clock in button. Item 181 puts the quick buttons on the job it opens.
 
 How: new `js/home-tiles.js` owns the tiles; the Needs attention code moves out of `home.html` to `js/home-attention.js`, which gives back the lines so the tile and the laptop card share them.
 
@@ -41,7 +41,7 @@ Not in this item: field staff seeing only their own "not complete" jobs (everyon
 - Company feed shows the latest post and how many are new; + Post works; opening it clears the new count; a tag stays until then.
 - Pencil, drag Company feed to the top, Done: it is first on Home, and still first after logging in on another phone. Back to standard puts it back. Waiting on us stays above it.
 - Leave the app a few minutes while someone else posts, come back: the latest post and count are up to date with no reload.
-- Clock in to a job: the blue tile shows its J number, one tap opens it. Clock out: the tile goes.
+- Clock in to a job: one card shows its J number with Packing, Travelling, On site, Switch job and Clock out inside it; one tap on its top opens the job. Clock out: the card goes.
 - The map button on today's job opens directions. On a laptop Home looks as it does now, apart from the tag ticks.
 
 Touches: `public/home.html`, `public/js/home-tiles.js` (new), `public/js/home-attention.js` (new), `public/js/feed.js`, `public/js/urgent.js`, `public/js/waiting-on-us.js`, `public/js/my-link.js`.
