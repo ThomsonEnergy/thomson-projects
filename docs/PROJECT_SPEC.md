@@ -70,6 +70,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A43. Site report: what I did, what I used, left to do (backlog item 151, built 17 Dec 2026, migration 20270121000000)](spec/A43-site-report.md)
 - [A44. Activity dots and days quiet on the Pipeline, Jobs and Quotes (backlog item 160, built 21 Dec 2026, migration 20270128000000)](spec/A44-activity-dots-and-days-quiet.md)
 - [A45. Short Home page on a phone (backlog item 180, built 22 Dec 2026, no migration)](spec/A45-short-home-page-on-a-phone.md)
+- [A47. Every job on the client card (backlog item 179, built 23 Dec 2026, no migration)](spec/A47-jobs-on-the-client-card.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 

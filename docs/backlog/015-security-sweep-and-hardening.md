@@ -1,8 +1,8 @@
 # 15. Security sweep and hardening
 
-**Status:** Parts 1 and 2 live 21 Dec 2026 (PRs 922, 934). Part 3, two-step login for Admin and Finance, next (owner's yes given).
+**Status:** Parts 1 and 2 live (PRs 922, 934). Part 3 approved 21 Dec 2026 (Jasper). Building in `claude/tender-shannon-v32azg`.
 
-**Stage:** planned
+**Stage:** building
 
 **By:** Jasper
 

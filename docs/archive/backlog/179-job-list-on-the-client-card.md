@@ -1,8 +1,11 @@
 # 179. Every job on the client card
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Build after PR 935 is on `staging`.
+**Status:** Built 23 Dec 2026, on `staging` for release night. What was built: spec A47. No migration.
 
-**Stage:** ready to build
+**Stage:** on staging
+**By:** Cooper
+
+**Order:** ahead of Jasper's PR 935 on Cooper's yes, 23 Dec 2026.
 
 **The problem (Cooper, 3 and 9 Dec 2026, records 727922d2 and dfe06cd4):** "when opening a clients job card i want to be able to see all their jobs, active and completed", "so I can find a job easily if I only know the name of the client".
 
