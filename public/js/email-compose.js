@@ -137,12 +137,12 @@ const emailAction = (action, body) => emailPostFn('email-actions', { action, ...
 // Nothing here may lead to the same email going twice (item 178): saving: true means it went but is not in
 // TEops yet (the Gmail sync finishes it, threadId may be null), and with no answer it may have gone.
 const emailSendNow = async (payload) => {
+  // asked before it leaves: signal lost after that says nothing about whether it went
+  if (navigator.onLine === false) throw new Error('You are offline, so the email did not go. Send it again when you have signal.');
   let data;
   try { data = await emailPostFn('send-gmail', payload, 'The email did not go'); } catch (err) {
     if (!err.noAnswer) throw err;
-    throw new Error(navigator.onLine === false
-      ? 'You are offline, so the email did not go. Send it again when you have signal.'
-      : 'No answer came back, so this email may have gone. Check the Emails tab or the Inbox in about 5 minutes before you send it again.');
+    throw Object.assign(new Error('No answer came back, so this email may have gone. Check the Emails tab or the Inbox in about 5 minutes before you send it again.'), { noAnswer: true });
   }
   if (data.saving) showToast(payload.tagProjectId ? 'Sent. Still saving it to the job.' : 'Sent. Still saving it in TEops.', { ms: 6000 });
   return data;
@@ -259,7 +259,8 @@ function openEmailComposer(opts) {
       // the files that went, so the caller can tell a quote PDF going out from any other email (project.html)
       if (opts.onSent) await opts.onSent(data.threadId, { attachments, to });
     } catch (err) {
-      if (reviewRow) { try { await supabaseClient.from('review_requests').delete().eq('id', reviewRow.id); } catch (e) { /* leftover unused link is harmless */ } }
+      // with no answer the email may have gone, and its review link must keep working
+      if (reviewRow && !err.noAnswer) { try { await supabaseClient.from('review_requests').delete().eq('id', reviewRow.id); } catch (e) { /* leftover unused link is harmless */ } }
       msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
       btn.disabled = false; btn.textContent = 'Send';
     }

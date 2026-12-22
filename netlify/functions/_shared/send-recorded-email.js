@@ -104,6 +104,7 @@ async function sendRecordedEmail(admin, opts) {
 const SAVE_FAILS = 3;     // give up at the third failure, whichever step it was
 const SAVE_MS = 5000;     // how long one step may take before it counts as a failure
 const SAVE_PAUSE_MS = 500;
+const SAVE_TOTAL_MS = 11000; // and for all of them together, so the person gets an answer
 const AFTER_MS = 5000;
 const must = ({ data, error }) => { if (error) throw error; return data; };
 
@@ -111,12 +112,13 @@ const must = ({ data, error }) => { if (error) throw error; return data; };
 // may have been saved after all. True when every step is done.
 async function saveSteps(steps) {
   let fails = 0;
+  const until = Date.now() + SAVE_TOTAL_MS;
   for (const step of steps) {
     for (;;) {
-      try { await step(AbortSignal.timeout(SAVE_MS)); break; } catch (err) {
+      try { await step(AbortSignal.timeout(Math.max(1, Math.min(SAVE_MS, until - Date.now())))); break; } catch (err) {
         fails += 1;
         console.error(`send-recorded-email: sent, but not saved yet (failure ${fails})`, String(err.message || err).slice(0, 200));
-        if (fails >= SAVE_FAILS) return false;
+        if (fails >= SAVE_FAILS || Date.now() + SAVE_PAUSE_MS >= until) return false;
         await new Promise((resolve) => setTimeout(resolve, SAVE_PAUSE_MS));
       }
     }

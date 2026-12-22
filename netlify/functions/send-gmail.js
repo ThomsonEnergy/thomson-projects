@@ -161,24 +161,25 @@ exports.handler = async (event) => {
     const threadId = sentRec.threadId;
     const nowIso = new Date().toISOString();
 
+    const after = []; // side by side, so a hanging database is waited for once
     // the same rule as the table's own insert policy: pricing roles only (an unknown invoice id fails the
     // foreign key and is logged, nothing else)
     if (invoiceEvent && PRICING_ROLES.includes(auth.role) && UUID.test(invoiceEvent.invoiceId || '') && ['emailed', 'reminder'].includes(invoiceEvent.kind)) {
-      await afterSend('note it in the invoice history', () => logInvoiceEvent(supabaseAdmin, { invoiceId: invoiceEvent.invoiceId, kind: invoiceEvent.kind, actorId: user.id, emailThreadId: threadId, detail: `To ${String(to).slice(0, 200)}` }));
+      after.push(afterSend('note it in the invoice history', () => logInvoiceEvent(supabaseAdmin, { invoiceId: invoiceEvent.invoiceId, kind: invoiceEvent.kind, actorId: user.id, emailThreadId: threadId, detail: `To ${String(to).slice(0, 200)}` })));
       // emailed to the client: it goes to Xero by itself when it is not there yet (owner, 20 Nov 2026).
       // Started in the background, so this send never waits on Xero or fails because of it.
-      await afterSend('start the push to Xero', () => startPushWhenEmailed(invoiceEvent.invoiceId));
+      after.push(afterSend('start the push to Xero', () => startPushWhenEmailed(invoiceEvent.invoiceId)));
     }
-
     if (draftId && UUID.test(draftId)) {
-      await afterSend('clear its draft', async () => {
+      after.push(afterSend('clear its draft', async () => {
         const { data: draft, error } = await supabaseAdmin.from('email_drafts').select('*').eq('id', draftId).eq('mailbox_id', mailbox.id).maybeSingle();
         if (error) throw error;
         if (!draft) return;
         await supabaseAdmin.from('email_drafts').update({ status: 'sent', thread_id: draft.thread_id || threadId, updated_at: nowIso }).eq('id', draft.id);
         await deleteGmailDraft(mailbox, draft);
-      });
+      }));
     }
+    await Promise.all(after);
 
     return { statusCode: 200, body: JSON.stringify({ ok: true, threadId, emailId: sentRec.emailId, saving: sentRec.saving || undefined }) };
   } catch (err) {

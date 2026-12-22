@@ -159,7 +159,7 @@ async function processMessageId(supabaseAdmin, messageId, billLabelId, mailbox =
   let threadQuery = supabaseAdmin.from('email_threads').select('*').eq('gmail_thread_id', msg.threadId);
   if (mailbox) threadQuery = threadQuery.eq('mailbox_id', mailbox.id);
   let { data: thread } = await threadQuery.maybeSingle();
-  const isNew = !thread;
+  let isNew = false; // this run made the conversation, not another message saved at the same moment
   if (!thread) {
     const matchAddress = direction === 'inbound' ? fromAddress : firstAddress(headerValue(headers, 'To'));
     const clientId = await findClientIdForAddress(supabaseAdmin, matchAddress);
@@ -175,6 +175,7 @@ async function processMessageId(supabaseAdmin, messageId, billLabelId, mailbox =
       throw threadErr;
     } else {
       thread = newThread;
+      isNew = true;
     }
   } else if (isBill && !thread.is_supplier_bill) {
     await supabaseAdmin.from('email_threads').update({ is_supplier_bill: true }).eq('id', thread.id);
