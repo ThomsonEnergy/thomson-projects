@@ -58,12 +58,12 @@ function homeFeed({ myUserId, isAdmin, onTagsSeen }) {
       .order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (error) { if (!keep) tile(null, { failed: true }); return; }
     const seen = lsGet(SEEN_KEY, null);
-    let fresh = 0;
+    let fresh = 0, uncounted = null;
     if (!seen || seen.u !== myUserId) seenUpTo(latest); // never opened here: count from now on, not every post there has ever been
     else if (latest && latest.created_at !== seen.t) {
-      ({ count: fresh } = await onHome(supabaseClient.from('feed_posts').select('id', { count: 'exact', head: true })).gt('created_at', seen.t).neq('author_id', myUserId));
+      ({ count: fresh, error: uncounted } = await onHome(supabaseClient.from('feed_posts').select('id', { count: 'exact', head: true })).gt('created_at', seen.t).neq('author_id', myUserId));
     }
-    tile(latest, { fresh });
+    if (!(uncounted && keep)) tile(latest, { fresh });
   }
   // The closed tile: the latest post (who, when, first line), how many are new, and + Post.
   function tile(latest, { fresh = 0, failed = false } = {}) {

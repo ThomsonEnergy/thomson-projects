@@ -12,10 +12,12 @@
 //                             the post is newer than the list)
 //   back(cards)               after Back: opens the tile that was open, and when `cards` (a promise)
 //                             has loaded goes to the same place in it. A fresh visit starts closed.
-//   refresh({ always, tiles })   what to read again when the person comes back to the app, or signal
+//   refresh({ always, tiles, first })   what to read again when the person comes back to the app, or signal
 //                             comes back, and what is on screen is over a minute old. always() is what
 //                             is not a tile, and gives false when there was no signal (the next look
-//                             tries again). tiles: { key: fn }, the open one is left until it closes
+//                             tries again). tiles: { key: fn }, the open one is left until it closes.
+//                             first: a promise that gives false when the page itself opened without
+//                             signal, so it fills in as soon as signal comes
 //   loadOrder(userId), order(), setOrder(keys or null)   the person's own order of the sections, kept
 //                             in profiles.ui_prefs.home_tiles so every phone matches (null: standard)
 // Who calls it: home.html, js/home-feed.js, js/my-link.js and js/home-edit.js (the Edit Home panel).
@@ -104,7 +106,7 @@
     const post = find();
     (post || tiles.feed).scrollIntoView({ block: post ? 'center' : 'start', behavior: 'smooth' });
   }
-  // Links to the feed on this page, and an urgent company post in the red strip (js/urgent.js jumps to
+  // Links to the feed on this page (data-post: the post it is about), and an urgent company post in the red strip (js/urgent.js jumps to
   // a post that is on the page; on a phone the feed is closed, so it is opened first).
   document.addEventListener('click', (e) => {
     const a = isPhone() && e.target.closest('a[href="#feed-list"], #urgent-strip a[href^="/home.html"]');
@@ -113,7 +115,7 @@
     if (a.closest('#urgent-strip') && !key.startsWith('urgent-post:')) return;
     e.preventDefault();
     e.stopPropagation();
-    openFeed(key.replace('urgent-post:', ''));
+    openFeed(a.dataset.post || key.replace('urgent-post:', ''));
   }, true);
 
   // ---------- Back brings you back ----------
@@ -161,7 +163,10 @@
 
   // ---------- refresh when the person comes back to the app ----------
   let reads = null, fresh = Date.now(), missed = '';
-  function refresh(fns) { reads = fns; }
+  function refresh(fns) {
+    reads = fns;
+    fns.first.then((ok) => { if (!ok) fresh = 0; });
+  }
   const read = (key) => Promise.resolve(reads.tiles[key]()).catch((err) => console.error('Home card failed to load:', err));
   async function run(all) {
     if (!reads || !isPhone()) return;

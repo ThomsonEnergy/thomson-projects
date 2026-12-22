@@ -125,9 +125,9 @@
         .eq('staff_id', myUserId)
         .or(`clock_out.is.null,clock_in.gte."${since}"`)
         .order('clock_in', { ascending: false });
-      // No signal is not "clocked out": what is on screen stays. Gives false, so a refresh stops there.
+      // No signal is not "clocked out": what is on screen stays. Gives the error, or null once it is drawn.
       const toMyDay = () => { window.location.href = '/my-day.html'; };
-      if (error) { btn.onclick = btn.onclick || toMyDay; return false; }
+      if (error) { btn.onclick = btn.onclick || toMyDay; return error; }
       const data = recent.find(e => !e.clock_out); // the shift that is open now
       el('home-clock').classList.toggle('on', !!data);
       job.hidden = !data;
@@ -140,7 +140,7 @@
         btn.textContent = 'Clock in';
         btn.disabled = false;
         btn.onclick = toMyDay;
-        return true;
+        return null;
       }
       btn.textContent = 'Clock out';
       btn.onclick = () => openClockOutModal(data, clockChanged);
@@ -155,15 +155,25 @@
       const start = (shiftRunRows(data, recent)[0] || data).clock_in;
       if (href) job.href = href; else job.removeAttribute('href');
       job.innerHTML = `<span><small>${href ? "You're on this job, since" : 'Clocked in since'} ${clockSinceText(start)}</small><b>${jobLabel}</b>${p && p.client_address ? `<small>${escapeHtml(p.client_address)}</small>` : ''}</span>${href ? '<span class="hc-go" aria-hidden="true">&rsaquo;</span>' : ''}`;
-      return true;
+      return null;
     }
 
     // A clock out, a job switch or Packing, Travelling or On site has saved. With no signal to read it
-    // back, it says so and keeps trying, so the old shift does not stay up as if nothing happened.
+    // back, it says so and keeps trying, with Clock out and Switch job held until it knows.
+    let clockCatchingUp = false;
     async function clockChanged() {
-      if (await refreshClockButton()) return;
-      showToast('Saved. No signal right now, so this page catches up when it is back.');
-      do { await new Promise(ok => setTimeout(ok, 3000)); } while (!(await refreshClockButton()));
+      let failed = await refreshClockButton();
+      if (!failed || clockCatchingUp) return;
+      clockCatchingUp = true;
+      const hold = (on) => ['clock-btn', 'switch-job-btn'].forEach(id => { document.getElementById(id).disabled = on; });
+      hold(true);
+      showToast(isNetworkError(failed) ? 'Saved. No signal right now, so this page catches up when it is back.' : `Saved, but this page could not catch up. ${friendlyError(failed)}`);
+      for (let wait = 3000; failed && isNetworkError(failed); wait = Math.min(wait * 2, 30000)) {
+        await new Promise(ok => setTimeout(ok, wait));
+        failed = await refreshClockButton();
+      }
+      hold(false);
+      clockCatchingUp = false;
     }
 
     // Driven by profiles.home_shortcuts (see MAIN_NAV_ITEMS/
@@ -206,7 +216,7 @@
       const today = new Date(sydneyDateKey(new Date()) + 'T00:00:00');
       const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
       const until = new Date(today); until.setDate(today.getDate() + 6);
-      const [{ data, error }, { data: holidays }] = await Promise.all([supabaseClient
+      const [{ data, error }, { data: holidays, error: noHolidays }] = await Promise.all([supabaseClient
         .from('schedule_assignments')
         .select('id, project_id, assignment_date, start_time, end_time, block_type, note, projects(name, job_number, quote_number, client_address)')
         .eq('staff_id', myUserId)
@@ -216,7 +226,7 @@
         .order('start_time'),
         supabaseClient.from('public_holidays').select('holiday_date, name').gte('holiday_date', ymd(today)).lte('holiday_date', ymd(until)).order('holiday_date'),
       ]);
-      if (error && keep) return;
+      if (keep && (error || noHolidays)) return;
       if (error) {
         el.innerHTML = `<p class="subtitle" style="margin:0;">Could not load your schedule - ${escapeHtml(error.message)}</p>`;
         homeTiles.fill('schedule', { line: 'Could not load your schedule' });
@@ -531,7 +541,8 @@
       // start before the profile read; the tiles go first once the role is
       // known (the shortcuts read runs alongside the profile read).
       // The order of the tiles is read on a laptop too: a tablet can be turned around.
-      const cards = [refreshClockButton(), loadMySchedule(), homeTiles.loadOrder(myUserId)];
+      const clock = refreshClockButton();
+      const cards = [clock, loadMySchedule(), homeTiles.loadOrder(myUserId)];
       const [{ data: profile }] = await Promise.all([
         typeof getMyProfile === 'function'
           ? getMyProfile().then(data => ({ data }))
@@ -556,8 +567,9 @@
       homeTiles.back(loaded);
       const keep = { keep: true }; // a read that fails leaves what is on screen
       homeTiles.refresh({
+        first: clock.then(failed => !failed),
         always: async () => {
-          if (!(await refreshClockButton())) return false; // no signal: leave everything as it is
+          if (await refreshClockButton()) return false; // no signal: leave everything as it is
           loadWaitingOnUs(myUserId, myRole, keep);
           return true;
         },

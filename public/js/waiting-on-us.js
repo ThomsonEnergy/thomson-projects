@@ -56,14 +56,14 @@ async function wouCalls(myUserId) {
 
 async function wouEmails(myUserId, myRole) {
   const since30 = new Date(Date.now() - 30 * 86400000).toISOString();
-  const [{ data: boxes }, { data: threads, error }] = await Promise.all([
+  const [{ data: boxes, error: noBoxes }, { data: threads, error }] = await Promise.all([
     supabaseClient.from('mailboxes').select('id, kind, owner_id'),
     supabaseClient.from('email_threads').select('id, subject, mailbox_id, assigned_to, last_message_at')
       .eq('section', 'priority').eq('last_direction', 'inbound').eq('is_done', false).is('answered_at', null)
       .gte('last_message_at', since30).lt('last_message_at', wouWorkingDayAgo().toISOString())
       .order('last_message_at').limit(200),
   ]);
-  if (error) throw error;
+  if (error || noBoxes) throw error || noBoxes;
   const box = Object.fromEntries((boxes || []).map(b => [b.id, b]));
   return (threads || []).filter(t => {
     const b = box[t.mailbox_id];

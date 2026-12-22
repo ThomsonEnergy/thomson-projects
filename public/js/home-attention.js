@@ -276,7 +276,7 @@ function drawAttention(el, items, onChange) {
         ${g.items.map(i => `
         <div class="action-item">
           <span>${i.label}</span>
-          ${i.link ? `<a class="link-quiet ha-view" href="${i.link}">View</a>` : ''}
+          ${i.link ? `<a class="link-quiet ha-view" href="${i.link}"${i.postId ? ` data-post="${i.postId}"` : ''}>View</a>` : ''}
           ${i.tagId ? `<button type="button" class="secondary btn-sm ha-tick" data-tag="${i.tagId}" title="Mark this tag as seen" aria-label="Mark this tag as seen">&#10003;</button>` : ''}
         </div>`).join('')}
       </div>
