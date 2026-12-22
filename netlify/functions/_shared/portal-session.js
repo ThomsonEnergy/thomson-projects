@@ -12,6 +12,7 @@
 //     the scope, and a throttled line on the job's activity log for a job view or an open.
 //   portalScope(admin, email, { staffCheck })
 //       -> { email, clients: [{ id, name, main }], contactJobIds, staffUser, canLogIn, firstName }
+//     only rows whose email is exactly the one given: nothing typed can stand for "any email".
 //     staffCheck (one Auth listUsers call) only at login; a session's scope skips it.
 //     clients: every client record the email is on (the client's own email, or a ticked contact);
 //       main is true on the client's own email (it may let others in, PR 2). A client with
@@ -46,7 +47,8 @@ const SEEN_REFRESH_MINUTES = 10;
 
 const json = (statusCode, body) => ({ statusCode, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) });
 const normEmail = (s) => String(s || '').trim().toLowerCase();
-// ilike treats % and _ as wildcards: an email is matched letter for letter
+// ilike treats % and _ as wildcards, and the API turns a * into one too (no escape for that), so
+// portalScope also checks every row it gets back letter for letter
 const likeSafe = (s) => String(s).replace(/[\\%_]/g, '\\$&');
 const tokenHash = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
 const newToken = () => crypto.randomBytes(32).toString('base64url');
@@ -95,22 +97,24 @@ async function portalScope(admin, emailIn, { staffCheck = true } = {}) {
   const email = normEmail(emailIn);
   if (!email) return { email, clients: [], contactJobIds: [], staffUser: false, canLogIn: false, firstName: '' };
   const like = likeSafe(email);
-  const [{ data: own }, { data: ticked }, { data: jobContacts }, staffUser] = await Promise.all([
-    admin.from('clients').select('id, name, portal_off_at').ilike('email', like),
-    admin.from('client_contacts').select('name, clients(id, name, portal_off_at)').ilike('email', like).eq('portal_access', true),
-    admin.from('job_contacts').select('name, project_id, projects(clients(portal_off_at))').ilike('email', like),
+  const exact = ({ data }) => (data || []).filter((row) => normEmail(row.email) === email);
+  const [ownRows, tickedRows, jobRows, staffUser] = await Promise.all([
+    admin.from('clients').select('id, name, email, portal_off_at').ilike('email', like),
+    admin.from('client_contacts').select('name, email, clients(id, name, portal_off_at)').ilike('email', like).eq('portal_access', true),
+    admin.from('job_contacts').select('name, email, project_id, projects(clients(portal_off_at))').ilike('email', like),
     staffCheck ? isStaffEmail(admin, email) : Promise.resolve(false),
   ]);
+  const own = exact(ownRows), ticked = exact(tickedRows), jobContacts = exact(jobRows);
   // a client with the portal off is not in the scope at all
   const byId = {};
-  (own || []).filter((c) => !c.portal_off_at).forEach((c) => { byId[c.id] = { id: c.id, name: c.name, main: true }; });
-  (ticked || []).forEach((row) => {
+  own.filter((c) => !c.portal_off_at).forEach((c) => { byId[c.id] = { id: c.id, name: c.name, main: true }; });
+  ticked.forEach((row) => {
     const c = row.clients;
     if (c && !c.portal_off_at && !byId[c.id]) byId[c.id] = { id: c.id, name: c.name, main: false };
   });
   const clients = Object.values(byId);
-  const contactJobIds = [...new Set((jobContacts || []).filter((j) => j.project_id && !j.projects?.clients?.portal_off_at).map((j) => j.project_id))];
-  const person = [...(ticked || []), ...(jobContacts || [])].map((r) => String(r.name || '').trim()).find(Boolean) || '';
+  const contactJobIds = [...new Set(jobContacts.filter((j) => j.project_id && !j.projects?.clients?.portal_off_at).map((j) => j.project_id))];
+  const person = [...ticked, ...jobContacts].map((r) => String(r.name || '').trim()).find(Boolean) || '';
   return { email, clients, contactJobIds, staffUser, canLogIn: clients.length > 0 || contactJobIds.length > 0, firstName: person ? firstName(person) : '' };
 }
 
