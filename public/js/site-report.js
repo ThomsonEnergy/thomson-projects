@@ -10,6 +10,9 @@
 //     cable from Stock asks which drum, as before. A photo of the label adds a part (js/stock-scan.js).
 //   maybeAskSiteReport(entry, project)
 //     called by openClockOutModal (js/supabase-client.js) after a clock-out on a job.
+//   startSiteReportCombine(projectId, day)
+//     item 169: after every save, and from the job's Site reports card, starts the read of the
+//     day's reports together (netlify/functions/site-report-combine-background.js).
 //
 // Saves through the site_report_save database function (one step: Stock POs costed to the job,
 // tasks for what is left, the report row), then stock_flag_low for anything flagged Running low.
@@ -30,6 +33,18 @@ async function siteReportCall(body) {
   const data = await res.json().catch(() => ({}));
   if (!data.ok) throw new Error(data.error || 'That did not work. Try again.');
   return data;
+}
+
+// Item 169: starts the read of a day's reports together (site-report-combine-background.js). It
+// answers at once and works on its own; nothing happens unless two or more reports are on the day.
+async function startSiteReportCombine(projectId, day) {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (!session) return;
+  await fetch('/.netlify/functions/site-report-combine-background', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify({ projectId, day }),
+  }).catch(() => {});
 }
 
 // After a clock-out on a job. A do and charge job asks every time until someone on the crew has
@@ -423,6 +438,8 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
         if (error) throw error;
         savedReport = data;
         lsSet(siteReportDraftKey(projectId, day), null);
+        // when a crewmate has written one too, the two are read together and doubles counted once (item 169)
+        if (!data.again) startSiteReportCombine(projectId, day);
         const stockPlace = placeOf(lines.map(l => l.place).find(k => k !== 'b') || homeKey);
         if (stockPlace.source !== 'bought') lsSet(SITE_REPORT_PLACE_KEY, { type: stockPlace.source, vehicleId: stockPlace.vehicleId });
         overlay.querySelectorAll('textarea, input, select, button:not(#sr-save):not(#sr-later):not(.sr-low)').forEach(el => { el.disabled = true; });
