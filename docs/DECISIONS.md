@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 180 planned: Home on a phone becomes slim tiles that open (Needs attention, Company feed, schedule, My link), customers waiting stay in view, laptop unchanged. No migration, 2 to 2.5 hours. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): yes to backlog 179: jobs on the client card as a slim tile that opens, plus next booking on each job, tappable site counts, Call and Email, and a save question. About 2 hours, ready to build after PR 935.
 - 22 Dec 2026 (Cooper): yes to backlog 178 (bug fix): false "Not authorized" on emails was a database timeout, not permission; plus no double sends. Planned only: Cooper wants the ideas planned one at a time first, builds at the end or in separate chats.
 - 22 Dec 2026 (Cooper): backlog 177 planned: Inbox > Mine drops booking and invoice notices nobody answered, one row per job, Follow up in its own group (Cooper's list 81 rows to 29). No migration, 1 to 1.5 hours. Waiting on Cooper's yes.

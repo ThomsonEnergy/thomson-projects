@@ -13,7 +13,7 @@
 - Any quote not yet approved is a row with no J number. An approved quote stays as its own row beside the job it became (`source_quote_id`, 9 today).
 
 **Plan (Cooper, 22 Dec 2026: "an expandable tile so it isn't too in your face"):**
-1. **One slim Jobs tile** at the top of the open client, under the name and above the details form, which keeps its full width. New file `js/clients-jobs.js`, loaded when the first client is opened. It uses the app's fold (`details.po-fold` in `style.css`); the mobile Home tiles plan (record 9a702b7c, not written yet) uses the same one, so both look and move alike.
+1. **One slim Jobs tile** at the top of the open client, under the name and above the details form, which keeps its full width. New file `js/clients-jobs.js`, loaded when the first client is opened. It uses the app's fold (`details.po-fold` in `style.css`); item 180 (mobile Home tiles) uses the same one, so both look and move alike.
 2. **Closed (always how it starts, nothing remembered):** a top line "Jobs, 10 active, 9 finished" with + New quote and the arrow, and under it one row, the newest active job, which opens that job. No active job: the newest open quote, else the newest finished job.
 3. **A client with one job or quote:** the tile is just that row, no arrow.
 4. **Open:** Active jobs, then Quotes (open ones), newest first, then Finished (Complete, Archived and declined) folded inside with its count. About 8 rows high, then it scrolls inside itself.
