@@ -1,7 +1,7 @@
 // POST { projectId, invoiceId?, lines? }   (pricing roles: Admin, Finance, Sales)
 //
 // Writes the "Work completed" note for an invoice (item 59) from what the installers wrote on the
-// job: site reports (site_reports, item 151), older site notes (project_field_notes), job feed posts and finished tasks with
+// job: site reports (site_reports, item 151; a day with a combined report, site_report_days, item 169, is read as that), older site notes (project_field_notes), job feed posts and finished tasks with
 // their notes, between the job's previous invoice and this one (the whole job for the first).
 // For a new invoice (Invoice actual costs panel, js/project-invoice-actuals.js) the window ends now
 // and the page sends the lines it is about to bill as `lines`; for an existing invoice (the invoice
@@ -55,17 +55,26 @@ exports.handler = async (event) => {
       return out;
     };
 
-    const [{ data: reports }, { data: fieldNotes }, { data: posts }, { data: tasks }] = await Promise.all([
-      inWindow(supabaseAdmin.from('site_reports').select('work_done, used, created_at').eq('project_id', projectId)).order('created_at'),
+    const [{ data: written }, { data: combined }, { data: fieldNotes }, { data: posts }, { data: tasks }] = await Promise.all([
+      inWindow(supabaseAdmin.from('site_reports').select('id, report_date, work_done, used, created_at').eq('project_id', projectId)).order('created_at'),
+      supabaseAdmin.from('site_report_days').select('report_date, work_done, used, report_ids').eq('project_id', projectId),
       inWindow(supabaseAdmin.from('project_field_notes').select('note, created_at').eq('project_id', projectId)).order('created_at'),
       inWindow(supabaseAdmin.from('feed_posts').select('message, created_at').eq('project_id', projectId)).order('created_at'),
       supabaseAdmin.from('job_tasks').select('description, notes, completed_at').eq('project_id', projectId).eq('completed', true)
         .gt('completed_at', since || '1970-01-01').lte('completed_at', until || new Date().toISOString()).order('completed_at'),
     ]);
 
+    // A day two or more people wrote up is read as its combined report (item 169: each job and part
+    // once), in place of the separate reports it was written from.
+    const reports = [];
+    for (const r of written || []) {
+      const day = (combined || []).find(d => d.report_date === r.report_date && (d.report_ids || []).includes(r.id));
+      if (!day) reports.push(r);
+      else if (!day.taken) { day.taken = true; reports.push({ ...day, created_at: r.created_at }); }
+    }
     const usedText = (used) => (used || []).map(u => `${Number(u.quantity)} x ${u.name}`).join(', ');
     const noteLines = [
-      ...(reports || []).map(r => ({ at: r.created_at, text: `Site report: ${r.work_done}${(r.used || []).length ? ` Parts used: ${usedText(r.used)}.` : ''}` })),
+      ...reports.map(r => ({ at: r.created_at, text: `Site report: ${r.work_done}${(r.used || []).length ? ` Parts used: ${usedText(r.used)}.` : ''}` })),
       ...(fieldNotes || []).map(n => ({ at: n.created_at, text: `Site note: ${n.note}` })),
       ...(posts || []).map(p => ({ at: p.created_at, text: `Job feed: ${p.message}` })),
       ...(tasks || []).map(t => ({ at: t.completed_at, text: `Task done: ${t.description}${t.notes ? ` (${t.notes})` : ''}` })),
