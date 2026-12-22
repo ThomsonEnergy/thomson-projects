@@ -229,22 +229,26 @@
   }
   const saved = saveHeld().catch((err) => console.error('Recent jobs not saved:', err.message));
 
+  async function readRecent() {
+    await saved;
+    const prefs = me ? await readPrefs() : {};
+    const ids = newestFirst(held(), prefs.recent_jobs || []);
+    const read = async (list) => (list.length ? must(await supabaseClient.from('projects').select(JOB_COLUMNS).in('id', list)) : []);
+    const jobs = await read(ids);
+    // merged since: the job it went into
+    const into = await read(jobs.map(p => p.merged_into_project_id).filter(Boolean));
+    const byId = new Map([...into, ...jobs].map(p => [p.id, p]));
+    return [...new Set(ids.map(id => byId.get(id)).map(p => (p && p.merged_into_project_id ? byId.get(p.merged_into_project_id) : p)))].filter(Boolean);
+  }
+  let reading = null; // a click asks twice (focus, then click): one read does for both
   async function showRecent() {
     const mySeq = ++seq;
     clearTimeout(timer);
-    await saved;
+    if (!panel.dataset.recent) { panel.dataset.recent = '1'; panel.innerHTML = ''; panel.classList.remove('open'); activeIndex = -1; } // the last search's results
     try {
-      const prefs = me ? await readPrefs() : {};
-      const ids = newestFirst(held(), prefs.recent_jobs || []);
-      const read = async (list) => (list.length ? must(await supabaseClient.from('projects').select(JOB_COLUMNS).in('id', list)) : []);
-      const jobs = await read(ids);
-      // merged since: the job it went into
-      const into = await read(jobs.map(p => p.merged_into_project_id).filter(Boolean));
-      const byId = new Map([...into, ...jobs].map(p => [p.id, p]));
-      const rows = [...new Set(ids.map(id => byId.get(id)).map(p => (p && p.merged_into_project_id ? byId.get(p.merged_into_project_id) : p)))].filter(Boolean);
+      const rows = await (reading ||= readRecent().finally(() => { reading = null; }));
       if (mySeq !== seq || input.value.trim()) return;
       activeIndex = -1;
-      panel.dataset.recent = '1';
       panel.innerHTML = rows.length ? '<div class="gsearch-group">Recent</div>' + rows.map(p => rowHtml(jobRow(p))).join('') : '';
       panel.classList.toggle('open', rows.length > 0 && document.activeElement === input);
     } catch (err) { /* no signal: no list */ }

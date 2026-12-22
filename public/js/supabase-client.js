@@ -363,19 +363,8 @@ function loadPdfJs() {
   }
   return _pdfJsPromise;
 }
-let _pdfLibPromise = null;
 function loadPdfLib() {
-  if (!_pdfLibPromise) {
-    _pdfLibPromise = new Promise((resolve, reject) => {
-      if (window.PDFLib) { resolve(window.PDFLib); return; }
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
-      s.onload = () => resolve(window.PDFLib);
-      s.onerror = () => { _pdfLibPromise = null; reject(new Error('Could not load the PDF editor')); };
-      document.head.appendChild(s);
-    });
-  }
-  return _pdfLibPromise;
+  return loadJsOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', () => window.PDFLib).then(() => window.PDFLib);
 }
 
 // Renders one page of an already-loaded pdf.js document to a JPEG data URL,
@@ -6783,14 +6772,15 @@ function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(valu
 // Loads a /js file the first time it is needed, so every page does not carry it: the Site report
 // (js/site-report.js) and the part scanner (js/stock-scan.js, item 44).
 function loadJsOnce(src, isLoaded) {
-  return new Promise((ok, fail) => {
-    if (isLoaded()) { ok(); return; }
+  if (isLoaded()) return Promise.resolve();
+  const coming = (loadJsOnce.coming ||= {}); // asked for twice while it loads: one file, both wait
+  return (coming[src] ||= new Promise((ok, fail) => {
     const s = document.createElement('script');
     s.src = src;
     s.onload = ok;
     s.onerror = () => fail(new Error('Could not load part of the app. Check the connection and try again.'));
     document.head.appendChild(s);
-  });
+  }).finally(() => { delete coming[src]; }));
 }
 // js/urgent.js. No signal: the page draws without the Urgent parts.
 const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).catch(() => {

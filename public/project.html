@@ -3447,7 +3447,7 @@
         project.client_email ? `<a class="link-quiet" href="mailto:${escapeHtml(project.client_email)}">${escapeHtml(project.client_email)}</a>` : null,
       ].filter(Boolean).join(' &middot; ')
         // js/job-address-email.js; on a phone it is in the "..." menu
-        + (!isStepQuote && !editMode ? '<span class="jqb-laptop"> &middot; <a class="link-quiet" href="#" id="job-address-email-btn">Change address, phone or email</a></span>' : '');
+        + (!isStepQuote && !editMode ? `<span class="jqb-laptop">${project.client_address || project.client_phone || project.client_email ? ' &middot; ' : ''}<a class="link-quiet" href="#" id="job-address-email-btn">Change address, phone or email</a></span>` : '');
 
       // Item 32: one list of job tabs. Field staff (no pricing) get Summary, Site
       // Photos, Documents and Feed first; office order is unchanged.
@@ -4029,7 +4029,7 @@
               <div class="card">
                 <h2>Site photos</h2>
                 <p class="subtitle" style="margin-bottom:14px;">Uploaded by field staff, mostly at clock-out. Click any photo for a full-size preview, or Select photos to post them to the job feed with a message and tagged people.</p>
-                <input type="file" id="site-photo-file" accept="image/*" multiple />
+                <input type="file" class="jqb-laptop" id="site-photo-file" accept="image/*" multiple />
                 <div id="site-photo-upload-msg"></div>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:12px;">
                   <button type="button" class="secondary" id="site-photo-select-btn">Select photos to post</button>
@@ -4188,9 +4188,9 @@
       if (feedTab) {
         let feedLoaded = false;
         feedTab.addEventListener('click', async () => {
-          try { await loadFeed(); } catch (err) { document.getElementById('job-feed-list').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; return; }
-          const { data: { user } } = await supabaseClient.auth.getUser();
-          const feedOpts = { myUserId: user.id, projectId: project.id, isAdmin: (await getMyRole()) === 'admin' };
+          let user, role;
+          try { [, { data: { session: { user } } }, role] = await Promise.all([loadFeed(), supabaseClient.auth.getSession(), getMyRole()]); } catch (err) { document.getElementById('job-feed-list').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; return; }
+          const feedOpts = { myUserId: user.id, projectId: project.id, isAdmin: role === 'admin' };
           if (!feedLoaded) {
             feedLoaded = true;
             await mountFeedComposer(document.getElementById('job-feed-composer'), { ...feedOpts, onPosted: () => renderFeedList(document.getElementById('job-feed-list'), feedOpts) });

@@ -226,6 +226,7 @@ async function openFeedPhotoPost(opts) {
   const myUserId = session && session.user && session.user.id;
   const [people] = await Promise.all([feedStaff(), loadUrgent()]);
   const staff = people.filter(s => s.id !== myUserId);
+  if (document.querySelector('.feed-photo-post-overlay')) return; // tapped twice
   const overlay = document.createElement('div');
   overlay.className = 'feed-photo-post-overlay';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:400; display:flex; align-items:center; justify-content:center; padding:16px;';

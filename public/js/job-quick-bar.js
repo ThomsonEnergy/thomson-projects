@@ -30,7 +30,8 @@
   async function loadClockHereCard(project) {
     const el = byId('clock-here-card');
     if (!el) return;
-    const { data: { user } } = await supabaseClient.auth.getUser();
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    const user = session && session.user;
     if (!user) { clockAgain(project); return; } // no signal: leave what is there
     const [here, { data: mine, error }] = await Promise.all([
       fetchActiveClockIns(project.id),
@@ -45,14 +46,15 @@
       else openJobClockInModal(project, refresh);
     };
     const canClock = mineHere || !!project.job_number; // only jobs take a clock in; a quote shows who is clocked to it
-    drawClockButton(canClock && (mineHere ? 'Clock out' : mine ? 'Switch' : 'Clock in'), press);
+    const label = mineHere ? 'Clock out' : mine ? 'Switch' : 'Clock in';
+    drawClockButton(canClock && label, press);
     if (!project.job_number && !here.length) { el.innerHTML = ''; return; }
 
     el.innerHTML = `
       <div class="card${here.length || (mine && !mineHere) ? '' : ' jqb-laptop'}">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <h2 style="margin:0;">${here.length ? 'On this job now' : 'Nobody clocked in here'}</h2>
-          ${canClock ? `<button type="button" class="${mineHere ? 'danger ' : ''}jqb-laptop" id="clock-here-btn">${mineHere ? 'Clock out' : mine ? 'Switch to this job' : 'Clock in'}</button>` : ''}
+          ${canClock ? `<button type="button" class="${mineHere ? 'danger ' : ''}jqb-laptop" id="clock-here-btn">${label === 'Switch' ? 'Switch to this job' : label}</button>` : ''}
         </div>
         ${here.map((r) => `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 0; border-top:1px solid var(--border); margin-top:8px;">
@@ -70,7 +72,10 @@
   let clockTimer = null;
   function clockAgain(project) {
     clearTimeout(clockTimer);
-    clockTimer = setTimeout(() => { if (job === project) loadClockHereCard(project); }, 5000);
+    clockTimer = setTimeout(() => {
+      if (job !== project || !navigator.onLine) return; // the online event below
+      if (document.hidden) clockAgain(project); else loadClockHereCard(project);
+    }, 5000);
   }
   function drawClockButton(label, press) {
     const btn = byId('jqb-clock');
@@ -150,19 +155,19 @@
 
   // ---------- post to the job's feed, over whatever tab is open ----------
   async function post() {
-    if (byId('jqb-post-box')) return;
     if (!await feedReady()) return;
     const project = job;
     const { data: { session } } = await supabaseClient.auth.getSession();
+    if (byId('jqb-post-box')) return; // tapped twice
     const o = document.createElement('div');
     o.id = 'jqb-post-box';
     o.className = 'jqb-sheet';
     o.innerHTML = `<div role="dialog" aria-label="Post to the job feed"><div class="jqb-post-head"><h2>Post to the job feed</h2><button type="button" class="secondary" aria-label="Close">&times;</button></div><div class="jqb-composer"></div></div>`;
     document.body.appendChild(o);
     const box = o.querySelector('.jqb-composer');
-    o.querySelector('.jqb-post-head button').addEventListener('click', () => o.remove());
-    // a tap outside only closes it with nothing written
-    o.addEventListener('click', (e) => { if (e.target === o && !box.querySelector('.feed-new-text')?.value.trim() && !box.querySelector('.feed-pending img')) o.remove(); });
+    const written = () => box.querySelector('.feed-new-text')?.value.trim() || box.querySelector('.feed-pending img');
+    o.querySelector('.jqb-post-head button').addEventListener('click', () => { if (!written() || confirm('Close without posting?')) o.remove(); });
+    o.addEventListener('click', (e) => { if (e.target === o && !written()) o.remove(); }); // a tap outside, with nothing written
     await mountFeedComposer(box, {
       myUserId: session?.user.id, projectId: project.id,
       onPosted: () => { o.remove(); showToast('Posted to the job feed'); refreshFeed(); },
@@ -178,7 +183,7 @@
   // ---------- photos ----------
   // batch: the photos added since the last Post to feed on this job, so Add more joins them in one post.
   let batch = null;
-  const newBatch = (projectId) => ({ projectId, ids: [], sent: new Map(), keeping: 0, notKept: 0 });
+  const newBatch = (projectId) => ({ projectId, sent: new Map(), keeping: 0, notKept: 0 });
   function photo() {
     if (isIos) { byId('jqb-roll').click(); return; } // the iPhone asks Take Photo or Photo Library itself
     sheet('Add photos', ['Take photo', 'Choose from camera roll'].map((t) => `<button type="button" class="jqb-row"><b>${t}</b></button>`),
@@ -191,27 +196,34 @@
     const mine = batch;
     mine.keeping += files.length;
     drawPhotos();
+    let unreadable = 0;
     try {
-      mine.notKept += await photoOutbox.add(mine.projectId, files, (p) => { mine.ids.push(p.id); mine.keeping--; });
+      await photoOutbox.add(mine.projectId, files, (how) => {
+        mine.keeping--;
+        if (how === 'memory') mine.notKept++;
+        if (how === 'unreadable') unreadable++;
+      });
+      if (unreadable) showToast(`${many(unreadable)} could not be read from this phone. Pick ${unreadable === 1 ? 'it' : 'them'} again.`, { error: true, ms: 8000 });
     } catch (err) {
       mine.keeping = 0;
       showToast(friendlyError(err), { error: true });
     }
     drawPhotos();
+    showSent();
   }
   function onOutbox(e) {
     if (!batch) return;
     const { sent } = e.detail;
-    if (sent && sent.projectId === batch.projectId) {
-      if (!batch.ids.includes(sent.id)) batch.ids.push(sent.id);
-      batch.sent.set(sent.id, sent.url);
-    }
+    if (sent && sent.projectId === batch.projectId) batch.sent.set(sent.id, sent.url);
     drawPhotos();
-    // on the job now: the Site Photos tab reads them in once the run is over
-    if (batch.sent.size && photoOutbox.state() !== 'sending' && batch.shown !== batch.sent.size) {
-      batch.shown = batch.sent.size;
-      loadSitePhotos(batch.projectId);
-    }
+    showSent();
+  }
+  // On the job now: the Site Photos tab reads them in once they have all gone (not if it was never
+  // opened: it reads them when it is)
+  function showSent() {
+    if (!loadSitePhotos.flight || batch.keeping || !batch.sent.size || photoOutbox.state() === 'sending' || batch.shown === batch.sent.size) return;
+    batch.shown = batch.sent.size;
+    loadSitePhotos(batch.projectId);
   }
   function drawPhotos() {
     const line = byId('jqb-photos');
@@ -240,13 +252,13 @@
     const refused = photoOutbox.waiting(batch.projectId).filter((p) => p.failed);
     if (what === 'more') photo();
     else if (what === 'retry') refused.forEach((p) => photoOutbox.retry(p.id));
-    else if (what === 'drop') refused.forEach((p) => photoOutbox.remove(p.id));
+    else if (what === 'drop') { if (confirm(`Remove ${many(refused.length)} for good? ${refused.length === 1 ? 'It is' : 'They are'} not on the job.`)) refused.forEach((p) => photoOutbox.remove(p.id)); }
     else if (what === 'done') { batch = newBatch(batch.projectId); drawPhotos(); }
     else if (what === 'post') {
       const mine = batch;
       if (!await feedReady()) return;
       openFeedPhotoPost({
-        projectId: mine.projectId, photos: mine.ids.filter((id) => mine.sent.has(id)).map((id) => ({ id, url: mine.sent.get(id) })),
+        projectId: mine.projectId, photos: [...mine.sent].map(([id, url]) => ({ id, url })),
         onPosted: () => { if (batch === mine) { batch = newBatch(mine.projectId); drawPhotos(); } showToast('Posted to the job feed'); refreshFeed(); },
       });
     }
@@ -277,13 +289,14 @@
       e.currentTarget.setAttribute('aria-expanded', String(open));
       if (open) byId('job-search-input').focus();
     });
-    const showMenu = (on) => { byId('jqb-menu').hidden = !on; byId('jqb-more').setAttribute('aria-expanded', String(on)); };
-    byId('jqb-more')?.addEventListener('click', () => showMenu(byId('jqb-menu').hidden));
     byId('jqb-menu')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) byId(b.dataset.press).click(); });
   }
   document.addEventListener('click', (e) => {
     const menu = byId('jqb-menu');
-    if (menu && !menu.hidden && !e.target.closest('#jqb-more')) { menu.hidden = true; byId('jqb-more').setAttribute('aria-expanded', 'false'); }
+    if (!menu) return;
+    const on = menu.hidden && !!e.target.closest('#jqb-more'); // any other tap closes it
+    menu.hidden = !on;
+    byId('jqb-more').setAttribute('aria-expanded', String(on));
   });
 
   // ---------- the row ----------
@@ -322,7 +335,6 @@
     loadPhotoOutbox().then(() => photoOutbox.ready).then(() => {
       if (job !== project) return;
       photoBtn.disabled = false;
-      photoOutbox.waiting(project.id).forEach((p) => { if (!batch.ids.includes(p.id)) batch.ids.push(p.id); });
       drawPhotos();
     }).catch(() => {});
   }
