@@ -62,7 +62,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### inbox.html: Inbox - TEops
 
 - Loads: `supabase-client.js`, `theme.js`, `email-view.js`, `email-compose.js`, `inbox-mine.js`
-- Loads when needed: `inbox-connect.js`, `inbox-cleanup.js`
+- Loads when needed: `inbox-labels.js`, `inbox-connect.js`, `inbox-cleanup.js`
 - Calls functions: `sync-gmail-now`
 
 ### incident.html: Incident - Thomson Energy
@@ -359,7 +359,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
 - **inbox-cleanup.js**: Clean up (Inbox > Tools): scans the whole Gmail inbox by sender and archives, marks read or unsubscribes a sender in one tap. Loaded by: inbox.html.
 - **inbox-connect.js**: My inbox: connect (the Workplace Surveillance Act notice, the Google sign-in) and disconnect. Loaded by: inbox.html. Calls: `google-oauth-start`.
-- **inbox-mine.js**: Inbox > Mine (item 161): every open conversation the signed-in person is handling (email_threads.assigned_to, "I've got this"), in every inbox they ... Loaded by: home.html, inbox.html.
+- **inbox-labels.js**: Labels in the Inbox: the New label and Edit label box, and a label's right-click (or hold) menu. Loaded by: inbox.html.
+- **inbox-mine.js**: Inbox > Mine (items 161 and 177): the conversations the signed-in person is handling (email_threads.assigned_to, "I've got this"), in every inbox ... Loaded by: home.html, inbox.html.
 - **inspection-templates.js**: Settings > Inspection Checklists (settings.html, pricing roles). Loaded by: settings.html.
 - **invoice-actions.js**: The invoice panel and every action on an invoice after it is made (item 61): email to the client, send a reminder, push to Xero, edit amounts (while ... Loaded by: supabase-client.js. Calls: `create-credit-note`, `push-credit-note-to-xero`, `push-invoice-to-xero`, `raise-interest-invoice`, `update-invoice-details`.
 - **invoice-claim.js**: The claim panel on a quoted job: "Invoice project" and each stage's "Invoice next claim" on the job page, and the Variations tab's invoice button ... Loaded by: supabase-client.js. Calls: `bill-variations`, `create-invoice`, `price-variations`.
