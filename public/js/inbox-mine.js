@@ -54,7 +54,7 @@ async function loadMyEmails(myId) {
     const ago = timeAgo(myEmailSince(t));
     if (clientRepliedLast(t)) return { cls: 'waiting', text: `Replied ${ago}` };
     return workingDaysSince(myEmailSince(t), holidays) >= followUp
-      ? { cls: 'onit', text: `Follow up: we wrote ${ago}` } : { cls: '', text: `We wrote ${ago}` };
+      ? { cls: 'onit', text: `Follow up: ${ago}` } : { cls: '', text: `We wrote ${ago}` };
   };
   return {
     status,
@@ -67,5 +67,5 @@ async function loadMyEmails(myId) {
 
 function myEmailJobChips(t) {
   return (t.email_job_links || []).filter((l) => l.projects)
-    .map((l) => `<span class="chip" title="${escapeHtml(l.projects.name || '')}">${escapeHtml(projectRef(l.projects))}</span>`).join('');
+    .map((l) => `<span class="chip" title="${escapeHtml(l.projects.name || '')}">${escapeHtml(projectRef(l.projects).split(' - ')[0])}</span>`).join('');
 }

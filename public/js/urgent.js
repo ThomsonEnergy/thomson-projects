@@ -32,7 +32,7 @@
     .urg-row.gone { opacity:0; transform:translateX(24px); }
     .urg-row a { flex:1; min-width:0; color:var(--text); text-decoration:none; }
     .urg-row b { display:block; font-size:14px; overflow-wrap:anywhere; }
-    .urg-row a span { display:block; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .urg-row a > span { display:block; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .urg-row button { margin:0; width:auto; flex:none; min-height:40px; }
     @media (prefers-reduced-motion: reduce) { .urg-row { transition:none; } }`;
   document.head.appendChild(st);
