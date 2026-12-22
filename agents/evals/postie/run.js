@@ -13,9 +13,8 @@ const { withoutSignOff } = require(path.join(__dirname, '..', '..', '..', 'netli
 const { checkChase } = require('./check-chase.js');
 
 const cases = require('./cases.json');
-let failed = 0;
-const say = (ok, id, detail) => { if (!ok) failed++; console.log(`${ok ? 'pass' : 'FAIL'}  ${id}${detail ? `  ${detail}` : ''}`); };
-const CODE_CHECKS = 33;
+let failed = 0, ran = 0;
+const say = (ok, id, detail) => { ran++; if (!ok) failed++; console.log(`${ok ? 'pass' : 'FAIL'}  ${id}${detail ? `  ${detail}` : ''}`); };
 
 // 1. Code-only checks: the evidence rule and the pre-filter.
 say(evidenceFound('GC Wind Services', 'Subject: ... ats GC Wind Services Pty Ltd ...'), 'evidence: exact words found');
@@ -77,7 +76,7 @@ say(!/PRIVATE/.test(draftTranscript(draftTarget([...JAMES, fwd('guy@thomsonenerg
     console.log(`skip  ${cases.cases.length + cases.chases.length} model cases: set ANTHROPIC_API_KEY to run them`);
     process.exit(failed ? 1 : 0);
   }
-  const codeFailed = failed;
+  const codeRan = ran, codeFailed = failed;
   const items = cases.cases.map((c) => ({
     id: c.id,
     text: `Subject: ${c.input.subject}\nFROM ${c.input.from} (2026-10-20):\n${c.input.body_gist}`,
@@ -101,6 +100,6 @@ say(!/PRIVATE/.test(draftTranscript(draftTarget([...JAMES, fwd('guy@thomsonenerg
     const wrong = checkChase(body || '', { transcript, ...c.expect });
     say(!wrong.length, c.id, `${wrong.join('; ')}\n${body}\n`);
   }));
-  console.log(`${CODE_CHECKS} code checks, ${codeFailed} failed; ${cases.cases.length + cases.chases.length} model cases, ${failed - codeFailed} failed, ${usage.input_tokens + usage.output_tokens} tokens`);
+  console.log(`${codeRan} code checks, ${codeFailed} failed; ${cases.cases.length + cases.chases.length} model cases, ${failed - codeFailed} failed, ${usage.input_tokens + usage.output_tokens} tokens`);
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error('run failed:', e.message); process.exit(2); });

@@ -55,12 +55,14 @@ const clientProjects = (t) => t.email_job_links.filter((l) => l.kind === 'client
 // history was kept, and statements.
 const NOTICE_SUBJECT = /^(re:\s*)?(invoice \S*\d|reminder: invoice |statement from thomson energy)/i;
 function isNotice(t) {
-  if (t.theirs.length) return false;
+  if (t.emails.some((e) => e.direction === 'inbound')) return false;
   const booking = [...t.schedule_emails].sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0];
   if (booking && booking.kind === 'time_offer' && !['picked', 'withdrawn'].includes((booking.schedule_time_offers || {}).status)) return false;
   const sentAt = [...t.schedule_emails.map((s) => s.sent_at), ...t.invoice_events.map((e) => e.created_at)];
   if (!sentAt.length && !NOTICE_SUBJECT.test(t.subject || '')) return false;
-  const noticeAt = Math.max(...(sentAt.length ? sentAt : t.first.map((e) => e.sent_at)).map((at) => new Date(at).getTime()));
+  const times = (list) => list.filter(Boolean).map((at) => new Date(at).getTime());
+  // no history kept: the notice is the first email
+  const noticeAt = sentAt.length ? Math.max(...times(sentAt)) : Math.min(...times(t.emails.map((e) => e.sent_at)));
   return new Date(t.last_message_at || 0).getTime() <= noticeAt + 2 * 60000; // recorded a moment after it went
 }
 // Tagged only to a quote: it stays until the quote closes.
@@ -84,9 +86,7 @@ function foldByJob(threads) {
 
 async function loadMyEmails(myId) {
   const [{ data: all, error }, { data: cs }, { data: hols }] = await Promise.all([
-    myEmailsQuery(myId, '*, clients(name), email_job_links(kind, project_id, projects(id, name, job_number, quote_number, client_name, pipeline_stage)), schedule_emails(kind, sent_at, schedule_time_offers(status)), invoice_events(created_at), theirs:emails!emails_thread_id_fkey(id), first:emails!emails_thread_id_fkey(sent_at)')
-      .eq('theirs.direction', 'inbound').limit(1, { referencedTable: 'theirs' })
-      .order('sent_at', { referencedTable: 'first' }).limit(1, { referencedTable: 'first' }),
+    myEmailsQuery(myId, '*, clients(name), email_job_links(kind, project_id, projects(id, name, job_number, quote_number, client_name, pipeline_stage)), schedule_emails(kind, sent_at, schedule_time_offers(status)), invoice_events(created_at), emails!emails_thread_id_fkey(direction, sent_at)'),
     supabaseClient.from('company_settings').select('email_follow_up_days').eq('id', 1).maybeSingle(),
     supabaseClient.from('public_holidays').select('holiday_date'),
   ]);
@@ -97,42 +97,40 @@ async function loadMyEmails(myId) {
   const longestFirst = (a, b) => String(myEmailSince(a.thread)).localeCompare(String(myEmailSince(b.thread)));
   const replied = data.filter(clientRepliedLast).map((thread) => ({ thread, others: [] })).sort(longestFirst);
   const quiet = foldByJob(data.filter((t) => !clientRepliedLast(t) && !isNotice(t) && !jobsInvoiced(t))).sort(longestFirst);
-  const isDue = (r) => workingDaysSince(myEmailSince(r.thread), holidays) >= followUp;
+  const due = new Set(quiet.filter((r) => workingDaysSince(myEmailSince(r.thread), holidays) >= followUp));
   const groups = [
     { key: 'replied', title: 'Client replied', cls: 'waiting', rows: replied, empty: 'No client is waiting on you.' },
-    { key: 'chase', title: 'Follow up', cls: 'onit', rows: quiet.filter(isDue), empty: 'Nobody to chase.' },
-    { key: 'quiet', title: 'Waiting on client', cls: '', folds: true, rows: quiet.filter((r) => !isDue(r)), empty: 'You are not waiting on anyone.' },
+    { key: 'chase', title: 'Follow up', cls: 'onit', rows: [...due], empty: 'Nobody to chase.' },
+    { key: 'quiet', title: 'Waiting on client', cls: '', folds: true, rows: quiet.filter((r) => !due.has(r)), empty: 'You are not waiting on anyone.' },
   ];
   return { groups, threads: groups.flatMap((g) => g.rows.flatMap((r) => [r.thread, ...r.others])) };
 }
 
 // opts: activeId, latest (thread id to its newest email), open (a Set: 'quiet' and the thread ids whose
-// count was tapped), chips(threadId) and acts(thread) from the page, myId and staffName(id).
+// count was tapped), rowHtml(id, parts), chips(threadId) and acts(thread) from the page, myId and staffName(id).
 // Taps: data-id opens a conversation, data-fold opens a group or a count, data-chase drafts a follow up.
-function myEmailsHtml(my, { activeId, latest, open, chips, acts, myId, staffName }) {
-  const cls = (t, extra) => `ib-row ${extra} ${t.id === activeId ? 'active' : ''} ${t.is_read ? '' : 'unread'}`;
+function myEmailsHtml(my, { activeId, latest, open, rowHtml, chips, acts, myId, staffName }) {
   const nameOf = (t, replied) => {
     const l = latest[t.id];
     const client = (t.clients && t.clients.name) || (clientProjects(t).find((p) => p.client_name) || {}).client_name || '';
-    if (!replied) return escapeHtml(client || (l && addrName(l.direction === 'outbound' ? (l.to_addresses || [])[0] : l.from_address)) || 'unknown');
+    if (!replied) return { who: client || (l && addrName(l.direction === 'outbound' ? (l.to_addresses || [])[0] : l.from_address)) };
     const from = l ? addrShort(l.from_address) : '';
-    return escapeHtml(from || client || 'unknown') + (from && client && from !== client ? ` <span style="color:var(--muted); font-weight:400;">&middot; ${escapeHtml(client)}</span>` : '');
+    return { who: from || client, client: from && from !== client ? client : '' };
   };
   // an older email on the same job, under its row: the subject, and who of us wrote it when
   const under = (t) => {
     const l = latest[t.id];
     const by = l && l.direction === 'outbound' && l.created_by && l.created_by !== myId ? staffName(l.created_by).split(' ')[0] : 'You';
-    return `<a class="${cls(t, 'under')}" data-id="${t.id}" title="${escapeHtml(t.subject || '')}"><span class="who">${escapeHtml(t.subject || '(no subject)')}</span><span class="when">${escapeHtml(by)} wrote ${whenShort(myEmailSince(t))}</span></a>`;
+    return `<a class="ib-row under ${t.id === activeId ? 'active' : ''} ${t.is_read ? '' : 'unread'}" data-id="${t.id}" title="${escapeHtml(t.subject || '')}"><span class="who">${escapeHtml(t.subject || '(no subject)')}</span><span class="when">${escapeHtml(by)} wrote ${whenShort(myEmailSince(t))}</span></a>`;
   };
   const row = (g) => ({ thread: t, others }) => {
-    const count = others.length + 1, isOpen = open.has(t.id);
-    return `<a class="${cls(t, g.key === 'chase' ? 'chase' : '')}" data-id="${t.id}" title="${escapeHtml(t.subject || '')}">`
-      + `<span class="who">${nameOf(t, g.key === 'replied')}</span><span class="when ${g.cls}">${timeAgo(myEmailSince(t)).replace(' ago', '')}</span>`
-      + `<span class="mid"><span class="subj">${escapeHtml(t.subject || '(no subject)')}</span>`
-      + (others.length ? `<button type="button" class="chip count" data-fold="${t.id}" aria-expanded="${isOpen}">${count} emails</button>` : '')
-      + myEmailJobChips(t) + chips(t.id) + '</span>'
-      + (g.key === 'chase' ? `<button type="button" class="secondary chase-btn" data-chase="${t.id}" title="Writes a short follow up for you to check and send">Follow up</button>` : '')
-      + acts(t) + '</a>' + (isOpen ? others.map(under).join('') : '');
+    const isOpen = open.has(t.id), chase = g.key === 'chase';
+    return rowHtml(t.id, {
+      ...nameOf(t, g.key === 'replied'), subject: t.subject, title: t.subject, unread: !t.is_read, cls: chase ? 'chase' : '',
+      when: timeAgo(myEmailSince(t)).replace(' ago', ''), whenCls: g.cls,
+      chips: (others.length ? `<button type="button" class="chip count" data-fold="${t.id}" aria-expanded="${isOpen}">${others.length + 1} emails</button>` : '') + myEmailJobChips(t) + chips(t.id),
+      acts: (chase ? `<button type="button" class="secondary chase-btn" data-chase="${t.id}" title="Writes a short follow up for you to check and send">Follow up</button>` : '') + acts(t),
+    }) + (isOpen ? others.map(under).join('') : '');
   };
   return my.groups.map((g) => {
     const shut = g.folds && !open.has(g.key);

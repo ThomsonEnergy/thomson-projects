@@ -65,7 +65,7 @@
   .ib-row .subj { flex:1 1 auto; min-width:45%; }
   .ib-row .st { flex:0 1 auto; min-width:0; max-width:50%; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font-size:12px; }
   .ib-row .st.waiting { color:var(--red); font-weight:700; }
-  .ib-row .st.onit { color:#e0a526; font-weight:700; }
+  .ib-row .st.onit { color:var(--amber); font-weight:700; }
   .ib-row .st.replied { color:var(--green); }
   .ib-row .st.reason { font-style:italic; color:var(--accent); }
   .ib-row .when { font-size:12px; color:var(--muted); text-align:right; white-space:nowrap; }
@@ -80,7 +80,7 @@
      row, and Follow up beside both lines so the row is no taller */
   .job-group.mine { font-family:inherit; font-size:13px; font-weight:700; }
   .job-group.waiting, .job-group .n.waiting, .ib-row .when.waiting { color:var(--red); font-weight:700; }
-  .job-group.onit, .job-group .n.onit, .ib-row .when.onit { color:#e0a526; font-weight:700; }
+  .job-group.onit, .job-group .n.onit, .ib-row .when.onit { color:var(--amber); font-weight:700; }
   button.job-group { width:100%; min-height:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; color:var(--text); text-align:left; padding:8px 10px; cursor:pointer; }
   .fold-arrow { display:inline-block; color:var(--muted); transition:transform .2s; }
   [aria-expanded="true"] .fold-arrow { transform:rotate(90deg); }
@@ -103,7 +103,7 @@
   .ib-read-body { padding:10px 16px 24px; }
   .inbox-status { font-size:12px; color:var(--muted); }
   .inbox-status.waiting { color:var(--red); font-weight:700; }
-  .inbox-status.onit { color:#e0a526; font-weight:700; }
+  .inbox-status.onit { color:var(--amber); font-weight:700; }
   .inbox-status.replied { color:var(--green); }
   .thread-bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0 0; }
   .thread-bar button, .thread-bar select { font-size:12px; padding:4px 10px; width:auto; }
@@ -183,7 +183,7 @@
     .ib-row { padding:7px 12px; row-gap:2px; }
     .ib-row .chip { max-width:110px; }
     .ib-row .acts { display:none !important; }
-    .ib-row.under { min-height:40px; padding-left:28px; }
+    .ib-row.under { min-height:40px; }
     .ib-row .chip.count { padding:0 9px; }
     .ib-row .chip.count::after { content:""; position:absolute; inset:-14px -5px; } /* a finger sized tap */
     .ib-row .mid:has(.count) { padding:14px 0; margin:-14px 0; } /* room for that tap, chips still cut at the edge */
@@ -250,7 +250,7 @@
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=19"></script>
-  <script src="/js/inbox-mine.js?v=2"></script>
+  <script src="/js/inbox-mine.js?v=3"></script>
   <script>
     // Sales inbox (sales@, shared) and My inbox (the logged-in person's own Gmail, private).
     // The email agent sorts conversations into Priority (needs a reply), Other and
@@ -264,7 +264,7 @@
       me: null, role: 'staff', assistant: 'Sparky', box: 'sales', view: 'priority', unreadOnly: false, mineOnly: false, search: '', staff: [],
       shared: null, mine: null, labels: [], drafts: [], activeThreadId: null, cleanupFilter: 'archive', cleanupTimer: null,
       rowThreads: {}, rowLabels: {}, showFinished: false, mineOpen: new Set(),
-      draftingThread: null, draftingUntil: 0, draftRun: 0,
+      drafting: null, // the one draft being waited for: { id: thread, until }
       listSeq: 0, listKey: '',
     };
     const staffName = (id) => (S.staff.find(s => s.id === id) || {}).full_name || 'A team member';
@@ -782,10 +782,10 @@
         }
 
         // one row: who (From, or To when we wrote last) and the time, then subject, chips and status
-        const rowHtml = (id, { who, client, subject, st, chips: ch, when, unread, title, acts }) => `<a class="ib-row ${id === S.activeThreadId ? 'active' : ''} ${unread ? 'unread' : ''}" data-id="${id}" title="${escapeHtml(title || '')}">`
+        const rowHtml = (id, { who, client, subject, st, chips: ch, when, whenCls, unread, title, acts, cls }) => `<a class="ib-row ${cls || ''} ${id === S.activeThreadId ? 'active' : ''} ${unread ? 'unread' : ''}" data-id="${id}" title="${escapeHtml(title || '')}">`
           + `<span class="who">${escapeHtml(who || 'unknown')}${client ? ` <span style="color:var(--muted); font-weight:400;">&middot; ${escapeHtml(client)}</span>` : ''}</span>`
           + `<span class="mid"><span class="subj">${escapeHtml(subject || '(no subject)')}</span>${st ? `<span class="st ${st.cls || ''}">${escapeHtml(st.text)}</span>` : ''}${ch || ''}</span>`
-          + `<span class="when">${when}</span>${acts || ''}</a>`;
+          + `<span class="when ${whenCls || ''}">${when}</span>${acts || ''}</a>`;
         let body;
         if (draftsView) {
           body = S.drafts.map(d => rowHtml('draft:' + d.id, {
@@ -816,7 +816,7 @@
             });
           };
           if (my) {
-            body = myEmailsHtml(my, { activeId: S.activeThreadId, latest, open: S.mineOpen, chips, acts: actsHtml, myId: S.me.id, staffName });
+            body = myEmailsHtml(my, { activeId: S.activeThreadId, latest, open: S.mineOpen, rowHtml, chips, acts: actsHtml, myId: S.me.id, staffName });
           } else if (jobGroups) {
             body = jobGroups.map(g => {
               const waiting = g.threads.filter(t => threadStatus(t, latest[t.id])?.cls === 'waiting').length;
@@ -1013,9 +1013,9 @@
         : (lastOutbound ? (lastOutbound.to_addresses || []).map(a => emailAddressOnly(a)).filter(Boolean).join(', ') : ''));
       const replyName = lastInbound ? addrName(lastInbound.from_address) : (lastOutbound ? addrName((lastOutbound.to_addresses || [])[0]) : '');
       // a draft that landed (or a reply sent) ends the wait for it
-      const stopWaiting = () => { if (S.draftingThread === threadId) { S.draftingThread = null; S.draftRun++; } };
+      const stopWaiting = () => { if (S.drafting?.id === threadId) S.drafting = null; };
       if (draft) stopWaiting();
-      const drafting = S.draftingThread === threadId && Date.now() < S.draftingUntil;
+      const drafting = S.drafting?.id === threadId && Date.now() < S.drafting.until;
       // newest first, open; every older email folded to one line (Outlook's reading pane)
       const ordered = [...(emails || [])].reverse();
 
@@ -1134,21 +1134,20 @@
         };
         const atClick = typed();
         if (atClick !== '|0' && !confirm('Replace what you have typed or attached with a draft from ' + S.assistant + '?')) return;
-        const run = ++S.draftRun; // one wait at a time: opening the conversation again takes over from the last
-        S.draftingThread = threadId;
-        if (!alreadyAsked) S.draftingUntil = Date.now() + 90000;
+        // one wait at a time: opening the conversation again takes over from the last
+        const run = S.drafting = { id: threadId, until: alreadyAsked ? S.drafting.until : Date.now() + 90000 };
         aiBtn.disabled = true;
         aiBtn.textContent = 'Drafting...';
         msg().innerHTML = `<p class="subtitle" style="font-size:12px;">${escapeHtml(S.assistant)} is writing a draft. It takes about a minute and fills in here.</p>`;
         try {
           if (!alreadyAsked) await act('draft_reply', { thread_id: threadId });
-          while (Date.now() < S.draftingUntil) {
+          while (Date.now() < run.until) {
             await new Promise(r => setTimeout(r, 3000));
-            if (S.activeThreadId !== threadId || run !== S.draftRun) return; // moved on: the draft waits in Drafts
+            if (S.activeThreadId !== threadId || run !== S.drafting) return; // moved on: the draft waits in Drafts
             const { data } = await supabaseClient.from('email_drafts').select('*').eq('thread_id', threadId).eq('status', 'draft').order('updated_at', { ascending: false }).limit(1);
-            if (run !== S.draftRun) return;
+            if (run !== S.drafting) return;
             if (!data || !data.length) continue;
-            S.draftingThread = null;
+            S.drafting = null;
             if (typed() === atClick) { reload(true); return; }
             // typed or attached something meanwhile: never wipe it. Save and Send now update and
             // close this draft, so it is never left open beside the reply.
@@ -1161,8 +1160,8 @@
           }
           throw new Error(`${S.assistant} did not finish a draft. Try again, or write it yourself.`);
         } catch (err) {
-          if (run !== S.draftRun) return;
-          S.draftingThread = null;
+          if (run !== S.drafting) return;
+          S.drafting = null;
           if (S.activeThreadId !== threadId || !msg()) return;
           msg().innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
           const b = document.getElementById('reply-ai-btn');
@@ -1274,9 +1273,8 @@
 
     // the phone: the icon in the strip opens the box across it (docs/MOTION.md, search expand)
     document.getElementById('search-btn').addEventListener('click', () => {
-      const row = document.getElementById('search-row');
       document.getElementById('inbox-layout').classList.add('searching');
-      row.classList.remove('te-unroll'); void row.offsetWidth; row.classList.add('te-unroll');
+      document.getElementById('search-row').classList.add('te-unroll');
       document.getElementById('inbox-search').focus();
     });
     document.getElementById('search-cancel').addEventListener('click', () => {
