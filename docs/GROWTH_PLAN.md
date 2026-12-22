@@ -147,6 +147,7 @@ Weekly: cash in bank, debtor days, deposits taken. Monthly, by lead source in TE
 ## What was tried
 
 - 13 Nov 2026: plan written. Nothing tried yet.
+- 23 Dec 2026: first WA work offered, as a fly-in fly-out electrical subcontract on a camp refurbishment from July 2027 (not RAPTOR). Jasper leans to a separate WA company for it. Detail and the get-ready list: `docs/WA_FIFO_WORK.md`.
 
 ## Left out, and why
 
