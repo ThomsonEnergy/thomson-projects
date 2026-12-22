@@ -1,10 +1,9 @@
 # 186. Edit Knowledge in place
 
-**Status:** Waiting on Cooper's yes.
+**Status:** Building in `claude/ecstatic-knuth-omer30`.
 
-**Stage:** waiting on you
-
-Points 1 to 13 were approved 23 Dec 2026; the yes is for points 14 and 15.
+**Stage:** building
+**By:** Cooper
 
 **The idea (Cooper, 22 Dec 2026):** when editing something in Knowledge, tap where the writing is and edit it like a regular note.
 
@@ -29,13 +28,7 @@ Points 1 to 13 were approved 23 Dec 2026; the yes is for points 14 and 15.
 11. **Photos in a note (Cooper, 22 Dec 2026):** a camera button on every open entry, PDFs too: take one or pick many, shown as small pictures under the text, tap to see full size, with an optional caption that search and Sparky find. Whoever added it and the pricing roles can remove one. Deleting a note keeps its photos for Bring back. A photo needs signal to upload; a failed one stays with Retry.
 12. **Favourites (Cooper, 22 Dec 2026):** a star on each entry, each person's own; starred ones sit at the top of the list on every device they use.
 13. **Long entries never take over the page (Cooper, 23 Dec 2026, on the 46 page Selectronic PDF):** an open entry's title line, with its buttons and a **Close** button, stays at the top of the list while its text scrolls under it (under the top bar on a phone). Close folds it and lands back on that entry in the list, not somewhere else. Only one entry is open at a time: opening another closes the last (anything typed is saved first; if it could not save, it stays open). Tapping the title of a PDF opens the PDF itself, which reads properly; its raw text stays behind a small "Show the text".
-14. **New entry (asked by Cooper, 23 Dec 2026; waiting on yes).** Today "+ Add new" is in the right column, turns into "Hide" while editing, and on a phone sits under the whole list. Instead:
-   - One **+ New** button beside the search box, always in view on laptop and phone. It opens a blank note with the cursor in it, the same editor as every other note, saving by itself. Every login can add.
-   - No Type to pick: type or paste text and it is a note; paste a web address on its own and the page is read in; Add file (or drop files on it) takes a PDF, picture or spreadsheet, several at once make one entry each.
-   - Title fills itself when left blank: the first line, the file's name, or the web page's own title. Category is the one the list is filtered to, otherwise one tap on a chip; not picked, it goes in Other.
-   - As the title is typed, entries with a similar title show under it ("Already here: Sungrow passwords"), one tap opens that one instead.
-   - A new note left empty is thrown away.
-15. **List on the left, the open note on the right (suggested, waiting on yes).** With the add form gone the right column is empty, so the open entry goes there, as in the Inbox: the list never moves, the note scrolls on its own under its fixed title line, and + New opens there too. On a phone the note fills the screen with Back. This replaces the fold in the list: point 13's Close becomes Back on a phone and is not needed on a laptop.
+14. **"+ Add new" easy to see (Cooper, 23 Dec 2026).** The same button and the same form, only moved and coloured: solid blue, at the top right of the page beside the Knowledge heading, and always in view while the list scrolls (on a phone it stays at the top too, not under the whole list). It always says "+ Add new", never "Hide"; the form has its own Close. Tapping it on a phone brings the form into view with the cursor in Title. The right column shows only while the form is open. Cooper said no to a new way of adding (no type to pick, titles that fill themselves) and to the list and note side by side: do not build those.
 
 How: the list and editor move out of the page into new `public/js/knowledge-list.js`; `holdToConfirm` from `js/hold-confirm.js` is reused. One migration: tables `knowledge_photos` (files in the `knowledge-files` bucket, through `compressImage()`) and `knowledge_favourites` (own rows only), a function that adds one line to an entry, captions included in Sparky's search, table `knowledge_versions` (staff read, written only by a trigger on `knowledge_entries`; one copy per person per editing session, not one per autosave; a delete stores the whole row and its photo rows, with no foreign key so it outlives the entry), a function that puts a deleted entry back with its old id (its pages rebuild by the trigger already there), a function to remove one for good, and a delete policy on `knowledge_entries` for the person who added it and the pricing roles.
 
@@ -53,22 +46,20 @@ How: the list and editor move out of the page into new `public/js/knowledge-list
 - Star a note: it is at the top for you, on the phone and the laptop, and not for anyone else.
 - Open the text of a 46 page PDF and scroll to page 20: its title and Close are still at the top. Tap Close: it folds and you are back on that entry. Same on a phone.
 - Open a second note: the first one closes.
-- Tap + New on a phone without scrolling, type two lines, leave: the note is in the list under its first line. Tap + New and leave it empty: nothing is added.
-- + New, paste a web address: the page's text and title come in. + New, add two PDFs: two entries, both being read.
-- On a laptop, open a long PDF's text: the list on the left has not moved.
+- Open Knowledge on a phone and scroll down the list: + Add new is still on screen. Tap it: the form is in view, ready to type in. Same button, top right, on a laptop, also while a note is being edited.
 - Search everything, tap a Knowledge result: that entry is open.
 - Ask Sparky about the new line: it finds it.
 
-Touches: `public/knowledge.html`, `public/js/knowledge-list.js` (new), `netlify/functions/_shared/sparky-tools.js` (captions), `netlify/functions/extract-knowledge-content-background.js` (web page title), a new migration (number taken at build).
+Touches: `public/knowledge.html`, `public/js/knowledge-list.js` (new), `netlify/functions/_shared/sparky-tools.js` (captions), a new migration (number taken at build).
 
 Overlaps: nothing being built. Plans 37, 89 and 90 also name `sparky-tools.js`; none is ready to build. No branch or open PR changes these files.
 
 Kind: feature into `staging` (Part B only). One migration with RLS (three new tables, delete policy), no money, stock or payroll.
 
-Size: large, 6 to 7.5 hours of chat build time, one PR.
+Size: large, 5 to 6 hours of chat build time, one PR.
 
 Test on staging: admin@staging.test, Knowledge, add a note, tap its text, type, tap away, refresh. Then staff@staging.test: change the same note, and put the old copy back. The Sparky check needs the AI key on staging.
 
-Simpler: no Edit, Update or Cancel buttons and no side form to change or add a note, no type to choose, no title or category that has to be filled in. No toggle added.
+Simpler: no Edit, Update or Cancel buttons and no side form to change a note, no hunting for the add button. No toggle added.
 
 Best model: Opus 5.5, effort xhigh, because Part B adds three tables and changes who can delete.
