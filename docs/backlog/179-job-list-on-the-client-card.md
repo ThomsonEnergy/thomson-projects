@@ -1,8 +1,8 @@
 # 179. Every job on the client card
 
-**Status:** Planned 22 Dec 2026 (Cooper asked). Waiting on Cooper's yes. No migration.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. No migration. Build after PR 935 is on `staging`.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **The problem (Cooper, 3 and 9 Dec 2026, records 727922d2 and dfe06cd4):** "when opening a clients job card i want to be able to see all their jobs, active and completed", "so I can find a job easily if I only know the name of the client".
 
@@ -12,28 +12,32 @@
 - 849 clients, 114 with a job or quote. Most have one; ZASK has 19 (10 active, 9 finished), Ocean Blue 12.
 - Any quote not yet approved is a row with no J number. An approved quote stays as its own row beside the job it became (`source_quote_id`, 9 today).
 
-**Plan:**
-1. **A Jobs column on the open client**, new file `js/clients-jobs.js`, loaded when the first client is opened. Laptop: the details form in the middle, Jobs on the right, each scrolling on its own; on a window too narrow for three, Jobs sits above the form. Phone: Jobs first, the details below.
-2. **Three groups, in this order:** Active jobs (open, newest first), Quotes (not yet approved, open), Finished (Complete and Archived, folded, with its count; open by itself when there is nothing else). Each heading has its count. Declined and archived quotes sit in Finished.
-3. **One line per job:** J or Q number, name, the pipeline stage in the Jobs page's own colours, and the site address under it. Tap anywhere on the row to open the job; Back returns to the same client (the open client goes in the page address, `?id=`).
-4. **Nothing shown twice:** an approved quote that became a job shows only as the job; merged jobs and quote alternatives are left out. A warranty job shows with a "Warranty" tag.
-5. **A find box** over the jobs, only when there are more than 8: number, name, address.
-6. **Counts on the client list:** "10 active, 9 finished" on each client's line, so the right one of two similar names is plain before opening it. The search box also finds a client by a site address or a job number.
-7. **+ New quote** at the top of Jobs: opens the new quote page with this client already picked (`new-project.html?client_id=`, the same way a lead or an email fills it).
-8. A new client that is not saved yet shows no Jobs column. No jobs: "No jobs yet" and the + New quote button.
+**Plan (Cooper, 22 Dec 2026: "an expandable tile so it isn't too in your face"):**
+1. **One slim Jobs tile** at the top of the open client, under the name and above the details form, which keeps its full width. New file `js/clients-jobs.js`, loaded when the first client is opened. It uses the app's fold (`details.po-fold` in `style.css`); the mobile Home tiles plan (record 9a702b7c, not written yet) uses the same one, so both look and move alike.
+2. **Closed (always how it starts, nothing remembered):** a top line "Jobs, 10 active, 9 finished" with + New quote and the arrow, and under it one row, the newest active job, which opens that job. No active job: the newest open quote, else the newest finished job.
+3. **A client with one job or quote:** the tile is just that row, no arrow.
+4. **Open:** Active jobs, then Quotes (open ones), newest first, then Finished (Complete, Archived and declined) folded inside with its count. About 8 rows high, then it scrolls inside itself.
+5. **One row per job:** J or Q number, name, stage in the Jobs page's own colours, "Booked Tue 5 Jan" when it has a coming booking, the site address under it. Tap anywhere to open the job; Back returns to the same client (the open client goes in the page address, `?id=`).
+6. **Nothing shown twice:** an approved quote that became a job shows only as the job; merged jobs and quote alternatives are left out. A warranty job has a "Warranty" tag.
+7. **A find box** in the open tile, only with more than 8 jobs: number, name, address.
+8. **Counts on the client list** ("10 active, 9 finished"). The Clients search also finds a client by site address or by J or Q number; opened from a number, the tile starts open with that job highlighted (the one time it does not start closed).
+9. **+ New quote** opens the new quote page with this client picked (`new-project.html?client_id=`, the way an email already does it).
+10. **Site job counts are tappable:** "3 jobs" beside a site opens the tile showing only that site's jobs, finished ones too, with "Show all" to clear it.
+11. **Unsaved changes are not lost:** leaving an edited client (a job, + New quote, another client, + New client) asks "Save changes to this client first?" with Save, Leave without saving and Stay. Only when something really changed. Save that fails stays put.
+12. **Call and Email buttons** beside the client's name, from the saved phone and email; missing ones do not show.
+13. A new client not saved yet has no tile. No jobs: "No jobs yet" and + New quote.
 
-One read of `projects` with the client list gives the counts, the groups and the job count beside each site, so opening a client asks for nothing more (the read `openClientForEdit` makes today goes). Read in pages of 1,000 so none are cut off as jobs grow.
+How: one read of `projects` with the client list gives the counts, the groups and the job count beside each site, so the read `openClientForEdit` makes today goes. Read in pages of 1,000 so none are cut off. Bookings come from the existing `jobs_list_facts` RPC (`next_booked`), for the open client's active jobs only.
 
-Decided against: dollar amounts on the rows (the Statement line on the card already shows what they owe), a filter switch for active or finished (the groups do it), changing the A to Z order of the client list.
+Decided against: dollar amounts on the rows (the Statement line shows what they owe), sort and filter options, icons per job, photos or notes in the tile, changing the A to Z order of the client list.
 
 **Done means:**
-- Clients, search a client, open them: every job shows without a click, active first, finished folded with a count.
-- Tap a job: it opens. Back: the same client is open.
-- A quote that became a job shows once, as the job.
-- The client list shows active and finished counts that match the card.
-- Search a J number in the Clients search: its client comes up.
-- + New quote: the new quote page opens with that client picked.
-- On a phone, Jobs is the first thing on the open client.
+- Clients, open a client with several jobs: a closed tile of about two lines with the counts and the newest active job; tap it and the active jobs show, finished folded.
+- Tap a job, then Back: the same client is open.
+- A client with one job shows that job, with nothing to expand; a quote that became a job shows once.
+- Search a J number in the Clients search and open the client: the tile is open with that job highlighted. A site's "3 jobs" opens it on those jobs.
+- Change the phone number and tap a job: it asks to save first. Change nothing: it does not ask.
+- + New quote opens with that client picked; Call and Email beside the name use the client's own details; a booked job shows its date.
 
 Touches: `public/clients.html`, `public/js/clients-jobs.js` (new), `public/new-project.html`.
 
@@ -41,10 +45,10 @@ Overlaps: PR 935 (item 157, Jasper) changes `clients.html` (a "No marketing" tic
 
 Kind: feature into `staging`; no migration; no money, stock, RLS or payroll.
 
-Size: small to medium, 1 to 1.5 hours of chat build time, one PR.
+Size: medium, about 2 hours of chat build time, one PR.
 
-Test on staging: sales@staging.test, Clients, open a client that has jobs; tap one, press Back; then + New quote. No keys needed.
+Test on staging: sales@staging.test, Clients, open a client that has jobs; open the tile, tap a job, press Back; change the phone number and tap a job; then + New quote. No keys needed.
 
-Simpler: nobody has to remember a J number, search job by job, or scroll the Jobs page to find a client's work; no retyping a client into a new quote. No new switch or setting.
+Simpler: nobody has to remember a J number, search job by job, or scroll the Jobs page to find a client's work; no retyping a client into a new quote; no losing an edit by tapping away; no opening a job to see when it is booked. The save question is the one extra step, and only when something changed: saving by itself would change invoices and Xero details nobody meant to change. No new setting.
 
 Best model: Opus 5.5, effort high, because it is one page and one new file of known shape with no database change.
