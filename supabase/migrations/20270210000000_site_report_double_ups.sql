@@ -298,14 +298,17 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   d site_report_doubles;
   v_project uuid;
+  v_date date;
   v_name text;
 begin
   if auth.uid() is null or not is_pricing_role() then raise exception 'Only the office can settle a double up.'; end if;
   if p_action not in ('once', 'both') then raise exception 'Pick Count once or Keep both.'; end if;
+  -- the day's lock first (the same one the combine step takes), then the row
+  select y.project_id, y.report_date into v_project, v_date from site_report_doubles x join site_report_days y on y.id = x.day_id where x.id = p_double_id;
+  if not found then raise exception 'That double up is no longer there. Refresh the page.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_project::text || ':' || v_date::text, 169));
   select * into d from site_report_doubles where id = p_double_id for update;
   if not found then raise exception 'That double up is no longer there. Refresh the page.'; end if;
-  select project_id into v_project from site_report_days where id = d.day_id;
-  perform pg_advisory_xact_lock(hashtextextended(v_project::text || ':' || (select report_date::text from site_report_days where id = d.day_id), 169));
   select r.used -> d.drop_line ->> 'name' into v_name from site_reports r where r.id = d.drop_report_id;
 
   if p_action = 'once' and d.status <> 'once' then

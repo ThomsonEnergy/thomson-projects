@@ -81,7 +81,7 @@ async function renderSiteReportsCard(project, el) {
     const where = `on ${escapeHtml(who(drop))}'s report and ${escapeHtml(who(keep))}'s`;
     const button = (action, label) => office ? `<button type="button" class="secondary sr-settle" data-id="${escapeHtml(d.id)}" data-action="${action}">${label}</button>` : '';
     if (d.status === 'check') return `<div class="sr-double check"><strong>Check: possible double up.</strong> ${what} is ${where}.${d.why ? ' ' + escapeHtml(d.why) : ''}${d.note ? ` <span class="subtitle">Not corrected by itself: ${escapeHtml(d.note)}</span>` : ''}<div>${button('once', 'Count once')}${button('both', 'Keep both')}</div></div>`;
-    if (d.status === 'once') return `<div class="sr-double"><strong>Counted once:</strong> ${what} was ${where}.${d.undone ? ` The stock is back and the cost is off the job (was PO ${escapeHtml(d.undone.po_number || '')}).` : ''}${d.auto && d.why ? ' ' + escapeHtml(d.why) : ''}<div>${button('both', 'Wrong? Keep both')}</div></div>`;
+    if (d.status === 'once') return `<div class="sr-double"><strong>Counted once:</strong> ${what} was ${where}.${d.undone ? ` The stock is back and the cost is off the job (it was on ${escapeHtml(d.undone.po_number || 'a Stock PO')}).` : ''}${d.auto && d.why ? ' ' + escapeHtml(d.why) : ''}<div>${button('both', 'Wrong? Keep both')}</div></div>`;
     return `<div class="sr-double"><strong>Both kept:</strong> ${what} is ${where}, and both are real.<div>${button('once', 'Count once')}</div></div>`;
   };
 

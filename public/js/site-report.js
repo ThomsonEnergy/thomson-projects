@@ -42,6 +42,7 @@ async function startSiteReportCombine(projectId, day) {
   if (!session) return;
   await fetch('/.netlify/functions/site-report-combine-background', {
     method: 'POST',
+    keepalive: true,   // still sent when the page moves on straight after a clock-out
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify({ projectId, day }),
   }).catch(() => {});
