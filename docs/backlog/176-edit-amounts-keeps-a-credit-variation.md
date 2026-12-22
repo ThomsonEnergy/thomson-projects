@@ -1,8 +1,8 @@
 # 176. Edit amounts keeps a credit variation on the invoice
 
-**Status:** Planned 22 Dec 2026 (Cooper). Bug fix, waiting on Cooper's yes.
+**Status:** Building in `claude/sharp-sagan-z0ozfc`. Approved 22 Dec 2026 (Cooper). Bug fix, straight to `main`.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
