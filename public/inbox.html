@@ -211,6 +211,7 @@
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=19"></script>
+  <script src="/js/inbox-mine.js?v=1"></script>
   <script>
     // Sales inbox (sales@, shared) and My inbox (the logged-in person's own Gmail, private).
     // The email agent sorts conversations into Priority (needs a reply), Other and
@@ -262,7 +263,8 @@
     const whenFull = (iso) => (iso ? new Date(iso).toLocaleString('en-AU', { timeZone: SYD, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '');
     // Read or unread, in Gmail too for a My inbox (its sync would otherwise flip it back)
     async function setRead(threadId, read) {
-      if (S.box === 'mine') return act(read ? 'mark_read' : 'mark_unread', { thread_id: threadId });
+      const t = S.rowThreads[threadId]; // Mine lists both inboxes, so the conversation's own one decides
+      if (t && S.mine ? t.mailbox_id === S.mine.id : S.box === 'mine') return act(read ? 'mark_read' : 'mark_unread', { thread_id: threadId });
       const { error } = await supabaseClient.from('email_threads').update({ is_read: read }).eq('id', threadId);
       if (error) throw error;
     }
@@ -316,6 +318,7 @@
     function setUrl(push) {
       const p = new URLSearchParams();
       if (S.box === 'mine') p.set('box', 'mine');
+      if (S.view === 'my-emails') p.set('view', 'mine');
       if (S.activeThreadId) p.set('thread', S.activeThreadId);
       const url = '/inbox.html' + (p.toString() ? '?' + p : '');
       if (push && isNarrow()) history.pushState({ teInbox: 1 }, '', url);
@@ -396,8 +399,8 @@
         if (unread) q = q.eq('is_read', false);
         return q.then(r => r.count || 0);
       };
-      const [priority, other, updates] = await Promise.all([count('priority'), count('other', true), count('updates', true)]);
-      return { priority, other, updates };
+      const [priority, other, updates, mine] = await Promise.all([count('priority'), count('other', true), count('updates', true), countMyClientReplies(S.me.id).catch(() => 0)]);
+      return { priority, other, updates, mine };
     }
 
     // ---------- page shell ----------
@@ -449,6 +452,7 @@
       // Finished stays folded unless asked for, or the open label is in it
       const showFinished = S.showFinished || finished.some(l => S.view === 'label:' + l.id);
       side.innerHTML = item('priority', 'Priority', counts.priority, true)
+        + item('my-emails', 'Mine', counts.mine, true)
         + item('other', 'Other', counts.other)
         + item('updates', 'Subscriptions and updates', counts.updates)
         + item('drafts', 'Drafts', S.drafts.length)
@@ -461,7 +465,7 @@
         + `<div class="side-head"><span>Tools</span></div>` + item('cleanup', 'Clean up')
         + (S.box === 'mine' ? `<a class="side-item" id="disconnect-link"><span style="color:var(--muted); font-size:12px;">Disconnect my Gmail</span></a>` : '');
       side.querySelectorAll('[data-view]').forEach(a => a.addEventListener('click', () => {
-        S.view = a.dataset.view; S.activeThreadId = null; S.search = ''; document.getElementById('inbox-search').value = '';
+        S.view = a.dataset.view; S.activeThreadId = null; S.search = ''; document.getElementById('inbox-search').value = ''; setUrl();
         clearInterval(S.cleanupTimer); renderSide(); S.view === 'cleanup' ? renderCleanup() : loadList();
       }));
       document.getElementById('new-label-link').addEventListener('click', (e) => { e.preventDefault(); openLabelEditor(null); });
@@ -630,7 +634,7 @@
       const seq = ++S.listSeq;
       const key = [S.box, S.view, S.unreadOnly, S.mineOnly, S.search].join('|');
       if (key !== S.listKey) { S.listKey = key; listEl.innerHTML = '<p class="subtitle" style="padding:8px 10px;">Loading...</p>'; }
-      let threads = [], header = '', latest = {}, sentRows = null, jobGroups = null;
+      let threads = [], header = '', latest = {}, sentRows = null, jobGroups = null, my = null;
       const q = S.search.trim();
       const draftsView = !q && S.view === 'drafts';
       const labelId = !q && S.view.startsWith('label:') ? S.view.slice(6) : null;
@@ -657,6 +661,11 @@
         threads = [...seen.values()].sort((a, b) => String(b.last_message_at || '').localeCompare(String(a.last_message_at || ''))).slice(0, 200);
       } else if (draftsView) {
         // the rows come from S.drafts when the list paints
+      } else if (S.view === 'my-emails') {
+        // everything I am handling, both inboxes: client replied, then waiting on them (js/inbox-mine.js)
+        try { my = await loadMyEmails(S.me.id); } catch (err) { if (seq === S.listSeq) listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; return; }
+        if (seq !== S.listSeq) return;
+        threads = my.groups.flatMap(g => g.threads);
       } else if (S.view === 'jobs') {
         // the last 30 days of this inbox's conversations that are tagged to a job, grouped by job
         const since = new Date(Date.now() - 30 * 86400000).toISOString();
@@ -738,6 +747,8 @@
             + (label.description || sweep ? note(`${escapeHtml(label.description || '')}${label.description && sweep ? ' ' : ''}${sweep}`) : '');
         } else if (jobGroups) {
           header = `<h3>Tagged to jobs</h3>${mineBox}` + note('Last 30 days, newest job first. The job\'s Emails tab shows every inbox.');
+        } else if (my) {
+          header = '<h3>Mine</h3>' + note('Everything you are handling. Reply and it moves down; they answer and it comes back up; it leaves when the job closes.');
         } else {
           const titles = { priority: 'Needs a reply', other: 'Other', updates: 'Subscriptions and updates', sent: 'Sent', done: 'Done', all: 'All' };
           header = `<h3>${titles[S.view]}</h3>` + (S.view === 'sent' ? '' : `<span style="margin-left:auto; display:flex; gap:8px;">${filters}</span>`);
@@ -771,15 +782,18 @@
             const who = !l ? '' : out ? 'To ' + (addrName((l.to_addresses || [])[0]) || 'unknown') : (addrShort(l.from_address) || 'unknown');
             const reason = t.section === 'priority' && t.section_reason && !out ? t.section_reason : '';
             // first paint: who replied is not known yet when the last message went out
-            const st = partial && !l && t.last_direction === 'outbound' ? null : threadStatus(t, l);
+            const st = my ? my.status(t) : partial && !l && t.last_direction === 'outbound' ? null : threadStatus(t, l);
             const acts = `<span class="acts">${t.is_done ? '' : '<button type="button" class="secondary" data-act="done" title="Done: out of the inbox">Done</button>'}<button type="button" class="secondary" data-act="read">${t.is_read ? 'Unread' : 'Read'}</button></span>`;
             return rowHtml(t.id, {
-              who, client: t.clients?.name, subject: t.subject, chips: chips(t.id), when: whenShort(t.last_message_at), unread: !t.is_read, acts,
+              who, client: t.clients?.name, subject: t.subject, chips: (my ? myEmailJobChips(t) : '') + chips(t.id), when: whenShort(t.last_message_at), unread: !t.is_read, acts,
               st: st || (reason ? { cls: 'reason', text: reason } : null),
               title: [t.subject, st && st.text, reason].filter(Boolean).join(' | '),
             });
           };
-          if (jobGroups) {
+          if (my) {
+            body = my.groups.map(g => `<div class="job-group"><span>${g.title}</span><span class="n" ${g.hot && g.threads.length ? 'style="color:var(--red); font-weight:700;"' : ''}>${g.threads.length}</span></div>`
+              + (g.threads.map(row).join('') || `<p class="subtitle" style="padding:8px 10px;">${g.empty}</p>`)).join('');
+          } else if (jobGroups) {
             body = jobGroups.map(g => {
               const waiting = g.threads.filter(t => threadStatus(t, latest[t.id])?.cls === 'waiting').length;
               const p = g.project;
@@ -798,7 +812,7 @@
         const el = document.getElementById('edit-label-btn');
         if (el) el.addEventListener('click', () => openLabelEditor(label));
         listEl.querySelectorAll('.ib-row').forEach(a => a.addEventListener('click', () => {
-          if (!a.dataset.id.startsWith('draft:')) { openThread(a.dataset.id); return; }
+          if (!a.dataset.id.startsWith('draft:')) { openRow(a.dataset.id); return; }
           const d = S.drafts.find(x => x.id === a.dataset.id.slice(6));
           if (!d) return;
           if (d.thread_id) openThread(d.thread_id);
@@ -823,6 +837,14 @@
         }));
         if (!S.activeThreadId && !partial) document.getElementById('thread-detail').innerHTML = '<p class="subtitle" style="padding:16px;">Select a conversation, or press Compose to start a new one.</p>';
       }
+    }
+
+    // A row in Mine can be in the other inbox: go to that one first, so the reply is sent from it
+    async function openRow(id) {
+      const t = S.rowThreads[id];
+      const box = t && S.mine && t.mailbox_id === S.mine.id ? 'mine' : 'sales';
+      if (t && box !== S.box && (box === 'sales' || mineConnected())) await showBox(box);
+      openThread(id);
     }
 
     // ---------- one conversation ----------
@@ -1270,6 +1292,7 @@
       if (deepThread) S.view = 'all';
       if (deepLabel) S.view = 'label:' + deepLabel;
       if (params.get('view') === 'jobs') S.view = 'jobs';
+      if (params.get('view') === 'mine') S.view = 'my-emails';
       await showBox(params.get('box') === 'mine' ? 'mine' : 'sales');
       if (deepLabel && !S.labels.some(l => l.id === deepLabel)) { S.view = 'priority'; await renderSide(); await loadList(); }
       if (deepThread) openThread(deepThread);
