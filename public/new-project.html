@@ -117,6 +117,7 @@
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/email-compose.js?v=19"></script>
   <script src="/js/theme.js?v=2"></script>
+  <script src="/js/lead-client.js?v=1"></script>
   <script>
     // Editing a saved quote now happens on the quote's own page, in steps (backlog item 27).
     const editId = new URLSearchParams(window.location.search).get('id');
@@ -375,10 +376,20 @@
         if (lead) {
           const sourceLabels = { package: 'Package click', brand: 'Brand click', calculator: 'Solar calculator', enquiry_modal: 'Enquiry form' };
           document.getElementById('p-name').value = `${lead.name || 'New enquiry'} - ${lead.ai_title || sourceLabels[lead.source] || lead.source}`;
-          document.getElementById('p-client').value = lead.name || '';
-          document.getElementById('p-email').value = lead.email || '';
-          document.getElementById('p-phone').value = lead.phone || '';
-          document.getElementById('p-address').value = lead.address_formatted || lead.address_line || '';
+          // the client with the lead's email or phone is picked first (item 170), then what the lead typed
+          // goes on this quote; anything the lead left out stays as the client has it
+          let lookupFailed = false;
+          try {
+            const client = await findClientForLead(lead);
+            if (client) {
+              document.getElementById('client-search-input').value = client.name;
+              setSelectedClient(client);
+            }
+          } catch (err) { lookupFailed = true; console.error('lead client lookup:', err.message); }
+          const fromLead = { 'p-client': lead.name, 'p-email': lead.email, 'p-phone': lead.phone, 'p-address': lead.address_formatted || lead.address_line };
+          for (const [id, v] of Object.entries(fromLead)) if (v) document.getElementById(id).value = v;
+          sitePicker.refresh();
+          if (lookupFailed) document.getElementById('selected-client-note').textContent = 'Could not check for an existing client. Search above before you create the quote.';
           prefillBrief = lead.ai_summary || '';
           const qandaRows = Object.entries(lead.details || {}).filter(([k]) => k !== 'attachments');
           const qanda = qandaRows.length

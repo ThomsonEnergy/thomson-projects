@@ -75,6 +75,7 @@
   <script src="/js/supabase-client.js?v=175"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/leads-staff.js?v=2"></script>
+  <script src="/js/lead-client.js?v=1"></script>
   <script>
     function timeAgo(dateStr) {
       const diffMs = Date.now() - new Date(dateStr).getTime();
@@ -90,11 +91,6 @@
       return { package: 'Package click', brand: 'Brand click', calculator: 'Solar calculator', enquiry_modal: 'Enquiry form', portal_referral: 'Referral link', staff_link: 'Staff link' }[source] || source;
     }
 
-    // A value inside a PostgREST filter (.or('email.eq.…')): quoted, so a comma, bracket or
-    // dot in a website-typed email or phone cannot add a clause or break the lookup (F21).
-    function pgQuote(value) {
-      return '"' + String(value).replace(/[\\"]/g, (m) => '\\' + m) + '"';
-    }
     // Text from the website lead form, kept plain before it names a job or quote (S11).
     const plainText = (s) => String(s || '').replace(/[<>]/g, '').trim();
 
@@ -292,14 +288,8 @@
       btn.textContent = 'Creating...';
       msgEl.innerHTML = '';
       try {
-        let clientId = null;
-        if (lead.email || lead.phone) {
-          const orClauses = [lead.email ? `email.eq.${pgQuote(lead.email)}` : null, lead.phone ? `phone.eq.${pgQuote(lead.phone)}` : null].filter(Boolean);
-          const { data: existing, error: lookupErr } = await supabaseClient.from('clients').select('id').or(orClauses.join(',')).limit(1).maybeSingle();
-          // A failed lookup must not make a duplicate client
-          if (lookupErr) throw lookupErr;
-          if (existing) clientId = existing.id;
-        }
+        const existing = await findClientForLead(lead);
+        let clientId = existing ? existing.id : null;
         // An existing client's job at a new address becomes a saved site; a new client's
         // first address doubles as their office address until it is set on the Clients page.
         const clientSiteId = clientId ? await resolveClientSite(clientId, lead.address_formatted || lead.address_line) : null;
