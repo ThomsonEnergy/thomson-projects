@@ -481,7 +481,6 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - shareOrigin
     - smallLogoUrl
     - generateClientPdf
-    - autoGenerateInvoicePdf
     - autoGenerateQuotePdf
     - compressImage
     - uploadPhotosBatch

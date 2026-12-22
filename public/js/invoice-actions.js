@@ -192,6 +192,7 @@ function openInvoicePanel(invoiceId, { onChange } = {}) {
         ${inv.pdf_path ? `<button type="button" class="secondary" id="ip-pdf" style="${INVOICE_BTN}">View PDF</button>` : ''}
         <button type="button" class="secondary" id="ip-make-pdf" style="${INVOICE_BTN}">${inv.pdf_path ? 'Regenerate PDF' : 'Generate PDF'}</button>
         <a class="link-quiet" href="/invoice.html?token=${escapeHtml(inv.invoice_token)}" target="_blank" style="font-size:12px;">Client's invoice page</a>
+        <button type="button" class="secondary" id="ip-copy-link" style="${INVOICE_BTN}">Copy link</button>
         ${!inv.paid_at && !status.sentAt ? `<button type="button" class="secondary" id="ip-sent-elsewhere" style="${INVOICE_BTN}">Sent another way</button>` : ''}
       </div>
       ${why.length ? `<p class="subtitle" style="font-size:12px; margin:8px 0 0;">${why.map(escapeHtml).join('<br>')}</p>` : ''}
@@ -218,6 +219,10 @@ function openInvoicePanel(invoiceId, { onChange } = {}) {
     };
 
     on('#ip-close', close);
+    on('#ip-copy-link', async () => {
+      const url = `${shareOrigin()}/invoice.html?token=${inv.invoice_token}`;
+      try { await navigator.clipboard.writeText(url); showToast('Link copied'); } catch (e) { prompt('Copy this link:', url); }
+    });
     on('#ip-email', (e) => emailInvoiceToClient(inv.id, project, { btn: e.currentTarget, msgEl: msg, invoice: inv, status, interestRate: rate, onSent: () => afterChange(false) }));
     on('#ip-remind', (e) => emailInvoiceToClient(inv.id, project, { btn: e.currentTarget, msgEl: msg, invoice: inv, status, interestRate: rate, reminder: true, onSent: () => afterChange(false) }));
     // Charge interest, this invoice only (item 66): the switch is saved on the invoice and in its history
@@ -315,7 +320,7 @@ async function emailInvoiceToClient(invoiceId, project, { btn, msgEl, reminder =
     };
     let inv = invoice && invoice.pdf_path ? invoice : await readInvoice();
     if (!inv.pdf_path) {
-      await generateClientPdf('invoice', invoiceId); // copes with autoGenerateInvoicePdf running at the same time
+      await generateClientPdf('invoice', invoiceId);
       inv = await readInvoice();
       if (!inv.pdf_path) throw new Error('The PDF is not ready yet. Try again in a moment.');
     }

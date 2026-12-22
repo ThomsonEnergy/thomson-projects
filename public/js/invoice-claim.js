@@ -18,8 +18,10 @@
 // next row picked; the last row takes everything left, so the STC and BSTC credits come off it. The
 // credits always show as a line, and "Other amount" takes a % or a $ figure inc GST.
 // Needs from project.html: stageClaimSummary, quoteCreditSummary, splitLabourMaterial, loadProject,
-// render; from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, shareOrigin,
-// wireInvoiceDueDate, autoGenerateInvoicePdf, loadInvoiceActions (emailInvoiceToClient).
+// render, onInvoicePanelChange; from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, showToast,
+// wireInvoiceDueDate, loadInvoiceActions (openInvoicePanel).
+// Once created, the form closes and the new invoice's own panel opens (item 175): every change there is
+// saved, so nothing typed after Create can be lost.
 
 // The quote's payment schedule as claim rows: the deposit (unless the milestones already start with
 // their own deposit row or add up to 100% on their own, the same rule as the proposal in quote.html),
@@ -410,6 +412,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
 
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'Creating...';
+    let data;
     try {
       const { data: { session } } = await supabaseClient.auth.getSession();
       const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` };
@@ -450,30 +453,24 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
           showLines: overlay.querySelector('#inv-show-lines').checked,
         }),
       });
-      const data = await res.json();
+      data = await res.json();
       if (!res.ok || !data.ok) throw new Error(data.error || 'Could not create the invoice');
-      autoGenerateInvoicePdf(data.invoiceId);
-
-      const invoiceUrl = `${shareOrigin()}/invoice.html?token=${data.invoiceToken}`;
-      panelMsg.innerHTML = `
-        <div class="success-box">Created as ${escapeHtml(data.invoiceNumber)}.</div>
-        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-          <button type="button" id="inv-email-btn">Email invoice to client</button>
-          <a class="btn secondary" target="_blank" href="/invoice.html?token=${encodeURIComponent(data.invoiceToken)}&print=1">Download PDF</a>
-        </div>
-        <label>Invoice link (for pasting into a text)</label>
-        <input readonly value="${escapeHtml(invoiceUrl)}" onclick="this.select()" />
-        <div id="inv-email-msg"></div>`;
-      overlay.querySelector('#inv-email-btn').addEventListener('click', (e) => { const btn = e.currentTarget; loadInvoiceActions().then(() => emailInvoiceToClient(data.invoiceId, project, { btn, msgEl: overlay.querySelector('#inv-email-msg') })).catch(err => alert(friendlyError(err))); });
-      confirmBtn.style.display = 'none';
-      overlay.querySelector('#inv-cancel-btn').textContent = 'Close';
-
-      const refreshed = await loadProject();
-      if (refreshed) render(refreshed, pricingVisible);
     } catch (err) {
       panelMsg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
       confirmBtn.disabled = false;
       confirmBtn.textContent = 'Create invoice';
+      return;
+    }
+    // The invoice exists from here on, so nothing below may offer Create again.
+    overlay.remove();
+    showToast(`Created ${data.invoiceNumber}`);
+    try {
+      const refreshed = await loadProject();
+      if (refreshed) render(refreshed, pricingVisible);
+      await loadInvoiceActions();
+      openInvoicePanel(data.invoiceId, { onChange: onInvoicePanelChange(refreshed || project) });
+    } catch (err) {
+      alert(`${data.invoiceNumber} is created, but could not be opened: ${friendlyError(err)} Reload the page and open it from the Invoices tab.`);
     }
   });
 

@@ -40,15 +40,24 @@
 // underneath, ticked too, so a PO that arrived after the invoice was made is not missed. Save sends the
 // whole set to update-invoice-lines.js, which saves it into the same invoice in one step. The create
 // panel offers "Add to SI123 instead" when such an invoice already exists on the job.
+//
+// Straight after creating (item 175): one invoice made reopens here in edit mode (the made option), so a
+// change made after Create is saved like any other edit. Save shows only when something differs from
+// what is saved, Email saves first, and Close asks when a change is not saved. Separate invoices (or one
+// billed only as a lump) end on a list, each with Open (the invoice's own panel) and Email.
 // Needs from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, getPrebuilds,
 // loadStockPicker (js/stock-picker.js), wireInvoiceDueDate, shareOrigin, openModal, loadInvoiceActions (which brings
 // emailInvoiceToClient from js/invoice-actions.js). Loaded on demand by loadInvoiceActuals.
 
-async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null, onDone = null } = {}) {
+// made: { invoiceNumber, invoiceToken, updated, emailed, emailNow, scroll, replace }, set by the panel itself
+// when it reopens an invoice it has just created or saved; replace is the overlay it takes over from.
+async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null, onDone = null, made = null } = {}) {
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:16px;';
   overlay.innerHTML = `<div class="card" style="max-width:440px; width:100%;"><p class="subtitle">${editTarget ? 'Opening the invoice...' : "Working out what's accrued..."}</p></div>`;
-  document.body.appendChild(overlay);
+  // the panel it takes over from stays up (inert) until this one is ready, so nothing flashes
+  const show = () => { if (made && made.replace.isConnected) made.replace.replaceWith(overlay); else if (!overlay.isConnected) document.body.appendChild(overlay); };
+  if (!made) show();
 
   let actuals, prebuilds;
   try {
@@ -65,8 +74,10 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     if (!res.ok || !actuals.ok) throw new Error(actuals.error || 'Could not work out accrued costs');
     prebuilds = pbs || [];
   } catch (err) {
-    overlay.innerHTML = `<div class="card" style="max-width:440px; width:100%;"><div class="error-box">${escapeHtml(friendlyError(err))}</div><button type="button" class="secondary" id="ia-close-btn" style="margin-top:10px; width:100%;">Close</button></div>`;
-    overlay.querySelector('#ia-close-btn').addEventListener('click', () => overlay.remove());
+    const saved = made ? `<div class="success-box">${escapeHtml(made.invoiceNumber)} is ${made.updated ? 'saved' : 'created'}, but it could not be opened again here. Open it from the job's Invoices tab.</div>` : '';
+    overlay.innerHTML = `<div class="card" style="max-width:440px; width:100%;">${saved}<div class="error-box">${escapeHtml(friendlyError(err))}</div><button type="button" class="secondary" id="ia-close-btn" style="margin-top:10px; width:100%;">Close</button></div>`;
+    overlay.querySelector('#ia-close-btn').addEventListener('click', () => { if (made) window.location.reload(); else overlay.remove(); });
+    show();
     return;
   }
 
@@ -154,9 +165,18 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
       material = claim ? r2(Math.max(0, (Number(claim.material_amount) || 0) - linesMaterial)) : 0;
       bulkOnly = material > 0.004;
     }
-    const rows = bulkOnly ? materialRows.filter(m => m.onInvoice) : materialRows;
-    const include = edit ? mine.length > 0 || material > 0.004 : (unbilledHours > 0 || material > 0.004 || materialRows.some(m => m.billable) || items.length > 0);
-    return { ...c, unbilledHours, material, bulkOnly, materialRows: rows, items, labourRows: invoiceRows, less, include };
+    const onInvoice = mine.length > 0 || material > 0.004;
+    const include = edit ? onInvoice : (unbilledHours > 0 || material > 0.004 || materialRows.some(m => m.billable) || items.length > 0);
+    // Just created: the person has already said what this invoice bills, so a stage on it offers its own
+    // lines and the ones they unticked, never something ticked by itself (it waits for the next invoice).
+    const settled = !!made && onInvoice;
+    let rows = bulkOnly ? materialRows.filter(m => m.onInvoice) : materialRows;
+    if (settled) rows = rows.filter(m => m.onInvoice || !m.billable);
+    return {
+      ...c, unbilledHours, material, bulkOnly, materialRows: rows, labourRows: invoiceRows, less, include,
+      labourLines: settled ? (c.labourLines || []).filter(l => onInvoiceEntries.has(l.timeEntryId) || !l.billable) : c.labourLines,
+      items: settled ? items.filter(it => it.lineId) : items,
+    };
   });
   // Nothing accrued anywhere yet (e.g. invoicing straight from a prebuild): start with every cost centre ticked.
   if (!centres.some(c => c.include)) centres.forEach(c => { c.include = true; });
@@ -248,10 +268,18 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
 
   const openInvoices = edit ? [] : (actuals.openInvoices || []);
   overlay.innerHTML = `
+    <style>
+      .ia-foot { position:sticky; bottom:-14px; margin:14px -16px -14px; padding:10px 16px 12px; background:var(--surface); border-top:1px solid var(--border); z-index:1; }
+      .ia-foot [hidden] { display:none; }
+      .ia-working { position:relative; overflow:hidden; }
+      .ia-working::after { content:''; position:absolute; left:0; right:0; bottom:0; height:3px; background:currentColor; transform-origin:left; animation:ia-work 6s ease-out forwards; }
+      @keyframes ia-work { from { transform:scaleX(0); } to { transform:scaleX(0.92); } }
+      @media (prefers-reduced-motion: reduce) { .ia-working::after { animation:none; transform:none; } }
+    </style>
     <div class="card" style="max-width:900px; width:100%; max-height:90vh; overflow-y:auto;">
       <h2>${edit ? `Edit ${escapeHtml(edit.invoice_number)}` : 'Invoice actual costs'}</h2>
       ${edit
-        ? `<p class="subtitle" style="margin-bottom:10px;">This invoice is not in Xero yet, so its lines can still change. What is on it now is ticked; anything on the job not yet invoiced sits underneath, ticked too, so nothing that has arrived since is missed. Untick Bill to leave a line off (it stays off the next invoice as well), change any figure, add a line, then Save. Stock comes out of or goes back into the warehouse to match.</p>`
+        ? `<p class="subtitle" style="margin-bottom:10px;">This invoice is not in Xero yet, so its lines can still change. What is on it now is ticked; anything on the job not yet invoiced sits underneath, ticked too, so nothing that has arrived since is missed. Untick Bill to leave a line off (it stays off the next invoice as well), change any figure or add a line, and Save shows at the bottom. Stock comes out of or goes back into the warehouse to match.</p>`
         : `<p class="subtitle" style="margin-bottom:10px;">Tick the cost centres to invoice. Labour is every clocked shift not yet billed and materials every PO line or Stock draw costed to the job; change any line or the rate tier next to a person, untick Bill to leave one off (it stays off next time too), add a line, or take some off at the bottom. Stock comes out of the warehouse when an added Stock item is invoiced.</p>`}
       ${openInvoices.length ? `
         <div class="success-box" style="margin-bottom:10px;">
@@ -281,12 +309,17 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
       <textarea id="ia-notes" rows="4" maxlength="2000" placeholder="What was done on site. Printed on the client's invoice above the terms.">${edit ? escapeHtml(edit.notes || '') : ''}</textarea>
       <button type="button" class="secondary" id="ia-notes-write-btn" style="margin-top:6px; font-size:13px;">Write from the site notes</button>
       <div id="ia-notes-msg"></div>
-      <p id="ia-total" style="margin:14px 0 0; font-weight:600;"></p>
-      <div style="margin-top:14px;">
-        <button id="ia-confirm-btn">${edit ? 'Save changes' : 'Create invoice'}</button>
-        <button type="button" class="secondary" id="ia-cancel-btn">Cancel</button>
+      <div class="ia-foot">
+        ${made ? `<div class="success-box" style="margin:0 0 8px;">${made.updated ? `${escapeHtml(made.invoiceNumber)} updated.` : `Created ${escapeHtml(made.invoiceNumber)}.`}</div>` : ''}
+        <div id="ia-msg"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <span id="ia-total" style="font-weight:600; margin-right:auto;"></span>
+          <button type="button" id="ia-confirm-btn" ${edit ? 'hidden' : ''}>${edit ? `Save changes to ${escapeHtml(edit.invoice_number)}` : 'Create invoice'}</button>
+          ${made ? `<button type="button" class="secondary" id="ia-email-btn">Email ${made.emailed && made.updated ? 'updated ' : ''}${escapeHtml(made.invoiceNumber)} to client</button>` : ''}
+          <button type="button" class="secondary" id="ia-cancel-btn">${edit ? 'Close' : 'Cancel'}</button>
+        </div>
+        ${made ? `<input readonly aria-label="${escapeHtml(made.invoiceNumber)} link" value="${escapeHtml(`${shareOrigin()}/invoice.html?token=${made.invoiceToken}`)}" onclick="this.select()" style="margin:8px 0 0; padding:6px 8px; font-size:12px;" />` : ''}
       </div>
-      <div id="ia-msg"></div>
     </div>`;
 
   wireInvoiceDueDate(overlay, { dateSel: '#ia-date', dueSel: '#ia-due-date', noteSel: '#ia-due-note', clientId: project.client_id });
@@ -316,6 +349,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     openInvoiceActualCostsPanel(project, { invoice: { id: b.dataset.id }, onDone });
   }));
 
+  let refreshSave = () => {}; // edit mode: shows or hides Save (set once the form is up)
   function refreshTotals() {
     const picked = centres.filter(c => c.include);
     const total = picked.reduce((s, c) => s + centreTotal(c), 0);
@@ -337,6 +371,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
       <label style="display:flex; align-items:center; gap:8px; margin-top:4px; font-weight:400;"><input type="radio" name="ia-mode" value="combined" ${mode === 'combined' ? 'checked' : ''} style="width:auto;" /> One invoice covering all of them</label>
       <label style="display:flex; align-items:center; gap:8px; margin-top:4px; font-weight:400;"><input type="radio" name="ia-mode" value="separate" ${mode === 'separate' ? 'checked' : ''} style="width:auto;" /> A separate invoice for each</label>` : '';
     modeWrap.querySelectorAll('input[name="ia-mode"]').forEach(r => r.addEventListener('change', () => { mode = r.value; refreshTotals(); }));
+    refreshSave();
   }
 
   const num = (v) => `type="number" step="0.01" inputmode="decimal" value="${v}" style="padding:4px 6px; margin:0; min-width:70px;"`;
@@ -580,105 +615,186 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     .then(() => wireInvoiceNotesWrite(overlay.querySelector('#ia-notes'), notesWriteBtn, overlay.querySelector('#ia-notes-msg'), () => ({ projectId: project.id, invoiceId: edit ? edit.id : undefined, lines: billedLines() })))
     .catch(() => { notesWriteBtn.disabled = true; });
 
-  overlay.querySelector('#ia-cancel-btn').addEventListener('click', () => overlay.remove());
-  overlay.querySelector('#ia-confirm-btn').addEventListener('click', async () => {
-    const confirmBtn = overlay.querySelector('#ia-confirm-btn');
-    const msg = overlay.querySelector('#ia-msg');
-    const picked = centres.filter(c => c.include);
-    if (!picked.length) { msg.innerHTML = `<div class="error-box">Tick at least one cost centre.</div>`; return; }
+  const card = overlay.querySelector('.card');
+  const confirmBtn = overlay.querySelector('#ia-confirm-btn');
+  const cancelBtn = overlay.querySelector('#ia-cancel-btn');
+  const msg = overlay.querySelector('#ia-msg');
+  const showError = (text) => { msg.innerHTML = `<div class="error-box">${escapeHtml(text)}</div>`; };
+
+  // What is wrong with the ticked cost centres, in words, or '' when they can be sent.
+  const problem = (picked) => {
+    if (!picked.length) return 'Tick at least one cost centre.';
     const empty = picked.find(c => centreTotal(c) <= 0);
-    if (empty) { msg.innerHTML = `<div class="error-box">${escapeHtml(empty.name)} has nothing to invoice. Enter an amount, add a line, or untick it.</div>`; return; }
-    if (picked.some(c => c.items.some(it => !(it.quantity > 0)))) { msg.innerHTML = `<div class="error-box">Every added item needs a quantity.</div>`; return; }
-    if (picked.some(c => billedLabour(c).some(r => !(r.hours > 0) || r.rate < 0))) { msg.innerHTML = `<div class="error-box">Every labour line needs hours and a rate. Untick Bill on a line you do not want to bill.</div>`; return; }
-    if (materialMode === 'itemised' && picked.some(c => billedMaterials(c).some(m => !(m.quantity > 0) || m.unitPrice < 0))) { msg.innerHTML = `<div class="error-box">Every material line needs a quantity and a price. Untick Bill on a line you do not want to bill.</div>`; return; }
+    if (empty) return `${empty.name} has nothing to invoice. Enter an amount, add a line, or untick it.`;
+    if (picked.some(c => c.items.some(it => !(it.quantity > 0)))) return 'Every added item needs a quantity.';
+    if (picked.some(c => billedLabour(c).some(r => !(r.hours > 0) || r.rate < 0))) return 'Every labour line needs hours and a rate. Untick Bill on a line you do not want to bill.';
+    if (materialMode === 'itemised' && picked.some(c => billedMaterials(c).some(m => !(m.quantity > 0) || m.unitPrice < 0))) return 'Every material line needs a quantity and a price. Untick Bill on a line you do not want to bill.';
+    return '';
+  };
 
-    const toClaim = (c) => ({
-      costCentreId: c.costCentreId, labourAmount: 0, materialAmount: bulkAmount(c), claimPercent: null,
-      description: (c.description || '').trim() || null,
-      items: [
-        ...billedLabour(c).map(r => ({ kind: 'labour', staffId: r.staffId || null, rateTierId: r.rateTierId || null, timeEntryIds: r.timeEntryIds, quantity: r.hours, unitPrice: r.rate, description: rowDescription(r) })),
-        ...(lessAmount(c) < 0 ? [{ kind: 'labour', quantity: 1, unitPrice: lessAmount(c), description: `Less: ${c.less.reason || 'adjustment'}` }] : []),
-        ...(materialMode === 'itemised' ? billedMaterials(c).map(m => ({ kind: 'material', jobMaterialUsageId: m.usageId, materialId: m.materialId || null, quantity: m.quantity, unitPrice: m.unitPrice, description: m.description })) : []),
-        ...c.items.map(it => (it.kind === 'custom'
-          ? { kind: 'custom', description: it.name, quantity: it.quantity, unitPrice: it.unitPrice, unitCost: it.unitCost || 0 }
-          : { kind: it.kind, materialId: it.materialId || null, prebuildId: it.prebuildId || null, quantity: it.quantity, unitPrice: it.unitPrice })),
-      ],
+  const toClaim = (c) => ({
+    costCentreId: c.costCentreId, labourAmount: 0, materialAmount: bulkAmount(c), claimPercent: null,
+    description: (c.description || '').trim() || null,
+    items: [
+      ...billedLabour(c).map(r => ({ kind: 'labour', staffId: r.staffId || null, rateTierId: r.rateTierId || null, timeEntryIds: r.timeEntryIds, quantity: r.hours, unitPrice: r.rate, description: rowDescription(r) })),
+      ...(lessAmount(c) < 0 ? [{ kind: 'labour', quantity: 1, unitPrice: lessAmount(c), description: `Less: ${c.less.reason || 'adjustment'}` }] : []),
+      ...(materialMode === 'itemised' ? billedMaterials(c).map(m => ({ kind: 'material', jobMaterialUsageId: m.usageId, materialId: m.materialId || null, quantity: m.quantity, unitPrice: m.unitPrice, description: m.description })) : []),
+      ...c.items.map(it => (it.kind === 'custom'
+        ? { kind: 'custom', description: it.name, quantity: it.quantity, unitPrice: it.unitPrice, unitCost: it.unitCost || 0 }
+        : { kind: it.kind, materialId: it.materialId || null, prebuildId: it.prebuildId || null, quantity: it.quantity, unitPrice: it.unitPrice })),
+    ],
+  });
+  // The Bill ticks, saved on the job when the invoice is created or changed (create-invoice.js, update-invoice-lines.js).
+  const marks = (list) => {
+    const on = { timeEntryIds: [], usageIds: [] }, off = { timeEntryIds: [], usageIds: [] };
+    list.forEach((c) => {
+      c.labourRows.filter(r => r.source === 'shift' || r.source === 'invoice').forEach(r => (r.billable === false ? off : on).timeEntryIds.push(...r.timeEntryIds));
+      c.materialRows.forEach(m => (m.billable ? on : off).usageIds.push(m.usageId));
     });
-    // The Bill ticks, saved on the job when the invoice is created or changed (create-invoice.js, update-invoice-lines.js).
-    const marks = (list) => {
-      const on = { timeEntryIds: [], usageIds: [] }, off = { timeEntryIds: [], usageIds: [] };
-      list.forEach((c) => {
-        c.labourRows.filter(r => r.source === 'shift' || r.source === 'invoice').forEach(r => (r.billable === false ? off : on).timeEntryIds.push(...r.timeEntryIds));
-        c.materialRows.forEach(m => (m.billable ? on : off).usageIds.push(m.usageId));
-      });
-      return { billable: on, notBillable: off };
-    };
-    const dates = {
-      sentAt: overlay.querySelector('#ia-date').value || null,
-      dueDate: overlay.querySelector('#ia-due-date').value || null,
-      notes: overlay.querySelector('#ia-notes').value.trim() || null,
-      showLines: overlay.querySelector('#ia-show-lines').checked,
-    };
-
-    confirmBtn.disabled = true;
+    return { billable: on, notBillable: off };
+  };
+  const details = () => ({
+    sentAt: overlay.querySelector('#ia-date').value || null,
+    dueDate: overlay.querySelector('#ia-due-date').value || null,
+    notes: overlay.querySelector('#ia-notes').value.trim() || null,
+    showLines: overlay.querySelector('#ia-show-lines').checked,
+  });
+  const post = async (name, body) => {
     const { data: { session } } = await supabaseClient.auth.getSession();
-    const post = async (name, body) => {
-      const res = await fetch(`/.netlify/functions/${name}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) throw new Error(data.error || (edit ? 'Could not save the invoice' : 'Could not create invoice'));
-      return data;
-    };
+    const res = await fetch(`/.netlify/functions/${name}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || (edit ? 'Could not save the invoice' : 'Could not create invoice'));
+    return data;
+  };
+  // While the server works the form is inert, so nothing can be typed that the save would miss.
+  const working = (text) => { card.inert = true; confirmBtn.dataset.label = confirmBtn.dataset.label || confirmBtn.textContent; confirmBtn.textContent = text; confirmBtn.classList.add('ia-working'); };
+  const idle = () => { card.inert = false; confirmBtn.textContent = confirmBtn.dataset.label; confirmBtn.classList.remove('ia-working'); };
+  const wireEmail = (btn, invoiceId, msgEl, onSent) => btn.addEventListener('click', async () => {
+    card.inert = true; // a change typed while the PDF is made would not be on it
+    try {
+      await loadInvoiceActions();
+      await emailInvoiceToClient(invoiceId, project, { btn, msgEl, onSent });
+    } catch (err) { msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; }
+    card.inert = false;
+  });
 
-    if (edit) {
-      confirmBtn.textContent = 'Saving...';
+  if (edit) {
+    const picked = () => centres.filter(c => c.include);
+    const snapshot = () => JSON.stringify({ claims: picked().map(toClaim), ...marks(picked()), ...details() });
+    const opened = snapshot();
+    const changed = () => snapshot() !== opened;
+    // something on the job not yet on any invoice starts ticked, so Save is offered from the start
+    const arrived = picked().some(c => billedLabour(c).some(r => r.source === 'shift') || c.materialRows.some(m => m.billable && !m.onInvoice) || c.items.some(it => !it.lineId));
+    refreshSave = () => { confirmBtn.hidden = !(arrived || changed()); };
+    ['input', 'change'].forEach(type => {
+      overlay.addEventListener(type, () => refreshSave());
+      overlay.querySelector('#ia-notes').addEventListener(type, () => refreshSave()); // the notes writer's own event does not bubble
+    });
+    refreshSave();
+
+    // after: 'stay' (the default), 'email' or 'close'. A fresh read follows a save, because a Stock item
+    // just added now has its own usage row: sending it again as new would take it out of Stock twice.
+    const save = async (after = 'stay') => {
+      const wrong = problem(picked());
+      if (wrong) { showError(wrong); return; }
+      msg.innerHTML = '';
+      confirmBtn.hidden = false;
+      working('Saving...');
+      let data;
       try {
-        const data = await post('update-invoice-lines', { invoiceId: edit.id, claims: picked.map(toClaim), ...marks(picked), ...dates });
-        overlay.remove();
-        if (typeof showToast === 'function') showToast(`${data.invoiceNumber} saved: ${money(data.oldTotal)} to ${money(data.newTotal)} ex GST`);
-        if (onDone) onDone(); else window.location.reload();
+        data = await post('update-invoice-lines', { invoiceId: edit.id, claims: picked().map(toClaim), ...marks(picked()), ...details() });
       } catch (err) {
-        msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = 'Save changes';
+        idle();
+        showError(friendlyError(err));
+        return;
       }
-      return;
+      if (made && after !== 'close') {
+        openInvoiceActualCostsPanel(project, { invoice: { id: edit.id }, onDone, made: { ...made, updated: true, emailNow: after === 'email', scroll: card.scrollTop, replace: overlay } });
+        return;
+      }
+      overlay.remove();
+      if (typeof showToast === 'function') showToast(`${data.invoiceNumber} saved: ${money(data.oldTotal)} to ${money(data.newTotal)} ex GST`);
+      if (onDone) onDone(); else window.location.reload();
+    };
+    const leave = () => { if (!made) overlay.remove(); else if (onDone) { overlay.remove(); onDone(); } else window.location.reload(); };
+    confirmBtn.addEventListener('click', () => save());
+    cancelBtn.addEventListener('click', () => {
+      if (!changed()) { leave(); return; }
+      msg.innerHTML = `
+        <div class="error-box" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <span style="margin-right:auto;">Your changes to ${escapeHtml(edit.invoice_number)} are not saved.</span>
+          <button type="button" id="ia-save-close-btn">Save and close</button>
+          <button type="button" class="secondary" id="ia-discard-btn">Discard</button>
+        </div>`;
+      msg.querySelector('#ia-save-close-btn').addEventListener('click', () => save('close'));
+      msg.querySelector('#ia-discard-btn').addEventListener('click', leave);
+    });
+    show();
+    if (made) {
+      card.scrollTop = made.scroll;
+      const emailBtn = overlay.querySelector('#ia-email-btn');
+      // unsaved changes go in first: this click saves, and the panel that comes back opens the email
+      emailBtn.addEventListener('click', (e) => { if (changed()) { e.stopImmediatePropagation(); save('email'); } });
+      wireEmail(emailBtn, edit.id, msg, () => { made.emailed = true; });
+      if (made.emailNow) emailBtn.click();
     }
+    return;
+  }
 
+  cancelBtn.addEventListener('click', () => overlay.remove());
+  confirmBtn.addEventListener('click', async () => {
+    const picked = centres.filter(c => c.include);
+    const wrong = problem(picked);
+    if (wrong) { showError(wrong); return; }
     const batches = mode === 'separate' ? picked.map(c => ({ claims: [toClaim(c)], ...marks([c]) })) : [{ claims: picked.map(toClaim), ...marks(picked) }];
-    confirmBtn.textContent = 'Creating...';
+    const dates = details();
+    msg.innerHTML = '';
+    working('Creating...');
     const created = [];
+    let failed = '';
     try {
       for (const batch of batches) created.push(await post('create-invoice', { projectId: project.id, ...batch, ...dates }));
-    } catch (err) {
-      msg.innerHTML = `${created.length ? `<div class="success-box">Created ${created.map(d => d.invoiceNumber).join(', ')} before this failed.</div>` : ''}<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-      if (created.length) {
-        confirmBtn.style.display = 'none';
-        overlay.querySelector('#ia-cancel-btn').textContent = 'Close';
-        overlay.querySelector('#ia-cancel-btn').addEventListener('click', () => window.location.reload());
-      } else {
-        confirmBtn.disabled = false;
-        confirmBtn.textContent = 'Create invoice';
-      }
+    } catch (err) { failed = friendlyError(err); }
+    if (!created.length) { idle(); showError(failed); return; }
+    // An invoice with no lines of its own (materials as one amount only) is edited on its own panel.
+    if (batches.length === 1 && batches[0].claims.some(c => c.items.length)) {
+      const { invoiceId, invoiceNumber, invoiceToken } = created[0];
+      openInvoiceActualCostsPanel(project, { invoice: { id: invoiceId }, onDone, made: { invoiceNumber, invoiceToken, scroll: card.scrollTop, replace: overlay } });
       return;
     }
-
-    msg.innerHTML = `
-      <div class="success-box">Created ${escapeHtml(created.map(d => d.invoiceNumber).join(', '))}.</div>
-      ${created.map(d => `
-        <label>${escapeHtml(d.invoiceNumber)} link</label><input readonly value="${escapeHtml(`${shareOrigin()}/invoice.html?token=${d.invoiceToken}`)}" onclick="this.select()" />
-        <button type="button" class="ia-email-btn" data-id="${escapeHtml(d.invoiceId)}" style="margin-top:8px;">Email ${escapeHtml(d.invoiceNumber)} to client</button>
-        <div class="ia-email-msg"></div>`).join('')}`;
-    msg.querySelectorAll('.ia-email-btn').forEach(b => b.addEventListener('click', () => loadInvoiceActions()
-      .then(() => emailInvoiceToClient(b.dataset.id, project, { btn: b, msgEl: b.nextElementSibling }))
-      .catch(err => { b.nextElementSibling.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; })));
-    confirmBtn.style.display = 'none';
-    overlay.querySelector('#ia-cancel-btn').textContent = 'Close';
-    overlay.querySelector('#ia-cancel-btn').addEventListener('click', () => window.location.reload());
+    showCreatedList(created, failed);
   });
+
+  // Several invoices made at once: the form goes, so no box is left that saves nothing.
+  function showCreatedList(created, failed) {
+    card.inert = false;
+    card.style.maxWidth = '560px';
+    card.innerHTML = `
+      <h2>Created ${escapeHtml(created.map(d => d.invoiceNumber).join(', '))}</h2>
+      ${failed ? `<div class="error-box">The rest were not made: ${escapeHtml(failed)} Close this and press Invoice actual costs again for what is left.</div>` : ''}
+      ${created.map(d => `
+        <div class="ia-made" style="border-top:1px solid var(--border); padding:10px 0;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <strong style="margin-right:auto;">${escapeHtml(d.invoiceNumber)}</strong>
+            <button type="button" class="secondary ia-open-btn">Open</button>
+            <button type="button" class="ia-email-btn">Email to client</button>
+          </div>
+          <input readonly aria-label="${escapeHtml(d.invoiceNumber)} link" value="${escapeHtml(`${shareOrigin()}/invoice.html?token=${d.invoiceToken}`)}" onclick="this.select()" style="margin:8px 0 0; padding:6px 8px; font-size:12px;" />
+          <div class="ia-email-msg"></div>
+        </div>`).join('')}
+      <button type="button" class="secondary" id="ia-close-btn">Close</button>`;
+    card.querySelectorAll('.ia-made').forEach((row, i) => {
+      const id = created[i].invoiceId, rowMsg = row.querySelector('.ia-email-msg');
+      wireEmail(row.querySelector('.ia-email-btn'), id, rowMsg);
+      row.querySelector('.ia-open-btn').addEventListener('click', () => loadInvoiceActions().then(() => openInvoicePanel(id))
+        .catch(err => { rowMsg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; }));
+    });
+    card.querySelector('#ia-close-btn').addEventListener('click', () => window.location.reload());
+  }
 }
 
 // A one-off item (item 63): description, quantity, price each ex GST and, for the job's margin, what it

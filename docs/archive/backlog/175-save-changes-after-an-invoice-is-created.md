@@ -1,10 +1,8 @@
 # 175. Save changes on an invoice straight after creating it
 
-**Status:** Building in `claude/sharp-sagan-z0ozfc`. Approved 22 Dec 2026 (Cooper). Bug fix, straight to `main`.
+**Status:** Built 22 Dec 2026, straight to `main` (bug fix). Spec A22.
 
-**Stage:** building
 
-**By:** Cooper
 
 **The problem (Cooper, 22 Dec 2026):** "When I create an invoice and then hit the show every line on a client's invoice it doesn't update the invoice. There needs to be a refresh or save button that pops up if edits are made on the invoice once it has already been created."
 
