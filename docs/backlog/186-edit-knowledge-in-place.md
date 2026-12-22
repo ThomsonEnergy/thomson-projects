@@ -46,7 +46,7 @@ How: the list and editor move out of the page into new `public/js/knowledge-list
 
 Touches: `public/knowledge.html`, `public/js/knowledge-list.js` (new), `netlify/functions/_shared/sparky-tools.js` (captions), a new migration (number taken at build).
 
-Overlaps: none (no branch, open PR or backlog plan changes `knowledge.html`).
+Overlaps: nothing being built. Plans 37, 89 and 90 also name `sparky-tools.js`; none is ready to build. No branch or open PR changes these files.
 
 Kind: Part A bug fix into `main`; Part B feature into `staging`. Part A no migration; Part B one migration with RLS (three new tables, delete policy), no money, stock or payroll.
 
