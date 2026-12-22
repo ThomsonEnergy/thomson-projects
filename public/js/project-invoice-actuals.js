@@ -117,7 +117,15 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   const isAgreementLine = (l) => /^Commercial agreement \(/.test(l.description || '');
   const isLessLine = (l) => /^Less: /.test(l.description || '') && !(l.time_entry_ids || []).length;
 
-  const centres = actuals.centres.map((c) => {
+  // A credit variation taken off this invoice when it was made (item 176): a stage below zero with no lines.
+  // Shown under the lines and counted in the total, never typed over or sent: the server keeps it.
+  const credits = ((edit && edit.invoice_claims) || [])
+    .map(k => ({ id: k.cost_centre_id, amount: r2((Number(k.labour_amount) || 0) + (Number(k.material_amount) || 0)) }))
+    .filter(k => k.amount < 0 && !editLines.some(l => l.cost_centre_id === k.id))
+    .map(k => ({ ...k, name: (actuals.centres.find(c => c.costCentreId === k.id) || {}).name || 'Variation' }));
+  const creditTotal = r2(credits.reduce((s, k) => s + k.amount, 0));
+
+  const centres = actuals.centres.filter(c => !credits.some(k => k.id === c.costCentreId)).map((c) => {
     const unbilledHours = r2((c.labourLines || []).filter(l => l.billable && !onInvoiceEntries.has(l.timeEntryId)).reduce((s, l) => s + l.hours, 0));
     // Bulk materials not yet invoiced: what has accrued less what earlier invoices took as a lump
     // (labour lines and itemised materials are already left out of both sides by the server).
@@ -300,6 +308,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         <label style="display:flex; align-items:center; gap:6px; margin:0; font-weight:400;"><input type="radio" name="ia-material-mode" value="bulk" style="width:auto;" /> Bulk (one amount)</label>
       </div>`}
       <div id="ia-centres"></div>
+      ${credits.map(k => `<p class="ia-credit" style="display:flex; justify-content:space-between; gap:8px; margin:0 0 6px; padding:0 12px; font-weight:600;"><span>Less credit: ${escapeHtml(k.name)}</span><span>${money(k.amount)}</span></p>`).join('')}
       <div id="ia-mode-wrap" style="margin-top:12px;"></div>
       <div class="grid cols-2">
         <div><label>Invoice date</label><input type="date" id="ia-date" value="${edit && edit.sent_at ? sydneyDateKey(new Date(edit.sent_at)) : new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' })}" /></div>
@@ -357,7 +366,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   let refreshSave = () => {}; // edit mode: shows or hides Save (set once the form is up)
   function refreshTotals() {
     const picked = centres.filter(c => c.include);
-    const total = picked.reduce((s, c) => s + centreTotal(c), 0);
+    const total = r2(picked.reduce((s, c) => s + centreTotal(c), 0) + creditTotal);
     const wasTotal = edit ? r2((edit.invoice_claims || []).reduce((s, k) => s + (Number(k.labour_amount) || 0) + (Number(k.material_amount) || 0), 0)) : 0;
     overlay.querySelector('#ia-total').textContent = picked.length
       ? `${mode === 'separate' && picked.length > 1 ? `${picked.length} invoices, ` : ''}${money(total)} ex GST${edit && Math.abs(total - wasTotal) > 0.004 ? ` (was ${money(wasTotal)})` : ''}`
@@ -633,6 +642,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     if (!picked.length) return 'Tick at least one cost centre.';
     const empty = picked.find(c => centreTotal(c) <= 0);
     if (empty) return `${empty.name} has nothing to invoice. Enter an amount, add a line, or untick it.`;
+    if (creditTotal < 0 && r2(picked.reduce((s, c) => s + centreTotal(c), 0) + creditTotal) <= 0) return `This invoice carries a ${money(-creditTotal)} credit, so it needs more than ${money(-creditTotal)} of work on it.`;
     if (picked.some(c => c.items.some(it => !(it.quantity > 0)))) return 'Every added item needs a quantity.';
     if (picked.some(c => billedLabour(c).some(r => !(r.hours > 0) || r.rate < 0))) return 'Every labour line needs hours and a rate. Untick Bill on a line you do not want to bill.';
     if (materialMode === 'itemised' && picked.some(c => billedMaterials(c).some(m => !(m.quantity > 0) || m.unitPrice < 0))) return 'Every material line needs a quantity and a price. Untick Bill on a line you do not want to bill.';
@@ -689,14 +699,6 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     card.inert = false;
   });
 
-  // A credit variation taken off this invoice (create-invoice adds it itself) is a stage with no lines, which
-  // this form cannot show and a save would drop: that invoice goes to its own panel, where the tick, dates and notes save.
-  const hasCredit = !!edit && (edit.invoice_claims || []).some(k => (Number(k.labour_amount) || 0) + (Number(k.material_amount) || 0) < 0 && !editLines.some(l => l.cost_centre_id === k.cost_centre_id));
-  if (made && hasCredit) {
-    show();
-    showCreatedList([{ invoiceId: edit.id, invoiceNumber: made.invoiceNumber, invoiceToken: made.invoiceToken }], '');
-    return;
-  }
   if (edit) {
     const picked = () => centres.filter(c => c.include);
     // what would be saved, in a fixed order: a line unticked and ticked again moves on screen but is no change
@@ -792,7 +794,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
     showCreatedList(created, failed);
   });
 
-  // Several invoices made at once (or one this form cannot edit): the form goes, so no box is left that saves nothing.
+  // Several invoices made at once: the form goes, so no box is left that saves nothing.
   function showCreatedList(created, failed) {
     card.inert = false;
     card.style.maxWidth = '560px';
