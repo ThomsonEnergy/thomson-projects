@@ -6,6 +6,9 @@
 //   buildRfc822(...)       the message as a string (Gmail's upload endpoint takes this)
 //   buildMimeMessage(...)  the same, base64url-encoded: the { raw } shape the JSON
 //                          endpoint wants (used when there are no attachments)
+//   sentRef (optional): { projectId, kind, senderId }, written as the X-TEops-Ref header. When the
+//                          database drops after Gmail has sent, the Gmail sync reads it back
+//                          (readSentRef) and puts the email on its job under its sender (item 178)
 
 // A header value is one line: a CR or LF inside it would start another header (a hidden Bcc or
 // Reply-To). Every value written below goes through this first.
@@ -26,6 +29,19 @@ function base64Body(text) {
   return Buffer.from(text || '', 'utf-8').toString('base64').replace(/.{76}/g, '$&\r\n');
 }
 
+// The X-TEops-Ref header: which job, what kind of email and who sent it. Ids only, never a name: the
+// person it is sent to can see it. Only believe it on mail Gmail itself marks as sent by us.
+const REF_HEADER = 'X-TEops-Ref';
+const REF_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const sentRefLine = (r) => ['job', 'kind', 'by'].map((k, i) => [k, [r.projectId, r.kind, r.senderId][i]]).filter(([, v]) => v).map(([k, v]) => `${k}=${headerSafe(v)}`).join('; ');
+// Back to { projectId, kind, senderId } (null for what is missing or not an id), or null with no header.
+function readSentRef(value) {
+  if (!value) return null;
+  const parts = Object.fromEntries(String(value).split(';').map((p) => p.trim().split('=')));
+  const id = (v) => (REF_UUID.test(v || '') ? v : null);
+  return { projectId: id(parts.job), kind: parts.kind || null, senderId: id(parts.by) };
+}
+
 // Header-safe filename: a plain ASCII fallback plus the real UTF-8 name (RFC 2231).
 function fileNameParams(name) {
   name = headerSafe(name);
@@ -37,7 +53,7 @@ function fileNameParams(name) {
 const newBoundary = () => `te_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
 
 // attachments: [{ filename, mime, content: Buffer }]
-function buildRfc822({ fromName, fromAddress, to, cc, subject, bodyText, bodyHtml, inReplyTo, references, attachments }) {
+function buildRfc822({ fromName, fromAddress, to, cc, subject, bodyText, bodyHtml, inReplyTo, references, attachments, sentRef }) {
   const headers = [
     `From: ${encodeHeaderWord(fromName)} <${headerSafe(fromAddress)}>`,
     `To: ${(Array.isArray(to) ? to : [to]).map(headerSafe).join(', ')}`,
@@ -47,6 +63,7 @@ function buildRfc822({ fromName, fromAddress, to, cc, subject, bodyText, bodyHtm
   headers.push('MIME-Version: 1.0');
   if (inReplyTo) headers.push(`In-Reply-To: ${headerSafe(inReplyTo)}`);
   if (references) headers.push(`References: ${headerSafe(references)}`);
+  if (sentRef && (sentRef.projectId || sentRef.senderId)) headers.push(`${REF_HEADER}: ${sentRefLine(sentRef)}`);
 
   // The readable part as { headerLine, lines } so it can sit at the top level or inside multipart/mixed.
   const readable = () => {
@@ -96,4 +113,4 @@ function buildMimeMessage(opts) {
     .replace(/=+$/, '');
 }
 
-module.exports = { buildMimeMessage, buildRfc822 };
+module.exports = { buildMimeMessage, buildRfc822, REF_HEADER, readSentRef };

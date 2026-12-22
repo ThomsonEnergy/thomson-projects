@@ -1,8 +1,6 @@
 # 178. Emails: no false "Not authorized", and no double sends
 
-**Status:** Part B building in `claude/blissful-bell-aid6ts`, ahead of PR 935 on Cooper's yes (23 Dec 2026). Part A live (spec A18).
-
-**Stage:** building
+**Status:** Built, straight to `main`: part A 22 Dec 2026, part B 23 Dec 2026 (ahead of PR 935 on Cooper's yes). Spec A18.
 
 **By:** Cooper
 
@@ -21,7 +19,7 @@ Part B, no double sends (own PR, after PR 935, which changes `send-recorded-emai
 5. Still not saved: the answer is a success with `saving: true`, the window closes and a message says "Sent. Still saving it to the job." No thread id yet, so every `onSent` and every caller of `sendRecordedEmail` / `sendAsUser` must cope with none.
 6. It finishes by itself: the 5 minute Gmail sync already brings in mail sent from sales@, but without the job or the sender. The email carries a header with the job, kind and sender ids; the sync reads it only on mail our own mailbox sent, and then links the job and the sender. To settle in the build: the ids go out to the client in that header (random ids, no names); sign them or use one random reference if a review prefers.
 
-To ask Cooper with part B: the Email owners tab on `assets.html` resends to every customer when some failed. Its button should send only to the ones that failed (`assets.html`, not in the yes for this item).
+As built (part B): the job link is saved before the email's own row, because the sync leaves an email alone once it has a row; each step gets 5 seconds, and the third failure or 11 seconds in all stops it. The header is not signed: the sync believes it only on mail Gmail marks as sent from our mailbox. Every step after a send (invoice history, draft, plan told, price sent, portal message) can fail without showing an error. Added in the build: when no answer comes back at all, the window says the email may have gone, and to check before sending again. Not finished by the sync: an invoice's or quote's own "sent" mark, if the database was down for that too. The Email owners button is item 190.
 
 Decided against: sending the email again by itself (the client could get it twice), and an Admin alert for each blip (noise).
 

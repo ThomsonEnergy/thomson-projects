@@ -11,7 +11,7 @@
 
 const { requireActiveUser } = require('./_shared/require-active-user');
 const { refusedAnswer } = require('./_shared/check-caller');
-const { sendAsUser } = require('./_shared/send-recorded-email');
+const { sendAsUser, afterSend } = require('./_shared/send-recorded-email');
 const E = require('./_shared/schedule-emails');
 const { portalLine } = require('./_shared/portal-mail');
 
@@ -51,8 +51,14 @@ exports.handler = async (event) => {
           emailed = true;
         } else warning = 'Saved in the portal, but there is no client email on this job, so no email went.';
       }
-      const { error } = await admin.from('job_client_messages').insert({ project_id: project.id, author_id: user.id, body: text, emailed_at: emailed ? new Date().toISOString() : null });
-      if (error) throw error;
+      const save = async () => {
+        const { error } = await admin.from('job_client_messages').insert({ project_id: project.id, author_id: user.id, body: text, emailed_at: emailed ? new Date().toISOString() : null });
+        if (error) throw error;
+        return true;
+      };
+      // emailed already: an error here would have them send it twice (item 178)
+      if (!emailed) await save();
+      else if (!(await afterSend('save it in the portal', save))) return json(200, { ok: true, emailed, warning: 'Emailed to the client, but it could not be saved in their portal. Do not send it again.' });
       await admin.from('activity_log').insert({ entity_type: 'project', entity_id: project.id, action: 'client_message_reply', changed_by: user.id, description: `${(me && me.full_name) || 'Someone'} wrote to the client${emailed ? ' (emailed)' : ''}: "${text.slice(0, 200)}"` });
       return json(200, { ok: true, emailed, warning });
     }
