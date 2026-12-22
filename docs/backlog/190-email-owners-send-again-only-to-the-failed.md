@@ -1,8 +1,10 @@
 # 190. Email owners: Send again goes only to the ones that failed
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. Build after PR 935 (item 157, Jasper) is on `staging`: it changes how this screen sends.
+**Status:** Building in `claude/blissful-bell-aid6ts`, straight to `main`, ahead of PR 935 on Cooper's yes (23 Dec 2026).
 
-**Stage:** ready to build
+**Stage:** building
+
+**By:** Cooper
 
 **The problem:** Assets > Email owners sends one email per customer. When some fail it lists them, but its Send button still emails every customer again, so the ones who already have it get it twice.
 
@@ -21,11 +23,11 @@
 - Changing the message after a failure: the button counts everyone again.
 - One answer that never comes back: that customer is listed as "may have gone" and the button does not count them.
 
-Touches: `public/assets.html`, `public/js/assets.js`, `netlify/functions/send-marketing-email.js` (new in PR 935).
+Touches: `public/assets.html`, `public/js/assets.js`, `public/project.html` (only the `?v=`).
 
-Overlaps: PR 935 (item 157, Jasper) changes all three files: build after it is on `staging`.
+Overlaps: PR 935 (item 157, Jasper) changes the same screen. This goes first, on lines his PR leaves alone where it can, with a note on his PR.
 
-Kind: update into `staging` (it builds on PR 935, which goes there first); no migration; no money, stock, RLS or payroll.
+Kind: bug fix, straight into `main`; no migration; no money, stock, RLS or payroll.
 
 Size: small, under an hour, one PR.
 
