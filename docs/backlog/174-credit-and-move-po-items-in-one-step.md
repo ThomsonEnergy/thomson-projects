@@ -1,6 +1,6 @@
 # 174. Move PO items off a credited invoice, and credit and move in one step
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Item 173 folded in, one build; Ask Finance yes.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Item 173 folded in; Ask Finance yes.
 
 **Stage:** ready to build
 
