@@ -1,8 +1,8 @@
 # 162. Urgent: messages that stay in front until seen
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Planned 21 Dec 2026 from Nathan's idea (record 7b1d988a).
+**Status:** Building in `claude/laughing-tesla-jhio6s` (batch 161). Approved 22 Dec 2026 (Cooper), record 7b1d988a.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
