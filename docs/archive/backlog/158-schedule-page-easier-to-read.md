@@ -1,6 +1,6 @@
 # 158. Schedule page easier to read at a glance
 
-**Status:** Built 22 Dec 2026 (Cooper, record dc60dbad), live 22 Dec 2026 (release PR 1053). What was built: spec A37.
+**Status:** Built 22 Dec 2026 (Cooper, record dc60dbad), live 22 Dec 2026 (release PR 1053). What was built: spec A37. Changed 23 Dec 2026: the Week track is fixed at 6:00 to 4:00 and no longer widens.
 
 **Stage:** live
 

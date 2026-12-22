@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): Schedule Week view boxes always cover 6am to 4pm, straight to the site, no migration: one late booking no longer shrinks every bar in the week, it stops at the edge with its real times. The Day board still widens (spec A37).
 - 23 Dec 2026 (Cooper): item 177 straight to the site, no migration: Inbox > Mine shows real conversations only, one row per job, search is an icon on a phone (spec A18). The Follow up button with an AI chase is held back as backlog 188 until staging has an AI key.
 - 23 Dec 2026 (Jasper): yes to making the TEops repo private (Free plan). Only the owner can flip it: clicks in `docs/OWNER_TODOS.md`; a chat then changes the staging test password. History searched, no keys. `CLAUDE.md`: GitHub does not enforce `check`, chats wait for the tick.
 - 23 Dec 2026 (Cooper): backlog 186 also gets a Close button that stays in view on a long Knowledge entry, one open at a time, and a PDF's title opens the PDF. Still ready to build.
