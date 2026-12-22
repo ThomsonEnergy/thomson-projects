@@ -218,7 +218,9 @@
     let savedForm = null; // the open form as it was last saved; null when no form is open
     let myRoleIsAdmin = false;
     // after a merge or an applied ABN: the list again, and the kept client open
-    const reloadClients = (openId) => loadClients().then(() => { if (openId && allClients.some(c => c.id === openId)) openClientForEdit(openId); });
+    const reloadClients = (openId) => loadClients().then(() => { if (!openId || !allClients.some(c => c.id === openId)) return;
+      if (allClients.some(c => c.id === editingClientId)) leaveForm(() => openClientForEdit(openId)); else openClientForEdit(openId); // the open one may be the one merged away
+    });
     // the charge rate levels (item 46): a new client starts on the default level; if the list cannot
     // load the box is left alone and not saved, so a client's level is never wiped by mistake
     let rateCardsLoaded = false;
@@ -252,6 +254,7 @@
       .map(f => f.matches('input, select, textarea') ? (f.type === 'checkbox' ? f.checked : f.value) : f.matches('.contact-row, .site-row') ? 'row' : null).filter(v => v !== null));
     const formChanged = () => savedForm !== null && formNow() !== savedForm;
     function leaveForm(go) {
+      if (document.getElementById('save-client-btn').disabled) { showToast('Still saving. Try again in a moment.'); return; }
       if (!formChanged()) { go(); return; }
       askSaveFirst({ save: () => { showEditTab(); return saveClient(); }, leave: () => { savedForm = null; go(); } });
     }
@@ -264,14 +267,20 @@
       document.getElementById('edit-tab-btn').style.display = 'none';
       document.querySelector('.settings-tab[data-panel="list"]').click();
     }
-    document.getElementById('client-jobs').addEventListener('click', (e) => {
-      const link = e.target.closest('a');
-      if (!link || e.ctrlKey || e.metaKey || e.shiftKey || !formChanged()) return;
+    // Any link to another page of the app: a job, + New quote, the menu, a top bar search result.
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('a[href^="/"]:not([target])');
+      if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || !formChanged()) return;
       e.preventDefault();
-      leaveForm(() => { window.location.href = link.href; });
+      const id = editingClientId;
+      leaveForm(() => { setClientUrl(id); window.location.href = link.href; }); // saving closes the form; Back still returns to this client
     });
     // Back can bring this page out of the browser's memory: read it again, the job may have moved on.
-    window.addEventListener('pageshow', (e) => { if (e.persisted && editingClientId && !formChanged()) reloadClients(editingClientId); });
+    window.addEventListener('pageshow', async (e) => {
+      if (!e.persisted || !editingClientId || formChanged()) return;
+      await loadClients();
+      if (editingClientId && !formChanged()) openClientForEdit(editingClientId);
+    });
     async function showClientJobs(c, opts) {
       const el = document.getElementById('client-jobs');
       if (clientJobsError) { el.innerHTML = `<div class="error-box">Jobs did not load: ${escapeHtml(clientJobsError)}</div>`; return; }
@@ -360,7 +369,7 @@
       editingClientId = null;
       document.getElementById('edit-heading').textContent = 'New client';
       document.getElementById('client-reach').innerHTML = '';
-      document.getElementById('client-jobs').innerHTML = '';
+      renderClientJobs(document.getElementById('client-jobs'), null);
       document.getElementById('c-name').value = '';
       document.getElementById('c-email').value = '';
       document.getElementById('c-phone').value = '';
@@ -437,7 +446,7 @@
       listEl.querySelectorAll('.project-list-item').forEach(row => {
         row.addEventListener('click', () => {
           const id = row.dataset.id, opts = { hits: hits.get(id) };
-          if (id === editingClientId) { showEditTab(); showClientJobs(allClients.find(c => c.id === id), opts); return; } // already open: keep what is typed
+          if (id === editingClientId && formChanged()) { showEditTab(); showClientJobs(allClients.find(c => c.id === id), opts); return; } // keep what is typed
           leaveForm(() => openClientForEdit(id, opts));
         });
       });
@@ -476,9 +485,9 @@
       document.getElementById('c-abn').value = c.abn || '';
       document.getElementById('c-terms').value = c.payment_terms || 'cod';
       document.getElementById('c-rate-card').value = c.rate_card_id || '';
-      renderClientAgreement(c, { reopen: () => loadClients().then(() => openClientForEdit(c.id)) });
+      renderClientAgreement(c, { reopen: () => reloadClients(c.id) });
       // The portal card's code is downloaded the first time a client is opened, so the page stays under its weight budget.
-      loadClientPortalJs().then(() => renderClientPortal(c, { reopen: () => loadClients().then(() => openClientForEdit(c.id)) }));
+      loadClientPortalJs().then(() => renderClientPortal(c, { reopen: () => reloadClients(c.id) }));
       loadClientStatementJs().then(() => renderClientStatement(c)).catch((err) => showToast(err.message, { error: true }));
       document.getElementById('c-type').value = c.client_type || 'individual';
       document.getElementById('c-notes').value = c.notes || '';

@@ -3,7 +3,7 @@
 // clients.html. Reads projects and the jobs_list_facts RPC (coming bookings); writes nothing.
 //   readClientJobs()               every job and quote linked to a client, newest first
 //   clientJobsIndex(rows)          { of(clientId), counts(clientId), find(text) } over those rows
-//   renderClientJobs(el, client, jobs, { hits, siteId })   draws the tile. hits: ids to open it at;
+//   renderClientJobs(el, client, jobs, { hits, siteId })   draws the tile (client null: clears it). hits: ids to open it at;
 //                                  siteId: only that site's jobs
 //   askSaveFirst({ save, leave })  the "Save changes to this client first?" sheet
 // Needs supabase-client.js. js/jobs-columns.js (the stage colours and dates of the Jobs page) comes
@@ -108,12 +108,14 @@ function cjStyles() {
   document.head.appendChild(s);
 }
 
-const loadJobsColumnsJs = () => loadJsOnce('/js/jobs-columns.js?v=6', () => typeof jcDate === 'function');
+let cjColumns = null; // one download, however fast clients are opened
+const loadJobsColumnsJs = () => (cjColumns = cjColumns || loadJsOnce('/js/jobs-columns.js?v=6', () => typeof jcDate === 'function').catch((err) => { cjColumns = null; throw err; }));
 
 async function renderClientJobs(el, client, jobs, { hits = new Set(), siteId = '' } = {}) {
   const mine = (el._cjDraw = {}); // a later draw (another client opened meanwhile) wins
   cjStyles();
   el.innerHTML = '';
+  if (!client) return;
   await loadJobsColumnsJs();
   if (el._cjDraw !== mine) return;
 
@@ -195,7 +197,7 @@ function askSaveFirst({ save, leave }) {
       <button type="button" class="te-sheet-item" data-do="save">Save</button>
       <button type="button" class="te-sheet-item is-danger" data-do="leave">Leave without saving</button>
       <button type="button" class="secondary" data-do="stay">Stay</button>
-    </div>`, { maxWidth: 400, closeOnBackdrop: true });
+    </div>`, { maxWidth: 400 });
   overlay.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-do]');
     if (!btn) return;
