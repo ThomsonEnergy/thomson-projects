@@ -6,7 +6,7 @@ Live progress on the outside accounts (D-U-N-S, Apple, Twilio, Telstra, Google W
 
 ## Left over from shipped items
 
-- **Item 165, subcontract install rate card (approved 23 Dec 2026), Jasper:** (1) once item 157 (PR 935) is on staging the Hold clears: new chat on Fable 5.2, `/effort xhigh`, type `Build batch 165`. (2) Before you send the rate card link to anyone, open the New Energy Tech Consumer Code and check the workmanship warranty it asks for: the card says 5 years, taken from retailer pages, not the code itself.
+- **Item 165, subcontract install rate card, Jasper:** before you send the rate card link to anyone, open the New Energy Tech Consumer Code and check the workmanship warranty it asks for: the card says 5 years, taken from retailer pages, not the code itself. The terms are edited under the card on the Prebuilds page.
 - **Item 188, an AI key for the staging site (23 Dec 2026), Jasper or Cooper:** https://staging--thomsonprojects.netlify.app, log in as admin@staging.test, Settings > Dev Mode password > Enable Dev Mode > API Keys > paste the Anthropic key > Save keys. Then tell a chat "key is in, test item 188": the Follow up button in Inbox > Mine is written and waits only on that.
 - **Item 162, Urgent messages (live 22 Dec 2026), Cooper:** have someone send you an urgent chat message and check your phone buzzes; leave it unseen and it should buzz once more an hour later, then tap Seen on Home.
 - **Item 123 B7 (21 Dec 2026), Jasper or Cooper:** name any other job tasks you find unnecessary, and a chat removes them from the task templates.

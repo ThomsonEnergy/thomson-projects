@@ -1,8 +1,10 @@
 # 165. Subcontract solar install rate card
 
-**Status:** Approved 23 Dec 2026 (Jasper). Ready to build. Waits for item 157.
+**Status:** Building in `claude/vigilant-cannon-x955i5` (approved 23 Dec 2026, Jasper).
 
-**Stage:** ready to build
+**Stage:** building
+
+**By:** Jasper
 
 **The ask (owner, 21 Dec 2026):** a rate card for installing solar for other solar companies. They supply panels, inverters, rail and batteries; we use our own cable and conduit. A charge for extra rail, mids and ends when they do not supply enough.
 
@@ -184,7 +186,7 @@ Built in three parts (owner's rule, 20 Dec 2026): the migration (supabase-builde
 
 Touches: `public/js/supabase-client.js` (the Kind of work option), `public/prebuilds.html`, `public/js/service-prices.js`, `public/js/prebuild-form.js`, `public/service-prices.html`, `public/js/job-type.js`, `public/js/job-service.js`, `public/job-sheet.html`, `public/my-day.html`, `public/js/portal.js`, `public/js/project-invoice-actuals.js`, `public/booking-questions.html`, `netlify/functions/_shared/service-jobs.js`, `netlify/functions/_shared/portal-requests.js`, `netlify/functions/_shared/job-actuals.js`, `netlify/functions/service-job.js`, `netlify/functions/service-prices.js`, `netlify/functions/service-booking.js`, one migration.
 
-Overlaps (checked 23 Dec 2026): item 157 (PR 935, Jasper's, building) adds one line each to `booking-questions.html` and `service-prices.html`, so the pile holds this until 157 is on staging. Not a hold: item 1 (PR 877, draft) changes `supabase-client.js` and only version numbers or a few lines in `job-sheet.html`, `my-day.html` and `prebuilds.html`; item 113 (PR 629, draft) names the same three and `prebuild-form.js`; item 111 (PR 607, draft) changes `portal.js`; item 105 (PR 560, paused) names `prebuilds.html` and `prebuild-form.js`.
+Overlaps (checked 23 Dec 2026): item 157 (PR 935, Jasper's, building) adds one line each to `booking-questions.html` and `service-prices.html`, one script tag in each. The owner said build it anyway (23 Dec 2026): the lines do not clash. Not a hold: item 1 (PR 877, draft) changes `supabase-client.js` and only version numbers or a few lines in `job-sheet.html`, `my-day.html` and `prebuilds.html`; item 113 (PR 629, draft) names the same three and `prebuild-form.js`; item 111 (PR 607, draft) changes `portal.js`; item 105 (PR 560, paused) names `prebuilds.html` and `prebuild-form.js`.
 
 Kind: feature into `staging`; migration yes; money yes (what a client is invoiced), so a backup before the production migration; stock no; no new tables or RLS; payroll no.
 
