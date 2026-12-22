@@ -1,6 +1,6 @@
 # 179. Every job on the client card
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. No migration. Build after PR 935 is on `staging`.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Build after PR 935 is on `staging`.
 
 **Stage:** ready to build
 

@@ -1,6 +1,6 @@
 # 182. Job paperwork: ask for what is missing, and a "first time" score
 
-**Status:** Saved for later 22 Dec 2026 (Cooper). Suggest it in any bonus, KPI or score plan.
+**Status:** Saved for later 22 Dec 2026 (Cooper).
 
 **Stage:** idea
 

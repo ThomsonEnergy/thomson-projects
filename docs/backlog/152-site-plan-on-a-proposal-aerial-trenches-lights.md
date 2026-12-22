@@ -1,6 +1,6 @@
 # 152. Site plan on any proposal: aerial picture to scale, trenches and garden lights
 
-**Status:** Replaced 17 Dec 2026 by item 153 (the Plan builder page): the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask.
+**Status:** Replaced 17 Dec 2026 by item 153: the site plan box on the quote is not built. Kept for the drawing set and the owner's first ask.
 
 **Stage:** planned
 

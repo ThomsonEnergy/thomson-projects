@@ -47,14 +47,16 @@ function leadJobFields(lead) {
 
 // The client with the lead's email, or failing that its phone (a shared landline must not beat the
 // right email). The oldest wins when two share it; null when there is none. Throws when the lookup
-// itself fails: a failed lookup must not make a duplicate client.
+// itself fails: a failed lookup must not make a duplicate client. The client found is checked against
+// the lead again: the API reads a * as "anything", and anyone can type one on the website form.
 async function findClientForLead(lead) {
+  const plain = (v) => String(v || '').trim().toLowerCase();
   const exactly = (v) => String(v).trim().replace(/[\\%_]/g, (m) => '\\' + m);   // ilike without wildcards: Jane@x.com is jane@x.com
   for (const col of ['email', 'phone']) {
     if (!lead[col]) continue;
     const { data, error } = await supabaseClient.from('clients').select('*').ilike(col, exactly(lead[col])).order('created_at').limit(1).maybeSingle();
     if (error) throw error;
-    if (data) return data;
+    if (data && plain(data[col]) === plain(lead[col])) return data;
   }
   return null;
 }

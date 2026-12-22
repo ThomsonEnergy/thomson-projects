@@ -1,10 +1,12 @@
 # 167. Job page small things: contact roles, photo zoom, invoice sent date
 
-**Status:** Parts A and B live 21 Dec 2026 (release PR 1001, migration 20270202000000, spec A17, A06). Part C (photo zoom) after Jasper's PRs 935 and 936.
+**Status:** Parts A and B live 21 Dec 2026. Part C (photo zoom) after Jasper's PRs 935 and 936.
 
 **Stage:** planned
 
 **By:** Cooper
+
+Parts A and B: release PR 1001, migration 20270202000000, spec A17 and A06.
 
 **The problem (Cooper, 2 to 6 Dec 2026; records 33947059, e00de6fb, 2bd64d67):** contacts: "choose custom and fill in my own description of the persons role. i also want the option to choose tenant". Photos: "on the computer give the option to zoom into the image". Invoice sent tab: "another column with the date the invoice was sent to the client. also when scrolling down the page, make the column title stay visible".
 
