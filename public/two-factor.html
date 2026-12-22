@@ -84,7 +84,14 @@
     const $ = (id) => document.getElementById(id);
     const msg = $('tf-msg');
     const raw = new URLSearchParams(location.search).get('next') || '';
-    const next = raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/two-factor.html') ? raw : '/home.html';
+    // Only a page on this site: the address is worked out the way the browser will, so tricks like
+    // a backslash or a tab after the first slash cannot send anyone to another site.
+    const next = (() => {
+      try {
+        const u = new URL(raw, location.origin);
+        return raw.startsWith('/') && u.origin === location.origin && u.pathname !== '/two-factor.html' ? u.pathname + u.search + u.hash : '/home.html';
+      } catch (e) { return '/home.html'; }
+    })();
 
     // A missed setting at Supabase (or any other failure to start) never traps anyone: they carry on
     // and are asked again the next time they open TEops.
@@ -110,9 +117,10 @@
         return;
       }
 
-      // Clear any set up that was started and never finished, so the new code is the only one.
+      // Clear set ups started and never finished, once they are 10 minutes old (a younger one may be
+      // open in another tab, and its code must still work there).
       for (const f of factors.all) {
-        if (f.factor_type === 'totp' && f.status === 'unverified') await supabaseClient.auth.mfa.unenroll({ factorId: f.id });
+        if (f.factor_type === 'totp' && f.status === 'unverified' && Date.now() - new Date(f.created_at).getTime() > 10 * 60 * 1000) await supabaseClient.auth.mfa.unenroll({ factorId: f.id });
       }
 
       const { data: enrolled, error } = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', issuer: 'TEops' });

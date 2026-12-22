@@ -7,7 +7,12 @@
 --         old token at once, not when it runs out up to an hour later (a token with no session id,
 --         which only Supabase itself can make, skips this part);
 --      b. the code typed this session (the token's level is aal2) for anyone who has two-step
---         login set up. Tables, files, live updates and the API all follow.
+--         login set up;
+--      c. Admin and Finance set up first, once two-step login is in use on the project (anyone
+--         has a code, which proves Supabase has it switched on). Before that nothing is asked, so
+--         a missed switch at Supabase never locks anyone out. Setting up goes through Supabase's
+--         sign-in server, not this gate, so a person refused here can still set up.
+--      Tables, files, live updates and the API all follow.
 --      api_gate() says which part is missing, in plain words, with the reason as the hint.
 --   2. staff_logins.session_id and .unreported: which Supabase session a sign-in record is for, so
 --      the 10 minute sweep (sweep-sign-ins.js) finds sessions the sign-in page never reported.
@@ -15,7 +20,8 @@
 --   4. reset_two_step(p_user): removes a person's codes and ends every session of theirs, all or
 --      nothing. For reset-two-factor.js (Admin only). Server only.
 --
--- Off switch for 1 (back to part 2's active check only, nothing else changes):
+-- Off switch for 1 (back to part 2's active check only, nothing else changes; the functions'
+-- matching check in _shared/check-caller.js then still asks for the code and the set up):
 --   create or replace function public.login_state() returns text language sql stable
 --     security definer set search_path = public as $f$
 --     select case when coalesce((select active from profiles where id = auth.uid()), false)
@@ -23,6 +29,19 @@
 -- Every step below is safe to run twice.
 
 -- 1. The gate reads the session -----------------------------------------------------------------
+
+-- Two-step login works on this project: someone has set up a code.
+create or replace function public.two_step_in_use()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from auth.mfa_factors where status = 'verified');
+$$;
+revoke execute on function public.two_step_in_use() from public, anon, authenticated;
+grant execute on function public.two_step_in_use() to service_role;
 
 create or replace function public.login_state()
 returns text
@@ -42,6 +61,10 @@ as $$
     when coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
       and exists (select 1 from auth.mfa_factors f where f.user_id = auth.uid() and f.status = 'verified')
       then 'code_needed'
+    when coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2'
+      and (select role from profiles where id = auth.uid()) in ('admin', 'finance')
+      and public.two_step_in_use()
+      then 'set_up_needed'
     else 'ok'
   end;
 $$;
@@ -75,6 +98,7 @@ begin
   if v_state = 'ok' then return; end if;
   raise exception '%', case v_state
       when 'code_needed' then 'Type your two-step code to carry on.'
+      when 'set_up_needed' then 'Set up two-step login to carry on.'
       when 'signed_out' then 'This login has been signed out. Log in again.'
       else 'This login is not an active staff account.'
     end

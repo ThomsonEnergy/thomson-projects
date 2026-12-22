@@ -20,8 +20,7 @@
 // Writes: staff_logins, activity_log, notifications (create_notification). Rows are kept 12 months.
 
 const { getAdminClient } = require('./_shared/require-admin');
-const { requireActiveUser } = require('./_shared/require-active-user');
-const { claimsOf } = require('./_shared/check-caller');
+const { checkCaller, claimsOf } = require('./_shared/check-caller');
 const { browserName, nameOf, tellAdmins } = require('./_shared/sign-ins');
 const { allAuthUsers } = require('./_shared/auth-users');
 const { ipOf } = require('./_shared/client-ip');
@@ -35,7 +34,9 @@ const WRONG_MINUTES = 15;     // ... inside this many minutes tell Admin
 const PER_IP_HOUR = 30;       // wrong tries counted from one address in an hour
 
 async function signedIn(event, device, reset) {
-  const auth = await requireActiveUser(event);
+  // An Admin or Finance login about to set up two-step login is still recorded, so the sweep does
+  // not report it. Someone with a code is recorded only once it is typed.
+  const auth = await checkCaller(event, { name: 'record-login', beforeSetUp: true });
   if (!auth) return json(401, { ok: false });
   const admin = auth.supabaseAdmin;
   const ip = ipOf(event);

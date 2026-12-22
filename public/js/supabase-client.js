@@ -21,18 +21,16 @@ window.__teLogout = async () => {
   await supabaseClient.auth.signOut();
   window.location.href = '/login.html';
 };
-// Every page's own #logout-link handler runs after this capture-phase guard, so the same
-// question is asked there without touching those pages.
+// Capture phase: asks before each page's own #logout-link handler runs.
 document.addEventListener('click', (e) => {
   const a = e.target.closest && e.target.closest('#logout-link');
   if (!a) return;
   if (!confirm('Log out of TEops?')) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 
-// Asks Supabase whether this browser's session is still alive. Only a
-// definite rejection logs out: offline or a server hiccup leaves it alone.
+// Is this browser's session still alive? Only a definite no logs out (offline or a hiccup does not).
 let sessionCheck = null;
-let checkedUser = null; // from the last check
+let checkedUser = null, profileRefused; // from the last checks
 function checkSessionAlive() {
   if (sessionCheck) return sessionCheck;
   sessionCheck = (async () => {
@@ -81,8 +79,8 @@ async function twoStepPage(profile) {
     const { data } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
     return data && data.currentLevel !== 'aal2' ? '/login.html' : null;
   }
-  try { if (sessionStorage.getItem('te-two-step-later')) return null; } catch (e) { /* blocked */ }
-  return profile && isFinanceRole(profile.role) ? '/two-factor.html?next=' + encodeURIComponent(location.pathname + location.search) : null;
+  let later; try { later = sessionStorage.getItem('te-two-step-later'); } catch (e) { /* blocked */ }
+  return (profile ? !later && isFinanceRole(profile.role) : profileRefused === 'set_up_needed') ? '/two-factor.html?next=' + encodeURIComponent(location.pathname + location.search) : null;
 }
 
 async function requireLogin() {
@@ -2189,7 +2187,7 @@ function getMyProfile() {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) return null;
     const { data, error } = await supabaseClient.from('profiles').select(MY_PROFILE_COLS).eq('id', session.user.id).maybeSingle();
-    if (error) { console.error('getMyProfile failed:', error.message); return null; } // not kept, so the next call tries again
+    if (error) { profileRefused = error.hint; console.error('getMyProfile failed:', error.message); return null; } // not kept, so the next call tries again
     _myProfile = data || null;
     saveCachedProfile(_myProfile);
     return _myProfile;

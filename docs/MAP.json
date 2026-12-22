@@ -1535,7 +1535,6 @@
 ["fn record-login","_shared/auth-users","u"],
 ["fn record-login","_shared/check-caller","u"],
 ["fn record-login","_shared/client-ip","u"],
-["fn record-login","_shared/require-active-user","u"],
 ["fn record-login","_shared/require-admin","u"],
 ["fn record-login","_shared/sign-ins","u"],
 ["fn refer","_shared/referrals","u"],

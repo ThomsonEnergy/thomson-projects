@@ -126,6 +126,11 @@
       btn.disabled = true; btn.textContent = 'Checking...';
       const result = await verifyCode(box.value);
       btn.disabled = false; btn.textContent = 'Log in';
+      if (result.ended) { // the sign-in was ended meanwhile (Reset, or Log out elsewhere)
+        showPasswordForm();
+        document.getElementById('msg').innerHTML = `<div class="error-box">${escapeHtml(result.error)}</div>`;
+        return;
+      }
       if (result.error) {
         msg.innerHTML = `<div class="error-box">${escapeHtml(result.error)}</div>`;
         box.value = ''; box.focus();
@@ -134,13 +139,18 @@
       if (afterCode) await afterCode();
     });
 
-    document.getElementById('code-cancel').addEventListener('click', async (e) => {
-      e.preventDefault();
-      await supabaseClient.auth.signOut({ scope: 'local' });
+    function showPasswordForm() {
       afterCode = null;
+      document.getElementById('code-msg').innerHTML = '';
       document.getElementById('code-form').style.display = 'none';
       document.getElementById('login-form').style.display = 'block';
       document.getElementById('email').focus();
+    }
+
+    document.getElementById('code-cancel').addEventListener('click', async (e) => {
+      e.preventDefault();
+      await supabaseClient.auth.signOut({ scope: 'local' });
+      showPasswordForm();
     });
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -247,10 +257,12 @@
     });
 
     // Already logged in: straight to the landing page, or to the code step when the sign-in stopped
-    // at the password (the app sends a session like that back here).
+    // at the password (the app sends a session like that back here, and a reload or the home screen
+    // icon lands here too). That sign-in is recorded once the code is typed.
     if (!isRecovery) supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
       if (!session) return;
-      await finishSignIn(async () => { window.location.href = landingPage; });
+      if (await codeStepNeeded()) await finishSignIn(() => goIn(false));
+      else window.location.href = landingPage;
     });
   </script>
 </body>
