@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): backlog 189 planned: click the empty Search everything box and your last 5 jobs opened from it are there, the same on laptop and phone, no migration. Waiting on Cooper's yes.
 - 23 Dec 2026 (Jasper): WA company liability written up: a claim stops at the WA company unless a guarantee is signed, the director is personally on the hook (tax, super, safety) or the paperwork blurs the two companies. What protects it: `docs/WA_FIFO_WORK.md`.
 - 23 Dec 2026 (Jasper): item 169 on staging (PR 1128, migration 20270210000000, yes to the SQL): a day's site reports read together, doubles counted once or flagged. Production starts flag only (`site_report_doubles_auto` off). Spec A43.
 - 23 Dec 2026 (Jasper): WA company name still open. Payroll tax grouping follows control, not the name, so a different name does not avoid it. Using the Thomson Energy logo with the WA company's own legal name on everything is allowed. Options in `docs/WA_FIFO_WORK.md`.

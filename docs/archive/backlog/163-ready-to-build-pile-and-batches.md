@@ -1,6 +1,6 @@
 # 163. Ready to build pile, batched by shared pages
 
-**Status:** Built 21 Dec 2026, on `staging` (PR 947), waiting for release. No migration. The rule starts at the release. Spec A42.
+**Status:** Built 21 Dec 2026 (PR 947), live 22 Dec 2026 (release PR 1001). No migration. Spec A42.
 
 **By:** Jasper
 
