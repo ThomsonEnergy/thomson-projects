@@ -1,8 +1,8 @@
 # 178. Emails: no false "Not authorized", and no double sends
 
-**Status:** Approved 22 Dec 2026 (Cooper), bug fix, not started. Part B waits for PR 935.
+**Status:** Part A building in `claude/blissful-bell-aid6ts` (bug fix, approved 22 Dec 2026, Cooper). Part B waits for PR 935.
 
-**Stage:** planned
+**Stage:** building
 
 **By:** Cooper
 
