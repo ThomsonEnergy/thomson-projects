@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 175 planned (bug fix): changes made on an invoice after Create are lost (SI3063). Save button appears on a change, Email saves first, the quoted form too. No migration, 1 to 1.5 hours. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): batch 161 (items 161 and 162: My emails, Urgent messages) claimed, building in `claude/laughing-tesla-jhio6s`.
 - 22 Dec 2026 (Cooper): backlog 174 goes to Jasper to build on Fable, as 168 does (Cooper's account has no Fable). `docs/OWNER_TODOS.md`.
 - 22 Dec 2026 (Cooper): backlog 174 migration renumbered 20270205000000 (168 had 20270203000000 too). 174 stays its own batch: no file shared with batches 158, 161 or 170.
