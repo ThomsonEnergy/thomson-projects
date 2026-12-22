@@ -1,14 +1,14 @@
 # 186. Edit Knowledge in place
 
-**Status:** Planned 22 Dec 2026. Waiting on Cooper's yes.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **The idea (Cooper, 22 Dec 2026):** when editing something in Knowledge, tap where the writing is and edit it like a regular note.
 
 **Found (read from the code):** Edit is broken for every entry. `startEdit()` in `knowledge.html` picks "Paste text", then fires `change` on all three type buttons; the handler goes by whichever fired last (Upload a file), so the file box shows and the writing is hidden. Also: a Knowledge result in Search everything links to `?q=` but the page never reads it, so it opens the whole list; the date is when the entry was added, not last changed, and in the browser's own format (10/31/2026); a failed Delete says nothing; the list redraws every 5 seconds while a PDF is being read, which would wipe a note being typed in place.
 
-**Part A, bug fix (straight to `main`):** Edit shows the entry's text again, with the type buttons and file box hidden while editing. The Edit button shows for every login (Cooper, 22 Dec 2026: the crew add things on site); Delete stays with whoever added it and the pricing roles.
+**Part A, built 23 Dec 2026, straight to `main` (bug fix, not part of this build; spec A32):** Edit shows the entry's text again, with the type buttons and file box hidden while editing. The Edit button shows for every login (Cooper, 22 Dec 2026: the crew add things on site); Delete stays with whoever added it and the pricing roles.
 
 **Part B, edit in place (feature):**
 1. **Tap the writing and type.** The open text is the editor: cursor where you tapped, box as tall as the text. The title edits the same way, the category is a small pick beside it. The Edit button and the side form's edit mode go; the side form only adds.
@@ -48,12 +48,12 @@ Touches: `public/knowledge.html`, `public/js/knowledge-list.js` (new), `netlify/
 
 Overlaps: nothing being built. Plans 37, 89 and 90 also name `sparky-tools.js`; none is ready to build. No branch or open PR changes these files.
 
-Kind: Part A bug fix into `main`; Part B feature into `staging`. Part A no migration; Part B one migration with RLS (three new tables, delete policy), no money, stock or payroll.
+Kind: feature into `staging` (Part B only). One migration with RLS (three new tables, delete policy), no money, stock or payroll.
 
-Size: large. Part A under half an hour, Part B 5 to 6 hours, one PR each.
+Size: large, 5 to 6 hours of chat build time, one PR.
 
 Test on staging: admin@staging.test, Knowledge, add a note, tap its text, type, tap away, refresh. Then staff@staging.test: change the same note, and put the old copy back. The Sparky check needs the AI key on staging.
 
 Simpler: no Edit, Update or Cancel buttons and no side form to change a note. No toggle added.
 
-Best model: Opus 5.5, effort xhigh, because Part B adds three tables and changes who can delete (Part A alone: effort high).
+Best model: Opus 5.5, effort xhigh, because Part B adds three tables and changes who can delete.
