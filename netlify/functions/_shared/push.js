@@ -48,7 +48,7 @@ async function deliverPending(supabaseAdmin, { onlyIds = null, send = null, send
     return apns.send(token, n);
   });
 
-  let q = supabaseAdmin.from('notifications').select('id, user_id, kind, channel, title, body, link').is('pushed_at', null);
+  let q = supabaseAdmin.from('notifications').select('id, user_id, kind, channel, title, body, link, reminded_at').is('pushed_at', null);
   q = onlyIds ? q.in('id', onlyIds) : q.gt('created_at', new Date(Date.now() - 2 * 86400000).toISOString()).order('created_at').limit(300);
   const { data: rows, error } = await q;
   if (error) throw error;
@@ -74,7 +74,9 @@ async function deliverPending(supabaseAdmin, { onlyIds = null, send = null, send
   for (const n of toSend) {
     let reached = false, transient = false;
     for (const s of (subs || []).filter(x => x.user_id === n.user_id && !dead.has(x.id))) {
-      const msg = { id: n.id, title: n.title, body: n.body || '', url: n.link || '/home.html', tag: n.id, count: unread[n.user_id] || 0 };
+      // the hour-later push of an unseen urgent message needs its own tag, or the phone swaps it in without a sound
+      const again = n.kind === 'urgent' && n.reminded_at;
+      const msg = { id: n.id, title: again ? 'Not seen yet. ' + n.title : n.title, body: n.body || '', url: n.link || '/home.html', tag: again ? n.id + '-2' : n.id, count: unread[n.user_id] || 0 };
       try {
         if (s.platform === 'ios') await apnsSend(s.endpoint, msg);
         else await sendFn({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg));

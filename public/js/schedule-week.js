@@ -1,6 +1,10 @@
 // The Week view on the Schedule page (owner, 4 Dec 2026: "schedule needs a week view"): one row per
 // person, Monday to Friday across the top (Saturday and Sunday appear by themselves in a week that
-// has a weekend booking), every booking a one-line chip. Loaded by schedule.html.
+// has a weekend booking), every booking a bar on its own line. Loaded by schedule.html.
+// Each cell is a track from 6:00 to 4:00 (item 158): a bar starts at its start time and is as long as
+// its hours, so gaps show. A booking outside those hours widens the track for the whole week; the top
+// left corner says what the track covers. Text too long for its bar runs past the end in the muted
+// colour. The hours booked sit at the right of the cell: green for a full day, red over 10.
 //   Click a chip: the job opens. Right click: the menu (js/schedule-menu.js). Click and hold: drag it
 //   to another day or person, the grid scrolling when held near an edge. Click the empty part of a
 //   cell: that day opens in the Day view. A phone gets the same week as a day by day list, a tap
@@ -9,9 +13,10 @@
 //   ScheduleWeek.show({ el, date, staffList, myId, canEdit, onLabel(text, mondayStr), openDay(dateStr),
 //                       menuOpts() })  draws the week that holds `date`
 //   ScheduleWeek.reload()             draws it again after a change
+//   ScheduleWeek.trackFor(bookings, timesOf)  the hours to show, { start, end } in minutes (Day board too)
 // Reads schedule_assignments, leave_requests, public_holidays; writes through ScheduleMenu.change.
 // Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, sydneyDateKey, SCHEDULE_AWAY;
-// ScheduleMenu; LeaveHours. Grey "Not available" time (item 145) is a grey chip; dropping a booking on it asks
+// ScheduleMenu; LeaveHours; dragTilt from motion.js. Grey "Not available" time (item 145) is a grey bar and not counted; dropping a booking on it asks
 // first (ScheduleMenu.change).
 
 const ScheduleWeek = (() => {
@@ -30,6 +35,45 @@ const ScheduleWeek = (() => {
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     return d;
   }
+  const TRACK = { start: 6 * 60, end: 16 * 60 }; // what a cell covers in an ordinary week, in minutes
+  const LONG_DAY = 10; // hours booked: red past this
+  const mins = (t) => { const [h, m] = hhmm(t).split(':').map(Number); return h * 60 + m; };
+  // The hours to show for these bookings: 6:00 to 4:00, wider in whole hours when one falls outside.
+  // Grey time over all of it (all day) does not squash everyone else. The Day board opens on the same
+  // rule; timesOf lets it pass clocked times.
+  function trackFor(bookings, timesOf = (a) => ({ start: a.start_time, end: a.end_time })) {
+    const track = { ...TRACK };
+    bookings.forEach(a => {
+      const t = timesOf(a), start = mins(t.start), end = mins(t.end);
+      if (a.block_type === SCHEDULE_AWAY && start <= TRACK.start && end >= TRACK.end) return;
+      track.start = Math.min(track.start, Math.floor(start / 60) * 60);
+      track.end = Math.max(track.end, Math.ceil(end / 60) * 60);
+    });
+    return track;
+  }
+  const hourName = (m) => `${(m / 60) % 12 || 12}${m % 1440 < 720 ? 'am' : 'pm'}`;
+  // The hours a person is booked for that day; grey "Not available" time is not work.
+  function bookedHtml(list) {
+    const h = LeaveHours.round2(list.filter(a => a.block_type !== SCHEDULE_AWAY).reduce((sum, a) => sum + Math.max(0, mins(a.end_time) - mins(a.start_time)), 0) / 60);
+    return h ? `<span class="wk-hours${h > LONG_DAY ? ' long' : h >= LeaveHours.FULL_DAY ? ' full' : ''}" title="${h} hours booked">${h}h</span>` : '';
+  }
+  // One bar on its own line. The text is there twice in the same box, each copy cut off where the bar
+  // ends: bar colours on the bar, muted past it. A short bar late in the day has its text run back to
+  // the left, where the room is.
+  function barHtml({ from, to, track, cls, attrs, html }) {
+    const span = track.end - track.start;
+    from = Math.max(from, track.start); to = Math.min(to, track.end);
+    const width = Math.max(0.03, (to - from) / span);
+    const left = Math.max(0, Math.min(1 - width, (from - track.start) / span));
+    const back = width < 0.5 && 1 - left < left + width;
+    const room = back ? left + width : 1 - left;
+    const pc = (n) => `${Math.round(n * 10000) / 100}%`;
+    const on = pc(1 - width / room), off = pc(width / room);
+    const text = (kind, clip, extra) => `<span class="wk-text ${kind}" style="width:${pc(room / width)}; clip-path:inset(0 ${clip});"${extra}><span>${html}</span></span>`;
+    return `<div class="wk-line"><div class="wk-chip${cls}${back ? ' back' : ''}" style="left:${pc(left)}; width:${pc(width)};" ${attrs}>${
+      text('on', back ? `0 0 ${on}` : `${on} 0 0`, '')}${text('off', back ? `${off} 0 0` : `0 0 ${off}`, ' aria-hidden="true"')}</div></div>`;
+  }
+
   const label = (a) => (a.block_type === 'site_visit' && a.projects ? 'Site visit: ' : '') + ScheduleMenu.title(a);
   function chipClass(a, today) {
     const visit = a.block_type === 'site_visit' || a.block_type === 'site_inspection';
@@ -70,17 +114,27 @@ const ScheduleWeek = (() => {
     const byCell = {};
     bookings.forEach(a => { (byCell[a.staff_id + '|' + a.assignment_date] ||= []).push(a); });
     const leaveOn = (staffId, dateStr) => leave.find(l => l.staff_id === staffId && dateStr >= l.start_date && dateStr <= l.end_date);
-    const chip = (a) => `<div class="wk-chip${chipClass(a, today)}" data-id="${escapeHtml(a.id)}" title="${escapeHtml(`${hhmm(a.start_time)} - ${hhmm(a.end_time)}  ${label(a)}`)}"><span class="wk-time">${short(a.start_time)}-${short(a.end_time)}</span> ${escapeHtml(label(a))}</div>`;
-    const leaveChip = (l) => `<div class="wk-chip leave">${LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' leave' : 'Leave'}${l.leave_type ? ` (${escapeHtml(l.leave_type)})` : ''}</div>`;
+    const track = trackFor(bookings);
+    const chip = (a) => barHtml({
+      from: mins(a.start_time), to: mins(a.end_time), track, cls: chipClass(a, today),
+      attrs: `data-id="${escapeHtml(a.id)}" title="${escapeHtml(`${hhmm(a.start_time)} - ${hhmm(a.end_time)}  ${label(a)}`)}"`,
+      html: `<span class="wk-time">${short(a.start_time)}-${short(a.end_time)}</span> ${escapeHtml(label(a))}`,
+    });
+    const leaveText = (l) => (LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' leave' : 'Leave');
+    // a full day of leave fills the cell; leave by the hour has no set time, so its bar sits at the start
+    const leaveChip = (l) => barHtml({
+      from: track.start, to: LeaveHours.isPartDay(l) ? track.start + l.hours * 60 : track.end, track, cls: ' leave', attrs: '',
+      html: `${leaveText(l)}${l.leave_type ? ` (${escapeHtml(l.leave_type)})` : ''}`,
+    });
 
-    const head = `<div class="wk-corner"></div>` + shown.map(d => {
+    const head = `<div class="wk-corner" title="What each day's box covers">${hourName(track.start)} to ${hourName(track.end)}</div>` + shown.map(d => {
       const ds = key(d);
       return `<div class="wk-head${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}" data-date="${ds}">${d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}${holidayBadge(ds)}</div>`;
     }).join('');
     const rows = cfg.staffList.map(s => `<div class="wk-name">${escapeHtml(s.full_name || 'Unnamed')}${s.id === cfg.myId ? '<span class="you-tag">(you)</span>' : ''}</div>` + shown.map(d => {
-      const ds = key(d), l = leaveOn(s.id, ds);
+      const ds = key(d), l = leaveOn(s.id, ds), here = byCell[s.id + '|' + ds] || [];
       const fullLeave = l && !LeaveHours.isPartDay(l);
-      return `<div class="wk-cell${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}${ds < today ? ' past' : ''}${fullLeave ? ' on-leave' : ''}" data-date="${ds}" data-staff-id="${escapeHtml(s.id)}">${l ? leaveChip(l) : ''}${(byCell[s.id + '|' + ds] || []).map(chip).join('')}</div>`;
+      return `<div class="wk-cell${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}${ds < today ? ' past' : ''}${fullLeave ? ' on-leave' : ''}" data-date="${ds}" data-staff-id="${escapeHtml(s.id)}">${l ? leaveChip(l) : ''}${here.map(chip).join('')}${bookedHtml(here)}</div>`;
     }).join('')).join('');
 
     // phone: the same week as a list, a day at a time
@@ -89,8 +143,8 @@ const ScheduleWeek = (() => {
       const people = cfg.staffList.map(s => {
         const l = leaveOn(s.id, ds), mineHere = byCell[s.id + '|' + ds] || [];
         if (!l && !mineHere.length) return '';
-        return `<div class="wk-m-person"><div class="msb-name">${escapeHtml(s.full_name || 'Unnamed')}</div>
-          ${l ? `<div class="mobile-entry leave"><span>${LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' leave' : 'Leave'}</span></div>` : ''}
+        return `<div class="wk-m-person"><div class="msb-name">${escapeHtml(s.full_name || 'Unnamed')} ${bookedHtml(mineHere)}</div>
+          ${l ? `<div class="mobile-entry leave"><span>${leaveText(l)}</span></div>` : ''}
           ${mineHere.map(a => `<div class="mobile-entry${chipClass(a, today)}" data-id="${escapeHtml(a.id)}"><span>${escapeHtml(label(a))}</span><span class="me-time">${short(a.start_time)}-${short(a.end_time)}</span></div>`).join('')}</div>`;
       }).join('');
       return `<div class="mobile-staff-block${ds === today ? ' today' : ''}">
@@ -145,7 +199,7 @@ const ScheduleWeek = (() => {
     const startX = e.clientX, startY = e.clientY;
     const rect = chipEl.getBoundingClientRect();
     const scroller = chipEl.closest('.wk-scroll');
-    let float = null, target = null, lastX = startX, lastY = startY;
+    let float = null, tilt = null, target = null, lastX = startX, lastY = startY;
     const edge = ScheduleMenu.edgeScroller([scroller, document.scrollingElement], () => aim());
 
     function aim() {
@@ -166,11 +220,13 @@ const ScheduleWeek = (() => {
         float.classList.add('wk-float');
         float.style.width = rect.width + 'px';
         document.body.appendChild(float);
+        tilt = dragTilt(float);
         chipEl.classList.add('lifting');
         document.body.classList.add('schedule-dragging');
       }
       float.style.left = (lastX - (startX - rect.left)) + 'px';
       float.style.top = (lastY - (startY - rect.top)) + 'px';
+      tilt(lastX);
       aim();
       edge.at(lastX, lastY);
     }
@@ -217,5 +273,5 @@ const ScheduleWeek = (() => {
     document.addEventListener('keydown', onKey);
   }
 
-  return { show, reload, mondayOf };
+  return { show, reload, mondayOf, trackFor };
 })();

@@ -1,8 +1,8 @@
 # 161. My emails: my client conversations, who is waiting on who
 
-**Status:** Building in `claude/laughing-tesla-jhio6s` (batch 161). Approved 22 Dec 2026 (Cooper), record 19a9970c.
+**Status:** Built 22 Dec 2026, on `staging` with PR 1042 (batch 161). Spec A18. Approved 22 Dec 2026 (Cooper), record 19a9970c.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
@@ -35,3 +35,5 @@ Test on staging: sales@staging.test. Inbox > Mine: see the two groups; Settings 
 Simpler: nobody has to remember which clients they are waiting on or keep their own list; threads leave Mine by themselves when the job is archived. Adds one setting (follow-up days), kept as data so it can change without a build.
 
 Best model: Opus 5.5, effort high, because it is mostly page code with one setting column, no money, stock or RLS.
+
+**Changed while building:** a client email nobody has answered stays open when its job closes, so a question is never filed away; emails tagged to a quote close with the job made from it; Extend on a quote brings its emails back.

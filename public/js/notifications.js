@@ -9,7 +9,7 @@ const NOTIF_VAPID_PUBLIC = 'BPWaE-Nk0X9vEeR7Lq3MEtE8U7e7yDNu2DwyKFAdJAJFiWnPfmvO
 // who sees the tick box: nothing = everyone, 'pricing' = Admin, Finance and Sales,
 // 'finance' = Admin and Finance, 'ops' = the ops manager people set in Settings.
 const NOTIF_GROUPS = [
-  { name: 'Bell', note: 'Counted on the bell and sent to your phone.', kinds: [
+  { name: 'Bell', note: 'Counted on the bell and sent to your phone. Urgent messages always come through.', kinds: [
     ['tag', 'Tagged in a post or comment'],
     ['comment', 'Comments on my posts'],
     ['task_assigned', 'Tasks given to me'],
@@ -68,6 +68,9 @@ const NOTIF_GROUPS = [
       .nf-dot { width:9px; height:9px; border-radius:50%; background:transparent; margin-top:5px; flex-shrink:0; }
       .nf-item.unread .nf-dot { background:var(--accent); }
       .nf-item.unread .nf-title { font-weight:700; }
+      .nf-item.urgent { border-left:4px solid #c9353a; }
+      .nf-item.urgent .nf-dot { background:#c9353a; }
+      .nf-seen { margin:0 0 0 auto; width:auto; flex:none; align-self:center; min-height:36px; padding:6px 12px; font-size:12px; }
       .nf-title { font-size:14px; word-break:break-word; }
       .nf-body { font-size:12px; color:var(--muted); margin-top:2px; word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
       .nf-time { font-size:11px; color:var(--muted); margin-top:3px; }
@@ -153,9 +156,12 @@ const NOTIF_GROUPS = [
   // setPageTitle (supabase-client.js) keeps the record name in __teBaseTitle; the unread count goes in front
   window.__teApplyTitle = () => { document.title = (unread ? `(${unread}) ` : '') + (window.__teBaseTitle || baseTitle); };
   async function loadItems() {
-    const { data } = await supabaseClient.from('notifications').select('*').eq('user_id', me).eq('channel', 'bell').order('created_at', { ascending: false }).limit(40);
-    items = data || [];
+    const mine = () => supabaseClient.from('notifications').select('*').eq('user_id', me).eq('channel', 'bell').order('created_at', { ascending: false });
+    // urgent ones not seen yet stay on top, however old (item 162)
+    const [{ data: urgent }, { data }] = await Promise.all([mine().eq('kind', 'urgent').is('read_at', null), mine().limit(40)]);
+    items = (urgent || []).concat((data || []).filter(n => !isUrgent(n)));
   }
+  const isUrgent = (n) => n.kind === 'urgent' && !n.read_at;
 
   // ---------- panel ----------
   async function renderPanel() {
@@ -172,9 +178,10 @@ const NOTIF_GROUPS = [
     panel.innerHTML = `
       <div class="nf-head"><h3>Notifications</h3><button type="button" class="nf-link" id="nf-readall">Mark all read</button></div>
       ${items.length ? items.map(n => `
-        <div class="nf-item ${n.read_at ? '' : 'unread'}" data-id="${n.id}" data-link="${esc(n.link || '')}">
+        <div class="nf-item ${n.read_at ? '' : 'unread'} ${isUrgent(n) ? 'urgent' : ''}" data-id="${n.id}" data-link="${esc(n.link || '')}">
           <span class="nf-dot"></span>
           <div style="min-width:0;"><div class="nf-title">${esc(n.title)}</div>${n.body ? `<div class="nf-body">${esc(n.body)}</div>` : ''}<div class="nf-time">${ago(n.created_at)}</div></div>
+          ${isUrgent(n) ? '<button type="button" class="nf-seen">Seen</button>' : ''}
         </div>`).join('') : '<p class="subtitle" style="padding:16px 14px; margin:0;">Nothing to do. Tags, tasks, bookings and reminders show here. Chats and emails are under the Messages icon.</p>'}
       <div class="nf-foot">
         ${pushHtml}
@@ -219,18 +226,28 @@ const NOTIF_GROUPS = [
     await supabaseClient.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids).eq('user_id', me);
   }
 
+  // The count, the open list, and anything else on the page that shows notifications (js/urgent.js)
+  async function refresh() {
+    await loadCount();
+    if (open) { await loadItems(); await renderPanel(); }
+    window.dispatchEvent(new Event('te-notifications'));
+  }
+  window.teNotifRefresh = refresh;
+
   function wirePanel() {
     const panel = document.getElementById('notif-panel');
     panel.addEventListener('click', async (e) => {
       const item = e.target.closest('.nf-item');
       if (item) {
         const link = item.dataset.link;
-        await markRead([item.dataset.id]);
+        // an urgent one stays until Seen is pressed, so opening it does not count
+        if (e.target.closest('.nf-seen')) { e.target.disabled = true; await markRead([item.dataset.id]); await refresh(); return; }
+        if (!item.classList.contains('urgent')) await markRead([item.dataset.id]);
         if (link) window.location.href = link; else { await loadCount(); await loadItems(); await renderPanel(); }
         return;
       }
       const id = e.target.id;
-      if (id === 'nf-readall') { await markRead(items.filter(n => !n.read_at).map(n => n.id)); await Promise.all([loadCount(), loadItems()]); await renderPanel(); }
+      if (id === 'nf-readall') { await markRead(items.filter(n => !n.read_at && !isUrgent(n)).map(n => n.id)); await Promise.all([loadCount(), loadItems()]); await renderPanel(); }
       else if (id === 'nf-prefs-toggle') { prefsOpen = !prefsOpen; await renderPanel(); }
       else if (id === 'nf-on') {
         try { await enablePush(); pushMsg = ''; } catch (err) { pushMsg = `<span style="color:var(--red);">${esc(err.message)}</span>`; }
@@ -276,10 +293,10 @@ const NOTIF_GROUPS = [
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
 
     await loadCount();
-    setInterval(() => { loadCount(); if (open) loadItems().then(renderPanel); }, 60000);
+    setInterval(refresh, 60000);
     try {
       supabaseClient.channel('notif-' + me)
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${me}` }, () => { loadCount(); if (open) loadItems().then(renderPanel); })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${me}` }, refresh)
         .subscribe();
     } catch (e) { /* the 60 second refresh still keeps it current */ }
 

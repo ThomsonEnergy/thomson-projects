@@ -5,9 +5,10 @@
 // them) and the ones this person claimed. Two requests from the same phone show as one row, "asked
 // 2 times". Claim, Release, and Called (marks every request in the row completed).
 // Priority emails a customer has waited on for a working day or more (email_threads, last 30 days
-// only so the old backlog never floods it): in people's own inboxes, their own; in the shared inbox,
-// the ones assigned to them, and the unassigned ones for Admin and Sales. A row opens the Inbox on it
-// and goes once someone replies (send-recorded-email.js sets answered_at).
+// only so the old backlog never floods it) that nobody is handling: in people's own inboxes, their own;
+// in the shared inbox, for Admin and Sales. A row opens the Inbox on it and goes once someone replies
+// (send-recorded-email.js sets answered_at). The ones this person is handling are one line, "3 clients
+// replied", which opens Inbox > Mine (item 161, js/inbox-mine.js, loaded before this).
 // Reads callback_requests, email_threads, mailboxes (RLS limits both to what the person may see).
 // Writes callback_requests (claimed_by, status). The reminders are in send-notifications.js and remind-leads.js.
 
@@ -64,9 +65,8 @@ async function wouEmails(myUserId, myRole) {
   const box = Object.fromEntries((boxes || []).map(b => [b.id, b]));
   return (threads || []).filter(t => {
     const b = box[t.mailbox_id];
-    if (!b) return false;
-    if (b.kind !== 'shared') return b.owner_id === myUserId;
-    return t.assigned_to ? t.assigned_to === myUserId : WOU_SHARED_ROLES.includes(myRole);
+    if (!b || t.assigned_to === myUserId) return false;
+    return b.kind === 'shared' ? !t.assigned_to && WOU_SHARED_ROLES.includes(myRole) : b.owner_id === myUserId;
   });
 }
 
@@ -99,19 +99,20 @@ function wouEmailRow(t) {
 async function loadWaitingOnUs(myUserId, myRole) {
   const card = document.getElementById('waiting-card');
   if (!card) return;
-  let calls = [], emails = [];
-  try { [calls, emails] = await Promise.all([wouCalls(myUserId), wouEmails(myUserId, myRole)]); } catch (err) {
+  let calls = [], emails = [], replied = 0;
+  try { [calls, emails, replied] = await Promise.all([wouCalls(myUserId), wouEmails(myUserId, myRole), countMyClientReplies(myUserId)]); } catch (err) {
     card.style.display = 'block';
     card.innerHTML = `<h2>Waiting on us</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
     return;
   }
-  if (!calls.length && !emails.length) { card.style.display = 'none'; return; }
+  if (!calls.length && !emails.length && !replied) { card.style.display = 'none'; return; }
   const more = emails.length - WOU_MAX_EMAILS;
   card.style.display = 'block';
   card.innerHTML = `
-    <h2 style="margin-bottom:4px;">Waiting on us <span class="subtitle" style="font-size:13px;">${calls.length + emails.length}</span></h2>
+    <h2 style="margin-bottom:4px;">Waiting on us <span class="subtitle" style="font-size:13px;">${calls.length + emails.length + replied}</span></h2>
     <p class="subtitle" style="margin:0 0 8px; font-size:12px;">Stays here until it is done. Calls remind whoever claimed them (or Admin, Finance and Sales) 15 minutes before.</p>
     ${calls.map(g => wouCallRow(g, myUserId)).join('')}
+    ${replied ? `<a class="action-item link-quiet" href="/inbox.html?view=mine" style="text-decoration:none;"><span><strong>${replied} client${replied === 1 ? '' : 's'} replied</strong></span><span class="subtitle" style="font-size:12px; flex-shrink:0;">your emails &rarr;</span></a>` : ''}
     ${emails.slice(0, WOU_MAX_EMAILS).map(wouEmailRow).join('')}
     ${more > 0 ? `<a class="action-item link-quiet" href="/inbox.html">and ${more} more in the Inbox &rarr;</a>` : ''}
     <div id="wou-msg"></div>`;
