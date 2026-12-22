@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): migration 20270208000000 (item 176) is on production ahead of 20270206000000 and 20270207000000: at the next release `supabase db push` needs `--include-all`. Backups `backups.*_20261222_item176`, drop when happy.
 - 22 Dec 2026 (Cooper): item 176 built, straight to `main`: Edit amounts keeps a credit variation on the invoice and shows it. Migration 20270208000000. Spec A22.
 - 22 Dec 2026 (Cooper): backlog 176 planned (bug fix): Edit amounts drops a credit variation off a do and charge invoice. No live invoice affected. One function migration, 1 to 1.5 hours, before 174. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): the staging database had lost the server's right to run 30 functions (no invoice could be made there); the 6 invoicing needs were granted back by hand, the other 24 are not. Production has them all.
