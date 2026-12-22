@@ -1,8 +1,8 @@
 # 174. Move PO items off a credited invoice, and credit and move in one step
 
-**Status:** Planned 22 Dec 2026 (Cooper, after PO2031). Item 173 folded in, one build. Waiting on Cooper's answer on Ask Finance and yes.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Item 173 folded in, one build; Ask Finance yes.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **The problem (Cooper, 22 Dec 2026):** PO2031 (IDEAL ELECTRICAL SUPPLIERS): the exhaust fan and the 150 to 100 reducer were received to J7073 and billed on SI3034. SI3034 was then credited back in full, and the items belong on J7105. Move (and Send 2 lines to...) stops with "THRU ROOF EXHAUST FAN 4POLE150MM C/W DEKTITE has already been invoiced to the client on J7073, so it cannot come off that job." A credited item should move. Then: "give the option to just credit the materials and leave the labour etc." Today an item billed on the wrong job takes three trips: open the invoice, work out the item's price, issue a credit note with the labour zeroed by hand, push it to Xero, go back to the PO and Move. Cooper, 22 Dec 2026: build it all together, one build (this was items 173 and 174).
 
@@ -24,18 +24,16 @@
    - in Xero or paid: **Credit $611.90 + GST on SI3034 and move**: a credit note for just those items (point 2), then the move. It reaches Xero the same way as today (Cooper, 22 Dec 2026: keep the push as it is): it waits on the invoice with its Push to Xero button, and the panel ends on "Credit note made: push it to Xero from SI3034" with a link to the invoice. On a paid invoice the panel says it is left as account credit for the client (refunds stay on the invoice page).
    - invoice only part credited the old way and no item named: the panel shows the dollars of materials still billed and the Credit button for these items.
    - The button is a button to progress (`docs/MOTION.md` move 6): "Crediting... Moving... Done".
-6. **Ask Finance** (if Cooper says yes): a login that is not Finance or Admin sees the panel with "Only Finance or Admin can credit SI3034" and an **Ask Finance** button. Nobody is locked out: the item stays on J7073 until it is done, and the rest of the PO (other lines, receiving, bills) works as normal. The ask is saved on the PO line (where it is going, who asked, when; one column, cleared by the move) so the PO shows "Waiting on Finance: credit SI3034 to move the fan to J7105" and nobody asks twice. Finance and Admin get a bell with the PO link; it opens the panel with the job already picked, so it is one press. The asker gets a bell when it has moved. Any Finance or Admin login can do it, whoever was asked.
+6. **Ask Finance** (Cooper, 22 Dec 2026: yes): a login that is not Finance or Admin sees the panel with "Only Finance or Admin can credit SI3034" and an **Ask Finance** button. Nobody is locked out: the item stays on J7073 until it is done, and the rest of the PO (other lines, receiving, bills) works as normal. The ask is saved on the PO line (where it is going, who asked, when; one column, cleared by the move) so the PO shows "Waiting on Finance: credit SI3034 to move the fan to J7105" and nobody asks twice. Finance and Admin get a bell with the PO link; it opens the panel with the job already picked, so it is one press. The asker gets a bell when it has moved. Any Finance or Admin login can do it, whoever was asked.
 7. **Both jobs say what happened.** J7073's feed: "Fan moved to J7105, credited on SI3034." J7105's feed and its costs list: "Fan from J7073 (credited on SI3034), ready to invoice." It is unbilled on J7105, so the next invoice there picks it up by itself, at J7105's own price.
 8. SI3034 itself is not changed: its lines keep their text and prices. Its link to the moved cost row clears by itself (the existing `on delete set null`).
-
-**Question for Cooper:** Ask Finance (point 6), yes or no? Suggested: yes; without it a staff member has to remember to tell someone.
 
 **Done means:**
 1. Admin on staging: a job with a PO item on an invoice, credit note the invoice's materials only (Materials only choice: labour, STC and BSTC go to 0). Move the PO item to another job: it goes through and lands on the new job, ready to invoice; the PO Log says it came off after the credit.
 2. An invoice not in Xero and not paid with a PO item on it: Move opens the panel (not the popup) with Take them off SI... and move. Press it: the invoice total drops by the item's price and the item moves.
 3. Mark a second such invoice paid, Move its item: Credit $... + GST on SI... and move. Press it: a credit note for just that item, labour untouched, waiting on the invoice with Push to Xero; the item moves; both job feeds have a line.
 4. Invoice page, Issue credit note, Pick items: tick one item, the amount fills itself; that item then moves from its PO with no popup.
-5. Staff login: Move on a billed item shows Ask Finance; the PO shows Waiting on Finance; the finance login gets a bell, presses the one button, and the staff login gets a bell that it moved (if Ask Finance is a yes).
+5. Staff login: Move on a billed item shows Ask Finance; the PO shows Waiting on Finance; the finance login gets a bell, presses the one button, and the staff login gets a bell that it moved.
 6. A line on no invoice moves as before.
 
 Touches: `project.html` (only the `?v=` of `invoice-actions.js`), `supabase-client.js` (only the `?v=` of `po-send.js` in `loadPoSend`), `invoices.html` and `purchase-order.html` (`?v=` only), `js/invoice-actions.js`, `js/po-send.js`, `netlify/functions/create-credit-note.js`, `netlify/functions/_shared/build-xero-credit-note-payload.js`, `netlify/functions/update-invoice-lines.js` (take named lines off), new migration `supabase/migrations/20270203000000_po_move_off_credited_invoice.sql` (`_invoice_materials_credited`, `credit_note_lines`, the ask column on `purchase_order_line_items`, `_po_line_take_back`), spec A10 and A22.
