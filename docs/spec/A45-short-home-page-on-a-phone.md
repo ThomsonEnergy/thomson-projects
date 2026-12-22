@@ -14,7 +14,7 @@ Cooper, 7 Dec 2026: on a phone Home stacked every section, so the company feed w
 
 On a laptop the overdue invoices in Needs attention now list oldest first (it is the same list).
 
-Page styles are in `css/home.css` (`.home-phone` and `.home-laptop` show on one or the other).
+Lasting check: `scripts/steps/keep/home-phone.js` (run it with `scripts/smoke.js --steps` as Admin whenever Home changes). Page styles are in `css/home.css` (`.home-phone` and `.home-laptop` show on one or the other).
 
 Left for the next build that changes `js/supabase-client.js` (its version sits on every page): read `ui_prefs` with the profile, so Home saves one request; have `findTimesheetProblems` report a failed read (today a timesheet warning can drop off Needs attention until the next refresh when only that read fails); and let `js/urgent.js` open the feed tile itself.
 
