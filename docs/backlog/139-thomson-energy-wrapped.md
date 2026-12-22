@@ -1,8 +1,10 @@
 # 139. Thomson Energy Wrapped (year in numbers)
 
-**Status:** Idea, parked 11 Dec 2026 for December 2027 (owner: "we just post it next year because next year all of this information will be in TEops"). Not built.
+**Status:** Idea, parked 11 Dec 2026 for December 2027. Not built.
 
 **Stage:** idea
+
+**Why parked:** the owner: "we just post it next year because next year all of this information will be in TEops".
 
 **Summary:** A "year wrapped" Instagram carousel (about 15 slides, 1080 x 1350, navy, blue and orange) built from TEops numbers, posted each December. Inspired by another electrical contractor's 2026 wrap the owner shared; ours uses our own look and adds solar stats they cannot show.
 
