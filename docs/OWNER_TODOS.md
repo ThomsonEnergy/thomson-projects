@@ -6,6 +6,7 @@ Live progress on the outside accounts (D-U-N-S, Apple, Twilio, Telstra, Google W
 
 ## Left over from shipped items
 
+- **Item 188, an AI key for the staging site (23 Dec 2026), Jasper or Cooper:** https://staging--thomsonprojects.netlify.app, log in as admin@staging.test, Settings > Dev Mode password > Enable Dev Mode > API Keys > paste the Anthropic key > Save keys. Then tell a chat "key is in, test item 188": the Follow up button in Inbox > Mine is written and waits only on that.
 - **Item 162, Urgent messages (live 22 Dec 2026), Cooper:** have someone send you an urgent chat message and check your phone buzzes; leave it unseen and it should buzz once more an hour later, then tap Seen on Home.
 - **Item 123 B7 (21 Dec 2026), Jasper or Cooper:** name any other job tasks you find unnecessary, and a chat removes them from the task templates.
 - **Item 174, credit and move PO items in one step (approved by Cooper 22 Dec 2026), Jasper:** build it in your own chat on Fable 5.2, effort xhigh (Cooper's call: money, stock and RLS in one go; his account has no Fable). Type `Build batch 174`. Nothing holds it. Back up `credit_notes` and `credit_note_claims` before the production migration; PO2031 moves to J7105 once it is live.

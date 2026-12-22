@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/motion.css?v=2" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   /* Whole screen (owner's rule, 12 Nov 2026): three columns under the top bar, like Team chat.
@@ -64,7 +65,7 @@
   .ib-row .subj { flex:1 1 auto; min-width:45%; }
   .ib-row .st { flex:0 1 auto; min-width:0; max-width:50%; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font-size:12px; }
   .ib-row .st.waiting { color:var(--red); font-weight:700; }
-  .ib-row .st.onit { color:#e0a526; font-weight:700; }
+  .ib-row .st.onit { color:var(--amber); font-weight:700; }
   .ib-row .st.replied { color:var(--green); }
   .ib-row .st.reason { font-style:italic; color:var(--accent); }
   .ib-row .when { font-size:12px; color:var(--muted); text-align:right; white-space:nowrap; }
@@ -75,6 +76,19 @@
   .job-group { display:flex; justify-content:space-between; gap:8px; align-items:baseline; padding:8px 10px 3px; border-bottom:1px solid var(--border); }
   .job-group a { font-weight:700; font-size:13px; }
   .job-group .n { font-size:12px; color:var(--muted); white-space:nowrap; }
+  /* Mine (js/inbox-mine-list.js): the wait in the group's colour, the count chip and the older emails
+     under a row */
+  .job-group.mine { font-family:inherit; font-size:13px; font-weight:700; }
+  .job-group.waiting, .job-group .n.waiting, .ib-row .when.waiting { color:var(--red); font-weight:700; }
+  .job-group.onit, .job-group .n.onit, .ib-row .when.onit { color:var(--amber); font-weight:700; }
+  button.job-group { width:100%; min-height:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; color:var(--text); text-align:left; padding:8px 10px; cursor:pointer; }
+  .fold-arrow { display:inline-block; color:var(--muted); transition:transform .2s; }
+  [aria-expanded="true"] .fold-arrow { transform:rotate(90deg); }
+  .ib-row .chip.count { min-height:0; padding:0 7px; font-size:10px; font-weight:700; background:transparent; border-color:var(--accent); color:var(--accent); position:relative; overflow:visible; }
+  .ib-row.under { grid-template-columns:minmax(0,1fr) auto; padding-left:28px; }
+  .ib-row.under .who { color:var(--muted); font-size:12px; }
+  .search-btn, .search-cancel { display:none; }
+  @media (prefers-reduced-motion: reduce) { .fold-arrow { transition:none; } }
   .chip { display:inline-flex; align-items:center; gap:4px; font-size:10px; padding:0 7px; border:1px solid var(--border); border-radius:20px; white-space:nowrap; line-height:16px; }
   .chip.draft { border-color:var(--accent); color:var(--accent); font-weight:700; }
   .chip.ai { border-style:dashed; }
@@ -85,7 +99,7 @@
   .ib-read-body { padding:10px 16px 24px; }
   .inbox-status { font-size:12px; color:var(--muted); }
   .inbox-status.waiting { color:var(--red); font-weight:700; }
-  .inbox-status.onit { color:#e0a526; font-weight:700; }
+  .inbox-status.onit { color:var(--amber); font-weight:700; }
   .inbox-status.replied { color:var(--green); }
   .thread-bar { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0 0; }
   .thread-bar button, .thread-bar select { font-size:12px; padding:4px 10px; width:auto; }
@@ -165,6 +179,22 @@
     .ib-row { padding:7px 12px; row-gap:2px; }
     .ib-row .chip { max-width:110px; }
     .ib-row .acts { display:none !important; }
+    .ib-row.under { min-height:40px; }
+    .ib-row .chip.count { padding:0 9px; }
+    .ib-row .chip.count::after { content:""; position:absolute; inset:-14px -5px; } /* a finger sized tap */
+    .ib-row .mid:has(.count) { padding:14px 0; margin:-14px 0; } /* room for that tap, chips still cut at the edge */
+    .ib-list-body { padding-bottom:76px; } /* the last row clears the assistant button */
+    button.job-group { min-height:44px; align-items:center; }
+    /* search is an icon at the start of the strip; tapped, the box takes the strip's place */
+    .search-btn { display:grid; place-items:center; flex:none; width:40px; height:36px; min-height:0; padding:0; border-radius:999px; order:-1; }
+    .search-btn svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; }
+    .search-row { display:none; }
+    .inbox-app.searching .search-row { display:flex; gap:8px; align-items:center; }
+    .search-cancel { display:block; flex:none; border:0; background:transparent; color:var(--accent); font-size:14px; padding:8px 4px; }
+    .ib-list-top { padding:6px 10px; }
+    .inbox-app:not(.searching) .ib-list-top:has(#inbox-banner:empty) { display:none; }
+    .inbox-app.searching .ib-side { display:none; }
+    .inbox-app.searching { grid-template-rows:minmax(0,1fr); }
     .ib-list-body { overflow-x:hidden; }
     .msg-head .to { display:none; }
   }
@@ -184,6 +214,7 @@
 
   <div class="inbox-app" id="inbox-layout">
     <div class="ib-side">
+      <button type="button" class="secondary search-btn" id="search-btn" aria-label="Search this inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button>
       <div>
         <button type="button" class="ib-compose" id="compose-btn">+ Compose</button>
         <div class="box-toggle" id="box-toggle">
@@ -197,7 +228,10 @@
     </div>
     <div class="ib-list">
       <div class="ib-list-top">
-        <input type="search" id="inbox-search" placeholder="Search this inbox: subject, sender, client, words" autocomplete="off" />
+        <div class="search-row" id="search-row">
+          <input type="search" id="inbox-search" placeholder="Search this inbox: subject, sender, client, words" autocomplete="off" />
+          <button type="button" class="search-cancel" id="search-cancel">Cancel</button>
+        </div>
         <div id="inbox-banner"></div>
       </div>
       <div class="ib-list-body" id="thread-list"><p class="subtitle" style="padding:8px 10px;">Loading...</p></div>
@@ -211,7 +245,8 @@
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=19"></script>
-  <script src="/js/inbox-mine.js?v=1"></script>
+  <script src="/js/inbox-mine.js?v=4"></script>
+  <script src="/js/inbox-mine-list.js?v=1"></script>
   <script>
     // Sales inbox (sales@, shared) and My inbox (the logged-in person's own Gmail, private).
     // The email agent sorts conversations into Priority (needs a reply), Other and
@@ -224,7 +259,7 @@
     const S = {
       me: null, role: 'staff', assistant: 'Sparky', box: 'sales', view: 'priority', unreadOnly: false, mineOnly: false, search: '', staff: [],
       shared: null, mine: null, labels: [], drafts: [], activeThreadId: null, cleanupFilter: 'archive', cleanupTimer: null,
-      rowThreads: {}, rowLabels: {}, showFinished: false,
+      rowThreads: {}, rowLabels: {}, showFinished: false, mineOpen: new Set(),
       listSeq: 0, listKey: '',
     };
     const staffName = (id) => (S.staff.find(s => s.id === id) || {}).full_name || 'A team member';
@@ -405,14 +440,20 @@
 
     // ---------- page shell ----------
 
+    // Empties the search and, on a phone, puts the tab strip back in its place
+    function clearSearch() {
+      S.search = '';
+      document.getElementById('inbox-search').value = '';
+      document.getElementById('inbox-layout').classList.remove('searching');
+    }
+
     async function showBox(box) {
       S.box = box;
       S.activeThreadId = null;
       clearInterval(S.cleanupTimer);
       document.querySelectorAll('#box-toggle button').forEach(b => b.classList.toggle('on', b.dataset.box === box));
       document.getElementById('inbox-layout').classList.remove('reading');
-      S.search = '';
-      document.getElementById('inbox-search').value = '';
+      clearSearch();
       const banner = document.getElementById('inbox-banner');
       banner.innerHTML = '';
       setUrl();
@@ -465,7 +506,7 @@
         + `<div class="side-head"><span>Tools</span></div>` + item('cleanup', 'Clean up')
         + (S.box === 'mine' ? `<a class="side-item" id="disconnect-link"><span style="color:var(--muted); font-size:12px;">Disconnect my Gmail</span></a>` : '');
       side.querySelectorAll('[data-view]').forEach(a => a.addEventListener('click', () => {
-        S.view = a.dataset.view; S.activeThreadId = null; S.search = ''; document.getElementById('inbox-search').value = ''; setUrl();
+        S.view = a.dataset.view; S.activeThreadId = null; clearSearch(); setUrl();
         clearInterval(S.cleanupTimer); renderSide(); S.view === 'cleanup' ? renderCleanup() : loadList();
       }));
       document.getElementById('new-label-link').addEventListener('click', (e) => { e.preventDefault(); openLabelEditor(null); });
@@ -535,29 +576,6 @@
       showMenu(x, y, items);
     }
     const afterChange = async (threadId) => { await Promise.all([loadLabels(), loadDrafts()]); await renderSide(); await loadList(); if (threadId && S.activeThreadId === threadId) openThread(threadId, { keepUrl: true }); };
-    function labelMenu(label, x, y, src) {
-      const done = label.status === 'done';
-      showMenu(x, y, [
-        { head: label.name },
-        { label: 'Open', run: () => { S.view = 'label:' + label.id; S.activeThreadId = null; S.search = ''; document.getElementById('inbox-search').value = ''; renderSide(); loadList(); } },
-        { label: 'Rename', run: async () => { const name = prompt('New name', label.name); if (!name || !name.trim() || name.trim() === label.name) return; try { await act('update_label', { label_id: label.id, name: name.trim() }); } catch (err) { alert(err.message); } afterChange(); } },
-        { label: 'What belongs here', run: () => openLabelEditor(label) },
-        { label: 'Merge into...', run: () => pickLabel(x, y, { head: `Merge "${label.name}" into`, exclude: label.id, onPick: async (into) => {
-          if (!confirm(`Move every conversation from "${label.name}" into "${into.name}" and remove "${label.name}"?`)) return;
-          try { await act('merge_label', { label_id: label.id, into_label_id: into.id }); } catch (err) { alert(err.message); return; }
-          if (S.view === 'label:' + label.id) S.view = 'label:' + into.id;
-          afterChange();
-        } }) },
-        { label: done ? 'Reopen' : 'Finished', run: async () => { try { await act('update_label', { label_id: label.id, status: done ? 'open' : 'done' }); } catch (err) { alert(err.message); } afterChange(); } },
-        '-',
-        { label: 'Delete', danger: true, run: async () => {
-          if (!confirm(`Delete "${label.name}"? The emails stay, only the label goes.${label.by_ai ? ' Postie will not label these senders again.' : ''}`)) return;
-          try { await act('delete_label', { label_id: label.id }); } catch (err) { alert(err.message); return; }
-          if (S.view === 'label:' + label.id) S.view = 'priority';
-          afterChange();
-        } },
-      ], src);
-    }
     function rowMenu(t, x, y, src) {
       const inLabel = !S.search && S.view.startsWith('label:') ? S.view.slice(6) : null;
       const onThread = (S.rowLabels[t.id] || []).map(x2 => S.labels.find(l => l.id === x2.label_id)).filter(Boolean);
@@ -633,7 +651,8 @@
       const m = mb();
       const seq = ++S.listSeq;
       const key = [S.box, S.view, S.unreadOnly, S.mineOnly, S.search].join('|');
-      if (key !== S.listKey) { S.listKey = key; listEl.innerHTML = '<p class="subtitle" style="padding:8px 10px;">Loading...</p>'; }
+      let fresh = key !== S.listKey; // a different list: it shimmers, then sweeps in (docs/MOTION.md)
+      if (fresh) { S.listKey = key; listEl.innerHTML = '<div class="te-shimmer"></div>'.repeat(6); }
       let threads = [], header = '', latest = {}, sentRows = null, jobGroups = null, my = null;
       const q = S.search.trim();
       const draftsView = !q && S.view === 'drafts';
@@ -662,10 +681,10 @@
       } else if (draftsView) {
         // the rows come from S.drafts when the list paints
       } else if (S.view === 'my-emails') {
-        // everything I am handling, both inboxes: client replied, then waiting on them (js/inbox-mine.js)
+        // what I am handling, both inboxes: client replied, follow up, waiting on client (js/inbox-mine-list.js)
         try { my = await loadMyEmails(S.me.id); } catch (err) { if (seq === S.listSeq) listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; return; }
         if (seq !== S.listSeq) return;
-        threads = my.groups.flatMap(g => g.threads);
+        threads = my.threads;
       } else if (S.view === 'jobs') {
         // the last 30 days of this inbox's conversations that are tagged to a job, grouped by job
         const since = new Date(Date.now() - 30 * 86400000).toISOString();
@@ -749,7 +768,7 @@
         } else if (jobGroups) {
           header = `<h3>Tagged to jobs</h3>${mineBox}` + note('Last 30 days, newest job first. The job\'s Emails tab shows every inbox.');
         } else if (my) {
-          header = '<h3>Mine</h3>' + note('Everything you are handling. Reply and it moves down; they answer and it comes back up; it leaves when the job closes.');
+          header = '<h3>Mine</h3>';
         } else {
           const titles = { priority: 'Needs a reply', other: 'Other', updates: 'Subscriptions and updates', sent: 'Sent', done: 'Done', all: 'All' };
           header = `<h3>${titles[S.view]}</h3>` + (S.view === 'sent' ? '' : `<span style="margin-left:auto; display:flex; gap:8px;">${filters}</span>`);
@@ -758,10 +777,10 @@
         }
 
         // one row: who (From, or To when we wrote last) and the time, then subject, chips and status
-        const rowHtml = (id, { who, client, subject, st, chips: ch, when, unread, title, acts }) => `<a class="ib-row ${id === S.activeThreadId ? 'active' : ''} ${unread ? 'unread' : ''}" data-id="${id}" title="${escapeHtml(title || '')}">`
+        const rowHtml = (id, { who, client, subject, st, chips: ch, when, whenCls, unread, title, acts }) => `<a class="ib-row ${id === S.activeThreadId ? 'active' : ''} ${unread ? 'unread' : ''}" data-id="${id}" title="${escapeHtml(title || '')}">`
           + `<span class="who">${escapeHtml(who || 'unknown')}${client ? ` <span style="color:var(--muted); font-weight:400;">&middot; ${escapeHtml(client)}</span>` : ''}</span>`
           + `<span class="mid"><span class="subj">${escapeHtml(subject || '(no subject)')}</span>${st ? `<span class="st ${st.cls || ''}">${escapeHtml(st.text)}</span>` : ''}${ch || ''}</span>`
-          + `<span class="when">${when}</span>${acts || ''}</a>`;
+          + `<span class="when ${whenCls || ''}">${when}</span>${acts || ''}</a>`;
         let body;
         if (draftsView) {
           body = S.drafts.map(d => rowHtml('draft:' + d.id, {
@@ -777,23 +796,22 @@
             return rowHtml(t.id, { who: 'To ' + (addrName((e.to_addresses || [])[0]) || 'unknown'), client: t.clients?.name, subject: t.subject, chips: chips(t.id), when: whenShort(e.sent_at), title: t.subject || '' });
           }).join('') || '<p class="subtitle" style="padding:8px 10px;">Nothing sent yet.</p>';
         } else {
+          const actsHtml = (t) => `<span class="acts">${t.is_done ? '' : '<button type="button" class="secondary" data-act="done" title="Done: out of the inbox">Done</button>'}<button type="button" class="secondary" data-act="read">${t.is_read ? 'Unread' : 'Read'}</button></span>`;
           const row = (t) => {
             const l = latest[t.id];
             const out = !!l && l.direction === 'outbound';
-            const who = !l ? (my && !partial && t.clients ? t.clients.name : '') : out ? 'To ' + (addrName((l.to_addresses || [])[0]) || 'unknown') : (addrShort(l.from_address) || 'unknown');
+            const who = !l ? '' : out ? 'To ' + (addrName((l.to_addresses || [])[0]) || 'unknown') : (addrShort(l.from_address) || 'unknown');
             const reason = t.section === 'priority' && t.section_reason && !out ? t.section_reason : '';
             // first paint: who replied is not known yet when the last message went out
-            const st = my ? my.status(t) : partial && !l && t.last_direction === 'outbound' ? null : threadStatus(t, l);
-            const acts = `<span class="acts">${t.is_done ? '' : '<button type="button" class="secondary" data-act="done" title="Done: out of the inbox">Done</button>'}<button type="button" class="secondary" data-act="read">${t.is_read ? 'Unread' : 'Read'}</button></span>`;
+            const st = partial && !l && t.last_direction === 'outbound' ? null : threadStatus(t, l);
             return rowHtml(t.id, {
-              who, client: t.clients?.name, subject: t.subject, chips: (my ? myEmailJobChips(t) : '') + chips(t.id), when: whenShort(t.last_message_at), unread: !t.is_read, acts,
+              who, client: t.clients?.name, subject: t.subject, chips: chips(t.id), when: whenShort(t.last_message_at), unread: !t.is_read, acts: actsHtml(t),
               st: st || (reason ? { cls: 'reason', text: reason } : null),
               title: [t.subject, st && st.text, reason].filter(Boolean).join(' | '),
             });
           };
           if (my) {
-            body = my.groups.map(g => `<div class="job-group"><span>${g.title}</span><span class="n" ${g.hot && g.threads.length ? 'style="color:var(--red); font-weight:700;"' : ''}>${g.threads.length}</span></div>`
-              + (g.threads.map(row).join('') || `<p class="subtitle" style="padding:8px 10px;">${g.empty}</p>`)).join('');
+            body = myEmailsHtml(my, { activeId: S.activeThreadId, latest, open: S.mineOpen, rowHtml, chips, acts: actsHtml, myId: S.me.id, staffName });
           } else if (jobGroups) {
             body = jobGroups.map(g => {
               const waiting = g.threads.filter(t => threadStatus(t, latest[t.id])?.cls === 'waiting').length;
@@ -805,6 +823,10 @@
           }
         }
         listEl.innerHTML = `<div class="list-filters">${header}</div>` + body;
+        // off again once swept in: its clip would hide the words beside a swiped row
+        listEl.classList.toggle('te-reveal', fresh);
+        if (fresh) setTimeout(() => listEl.classList.remove('te-reveal'), 400);
+        fresh = false;
 
         const uo = document.getElementById('unread-only');
         if (uo) uo.addEventListener('change', () => { S.unreadOnly = uo.checked; loadList(); });
@@ -818,6 +840,12 @@
           if (!d) return;
           if (d.thread_id) openThread(d.thread_id);
           else openEmailComposer({ title: 'Draft', to: d.to_addresses, cc: d.cc_addresses, subject: d.subject, body: d.body_text, mailbox: mb(), draftId: d.id, onDraftSaved: draftsChanged, onSent: async (tid) => { await loadDrafts(); await loadList(); openThread(tid); } });
+        }));
+        // Mine: open or fold a group or a count
+        listEl.querySelectorAll('[data-fold]').forEach(b => b.addEventListener('click', (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (!S.mineOpen.delete(b.dataset.fold)) S.mineOpen.add(b.dataset.fold);
+          paint(false);
         }));
         // right-click on a row: the menu (hold on the phone is bound once on the list, bindRowTouch)
         listEl.querySelectorAll('.ib-row').forEach(a => a.addEventListener('contextmenu', (e) => {
@@ -873,7 +901,7 @@
       const { data: links } = await supabaseClient.from('email_job_links')
         .select('id, kind, note, by_ai, projects(id, name, job_number, quote_number)').eq('thread_id', threadId);
       // the jobs feed Save to job on the attachments and Add from job in the reply box (item 53)
-      if (S.activeThreadId !== threadId) return; // another conversation was opened meanwhile
+      if (S.activeThreadId !== threadId || !el.isConnected) return; // opened again, or another one, meanwhile
       S.threadJobs = (links || []).filter(l => l.projects).map(l => ({ id: l.projects.id, label: projectRef(l.projects) }));
       if (typeof emailSaveJobRefresh === 'function') emailSaveJobRefresh(document.getElementById('thread-messages'), S.threadJobs);
       if (S.replyPicker) S.replyPicker.setJobs(S.threadJobs);
@@ -898,6 +926,7 @@
       const el = document.getElementById('thread-labels');
       if (!el) return;
       const { data: tl } = await supabaseClient.from('email_thread_labels').select('label_id, by_ai').eq('thread_id', thread.id);
+      if (!el.isConnected) return; // opened again, or another one, meanwhile
       const on = new Set((tl || []).map(x => x.label_id));
       el.innerHTML = (tl || []).map(x => { const l = S.labels.find(y => y.id === x.label_id); return l ? `<span class="chip ${x.by_ai ? 'ai' : ''}" style="font-size:12px; padding:3px 10px;" title="${x.by_ai ? 'Added by ' + escapeHtml(S.assistant) : ''}"><span class="label-dot"></span>${escapeHtml(l.name)} <a href="#" data-unlabel="${l.id}" title="Remove label">&times;</a></span>` : ''; }).join('')
         + '<span style="position:relative;"><button type="button" class="secondary" id="label-btn" style="font-size:12px; padding:4px 10px;">+ Label</button></span>';
@@ -1151,36 +1180,15 @@
 
     // ---------- labels ----------
 
-    function openLabelEditor(label) {
-      const overlay = openModal(`
-          <h2 style="margin-top:0;">${label ? 'Edit label' : 'New label'}</h2>
-          <p class="subtitle" style="font-size:12px; margin:0 0 8px;">For a matter that is not a job, so its emails stay together and nothing gets missed. ${S.box === 'mine' ? 'Only you see labels in My inbox.' : 'Labels in the Sales inbox are shared with the team.'} ${label ? 'Changing what belongs here makes' : 'Saving makes'} ${escapeHtml(S.assistant)} check the last 60 days of mail and file what fits (you get a notification when it is done).</p>
-          <label style="margin-top:0">Name</label>
-          <input id="lb-name" value="${escapeHtml(label ? label.name : '')}" placeholder="Supplier dispute: Middys" />
-          <label>What belongs here (helps ${escapeHtml(S.assistant)} file new emails)</label>
-          <textarea id="lb-desc" style="min-height:70px;" placeholder="Emails with Middys about the overcharged switchboard order in September">${escapeHtml(label?.description || '')}</textarea>
-          <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="lb-save">Save</button>
-            ${label ? `<button type="button" class="secondary" id="lb-status">${label.status === 'done' ? 'Reopen' : 'Matter finished'}</button><button type="button" class="secondary" id="lb-delete">Delete label</button>` : ''}
-            <button type="button" class="secondary" id="lb-cancel">Cancel</button>
-          </div>
-          <div id="lb-msg" style="margin-top:8px;"></div>`, { maxWidth: 480, zIndex: 120 });
-      const close = async (refresh) => { overlay.remove(); if (refresh) { await loadLabels(); await renderSide(); await loadList(); } };
-      const run = async (fn) => { try { await fn(); close(true); } catch (err) { overlay.querySelector('#lb-msg').innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`; } };
-      overlay.querySelector('#lb-cancel').addEventListener('click', () => close(false));
-      overlay.querySelector('#lb-save').addEventListener('click', () => run(async () => {
-        const name = overlay.querySelector('#lb-name').value.trim(), description = overlay.querySelector('#lb-desc').value.trim();
-        if (label) await act('update_label', { label_id: label.id, name, description });
-        else { const r = await act('create_label', { mailbox_id: mb().id, name, description }); S.view = 'label:' + r.label.id; }
-      }));
-      if (label) {
-        overlay.querySelector('#lb-status').addEventListener('click', () => run(() => act('update_label', { label_id: label.id, status: label.status === 'done' ? 'open' : 'done' })));
-        overlay.querySelector('#lb-delete').addEventListener('click', () => {
-          if (!confirm('Delete this label? The emails stay, only the label goes.')) return;
-          run(async () => { await act('delete_label', { label_id: label.id }); S.view = 'priority'; });
-        });
-      }
+    // js/inbox-labels.js, loaded when it is first used
+    async function withLabels(run) {
+      try {
+        await loadJsOnce('/js/inbox-labels.js?v=1', () => typeof renderLabelEditor === 'function');
+        run({ S, act, mb, showMenu, pickLabel, afterChange, clearSearch, renderSide, loadList, openLabelEditor });
+      } catch (err) { alert(err.message); }
     }
+    const openLabelEditor = (label) => withLabels((page) => renderLabelEditor(label, page));
+    const labelMenu = (label, x, y, src) => withLabels((page) => renderLabelMenu(label, x, y, src, page));
 
     // ---------- My inbox: connect and disconnect (js/inbox-connect.js, loaded when needed) ----------
 
@@ -1232,9 +1240,23 @@
         const q = e.target.value.trim();
         if (q === S.search || !mb()) return;
         S.search = q; S.activeThreadId = null; clearInterval(S.cleanupTimer);
+        document.getElementById('inbox-layout').classList.add('searching'); // so a tablet turned upright still shows the box
         if (S.view === 'cleanup') { S.view = 'all'; renderSide(); }
         loadList();
       }, 300);
+    });
+
+    // the phone: the icon in the strip opens the box across it (docs/MOTION.md, search expand)
+    document.getElementById('search-btn').addEventListener('click', () => {
+      document.getElementById('inbox-layout').classList.add('searching');
+      document.getElementById('search-row').classList.add('te-unroll');
+      document.getElementById('inbox-search').focus();
+    });
+    document.getElementById('search-cancel').addEventListener('click', () => {
+      clearTimeout(searchTimer);
+      const had = S.search;
+      clearSearch();
+      if (had) loadList();
     });
 
     document.getElementById('sync-now-btn').addEventListener('click', async () => {

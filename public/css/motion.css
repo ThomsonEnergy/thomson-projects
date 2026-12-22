@@ -1,5 +1,5 @@
 /* Shared motion moves (docs/MOTION.md), written once here and reused by any page that loads this
-   file after style.css. The JS half is public/js/motion.js. First used by build-board.html.
+   file after style.css. The JS half is public/js/motion.js. Used by build-board.html, home.html and inbox.html.
    Every move is skipped under prefers-reduced-motion: the result is the same, it just does not move.
    Colours come from the app theme in style.css. */
 
@@ -37,6 +37,10 @@
 .te-search .te-search-btn svg { width: 15px; height: 15px; stroke: var(--muted); }
 .te-search .te-search-q:not([type=checkbox]) { width: 0; min-height: 0; height: 30px; opacity: 0; border: 0; outline: 0; background: none; color: var(--text); padding: 0; border-radius: 0; transition: width .28s cubic-bezier(.3,.7,.2,1), opacity .2s, padding .28s; }
 .te-search.open .te-search-q:not([type=checkbox]), .te-search:focus-within .te-search-q:not([type=checkbox]) { width: min(240px, 46vw); opacity: 1; padding: 0 12px 0 2px; }
+/* The same move across a whole strip (a phone's tab strip): add te-unroll to the field's row when it
+   shows, and it unrolls from the icon at its left end. */
+.te-unroll { animation: te-unroll .28s cubic-bezier(.3,.7,.2,1); }
+@keyframes te-unroll { from { clip-path: inset(0 calc(100% - 44px) 0 0 round 999px); opacity: .4; } to { clip-path: inset(0 0 0 0 round 0); opacity: 1; } }
 @media (pointer: coarse) {
   .te-search { height: 44px; }
   .te-search .te-search-btn { width: 42px; height: 42px; }
@@ -45,5 +49,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .te-pill, .te-search .te-search-q:not([type=checkbox]), .te-skel { transition: none !important; }
-  .te-shimmer, .te-reveal > *, .te-skel, .te-grow.in { animation: none !important; }
+  .te-shimmer, .te-reveal > *, .te-skel, .te-grow.in, .te-unroll { animation: none !important; }
 }

@@ -5,13 +5,14 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-116 built items, newest number first.
+117 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
 | 185 | [Portal sign-in: fairer, firmer limits](archive/backlog/185-portal-sign-in-limits.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A35. |
 | 184 | [Portal sign-in: exact email only](archive/backlog/184-portal-sign-in-exact-email.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A35. |
 | 183 | [A website enquiry only ever matches the right client](archive/backlog/183-website-enquiry-matches-only-the-right-client.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A03. |
+| 177 | [Inbox > Mine: real conversations only, one row per job](archive/backlog/177-mine-shows-conversations-not-notices.md) | Cooper | Built and live 23 Dec 2026, straight to the site (Cooper). What was built: spec A18. No migration. Point 9 (the Follow up button) was held back: backlog 188. |
 | 176 | [Edit amounts keeps a credit variation on the invoice](archive/backlog/176-edit-amounts-keeps-a-credit-variation.md) |  | Built 22 Dec 2026, straight to `main` (bug fix, migration 20270208000000). Spec A22. |
 | 175 | [Save changes on an invoice straight after creating it](archive/backlog/175-save-changes-after-an-invoice-is-created.md) |  | Built 22 Dec 2026, straight to `main` (bug fix). Spec A22. |
 | 170 | [Change a job made from a lead by mistake back to a quote](archive/backlog/170-change-a-lead-job-back-to-a-quote.md) | Cooper | Built 22 Dec 2026 (Cooper), PR 1041, live 22 Dec 2026 (release PR 1053). Spec A03. |
