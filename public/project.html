@@ -12,7 +12,8 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
-<link rel="stylesheet" href="/css/job.css?v=3" />
+<link rel="stylesheet" href="/css/motion.css?v=2" />
+<link rel="stylesheet" href="/css/job.css?v=4" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -54,6 +55,7 @@
   <script src="/js/po-bills-match.js?v=2"></script>
   <script src="/js/job-schedule.js?v=9"></script>
   <script src="/js/job-contacts.js?v=8"></script>
+  <script src="/js/job-quick-bar.js?v=1"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
@@ -3443,8 +3445,9 @@
         project.client_address ? mapsLink(project.client_address) : null,
         project.client_phone ? `<a class="link-quiet" href="tel:${escapeHtml(String(project.client_phone).replace(/[^\d+]/g, ''))}">${escapeHtml(project.client_phone)}</a>` : null,
         project.client_email ? `<a class="link-quiet" href="mailto:${escapeHtml(project.client_email)}">${escapeHtml(project.client_email)}</a>` : null,
-        !isStepQuote && !editMode ? '<a class="link-quiet" href="#" id="job-address-email-btn">Change address, phone or email</a>' : null, // js/job-address-email.js
-      ].filter(Boolean).join(' &middot; ');
+      ].filter(Boolean).join(' &middot; ')
+        // js/job-address-email.js; on a phone it is in the "..." menu
+        + (!isStepQuote && !editMode ? '<span class="jqb-laptop"> &middot; <a class="link-quiet" href="#" id="job-address-email-btn">Change address, phone or email</a></span>' : '');
 
       // Item 32: one list of job tabs. Field staff (no pricing) get Summary, Site
       // Photos, Documents and Feed first; office order is unchanged.
@@ -3471,8 +3474,9 @@
 
       keepColumnScroll(content, () => { content.innerHTML = `
         <div class="job-head"><div class="job-head-main">
-        <h1>${escapeHtml(project.name)}</h1>
+        <div class="job-title"><h1>${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
         <p class="subtitle">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
+        ${!editMode ? '<div id="job-quick-bar"></div>' : '' /* js/job-quick-bar.js, phones only */}
         ${isFrozenQuote && project.approved_at ? `<p class="subtitle" style="margin-top:2px;">Approved ${new Date(project.approved_at).toLocaleDateString('en-AU')}${project.approval_note ? ' - ' + escapeHtml(project.approval_note) : ' - approved online by the client'}${project.approval_email_thread_id ? ` &middot; <a class="link-quiet" href="/inbox.html?thread=${project.approval_email_thread_id}">View the email</a>` : ''}</p>` : ''}
         ${!project.job_number && project.status === 'declined' ? `<div class="error-box" style="margin:6px 0 12px;">${approvalProofHtml(project)}${pricingVisible ? (project.expired ? ' <button type="button" class="secondary vu-extend" data-key="quote" style="font-size:12px; padding:4px 10px; margin-left:6px;">Extend...</button>' : ' <button type="button" class="secondary" id="quote-reopen-btn" style="font-size:12px; padding:4px 10px; margin-left:6px;">Reopen quote</button>') : ''}</div>` : ''}
         ${!project.job_number && project.status === 'sent' ? `<div id="quote-valid-until">${validUntilHtml(project, 'quote', pricingVisible)}</div>` : ''}
@@ -4168,7 +4172,8 @@
       if (document.getElementById('site-photos-list')) { tabLoaders.photos = () => loadJsOnce('/js/photo-tags.js?v=1', () => typeof wireSitePhotoTags === 'function').then(() => wireSitePhotoTags(() => loadSitePhotos(project.id))).catch(() => {}).then(() => loadSitePhotos(project.id)); wireSitePhotoUpload(project.id); }
       if (document.getElementById('plan-schedule-card')) loadPlanScheduleCard(project);
       if (document.getElementById('related-jobs-card')) loadRelatedJobsCard(project);
-      if (document.getElementById('clock-here-card')) loadClockHereCard(project);
+      initJobQuickBar(project);
+      loadClockHereCard(project);
       if (document.getElementById('assets-card')) loadAssetsCard(project);
       if (document.getElementById('meetings-card')) loadMeetingsCard(project);
       applyOverheadsToCosts(project);
@@ -4873,13 +4878,15 @@
     }
 
     async function openJobEmailComposer(project, reply, opts) {
-      const first = String(project.client_name || '').trim().split(/\s+/)[0] || 'there';
+      const person = opts && opts.person; // picked on the Email quick button (js/job-quick-bar.js)
+      const first = String((person ? person.name : project.client_name) || '').trim().split(/\s+/)[0] || 'there';
       const withQuote = !!(opts && opts.withQuote);
       const isQuote = !project.job_number || withQuote;
       const qNumber = project.quote_number || (project.source_quote && project.source_quote.quote_number) || '';
       openEmailComposer({
-        title: reply ? 'Reply' : 'Email about ' + projectRef(project),
-        to: reply ? reply.to : (project.client_email || ''),
+        title: reply ? 'Reply' : `Email ${person ? person.name + ' ' : ''}about ${projectRef(project)}`,
+        to: reply ? reply.to : ((person || {}).email || project.client_email || ''),
+        ...(person ? { jobRecipients: false } : {}), // or they are swapped for the job's ticked contacts
         subject: reply ? reply.subject : (isQuote ? `Quote${qNumber ? ' Q' + qNumber : ''}: ${project.name}` : projectRef(project)),
         body: reply ? '' : (isQuote ? `Hi ${first},\n\nPlease find the quote for ${project.name} attached.\n\nLet me know if you have any questions.` : `Hi ${first},\n\n`),
         replyToThreadId: reply ? reply.threadId : undefined,
@@ -6933,57 +6940,6 @@
         }
       }));
     }
-
-    // Top of Summary: who's clocked into this job right now, and your own
-    // clock in / clock out for it without going to My Day. Clocked in on
-    // another job already? The button switches you over (the usual
-    // clock-out wizard runs first). Only jobs take a clock-in here; a quote
-    // still shows anyone who happens to be clocked to it.
-    async function loadClockHereCard(project) {
-      const el = document.getElementById('clock-here-card');
-      if (!el) return;
-      const { data: { user } } = await supabaseClient.auth.getUser();
-      const [here, { data: mine }] = await Promise.all([
-        fetchActiveClockIns(project.id),
-        supabaseClient.from('time_entries').select('*, projects(name, job_number, quote_number)').eq('staff_id', user.id).is('clock_out', null).order('clock_in', { ascending: false }).limit(1).maybeSingle(),
-      ]);
-      const refresh = () => loadClockHereCard(project);
-      const mineHere = mine && mine.project_id === project.id;
-      if (!project.job_number && !here.length) { el.innerHTML = ''; return; }
-
-      let btnHtml = '';
-      if (mineHere) btnHtml = `<button type="button" class="danger" id="clock-here-btn">Clock out</button>`;
-      else if (project.job_number) btnHtml = `<button type="button" id="clock-here-btn">${mine ? 'Switch to this job' : 'Clock in'}</button>`;
-      const elsewhere = mine && !mineHere
-        ? `<p class="subtitle" style="margin:6px 0 0; font-size:12px;">You're clocked in to ${mine.projects ? escapeHtml(projectRef(mine.projects)) : escapeHtml(timeCategoryLabel(mine.time_category) || 'General')} since ${clockSinceText(mine.clock_in)}.</p>`
-        : '';
-
-      el.innerHTML = `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-            <h2 style="margin:0;">${here.length ? 'On this job now' : 'Nobody clocked in here'}</h2>
-            ${btnHtml}
-          </div>
-          ${here.map(r => `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 0; border-top:1px solid var(--border); margin-top:8px;">
-              <div style="min-width:0;">
-                <strong>${escapeHtml(r.staff_id === user.id ? 'You' : (r.full_name || 'Someone'))}</strong>
-                ${r.stage_names && r.stage_names.length ? `<span class="subtitle" style="font-size:12px;"> &middot; ${r.stage_names.map(escapeHtml).join(', ')}</span>` : ''}
-              </div>
-              <span class="subtitle" style="font-size:12px;">since ${clockSinceText(r.clock_in)} &middot; ${clockElapsedText(r.clock_in)}</span>
-            </div>`).join('')}
-          ${elsewhere}
-        </div>`;
-
-      const btn = document.getElementById('clock-here-btn');
-      if (!btn) return;
-      btn.addEventListener('click', () => {
-        if (mineHere) openClockOutModal(mine, refresh);
-        else if (mine) openClockOutModal(mine, refresh, { switchTo: { projectId: project.id, label: projectRef(project) } });
-        else openJobClockInModal(project, refresh);
-      });
-    }
-
 
     // Electrical schedule card (Summary tab): totals from the latest
     // marked-up plan, with a button that exports them as a schedule PDF into

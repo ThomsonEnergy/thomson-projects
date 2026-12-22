@@ -18,18 +18,18 @@ function goToLogin() {
   if (!onLoginPage) window.location.href = '/login.html';
 }
 
+// photo-outbox.js warns of photos not sent.
+const logoutQuestion = () => window.photoOutbox?.leaving() || 'Log out of TEops?';
 // Log out from anywhere (the phone menu row): asks first, ends the session, goes to login.
 window.__teLogout = async () => {
-  if (!confirm('Log out of TEops?')) return;
+  if (!confirm(logoutQuestion())) return;
   await supabaseClient.auth.signOut();
   window.location.href = '/login.html';
 };
-// Every page's own #logout-link handler runs after this capture-phase guard, so the same
-// question is asked there without touching those pages.
+// Every page's own #logout-link handler runs after this one, so it asks there too.
 document.addEventListener('click', (e) => {
   const a = e.target.closest && e.target.closest('#logout-link');
-  if (!a) return;
-  if (!confirm('Log out of TEops?')) { e.preventDefault(); e.stopImmediatePropagation(); }
+  if (a && !confirm(logoutQuestion())) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 
 // Asks Supabase whether this browser's session is still alive. Only a
@@ -6796,12 +6796,15 @@ function loadJsOnce(src, isLoaded) {
     document.head.appendChild(s);
   });
 }
-// js/urgent.js (item 162) for the feed and the job's Tasks card. No signal: they still draw, without the Urgent parts.
+// js/urgent.js. No signal: the page draws without the Urgent parts.
 const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
-// The company feed's file: Home, a job's Feed tab and photo posts, and the tag boxes on Updates and ideas.
+// js/feed.js: the feed, photo posts and tag boxes.
 const loadFeed = () => loadJsOnce('/js/feed.js?v=15', () => typeof renderFeedList === 'function');
+// Site photos waiting for signal: any page sends them.
+const loadPhotoOutbox = () => loadJsOnce('/js/photo-outbox.js?v=1', () => window.photoOutbox);
+if (!onLoginPage && lsGet('te-photos-waiting', 0)) loadPhotoOutbox().catch(() => {});
 // Address boxes (item 103): any <input data-address> gets Google's address suggestions the first
 // time it is focused, on every page, and addressColumnsFor(input) gives the parts to save beside
 // its text ({ address_parts, lat, lng }). The how is in /js/address-box.js.
