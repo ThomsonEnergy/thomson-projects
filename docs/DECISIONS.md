@@ -14,6 +14,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): batch 177 (Inbox > Mine: no notices, one row per job, follow up in one tap) claimed, building in `claude/gallant-ritchie-v6okmp`.
 - 22 Dec 2026 (Cooper): item 178 part A built, straight to `main`: the staff check tries again when the database is slow, and emails say why in plain words instead of "Not authorized". Part B (no double sends) waits for PR 935. Spec A18.
 - 22 Dec 2026 (Cooper): item 178 part A (no false "Not authorized" when the database is slow) claimed, building in `claude/blissful-bell-aid6ts`. Part B still waits for PR 935.
 - 22 Dec 2026 (Cooper): backlog 182 saved for later, not to build yet: it may feed a bonus scheme with a counter that goes up and down with performance. Any chat planning bonuses, KPIs or scores suggests it (rule in CLAUDE.md).
