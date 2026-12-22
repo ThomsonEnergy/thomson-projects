@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-65 open items. Next free item number: **182**.
+66 open items. Next free item number: **183**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -78,5 +78,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 178 | [Emails: no false "Not authorized", and no double sends](backlog/178-false-not-authorized-and-double-sent-emails.md) | planned | Cooper | Plan approved 22 Dec 2026 (Cooper), bug fix, not started. Build held until Cooper says build. Part B waits for PR 935. | `check-caller.js`, `require-active-user.js`, `require-admin.js`, `require-pricing-role.js` +8 more |
 | 179 | [Every job on the client card](backlog/179-job-list-on-the-client-card.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. No migration. Build after PR 935 is on `staging`. | `clients.html`, `clients-jobs.js`, `new-project.html` |
 | 180 | [A short Home page on a phone: slim tiles that open](backlog/180-short-home-page-on-a-phone.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. No migration. | `home.html`, `home-tiles.js`, `home-attention.js`, `feed.js` +3 more |
-| 181 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/181-paperwork-follow-ups-and-first-time-score.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper asked). Waiting on Cooper's yes to the plan and the SQL. | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
+| 181 | [Quick buttons at the top of a job on a phone](backlog/181-quick-buttons-on-a-job-on-a-phone.md) | waiting on you |  | Brainstormed 22 Dec 2026 (Cooper). Waiting on Cooper's answers and yes. No migration. | `project.html`, `job.css`, `job-quick-bar.js`, `feed.js` +1 more |
+| 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | waiting on you |  | Planned 22 Dec 2026 (Cooper asked). Waiting on Cooper's yes to the plan and the SQL. | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
 <!-- index:end -->

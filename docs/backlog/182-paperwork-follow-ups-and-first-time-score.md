@@ -1,4 +1,4 @@
-# 181. Job paperwork: ask for what is missing, and a "first time" score
+# 182. Job paperwork: ask for what is missing, and a "first time" score
 
 **Status:** Planned 22 Dec 2026 (Cooper asked). Waiting on Cooper's yes to the plan and the SQL.
 
@@ -42,7 +42,7 @@ Decided against: ticking boxes after the fact (a second step that gets forgotten
 
 Touches: `public/project.html` (one mount), `public/js/invoice-claim.js`, `public/js/project-invoice-actuals.js`, `public/my-day.html`, `public/team.html`, `public/js/job-followup.js` (new), `public/js/first-time-report.js` (new), `public/js/site-report.js`, one migration.
 
-Overlaps: `project.html`: draft PRs 935, 936, 877, 629 and 607; this adds one line there and the page has 3 KB of budget left, so everything is in the new files. `my-day.html`: PRs 877 and 629. Item 154 (Jasper's, not planned yet) will reuse the table and the score; build this first.
+Overlaps: item 181 (quick buttons on a job, waiting on Cooper) also changes `project.html`, a different part. `project.html`: draft PRs 935, 936, 877, 629 and 607; this adds one line there and the page has 3 KB of budget left, so everything is in the new files. `my-day.html`: PRs 877 and 629. Item 154 (Jasper's, not planned yet) will reuse the table and the score; build this first.
 
 Kind: feature into `staging`; migration yes; a new table with RLS yes; no money, stock or payroll.
 
