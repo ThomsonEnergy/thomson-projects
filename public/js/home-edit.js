@@ -46,6 +46,7 @@ function homeDragRows(list, onDrop) {
 function openHomeEdit({ items, shortcuts, onShortcuts }) {
   const byKey = Object.fromEntries(items.map((i) => [i.key, i]));
   let mine = shortcuts.filter((k) => byKey[k]);
+  let saved = mine, turn = 0, saving = Promise.resolve();
   const sections = homeTiles.isPhone();
   const overlay = openModal(`
     <style>
@@ -91,15 +92,18 @@ function openHomeEdit({ items, shortcuts, onShortcuts }) {
     $('#he-add').innerHTML = rest.length ? `<div class="he-h"><h3>Add</h3></div>${rest.map((i) => `
       <div class="he-row"><span class="he-name">${label(i)}</span><button type="button" class="secondary btn-sm" data-add="${i.key}">+ Add</button></div>`).join('')}` : '';
   }
-  // The tiles only ever show what has really been saved: a failed save puts them back and says why.
-  async function saveShorts(keys) {
-    const was = mine;
+  // Saves go one after the other. A failed one puts back what is really saved and says why, unless
+  // there has been another change since. The tiles on Home only ever show what was saved.
+  function saveShorts(keys) {
+    const now = ++turn;
     mine = keys;
-    let failed = null;
-    try { await setMyHomeShortcuts(keys); } catch (err) { failed = err; mine = was; }
-    say(failed);
     drawShorts();
-    onShortcuts();
+    saving = saving.then(() => setMyHomeShortcuts(keys)).then(() => { saved = keys; }, (err) => err).then((failed) => {
+      if (now !== turn) return;
+      if (failed) { mine = saved; drawShorts(); }
+      say(failed);
+      onShortcuts();
+    });
   }
 
   drawSections();

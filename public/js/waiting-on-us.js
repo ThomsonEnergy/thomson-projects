@@ -1,6 +1,7 @@
 // Home > Waiting on us (item 123 B3 and B4): one card at the top of Home with every customer who is
 // waiting on us, there until it is done.
-//   loadWaitingOnUs(myUserId, myRole)   draws into #waiting-card (hidden when nothing is waiting)
+//   loadWaitingOnUs(myUserId, myRole, { keep })   draws into #waiting-card (hidden when nothing is
+//     waiting). keep: a refresh, so when a read fails what is on screen stays
 // On a phone the first two rows show, with "Show all 5" under them (item 180, css/home.css hides .wou-extra).
 // Call requests from the website (callback_requests): the ones nobody has claimed (everyone sees
 // them) and the ones this person claimed. Two requests from the same phone show as one row, "asked
@@ -97,11 +98,12 @@ function wouEmailRow(t) {
     </a>`;
 }
 
-async function loadWaitingOnUs(myUserId, myRole) {
+async function loadWaitingOnUs(myUserId, myRole, { keep = false } = {}) {
   const card = document.getElementById('waiting-card');
   if (!card) return;
   let calls = [], emails = [], replied = 0;
   try { [calls, emails, replied] = await Promise.all([wouCalls(myUserId), wouEmails(myUserId, myRole), countMyClientReplies(myUserId)]); } catch (err) {
+    if (keep) return;
     card.style.display = 'block';
     card.innerHTML = `<h2>Waiting on us</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
     return;

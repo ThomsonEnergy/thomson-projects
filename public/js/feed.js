@@ -349,6 +349,7 @@ function feedEditedMark(row) {
 // the viewer's tags on the posts shown as seen - on a job's feed that's that
 // job's posts, on Home it's the Home-only (non-job) posts, so a job tag stays
 // as a notification until the job itself is opened.
+// Gives true when the posts loaded, false when they did not (the error is on screen).
 async function renderFeedList(el, opts) {
   ensureFeedStyles();
   // Kept on the list element so likes, comments and new posts (which all
@@ -360,8 +361,8 @@ async function renderFeedList(el, opts) {
     .order('created_at', { ascending: false }).limit(limit);
   q = opts.projectId ? q.eq('project_id', opts.projectId) : q.or('project_id.is.null,show_on_home.eq.true');
   const { data: posts, error } = await q;
-  if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-  if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; return; }
+  if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return false; }
+  if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; return true; }
 
   const [people] = await Promise.all([feedStaff(), loadUrgent()]);
   const staff = people.filter(p => p.id !== opts.myUserId);
@@ -547,6 +548,7 @@ async function renderFeedList(el, opts) {
   } else {
     el.querySelectorAll('.feed-delete-btn').forEach(btn => btn.addEventListener('click', () => showToast('Could not load part of the app. Check the connection and try again.', { error: true })));
   }
+  return true;
 }
 
 // A job's Feed tab also lists team chat messages tagged to it (chat.html).
