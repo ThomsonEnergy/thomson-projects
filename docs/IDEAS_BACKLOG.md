@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-66 open items. Next free item number: **186**.
+67 open items. Next free item number: **187**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -80,4 +80,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 180 | [A short Home page on a phone: slim tiles that open](backlog/180-short-home-page-on-a-phone.md) | building | Cooper | Building in `claude/laughing-lovelace-zdec9z` (approved 22 Dec 2026, Cooper). No migration. | `home.html`, `home-tiles.js`, `home-attention.js`, `feed.js` +3 more |
 | 181 | [Quick buttons at the top of a job on a phone](backlog/181-quick-buttons-on-a-job-on-a-phone.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `job.css`, `job-quick-bar.js` +2 more |
 | 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | idea |  | Saved for later 22 Dec 2026 (Cooper). | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
+| 186 | [Edit Knowledge in place](backlog/186-edit-knowledge-in-place.md) | waiting on you |  | Planned 22 Dec 2026. Waiting on Cooper's yes. | `knowledge.html`, `knowledge-list.js` |
 <!-- index:end -->
