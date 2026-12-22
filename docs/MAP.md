@@ -176,7 +176,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### project.html: Job - TEops
 
 - Loads: `supabase-client.js`, `job-seen.js`, `template-questions.js`, `solar-roi.js`, `solar-roi-staff.js`, `solar-sizing.js`, `quote-plan-list.js`, `left-to-invoice.js`, `project-money.js`, `prebuild-form.js`, `feed.js`, `email-view.js`, `email-compose.js`, `po-bills-match.js`, `job-schedule.js`, `job-contacts.js`, `share-with-client.js`, `rate-cards.js`, `stage-order.js`, `assets.js`, `electrical-symbols.js`, `card-fold.js`, `variation-sign.js`, `theme.js`
-- Loads when needed: `job-time.js`, `quote-system-products.js`, `quote-savings-assumptions.js`, `site-sun.js`, `quote-autosave.js`, `quote-pictures.js`, `supplier-quotes.js`, `sm8-invoiced.js`, `photo-tags.js`, `job-address-email.js`, `job-merge.js`, `job-type.js`, `job-stage.js`, `client-due.js`, `referral-chip.js`, `site-reports-list.js`, `booking-notes-banner.js`, `job-window.js`, `quote-duplicate.js`, `quote-options.js`, `feed-client.js`, `formbay-card.js`, `urgent.js`, `grow-box.js`, `variation-fixed-editor.js`
+- Loads when needed: `job-time.js`, `quote-system-products.js`, `quote-savings-assumptions.js`, `site-sun.js`, `quote-autosave.js`, `quote-pictures.js`, `supplier-quotes.js`, `sm8-invoiced.js`, `photo-tags.js`, `job-address-email.js`, `job-merge.js`, `job-type.js`, `job-stage.js`, `client-due.js`, `referral-chip.js`, `site-reports-list.js`, `booking-notes-banner.js`, `job-window.js`, `quote-duplicate.js`, `quote-options.js`, `feed-client.js`, `formbay-card.js`, `grow-box.js`, `variation-fixed-editor.js`
 - Calls functions: `approval-actions`, `create-invoice`, `create-variation`, `delete-variation`, `generate-client-document-pdf`, `generate-scope`, `generate-sow`, `get-accrued-labour-cost`, `get-invoiceable-actuals`, `manually-approve-quote`, `push-to-pylon`, `pylon-sync`, `read-electricity-bill`, `sync-sm8-deposits-to-xero`
 - Landmarks in its inline code, in order (search the page for the words): Full quote editor · payment milestones · shared wiring for the quote editor and the quote steps · Electricity bill on step 1 · the quote in steps · Valid until / Extend · Emails tab: conversations tagged to this job, and emailing from the job · STCs · Search within a job · Job card checklist
 
@@ -718,6 +718,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - loadPoScan
     - loadPoSend
     - loadPoDelivery
+    - loadUrgent
     - loadAddressBox
     - loadBookPeople
     - loadFormbayNote
@@ -735,7 +736,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
-- **urgent.js**: Urgent messages (item 162): the Urgent tick on a feed post, a chat message or a task, the red strip at the top of Home that stays until each person ... Loaded by: chat.html, feed.js, home.html, project.html, tasks.html.
+- **urgent.js**: Urgent messages (item 162): the Urgent tick on a feed post, a chat message or a task, the red strip at the top of Home that stays until each person ... Loaded by: chat.html, home.html, supabase-client.js, tasks.html.
 - **variation-fixed-editor.js**: The fixed-price (quoted price) variation editor, also the estimate on a schedule of rates one (item 147) (backlog item 43, docs/PROJECT_SPEC.md ... Loaded by: project.html. Calls: `approval-actions`, `create-variation`.
 - **variation-sign.js**: Variations signed by the client (backlog item 147, docs/spec "Variations"): the signing part of each card on the job page's Variations tab. Loaded by: project.html. Calls: `variation-sign`.
 - **waiting-on-us.js**: Home > Waiting on us (item 123 B3 and B4): one card at the top of Home with every customer who is waiting on us, there until it is done. Loaded by: home.html.

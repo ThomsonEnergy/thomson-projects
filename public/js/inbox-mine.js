@@ -3,6 +3,7 @@
 //   Client replied     they wrote last and nobody has answered: ours to do, oldest first
 //   Waiting on client  we wrote last: how long ago, orange "Follow up" once it has been
 //                      company_settings.email_follow_up_days working days (Settings > Email Agent)
+// Conversations tagged only as supplier emails (a PO, a materials quote) are not clients and stay out.
 // Nothing to file by hand: a reply moves the row down, their answer moves it back up, and closing the
 // job or declining the quote takes it out (close_threads_of_closed_job, migration 20270206000000).
 //   loadMyEmails(myId)         { groups: [{ title, empty, threads }], status(thread) } for inbox.html
@@ -11,14 +12,15 @@
 // Loaded by inbox.html and home.html after supabase-client.js. Reads email_threads (RLS decides which),
 // email_job_links, company_settings, public_holidays. Writes nothing.
 
-const myEmailsQuery = (myId, select, opts) => supabaseClient.from('email_threads').select(select, opts)
-  .eq('assigned_to', myId).eq('is_done', false).eq('is_supplier_bill', false);
+const myEmailsQuery = (myId, select) => supabaseClient.from('email_threads').select(select)
+  .eq('assigned_to', myId).eq('is_done', false).eq('is_supplier_bill', false).order('last_message_at', { nullsFirst: false }).limit(1000);
+const withClient = (t) => !t.email_job_links.length || t.email_job_links.some((l) => !['supplier', 'materials_quote'].includes(l.kind));
 
 // The same rule as Priority: they wrote last, and nobody has emailed them another way (item 80).
 async function countMyClientReplies(myId) {
-  const { count, error } = await myEmailsQuery(myId, 'id', { count: 'exact', head: true }).eq('last_direction', 'inbound').is('answered_at', null);
+  const { data, error } = await myEmailsQuery(myId, 'id, email_job_links(kind)').eq('last_direction', 'inbound').is('answered_at', null);
   if (error) throw error;
-  return count || 0;
+  return data.filter(withClient).length;
 }
 const clientRepliedLast = (t) => t.last_direction === 'inbound' && !t.answered_at;
 // When the wait started: their email, or our last word to them.
@@ -38,13 +40,13 @@ function workingDaysSince(iso, holidays, now = new Date()) {
 }
 
 async function loadMyEmails(myId) {
-  const [{ data, error }, { data: cs }, { data: hols }] = await Promise.all([
-    myEmailsQuery(myId, '*, clients(name), email_job_links(project_id, projects(id, name, job_number, quote_number))')
-      .order('last_message_at', { ascending: false, nullsFirst: false }).limit(300),
+  const [{ data: all, error }, { data: cs }, { data: hols }] = await Promise.all([
+    myEmailsQuery(myId, '*, clients(name), email_job_links(kind, project_id, projects(id, name, job_number, quote_number))'),
     supabaseClient.from('company_settings').select('email_follow_up_days').eq('id', 1).maybeSingle(),
     supabaseClient.from('public_holidays').select('holiday_date'),
   ]);
   if (error) throw error;
+  const data = all.filter(withClient);
   const followUp = (cs && cs.email_follow_up_days) || 3;
   const holidays = new Set((hols || []).map((h) => h.holiday_date));
   const oldestFirst = (a, b) => String(myEmailSince(a)).localeCompare(String(myEmailSince(b)));

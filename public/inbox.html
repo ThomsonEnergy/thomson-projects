@@ -562,17 +562,17 @@
       const inLabel = !S.search && S.view.startsWith('label:') ? S.view.slice(6) : null;
       const onThread = (S.rowLabels[t.id] || []).map(x2 => S.labels.find(l => l.id === x2.label_id)).filter(Boolean);
       const items = [
-        { label: 'Open', run: () => openThread(t.id) },
+        { label: 'Open', run: () => openRow(t.id) },
         !t.assigned_to || t.assigned_to !== S.me.id ? { label: !t.assigned_to ? "I've got this" : 'Take over', run: async () => { try { await act('assign', { thread_id: t.id, user_id: S.me.id }); } catch (err) { alert(err.message); } afterChange(t.id); } }
           : { label: 'Not mine any more', run: async () => { try { await act('assign', { thread_id: t.id, user_id: null }); } catch (err) { alert(err.message); } afterChange(t.id); } },
         { label: t.is_done ? 'Move back to inbox' : 'Done', run: async () => { try { await act('done', { thread_id: t.id, done: !t.is_done }); } catch (err) { alert(err.message); } if (S.activeThreadId === t.id) { closeReading(); setUrl(); } afterChange(); } },
         { label: t.is_read ? 'Mark unread' : 'Mark read', run: async () => { try { await setRead(t.id, !t.is_read); } catch (err) { alert(err.message); } afterChange(); } },
         { label: 'Tag to a job...', run: () => openTagEmailModal({ threadId: t.id, onSaved: () => afterChange(t.id) }) },
-        '-',
-        { label: inLabel ? 'Move to label...' : 'Add a label...', run: () => pickLabel(x, y, { head: inLabel ? 'Move to' : 'Add label', exclude: inLabel, allowNew: true, onPick: async (l) => {
+        // labels belong to one inbox, and a row in Mine can be in the other
+        ...(t.mailbox_id !== mb().id ? [] : ['-', { label: inLabel ? 'Move to label...' : 'Add a label...', run: () => pickLabel(x, y, { head: inLabel ? 'Move to' : 'Add label', exclude: inLabel, allowNew: true, onPick: async (l) => {
           try { await act(inLabel ? 'move_label' : 'add_label', inLabel ? { thread_id: t.id, from_label_id: inLabel, to_label_id: l.id } : { thread_id: t.id, label_id: l.id }); } catch (err) { alert(err.message); }
           afterChange(t.id);
-        } }) },
+        } }) }]),
         ...onThread.map(l => ({ label: `Remove label: ${l.name}`, run: async () => { try { await act('remove_label', { thread_id: t.id, label_id: l.id }); } catch (err) { alert(err.message); } afterChange(t.id); } })),
       ];
       showMenu(x, y, items, src);
@@ -710,13 +710,14 @@
         // Priority: nobody on it first, so an unclaimed client is never buried under claimed ones
         if (S.view === 'priority') threads.sort((a, b) => (a.assigned_to ? 1 : 0) - (b.assigned_to ? 1 : 0));
       }
-      const threadIds = sentRows ? [...new Set(sentRows.map(r => r.thread_id))] : threads.map(t => t.id);
+      // the ids go in the web address of the next two reads, so no more than 300 for Mine (oldest first)
+      const threadIds = (sentRows ? [...new Set(sentRows.map(r => r.thread_id))] : threads.map(t => t.id)).slice(0, my ? 300 : undefined);
       const labelsBy = {};
       // First paint straight away (no who line or chips yet), then the rest in parallel.
       if (threadIds.length || draftsView) paint(true);
       await Promise.all([
         threads.length ? supabaseClient.from('emails').select('thread_id, direction, from_address, to_addresses, sent_at, created_by')
-          .in('thread_id', threads.map(t => t.id)).order('sent_at', { ascending: false }).limit(1500)
+          .in('thread_id', threadIds).order('sent_at', { ascending: false }).limit(1500)
           .then(({ data: recent }) => { (recent || []).forEach(e => { if (!latest[e.thread_id]) latest[e.thread_id] = e; }); }) : null,
         threadIds.length ? supabaseClient.from('email_thread_labels').select('thread_id, label_id, by_ai').in('thread_id', threadIds)
           .then(({ data: tl }) => { (tl || []).forEach(x => { (labelsBy[x.thread_id] = labelsBy[x.thread_id] || []).push(x); }); }) : null,
@@ -779,7 +780,7 @@
           const row = (t) => {
             const l = latest[t.id];
             const out = !!l && l.direction === 'outbound';
-            const who = !l ? '' : out ? 'To ' + (addrName((l.to_addresses || [])[0]) || 'unknown') : (addrShort(l.from_address) || 'unknown');
+            const who = !l ? (my && !partial && t.clients ? t.clients.name : '') : out ? 'To ' + (addrName((l.to_addresses || [])[0]) || 'unknown') : (addrShort(l.from_address) || 'unknown');
             const reason = t.section === 'priority' && t.section_reason && !out ? t.section_reason : '';
             // first paint: who replied is not known yet when the last message went out
             const st = my ? my.status(t) : partial && !l && t.last_direction === 'outbound' ? null : threadStatus(t, l);

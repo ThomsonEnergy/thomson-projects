@@ -690,7 +690,7 @@
       ta.value = before + insert + after;
       const pos = before.length + insert.length;
       ta.setSelectionRange(pos, pos); ta.focus();
-      hidePop(); grow(); saveDraft();
+      hidePop(); grow(); saveDraft(); aimUrgent();
     };
     const onType = () => {
       grow(); saveDraft();
@@ -861,6 +861,7 @@
           (rec._urls || []).forEach(u => URL.revokeObjectURL(u));
           S.outbox = S.outbox.filter(x => x !== rec);
           if (rec.asks_bot) S.botWaiting[rec.channel_id + ':' + (rec.parent_id || '')] = Date.now();
+          if (rec.urgent && !row.urgent) showToast('Sent, but not as urgent: nobody you mentioned is in this chat.');
           await prepare([row]);
           upsertMessage(row);
           sentIds.push(row.id);

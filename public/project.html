@@ -5502,7 +5502,7 @@
         supabaseClient.from('project_photos').select('id, url, task_id').eq('project_id', projectId).not('task_id', 'is', null).order('created_at'),
         supabaseClient.auth.getSession(),
         getMyRole(),
-        loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent),
+        loadUrgent(),
       ]);
       if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
 
@@ -5873,6 +5873,7 @@
         else if (el.classList.contains('jt-assign')) {
           const ok = await optimistic(t, { assigned_to_user_id: el.value || null, assigned_to_role: el.value ? null : t.assigned_to_role }, 'Could not change who it is for', true);
           if (!ok) el.value = t.assigned_to_user_id || '';
+          teUrgent.fill(listEl);
         }
         else if (el.classList.contains('jt-due')) {
           const ok = await optimistic(t, { due_date: el.value || null }, 'Could not change the due date', true);
@@ -5941,7 +5942,7 @@
         supabaseClient.from('projects').select('job_number').eq('id', projectId).single(),
         getMyRole(),
         loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').catch(() => {}), // the description grows to fit (item 159)
-        loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent),
+        loadUrgent(),
       ]);
       // A Schedule booking is a pricing-role write (schedule_assignments policy), so only they get the tick.
       const canBook = isPricingRole(myRole);

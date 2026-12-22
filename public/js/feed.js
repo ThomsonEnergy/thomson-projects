@@ -11,12 +11,11 @@
 // by the time. Deleting a post is hold to delete (js/hold-confirm.js).
 // Loaded by home.html and project.html (Feed tab). Needs supabase-client.js
 // (supabaseClient, escapeHtml, friendlyError, showToast, loadJsOnce) first.
-// A post with someone tagged can be Urgent (item 162, js/urgent.js, loaded from here).
+// A post with someone tagged can be Urgent (item 162, js/urgent.js, loadUrgent).
 // Writes feed_posts (create_feed_post, edit_feed_post, delete), feed_likes,
 // feed_comments (insert, edit_feed_comment), feed_mentions (comment tags,
 // seen_at) and project_photos (photos added from the composer).
 
-const loadUrgent = () => loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent);
 let _feedStaffCache = null;
 async function feedStaff() {
   if (!_feedStaffCache) {

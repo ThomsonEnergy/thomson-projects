@@ -39,6 +39,10 @@
       <div class="page-col"><div class="card">
         <h2>Assigned to you</h2>
         <div id="my-tasks"><p class="subtitle">Loading...</p></div>
+      </div>
+      <div class="card" id="given-card" style="display:none;">
+        <h2>Urgent, given by you</h2>
+        <div id="given-tasks"></div>
       </div></div>
       <div class="page-col"><div class="card">
         <h2>Assigned to your role</h2>
@@ -56,7 +60,7 @@
   <script src="/js/grow-box.js?v=3"></script>
   <script src="/js/urgent.js?v=1"></script>
   <script>
-    function taskRow(task, showPickUp) {
+    function taskRow(task, showPickUp, given) {
       const TODAY = sydneyDateKey(new Date()); // per render, so a page left open overnight stays right
       const jobLabel = task.project_id
         ? (task.projects?.job_number ? 'J' + task.projects.job_number : escapeHtml(task.projects?.name || ''))
@@ -67,6 +71,7 @@
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px 12px; padding:7px 0; border-bottom:1px solid var(--border);">
           <div style="flex:1 1 200px; min-width:0;">
             ${task.project_id ? `<a href="/project.html?id=${task.project_id}" class="link-quiet">${escapeHtml(task.description)}</a>` : `<span>${escapeHtml(task.description)}</span>`}${task.urgent ? ' ' + teUrgent.mark : ''}
+            ${given ? teUrgent.seenLine('task', task.id, task.assigned_to_user_id) : ''}
             <p class="subtitle" style="margin:2px 0 0; font-size:12px;">
               ${jobLabel}
               ${dueHtml}
@@ -109,6 +114,12 @@
       document.getElementById('my-tasks').innerHTML = mine.length ? mine.map(t => taskRow(t, false)).join('') : '<p class="subtitle">Nothing assigned to you right now.</p>';
       document.getElementById('role-tasks').innerHTML = roleTasks.length ? roleTasks.map(t => taskRow(t, false)).join('') : '<p class="subtitle">Nothing assigned to your role right now.</p>';
       document.getElementById('open-tasks').innerHTML = open.length ? open.map(t => taskRow(t, true)).join('') : '<p class="subtitle">Nothing unassigned right now.</p>';
+
+      // urgent ones this person gave out, with who has seen them (item 162)
+      const given = allTasks.filter(t => t.urgent && t.created_by === user.id && t.assigned_to_user_id && t.assigned_to_user_id !== user.id);
+      document.getElementById('given-card').style.display = given.length ? '' : 'none';
+      document.getElementById('given-tasks').innerHTML = given.map(t => taskRow(t, false, true)).join('');
+      teUrgent.fill();
 
       document.querySelectorAll('.complete-task-btn').forEach(btn => {
         btn.addEventListener('click', async () => {

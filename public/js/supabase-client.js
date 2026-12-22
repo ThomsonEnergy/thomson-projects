@@ -6806,6 +6806,10 @@ function loadJsOnce(src, isLoaded) {
     document.head.appendChild(s);
   });
 }
+// js/urgent.js (item 162) for the feed and the job's Tasks card. No signal: they still draw, without the Urgent parts.
+const loadUrgent = () => loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent).catch(() => {
+  window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
+});
 // Address boxes (item 103): any <input data-address> gets Google's address suggestions the first
 // time it is focused, on every page, and addressColumnsFor(input) gives the parts to save beside
 // its text ({ address_parts, lat, lng }). The how is in /js/address-box.js.

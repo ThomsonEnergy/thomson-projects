@@ -3,6 +3,7 @@
 --  * Three ticks: feed_posts.urgent, chat_messages.urgent, job_tasks.urgent. An urgent post is for the
 --    people tagged in it, an urgent chat message for the people mentioned (or the other person in a
 --    one-to-one chat), an urgent task for the person it is given to. Nobody else is told.
+--    When a repeating task is ticked done the next one is not urgent: it is not due yet.
 --  * Each of those people gets one notifications row of kind 'urgent' INSTEAD of the ordinary tag, chat
 --    or task one, so the phone buzzes once. It is a bell row, so it is pushed to the phone, a muted chat
 --    does not stop it, and no notification setting turns it off. Its dedupe_key says what it is about:
@@ -214,10 +215,12 @@ begin
     end if;
   end if;
   new.mention_ids := coalesce(array(select distinct x from unnest(new.mention_ids) x where x is not null), '{}');
-  -- Urgent only counts when it is aimed at someone: a person mentioned, or the other person in a
-  -- one-to-one chat. Never from Sparky.
+  -- Urgent only counts when it is aimed at someone who gets it: a person mentioned who is in this
+  -- chat, or the other person in a one-to-one chat. Never from Sparky.
   new.urgent := coalesce(new.urgent, false) and not new.is_bot and (
-    exists (select 1 from unnest(new.mention_ids) x where x is distinct from new.author_id)
+    exists (select 1 from profiles p where p.id = any (new.mention_ids) and p.active and p.id is distinct from new.author_id
+      and (exists (select 1 from chat_members m where m.channel_id = new.channel_id and m.profile_id = p.id)
+        or exists (select 1 from chat_channels c where c.id = new.channel_id and c.everyone)))
     or chat_is_one_to_one(new.channel_id));
   return new;
 end $$;

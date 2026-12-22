@@ -45,7 +45,11 @@
     el.hidden = !on;
     if (!on) el.querySelector('input').checked = false;
   };
-  const ticked = (root) => { const el = root.querySelector('.urg-check'); return !!(el && el.checked); };
+  // editing an urgent task given to me: there is no tick to show, and saving must not take Urgent off
+  const ticked = (root) => {
+    const el = root.querySelector('.urg-check');
+    return !!(el && el.checked) || !!(root.dataset.urgentFor && root.querySelector('#at-person').value === root.dataset.urgentFor && el.closest('.urg-tick').hidden && root.querySelector('#at-assign-type').value === 'person');
+  };
   const myId = async () => { const { data: { session } } = await supabaseClient.auth.getSession(); return session && session.user.id; };
 
   // ---------- who has seen it ----------
@@ -73,6 +77,7 @@
     const me = await myId();
     const show = () => aim(panel, type.value === 'person' && !!person.value && person.value !== me);
     show();
+    if (on && person.value === me) panel.dataset.urgentFor = me;
     if (on && !panel.querySelector('.urg-tick').hidden) panel.querySelector('.urg-check').checked = true;
     type.addEventListener('change', show);
     person.addEventListener('change', show);
