@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-67 open items. Next free item number: **191**.
+66 open items. Next free item number: **191**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -21,7 +21,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 6 | [Policy sign-off, AI consent and location tracking](backlog/006-policy-sign-off-ai-consent-and-location-tracking.md) | waiting on others |  | Partly built. Needs adviser review of the notice, then 14 days' notice. | not listed |
 | 7 | [SMS and calls via Twilio](backlog/007-sms-and-calls-via-twilio.md) | waiting on you |  | Planned 25 Nov 2026 in five PRs, waiting on yes and the owner's answers. | `project.html`, `supabase-client.js`, `settings.html`, `inbox.html` +15 more |
 | 9 | [Staff policy set (gaps and fixes)](backlog/009-staff-policy-set-gaps-and-fixes.md) | waiting on you |  | Planned, waiting on the owner's pick and adviser review. | not listed |
-| 15 | [Security sweep and hardening](backlog/015-security-sweep-and-hardening.md) | planned | Jasper | Parts 1 and 2 live 21 Dec 2026 (PRs 922, 934). Part 3, two-step login for Admin and Finance, next (owner's yes given). | `20270131000000_security_sweep.sql`, `login.html`, `logs.html`, `record-login.js` +7 more |
+| 15 | [Security sweep and hardening](backlog/015-security-sweep-and-hardening.md) | building | Jasper | Parts 1 and 2 live (PRs 922, 934). Part 3 approved 21 Dec 2026 (Jasper). Building in `claude/tender-shannon-v32azg`. | `20270131000000_security_sweep.sql`, `login.html`, `logs.html`, `record-login.js` +7 more |
 | 17 | [User-friendliness upgrades (whole-app review)](backlog/017-user-friendliness-upgrades-whole-app-review.md) | planned |  | Deliveries 1 to 4 live 19 to 20 Oct 2026; delivery 5 next (`docs/UX_REVIEW.md`). | not listed |
 | 35 | [Wholesale plan estimates](backlog/035-wholesale-plan-estimates.md) | idea |  | Backlogged 23 Oct 2026, to do later. | not listed |
 | 37 | [One brain, many workers](backlog/037-one-brain-many-workers.md) | on staging | Jasper | Step 5 (Postie filing) built 27 Oct 2026, on `staging`; rest waiting on yes. | `settings.html`, `email-agent.js`, `sparky-tools.js`, `chat-ai.js` +7 more |
@@ -80,5 +80,4 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 187 | [Urgent everywhere the team writes to each other](backlog/187-urgent-everywhere-the-team-writes.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `project.html`, `supabase-client.js`, `home.html`, `chat.html` +7 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 189 | [Last 5 jobs in search](backlog/189-recent-jobs-in-the-search-box.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `supabase-client.js`, `global-search.js`, `home.html` |
-| 190 | [Email owners: Send again goes only to the ones that failed](backlog/190-email-owners-send-again-only-to-the-failed.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. Build after PR 935 (item 157, Jasper) is on `staging`: it changes how this screen sends. | `assets.html`, `assets.js`, `send-marketing-email.js` |
 <!-- index:end -->
