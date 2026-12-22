@@ -62,7 +62,7 @@
             <button type="button" class="secondary" id="kb-form-toggle">+ Add new</button>
           </div>
           <div id="kb-form-fields" style="display:none; margin-top:14px;">
-            <p class="subtitle" id="kb-editing-note" style="display:none; margin:0 0 10px;">Editing an existing entry - Save updates it in place.</p>
+            <p class="subtitle" id="kb-editing-note" style="display:none; margin:0 0 10px;">Change what you need, then tap Update.</p>
             <label style="margin-top:0">Title</label>
             <input id="kb-title" placeholder="e.g. AS/NZS 3000 - Switchboard clearances" />
 
@@ -75,14 +75,16 @@
               <option value="Other">Other</option>
             </select>
 
+            <div id="kb-type-pick">
             <label>Type</label>
             <div style="display:flex; gap:16px; margin-bottom:8px;">
               <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="text" checked style="width:auto;" /> Paste text</label>
               <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="website" style="width:auto;" /> Link a website</label>
               <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="file" style="width:auto;" /> Upload a file</label>
             </div>
+            </div>
 
-            <div id="kb-type-text">
+            <div id="kb-type-text" style="margin-top:10px;">
               <textarea id="kb-text-content" style="min-height:140px;" placeholder="Paste the guide, procedure, or reference text here..."></textarea>
             </div>
             <div id="kb-type-website" style="display:none;">
@@ -150,23 +152,24 @@
       // overwrites what's saved and searchable. Simpler than re-running
       // extraction, and covers the actual ask: fix or add to what's there.
       document.querySelector('input[name="kb-type"][value="text"]').checked = true;
-      document.querySelectorAll('input[name="kb-type"]').forEach(r => {
-        r.dispatchEvent(new Event('change'));
-        if (r.value !== 'text') r.disabled = true;
-      });
+      showTypeFields('text');
+      document.getElementById('kb-type-pick').style.display = 'none';
       document.getElementById('kb-text-content').value = content || '';
+      document.getElementById('kb-text-content').style.minHeight = '50vh';
       document.getElementById('kb-form-heading').textContent = `Editing "${entry.title}"`;
       document.getElementById('kb-editing-note').style.display = 'block';
       document.getElementById('kb-save-btn').textContent = 'Update';
       document.getElementById('kb-cancel-edit-btn').style.display = 'inline-block';
       document.getElementById('kb-save-msg').innerHTML = '';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      // On a phone the form sits below the whole list: bring it into view.
+      document.getElementById('kb-form-heading').closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
 
     function cancelEdit() {
       setFormOpen(false);
       editingEntryId = null;
-      document.querySelectorAll('input[name="kb-type"]').forEach(r => { r.disabled = false; });
+      document.getElementById('kb-type-pick').style.display = '';
+      document.getElementById('kb-text-content').style.minHeight = '140px';
       document.getElementById('kb-title').value = '';
       document.getElementById('kb-text-content').value = '';
       document.getElementById('kb-website-url').value = '';
@@ -179,12 +182,13 @@
     }
     document.getElementById('kb-cancel-edit-btn').addEventListener('click', cancelEdit);
 
-    document.querySelectorAll('input[name="kb-type"]').forEach(radio => {
-      radio.addEventListener('change', (e) => {
-        document.getElementById('kb-type-text').style.display = e.target.value === 'text' ? 'block' : 'none';
-        document.getElementById('kb-type-website').style.display = e.target.value === 'website' ? 'block' : 'none';
-        document.getElementById('kb-type-file').style.display = e.target.value === 'file' ? 'block' : 'none';
+    function showTypeFields(type) {
+      ['text', 'website', 'file'].forEach(t => {
+        document.getElementById(`kb-type-${t}`).style.display = t === type ? 'block' : 'none';
       });
+    }
+    document.querySelectorAll('input[name="kb-type"]').forEach(radio => {
+      radio.addEventListener('change', (e) => showTypeFields(e.target.value));
     });
 
     document.getElementById('kb-save-btn').addEventListener('click', async () => {
@@ -306,7 +310,8 @@
       filtered.sort((a, b) => (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' }));
       const listEl = document.getElementById('kb-list');
       if (!filtered.length) { listEl.innerHTML = `<p class="subtitle">Nothing here yet.</p>`; return; }
-      const canManage = (e) => isPricingRole(myRole) || e.created_by === myId;
+      // Everyone edits (the crew add things on site); Delete is for whoever added it and the pricing roles.
+      const canDelete = (e) => isPricingRole(myRole) || e.created_by === myId;
       listEl.innerHTML = filtered.map(e => `
         <div class="kb-entry" data-id="${e.id}" style="padding:12px 0; border-bottom:0.5px solid var(--border);">
           <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:start; gap:8px;">
@@ -318,8 +323,8 @@
               ${e.source_url && /^https?:\/\//i.test(e.source_url) ? `<a class="btn secondary" href="${escapeHtml(e.source_url).replace(/"/g, '&quot;')}" target="_blank" rel="noopener" style="font-size:13px; padding:8px 12px;">Open link</a>` : ''}
               ${e.file_path ? `<button type="button" class="secondary kb-open-file" style="font-size:13px; padding:8px 12px;">Open file</button>` : ''}
               ${e.file_path && /\.pdf$/i.test(e.file_name || '') ? `<button type="button" class="secondary kb-reread" style="font-size:13px; padding:8px 12px;">Read again</button>` : ''}
-              ${canManage(e) ? `<button type="button" class="secondary kb-edit" style="font-size:13px; padding:8px 12px;">Edit</button>
-              <button type="button" class="secondary kb-delete" style="font-size:13px; padding:8px 12px;">Delete</button>` : ''}
+              <button type="button" class="secondary kb-edit" style="font-size:13px; padding:8px 12px;">Edit</button>
+              ${canDelete(e) ? `<button type="button" class="secondary kb-delete" style="font-size:13px; padding:8px 12px;">Delete</button>` : ''}
             </div>
           </div>
           ${jobStatusLine(e)}
