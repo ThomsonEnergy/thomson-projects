@@ -201,6 +201,7 @@
   /* the box runs to the edge of the cell: only its words are the booking, the space after them is the day */
   .wk-text.off { color: var(--muted); pointer-events: none; }
   .wk-text.off > * { pointer-events: auto; }
+  .wk-chip.wk-float * { pointer-events: none; } /* a drag looks for the cell under it */
   .wk-hours { font-size: 11px; font-weight: 600; color: var(--muted); }
   .wk-cell .wk-hours { position: absolute; top: 6px; right: 4px; }
   .wk-hours.full { color: var(--green); }
@@ -465,6 +466,8 @@
     // booking can be dropped or dragged there. A booking outside either widens it by itself (item 158).
     const BOARD_HOURS = { start: 5, end: 20 }, SHOWN_HOURS = { start: 6, end: 16 };
     let dayStartHour = BOARD_HOURS.start, dayEndHour = BOARD_HOURS.end; // the hours on the board now
+    const lastDropMin = () => Math.min(dayEndHour * 60, 23 * 60 + 45); // the latest finish minutesToTimeStr can write
+    let boardDrawn = null; // { day, openedAt } once drawn: a redraw of the same day keeps where it was scrolled to
     const NAME_COL = 112; // px, the names beside the board
     let pxPerHour = 90; // recalculated to fit the container width on each render
 
@@ -558,11 +561,15 @@
 
         // what each block shows: the clocked times once they are in, else the booked ones
         const shownTimes = (a) => reconciledById[a.id] || { start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5) };
-        const starts = liveAssignments.map(a => Math.floor(timeToMinutes(shownTimes(a).start) / 60));
-        const ends = liveAssignments.map(a => Math.ceil(timeToMinutes(shownTimes(a).end) / 60));
-        const shownStart = Math.min(SHOWN_HOURS.start, ...starts), shownEnd = Math.max(SHOWN_HOURS.end, ...ends);
-        dayStartHour = Math.min(BOARD_HOURS.start, shownStart);
-        dayEndHour = Math.max(BOARD_HOURS.end, shownEnd);
+        const startsIn = (list) => list.map(a => Math.floor(timeToMinutes(shownTimes(a).start) / 60));
+        const endsIn = (list) => list.map(a => Math.ceil(timeToMinutes(shownTimes(a).end) / 60));
+        const work = liveAssignments.filter(a => a.block_type !== SCHEDULE_AWAY); // all-day grey time does not shrink the day
+        const shownStart = Math.min(SHOWN_HOURS.start, ...startsIn(work)), shownEnd = Math.max(SHOWN_HOURS.end, ...endsIn(work));
+        const board = document.querySelector('.day-board-main');
+        // the hour at the left edge, when someone has scrolled this same day
+        const scrolledTo = boardDrawn && boardDrawn.day === dateStr && Math.abs(board.scrollLeft - boardDrawn.openedAt) > 2 ? dayStartHour + board.scrollLeft / pxPerHour : null;
+        dayStartHour = Math.min(BOARD_HOURS.start, ...startsIn(liveAssignments));
+        dayEndHour = Math.max(BOARD_HOURS.end, ...endsIn(liveAssignments));
         const hourCount = dayEndHour - dayStartHour;
         const mainWidth = document.getElementById('day-time-header').parentElement.clientWidth || 900;
         pxPerHour = Math.max(70, Math.floor((mainWidth - NAME_COL) / (shownEnd - shownStart)));
@@ -595,6 +602,7 @@
             const startMin = timeToMinutes(displayStart) - dayStartHour * 60;
             const endMin = timeToMinutes(displayEnd) - dayStartHour * 60;
             const left = startMin / 60 * pxPerHour;
+            const pad = left < hiddenLeft ? ` padding-left:${hiddenLeft - left + 6}px;` : ''; // its words start where the board opens
             const width = Math.max(20, (endMin - startMin) / 60 * pxPerHour);
             const label = a.block_type === 'site_inspection'
               ? `${displayStart} - Inspection${a.projects?.name ? ': ' + a.projects.name : ''}`
@@ -606,7 +614,7 @@
             const siteVisitClass = (a.block_type === 'site_visit' || a.block_type === 'site_inspection') && !reconciled ? 'site-visit' : '';
             const tentative = a.project_id && !a.client_informed_at && !reconciled && a.block_type !== 'site_inspection' && a.assignment_date >= sydneyDateKey(new Date()) ? 'tentative' : '';
             blocksHtml += `
-              <div class="day-block ${reconciled ? 'reconciled' : ''} ${siteVisitClass} ${tentative} ${away} ${isNote && !reconciled ? 'no-job' : ''}" data-id="${a.id}" data-project-id="${a.project_id || ''}" data-inspection-id="${a.site_inspection_id || ''}" data-reconciled="${reconciled ? '1' : ''}" style="left:${left}px; width:${width}px;">
+              <div class="day-block ${reconciled ? 'reconciled' : ''} ${siteVisitClass} ${tentative} ${away} ${isNote && !reconciled ? 'no-job' : ''}" data-id="${a.id}" data-project-id="${a.project_id || ''}" data-inspection-id="${a.site_inspection_id || ''}" data-reconciled="${reconciled ? '1' : ''}" style="left:${left}px; width:${width}px;${pad}">
                 ${!reconciled ? `<div class="block-resize-handle" data-edge="left" style="position:absolute; left:0; top:0; bottom:0; width:6px; cursor:ew-resize;"></div>` : ''}
                 <span class="block-label">${escapeHtml(label)}${reconciled ? ' &#10003;' : ''}${tentative ? ' (tentative)' : ''}</span>
                 ${!reconciled ? `<div class="block-resize-handle" data-edge="right" style="position:absolute; right:0; top:0; bottom:0; width:6px; cursor:ew-resize;"></div>` : ''}
@@ -622,7 +630,9 @@
             </div>`;
         });
         document.getElementById('day-staff-rows').innerHTML = rowsHtml;
-        document.querySelector('.day-board-main').scrollLeft = hiddenLeft;
+        board.scrollLeft = hiddenLeft;
+        boardDrawn = { day: dateStr, openedAt: board.scrollLeft };
+        if (scrolledTo !== null) board.scrollLeft = (scrolledTo - dayStartHour) * pxPerHour;
 
         wireStaffTimelines();
         wireDayBlocks(liveAssignments);
@@ -830,7 +840,7 @@
     function sidebarDropStart(timeline, clientX) {
       const dur = currentSidebarDrag && currentSidebarDrag.job_number ? 8 * 60 : 60;
       const left = clientX - timeline.getBoundingClientRect().left;
-      const start = Math.min(dayEndHour * 60 - dur, minutesFromX(Math.max(0, left), timeline));
+      const start = Math.min(lastDropMin() - dur, minutesFromX(Math.max(0, left), timeline));
       return { start, dur };
     }
     function showSidebarDropGhost(timeline, clientX) {
@@ -894,7 +904,7 @@
           if (e.target.closest('.day-block')) return;
           const rect = timeline.getBoundingClientRect();
           const startMin = minutesFromX(e.clientX - rect.left, timeline);
-          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(dayEndHour * 60, startMin + 240)));
+          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(lastDropMin(), startMin + 240)));
           if (!category) return;
           const booking = {
             staff_id: timeline.dataset.staffId, project_id: null, block_type: category.type, note: category.note,
@@ -1002,7 +1012,7 @@
       const origWidth = parseFloat(block.style.width);
       const grabOffsetX = e.clientX - rect.left;
       const durationMin = Math.round(origWidth / pxPerHour * 60);
-      const dayStartMin = dayStartHour * 60, dayEndMin = dayEndHour * 60;
+      const dayStartMin = dayStartHour * 60, dayEndMin = lastDropMin();
       let dragging = false, ghost = null, tilt = null;
       let targetRow = originTimeline.closest('.staff-row');
       let overDelete = false;
@@ -1047,7 +1057,11 @@
           begin();
         }
         lastMove = ev;
-        if (mode === 'move') edge.at(ev.clientX, ev.clientY);
+        if (mode === 'move') {
+          // sideways only once it is dragged that way: straight down to another person must not change the time
+          const b = board.getBoundingClientRect(), middle = b.left + b.width / 2, dx = ev.clientX - startX;
+          edge.at(dx > 40 ? Math.max(ev.clientX, middle) : dx < -40 ? Math.min(ev.clientX, middle) : middle, ev.clientY);
+        }
         const tip = dragTip();
         tip.style.left = (ev.clientX + 14) + 'px';
         tip.style.top = (ev.clientY + 14) + 'px';
@@ -1213,6 +1227,7 @@
 
     function setView(view) {
       currentView = view;
+      boardDrawn = null; // the Day board opens afresh
       ['month', 'week', 'day', 'plan'].forEach(v => {
         document.getElementById(v + '-view').style.display = v === view ? 'block' : 'none';
         document.getElementById(`view-${v}-btn`).style.borderColor = v === view ? 'var(--accent)' : '';

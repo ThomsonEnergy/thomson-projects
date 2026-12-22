@@ -18,20 +18,22 @@ module.exports = async (page, { shot }) => {
   await clean();
   try {
     const ids = await page.evaluate(async ({ days, note }) => {
-      const [a, b] = [staffList[0].id, staffList[1].id];
+      const [a, b, c] = staffList.map((s) => s.id);
       const row = (staff_id, assignment_date, start_time, end_time, block_type = 'admin') => ({ staff_id, assignment_date, start_time, end_time, block_type, note });
       const { data, error } = await supabaseClient.from('schedule_assignments').insert([
         row(a, days[0], '07:00', '10:00'), row(b, days[0], '07:00', '15:00'),
         row(a, days[1], '07:00', '18:00'), row(b, days[1], '07:00', '09:00', 'unavailable'), row(b, days[1], '14:00', '15:00'),
+        row(c, days[0], '00:00', '23:45', 'unavailable'),
         row(b, days[2], '05:30', '09:00'),
       ]).select('id, staff_id, assignment_date, start_time');
       if (error) throw new Error(error.message);
-      return { a, b, rows: data };
+      return { a, b, c, rows: data };
     }, { days: WEEK, note: NOTE });
     const id = (staff, day, start) => ids.rows.find((r) => r.staff_id === ids[staff] && r.assignment_date === WEEK[day] && r.start_time.startsWith(start)).id;
 
     // 1. Week view: 3 hours is about a third as long as 8, the gap shows, and the totals are right
     await goTo(WEEK[0], 'week');
+    check(await cellOf(ids.c, WEEK[0]).locator('.wk-chip.away').count() === 1, 'all-day grey time shows');
     const three = await barOf(id('a', 0, '07')).boundingBox(), eight = await barOf(id('b', 0, '07')).boundingBox();
     check(Math.abs(three.width / eight.width - 3 / 8) < 0.02, `3h bar is ${three.width / eight.width} of the 8h bar`);
     const total = async (staff, day) => (await cellOf(ids[staff], WEEK[day]).locator('.wk-hours').textContent()).trim();
@@ -44,7 +46,7 @@ module.exports = async (page, { shot }) => {
 
     // 2. drag, right click and click still work
     const from = await barOf(id('a', 0, '07')).boundingBox(), to = await cellOf(ids.a, WEEK[2]).boundingBox();
-    await page.mouse.move(from.x + 5, from.y + 8); await page.mouse.down();
+    await page.mouse.move(from.x + from.width + 12, from.y + 8); await page.mouse.down(); // by the words past the bar
     await page.mouse.move(from.x + 90, from.y + 12, { steps: 6 });
     await page.mouse.move(to.x + 40, to.y + 12, { steps: 8 });
     check(await page.locator('.wk-float').count() === 1, 'the bar lifts');
@@ -100,5 +102,16 @@ module.exports = async (page, { shot }) => {
     const tip = await page.textContent('.drag-tip'); await shot('day-evening'); await page.mouse.up();
     await page.locator('.undo-toast', { hasText: tip.slice(0, 13) }).waitFor(); await settle();
     check(tip >= '16', `dropped after 4pm (${tip})`);
+    const now = await late.boundingBox();
+    check(now.x > board.x && now.x + now.width < board.x + board.width + 2, 'the booking just dropped is still on screen');
+
+    // 6. grabbed near the right edge and dragged straight down a row, held there: same time, new person
+    await goTo(WEEK[0], 'day');
+    const long = page.locator(`.day-block[data-id="${id('b', 0, '07')}"]`), g = await long.boundingBox();
+    const next = await page.locator('.staff-timeline').nth(2).boundingBox();
+    await page.mouse.move(board.x + board.width - 30, g.y + 10); await page.mouse.down();
+    await page.mouse.move(board.x + board.width - 28, next.y + 12, { steps: 8 }); await page.waitForTimeout(800);
+    check((await page.textContent('.drag-tip')).startsWith('07:00 - 17:00'), 'a drag straight down keeps the time');
+    await page.keyboard.press('Escape'); await page.mouse.up(); await settle();
   } finally { await clean(); }
 };

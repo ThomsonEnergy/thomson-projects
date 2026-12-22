@@ -37,7 +37,8 @@ const ScheduleWeek = (() => {
   const TRACK = { start: 6 * 60, end: 16 * 60 }; // what a cell covers in an ordinary week, in minutes
   const LONG_DAY = 10; // hours booked: red past this
   const mins = (t) => { const [h, m] = hhmm(t).split(':').map(Number); return h * 60 + m; };
-  function trackFor(bookings) {
+  function trackFor(all) {
+    const bookings = all.filter(a => a.block_type !== SCHEDULE_AWAY); // all-day grey time does not squash everyone's week
     return {
       start: Math.min(TRACK.start, ...bookings.map(a => Math.floor(mins(a.start_time) / 60) * 60)),
       end: Math.max(TRACK.end, ...bookings.map(a => Math.ceil(mins(a.end_time) / 60) * 60)),
@@ -54,7 +55,8 @@ const ScheduleWeek = (() => {
   // the left, where the room is.
   function barHtml({ from, to, track, cls, attrs, html }) {
     const span = track.end - track.start;
-    const width = Math.min(1, Math.max(0.03, (to - from) / span));
+    from = Math.max(from, track.start); to = Math.min(to, track.end);
+    const width = Math.max(0.03, (to - from) / span);
     const left = Math.max(0, Math.min(1 - width, (from - track.start) / span));
     const back = width < 0.5 && 1 - left < left + width;
     const room = back ? left + width : 1 - left;
