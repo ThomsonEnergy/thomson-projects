@@ -25,7 +25,7 @@ const { FINANCE_ROLES } = require('./_shared/require-finance-role');
 const { GMAIL_MAILBOX } = require('./_shared/google-client');
 const { sharedMailbox, mailboxById, canUseMailbox, deleteGmailDraft } = require('./_shared/mailboxes');
 const { signatureForUser } = require('./_shared/build-email-signature');
-const { sendRecordedEmail } = require('./_shared/send-recorded-email');
+const { sendRecordedEmail, afterSend } = require('./_shared/send-recorded-email');
 const { logInvoiceEvent } = require('./_shared/invoice-events');
 const { startPushWhenEmailed } = require('./_shared/push-invoice-to-xero');
 
@@ -157,27 +157,31 @@ exports.handler = async (event) => {
       mailbox, fromName: profile?.full_name || 'Thomson Energy Sales', fromAddress, senderId: user.id, signature,
       to, cc, subject: subjectOut, bodyText, attachments, thread, lastMessage, tagProjectId, tagKind,
     });
-    thread = sentRec.thread;
+    // it has gone: nothing below may turn into an error, or they send it twice (item 178)
+    const threadId = sentRec.threadId;
     const nowIso = new Date().toISOString();
 
+    const after = []; // side by side, so a hanging database is waited for once
     // the same rule as the table's own insert policy: pricing roles only (an unknown invoice id fails the
     // foreign key and is logged, nothing else)
     if (invoiceEvent && PRICING_ROLES.includes(auth.role) && UUID.test(invoiceEvent.invoiceId || '') && ['emailed', 'reminder'].includes(invoiceEvent.kind)) {
-      await logInvoiceEvent(supabaseAdmin, { invoiceId: invoiceEvent.invoiceId, kind: invoiceEvent.kind, actorId: user.id, emailThreadId: thread.id, detail: `To ${String(to).slice(0, 200)}` });
+      after.push(afterSend('note it in the invoice history', () => logInvoiceEvent(supabaseAdmin, { invoiceId: invoiceEvent.invoiceId, kind: invoiceEvent.kind, actorId: user.id, emailThreadId: threadId, detail: `To ${String(to).slice(0, 200)}` })));
       // emailed to the client: it goes to Xero by itself when it is not there yet (owner, 20 Nov 2026).
       // Started in the background, so this send never waits on Xero or fails because of it.
-      await startPushWhenEmailed(invoiceEvent.invoiceId);
+      after.push(afterSend('start the push to Xero', () => startPushWhenEmailed(invoiceEvent.invoiceId)));
     }
-
     if (draftId && UUID.test(draftId)) {
-      const { data: draft } = await supabaseAdmin.from('email_drafts').select('*').eq('id', draftId).eq('mailbox_id', mailbox.id).maybeSingle();
-      if (draft) {
-        await supabaseAdmin.from('email_drafts').update({ status: 'sent', thread_id: draft.thread_id || thread.id, updated_at: nowIso }).eq('id', draft.id);
+      after.push(afterSend('clear its draft', async () => {
+        const { data: draft, error } = await supabaseAdmin.from('email_drafts').select('*').eq('id', draftId).eq('mailbox_id', mailbox.id).maybeSingle();
+        if (error) throw error;
+        if (!draft) return;
+        await supabaseAdmin.from('email_drafts').update({ status: 'sent', thread_id: draft.thread_id || threadId, updated_at: nowIso }).eq('id', draft.id);
         await deleteGmailDraft(mailbox, draft);
-      }
+      }));
     }
+    await Promise.all(after);
 
-    return { statusCode: 200, body: JSON.stringify({ ok: true, threadId: thread.id, emailId: sentRec.emailId }) };
+    return { statusCode: 200, body: JSON.stringify({ ok: true, threadId, emailId: sentRec.emailId, saving: sentRec.saving || undefined }) };
   } catch (err) {
     console.error(err);
     return { statusCode: 500, body: JSON.stringify({ ok: false, error: err.message }) };
