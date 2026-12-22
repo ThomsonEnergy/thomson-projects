@@ -1,6 +1,6 @@
 # 181. Quick buttons at the top of a job on a phone
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. No migration.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build.
 
 **Stage:** ready to build
 

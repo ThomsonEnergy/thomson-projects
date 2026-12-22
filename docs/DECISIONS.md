@@ -8,6 +8,10 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`. On a merge clash here or in an archive keep both sides, never one.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 23 Dec 2026
+
+- 23 Dec 2026 (Cooper): a website enquiry only matches a client whose email or phone is exactly the same (a `*` matched anyone; never happened live). Straight to the site, built 183. The portal sign-in has the same cause: plan in backlog 184, waiting on yes.
+
 ## 22 Dec 2026
 
 - 22 Dec 2026 (Cooper): item 178 part A built, straight to `main`: the staff check tries again when the database is slow, and emails say why in plain words instead of "Not authorized". Part B (no double sends) waits for PR 935. Spec A18.
