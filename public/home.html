@@ -135,7 +135,7 @@
       switchBtn.style.display = data ? '' : 'none';
       lineEl.style.display = data ? 'block' : 'none';
       btn.classList.toggle('danger', !!data);
-      renderClockActivityButtons(el('clock-activity-row'), data, refreshClockButton);
+      renderClockActivityButtons(el('clock-activity-row'), data, clockChanged);
       if (!data) {
         btn.textContent = 'Clock in';
         btn.disabled = false;
@@ -143,8 +143,8 @@
         return true;
       }
       btn.textContent = 'Clock out';
-      btn.onclick = () => openClockOutModal(data, refreshClockButton);
-      switchBtn.onclick = () => openJobSwitchModal(data, refreshClockButton);
+      btn.onclick = () => openClockOutModal(data, clockChanged);
+      switchBtn.onclick = () => openJobSwitchModal(data, clockChanged);
       // The job is a link to its page; with it, Packing, Travelling or On site (item 141).
       const p = data.projects;
       const jobLabel = escapeHtml(p ? projectRef(p) : (timeCategoryLabel(data.time_category) || 'General / Office'));
@@ -156,6 +156,14 @@
       if (href) job.href = href; else job.removeAttribute('href');
       job.innerHTML = `<span><small>${href ? "You're on this job, since" : 'Clocked in since'} ${clockSinceText(start)}</small><b>${jobLabel}</b>${p && p.client_address ? `<small>${escapeHtml(p.client_address)}</small>` : ''}</span>${href ? '<span class="hc-go" aria-hidden="true">&rsaquo;</span>' : ''}`;
       return true;
+    }
+
+    // A clock out, a job switch or Packing, Travelling or On site has saved. With no signal to read it
+    // back, it says so and keeps trying, so the old shift does not stay up as if nothing happened.
+    async function clockChanged() {
+      if (await refreshClockButton()) return;
+      showToast('Saved. No signal right now, so this page catches up when it is back.');
+      do { await new Promise(ok => setTimeout(ok, 3000)); } while (!(await refreshClockButton()));
     }
 
     // Driven by profiles.home_shortcuts (see MAIN_NAV_ITEMS/

@@ -18,10 +18,11 @@
 // company_credentials and profile_licences. Writes feed_mentions.seen_at (the person's own tags only,
 // held by the table's own policy).
 
-const attentionTicked = new Set(); // tags ticked off here, so a read that started before the tick cannot bring one back
+const attentionSeenTests = []; // each attentionSeen on this visit, so a read that started before it cannot bring the tag back
 
 async function attentionItems(myUserId, myRole) {
   const items = [];
+  const seenBefore = attentionSeenTests.length;
   const today = new Date();
   // Date checks use the Sydney date, whatever the device clock says.
   const todayStr = sydneyDateKey(today);
@@ -226,7 +227,8 @@ async function attentionItems(myUserId, myRole) {
       items.push({ group: 'licences', late: isExpired, label: `${isExpired ? 'Expired' : 'Expiring soon'}: ${escapeHtml(who)}'s ${escapeHtml(l.licence_name)} (${new Date(l.expiry_date).toLocaleDateString('en-AU')})${l.notes ? `. Note: ${escapeHtml(l.notes)}` : ''}`, link: '/team.html' });
     });
   }
-  return { items: items.filter(i => !attentionTicked.has(i.tagId)), failed: Object.values(failed).some(Boolean) };
+  const seenSince = attentionSeenTests.slice(seenBefore);
+  return { items: items.filter(i => !(i.tagId && seenSince.some(isSeen => isSeen(i)))), failed: Object.values(failed).some(Boolean) };
 }
 
 // word: how the closed tile counts the group ("4 quotes, 1 invoice").
@@ -249,11 +251,10 @@ function attentionSummary(items) {
 }
 
 function attentionSeen(el, isSeen, onChange) {
+  attentionSeenTests.push(isSeen);
   const now = el._items || []; // what is on screen by now, not when the tick was drawn
   const gone = now.filter(i => i.tagId && isSeen(i));
-  if (!gone.length) return;
-  gone.forEach(i => attentionTicked.add(i.tagId));
-  onChange(now.filter(i => !gone.includes(i)));
+  if (gone.length) onChange(now.filter(i => !gone.includes(i)));
 }
 
 function drawAttention(el, items, onChange) {

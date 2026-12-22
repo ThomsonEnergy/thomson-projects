@@ -21,9 +21,9 @@ function homeFeed({ myUserId, isAdmin, onTagsSeen }) {
   const list = document.getElementById('feed-list');
   let composer = null, loading = null, loadedAt = 0, latestId = '';
 
-  function load() {
-    loadedAt = 0;
-    loading = renderFeedList(list, { myUserId, isAdmin, onDrawn }).finally(() => { loading = null; });
+  function load(quiet) {
+    loadedAt = 0; // until onDrawn
+    loading = renderFeedList(list, { myUserId, isAdmin, onDrawn }, { quiet }).finally(() => { loading = null; });
     return loading;
   }
   // The posts are on screen: they are read, so the closed tile starts counting from the newest one.
@@ -37,7 +37,7 @@ function homeFeed({ myUserId, isAdmin, onTagsSeen }) {
   async function open(again) {
     const script = homeFeedScript();
     if (!composer) {
-      composer = script.then(() => mountFeedComposer(document.getElementById('feed-composer'), { myUserId, onPosted: load }));
+      composer = script.then(() => mountFeedComposer(document.getElementById('feed-composer'), { myUserId, onPosted: () => load() }));
       composer.catch(() => { composer = null; });
     }
     try { await script; } catch (err) {
@@ -45,9 +45,9 @@ function homeFeed({ myUserId, isAdmin, onTagsSeen }) {
       return;
     }
     if (loading) { await loading; return; }
-    // due: a minute old, did not load, or misses the post on the closed tile. Never over a half written comment
+    // due: a minute old, did not load, or misses the post on the closed tile
     const due = again || Date.now() - loadedAt > 60000 || (latestId && !list.querySelector(`[data-post-id="${latestId}"]`));
-    if (due && !feedTyping(list)) await load();
+    if (due) await load(true);
   }
 
   const seenUpTo = (post) => lsSet(SEEN_KEY, { u: myUserId, t: post ? post.created_at : '1970-01-01T00:00:00Z' });

@@ -356,7 +356,9 @@ function feedTyping(el) {
 // as a notification until the job itself is opened.
 // opts.onDrawn({ posts, seenIds }) runs each time the posts are on screen, redraws included: the posts
 // newest first, and the ids of those whose tags on the viewer were marked as seen.
-async function renderFeedList(el, opts) {
+// { quiet: true } is a re-read nobody asked for: posts already on screen stay when it fails, or when
+// someone has started writing in the list by the time it comes back.
+async function renderFeedList(el, opts, { quiet = false } = {}) {
   ensureFeedStyles();
   // Kept on the list element so likes, comments and new posts (which all
   // reload the list) keep a longer list; a fresh page starts at 30.
@@ -367,7 +369,10 @@ async function renderFeedList(el, opts) {
     .order('created_at', { ascending: false }).limit(limit);
   q = opts.projectId ? q.eq('project_id', opts.projectId) : q.or('project_id.is.null,show_on_home.eq.true');
   const { data: posts, error } = await q;
-  if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
+  if (error) {
+    if (!quiet || !el.querySelector('[data-post-id]')) el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`;
+    return;
+  }
   const onDrawn = opts.onDrawn || (() => {});
   if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn({ posts, seenIds: [] }); return; }
 
@@ -390,6 +395,7 @@ async function renderFeedList(el, opts) {
   const projectRefOf = (p) => (typeof projectRef === 'function' ? projectRef(p) : (p.name || 'Job'));
   const tagLine = (list) => list.length
     ? `<div class="fd-tags">Tagged ${list.map(t => `<span class="fd-pill">@${escapeHtml((t.profiles && t.profiles.full_name) || 'Someone')}</span>`).join('')}</div>` : '';
+  if (quiet && feedTyping(el)) return;
   // Which comment lists are open or shut now, so a redraw leaves them as they are; a post not
   // drawn before gets the default.
   const panels = {};
