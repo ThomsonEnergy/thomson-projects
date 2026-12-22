@@ -87,8 +87,11 @@
       return `${days}d ago`;
     }
 
-    // Text from the website lead form, kept plain before it names a job or quote (S11).
-    const plainText = (s) => String(s || '').replace(/[<>]/g, '').trim();
+    // A value inside a PostgREST filter (.or('email.eq.…')): quoted, so a comma, bracket or
+    // dot in a website-typed email or phone cannot add a clause or break the lookup (F21).
+    function pgQuote(value) {
+      return '"' + String(value).replace(/[\\"]/g, (m) => '\\' + m) + '"';
+    }
 
     function detailsQandAHtml(details) {
       if (!details || !Object.keys(details).length) return `<p class="subtitle">No further details captured.</p>`;
@@ -260,8 +263,7 @@
       btn.textContent = 'Creating...';
       msgEl.innerHTML = '';
       try {
-        const existing = await findClientForLead(lead);
-        let clientId = existing ? existing.id : null;
+        let clientId = (await findClientForLead(lead))?.id || null;
         // An existing client's job at a new address becomes a saved site; a new client's
         // first address doubles as their office address until it is set on the Clients page.
         const clientSiteId = clientId ? await resolveClientSite(clientId, lead.address_formatted || lead.address_line) : null;
@@ -274,14 +276,9 @@
         }
 
         const { data: project, error } = await supabaseClient.from('projects').insert({
-          name: `${plainText(lead.name) || 'New enquiry'} - ${plainText(lead.ai_title) || sourceLabel(lead.source)}`,
-          sow_text: lead.ai_summary || '',
-          notes: leadContextText(lead),
+          ...leadJobFields(lead),
+          name: leadWorkName(lead),
           client_id: clientId,
-          client_name: lead.name,
-          client_email: lead.email,
-          client_phone: lead.phone,
-          client_address: lead.address_formatted || lead.address_line,
           client_site_id: clientSiteId,
           proposal_template: 'direct_job',
           pipeline_stage: 'job_booked',

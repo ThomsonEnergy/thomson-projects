@@ -125,6 +125,7 @@
 
     let prefillLeadId = null;
     let fillFromLead = null; // puts the lead's own details in the client and site boxes
+    let leadAddress = '';
     let prefillReferrerId = null;
     let prefillLeadAnswers = {};
     let prefillEmailThreadId = null; // quote started from an inbox conversation
@@ -197,10 +198,10 @@
           row.addEventListener('click', () => {
             const client = data.find(c => c.id === row.dataset.id);
             document.getElementById('client-search-input').value = client.name;
-            const address = document.getElementById('p-address');
-            const leadSite = fillFromLead ? address.value : '';
             setSelectedClient(client);
-            if (leadSite) address.value = leadSite;   // a lead's work stays at the lead's site, whoever the client is
+            // the last client's address went with them: a lead's work is still at the lead's own site
+            const address = document.getElementById('p-address');
+            if (leadAddress && !address.value) address.value = leadAddress;
           });
         });
         resultsEl.style.display = 'block';
@@ -380,11 +381,12 @@
       if (prefillLeadId) {
         const { data: lead } = await supabaseClient.from('leads').select('*').eq('id', prefillLeadId).maybeSingle();
         if (lead) {
-          document.getElementById('p-name').value = `${lead.name || 'New enquiry'} - ${lead.ai_title || sourceLabel(lead.source)}`;
+          document.getElementById('p-name').value = leadWorkName(lead);
           // the client with the lead's email or phone is picked first (item 170), then what the lead typed goes
           // on this quote; anything the lead left out stays as the client has it. Clear goes back to the lead alone.
+          leadAddress = lead.address_formatted || lead.address_line || '';
           fillFromLead = () => {
-            const fromLead = { 'p-client': lead.name, 'p-email': lead.email, 'p-phone': lead.phone, 'p-address': lead.address_formatted || lead.address_line };
+            const fromLead = { 'p-client': lead.name, 'p-email': lead.email, 'p-phone': lead.phone, 'p-address': leadAddress };
             for (const [id, v] of Object.entries(fromLead)) if (v || !selectedClientId) document.getElementById(id).value = v || '';
             if (!selectedClientId) document.getElementById('p-payment-terms').value = 'cod';
             sitePicker.refresh();

@@ -32,10 +32,17 @@ function leadContextText(lead) {
   return `Website enquiry (${sourceLabel(lead.source)}), ${new Date(lead.created_at).toLocaleDateString('en-AU')}.\n\n${lead.ai_summary ? lead.ai_summary + '\n\n' : ''}${qanda}`;
 }
 
-// A value inside a PostgREST filter (.or('email.eq.…')): quoted, so a comma, bracket or
-// dot in a website-typed email or phone cannot add a clause or break the lookup (F21).
-function pgQuote(value) {
-  return '"' + String(value).replace(/[\\"]/g, (m) => '\\' + m) + '"';
+// Text from the website lead form, kept plain before it names a job or quote (S11).
+const plainText = (s) => String(s || '').replace(/[<>]/g, '').trim();
+const leadWorkName = (lead) => `${plainText(lead.name) || 'New enquiry'} - ${plainText(lead.ai_title) || sourceLabel(lead.source)}`;
+
+// What Create job copies from the lead onto the job, and what js/job-type.js checks is still as it was.
+function leadJobFields(lead) {
+  return {
+    sow_text: lead.ai_summary || '', notes: leadContextText(lead),
+    client_name: lead.name, client_email: lead.email, client_phone: lead.phone,
+    client_address: lead.address_formatted || lead.address_line,
+  };
 }
 
 // The client with the lead's email, or failing that its phone (a shared landline must not beat the

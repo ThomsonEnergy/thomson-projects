@@ -1093,7 +1093,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_service_lines**: writes: _shared/service-jobs
 - **job_sheet_answers**: writes: _shared/service-jobs
 - **job_stcs**: writes: _shared/formbay-sync, project.html, stcs.html
-- **job_tasks**: writes: _shared/ai-actions, _shared/create-default-job-tasks, _shared/formbay-sync, _shared/job-plan, _shared/service-jobs, _shared/sm8-labour, fn send-notifications, js/meeting-recorder.js, js/supabase-client.js, meetings.html, my-day.html, project.html, tasks.html; reads: _shared/advance-job-stage, _shared/create-job-from-quote, clients.html, fn analyze-meeting-background, fn generate-invoice-notes, home.html, js/job-type.js
+- **job_tasks**: writes: _shared/ai-actions, _shared/create-default-job-tasks, _shared/formbay-sync, _shared/job-plan, _shared/service-jobs, _shared/sm8-labour, fn send-notifications, js/meeting-recorder.js, js/supabase-client.js, meetings.html, my-day.html, project.html, tasks.html; reads: _shared/advance-job-stage, _shared/create-job-from-quote, clients.html, fn analyze-meeting-background, fn generate-invoice-notes, home.html
 - **job_variation_entries**: writes: _shared/approve-variation, fn approval-actions, fn bill-variations, fn create-invoice, fn create-variation, fn decline-by-client, fn delete-variation, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sweep-quote-expiry, fn variation-sign, project.html; reads: _shared/portal-data, _shared/variation-lines, fn accept-variation, home.html, js/supabase-client.js
 - **job_variation_hours**: writes: fn create-variation, project.html; reads: _shared/variation-lines
 - **job_variation_materials**: writes: project.html; reads: _shared/variation-lines, fn delete-variation
@@ -1114,7 +1114,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **material_supplier_links**: writes: _shared/price-list-intake; reads: _shared/po-delivery, _shared/supplier-bill-intake, _shared/supplier-email, fn supplier-bill-inbox, fn supplier-checks, stock.html
 - **material_units**: reads: js/stock-kinds.js
 - **materials**: writes: _shared/price-list-intake, stock.html; reads: _shared/invoice-items, _shared/po-delivery, _shared/supplier-bill-intake, _shared/variation-lines, fn read-part-label, fn site-report-read, fn suggest-prebuild-components, fn supplier-bill-inbox, js/global-search.js, js/po-lines.js, js/site-report.js, js/stock-panels.js, js/stock-picker.js, js/stock-scan.js, js/supabase-client.js, js/supplier-quotes.js, js/variation-fixed-editor.js, price-lists.html, project.html, purchase-orders.html, supplier-detail.html, vehicle-stock.html
-- **meetings**: writes: fn analyze-meeting-background, fn transcribe-meeting, js/meeting-recorder.js, meetings.html; reads: js/global-search.js, js/job-type.js, project.html
+- **meetings**: writes: fn analyze-meeting-background, fn transcribe-meeting, js/meeting-recorder.js, meetings.html; reads: js/global-search.js, project.html
 - **notifications**: writes: _shared/push, fn send-notifications, inbox.html, js/notifications.js, js/supabase-client.js; reads: fn chat-after-send, fn notify-test
 - **onboarding_document_signatures**: writes: fn generate-signed-document, js/document-signing.js; reads: js/staff-editor.js, onboarding.html, settings.html, staff.html
 - **onboarding_documents**: writes: settings.html; reads: js/new-hire.js, js/staff-editor.js, onboarding.html, policy-update.html, staff.html
@@ -1157,11 +1157,11 @@ In square brackets: the caller checks the file names (none means it is public by
 - **routing_replies**: writes: _shared/routing-replies
 - **schedule_assignments**: writes: _shared/ai-actions, fn pick-time, fn schedule-client, js/book-people.js, js/job-schedule.js, js/schedule-menu.js, js/supabase-client.js, meetings.html, project.html, schedule.html; reads: _shared/job-plan, _shared/portal-data, _shared/schedule-emails, fn remind-client-bookings, home.html, js/booking-notes-banner.js, js/plan-chart.js, js/schedule-week.js, my-day.html
 - **schedule_emails**: writes: fn pick-time, fn schedule-client; reads: js/job-schedule.js
-- **schedule_time_offers**: writes: fn get-time-offer, fn pick-time, fn schedule-client; reads: _shared/portal-data, js/job-schedule.js, js/job-type.js
+- **schedule_time_offers**: writes: fn get-time-offer, fn pick-time, fn schedule-client; reads: _shared/portal-data, js/job-schedule.js
 - **service_price_items**: writes: js/service-prices.js; reads: _shared/portal-requests, _shared/service-jobs
 - **site_inspection_answers**: writes: js/site-inspection.js
 - **site_inspection_photos**: writes: js/site-inspection.js; reads: js/quote-pictures.js
-- **site_inspections**: writes: js/site-inspection.js, js/supabase-client.js; reads: js/job-type.js, leads.html
+- **site_inspections**: writes: js/site-inspection.js, js/supabase-client.js; reads: leads.html
 - **site_reports**: reads: fn generate-invoice-notes, js/site-report.js, js/site-reports-list.js
 - **sm8_attachment_copies**: writes: fn sm8-copy-attachments-background; reads: sm8-import.html
 - **sm8_copy_runs**: writes: fn sm8-copy-attachments-background; reads: sm8-import.html
