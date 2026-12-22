@@ -13,7 +13,7 @@ Written 23 Dec 2026 (Jasper), from a phone call with the principal contractor wh
 - Everyone who may work the job goes on the first swing, the bosses included.
 - Rooms are closed in blocks and must be handed back on the day: a late handback is fined down the chain.
 - Materials: every room is walked first, then everything for the whole job is bought and on site before the start. The first claim carries the materials.
-- Money: claim at month end, paid a month later (about 60 days before the first payment). 10 to 15% of every claim is held until the end of the contract.
+- Money: claim at month end, paid a month later (about 60 days before the first payment). Retention: the principal contractor said 10 to 15% of every claim, held until the end. Jasper expects 5% (23 Dec 2026), the usual limit: often 10% comes off each claim only until 5% of the contract value is held. Not confirmed, ask for it in the package.
 - Safety: the camp services company's procedure for every task, a signed toolbox meeting each morning, a signed close out each night, cameras everywhere. One breach and that person is off site. Three and the company never works there again.
 - Rule of thumb from the principal contractor: whatever time a task takes at home, double it.
 
@@ -44,14 +44,14 @@ What it costs, checked 23 Dec 2026 (confirm each before acting):
 - Overheads: allow about $75,000 a year for one camp (insurance, a second set of books, medicals, tickets and WA licences for six, protective gear and a tester, Jasper's site visits, lawyer and set-up, the cost of the money tied up). No wage for Jasper in it.
 - **Rule of thumb: the charge rate needs to be about 1.6 times the hourly wage to clear 20%.** At 1.5 times it is about 14%, at 1.4 times about 8%.
 - 20% is the target because of what sits against it: the retention, the fines, the strikes and the wait for money.
-- **The retention eats the monthly cash.** With 10% held back and a margin near 12%, almost nothing is left each month: the profit is the retention, paid at the end, and fines come out of it first.
+- **The retention eats the monthly cash.** With 10% held back and a margin near 12%, almost nothing is left each month: the profit is the retention, paid at the end, and fines come out of it first. At 5% about half the margin still arrives each month. WA law puts retention in a trust account (lawyer to confirm it covers this contract).
 - Monthly pay runs halve the float (about one month of wages and on-costs out before the first payment, instead of two). Each person has to agree to monthly pay in writing, and most fly-in electricians expect weekly or fortnightly.
 - Tax office: GST is charged on top and passed on (register the new company on a cash basis so it is owed only once we are paid). Tax withheld from wages is about 30% of gross at these earnings and is paid monthly. Super is due within 7 business days of each pay run (payday super, from 1 July 2026).
 - Wage check (job ads, Dec 2026): camp maintenance electricians $53 to $75 an hour, fly-in fixed plant and gas project electricians $85 to $93 flat plus super.
 
 ## Getting ready (the owner's list is in `docs/OWNER_TODOS.md`)
 
-1. Questions to the principal contractor before 6 Feb 2027, so the package answers them: who our contract is with; whether a new company is accepted; our rate (per hour or per room type) and what is paid for travel days and standby; who pays flights and from where; who buys and freights materials and when we can claim them; the retention and when it comes back; the fines and their cap; payment days; insurance levels; tickets, medicals and inductions per person and how long they take; how many crews at once; the scope of the five room types.
+1. Questions to the principal contractor before 6 Feb 2027, so the package answers them: who our contract is with; whether a new company is accepted; our rate (per hour or per room type) and what is paid for travel days and standby; who pays flights and from where; who buys and freights materials and when we can claim them; the retention (what percent of each claim, the limit as a share of the contract, when it comes back); the fines and their cap; payment days; insurance levels; tickets, medicals and inductions per person and how long they take; how many crews at once; the scope of the five room types.
 2. Building and Energy WA: the nominee question, how long a new company's licence takes, and which of our two recorded WA licence numbers is right (EC17853 on the site, EC16807 in an older brief).
 3. Accountant: the structure, then register the company.
 4. People: four WA-licensed electricians lined up, WA based where possible, two of them able to lead and do the paperwork.
