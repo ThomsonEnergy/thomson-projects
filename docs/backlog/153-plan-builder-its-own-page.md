@@ -1,8 +1,10 @@
 # 153. Plan builder: its own page for drawing plans, with a Plans dashboard
 
-**Status:** Planned 17 Dec 2026, mockups sent, waiting on yes and two questions. Replaces the drawing parts of items 152 and 114.
+**Status:** Planned 17 Dec 2026, mockups sent, waiting on yes and two questions.
 
 **Stage:** waiting on you
+
+Replaces the drawing parts of items 152 and 114.
 
 **Summary:** A desktop-only Plan builder page and a Plans dashboard (like Pylon's): open it from a quote or job, start from an uploaded picture set to scale, an aerial picture picked on a map, a PDF or a blank sheet, drag items from a toolbar in four groups (Solar, Electrical, Trenching, Aircon), draw runs that measure themselves, send the counts to the quote as lines and the sheets to the proposal.
 

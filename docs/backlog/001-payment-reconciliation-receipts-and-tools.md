@@ -1,8 +1,10 @@
 # 1. Payment reconciliation, receipts and tools register
 
-**Status:** Payment reconciliation planned 16 Dec 2026, waiting on yes. Receipts and the rest of the tools list not planned yet.
+**Status:** Payment reconciliation planned 16 Dec 2026, waiting on yes.
 
 **Stage:** waiting on you
+
+Receipts and the rest of the tools list are not planned yet.
 
 **Summary:** Payment reconciliation, receipts, tools register
 

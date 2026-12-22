@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-117 built items, newest number first.
+118 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 185 | [Portal sign-in: fairer, firmer limits](archive/backlog/185-portal-sign-in-limits.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A35. |
 | 184 | [Portal sign-in: exact email only](archive/backlog/184-portal-sign-in-exact-email.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A35. |
 | 183 | [A website enquiry only ever matches the right client](archive/backlog/183-website-enquiry-matches-only-the-right-client.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A03. |
 | 180 | [A short Home page on a phone: slim tiles that open](archive/backlog/180-short-home-page-on-a-phone.md) | Cooper | Built 22 Dec 2026, on `staging` for release night. What was built: spec A45. No migration. |
