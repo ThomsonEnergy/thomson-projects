@@ -1,8 +1,8 @@
 # 161. My emails: my client conversations, who is waiting on who
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Planned 21 Dec 2026 from Cooper's idea (record 19a9970c).
+**Status:** Building in `claude/laughing-tesla-jhio6s` (batch 161). Approved 22 Dec 2026 (Cooper), record 19a9970c.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
