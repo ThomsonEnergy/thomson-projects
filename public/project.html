@@ -7166,7 +7166,7 @@
             sitePhotoPostedMsg();
             const m = document.getElementById('lb-msg');
             if (m) { m.style.color = '#86efac'; m.textContent = 'Posted to the job feed.'; }
-          } }),
+          } }) },
           // Delete (the person who took it, or Admin / Finance): the row goes first, then the
           // file unless another photo row still points at it. The viewer drops its own entry.
           canDelete: (i) => isFinanceRole(myRole) || photos[i].staff_id === myId,
