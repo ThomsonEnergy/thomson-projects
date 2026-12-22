@@ -6,6 +6,7 @@ Live progress on the outside accounts (D-U-N-S, Apple, Twilio, Telstra, Google W
 
 ## Left over from shipped items
 
+- **Item 162, Urgent messages (live 22 Dec 2026), Cooper:** have someone send you an urgent chat message and check your phone buzzes; leave it unseen and it should buzz once more an hour later, then tap Seen on Home.
 - **Item 123 B7 (21 Dec 2026), Jasper or Cooper:** name any other job tasks you find unnecessary, and a chat removes them from the task templates.
 - **Item 174, credit and move PO items in one step (approved by Cooper 22 Dec 2026), Jasper:** build it in your own chat on Fable 5.2, effort xhigh (Cooper's call: money, stock and RLS in one go; his account has no Fable). Type `Build batch 174`. Nothing holds it. Back up `credit_notes` and `credit_note_claims` before the production migration; PO2031 moves to J7105 once it is live.
 - **Item 168, Leads ignore, merge and delete (planned by Cooper), Jasper:** left for you on Fable (22 Dec 2026). Read the plan, give it your yes, and it goes on the pile; it reuses `js/hold-confirm.js` from item 170.
