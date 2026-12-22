@@ -10,6 +10,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 179 (every job on the client card) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/fervent-rubin-tnjugy`. The overlap on `clients.html` is small, settled in PR 935 when it next takes in `main`.
+- 23 Dec 2026 (Cooper): batch 181 (187 Urgent everywhere, 189 last 5 jobs in search, 181 quick buttons on a job on a phone) claimed, building in `claude/confident-brahmagupta-bhxaf9`.
 - 23 Dec 2026 (Cooper): item 178 part B built, straight to `main`: an email Gmail has taken never shows as failed, and the Gmail sync finishes the job and sender. Item 190 noted: Email owners resends to everyone after a failure. Spec A18.
 - 23 Dec 2026 (Cooper): batch 186 (Knowledge: edit in place, history, photos) claimed, building in `claude/ecstatic-knuth-omer30`.
 - 23 Dec 2026 (Cooper): item 178 part B (no double sent emails) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/blissful-bell-aid6ts`. The overlap is a few lines, settled in PR 935 when it next takes in `main`.
