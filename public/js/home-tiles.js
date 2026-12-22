@@ -12,13 +12,15 @@
 //                             the post is newer than the list)
 //   back(cards)               after Back: opens the tile that was open, and when `cards` (a promise)
 //                             has loaded goes to the same place in it. A fresh visit starts closed.
-//   refresh(fn)               fn(all) runs when the person comes back to the app, or signal comes back,
-//                             and what is on screen is over a minute old (all: also redo the open
-//                             tile). It gives false when there was no signal, so the next look retries
+//   refresh({ always, tiles })   what to read again when the person comes back to the app, or signal
+//                             comes back, and what is on screen is over a minute old. always() is what
+//                             is not a tile, and gives false when there was no signal (the next look
+//                             tries again). tiles: { key: fn }, the open one is left until it closes
 //   loadOrder(userId), order(), setOrder(keys or null)   the person's own order of the sections, kept
 //                             in profiles.ui_prefs.home_tiles so every phone matches (null: standard)
-// Who calls it: home.html, js/home-attention.js's lines and js/home-edit.js (the Edit Home panel).
-// Needs supabase-client.js. Reads and writes profiles.ui_prefs (the person's own row).
+// Who calls it: home.html, js/home-feed.js, js/my-link.js and js/home-edit.js (the Edit Home panel).
+// Loaded before supabase-client.js, so the tiles are drawn while that big file is still coming.
+// Needs supabase-client.js by the time the order is read. Reads and writes profiles.ui_prefs (the person's own row).
 (function () {
   const STANDARD = ['schedule', 'attention', 'feed', 'link']; // a new section goes in here, at its standard place
   const PLACES_ABOVE = 10; // css/home.css: what is above the sections has a lower order than this
@@ -35,7 +37,7 @@
     const body = el.querySelector('.ht-body');
     if (!body.id) body.id = `ht-${key}`;
     el.insertAdjacentHTML('afterbegin', `
-      <div class="ht-head">
+      <div class="ht-head home-phone">
         <button type="button" class="ht-toggle" aria-expanded="false" aria-controls="${body.id}">
           <span class="ht-title">${el.dataset.title}<span class="ht-count" hidden></span><span class="ht-note"></span></span>
           <span class="ht-line"><span class="te-shimmer"></span></span>
@@ -97,7 +99,7 @@
 
   async function openFeed(postId) {
     if (openKey() !== 'feed') await open('feed');
-    const find = () => postId && tiles.feed.querySelector(`[data-post-id="${CSS.escape(postId)}"]`);
+    const find = () => postId && postIn(tiles.feed, postId);
     if (postId && !find() && onOpen.feed) await onOpen.feed(true);
     const post = find();
     (post || tiles.feed).scrollIntoView({ block: post ? 'center' : 'start', behavior: 'smooth' });
@@ -115,10 +117,18 @@
   }, true);
 
   // ---------- Back brings you back ----------
-  // Kept in this visit's own history entry, so a new visit to Home knows nothing of it.
+  // Kept in this visit's own history entry, so a new visit to Home knows nothing of it. The place is
+  // where the post at the top of the screen sits (or the tile, when it has no posts): photos above it
+  // can load late and push everything down. data-inner is what is open inside the tile.
+  const topOf = (el) => el.getBoundingClientRect().top;
+  const postIn = (tile, id) => tile.querySelector(`[data-post-id="${CSS.escape(id)}"]`);
   function remember() {
     const key = openKey();
-    const place = key ? { tile: key, down: -tiles[key].getBoundingClientRect().top, groups: document.getElementById('action-items').dataset.open || '' } : null;
+    let place = null;
+    if (key) {
+      const post = [...tiles[key].querySelectorAll('[data-post-id]')].find((e) => e.getBoundingClientRect().bottom > 60);
+      place = { tile: key, post: post ? post.dataset.postId : '', top: topOf(post || tiles[key]), inner: tiles[key].dataset.inner || '' };
+    }
     history.replaceState({ ...history.state, home: place }, '');
   }
   let scrolled = null;
@@ -134,35 +144,41 @@
       return;
     }
     history.scrollRestoration = 'manual';
-    document.getElementById('action-items').dataset.open = place.groups;
+    const tile = tiles[place.tile];
+    tile.dataset.inner = place.inner;
     show(place.tile, true);
     const opened = Promise.resolve(onOpen[place.tile] && onOpen[place.tile]());
     // not if they have already started scrolling themselves
     let moved = false;
     const mine = () => { moved = true; };
     ['touchstart', 'wheel'].forEach((ev) => addEventListener(ev, mine, { once: true, passive: true }));
-    Promise.allSettled([opened, cards]).then(() => requestAnimationFrame(() => {
-      if (!moved && openKey() === place.tile) window.scrollBy(0, tiles[place.tile].getBoundingClientRect().top + place.down);
-    }));
+    const put = () => {
+      if (!moved && openKey() === place.tile) window.scrollBy(0, topOf((place.post && postIn(tile, place.post)) || tile) - place.top);
+    };
+    Promise.allSettled([opened, cards]).then(() => requestAnimationFrame(put));
+    tile.addEventListener('load', put, true); // a photo that came in late
   }
 
   // ---------- refresh when the person comes back to the app ----------
-  let onRefresh = null, fresh = Date.now(), missed = false;
-  function refresh(fn) { onRefresh = fn; }
+  let reads = null, fresh = Date.now(), missed = '';
+  function refresh(fns) { reads = fns; }
+  const read = (key) => Promise.resolve(reads.tiles[key]()).catch((err) => console.error('Home card failed to load:', err));
   async function run(all) {
-    if (!onRefresh || !isPhone()) return;
+    if (!reads || !isPhone()) return;
     fresh = Date.now();
-    missed = !all && !!openKey();
-    if (await onRefresh(all) === false) fresh = 0;
+    if (await reads.always() === false) { fresh = 0; return; }
+    missed = all ? '' : openKey();
+    Object.keys(reads.tiles).forEach((k) => { if (k !== missed) read(k); });
   }
   // The tile that was open during a refresh was left alone: it gets its turn once it closes.
   function catchUp() {
-    if (!missed) return;
-    missed = false;
-    onRefresh(false);
+    const key = missed;
+    if (!key || key === openKey()) return;
+    missed = '';
+    if (reads.tiles[key]) read(key);
   }
   const look = () => { if (!document.hidden && Date.now() - fresh > STALE_MS) run(false); };
-  document.addEventListener('visibilitychange', look);
+  document.addEventListener('visibilitychange', () => setTimeout(look)); // after pageshow, so Back does not read everything twice
   addEventListener('online', look);
   // Back to a page the phone had kept whole: it may show something that was just dealt with
   addEventListener('pageshow', (e) => { if (e.persisted) run(true); });
@@ -172,9 +188,7 @@
   function complete(saved) {
     const keys = (Array.isArray(saved) ? saved : STANDARD).filter((k, i, all) => tiles[k] && all.indexOf(k) === i);
     STANDARD.forEach((k, i) => {
-      if (keys.includes(k)) return;
-      const before = STANDARD.slice(0, i).reverse().find((b) => keys.includes(b));
-      keys.splice(before ? keys.indexOf(before) + 1 : 0, 0, k);
+      if (!keys.includes(k)) keys.splice(keys.indexOf(STANDARD[i - 1]) + 1, 0, k);
     });
     return keys;
   }
@@ -189,16 +203,16 @@
   }
   let me = null, saving = Promise.resolve(), turn = 0;
   let onProfile = null; // the order that is really saved
-  const keep = (keys) => { try { localStorage.setItem(DEVICE_KEY, JSON.stringify({ u: me, k: keys })); } catch (e) { /* storage blocked: the profile copy still works */ } };
   async function loadOrder(userId) {
     me = userId;
     // this phone's copy first so nothing moves while the profile is read, never someone else's
-    try { const d = JSON.parse(localStorage.getItem(DEVICE_KEY)); if (d && d.u === userId) { onProfile = d.k; apply(d.k); } } catch (e) { /* none kept */ }
+    const here = lsGet(DEVICE_KEY, null);
+    if (here && here.u === userId) { onProfile = here.k; apply(here.k); }
     const prefs = await readPrefs(userId);
     if (turn) return; // moved in the panel while this was being read
     onProfile = prefs.home_tiles || null;
     apply(onProfile);
-    keep(onProfile);
+    lsSet(DEVICE_KEY, { u: me, k: onProfile });
   }
   // Home follows at once; the save goes after any save still on its way, and keeps the rest of ui_prefs.
   function setOrder(keys) {
@@ -210,7 +224,7 @@
       const { error } = await supabaseClient.from('profiles').update({ ui_prefs: keys ? { ...rest, home_tiles: keys } : rest }).eq('id', me);
       if (error) throw error;
       onProfile = keys;
-      keep(keys);
+      lsSet(DEVICE_KEY, { u: me, k: keys });
     });
     // not saved: back to the order that is, unless it has been moved again since
     saving = save.catch(() => { if (mine === turn) apply(onProfile); });

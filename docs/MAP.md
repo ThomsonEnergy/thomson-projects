@@ -56,8 +56,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### home.html: Home - Thomson Energy
 
-- Loads: `supabase-client.js`, `home-tiles.js`, `home-attention.js`, `my-link.js`, `inbox-mine.js`, `urgent.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
-- Loads when needed: `motion.js`, `home-edit.js`, `feed.js`
+- Loads: `home-tiles.js`, `supabase-client.js`, `home-attention.js`, `home-feed.js`, `my-link.js`, `inbox-mine.js`, `urgent.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
+- Loads when needed: `motion.js`, `home-edit.js`
 
 ### inbox.html: Inbox - TEops
 
@@ -344,7 +344,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **email-job-files.js**: Email and the job's files (backlog item 53). In: Save to job on the attachments of a conversation tagged to a job (job Emails tab and the Inbox): a ... Loaded by: email-compose.js. Calls: `save-email-attachment`.
 - **email-view.js**: Shows an email from the shared inbox the way it was meant to look: the formatted (HTML) version in a locked-down box, inline pictures filled in ... Loaded by: inbox.html, project.html.
 - **feed-client.js**: The job Emails tab's "Client messages" card (moved off the Feed 16 Dec 2026 so nobody writes to the client by mistake) (backlog item 74 point 8): the ... Loaded by: project.html. Calls: `job-client-message`.
-- **feed.js**: The company feed, shared by the Home page (everyone's posts, plus any job post ticked "also show on Home") and each job/quote's Feed tab (just that ... Loaded by: home.html, project.html.
+- **feed.js**: The company feed, shared by the Home page (everyone's posts, plus any job post ticked "also show on Home") and each job/quote's Feed tab (just that ... Loaded by: home-feed.js, project.html.
 - **formbay-advice-parser.js**: Reads the text of Formbay's two PDFs for a payment: the "Payment Advice" (Reference No, one line per Formbay job sold) and the fee "TAX INVOICE" ... Loaded by: stcs.html.
 - **formbay-card.js**: The Formbay card on a job's STCs tab (item 101). Loaded by project.html when the tab opens. Loaded by: project.html. Calls: `formbay-create-form`, `formbay-sync`.
 - **formbay-note.js**: The Formbay accredited installer, shown to whoever books a job (item 101d). Loaded by: supabase-client.js.
@@ -353,6 +353,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: book-people.js, feed.js, job-contacts.js, job-type.js.
 - **home-attention.js**: Home > Needs attention (moved out of home.html for item 180): everything waiting on this person, as one list for the card on a laptop and the slim ... Loaded by: home.html.
 - **home-edit.js**: The Edit Home panel (item 180), opened by the pencil on Home: the order of the sections (on a phone only: a laptop shows them all side by side) and ... Loaded by: home.html.
+- **home-feed.js**: Home > Company feed (item 180). On a laptop the feed shows straight away. Loaded by: home.html.
 - **home-tiles.js**: Home on a phone (item 180): each section is a slim tile that opens, one at a time. Loaded by: home.html.
 - **hr-shared.js**: Shared HR workflow for admin/finance pages (staff.html, incident.html, incidents.html): written warnings and letters of counselling (create, sign and ... Loaded by: incident.html, incidents.html, staff.html.
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
@@ -1077,7 +1078,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **feed_likes**: writes: js/feed.js
 - **feed_mentions**: writes: js/feed.js, js/home-attention.js
 - **feed_post_photos**: reads: js/feed.js
-- **feed_posts**: writes: js/feed.js; reads: fn generate-invoice-notes, home.html, project.html
+- **feed_posts**: writes: js/feed.js; reads: fn generate-invoice-notes, js/home-feed.js, project.html
 - **fleet_vehicles**: writes: fleet.html; reads: _shared/po-delivery, js/global-search.js, js/site-report.js, js/stock-picker.js, js/supabase-client.js, purchase-orders.html, stock.html, tools.html, vehicle-stock.html
 - **formbay_forms**: writes: _shared/formbay-sync; reads: fn formbay-poll-background, fn formbay-sync, js/formbay-card.js
 - **formbay_payment_advice_lines**: writes: stcs.html

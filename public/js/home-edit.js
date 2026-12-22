@@ -61,8 +61,8 @@ function openHomeEdit({ items, shortcuts, onShortcuts }) {
     <p class="subtitle" style="margin:0;">Drag the handle to change the order. It saves by itself.</p>
     ${sections ? `
       <div class="he-h"><h3>Sections</h3><button type="button" class="secondary btn-sm" id="he-standard">Back to standard</button></div>
-      <div id="he-sections"></div>` : ''}
-    ${sections ? '<div class="he-h"><h3>Shortcuts</h3></div>' : ''}
+      <div id="he-sections"></div>
+      <div class="he-h"><h3>Shortcuts</h3></div>` : ''}
     <div id="he-shorts"></div>
     <div id="he-msg"></div>
     <div id="he-add"></div>
@@ -74,7 +74,6 @@ function openHomeEdit({ items, shortcuts, onShortcuts }) {
   const say = (err) => { $('#he-msg').innerHTML = err ? `<div class="error-box">Not saved. ${escapeHtml(friendlyError(err))}</div>` : ''; };
 
   function drawSections() {
-    if (!sections) return;
     $('#he-sections').innerHTML = homeTiles.order().map((k) => row(k, escapeHtml(document.querySelector(`.home-tile[data-tile="${k}"]`).dataset.title))).join('');
   }
   async function saveSections(keys) {
@@ -98,7 +97,9 @@ function openHomeEdit({ items, shortcuts, onShortcuts }) {
     const now = ++turn;
     mine = keys;
     drawShorts();
-    saving = saving.then(() => setMyHomeShortcuts(keys)).then(() => { saved = keys; }, (err) => err).then((failed) => {
+    saving = saving.then(async () => {
+      let failed = null;
+      try { await setMyHomeShortcuts(keys); saved = keys; } catch (err) { failed = err; }
       if (now !== turn) return;
       if (failed) { mine = saved; drawShorts(); }
       say(failed);
@@ -106,9 +107,9 @@ function openHomeEdit({ items, shortcuts, onShortcuts }) {
     });
   }
 
-  drawSections();
   drawShorts();
   if (sections) {
+    drawSections();
     homeDragRows($('#he-sections'), saveSections);
     $('#he-standard').addEventListener('click', () => saveSections(null));
   }

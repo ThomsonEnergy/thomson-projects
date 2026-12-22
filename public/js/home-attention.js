@@ -4,13 +4,13 @@
 //     a read did not come back, so its lines are missing. Each item is
 //     { group, label (HTML, already escaped), link, late (makes the count red), rank (what goes on the
 //     closed tile first: 1 a tag, 2 an overdue follow-up, 3 my own timesheet, 4 an overdue invoice,
-//     then the rest), tagId (a feed_mentions row, which gets the tick), feedPost (a tag on a company
-//     post: that post) }
-//   attentionFeedRead(el, onChange)    the feed was opened on a phone, which marks the tags on its posts
-//     as seen: their lines go too
+//     5 someone else's timesheet, then the rest), tagId and postId (a tag: its feed_mentions row, which
+//     gets the tick, and its post) }
+//   attentionSeen(el, isSeen, onChange)   takes the tags off the list that isSeen(item) says have been
+//     seen: a tick, or the feed was opened (js/home-feed.js)
 //   attentionSummary(items)            { count, late, split, top } for the closed tile
 //   drawAttention(el, items, onChange) draws the groups. On a phone each group is folded (css/home.css)
-//     and el.dataset.open holds the ones that are open, so a redraw or Back keeps them.
+//     and data-inner on its tile holds the ones that are open, so a redraw or Back keeps them.
 // Who calls it: home.html. Needs supabase-client.js first (supabaseClient, escapeHtml, projectRef,
 // sydneyDateKey, findTimesheetProblems, friendlyError, showToast).
 // Reads job_tasks, feed_mentions, projects, invoices, time_entries, customer_assets,
@@ -27,8 +27,8 @@ async function attentionItems(myUserId, myRole) {
   const todayStr = sydneyDateKey(today);
   const in30 = new Date(today.getTime() + 30 * 86400000);
   const in30Str = sydneyDateKey(in30);
-  const isPricing = ['admin', 'finance', 'sales'].includes(myRole);
-  const isFinance = myRole === 'admin' || myRole === 'finance';
+  const isPricing = isPricingRole(myRole);
+  const isFinance = isFinanceRole(myRole);
   const isAdmin = myRole === 'admin';
   const none = { data: null };
 
@@ -59,7 +59,7 @@ async function attentionItems(myUserId, myRole) {
       .eq('profile_id', myUserId).is('seen_at', null).order('created_at', { ascending: false }),
     notComplete: supabaseClient.from('projects').select('id, name, job_number').eq('pipeline_stage', 'job_not_complete'),
     draftQuotes: isPricing ? supabaseClient.from('projects').select('id, name, quote_number').eq('pipeline_stage', 'draft_quote') : none,
-    invoices: isPricing ? supabaseClient.from('invoices').select('id, invoice_number, sent_at, paid_at, labour_amount, material_amount, stc_amount, bstc_amount').is('paid_at', null) : none,
+    invoices: isPricing ? supabaseClient.from('invoices').select('id, invoice_number, sent_at').is('paid_at', null) : none,
     timesheets: timesheetProblems(),
     assets: isPricing ? supabaseClient.from('customer_assets')
       .select('id, next_service_due, service_interval_months, warranty_expires, clients(email)')
@@ -119,7 +119,7 @@ async function attentionItems(myUserId, myRole) {
       const snippet = escapeHtml(source.message.length > 60 ? source.message.slice(0, 60) + '...' : source.message);
       const where = post.projects ? 'on ' + escapeHtml(projectRef(post.projects)) : (t.feed_comments ? 'in a comment' : 'in a post');
       items.push({
-        group: 'tags', rank: 1, tagId: t.id, feedPost: t.feed_posts && !t.feed_posts.project_id ? t.post_id : '',
+        group: 'tags', rank: 1, tagId: t.id, postId: t.post_id,
         label: `${escapeHtml(who)} tagged you ${t.feed_comments && post.projects ? 'in a comment ' : ''}${where}: "${snippet}"`,
         link: post.projects ? `/project.html?id=${post.projects.id}&tab=feed` : '#feed-list',
       });
@@ -240,32 +240,35 @@ const ATTENTION_GROUPS = [
   { key: 'licences', title: 'Licences', word: ['licence', 'licences'] },
 ];
 
+const attentionGroups = (items) => ATTENTION_GROUPS.map(g => ({ ...g, items: items.filter(i => i.group === g.key) })).filter(g => g.items.length);
+
 function attentionSummary(items) {
   const top = items.reduce((best, i) => (!best || (i.rank || 9) < (best.rank || 9) ? i : best), null);
-  const split = ATTENTION_GROUPS.map(g => ({ g, n: items.filter(i => i.group === g.key).length })).filter(x => x.n)
-    .map(({ g, n }) => `${n} ${g.word[n === 1 ? 0 : 1]}`).join(', ');
+  const split = attentionGroups(items).map(g => `${g.items.length} ${g.word[g.items.length === 1 ? 0 : 1]}`).join(', ');
   return { count: items.length, late: items.some(i => i.late), split, top: top ? top.label : 'Nothing needs your attention right now' };
 }
 
-function attentionFeedRead(el, onChange) {
-  const read = (el._items || []).filter(i => i.feedPost && document.querySelector(`#feed-list [data-post-id="${i.feedPost}"]`));
-  if (!read.length) return;
-  read.forEach(i => attentionTicked.add(i.tagId));
-  onChange(el._items.filter(i => !read.includes(i)));
+function attentionSeen(el, isSeen, onChange) {
+  const now = el._items || []; // what is on screen by now, not when the tick was drawn
+  const gone = now.filter(i => i.tagId && isSeen(i));
+  if (!gone.length) return;
+  gone.forEach(i => attentionTicked.add(i.tagId));
+  onChange(now.filter(i => !gone.includes(i)));
 }
 
 function drawAttention(el, items, onChange) {
   el._items = items;
-  const groups = ATTENTION_GROUPS.map(g => ({ ...g, items: items.filter(i => i.group === g.key) })).filter(g => g.items.length);
+  const groups = attentionGroups(items);
   if (!groups.length) { el.innerHTML = '<p class="subtitle">Nothing needs your attention right now.</p>'; return; }
-  const open = new Set((el.dataset.open || '').split(' ').filter(Boolean));
+  const tile = el.closest('.home-tile');
+  const open = (tile.dataset.inner || '').split(' ');
   el.innerHTML = groups.map(g => {
-    const isOpen = groups.length === 1 || open.has(g.key);
+    const isOpen = groups.length === 1 || open.includes(g.key);
     return `
     <section class="ha-group${isOpen ? ' open' : ''}" data-group="${g.key}">
       <div class="ha-head">
-        <h3>${g.title} (${g.items.length})</h3>
-        <button type="button" class="ha-toggle" aria-expanded="${isOpen}">${g.title} <span class="ht-count">${g.items.length}</span></button>
+        <h3 class="home-laptop">${g.title} (${g.items.length})</h3>
+        <button type="button" class="ha-toggle home-phone" aria-expanded="${isOpen}">${g.title} <span class="ht-count">${g.items.length}</span></button>
         ${g.key === 'tags' && g.items.length > 1 ? '<button type="button" class="secondary btn-sm ha-clear" title="Mark all of these as seen">Clear all</button>' : ''}
       </div>
       <div class="ha-items">
@@ -282,15 +285,14 @@ function drawAttention(el, items, onChange) {
   el.querySelectorAll('.ha-toggle').forEach(btn => btn.addEventListener('click', () => {
     const group = btn.closest('.ha-group');
     btn.setAttribute('aria-expanded', String(group.classList.toggle('open')));
-    el.dataset.open = [...el.querySelectorAll('.ha-group.open')].map(s => s.dataset.group).join(' ');
+    tile.dataset.inner = [...el.querySelectorAll('.ha-group.open')].map(s => s.dataset.group).join(' ');
   }));
   // A tick, or Clear all: the tag is seen, so its line goes and the count drops.
   const seen = async (btn, ids) => {
     btn.disabled = true;
     const { error } = await supabaseClient.from('feed_mentions').update({ seen_at: new Date().toISOString() }).in('id', ids);
     if (error) { btn.disabled = false; showToast(friendlyError(error), { error: true }); return; }
-    ids.forEach(id => attentionTicked.add(id));
-    onChange(el._items.filter(i => !attentionTicked.has(i.tagId))); // what is on screen by now, not when the tick was drawn
+    attentionSeen(el, i => ids.includes(i.tagId), onChange);
   };
   el.querySelectorAll('.ha-tick').forEach(btn => btn.addEventListener('click', () => seen(btn, [btn.dataset.tag])));
   el.querySelectorAll('.ha-clear').forEach(btn => btn.addEventListener('click', () => seen(btn, items.filter(i => i.tagId).map(i => i.tagId))));

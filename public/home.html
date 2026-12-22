@@ -53,13 +53,13 @@
       <div class="home-shorts">
         <div class="home-shorts-head">
           <p class="subtitle home-laptop" style="margin:0;">Your shortcuts - star any tab up top to add one, or edit here.</p>
-          <button type="button" class="secondary" id="edit-quick-nav-btn" title="Edit Home" aria-label="Edit Home"><span class="home-laptop">Edit</span><span class="home-phone" aria-hidden="true">&#9998;</span></button>
+          <button type="button" class="secondary" id="edit-quick-nav-btn"><span class="home-laptop">Edit</span><span class="home-phone" role="img" aria-label="Edit Home">&#9998;</span></button>
         </div>
         <button type="button" id="gear-arrived-btn" title="Take a photo of the delivery note: it receives what came and back orders the rest">Gear arrived</button>
         <div class="quick-nav" id="quick-nav"><p class="subtitle">Loading...</p></div>
-        <p id="daily-quote" class="subtitle" style="display:none;"></p>
       </div>
-      <section class="card home-tile" id="my-schedule-card" data-tile="schedule" data-title="My schedule">
+      <p id="daily-quote" class="subtitle" style="display:none;"></p>
+      <section class="card home-tile" data-tile="schedule" data-title="My schedule">
         <div class="ht-body">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
             <h2 class="home-laptop" style="margin:0;">My schedule</h2>
@@ -95,9 +95,10 @@
     </div>
   </div>
 
+  <script src="/js/home-tiles.js?v=1"></script><!-- first: the tiles are drawn while the big file below is still coming -->
   <script src="/js/supabase-client.js?v=178"></script>
-  <script src="/js/home-tiles.js?v=1"></script>
   <script src="/js/home-attention.js?v=1"></script>
+  <script src="/js/home-feed.js?v=1"></script>
   <script src="/js/my-link.js?v=4"></script>
   <script src="/js/inbox-mine.js?v=1"></script>
   <script src="/js/urgent.js?v=1"></script>
@@ -108,7 +109,7 @@
   <script src="/js/circuit-background.js?v=17"></script>
   <script>
     addCircuitBackground(0.05);
-    let myUserId, myRole, myName;
+    let myUserId, myRole, myName, companyFeed;
 
     // Reflects whether you're actually clocked in right now, rather than
     // always saying "Clock in" - clocking out from here uses the same
@@ -118,21 +119,16 @@
       const el = (id) => document.getElementById(id);
       const btn = el('clock-btn'), switchBtn = el('switch-job-btn'), lineEl = el('clocked-into-line'), job = el('clock-job');
       const since = new Date(Date.now() - 2 * 86400000).toISOString();
-      const [{ data, error }, { data: recent }] = await Promise.all([
-        supabaseClient
-          .from('time_entries')
-          .select('id, staff_id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, projects(name, job_number, quote_number, client_address)')
-          .eq('staff_id', myUserId)
-          .is('clock_out', null)
-          .order('clock_in', { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabaseClient.from('time_entries').select('id, project_id, clock_in, clock_out').eq('staff_id', myUserId).gte('clock_in', since),
-      ]);
-
+      const { data: recent, error } = await supabaseClient
+        .from('time_entries')
+        .select('id, staff_id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, clock_out, projects(name, job_number, quote_number, client_address)')
+        .eq('staff_id', myUserId)
+        .or(`clock_out.is.null,clock_in.gte."${since}"`)
+        .order('clock_in', { ascending: false });
       // No signal is not "clocked out": what is on screen stays. Gives false, so a refresh stops there.
       const toMyDay = () => { window.location.href = '/my-day.html'; };
       if (error) { btn.onclick = btn.onclick || toMyDay; return false; }
+      const data = recent.find(e => !e.clock_out); // the shift that is open now
       el('home-clock').classList.toggle('on', !!data);
       job.hidden = !data;
       el('clock-ask').hidden = !(data && data.project_id);
@@ -166,18 +162,11 @@
     // getMyHomeShortcuts in supabase-client.js) - the same starred set the
     // topbar tabs' star toggle writes to, so starring a tab up top and
     // editing the order here are two views onto the one list.
-    // Same role rules as the menu, so Home never offers a tile that then
-    // says "Not available for your role".
-    function homeNavItemsFor(role) {
-      return MAIN_NAV_ITEMS.filter(item => (!item.adminOnly || role === 'admin') && (!item.pricingOnly || isPricingRole(role)) && (!item.financeOnly || isFinanceRole(role)));
-    }
     const homeShortcutsFor = async (role) => effectiveHomeShortcuts(await getMyHomeShortcuts(), role);
 
-    async function renderQuickNav(role = myRole) {
+    async function renderQuickNav(role) {
       const el = document.getElementById('quick-nav');
-      if (!role) role = await getMyRole();
-      const available = homeNavItemsFor(role);
-      const byKey = {}; available.forEach(i => { byKey[i.key] = i; });
+      const byKey = {}; navItemsForRole(role).forEach(i => { byKey[i.key] = i; });
       const shortcuts = await homeShortcutsFor(role);
       const ordered = shortcuts.map(k => byKey[k]).filter(Boolean);
       el.innerHTML = ordered.length
@@ -194,7 +183,7 @@
           loadJsOnce('/js/motion.js?v=2', () => typeof dragTilt === 'function'),
           loadJsOnce('/js/home-edit.js?v=1', () => typeof openHomeEdit === 'function'),
         ]);
-        openHomeEdit({ items: homeNavItemsFor(role), shortcuts, onShortcuts: () => renderQuickNav(role) });
+        openHomeEdit({ items: navItemsForRole(role), shortcuts, onShortcuts: () => renderQuickNav(role) });
       } catch (err) { showToast(friendlyError(err), { error: true }); }
     });
     document.getElementById('gear-arrived-btn').addEventListener('click', () => openGearArrived());
@@ -233,11 +222,8 @@
         homeTiles.fill('schedule', { line: 'Nothing booked in the next 7 days' });
         return;
       }
-      const dayLabel = (dateStr) => {
-        if (dateStr === ymd(today)) return 'Today';
-        if (dateStr === ymd(tomorrow)) return 'Tomorrow';
-        return new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
-      };
+      const nearDay = (dateStr) => (dateStr === ymd(today) ? 'Today' : dateStr === ymd(tomorrow) ? 'Tomorrow' : '');
+      const dayLabel = (dateStr) => nearDay(dateStr) || new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' });
       const whatOf = (a) => (a.holiday ? `Public holiday: ${a.holiday}`
         : a.block_type === 'site_inspection'
           ? `Inspection${a.projects ? ': ' + projectRef(a.projects) : ''}`
@@ -245,7 +231,7 @@
             ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects ? projectRef(a.projects) : 'Job'}`
             : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a) // grey "Not available" time (item 145)
               : `${SCHEDULE_CATEGORY_LABELS[a.block_type] || 'Admin'}${a.note ? ' - ' + a.note : ''}`);
-      showNextBooking(rows, whatOf, dayLabel);
+      showNextBooking(rows, whatOf, (dateStr) => nearDay(dateStr) || dayKeyLabel(dateStr));
       let html = '', lastDate = null;
       rows.forEach(a => {
         if (a.assignment_date !== lastDate) { html += `<div class="sched-day">${dayLabel(a.assignment_date)}</div>`; lastDate = a.assignment_date; }
@@ -276,14 +262,14 @@
         side.textContent = 'Map';
       }
       const time = (next.start_time || '').slice(0, 5).replace(/^0/, '');
-      homeTiles.fill('schedule', { side, line: escapeHtml(`${dayLabel(next.assignment_date).replace(/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]+/, '$1')}${time ? ' ' + time : ''}, ${whatOf(next)}`) });
+      homeTiles.fill('schedule', { side, line: escapeHtml(`${dayLabel(next.assignment_date)}${time ? ' ' + time : ''}, ${whatOf(next)}`) });
     }
 
     // Needs attention, js/home-attention.js: one list for the card and for the closed tile on a phone.
     function showActionItems(items) {
       drawAttention(document.getElementById('action-items'), items, showActionItems);
       const { count, late, split, top } = attentionSummary(items);
-      homeTiles.fill('attention', { count, late, note: split, line: top });
+      homeTiles.fill('attention', { count, late, line: split ? `${split}<br>${top}` : top });
     }
     async function loadActionItems({ keep = false } = {}) {
       const { items, failed } = await attentionItems(myUserId, myRole);
@@ -518,71 +504,6 @@
       quoteEl.style.display = '';
     }
 
-    // The company feed. A laptop shows it straight away; on a phone js/feed.js and the posts load when
-    // the tile is opened, and opening it is what marks the person's tags as seen.
-    const FEED_SEEN_KEY = 'te-home-feed-seen'; // the newest post when this person last had the feed open on this phone
-    let feedReady = null, feedLoading = null, feedLoadedAt = 0, latestPostId = '';
-    function loadFeed() {
-      feedLoading = (async () => {
-        const ok = await renderFeedList(document.getElementById('feed-list'), { myUserId, isAdmin: myRole === 'admin' });
-        feedLoadedAt = ok ? Date.now() : 0;
-        if (ok && homeTiles.isPhone()) {
-          attentionFeedRead(document.getElementById('action-items'), showActionItems);
-          await showLatestPost({ keep: true, seen: true });
-        }
-      })().finally(() => { feedLoading = null; });
-      return feedLoading;
-    }
-    async function openFeedTile(again) {
-      if (!feedReady) {
-        feedReady = loadJsOnce('/js/feed.js?v=14', () => typeof renderFeedList === 'function')
-          .then(() => Promise.all([mountFeedComposer(document.getElementById('feed-composer'), { myUserId, onPosted: loadFeed }), loadFeed()]));
-        feedReady.catch(() => { feedReady = null; document.getElementById('feed-list').innerHTML = '<div class="error-box">The feed did not load. Check the connection, then close and open it again.</div>'; });
-        return feedReady;
-      }
-      await feedReady;
-      if (feedLoading) return feedLoading;
-      // opened again: read it again when it is a minute old, did not load, or misses the post on the
-      // closed tile, but never over a half written comment
-      const behind = again || Date.now() - feedLoadedAt > 60000 || (latestPostId && !document.querySelector(`#feed-list [data-post-id="${latestPostId}"]`));
-      const typing = [...document.querySelectorAll('#feed-list input, #feed-list textarea')].some(i => i.type !== 'checkbox' && i.value.trim());
-      if (behind && !typing) await loadFeed();
-    }
-    // The closed tile: the latest post, and how many others have posted since this person last looked.
-    async function showLatestPost({ keep = false, seen: justSeen = false } = {}) {
-      if (!homeTiles.isPhone()) return;
-      const onHome = (q) => q.or('project_id.is.null,show_on_home.eq.true');
-      const { data: latest, error } = await onHome(supabaseClient.from('feed_posts').select('id, message, created_at, profiles(full_name)')).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (error && keep) return;
-      latestPostId = latest ? latest.id : '';
-      let seen = null, count = 0;
-      try { seen = JSON.parse(localStorage.getItem(FEED_SEEN_KEY)); } catch (e) { /* none kept */ }
-      if (!error && (justSeen || !seen || seen.u !== myUserId)) {
-        // just read, or never opened here: count from this post on, not every post there has ever been
-        seen = { u: myUserId, t: latest ? latest.created_at : '1970-01-01T00:00:00Z' };
-        try { localStorage.setItem(FEED_SEEN_KEY, JSON.stringify(seen)); } catch (e) { /* storage blocked: no "new" count */ }
-      }
-      if (latest && latest.created_at !== seen.t) {
-        ({ count } = await onHome(supabaseClient.from('feed_posts').select('id', { count: 'exact', head: true })).gt('created_at', seen.t).neq('author_id', myUserId));
-      }
-      const post = document.createElement('button');
-      post.type = 'button';
-      post.textContent = '+ Post';
-      post.addEventListener('click', async () => {
-        await homeTiles.openFeed();
-        const box = document.querySelector('#feed-composer .feed-new-text');
-        if (box) box.focus();
-      });
-      const when = latest && new Date(latest.created_at).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', ...(sydneyDateKey(new Date(latest.created_at)) === sydneyDateKey(new Date()) ? { hour: 'numeric', minute: '2-digit' } : { day: 'numeric', month: 'short' }) });
-      homeTiles.fill('feed', {
-        side: post,
-        note: count ? `${count} new` : '',
-        line: error ? 'Could not load the latest post' : latest
-          ? `${escapeHtml(((latest.profiles && latest.profiles.full_name) || 'Someone').split(' ')[0])}, ${when}: ${escapeHtml((latest.message || 'photos').split('\n')[0])}`
-          : 'No posts yet, be the first',
-      });
-    }
-
     const settle = (cards) => Promise.allSettled(cards).then(results => results.forEach(r => { if (r.status === 'rejected') console.error('Home card failed to load:', r.reason); }));
 
     (async function () {
@@ -614,21 +535,29 @@
       const firstName = myName ? myName.split(' ')[0] : '';
       loadDailyGreeting(firstName);
 
+      // Opening the feed marks the tags on its posts as seen, so they leave Needs attention too.
+      companyFeed = homeFeed({
+        myUserId,
+        isAdmin: myRole === 'admin',
+        onTagsSeen: (postIds) => attentionSeen(document.getElementById('action-items'), i => postIds.includes(i.postId), showActionItems),
+      });
       cards.unshift(renderQuickNav(myRole));
-      cards.push(teUrgent.strip(), loadWaitingOnUs(myUserId, myRole), loadActionItems(), showLatestPost());
+      cards.push(teUrgent.strip(), loadWaitingOnUs(myUserId, myRole), loadActionItems(), companyFeed.showLatest());
       const loaded = settle(cards);
-      homeTiles.whenOpened('feed', openFeedTile);
+      homeTiles.whenOpened('feed', companyFeed.open);
       homeTiles.back(loaded);
-      homeTiles.refresh(async (all) => {
-        if (!(await refreshClockButton())) return false; // no signal: leave everything as it is
-        const open = all ? '' : homeTiles.openKey(); // the open tile is left alone while it is being read
-        const keep = { keep: true };
-        await settle([
-          loadWaitingOnUs(myUserId, myRole, keep),
-          open !== 'schedule' && loadMySchedule(keep),
-          open !== 'attention' && loadActionItems(keep),
-          open !== 'feed' && showLatestPost(keep),
-        ]);
+      const keep = { keep: true }; // a read that fails leaves what is on screen
+      homeTiles.refresh({
+        always: async () => {
+          if (!(await refreshClockButton())) return false; // no signal: leave everything as it is
+          loadWaitingOnUs(myUserId, myRole, keep);
+          return true;
+        },
+        tiles: {
+          schedule: () => loadMySchedule(keep),
+          attention: () => loadActionItems(keep),
+          feed: () => companyFeed.showLatest(keep),
+        },
       });
       await loaded;
     })();

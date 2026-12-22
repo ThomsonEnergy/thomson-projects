@@ -2,7 +2,7 @@
 // waiting on us, there until it is done.
 //   loadWaitingOnUs(myUserId, myRole, { keep })   draws into #waiting-card (hidden when nothing is
 //     waiting). keep: a refresh, so when a read fails what is on screen stays
-// On a phone the first two rows show, with "Show all 5" under them (item 180, css/home.css hides .wou-extra).
+// On a phone the first two rows show, with "Show all 5" under them (item 180, css/home.css hides the rest).
 // Call requests from the website (callback_requests): the ones nobody has claimed (everyone sees
 // them) and the ones this person claimed. Two requests from the same phone show as one row, "asked
 // 2 times". Claim, Release, and Called (marks every request in the row completed).
@@ -122,7 +122,7 @@ async function loadWaitingOnUs(myUserId, myRole, { keep = false } = {}) {
   card.innerHTML = `
     <h2 style="margin-bottom:4px;">Waiting on us <span class="subtitle" style="font-size:13px;">${count}</span></h2>
     <p class="subtitle home-laptop" style="margin:0 0 8px; font-size:12px;">Stays here until it is done. Calls remind whoever claimed them (or Admin, Finance and Sales) 15 minutes before.</p>
-    ${rows.map((row, i) => (i < 2 ? row : row.replace('class="action-item', 'class="wou-extra action-item'))).join('')}
+    ${rows.join('')}
     ${rows.length > 2 ? `<button type="button" class="secondary btn-sm home-phone wou-all">${allLabel()}</button>` : ''}
     <div id="wou-msg"></div>`;
 

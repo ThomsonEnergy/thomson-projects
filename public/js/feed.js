@@ -344,12 +344,18 @@ function feedEditedMark(row) {
   return row.edited_at ? ` <span class="fd-edited" title="${escapeHtml('Edited ' + feedWhen(row.edited_at))}">(edited)</span>` : '';
 }
 
+// Someone is part way through a comment or an edit in this list, so it should not be redrawn now.
+function feedTyping(el) {
+  return [...el.querySelectorAll('input, textarea')].some(i => i.type !== 'checkbox' && i.value.trim());
+}
+
 // Renders the posts into `el`. opts: { myUserId, projectId (just this job's
 // posts) or none for the Home feed, isAdmin, limit }. Opening a feed marks
 // the viewer's tags on the posts shown as seen - on a job's feed that's that
 // job's posts, on Home it's the Home-only (non-job) posts, so a job tag stays
 // as a notification until the job itself is opened.
-// Gives true when the posts loaded, false when they did not (the error is on screen).
+// opts.onDrawn({ posts, seenIds }) runs each time the posts are on screen, redraws included: the posts
+// newest first, and the ids of those whose tags on the viewer were marked as seen.
 async function renderFeedList(el, opts) {
   ensureFeedStyles();
   // Kept on the list element so likes, comments and new posts (which all
@@ -361,8 +367,9 @@ async function renderFeedList(el, opts) {
     .order('created_at', { ascending: false }).limit(limit);
   q = opts.projectId ? q.eq('project_id', opts.projectId) : q.or('project_id.is.null,show_on_home.eq.true');
   const { data: posts, error } = await q;
-  if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return false; }
-  if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; return true; }
+  if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
+  const onDrawn = opts.onDrawn || (() => {});
+  if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn({ posts, seenIds: [] }); return; }
 
   const [people] = await Promise.all([feedStaff(), loadUrgent()]);
   const staff = people.filter(p => p.id !== opts.myUserId);
@@ -383,9 +390,10 @@ async function renderFeedList(el, opts) {
   const projectRefOf = (p) => (typeof projectRef === 'function' ? projectRef(p) : (p.name || 'Job'));
   const tagLine = (list) => list.length
     ? `<div class="fd-tags">Tagged ${list.map(t => `<span class="fd-pill">@${escapeHtml((t.profiles && t.profiles.full_name) || 'Someone')}</span>`).join('')}</div>` : '';
-  // Which comment lists were open or shut before a reload (a like, comment or edit), so a
-  // redraw leaves them as they were; a post not drawn before gets the default.
-  const panels = el._feedPanels || {};
+  // Which comment lists are open or shut now, so a redraw leaves them as they are; a post not
+  // drawn before gets the default.
+  const panels = {};
+  el.querySelectorAll('.feed-comments').forEach(p => { panels[p.dataset.postId] = p.style.display !== 'none'; });
   el.innerHTML = posts.map(post => {
     const postLikes = (likes || []).filter(l => l.post_id === post.id);
     const iLiked = postLikes.some(l => l.author_id === opts.myUserId);
@@ -451,11 +459,7 @@ async function renderFeedList(el, opts) {
     el.insertAdjacentHTML('beforeend', `<button type="button" class="secondary feed-older-btn" style="width:100%; margin-top:4px;">${opts.projectId ? 'Show older notes' : 'Show older posts'}</button>`);
   }
 
-  const reload = () => {
-    el._feedPanels = {};
-    el.querySelectorAll('.feed-comments').forEach(p => { el._feedPanels[p.dataset.postId] = p.style.display !== 'none'; });
-    return renderFeedList(el, opts);
-  };
+  const reload = () => renderFeedList(el, opts);
   const olderBtn = el.querySelector('.feed-older-btn');
   if (olderBtn) olderBtn.addEventListener('click', () => {
     olderBtn.disabled = true;
@@ -535,6 +539,7 @@ async function renderFeedList(el, opts) {
       .eq('profile_id', opts.myUserId).is('seen_at', null).in('post_id', seenIds)
       .then(() => {}, () => {});
   }
+  onDrawn({ posts, seenIds });
 
   // Delete is hold to delete (docs/MOTION.md move 2), no popup.
   await holdReady;
@@ -548,7 +553,6 @@ async function renderFeedList(el, opts) {
   } else {
     el.querySelectorAll('.feed-delete-btn').forEach(btn => btn.addEventListener('click', () => showToast('Could not load part of the app. Check the connection and try again.', { error: true })));
   }
-  return true;
 }
 
 // A job's Feed tab also lists team chat messages tagged to it (chat.html).
