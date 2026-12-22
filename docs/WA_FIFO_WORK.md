@@ -9,7 +9,7 @@ Written 23 Dec 2026 (Jasper), from a phone call with the principal contractor wh
 - A refurbishment of just under 1,000 accommodation rooms across four remote camps in WA's north west, over six quarters, starting July 2027.
 - The chain: the site owner, then the camp services company (it also runs the safety system), then a principal contractor for the trades, then us as the electrical subcontractor.
 - Our part: the electrical in each room (power points and the like), done one or two swings ahead of the other trades, sometimes on night shift, then test and tag when the room is handed back. Five room types, each with a fixed scope and its own rate.
-- Crew: two licensed electricians on site at a time, no apprentices. One runs the paperwork and is paid more. 13 days on at 12 hours a day, about two weeks off, travel days paid, no site bonuses. So four electricians to cover the roster and a sick day, twice that if two camps run at once.
+- Crew: two licensed electricians on site at a time, no apprentices. One runs the paperwork and is paid more. 13 days on at 12 hours a day plus a 12 hour mob day, about two weeks off, no site bonuses. Every paid hour is billable (Jasper, 23 Dec 2026). Jasper's plan: hire four for the rotating swings, with two of the east coast crew as stand-ins. Twice that if two camps run at once.
 - Everyone who may work the job goes on the first swing, the bosses included.
 - Rooms are closed in blocks and must be handed back on the day: a late handback is fined down the chain.
 - Materials: every room is walked first, then everything for the whole job is bought and on site before the start. The first claim carries the materials.
@@ -37,6 +37,18 @@ What it costs, checked 23 Dec 2026 (confirm each before acting):
 - A new company has no trading history: ask whether it passes the camp services company's checks, or whether Thomson Energy Australia has to guarantee it (which undoes part of the point).
 - Who holds the shares (Jasper, the family trust or a holding company) is decided with the accountant **before** registering, because moving shares later costs tax. Partners buy in later under a shareholders agreement.
 
+## The sums (worked 23 Dec 2026, method only, the dollar figures are in Jasper's chat)
+
+- Hours: about 168 paid and billed hours a person a swing, 26 swings a year, two on site: about 8,700 hours a year, 730 a month, for one camp.
+- On top of the hourly wage: super 12%, WA payroll tax up to 5.5% of wages and super (less if the group's threshold share covers part), workers compensation about 2% (WA average 1.93% for 2026-27, the electrical class rate not confirmed). About 20% in all, on a flat casual rate. Permanent staff with leave add roughly 8 to 10% more.
+- Overheads: allow about $75,000 a year for one camp (insurance, a second set of books, medicals, tickets and WA licences for six, protective gear and a tester, Jasper's site visits, lawyer and set-up, the cost of the money tied up). No wage for Jasper in it.
+- **Rule of thumb: the charge rate needs to be about 1.6 times the hourly wage to clear 20%.** At 1.5 times it is about 14%, at 1.4 times about 8%.
+- 20% is the target because of what sits against it: the retention, the fines, the strikes and the wait for money.
+- **The retention eats the monthly cash.** With 10% held back and a margin near 12%, almost nothing is left each month: the profit is the retention, paid at the end, and fines come out of it first.
+- Monthly pay runs halve the float (about one month of wages and on-costs out before the first payment, instead of two). Each person has to agree to monthly pay in writing, and most fly-in electricians expect weekly or fortnightly.
+- Tax office: GST is charged on top and passed on (register the new company on a cash basis so it is owed only once we are paid). Tax withheld from wages is about 30% of gross at these earnings and is paid monthly. Super is due within 7 business days of each pay run (payday super, from 1 July 2026).
+- Wage check (job ads, Dec 2026): camp maintenance electricians $53 to $75 an hour, fly-in fixed plant and gas project electricians $85 to $93 flat plus super.
+
 ## Getting ready (the owner's list is in `docs/OWNER_TODOS.md`)
 
 1. Questions to the principal contractor before 6 Feb 2027, so the package answers them: who our contract is with; whether a new company is accepted; our rate (per hour or per room type) and what is paid for travel days and standby; who pays flights and from where; who buys and freights materials and when we can claim them; the retention and when it comes back; the fines and their cap; payment days; insurance levels; tickets, medicals and inductions per person and how long they take; how many crews at once; the scope of the five room types.
@@ -56,4 +68,5 @@ Nothing to build yet. Once the package shows what paperwork runs in their system
 - WA nominee rules: wa.gov.au, "Apply for Electrical contractor's licence" and "Register a nominee".
 - Electricians and automatic recognition: Mutual Recognition (Automatic Deemed Registration Exemption, Western Australia) (Electricians) Declaration 2025, legislation.gov.au F2025L00668.
 - Payroll tax: wa.gov.au Payroll Tax Employer Guide (interstate group employer).
+- Workers compensation average rate: WorkCover WA, 2026-27 recommended premium rates. Payday super: ato.gov.au, "How Payday Super works".
 - ASIC fees from 1 July 2026: asic.gov.au fees for commonly lodged documents (figure from third-party tables, check before lodging).
