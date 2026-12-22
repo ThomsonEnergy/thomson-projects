@@ -15,7 +15,7 @@ const { checkChase } = require('./check-chase.js');
 const cases = require('./cases.json');
 let failed = 0;
 const say = (ok, id, detail) => { if (!ok) failed++; console.log(`${ok ? 'pass' : 'FAIL'}  ${id}${detail ? `  ${detail}` : ''}`); };
-const CODE_CHECKS = 28;
+const CODE_CHECKS = 30;
 
 // 1. Code-only checks: the evidence rule and the pre-filter.
 say(evidenceFound('GC Wind Services', 'Subject: ... ats GC Wind Services Pty Ltd ...'), 'evidence: exact words found');
@@ -54,10 +54,16 @@ say(reply && !reply.chase && reply.to === 'james@example.com', 'draft: they wrot
 const elsewhere = draftTarget(JAMES.slice(0, 1), { answered: { subject: 'Booking' }, ownAddress: OWN });
 say(elsewhere && elsewhere.chase && elsewhere.to === 'james@example.com', 'draft: we answered in another email, so a chase to them');
 say(draftTarget([{ ...JAMES[1], to_addresses: [OWN] }], { ownAddress: OWN }) === null, 'draft: an email only to ourselves has nobody to chase');
-const FWD = { direction: 'outbound', from_address: OWN, sent_at: '2026-12-03T01:00:00Z', body_text: 'Fwd', cc_addresses: [] };
-say(draftTarget([...JAMES, { ...FWD, to_addresses: ['guy@thomsonenergy.com.au'] }], { ownAddress: OWN }).to === 'james@example.com', 'chase: forwarded to a workmate since, still to the client');
-say(draftTarget([...JAMES, { ...FWD, to_addresses: ['rep@supplier.example.com'] }], { ownAddress: OWN }).to === 'james@example.com', 'chase: forwarded to a supplier since, still to the client');
-say(draftTarget([JAMES[0], { ...FWD, to_addresses: ['guy@thomsonenergy.com.au'] }], { ownAddress: OWN }).to === 'james@example.com', 'chase: only ever forwarded inside, so to who wrote');
+// a forward to a workmate or supplier: still to the client, and the model never sees it
+const fwd = (to, at = '2026-12-03T01:00:00Z') => ({ direction: 'outbound', from_address: OWN, sent_at: at, subject: 'Fwd: Granny flat electrical', body_text: 'PRIVATE slow payer, get the deposit first', to_addresses: [to], cc_addresses: [] });
+for (const [who, to] of [['a workmate', 'guy@thomsonenergy.com.au'], ['a supplier', 'rep@supplier.example.com']]) {
+  const after = draftTarget([...JAMES, fwd(to)], { ownAddress: OWN });
+  say(after.chase && after.to === 'james@example.com' && !/PRIVATE/.test(draftTranscript(after.emails)), `chase: forwarded to ${who} since, to the client without the forward`);
+  const only = draftTarget([JAMES[0], fwd(to)], { ownAddress: OWN });
+  say(!only.chase && only.to === 'james@example.com' && !/PRIVATE/.test(draftTranscript(only.emails)), `draft: only ever forwarded to ${who}, so an answer to the client`);
+}
+const price = { direction: 'inbound', from_address: 'rep@supplier.example.com', to_addresses: [OWN], cc_addresses: [], sent_at: '2026-12-01T05:00:00Z', body_text: 'PRIVATE cost is $60' };
+say(!/PRIVATE/.test(draftTranscript(draftTarget([JAMES[0], price, JAMES[1]], { ownAddress: OWN }).emails)), "chase: a supplier's price in the same conversation is not shown to the model");
 
 // 2. The model, over the cases.
 (async () => {
@@ -85,7 +91,7 @@ say(draftTarget([JAMES[0], { ...FWD, to_addresses: ['guy@thomsonenergy.com.au'] 
     say(ok, c.id, `applied ${JSON.stringify(applied)} (model said "${p.label}", sure ${p.sure}, evidence "${p.evidence}" ${p.verified ? 'found' : 'not found'}${p.new_label ? `, new label "${p.new_label}"` : ''}), wanted ${JSON.stringify(want)}`);
   }
   await Promise.all(cases.chases.map(async (c) => {
-    const transcript = draftTranscript(c.messages);
+    const transcript = draftTranscript(draftTarget(c.messages, { ownAddress: OWN }).emails);
     const body = await writeDraft(apiKey, { writer: 'the Thomson Energy office team (sales@)', subject: c.subject, transcript, chase: true, onRequest: true }, usage);
     const wrong = checkChase(body || '', { transcript, ...c.expect });
     say(!wrong.length, c.id, `${wrong.join('; ')}\n${body}\n`);

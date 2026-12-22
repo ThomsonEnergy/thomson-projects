@@ -596,26 +596,30 @@ async function jobContext(admin, threadId) {
     .map((p) => `${jobRef(p) || ''} ${p.name || ''} | client ${p.client_name || '?'} | site ${p.client_address || '?'} | stage ${p.pipeline_stage || '?'}`).join('\n');
 }
 
-// What a requested draft answers, and who it goes to. We wrote last, in this conversation or in
-// `answered`, the separate email that answered theirs (item 80): a chase, to the people our own last
-// email to them went to. One we forwarded to a workmate or a supplier is not that email, so the
-// newest one that includes somebody who has written to us comes first. Otherwise a reply to their
-// last email. Null when there is nobody outside to write to.
+// Who a draft goes to, and what the model may read for it. They wrote last: a reply to them, unless a
+// separate email of ours (`answered`, item 80) answered it. We wrote last (on request only): the To and
+// Cc of our own last email to them. One we only forwarded to a workmate or a supplier is not that email.
+// { chase, to, cc, emails }: emails leaves out every email the person it goes to was not part of, so a
+// private forward or a supplier's price never reaches a client. chase is false when, without those, they
+// wrote last after all. Null when there is nobody to write to.
 function draftTarget(list, { answered, ownAddress }) {
-  const own = String(ownAddress || '').toLowerCase(), domain = '@' + own.split('@')[1];
   const latest = list[list.length - 1];
-  const writers = list.filter((m) => m.direction === 'inbound').map((m) => addrOf(m.from_address));
-  const them = writers[writers.length - 1];
-  if (latest && latest.direction === 'outbound') {
-    const sent = list.filter((m) => m.direction === 'outbound').reverse().map((m) => ({
-      to: (m.to_addresses || []).map(addrOf).filter((a) => a && !a.endsWith(domain)),
-      cc: (m.cc_addresses || []).map(addrOf).filter((a) => a && a !== own),
-    })).filter((m) => m.to.length);
-    const ours = sent.find((m) => [...m.to, ...m.cc].some((a) => writers.includes(a))) || sent[0];
-    if (ours) return { chase: true, to: ours.to.join(', '), cc: ours.cc.join(', ') || null };
-    return them ? { chase: true, to: them, cc: null } : null;
-  }
-  return them ? { chase: !!answered, to: them, cc: null } : null;
+  if (!latest) return null;
+  const from = (m) => addrOf(m.from_address);
+  if (latest.direction === 'inbound') return { chase: !!answered, to: from(latest), cc: null, emails: list };
+  const own = String(ownAddress || '').toLowerCase(), domain = '@' + own.split('@')[1];
+  const outside = (a) => !!a && !a.endsWith(domain);
+  const inbound = list.filter((m) => m.direction === 'inbound');
+  const writers = inbound.map(from).filter(outside);
+  const people = (m) => (m.direction === 'inbound' ? [from(m)] : [...(m.to_addresses || []), ...(m.cc_addresses || [])].map(addrOf));
+  const sent = list.filter((m) => m.direction === 'outbound' && (m.to_addresses || []).map(addrOf).some(outside)).reverse();
+  const ours = sent.find((m) => people(m).some((a) => writers.includes(a))) || sent.find((m) => !/^(fwd?|fw):/i.test(m.subject || ''));
+  if (!ours && !writers.length) return inbound.length ? { chase: true, to: from(inbound[inbound.length - 1]), cc: null, emails: list } : null;
+  const to = ours ? (ours.to_addresses || []).map(addrOf).filter(outside) : [writers[writers.length - 1]];
+  const cc = ours ? (ours.cc_addresses || []).map(addrOf).filter((a) => a && a !== own) : [];
+  const them = [...to, ...cc].filter(outside);
+  const emails = list.filter((m) => people(m).some((a) => them.includes(a)));
+  return { chase: emails[emails.length - 1].direction === 'outbound', to: to.join(', '), cc: cc.join(', ') || null, emails };
 }
 
 const draftLine = (m, who) => `${who} ${String(m.sent_at).slice(0, 16).replace('T', ' ')}:\n${clip(m.body_text, 2500)}`;
@@ -659,7 +663,7 @@ async function draftReplies(admin, apiKey, mailbox, threads, ctx, usage, { onReq
 
     const body = await writeDraft(apiKey, {
       writer: mailbox.kind === 'shared' ? 'the Thomson Energy office team (sales@)' : ctx.ownerName, stylePrompt: ctx.stylePrompt,
-      subject: t.subject, jobs: await jobContext(admin, t.id), transcript: draftTranscript(list, answered), chase: target.chase, onRequest,
+      subject: t.subject, jobs: await jobContext(admin, t.id), transcript: draftTranscript(target.emails, answered), chase: target.chase, onRequest,
     }, usage);
     if (!body) continue;
     if (onRequest) {
@@ -675,7 +679,7 @@ async function draftReplies(admin, apiKey, mailbox, threads, ctx, usage, { onReq
       body_text: body, by_ai: true,
     }).select('*').single();
     if (error) continue; // another run drafted it first
-    await saveGmailDraft(admin, mailbox, draft, { fromName: ctx.ownerName || 'Thomson Energy', inReplyTo: latest.message_id_header || list.filter((m) => m.message_id_header).slice(-1)[0]?.message_id_header, gmailThreadId: t.gmail_thread_id });
+    await saveGmailDraft(admin, mailbox, draft, { fromName: ctx.ownerName || 'Thomson Energy', inReplyTo: target.emails.filter((m) => m.message_id_header).slice(-1)[0]?.message_id_header, gmailThreadId: t.gmail_thread_id });
     drafted += 1;
   }
   return drafted;

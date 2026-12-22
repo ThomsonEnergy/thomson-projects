@@ -60,7 +60,7 @@ function isNotice(t) {
   if (booking && booking.kind === 'time_offer' && !['picked', 'withdrawn'].includes((booking.schedule_time_offers || {}).status)) return false;
   const sentAt = [...t.schedule_emails.map((s) => s.sent_at), ...t.invoice_events.map((e) => e.created_at)];
   if (!sentAt.length && !NOTICE_SUBJECT.test(t.subject || '')) return false;
-  const noticeAt = Math.max(...(sentAt.length ? sentAt : [t.created_at]).map((at) => new Date(at).getTime()));
+  const noticeAt = Math.max(...(sentAt.length ? sentAt : t.first.map((e) => e.sent_at)).map((at) => new Date(at).getTime()));
   return new Date(t.last_message_at || 0).getTime() <= noticeAt + 2 * 60000; // recorded a moment after it went
 }
 // Tagged only to a quote: it stays until the quote closes.
@@ -84,8 +84,9 @@ function foldByJob(threads) {
 
 async function loadMyEmails(myId) {
   const [{ data: all, error }, { data: cs }, { data: hols }] = await Promise.all([
-    myEmailsQuery(myId, '*, clients(name), email_job_links(kind, project_id, projects(id, name, job_number, quote_number, client_name, pipeline_stage)), schedule_emails(kind, sent_at, schedule_time_offers(status)), invoice_events(created_at), theirs:emails!emails_thread_id_fkey(id)')
-      .eq('theirs.direction', 'inbound').limit(1, { referencedTable: 'theirs' }),
+    myEmailsQuery(myId, '*, clients(name), email_job_links(kind, project_id, projects(id, name, job_number, quote_number, client_name, pipeline_stage)), schedule_emails(kind, sent_at, schedule_time_offers(status)), invoice_events(created_at), theirs:emails!emails_thread_id_fkey(id), first:emails!emails_thread_id_fkey(sent_at)')
+      .eq('theirs.direction', 'inbound').limit(1, { referencedTable: 'theirs' })
+      .order('sent_at', { referencedTable: 'first' }).limit(1, { referencedTable: 'first' }),
     supabaseClient.from('company_settings').select('email_follow_up_days').eq('id', 1).maybeSingle(),
     supabaseClient.from('public_holidays').select('holiday_date'),
   ]);

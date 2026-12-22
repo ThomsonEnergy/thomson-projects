@@ -852,7 +852,13 @@
           if (!S.mineOpen.delete(b.dataset.fold)) S.mineOpen.add(b.dataset.fold);
           paint(false);
         }));
-        listEl.querySelectorAll('[data-chase]').forEach(b => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openRow(b.dataset.chase, { followUp: true }); }));
+        listEl.querySelectorAll('[data-chase]').forEach(b => b.addEventListener('click', (e) => { 
+          e.preventDefault(); e.stopPropagation();
+          // already open beside the list: draft in place, so words typed there are asked about, never wiped
+          const box = S.activeThreadId === b.dataset.chase && document.getElementById('reply-body');
+          if (box) { box.focus(); document.getElementById('reply-ai-btn')?.click(); }
+          else openRow(b.dataset.chase, { followUp: true });
+        }));
         // right-click on a row: the menu (hold on the phone is bound once on the list, bindRowTouch)
         listEl.querySelectorAll('.ib-row').forEach(a => a.addEventListener('contextmenu', (e) => {
           const t = S.rowThreads[a.dataset.id];

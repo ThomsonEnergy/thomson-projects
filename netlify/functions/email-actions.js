@@ -266,7 +266,7 @@ exports.handler = async (event) => {
         const t = await ownThread(body.thread_id);
         const { count } = await admin.from('email_drafts').select('id', { count: 'exact', head: true }).eq('thread_id', t.thread.id).eq('status', 'draft');
         if (count) throw new Refused('There is already a draft on this conversation.');
-        const { data: emails } = await admin.from('emails').select('direction, from_address, to_addresses, cc_addresses').eq('thread_id', t.thread.id).order('sent_at', { ascending: true });
+        const { data: emails } = await admin.from('emails').select('direction, from_address, to_addresses, cc_addresses, subject').eq('thread_id', t.thread.id).order('sent_at', { ascending: true });
         if (!draftTarget(emails || [], { ownAddress: t.mailbox.address })) throw new Refused('Nobody outside Thomson Energy to write to in this conversation.');
         await getIntegrationKey('anthropic').catch(() => { throw new Refused('Drafting needs the AI key in Settings > API Keys.'); });
         const res = await fetch(`${selfBaseUrl()}/.netlify/functions/draft-reply-background`, {
