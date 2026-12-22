@@ -11,7 +11,7 @@
 // activity_log through it, and the email tables through _shared/send-recorded-email.js.
 
 const { requirePricingRole } = require('./_shared/require-pricing-role');
-const { sendAsUser } = require('./_shared/send-recorded-email');
+const { sendAsUser, afterSend } = require('./_shared/send-recorded-email');
 const { draftClientEmail, markClientTold } = require('./_shared/job-plan');
 
 const json = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
@@ -40,8 +40,9 @@ exports.handler = async (event) => {
       if (!subject || !text) return json(400, { ok: false, error: 'The email needs a subject and some text.' });
       await draftClientEmail(admin, body.projectId); // refuses a job with no dates before anything is sent
       await sendAsUser(admin, { userId: user.id, to, subject, bodyText: text, tagProjectId: body.projectId, tagKind: 'client' });
-      const { span } = await markClientTold(admin, { projectId: body.projectId, userId: user.id, how: 'email' });
-      return json(200, { ok: true, span });
+      // it has gone: an error here would have them send it twice (item 178)
+      const told = await afterSend('mark the client told', () => markClientTold(admin, { projectId: body.projectId, userId: user.id, how: 'email' }));
+      return json(200, { ok: true, span: told ? told.span : null });
     }
     return json(400, { ok: false, error: 'Unknown action' });
   } catch (err) {

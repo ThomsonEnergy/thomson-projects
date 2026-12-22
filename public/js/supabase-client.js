@@ -6834,7 +6834,7 @@ const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
 const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=5', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
-  loadJsOnce('/js/email-compose.js?v=19', () => typeof openEmailComposer === 'function'),
+  loadJsOnce('/js/email-compose.js?v=20', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
   loadJsOnce('/js/invoice-actions.js?v=13', () => typeof openInvoicePanel === 'function'),
 ]);

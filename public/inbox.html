@@ -241,10 +241,10 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=179"></script>
+  <script src="/js/supabase-client.js?v=181"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/email-view.js?v=5"></script>
-  <script src="/js/email-compose.js?v=19"></script>
+  <script src="/js/email-compose.js?v=20"></script>
   <script src="/js/inbox-mine.js?v=4"></script>
   <script src="/js/inbox-mine-list.js?v=1"></script>
   <script>
@@ -839,7 +839,7 @@
           const d = S.drafts.find(x => x.id === a.dataset.id.slice(6));
           if (!d) return;
           if (d.thread_id) openThread(d.thread_id);
-          else openEmailComposer({ title: 'Draft', to: d.to_addresses, cc: d.cc_addresses, subject: d.subject, body: d.body_text, mailbox: mb(), draftId: d.id, onDraftSaved: draftsChanged, onSent: async (tid) => { await loadDrafts(); await loadList(); openThread(tid); } });
+          else openEmailComposer({ title: 'Draft', to: d.to_addresses, cc: d.cc_addresses, subject: d.subject, body: d.body_text, mailbox: mb(), draftId: d.id, onDraftSaved: draftsChanged, onSent: async (tid) => { await loadDrafts(); await loadList(); if (tid) openThread(tid); } });
         }));
         // Mine: open or fold a group or a count
         listEl.querySelectorAll('[data-fold]').forEach(b => b.addEventListener('click', (e) => {
@@ -1229,7 +1229,7 @@
         title: S.box === 'mine' ? 'New email from ' + S.mine.address : 'New email',
         mailbox: mb(),
         onDraftSaved: draftsChanged,
-        onSent: async (threadId) => { await loadList(); await openThread(threadId); },
+        onSent: async (threadId) => { await loadList(); if (threadId) await openThread(threadId); },
       });
     });
 

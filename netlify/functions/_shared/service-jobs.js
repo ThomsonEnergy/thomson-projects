@@ -449,10 +449,13 @@ async function sendPriceEmail(admin, projectId, userId, input) {
   const subject = clean(input.subject, 200);
   const bodyText = clean(input.bodyText, 6000);
   if (!subject || !bodyText) throw new Refused('The email needs a subject and some words.');
-  const { sendAsUser } = require('./send-recorded-email');
+  const { sendAsUser, afterSend } = require('./send-recorded-email');
   await sendAsUser(admin, { userId, to, subject, bodyText, tagProjectId: projectId, tagKind: 'client' });
-  const p = await readProject(admin, projectId);
-  must(await admin.from('projects').update({ service_state: { ...(p.service_state || {}), price_sent_at: new Date().toISOString() } }).eq('id', projectId).select('id'));
+  // it has gone: an error here would have them send it twice (item 178)
+  await afterSend('mark the price as sent', async () => {
+    const p = await readProject(admin, projectId);
+    must(await admin.from('projects').update({ service_state: { ...(p.service_state || {}), price_sent_at: new Date().toISOString() } }).eq('id', projectId).select('id'));
+  });
   await log(admin, projectId, 'service_price', `Price after the disconnect emailed to ${to}`);
   return { ok: true };
 }

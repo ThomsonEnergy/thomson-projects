@@ -1,8 +1,9 @@
 # 181. Quick buttons at the top of a job on a phone
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build.
+**Status:** Building in `claude/confident-brahmagupta-bhxaf9`.
 
-**Stage:** ready to build
+**Stage:** building
+**By:** Cooper
 
 **Build with:** item 189 as well (last 5 jobs in the search box), one chat, order 187, 189, 181 (Cooper, 23 Dec 2026). All three move the `supabase-client.js` version number: change it once.
 
