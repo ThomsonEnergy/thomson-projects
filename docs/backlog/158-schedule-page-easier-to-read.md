@@ -1,8 +1,8 @@
 # 158. Schedule page easier to read at a glance
 
-**Status:** Planned 20 Dec 2026 from Cooper's Bugs & Updates idea "Schedule page improvements" (record dc60dbad). Waiting on the yes.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Planned 20 Dec 2026 from Cooper's idea (record dc60dbad).
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -23,8 +23,14 @@
 
 Touches: `schedule.html`, `schedule-week.js`.
 
-Overlaps: none open (PR 877 shows schedule changes only because it is built on `staging`).
+Overlaps: none open (checked 22 Dec 2026: no branch or PR changes `schedule.html` or `schedule-week.js`; items 4, 101, 116 and 122 name `schedule.html` but none is building).
 
 Kind: feature into `staging`, no migration, no money, stock, RLS or payroll.
 
 Size: small to medium, about 1 hour, one PR.
+
+Test on staging: sales@staging.test. Schedule > Week: book one person 3 hours and another 8 hours on the same day, see the bars and the "3h" and "8h" totals; drag one booking to another day; Schedule > Day: count the rows on screen, add a 5:30 start and see the hours widen. No keys needed.
+
+Simpler: nobody has to open a booking to see how long it is or add up a person's hours in their head. No new setting or step.
+
+Best model: Opus 5.5, effort high, because it is page code on two files with no migration, money or stock.

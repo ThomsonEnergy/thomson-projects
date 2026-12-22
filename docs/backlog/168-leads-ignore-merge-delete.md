@@ -1,6 +1,6 @@
 # 168. Leads: ignore spam, merge a double enquiry, delete
 
-**Status:** Planned 21 Dec 2026 (Cooper asked). Waiting on Cooper's yes.
+**Status:** Planned 21 Dec 2026 (Cooper asked). Waiting on the yes; Jasper builds it on Fable (Cooper, 22 Dec 2026).
 
 **Stage:** waiting on you
 
@@ -38,7 +38,7 @@
 
 Touches: `leads.html`, new `js/leads-tidy.js`, `js/hold-confirm.js` (reused, unchanged), migration `20270203000000_lead_ignore_merge.sql` (`leads`, `lead_merge`, `staff_lead_stats`).
 
-Overlaps: none. PR 877 (item 1) and two older branches only bump a `?v=` number in `leads.html`; Cooper's items 166 and 167 do not touch these files; items 74, 103 and 112 name `leads.html` but those parts are built.
+Overlaps: item 170 (ready to build, 22 Dec 2026) makes `js/hold-confirm.js` first; reuse it. none. PR 877 (item 1) and two older branches only bump a `?v=` number in `leads.html`; Cooper's items 166 and 167 do not touch these files; items 74, 103 and 112 name `leads.html` but those parts are built.
 
 Kind: feature into `staging`; migration yes; RLS yes (one new delete policy); money, stock and payroll no (the staff link count only, no bonus amounts). A copy of `leads` in `backups` before the production migration.
 
