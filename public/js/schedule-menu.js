@@ -236,7 +236,8 @@ const ScheduleMenu = (() => {
   // mouse that has not moved.
   function edgeScroller(boxes, onScrolled) {
     const ZONE = 56, MAX = 22;
-    let x = 0, y = 0, raf = null;
+    const MEANT = 40; // sideways only once the drag has gone this far that way: straight down to another person must not change the time or day
+    let x = 0, y = 0, raf = null, fromX = null;
     const pull = (depth) => Math.ceil(Math.min(1, depth / ZONE) * MAX);
     function step() {
       let moved = false;
@@ -247,15 +248,15 @@ const ScheduleMenu = (() => {
         const top = el.scrollTop, left = el.scrollLeft;
         if (y < r.top + ZONE) el.scrollTop = top - pull(r.top + ZONE - y);
         else if (y > r.bottom - ZONE) el.scrollTop = top + pull(y - (r.bottom - ZONE));
-        if (x < r.left + ZONE) el.scrollLeft = left - pull(r.left + ZONE - x);
-        else if (x > r.right - ZONE) el.scrollLeft = left + pull(x - (r.right - ZONE));
+        if (x < r.left + ZONE && fromX - x > MEANT) el.scrollLeft = left - pull(r.left + ZONE - x);
+        else if (x > r.right - ZONE && x - fromX > MEANT) el.scrollLeft = left + pull(x - (r.right - ZONE));
         if (el.scrollTop !== top || el.scrollLeft !== left) moved = true;
       });
       if (moved && onScrolled) onScrolled();
       raf = requestAnimationFrame(step);
     }
     return {
-      at(px, py) { x = px; y = py; if (!raf) raf = requestAnimationFrame(step); },
+      at(px, py) { if (fromX === null) fromX = px; x = px; y = py; if (!raf) raf = requestAnimationFrame(step); },
       stop() { if (raf) cancelAnimationFrame(raf); raf = null; },
     };
   }

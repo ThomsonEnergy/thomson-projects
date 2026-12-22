@@ -1,8 +1,8 @@
 # 170. Change a job made from a lead by mistake back to a quote
 
-**Status:** Building in `claude/optimistic-babbage-f7lrd6`. Approved 22 Dec 2026 (Cooper).
+**Status:** Built 22 Dec 2026 (Cooper), on `staging` in PR 1041, goes live on release night. Spec A03.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
@@ -22,6 +22,8 @@
 J7143 is left as it is (Cooper, 22 Dec 2026): it was checked empty on 22 Dec, and once this is live Change to quote is used on it, as long as nothing has been put on it by then.
 
 Once anything is on the job, the button is not shown: by then it is a real job, and the Dev Mode delete stays the way out. The J number used by the mistake is not reused (a gap, as with any deleted job).
+
+**As built (22 Dec 2026):** `js/hold-confirm.js` already existed (live 22 Dec, PR 1001), so it is reused as it is and `style.css` is not touched. New `js/lead-client.js` holds what `leads.html`, `new-project.html` and `js/job-type.js` share about a lead. The button also stays hidden once anyone has typed on the job (notes, address, phone, email, scope), moved it past booking, or made another job or quote from the same lead. The client is matched by email first (capitals ignored), then phone. Create job no longer fails on a lead with no AI summary. J7143 was already gone from the live site on 22 Dec. Known: an incident report filed on the job is not seen by a Sales login's check (only Admin and Finance can read those).
 
 **Done means:**
 1. Admin login, Leads, a New enquiry, Create job: the job Summary shows Change to quote beside Job type. A job made from a quote, or one with an hour logged, does not show it.
