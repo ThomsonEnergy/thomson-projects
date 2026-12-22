@@ -179,5 +179,6 @@
 "181": {"files":["public/project.html","public/css/job.css","public/js/job-quick-bar.js","public/js/photo-outbox.js","public/js/supabase-client.js","public/js/feed.js"],"size":"medium to large, 3 to 4 hours of chat build time, one PR."},
 "182": {"files":["public/project.html","public/js/invoice-claim.js","public/js/project-invoice-actuals.js","public/my-day.html","public/team.html","public/js/job-followup.js","public/js/first-time-report.js","public/js/site-report.js"],"size":"large, 4 to 5 hours of chat build time, two PRs: part A about 3 hours, part B 1.5 to 2 hours.","reports":["d6bc4c34"]},
 "183": {"files":["public/js/lead-client.js","public/leads.html","public/new-project.html"],"size":"small, under an hour, one PR."},
-"184": {"files":["netlify/functions/_shared/portal-session.js","netlify/functions/portal-login.js"]}
+"184": {"files":["netlify/functions/_shared/portal-session.js","netlify/functions/portal-login.js"]},
+"185": {"files":["netlify/functions/portal-login.js","netlify/functions/_shared/portal-tries.js","netlify/functions/_shared/portal-session.js","netlify/functions/_shared/client-ip.js","netlify/functions/ops-digest.js","public/js/portal.js"]}
 }
