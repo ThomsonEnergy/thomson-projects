@@ -59,7 +59,7 @@
         <div class="settings-panel active" id="panel-list">
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-              <input id="client-search" placeholder="Search by name, email, or phone" style="max-width:320px;" />
+              <input id="client-search" placeholder="Name, email, phone, address, J or Q number" style="max-width:320px;" />
               <div>
                 <button id="new-client-btn">+ New client</button>
               </div>
@@ -74,7 +74,11 @@
         <!-- Add / Edit -->
         <div class="settings-panel" id="panel-edit">
           <div class="card">
-            <h2 id="edit-heading">New client</h2>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <h2 id="edit-heading" style="margin:0;">New client</h2>
+              <span id="client-reach" style="display:flex; gap:8px;"></span>
+            </div>
+            <div id="client-jobs"></div>
             <div class="grid cols-3">
               <div style="position:relative;">
                 <label style="margin-top:0">Name</label>
@@ -204,10 +208,14 @@
   <script src="/js/clients-agreement.js?v=5"></script>
   <script src="/js/abn-search.js?v=2"></script>
   <script src="/js/client-cleanup.js?v=1"></script>
+  <script src="/js/clients-jobs.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allClients = [];
     let editingClientId = null;
+    let clientJobs = clientJobsIndex([]); // every client's jobs and quotes (item 179, js/clients-jobs.js)
+    let clientJobsError = '';
+    let savedForm = null; // the open form as it was last saved; null when no form is open
     let myRoleIsAdmin = false;
     // after a merge or an applied ABN: the list again, and the kept client open
     const reloadClients = (openId) => loadClients().then(() => { if (openId && allClients.some(c => c.id === openId)) openClientForEdit(openId); });
@@ -219,8 +227,11 @@
       const sel = document.getElementById('c-rate-card');
       sel.innerHTML = cards.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(rateCardLabel(c))}</option>`).join('') || '<option value="">Standard</option>';
       defaultRateCardId = (cards.find(c => c.is_default) || {}).id || '';
-      if (!editingClientId) sel.value = defaultRateCardId;
+      const changed = formChanged();
+      const open = allClients.find(c => c.id === editingClientId);
+      sel.value = open ? open.rate_card_id || '' : defaultRateCardId; // the client may have opened before this list came
       rateCardsLoaded = true;
+      if (savedForm !== null && !changed) savedForm = formNow();
     }).catch(() => { document.getElementById('c-rate-card').disabled = true; });
     let contactCount = 0;
     let csvRows = [];
@@ -235,6 +246,37 @@
         document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
       });
     });
+
+    // --- unsaved changes (item 179): moving to a job, a new quote or another client asks first ---
+    const formNow = () => JSON.stringify([...document.querySelectorAll('#panel-edit [id^="c-"], .contact-row, .site-row, .contact-row *, .site-row *')]
+      .map(f => f.matches('input, select, textarea') ? (f.type === 'checkbox' ? f.checked : f.value) : f.matches('.contact-row, .site-row') ? 'row' : null).filter(v => v !== null));
+    const formChanged = () => savedForm !== null && formNow() !== savedForm;
+    function leaveForm(go) {
+      if (!formChanged()) { go(); return; }
+      askSaveFirst({ save: () => saveClient(), leave: () => { savedForm = null; go(); } });
+    }
+    // The open client is in the address, so Back from one of their jobs returns to them.
+    const setClientUrl = (id) => history.replaceState(history.state, '', '/clients.html' + (id ? '?id=' + encodeURIComponent(id) : ''));
+    function closeForm() {
+      savedForm = null;
+      editingClientId = null;
+      setClientUrl('');
+      document.getElementById('edit-tab-btn').style.display = 'none';
+      document.querySelector('.settings-tab[data-panel="list"]').click();
+    }
+    document.getElementById('client-jobs').addEventListener('click', (e) => {
+      const link = e.target.closest('a');
+      if (!link || e.ctrlKey || e.metaKey || e.shiftKey || !formChanged()) return;
+      e.preventDefault();
+      leaveForm(() => { window.location.href = link.href; });
+    });
+    // Back can bring this page out of the browser's memory: read it again, the job may have moved on.
+    window.addEventListener('pageshow', (e) => { if (e.persisted && editingClientId && !formChanged()) reloadClients(editingClientId); });
+    function showClientJobs(c, opts) {
+      const el = document.getElementById('client-jobs');
+      if (clientJobsError) { el.innerHTML = `<div class="error-box">Jobs did not load: ${escapeHtml(clientJobsError)}</div>`; return; }
+      renderClientJobs(el, c, clientJobs.of(c.id), opts).catch(err => { el.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`; });
+    }
 
     function showEditTab() {
       document.getElementById('edit-tab-btn').style.display = 'block';
@@ -294,12 +336,16 @@
         <input class="st-address" data-address placeholder="Site address" value="${escapeHtml(address)}" style="font-size:13px;" />
         <select class="st-bookings" title="Bookings at this site go to" style="font-size:12px;">${contactOptions(bookings_contact_id || '', 'Bookings: as ticked above')}</select>
         <select class="st-cc" title="Also copied on this site's quotes, variations and invoices" style="font-size:12px;">${contactOptions(cc_contact_id || '', 'Cc on quotes: nobody')}</select>
-        <span class="subtitle" style="font-size:12px; white-space:nowrap;">${jobs ? jobs + ' job' + (jobs === 1 ? '' : 's') : ''}</span>
+        <span style="font-size:12px; white-space:nowrap;">${jobs ? `<button type="button" class="secondary btn-sm st-jobs" title="Show the jobs at this site">${jobs} job${jobs === 1 ? '' : 's'}</button>` : ''}</span>
         <button type="button" class="secondary st-remove" style="padding:6px 10px; font-size:12px;">x</button>
       `;
       row.querySelector('.st-remove').addEventListener('click', () => {
         if (jobs && !confirm(`${jobs} job${jobs === 1 ? ' uses' : 's use'} this site. The jobs keep their address; the site just drops off this list. Remove it?`)) return;
         row.remove();
+      });
+      row.querySelector('.st-jobs')?.addEventListener('click', () => {
+        showClientJobs(allClients.find(c => c.id === editingClientId), { siteId: id });
+        document.getElementById('client-jobs').scrollIntoView({ block: 'nearest' });
       });
       // names typed in the contacts above show up in the pickers when opened
       row.querySelectorAll('.st-bookings, .st-cc').forEach(sel => sel.addEventListener('focus', () => {
@@ -313,6 +359,8 @@
     function resetEditForm() {
       editingClientId = null;
       document.getElementById('edit-heading').textContent = 'New client';
+      document.getElementById('client-reach').innerHTML = '';
+      document.getElementById('client-jobs').innerHTML = '';
       document.getElementById('c-name').value = '';
       document.getElementById('c-email').value = '';
       document.getElementById('c-phone').value = '';
@@ -338,22 +386,24 @@
       document.getElementById('c-abn').value = abn;
     });
 
-    document.getElementById('new-client-btn').addEventListener('click', () => {
+    document.getElementById('new-client-btn').addEventListener('click', () => leaveForm(() => {
       resetEditForm();
+      setClientUrl('');
       showEditTab();
-    });
-    document.getElementById('cancel-edit-btn').addEventListener('click', () => {
-      document.querySelector('.settings-tab[data-panel="list"]').click();
-    });
+      savedForm = formNow();
+    }));
+    document.getElementById('cancel-edit-btn').addEventListener('click', closeForm);
 
     // --- list + search ---
     async function loadClients() {
       const listEl = document.getElementById('clients-list');
-      const [{ data, error }, { data: nextVisit }] = await Promise.all([
+      const [{ data, error }, { data: nextVisit }, jobRows] = await Promise.all([
         supabaseClient.from('clients').select('*, client_contacts(*), client_sites(*)').order('name'),
         // Backlog 142: things seen on site that go onto the client's next job there.
         supabaseClient.from('job_tasks').select('projects!inner(client_id)').eq('for_next_visit', true).eq('completed', false).is('parent_task_id', null),
+        readClientJobs().then(rows => { clientJobsError = ''; return rows; }, err => { clientJobsError = friendlyError(err); return []; }),
       ]);
+      clientJobs = clientJobsIndex(jobRows);
       if (error) {
         listEl.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`;
         return;
@@ -362,13 +412,13 @@
       (nextVisit || []).forEach(t => { const id = t.projects?.client_id; if (id) nextVisitCount[id] = (nextVisitCount[id] || 0) + 1; });
       data.forEach(c => { c.next_visit_count = nextVisitCount[c.id] || 0; });
       allClients = data;
-      renderClientsList(allClients);
+      searchClients();
     }
 
-    function renderClientsList(clients) {
+    function renderClientsList(clients, hits = new Map()) {
       const listEl = document.getElementById('clients-list');
       if (!clients.length) {
-        listEl.innerHTML = `<p class="subtitle">No clients yet.</p>`;
+        listEl.innerHTML = `<p class="subtitle">${allClients.length ? 'No clients match.' : 'No clients yet.'}</p>`;
         return;
       }
       listEl.innerHTML = clients.map(c => `
@@ -376,6 +426,7 @@
           <div>
             <div class="name">${escapeHtml(c.name)}</div>
             <div class="meta">${[escapeHtml(c.email), escapeHtml(c.phone), mapsLink(c.address)].filter(Boolean).join(' &middot; ')} ${(c.client_contacts || []).length ? ' &middot; ' + c.client_contacts.length + ' contact' + (c.client_contacts.length === 1 ? '' : 's') : ''}${(c.client_sites || []).length ? ' &middot; ' + c.client_sites.length + ' site' + (c.client_sites.length === 1 ? '' : 's') : ''}${c.next_visit_count ? ` &middot; <span style="color:var(--orange, #e0a030);">${c.next_visit_count} for next visit</span>` : ''}</div>
+            ${clientJobs.of(c.id).all.length ? `<div class="meta">${clientJobs.counts(c.id)}</div>` : ''}
           </div>
           <div style="text-align:right;">
             <span class="badge draft">${escapeHtml((c.payment_terms || 'cod').replace('_', ' ').toUpperCase())}</span>
@@ -384,28 +435,40 @@
         </div>
       `).join('');
       listEl.querySelectorAll('.project-list-item').forEach(row => {
-        row.addEventListener('click', () => openClientForEdit(row.dataset.id));
+        row.addEventListener('click', () => {
+          const id = row.dataset.id, opts = { hits: hits.get(id) };
+          if (id === editingClientId) { showEditTab(); showClientJobs(allClients.find(c => c.id === id), opts); return; } // already open: keep what is typed
+          leaveForm(() => openClientForEdit(id, opts));
+        });
       });
     }
 
-    document.getElementById('client-search').addEventListener('input', (e) => {
-      const q = e.target.value.trim().toLowerCase();
+    // Name, email, phone, office or site address, or a job's J or Q number (that job is then marked in the tile).
+    function searchClients() {
+      const q = document.getElementById('client-search').value.trim().toLowerCase();
       if (!q) { renderClientsList(allClients); return; }
-      renderClientsList(allClients.filter(c =>
-        (c.name || '').toLowerCase().includes(q) ||
-        (c.email || '').toLowerCase().includes(q) ||
-        (c.phone || '').toLowerCase().includes(q)
-      ));
-    });
+      const hits = clientJobs.find(q);
+      renderClientsList(allClients.filter(c => hits.has(c.id) ||
+        [c.name, c.email, c.phone, c.address, ...(c.client_sites || []).map(st => st.address), ...clientJobs.of(c.id).all.map(p => p.client_address)]
+          .some(v => (v || '').toLowerCase().includes(q))), hits);
+    }
+    document.getElementById('client-search').addEventListener('input', searchClients);
 
-    async function openClientForEdit(id) {
+    function openClientForEdit(id, { hits } = {}) {
       const c = allClients.find(x => x.id === id);
       if (!c) return;
-      const { data: siteJobs } = await supabaseClient.from('projects').select('client_site_id').eq('client_id', c.id).not('client_site_id', 'is', null).is('alternative_of', null);
       const jobsPerSite = {};
-      (siteJobs || []).forEach(j => { jobsPerSite[j.client_site_id] = (jobsPerSite[j.client_site_id] || 0) + 1; });
+      clientJobs.of(c.id).all.forEach(j => { if (j.client_site_id) jobsPerSite[j.client_site_id] = (jobsPerSite[j.client_site_id] || 0) + 1; });
       editingClientId = c.id;
-      document.getElementById('edit-heading').textContent = 'Edit client';
+      setClientUrl(c.id);
+      document.getElementById('edit-heading').textContent = c.name || 'Client';
+      const reach = document.getElementById('client-reach');
+      reach.innerHTML = (c.phone ? `<a class="btn secondary btn-sm" href="tel:${escapeHtml(c.phone.replace(/[^\d+]/g, ''))}" title="${escapeHtml(c.phone)}">Call</a>` : '')
+        + (c.email ? `<button type="button" class="secondary btn-sm" title="${escapeHtml(c.email)}">Email</button>` : '');
+      reach.querySelector('button')?.addEventListener('click', () => loadEmailComposer()
+        .then(() => openEmailComposer({ title: `Email ${c.name}`, to: c.email, tagKind: 'client', onSent: () => showToast('Email sent') }))
+        .catch(err => showToast(err.message, { error: true })));
+      showClientJobs(c, { hits });
       document.getElementById('c-name').value = c.name || '';
       document.getElementById('c-email').value = c.email || '';
       document.getElementById('c-phone').value = c.phone || '';
@@ -429,9 +492,12 @@
       document.getElementById('merge-client-btn').style.display = myRoleIsAdmin ? 'inline-flex' : 'none'; // Admin only (item 110)
       document.getElementById('save-client-msg').innerHTML = '';
       showEditTab();
+      savedForm = formNow();
     }
 
-    document.getElementById('save-client-btn').addEventListener('click', async () => {
+    document.getElementById('save-client-btn').addEventListener('click', () => saveClient());
+    // true once everything is saved; otherwise the reason is on the form
+    async function saveClient() {
       const msg = document.getElementById('save-client-msg');
       const name = document.getElementById('c-name').value.trim();
       if (!name) { msg.innerHTML = `<div class="error-box">Name is required.</div>`; return; }
@@ -525,7 +591,7 @@
       if (siteErrors.length) { msg.innerHTML = `<div class="error-box">Client saved, but a site did not: ${escapeHtml(siteErrors.join('; '))}</div>`; await loadClients(); return; }
 
       await loadClients();
-      document.querySelector('.settings-tab[data-panel="list"]').click();
+      closeForm();
       const listMsg = document.getElementById('clients-list-msg');
       listMsg.innerHTML = '<div class="success-box">Client saved.</div>';
       setTimeout(() => { listMsg.innerHTML = ''; }, 4000);
@@ -543,11 +609,12 @@
           showToast(`Portal login not sent: ${err.message}`, { error: true, ms: 8000 });
         }
       }
+      return true;
       } finally {
         btn.disabled = false;
         btn.textContent = label;
       }
-    });
+    }
 
     document.getElementById('delete-client-btn').addEventListener('click', async () => {
       if (!editingClientId) return;
@@ -556,8 +623,8 @@
       const { error } = await supabaseClient.from('clients').delete().eq('id', editingClientId);
       if (error) { alert(error.message); return; }
       await logActivity('client', editingClientId, 'deleted', `Client "${clientName}" deleted`);
+      closeForm();
       await loadClients();
-      document.querySelector('.settings-tab[data-panel="list"]').click();
     });
 
     // --- CSV import ---
