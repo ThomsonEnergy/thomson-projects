@@ -156,6 +156,10 @@ async function searchKnowledgeBase(userClient, input) {
     q = q.or(words.map((w) => `title.ilike.%${w}%`).join(','));
     const { data: titles } = await q.limit(5);
     for (const t of titles || []) if (!seen.has(t.id)) pages.data.push({ id: t.id, title: t.title, category: t.category, excerpt: '(title match, search inside it with read_knowledge_entry and a search_term)' });
+    // Photo captions in an entry ("inverter label, switchboard").
+    const { data: photos } = await userClient.from('knowledge_photos').select('caption, knowledge_entries!inner(id, title, category)')
+      .or(words.map((w) => `caption.ilike.%${w}%`).join(',')).limit(5);
+    for (const p of photos || []) pages.data.push({ id: p.knowledge_entries.id, title: p.knowledge_entries.title, category: p.knowledge_entries.category, excerpt: `(photo in this entry, captioned "${p.caption}": open the entry in Knowledge to see it)` });
   }
   return pages;
 }
