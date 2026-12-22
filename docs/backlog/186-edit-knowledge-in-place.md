@@ -1,8 +1,9 @@
 # 186. Edit Knowledge in place
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build.
+**Status:** Building in `claude/ecstatic-knuth-omer30`.
 
-**Stage:** ready to build
+**Stage:** building
+**By:** Cooper
 
 **The idea (Cooper, 22 Dec 2026):** when editing something in Knowledge, tap where the writing is and edit it like a regular note.
 
