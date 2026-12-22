@@ -1,8 +1,8 @@
 # 170. Change a job made from a lead by mistake back to a quote
 
-**Status:** Built 22 Dec 2026 (Cooper), on `staging` in PR 1041, goes live on release night. Spec A03.
+**Status:** Built 22 Dec 2026 (Cooper), PR 1041, live 22 Dec 2026 (release PR 1053). Spec A03.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Cooper
 

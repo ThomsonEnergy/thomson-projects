@@ -1,8 +1,8 @@
 # 162. Urgent: messages that stay in front until seen
 
-**Status:** Built 22 Dec 2026, on `staging` with PR 1042 (batch 161). Spec A20. Approved 22 Dec 2026 (Cooper), record 7b1d988a.
+**Status:** Built 22 Dec 2026, PR 1042 (batch 161), live 22 Dec 2026 (release PR 1053, migration 20270207000000). Spec A20. Approved 22 Dec 2026 (Cooper), record 7b1d988a.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Cooper
 
