@@ -60,7 +60,7 @@ const ScheduleWeek = (() => {
     const room = back ? left + width : 1 - left;
     const pc = (n) => `${Math.round(n * 10000) / 100}%`;
     const on = pc(1 - width / room), off = pc(width / room);
-    const text = (kind, clip, extra) => `<span class="wk-text ${kind}" style="width:${pc(room / width)}; clip-path:inset(0 ${clip});"${extra}>${html}</span>`;
+    const text = (kind, clip, extra) => `<span class="wk-text ${kind}" style="width:${pc(room / width)}; clip-path:inset(0 ${clip});"${extra}><span>${html}</span></span>`;
     return `<div class="wk-line"><div class="wk-chip${cls}${back ? ' back' : ''}" style="left:${pc(left)}; width:${pc(width)};" ${attrs}>${
       text('on', back ? `0 0 ${on}` : `${on} 0 0`, '')}${text('off', back ? `${off} 0 0` : `0 0 ${off}`, ' aria-hidden="true"')}</div></div>`;
   }

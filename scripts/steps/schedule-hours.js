@@ -1,8 +1,8 @@
 // Done means for item 158 (Schedule bars by hours), as clicks. Runs on the desktop view of
-// schedule.html as sales@staging.test. Makes its own bookings (note "item158 steps") in a quiet week
+// schedule.html as sales@staging.test. Makes its own bookings (note "item158") in a quiet week
 // and takes them out again at the end, also when a step fails.
 const WEEK = ['2027-03-01', '2027-03-02', '2027-03-03'];
-const NOTE = 'item158 steps';
+const NOTE = 'item158';
 
 module.exports = async (page, { shot }) => {
   const settle = () => page.waitForFunction(() => !document.getElementById('schedule-card').classList.contains('is-loading'));
@@ -59,8 +59,16 @@ module.exports = async (page, { shot }) => {
     await cellOf(ids.a, WEEK[0]).click({ position: { x: 60, y: 12 } }); await settle();
     check(await page.locator('#day-view').isVisible(), 'a click on an empty cell opens the day');
 
+    await goTo(WEEK[0], 'week');
+    const cell = await cellOf(ids.b, WEEK[2]).boundingBox(); // one 5:30 to 9 booking: click the space after its words
+    await page.mouse.click(cell.x + cell.width - 45, cell.y + 14); await settle();
+    check(await page.locator('#day-view').isVisible(), 'a click in the gap beside a bar opens the day');
+
     // 3. Day board: 6 to 4 on an ordinary day, wider for a 5:30 start, rows 38 px or so
-    const hours = () => page.locator('.day-time-header .hour-label').allTextContents();
+    const hours = () => page.evaluate(() => { // the hours on screen, past the names
+      const board = document.querySelector('.day-board-main').getBoundingClientRect(), names = document.querySelector('.staff-col-spacer').getBoundingClientRect().right;
+      return [...document.querySelectorAll('.hour-label')].filter((h) => { const r = h.getBoundingClientRect(); return r.left >= names - 2 && r.right <= board.right + 2; }).map((h) => h.textContent);
+    });
     await goTo(WEEK[0], 'day');
     check((await hours())[0] === '6am' && (await hours()).length === 10, `ordinary day shows ${await hours()}`);
     const row = await page.locator('.staff-row').first().boundingBox();
@@ -77,7 +85,20 @@ module.exports = async (page, { shot }) => {
     const block = await page.locator(`.day-block[data-id="${id('b', 0, '07')}"]`).boundingBox(), px = block.width / 8;
     await page.mouse.move(block.x + block.width - 3, block.y + 10); await page.mouse.down();
     await page.mouse.move(block.x + block.width - 3 + px * 2, block.y + 10, { steps: 8 }); await page.mouse.up();
-    await page.waitForFunction(() => document.querySelectorAll('.day-time-header .hour-label').length === 11, null, { timeout: 15000 });
+    await page.locator('.undo-toast', { hasText: '07:00 - 17:00' }).waitFor(); await settle();
+    check((await hours()).pop() === '4pm', `the board widens to 5pm, shows ${await hours()}`);
     await shot('day-stretched');
+
+    // 5. drag a short booking to the edge: the board scrolls on to the evening, nothing is deleted
+    await goTo(WEEK[1], 'day');
+    const late = page.locator(`.day-block[data-id="${id('b', 1, '14')}"]`), l = await late.boundingBox();
+    const board = await page.locator('.day-board-main').boundingBox();
+    await page.mouse.move(l.x + 20, l.y + 10); await page.mouse.down();
+    await page.mouse.move(board.x + board.width - 20, l.y + 10, { steps: 8 });
+    await page.waitForFunction(() => /^19:00 - 20:00/.test((document.querySelector('.drag-tip') || {}).textContent || ''));
+    await page.mouse.move(board.x + board.width - 200, l.y + 10, { steps: 5 });
+    const tip = await page.textContent('.drag-tip'); await shot('day-evening'); await page.mouse.up();
+    await page.locator('.undo-toast', { hasText: tip.slice(0, 13) }).waitFor(); await settle();
+    check(tip >= '16', `dropped after 4pm (${tip})`);
   } finally { await clean(); }
 };

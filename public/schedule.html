@@ -91,6 +91,7 @@
 
   .day-time-header { display: flex; border-bottom: 1px solid var(--border); }
   .day-time-header .staff-col-spacer { flex-shrink: 0; }
+  .staff-col-spacer, .staff-name-col { position: sticky; left: 0; z-index: 2; background: var(--surface); }
   .day-time-header .hour-label { flex: 1; font-size: 11px; color: var(--muted); text-align:center; padding-bottom: 6px; }
   .day-time-header .hour-label.holiday-hdr { color: #eab308; }
 
@@ -197,7 +198,9 @@
   }
   .wk-text { position: absolute; top: 0; left: 0; box-sizing: border-box; padding: 0 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wk-chip.back .wk-text { left: auto; right: 0; text-align: right; }
-  .wk-text.off { color: var(--muted); }
+  /* the box runs to the edge of the cell: only its words are the booking, the space after them is the day */
+  .wk-text.off { color: var(--muted); pointer-events: none; }
+  .wk-text.off > * { pointer-events: auto; }
   .wk-hours { font-size: 11px; font-weight: 600; color: var(--muted); }
   .wk-cell .wk-hours { position: absolute; top: 6px; right: 4px; }
   .wk-hours.full { color: var(--green); }
@@ -458,11 +461,10 @@
 
     let dayViewDate; // Date - the single day currently shown in Day view
 
-    // The Day board shows 6:00 to 16:00 and widens by itself when a booking falls outside (item 158);
-    // a drag can still reach 5:00 to 20:00, past the edges of the board.
-    const BOARD_HOURS = { start: 6, end: 16 }, DRAG_HOURS = { start: 5, end: 20 };
+    // The Day board runs 5:00 to 20:00 and opens showing 6:00 to 16:00: the rest is a scroll away, so a
+    // booking can be dropped or dragged there. A booking outside either widens it by itself (item 158).
+    const BOARD_HOURS = { start: 5, end: 20 }, SHOWN_HOURS = { start: 6, end: 16 };
     let dayStartHour = BOARD_HOURS.start, dayEndHour = BOARD_HOURS.end; // the hours on the board now
-    const dragLimits = () => ({ first: Math.min(DRAG_HOURS.start, dayStartHour) * 60, last: Math.max(DRAG_HOURS.end, dayEndHour) * 60 });
     const NAME_COL = 112; // px, the names beside the board
     let pxPerHour = 90; // recalculated to fit the container width on each render
 
@@ -556,12 +558,16 @@
 
         // what each block shows: the clocked times once they are in, else the booked ones
         const shownTimes = (a) => reconciledById[a.id] || { start: a.start_time.slice(0, 5), end: a.end_time.slice(0, 5) };
-        dayStartHour = Math.min(BOARD_HOURS.start, ...liveAssignments.map(a => Math.floor(timeToMinutes(shownTimes(a).start) / 60)));
-        dayEndHour = Math.max(BOARD_HOURS.end, ...liveAssignments.map(a => Math.ceil(timeToMinutes(shownTimes(a).end) / 60)));
+        const starts = liveAssignments.map(a => Math.floor(timeToMinutes(shownTimes(a).start) / 60));
+        const ends = liveAssignments.map(a => Math.ceil(timeToMinutes(shownTimes(a).end) / 60));
+        const shownStart = Math.min(SHOWN_HOURS.start, ...starts), shownEnd = Math.max(SHOWN_HOURS.end, ...ends);
+        dayStartHour = Math.min(BOARD_HOURS.start, shownStart);
+        dayEndHour = Math.max(BOARD_HOURS.end, shownEnd);
         const hourCount = dayEndHour - dayStartHour;
         const mainWidth = document.getElementById('day-time-header').parentElement.clientWidth || 900;
-        pxPerHour = Math.max(70, Math.floor((mainWidth - NAME_COL) / hourCount));
+        pxPerHour = Math.max(70, Math.floor((mainWidth - NAME_COL) / (shownEnd - shownStart)));
         const timelineWidth = pxPerHour * hourCount;
+        const hiddenLeft = (shownStart - dayStartHour) * pxPerHour; // scrolled past when the day opens
 
         let headerHtml = `<div class="day-time-header" style="min-width:${NAME_COL + timelineWidth}px;"><div class="staff-col-spacer" style="width:${NAME_COL}px;"></div>`;
         for (let h = dayStartHour; h < dayEndHour; h++) {
@@ -581,7 +587,7 @@
 
           let blocksHtml = '';
           if (staffLeave && !partLeaveTag) {
-            blocksHtml += `<div class="day-block leave" style="left:0; width:${timelineWidth}px;">${escapeHtml(staff.full_name)} - leave (${escapeHtml(staffLeave.leave_type || 'approved')})</div>`;
+            blocksHtml += `<div class="day-block leave" style="left:0; width:${timelineWidth}px; padding-left:${hiddenLeft + 6}px;">${escapeHtml(staff.full_name)} - leave (${escapeHtml(staffLeave.leave_type || 'approved')})</div>`;
           }
           staffAssignments.forEach(a => {
             const reconciled = reconciledById[a.id];
@@ -616,6 +622,7 @@
             </div>`;
         });
         document.getElementById('day-staff-rows').innerHTML = rowsHtml;
+        document.querySelector('.day-board-main').scrollLeft = hiddenLeft;
 
         wireStaffTimelines();
         wireDayBlocks(liveAssignments);
@@ -756,6 +763,7 @@
         const startTime = overlay.querySelector('#mobile-add-start').value;
         const endTime = overlay.querySelector('#mobile-add-end').value;
         if (!startTime || !endTime) { msg.innerHTML = `<div class="error-box">Pick both times.</div>`; return; }
+        if (endTime <= startTime) { msg.innerHTML = `<div class="error-box">The finish time has to be after the start time.</div>`; return; }
 
         // Double tap guard: one booking per tap while the request is in flight.
         if (saveBtn.disabled) return;
@@ -822,7 +830,7 @@
     function sidebarDropStart(timeline, clientX) {
       const dur = currentSidebarDrag && currentSidebarDrag.job_number ? 8 * 60 : 60;
       const left = clientX - timeline.getBoundingClientRect().left;
-      const start = Math.min(dragLimits().last - dur, minutesFromX(Math.max(0, left), timeline));
+      const start = Math.min(dayEndHour * 60 - dur, minutesFromX(Math.max(0, left), timeline));
       return { start, dur };
     }
     function showSidebarDropGhost(timeline, clientX) {
@@ -886,7 +894,7 @@
           if (e.target.closest('.day-block')) return;
           const rect = timeline.getBoundingClientRect();
           const startMin = minutesFromX(e.clientX - rect.left, timeline);
-          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(dragLimits().last, startMin + 240)));
+          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(dayEndHour * 60, startMin + 240)));
           if (!category) return;
           const booking = {
             staff_id: timeline.dataset.staffId, project_id: null, block_type: category.type, note: category.note,
@@ -994,7 +1002,7 @@
       const origWidth = parseFloat(block.style.width);
       const grabOffsetX = e.clientX - rect.left;
       const durationMin = Math.round(origWidth / pxPerHour * 60);
-      const boardStartMin = dayStartHour * 60, { first, last } = dragLimits();
+      const dayStartMin = dayStartHour * 60, dayEndMin = dayEndHour * 60;
       let dragging = false, ghost = null, tilt = null;
       let targetRow = originTimeline.closest('.staff-row');
       let overDelete = false;
@@ -1010,7 +1018,7 @@
         const row = els.find(el => el.classList && el.classList.contains('staff-row'));
         return row || null;
       }
-      const clampStart = (m) => Math.max(first, Math.min(last - durationMin, m));
+      const clampStart = (m) => Math.max(dayStartMin, Math.min(dayEndMin - durationMin, m));
 
       function begin() {
         dragging = true;
@@ -1066,11 +1074,11 @@
           const timeline = row.querySelector('.staff-timeline');
           timeline.classList.add('drag-over');
           const tl = timeline.getBoundingClientRect();
-          const startMin = clampStart(minutesFromX(ev.clientX - grabOffsetX - tl.left, timeline));
+          const startMin = clampStart(minutesFromX(Math.max(0, ev.clientX - grabOffsetX - tl.left), timeline));
           finalStart = startMin; finalEnd = startMin + durationMin;
           if (ghost.parentElement !== timeline) timeline.appendChild(ghost);
           ghost.style.display = '';
-          ghost.style.left = ((startMin - boardStartMin) / 60 * pxPerHour) + 'px';
+          ghost.style.left = ((startMin - dayStartMin) / 60 * pxPerHour) + 'px';
           ghost.style.width = origWidth + 'px';
           const person = row.querySelector('.staff-name').textContent.trim();
           const moved = timeline !== originTimeline;
@@ -1080,13 +1088,13 @@
           if (mode === 'resize-right') {
             const endMin = Math.max(minutesFromX(origLeft, originTimeline) + 15, minutesFromX(origLeft + origWidth + dx, originTimeline));
             finalStart = minutesFromX(origLeft, originTimeline);
-            finalEnd = Math.min(last, endMin);
+            finalEnd = Math.min(dayEndMin, endMin);
           } else {
             const endMin = minutesFromX(origLeft + origWidth, originTimeline);
             finalEnd = endMin;
-            finalStart = Math.min(endMin - 15, Math.max(first, minutesFromX(origLeft + dx, originTimeline)));
+            finalStart = Math.min(endMin - 15, Math.max(dayStartMin, minutesFromX(Math.max(0, origLeft + dx), originTimeline)));
           }
-          block.style.left = ((finalStart - boardStartMin) / 60 * pxPerHour) + 'px';
+          block.style.left = ((finalStart - dayStartMin) / 60 * pxPerHour) + 'px';
           block.style.width = ((finalEnd - finalStart) / 60 * pxPerHour) + 'px';
           tip.textContent = `${minutesToTimeStr(finalStart)} - ${minutesToTimeStr(finalEnd)}`;
         }
