@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Jasper): item 169 built (site report double ups, migration 20270210000000): combined report per day, doubles counted once or flagged. Flag only on production to start. Waiting on yes to the SQL. Spec A43.
 - 23 Dec 2026 (Jasper): item 165 approved and on the ready to build pile: the subcontract solar install rate card, billed by itself from the card. Held until item 157 (PR 935) is on staging. NETCC warranty years to check before the link goes out. Backlog 165.
 - 23 Dec 2026 (Jasper): WA fly-in fly-out camp work offered, start July 2027, walk-through 17 Feb 2027. Jasper leans to a separate WA company. What it needs and the get-ready list: `docs/WA_FIFO_WORK.md`, steps in `docs/OWNER_TODOS.md`. No names while the repo is public.
 - 23 Dec 2026 (Cooper): backlog 186 gains + New (one button always in view, no type to pick) and the open note beside the list like the Inbox. Out of the ready pile until Cooper's yes to those two. 6 to 7.5 hours.

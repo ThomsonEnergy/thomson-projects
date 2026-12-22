@@ -12,7 +12,7 @@
 //     Sales; the site_report_double_settle database function checks the role and moves the stock
 //     and the cost). The reports as written fold under it. A day not read together yet is started
 //     from here and shown when it lands.
-// Reads site_reports, site_report_days and site_report_doubles. Loaded by my-day.html and (on
+// Reads site_reports, site_report_days, site_report_doubles and company_settings (the start day). Loaded by my-day.html and (on
 // demand) project.html. Needs supabaseClient, escapeHtml, projectRef, poQty, getMyRole,
 // isPricingRole, friendlyError, showToast, loadSiteReport, and openSiteReportPanel and
 // startSiteReportCombine (js/site-report.js, loaded when needed).
@@ -49,17 +49,20 @@ const siteReportIds = (ids) => (ids || []).slice().sort().join();
 
 async function renderSiteReportsCard(project, el) {
   if (!el || !project || !project.job_number) return;
-  const [{ data, error }, { data: dayRows }, role] = await Promise.all([
+  const [{ data, error }, { data: dayRows }, { data: settings }, role] = await Promise.all([
     supabaseClient.from('site_reports')
       .select('id, report_date, work_done, left_to_do, used, created_at, profiles(full_name)')
       .eq('project_id', project.id).order('report_date', { ascending: false }).order('created_at', { ascending: false }),
     supabaseClient.from('site_report_days').select('id, report_date, work_done, left_to_do, used, report_ids').eq('project_id', project.id),
+    supabaseClient.from('company_settings').select('site_report_doubles_from').eq('id', 1).maybeSingle(),
     getMyRole(),
   ]);
+  // days from before double ups were read are shown as they always were, report by report
+  const from = (settings && settings.site_report_doubles_from) || '9999-12-31';
   if (error) { el.innerHTML = ''; return; }
   const days = dayRows || [];
   const { data: doubleRows } = days.length
-    ? await supabaseClient.from('site_report_doubles').select('id, day_id, keep_report_id, drop_report_id, drop_line, status, auto, why, note, undone').in('day_id', days.map(d => d.id)).order('created_at')
+    ? await supabaseClient.from('site_report_doubles').select('id, day_id, keep_report_id, drop_report_id, drop_line, status, sure, auto, why, note, undone').in('day_id', days.map(d => d.id)).order('created_at')
     : { data: [] };
   const office = isPricingRole(role);
   const reports = data || [];
@@ -80,8 +83,8 @@ async function renderSiteReportsCard(project, el) {
     const what = `${poQty(line.quantity)} x ${escapeHtml(line.name)}`;
     const where = `on ${escapeHtml(who(drop))}'s report and ${escapeHtml(who(keep))}'s`;
     const button = (action, label) => office ? `<button type="button" class="secondary sr-settle" data-id="${escapeHtml(d.id)}" data-action="${action}">${label}</button>` : '';
-    if (d.status === 'check') return `<div class="sr-double check"><strong>Check: possible double up.</strong> ${what} is ${where}.${d.why ? ' ' + escapeHtml(d.why) : ''}${d.note ? ` <span class="subtitle">Not corrected by itself: ${escapeHtml(d.note)}</span>` : ''}<div>${button('once', 'Count once')}${button('both', 'Keep both')}</div></div>`;
-    if (d.status === 'once') return `<div class="sr-double"><strong>Counted once:</strong> ${what} was ${where}.${d.undone ? ` The stock is back and the cost is off the job (it was on ${escapeHtml(d.undone.po_number || 'a Stock PO')}).` : ''}${d.auto && d.why ? ' ' + escapeHtml(d.why) : ''}<div>${button('both', 'Wrong? Keep both')}</div></div>`;
+    if (d.status === 'check') return `<div class="sr-double check"><strong>Check: possible double up.</strong> ${what} is ${where}.${d.why ? ' ' + escapeHtml(d.why) : ''}${d.note ? ` <span class="subtitle">Not corrected by itself: ${escapeHtml(d.note)}</span>` : d.sure ? ' <span class="subtitle">The reader was sure of this one.</span>' : ''}<div>${button('once', 'Count once')}${button('both', 'Keep both')}</div></div>`;
+    if (d.status === 'once') return `<div class="sr-double"><strong>Counted once:</strong> ${what} was ${where}.${d.undone ? ` Its cost is off the job and ${poQty(d.undone.back == null ? d.undone.quantity : d.undone.back)} went back into Stock (it was on ${escapeHtml(d.undone.po_number || 'a Stock PO')}).` : ''}${d.auto && d.why ? ' ' + escapeHtml(d.why) : ''}<div>${button('both', 'Wrong? Keep both')}</div></div>`;
     return `<div class="sr-double"><strong>Both kept:</strong> ${what} is ${where}, and both are real.<div>${button('once', 'Count once')}</div></div>`;
   };
 
@@ -90,7 +93,7 @@ async function renderSiteReportsCard(project, el) {
   reports.forEach(r => byDay.set(r.report_date, [...(byDay.get(r.report_date) || []), r]));
   const waiting = [];
   const rows = [...byDay.entries()].map(([day, list]) => {
-    if (list.length < 2) return one(list[0]);
+    if (list.length < 2 || day < from) return list.map(one).join('');
     const combined = days.find(d => d.report_date === day && siteReportIds(d.report_ids) === siteReportIds(list.map(r => r.id)));
     const key = `${project.id}:${day}:${siteReportIds(list.map(r => r.id))}`;
     if (!combined && !siteReportCombineTried.has(key)) waiting.push({ day, key, ids: siteReportIds(list.map(r => r.id)) });
@@ -123,7 +126,7 @@ async function renderSiteReportsCard(project, el) {
     b.classList.add('sr-busy');
     const { error: settleError } = await supabaseClient.rpc('site_report_double_settle', { p_double_id: b.dataset.id, p_action: b.dataset.action });
     if (settleError) showToast(friendlyError(settleError), { error: true });
-    else showToast(b.dataset.action === 'once' ? 'Counted once. The stock is back and the cost is off the job.' : 'Both kept.');
+    else showToast(b.dataset.action === 'once' ? 'Counted once.' : 'Both kept.');
     renderSiteReportsCard(project, el);
   }));
 

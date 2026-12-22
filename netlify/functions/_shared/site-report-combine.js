@@ -8,7 +8,8 @@
 //     and when they are not the ones the combined report was written from, hands the answer to the
 //     site_report_day_apply database function. That function writes site_report_days and
 //     site_report_doubles, counts a sure double up once (stock back, cost off the job) and flags the
-//     rest for the office. Returns { combined, once, check }.
+//     rest for the office (every one of them while company_settings.site_report_doubles_auto is off).
+//     Days before company_settings.site_report_doubles_from are left alone. Returns { combined, once, check }.
 
 const fetch = require('node-fetch');
 const { quickJson, claudeText, safeSlice } = require('./claude-json');
@@ -110,7 +111,8 @@ async function combineSiteReports(apiKey, { job, day, reports }) {
 async function combineDay(supabaseAdmin, apiKey, { projectId, day }) {
   // two tries: a report that lands while the first is being read makes that answer stale
   for (let go = 0; go < 2; go++) {
-    const [{ data: project }, { data: reports, error }, { data: dayRow }] = await Promise.all([
+    const [{ data: settings }, { data: project }, { data: reports, error }, { data: dayRow }] = await Promise.all([
+      supabaseAdmin.from('company_settings').select('site_report_doubles_from').eq('id', 1).maybeSingle(),
       supabaseAdmin.from('projects').select('id, name, job_number, client_address').eq('id', projectId).maybeSingle(),
       supabaseAdmin.from('site_reports').select('id, staff_id, work_done, left_to_do, used, profiles(full_name)')
         .eq('project_id', projectId).eq('report_date', day).order('created_at'),
@@ -118,6 +120,8 @@ async function combineDay(supabaseAdmin, apiKey, { projectId, day }) {
     ]);
     if (error) throw error;
     if (!project) throw new Error('Job not found');
+    // days from before this started are left as they are (the database refuses them too)
+    if (!settings || !settings.site_report_doubles_from || day < settings.site_report_doubles_from) return { combined: false };
     const ids = (reports || []).map((r) => r.id).sort();
     const had = ((dayRow && dayRow.report_ids) || []).slice().sort();
     if (ids.join() === had.join() || (ids.length < 2 && !had.length)) return { combined: false };

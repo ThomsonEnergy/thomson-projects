@@ -439,8 +439,9 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
         if (error) throw error;
         savedReport = data;
         lsSet(siteReportDraftKey(projectId, day), null);
-        // when a crewmate has written one too, the two are read together and doubles counted once (item 169)
-        if (!data.again) startSiteReportCombine(projectId, day);
+        // when a crewmate has written one too, the two are read together and doubles counted once (item 169).
+        // Also after a save sent twice: the first try's call may never have left the phone.
+        startSiteReportCombine(projectId, day);
         const stockPlace = placeOf(lines.map(l => l.place).find(k => k !== 'b') || homeKey);
         if (stockPlace.source !== 'bought') lsSet(SITE_REPORT_PLACE_KEY, { type: stockPlace.source, vehicleId: stockPlace.vehicleId });
         overlay.querySelectorAll('textarea, input, select, button:not(#sr-save):not(#sr-later):not(.sr-low)').forEach(el => { el.disabled = true; });

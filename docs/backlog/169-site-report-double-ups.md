@@ -1,8 +1,8 @@
 # 169. Site report double ups
 
-**Status:** Building in `claude/amazing-shannon-j9547z` (approved 22 Dec 2026, Jasper).
+**Status:** Built 23 Dec 2026 in `claude/amazing-shannon-j9547z`, migration 20270210000000. Waiting on Jasper's yes to the SQL.
 
-**Stage:** building
+**Stage:** waiting on you
 
 **By:** Jasper
 
@@ -27,7 +27,7 @@
 4. An unclear line shows "check: possible double up"; as Admin, Count once or Keep both clears it and costs follow; as a tech the buttons are not there.
 5. The Work completed note on the invoice uses the combined report.
 
-Touches: `public/project.html` (`?v=` only), `public/js/site-reports-list.js`, `public/js/site-report.js`, `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `netlify/functions/generate-invoice-notes.js`, a prompt in `agents/prompts/`, likely one migration (a combined report and a flag on `site_reports`).
+Touches: `public/project.html` and `public/my-day.html` (`?v=` only), `public/js/supabase-client.js` (`?v=` of `site-report.js`, so its own `?v=` on all 61 pages), `public/js/site-reports-list.js`, `public/js/site-report.js`, new `netlify/functions/site-report-combine-background.js`, new `netlify/functions/_shared/site-report-combine.js`, `netlify/functions/generate-invoice-notes.js`, new `agents/prompts/site-report-combine.js`, `agents/prompts/site-report-sort.js`, new `agents/evals/site-report-combine/`, migration 20270210000000 (`site_report_days`, `site_report_doubles`, `site_report_save` changed).
 
 Overlaps: none building on these files (checked 22 Dec 2026). Item 154 numbers 4 and 5 read site reports.
 
