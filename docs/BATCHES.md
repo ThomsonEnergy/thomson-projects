@@ -16,6 +16,6 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 | 171 | 171, 172 | `quote.html` | 8 to 9.5 h, long | Fable xhigh | 157 (Jasper) on `quote.html` | 58, 113, 114, 137, 153 |
 | 174 | 174 |  | about 5 h | Fable xhigh |  | 1, 49, 150 |
 | 179 | 179 |  | about 2 h | Opus high |  | 113, 114 |
-| 181 | 181, 187 | `feed.js` | 4 to 6 h | Opus xhigh | 180 (Cooper) on `home.html` | 3, 7, 91, 148 |
+| 181 | 181, 187 | `feed.js` | 4 to 6 h | Opus xhigh |  | 3, 7, 91, 148 |
 | 186 | 186 |  | 5 to 6 h | Opus xhigh |  | 89 |
 <!-- batches:end -->

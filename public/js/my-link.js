@@ -7,7 +7,9 @@
 // and one button to our Google review box, shown to a customer as a QR code or sent to them. Each
 // open is logged against the person by the server (review_link_taps). The QR maker
 // (js/vendor/qrcode.js) is only fetched when Show QR is pressed.
-// Who calls it: home.html (the card with id my-link-card); it starts itself once the person is known.
+// Who calls it: home.html (draws into #my-link-card and shows the card around it); it starts itself once
+// the person is known. On a phone it is a slim tile (js/home-tiles.js, loaded before this): one line of
+// what the link has brought in, and Send.
 // Reads my_staff_link(), staff_lead_stats(), staff_bonuses (their own rows), company_settings and
 // projects; writes nothing (my_staff_link() makes their link the first time).
 
@@ -41,7 +43,7 @@ async function loadMyLink() {
     : 'For new customers you bring in.';
   el.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <h2 style="margin:0;">My link</h2>
+      <h2 class="home-laptop" style="margin:0;">My link</h2>
       <div style="display:flex; gap:8px;">
         <button type="button" class="secondary" id="ml-copy" style="font-size:12px; padding:6px 12px;">Copy</button>
         <button type="button" id="ml-send" style="font-size:12px; padding:6px 12px;">Send</button>
@@ -64,7 +66,7 @@ async function loadMyLink() {
     </div>
     <div id="ml-qr-box" style="display:none; margin-top:10px; padding:14px; background:#fff; border-radius:8px; text-align:center;"></div>
     <input id="ml-url" readonly value="${escapeHtml(url)}" style="display:none; margin-top:8px; font-size:12px;" />`;
-  el.style.display = '';
+  el.closest('.home-tile').style.display = '';
   // if the phone will not copy or share by itself, the link is shown to copy by hand
   const showUrl = () => { const box = el.querySelector('#ml-url'); box.style.display = ''; box.focus(); box.select(); };
   el.querySelector('#ml-copy').addEventListener('click', async () => {
@@ -74,7 +76,16 @@ async function loadMyLink() {
     if (navigator.share) { try { await navigator.share({ text, url: link }); } catch { /* closed without sending */ } return; }
     window.location.href = `sms:?&body=${encodeURIComponent(`${text} ${link}`)}`;
   };
-  el.querySelector('#ml-send').addEventListener('click', () => send('Get a quote from Thomson Energy:', url));
+  const sendMine = () => send('Get a quote from Thomson Energy:', url);
+  el.querySelector('#ml-send').addEventListener('click', sendMine);
+  const side = document.createElement('button');
+  side.type = 'button';
+  side.textContent = 'Send';
+  side.addEventListener('click', sendMine);
+  homeTiles.fill('link', {
+    side,
+    line: rows.length ? `${whole(owed)} owed to you, ${Number(s.won)} won` : `${Number(s.sent)} ${Number(s.sent) === 1 ? 'lead' : 'leads'}, ${Number(s.quoted)} quoted, ${Number(s.won)} won`,
+  });
   el.querySelector('#ml-review-send').addEventListener('click', () => send('Thanks for choosing Thomson Energy. If you have a minute, a Google review (photos welcome) helps us a lot:', reviewUrl));
   el.querySelector('#ml-qr').addEventListener('click', () => {
     const box = el.querySelector('#ml-qr-box'), btn = el.querySelector('#ml-qr');
