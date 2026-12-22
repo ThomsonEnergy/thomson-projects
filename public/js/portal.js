@@ -64,22 +64,24 @@
     });
   }
 
+  let sending = false;
   async function sendCode(emailIn) {
     let email = emailIn;
     if (!email) { email = prompt('Your email address:') || ''; email = email.trim(); }
-    if (!email) return;
+    if (!email || sending) return;
+    sending = true; // a second tap would email a second code, and only the last one asked for works here
     const msg = document.getElementById('pl-msg');
     if (msg) msg.innerHTML = `<p class="pl-muted">Sending...</p>`;
     try {
       const r = await call('portal-login', { action: 'send', email });
       if (r.staff) { if (msg) msg.innerHTML = `<div class="error-box">${esc(r.message)}</div>`; return; }
-      showCode(email, r.message, r.minutes);
+      showCode(email, r.message, r.minutes, r.request);
     } catch (err) {
       if (msg) msg.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
-    }
+    } finally { sending = false; }
   }
 
-  function showCode(email, message, minutes) {
+  function showCode(email, message, minutes, request) {
     main.innerHTML = `
       <div class="pl-login">
         <h1 style="font-size:22px; margin:0 0 6px;">Check your email</h1>
@@ -100,7 +102,7 @@
       const msg = document.getElementById('pl-msg');
       btn.disabled = true; btn.textContent = 'Checking...';
       try {
-        const r = await call('portal-login', { action: 'verify', email, code: document.getElementById('pl-code').value, device: navigator.userAgent.slice(0, 200) });
+        const r = await call('portal-login', { action: 'verify', email, request, code: document.getElementById('pl-code').value, device: navigator.userAgent.slice(0, 200) });
         setToken(r.token);
         showSetPassword();
       } catch (err) {

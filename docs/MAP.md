@@ -832,7 +832,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **po-from-scan** [requireActiveUser]: The person at the counter scans the receipt into a Create PO panel. Called by: js/po-scan.js. Shared: bill-check, require-active-user, require-admin.
 - **polish-text** [requireActiveUser]: Returns { ok, text, changed }. Called by js/writing-help.js on every multi-line text box. Called by: js/writing-help.js. Shared: claude-json, get-integration-key, require-active-user, writing-style.
 - **portal-invite** [requireActiveUser]: Sends a client their portal login (backlog item 74; the work is _shared/portal-invite.js): makes the portal account with a temporary password if ... Called by: js/clients-portal.js. Shared: portal-invite, portal-session, require-active-user.
-- **portal-login** [requirePortalSession]: The client portal's login (backlog item 74). Body { action, email, password, code, device }: password email and password. Called by: js/portal.js. Shared: client-ip, portal-mail, portal-session, require-admin.
+- **portal-login** [requirePortalSession]: The client portal's login (backlog item 74). Body { action, email, password, code, request, device }: password email and password. Called by: js/portal.js. Shared: client-ip, portal-mail, portal-session, portal-tries, require-admin.
 - **portal-read** [requirePortalSession]: Everything the client portal reads (backlog item 74), body { action, projectId }: Every call writes its usage row (portal_events) through auth.log ... Called by: js/portal.js. Shared: portal-data, portal-session, schedule-emails.
 - **portal-write** [requirePortalSession]: What a client may change from the portal (backlog item 74): Per login an hour (counted from the usage log, each try once, refused tries too): 5 ... Called by: js/portal.js. Shared: portal-data, portal-requests, portal-session, schedule-emails.
 - **preview-email-signature** [requireActiveUser]: Any active staff member. Returns the HTML of their own signature, built by exactly the same code send-gmail.js uses, so the preview in Settings > My ... Called by: settings.html. Shared: build-email-signature, require-active-user.
@@ -977,6 +977,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **portal-mail**: The portal's own emails (backlog item 74): the login code and the welcome with a temporary password. Used by: 7 files.
 - **portal-requests**: Client portal requests and messages (backlog item 74 points 1, 8 and 9). Used by: _shared/portal-data, _shared/referrals, _shared/service-jobs, portal-write.
 - **portal-session**: The client portal's one door (backlog item 74). Every portal function calls requirePortalSession first: it reads the device's token from the ... Used by: 7 files.
+- **portal-tries**: The limits on the client portal's login (portal-login.js): how many passwords may be tried and how many codes asked for. Used by: portal-login.
 - **price-list-ai**: Reads supplier price lists with Claude for the emailed price list reader (_shared/price-list-intake.js). Used by: _shared/client-duplicates, _shared/part-label-ai, _shared/photo-tagger, _shared/price-list-intake.
 - **price-list-intake**: Emailed price lists (backlog item 8, spec A11b, migration 20261019020000). Used by: _shared/gmail-sync, price-list-inbox, process-price-lists-background. Calls: `process-price-lists-background`.
 - **push-bill-to-xero**: Supplier bills to Xero (H4, item 83 part C). Pushes one approved supplier bill as an AUTHORISED Xero Bill (ACCPAY), or a credit note (item 82) as a ... Used by: push-bill-to-xero, push-bills-to-xero-background.
@@ -1131,7 +1132,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **portal_accounts**: writes: _shared/portal-invite, fn portal-login; reads: _shared/portal-session, fn ops-digest
 - **portal_booking_requests**: writes: fn portal-write; reads: _shared/portal-data, fn remind-client-bookings, js/job-schedule.js, js/plan-chart.js
 - **portal_events**: writes: _shared/portal-session, fn ops-digest; reads: fn portal-write, js/clients-portal.js
-- **portal_logins**: writes: fn ops-digest, fn portal-login
+- **portal_logins**: writes: _shared/portal-tries, fn ops-digest, fn portal-login
 - **portal_sessions**: writes: _shared/portal-session, fn ops-digest, fn portal-login
 - **prebuild_components**: writes: js/prebuild-form.js
 - **prebuilds**: writes: js/prebuild-form.js, prebuilds.html; reads: _shared/invoice-items, _shared/variation-lines, fn suggest-stage-prebuilds, js/service-prices.js, js/supabase-client.js

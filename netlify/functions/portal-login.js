@@ -1,16 +1,16 @@
 // POST /.netlify/functions/portal-login   (public: the password or the email code is the check)
-// The client portal's login (backlog item 74). Body { action, email, password, code, device }:
+// The client portal's login (backlog item 74). Body { action, email, password, code, request, device }:
 //   password    email and password. Right: the device's token (30 days, portal_sessions holds its
-//               hash) and mustChange when the password is the temporary one. 5 wrong tries in an
-//               hour locks the password until a right one or a code login (either clears them);
-//               20 tries an hour from one address; the answer never says whether the email exists.
+//               hash) and mustChange when the password is the temporary one. The answer never says
+//               whether the email exists.
 //   send        emails a 6 digit code to an email that is on a client record (the client's own
 //               email, a ticked contact, or a job contact): the forgot-password path and the way in
-//               before a welcome email. The answer is the same whether or not the email is known. A
-//               staff email is told to use the app. Limits: one live code per email, 3 codes per
-//               email per hour, 20 per IP per hour.
-//   verify      checks the code (CODE_MINUTES, 5 wrong tries then it is dead), logs the device in
-//               and asks for a new password (mustChange).
+//               before a welcome email. The answer is the same whether or not the email is known,
+//               with a request id: the code only works with the request it was sent for, so only on
+//               the device that asked. A staff email is told to use the app.
+//   verify      checks the code for that request (CODE_MINUTES, 5 tries then it is dead), logs the
+//               device in and asks for a new password (mustChange).
+// How many passwords and codes are allowed: _shared/portal-tries.js.
 //   set_password a logged-in device sets the password (PASSWORD_MIN characters).
 //   logout      ends this device's session; logout_all ends every session for the email.
 // An address with a * in it is turned away before anything is looked up or stored.
@@ -19,23 +19,19 @@
 
 const { getAdminClient } = require('./_shared/require-admin');
 const S = require('./_shared/portal-session');
-const { ipOf } = require('./_shared/client-ip');
+const { ipOf, networkOf } = require('./_shared/client-ip');
+const { countTry, forgetTry, gotIn } = require('./_shared/portal-tries');
 const { sendPortalCode } = require('./_shared/portal-mail');
 
-const MAX_ATTEMPTS = 5;
-const PER_EMAIL_HOUR = 3;
-const PER_IP_HOUR = 20;
+const MAX_ATTEMPTS = 5; // guesses at one code
 const TYPE_EMAIL = 'Please type your email address.';
 const SAME_ANSWER = 'If that email is on a client record, a code is on its way.';
+const CODE_RUN_OUT = 'That code has run out. Ask for a new one.';
 const TOO_MANY_TRIES = 'Too many wrong tries. Ask for a new code.';
 const WRONG_PASSWORD = 'That email and password do not match. Try again, or choose "Email me a code instead".';
 
 // an unknown email is checked against this, so the answer takes as long either way
 const NO_ACCOUNT_HASH = S.noPasswordHash();
-// a wrong password is a portal_logins row with no code; a right login or a code login clears them
-const clearWrongTries = (admin, email) => admin.from('portal_logins').update({ attempts: 0 }).eq('email', email).is('code_hash', null).eq('attempts', 1);
-const triesFromIp = (admin, ip) => (ip ? admin.from('portal_logins').select('id', { count: 'exact', head: true }).eq('ip', ip).gte('created_at', hourAgo()) : Promise.resolve({ count: 0 }));
-const hourAgo = () => new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
@@ -46,10 +42,11 @@ exports.handler = async (event) => {
   const device = String(body.device || '').slice(0, 200);
   if (email.includes('*')) return S.json(400, { ok: false, error: TYPE_EMAIL });
   const admin = getAdminClient();
+  const ip = networkOf(ipOf(event));
   try {
-    if (action === 'password') return await password(admin, event, email, String(body.password || ''), device);
-    if (action === 'send') return await send(admin, event, email);
-    if (action === 'verify') return await verify(admin, email, String(body.code || ''), device);
+    if (action === 'password') return await password(admin, ip, email, String(body.password || ''), device);
+    if (action === 'send') return await send(admin, ip, email);
+    if (action === 'verify') return await verify(admin, ip, email, String(body.code || ''), String(body.request || ''), device);
     if (action === 'set_password') return await setPassword(event, String(body.password || ''));
     if (action === 'logout' || action === 'logout_all') return await logout(event, admin, action === 'logout_all');
     return S.json(400, { ok: false, error: 'Unknown action' });
@@ -59,76 +56,64 @@ exports.handler = async (event) => {
   }
 };
 
-// A wrong password counts like a wrong code: a portal_logins row with no code, so the lockout
-// and the per-IP limit read the same table.
-async function password(admin, event, email, pw, device) {
+// Every password tried is a portal_logins row with no code, written before it is checked; a right
+// one takes its row out again.
+async function password(admin, ip, email, pw, device) {
   if (!email || !pw) return S.json(400, { ok: false, error: 'Type your email and password.' });
-  const ip = ipOf(event);
-  const [{ count: wrong }, { count: byIp }, { data: account, error: accountErr }] = await Promise.all([
-    admin.from('portal_logins').select('id', { count: 'exact', head: true }).eq('email', email).is('code_hash', null).eq('attempts', 1).gte('created_at', hourAgo()),
-    triesFromIp(admin, ip),
-    admin.from('portal_accounts').select('id, password_hash, must_change, temp_expires_at').eq('email', email).maybeSingle(),
-  ]);
-  if (accountErr) throw accountErr; // a database fault is never counted as a wrong password
-  if ((wrong || 0) >= MAX_ATTEMPTS) return S.json(429, { ok: false, error: 'Too many wrong tries. Choose "Email me a code instead" to get back in.' });
-  if ((byIp || 0) >= PER_IP_HOUR) return S.json(429, { ok: false, error: 'Too many tries. Please wait an hour, or call us.' });
+  const now = new Date().toISOString();
+  const { id, over } = await countTry(admin, { kind: 'password', email, ip, row: { attempts: 1, expires_at: now, used_at: now } });
+  if (over) return S.json(429, { ok: false, error: over === 'email' ? 'Too many wrong tries. Choose "Email me a code instead" to get back in.' : 'Too many tries. Please wait an hour, or call us.' });
+  const { data: account, error: accountErr } = await admin.from('portal_accounts').select('id, password_hash, must_change, temp_expires_at').eq('email', email).maybeSingle();
+  if (accountErr) { await forgetTry(admin, id); throw accountErr; } // a database fault is never counted as a wrong password
   const ok = S.verifyPassword(pw, account ? account.password_hash : NO_ACCOUNT_HASH) && !!account;
-  if (!ok) {
-    await admin.from('portal_logins').insert({ email, code_hash: null, ip, attempts: 1, expires_at: new Date().toISOString(), used_at: new Date().toISOString() });
-    return S.json(400, { ok: false, error: WRONG_PASSWORD });
-  }
+  if (!ok) return S.json(400, { ok: false, error: WRONG_PASSWORD });
+  await forgetTry(admin, id);
   // An emailed temporary password works for a week; after that the email code is the way in.
   if (account.must_change && account.temp_expires_at && new Date(account.temp_expires_at) < new Date()) {
     return S.json(400, { ok: false, error: 'That temporary password has run out. Choose "Email me a code instead" to get in.' });
   }
   const scope = await S.portalScope(admin, email, { staffCheck: false });
   if (!scope.canLogIn) return S.json(403, { ok: false, error: 'This email is not on a client record any more. Call us if that is wrong.' });
-  const [session] = await Promise.all([openSession(admin, scope, device, 'login_password'), clearWrongTries(admin, email)]);
+  const [session] = await Promise.all([openSession(admin, scope, device, 'login_password'), gotIn(admin, { email, ip })]);
   return S.json(200, { ok: true, ...session, mustChange: !!account.must_change });
 }
 
-async function send(admin, event, email) {
+async function send(admin, ip, email) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return S.json(400, { ok: false, error: TYPE_EMAIL });
-  const ip = ipOf(event);
-  const [{ count: byEmail }, { count: byIp }] = await Promise.all([
-    admin.from('portal_logins').select('id', { count: 'exact', head: true }).eq('email', email).not('code_hash', 'is', null).gte('created_at', hourAgo()),
-    triesFromIp(admin, ip),
-  ]);
-  if ((byEmail || 0) >= PER_EMAIL_HOUR || (byIp || 0) >= PER_IP_HOUR) {
-    return S.json(429, { ok: false, error: 'Too many codes asked for. Please wait an hour, or call us.' });
-  }
-  const scope = await S.portalScope(admin, email);
-  if (scope.staffUser || !scope.canLogIn) {
-    // a staff or unknown email: no code sent, but the same limits (a dead row with a hash nothing
-    // matches, so the per email and per address counts are the same as for a client's email)
-    await admin.from('portal_logins').insert({ email, code_hash: S.tokenHash(S.newToken()), ip, expires_at: new Date().toISOString(), used_at: new Date().toISOString() });
-    if (scope.staffUser) return S.json(200, { ok: true, staff: true, message: 'That is a staff login. Use the app instead.' });
-    return S.json(200, { ok: true, message: SAME_ANSWER, minutes: S.CODE_MINUTES });
-  }
+  // the same row whoever asks: a code that is never sent is one nobody can type
   const code = S.newCode();
-  // one live code per email: the earlier ones die
-  await admin.from('portal_logins').update({ used_at: new Date().toISOString() }).eq('email', email).is('used_at', null);
-  const { error } = await admin.from('portal_logins').insert({ email, code_hash: S.codeHash(email, code), ip, expires_at: new Date(Date.now() + S.CODE_MINUTES * 60 * 1000).toISOString() });
-  if (error) throw error;
-  try {
-    await sendPortalCode(admin, { to: email, code });
-  } catch (e) {
-    console.error('portal-login: the code email did not send', e.message);
-    return S.json(502, { ok: false, error: 'We could not send the email just now. Please try again in a minute, or call us.' });
+  const { id, over } = await countTry(admin, { kind: 'code', email, ip, row: { code_hash: S.codeHash(email, code), expires_at: new Date(Date.now() + S.CODE_MINUTES * 60 * 1000).toISOString() } });
+  if (over) return S.json(429, { ok: false, error: 'Too many codes asked for. Please try again later, or call us.' });
+  const scope = await S.portalScope(admin, email);
+  if (scope.staffUser) {
+    await admin.from('portal_logins').update({ used_at: new Date().toISOString() }).eq('id', id);
+    return S.json(200, { ok: true, staff: true, message: 'That is a staff login. Use the app instead.' });
   }
-  return S.json(200, { ok: true, message: SAME_ANSWER, minutes: S.CODE_MINUTES });
+  if (scope.canLogIn) {
+    try {
+      await sendPortalCode(admin, { to: email, code });
+    } catch (e) {
+      console.error('portal-login: the code email did not send', e.message);
+      return S.json(502, { ok: false, error: 'We could not send the email just now. Please try again in a minute, or call us.' });
+    }
+  }
+  return S.json(200, { ok: true, message: SAME_ANSWER, minutes: S.CODE_MINUTES, request: id });
 }
 
-async function verify(admin, email, codeIn, device) {
+async function verify(admin, ip, email, codeIn, request, device) {
   const code = codeIn.replace(/\D/g, '');
   if (!email || code.length !== 6) return S.json(400, { ok: false, error: 'Type the 6 digit code from the email.' });
-  const { data: login } = await admin.from('portal_logins').select('*').eq('email', email).is('used_at', null).not('code_hash', 'is', null).order('created_at', { ascending: false }).limit(1).maybeSingle();
-  if (!login || new Date(login.expires_at).getTime() < Date.now()) return S.json(400, { ok: false, error: 'That code has run out. Ask for a new one.' });
-  if (login.attempts >= MAX_ATTEMPTS) return S.json(400, { ok: false, error: TOO_MANY_TRIES });
+  if (!/^[0-9a-f-]{36}$/i.test(request)) return S.json(400, { ok: false, error: 'This page is out of date. Refresh it, then ask for a new code.' });
+  const { data: login } = await admin.from('portal_logins').select('id, code_hash, attempts, expires_at').eq('id', request).eq('email', email).not('code_hash', 'is', null).is('used_at', null).maybeSingle();
+  if (!login || new Date(login.expires_at).getTime() < Date.now()) return S.json(400, { ok: false, error: CODE_RUN_OUT });
+  // the guess is counted before it is checked, and only one guess can take each count
+  const attempts = login.attempts + 1;
+  const last = attempts >= MAX_ATTEMPTS;
+  const { data: counted, error: countErr } = await admin.from('portal_logins').update({ attempts, ...(last ? { used_at: new Date().toISOString() } : {}) }).eq('id', login.id).eq('attempts', login.attempts).is('used_at', null).select('id');
+  if (countErr) throw countErr;
+  if (!counted.length) return S.json(400, { ok: false, error: 'That did not go through. Please try again.' });
   if (login.code_hash !== S.codeHash(email, code)) {
-    const attempts = login.attempts + 1;
-    await admin.from('portal_logins').update({ attempts, ...(attempts >= MAX_ATTEMPTS ? { used_at: new Date().toISOString() } : {}) }).eq('id', login.id);
-    return S.json(400, { ok: false, error: attempts >= MAX_ATTEMPTS ? TOO_MANY_TRIES : 'That code is not right. Check the email and try again.' });
+    return S.json(400, { ok: false, error: last ? TOO_MANY_TRIES : 'That code is not right. Check the email and try again.' });
   }
   // send already refused a staff email, so no Auth lookup here
   const scope = await S.portalScope(admin, email, { staffCheck: false });
@@ -136,10 +121,10 @@ async function verify(admin, email, codeIn, device) {
   // A code login always ends in choosing a password: the account is made if it is their first time,
   // and an account they already have is only marked must_change (their old password keeps working
   // until the new one is saved, so a code login left half way locks nobody out). The code got them
-  // in, so the wrong password tries no longer count.
+  // in, so their wrong password tries no longer count.
   const [, , { error: accountErr }] = await Promise.all([
-    admin.from('portal_logins').update({ used_at: new Date().toISOString() }).eq('id', login.id),
-    clearWrongTries(admin, email),
+    admin.from('portal_logins').update({ used_at: new Date().toISOString() }).eq('email', email).not('code_hash', 'is', null).is('used_at', null), // this code and any other still live
+    gotIn(admin, { email, ip }),
     admin.from('portal_accounts').upsert({ email, password_hash: S.noPasswordHash(), must_change: true, updated_at: new Date().toISOString() }, { onConflict: 'email', ignoreDuplicates: true }),
   ]);
   if (accountErr) throw accountErr;
