@@ -1,8 +1,8 @@
 # 165. Subcontract solar install rate card
 
-**Status:** Building in `claude/vigilant-cannon-x955i5` (approved 23 Dec 2026, Jasper).
+**Status:** Built 23 Dec 2026, on `staging` for release night. What was built: spec A46. One migration: a backup before production.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Jasper
 

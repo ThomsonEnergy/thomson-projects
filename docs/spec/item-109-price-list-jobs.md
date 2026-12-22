@@ -1,5 +1,7 @@
 # Price list jobs: disconnect and reconnect (item 109, live 24 Nov 2026)
 
+**A second list, subcontract solar installs, runs on the same engine since 23 Dec 2026: spec A46.** What is below is the disconnect and reconnect list.
+
 A do and charge job billed from one company price list of prebuilds instead of from time. First customer: Ocean Blue Metal Roofing; the list is the same for every client.
 
 - **The price list** is the prebuilds in the category "Disconnect and reconnect" (solar and air conditioning). Prebuilds page, card "Disconnect and reconnect price list": Shown, price each (ex GST), per, minimum quantity charged, Disconnect % (the share of the price that is the disconnect visit), Starts from (a booking answer). "Copy the price list link" gives the page a client opens with no login (`service-prices.html?token=`). Tables `service_price_items`; `company_settings.service_prices_token`.
