@@ -181,5 +181,5 @@
 "183": {"files":["public/js/lead-client.js","public/leads.html","public/new-project.html"],"size":"small, under an hour, one PR."},
 "184": {"files":["netlify/functions/_shared/portal-session.js","netlify/functions/portal-login.js"]},
 "185": {"files":["netlify/functions/portal-login.js","netlify/functions/_shared/portal-tries.js","netlify/functions/_shared/portal-session.js","netlify/functions/_shared/client-ip.js","netlify/functions/ops-digest.js","public/js/portal.js"]},
-"186": {"files":["public/knowledge.html","public/js/knowledge-list.js"],"size":"small to medium. Part A under half an hour, Part B 1 to 1.5 hours, one PR each."}
+"186": {"files":["public/knowledge.html","public/js/knowledge-list.js","netlify/functions/_shared/sparky-tools.js"],"size":"large, 5 to 6 hours of chat build time, one PR."}
 }
