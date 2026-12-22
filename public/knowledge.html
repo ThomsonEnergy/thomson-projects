@@ -12,6 +12,8 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/motion.css?v=2" />
+<link rel="stylesheet" href="/css/knowledge.css?v=1" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -27,23 +29,22 @@
   </div>
 
   <div class="wrap fill">
-    <div class="page-head">
+    <div class="page-head kb-page-head">
       <div>
         <h1>Knowledge</h1>
-        <p class="subtitle">Install guides, best practices, AUS standards, and other reference material. The Ask AI chatbox (bottom-right, on every page) can search this to answer questions.</p>
+        <p class="subtitle">Install guides, best practices, AUS standards and passwords. Tap an entry to read or change it. Ask AI (bottom right, on every page) searches this too.</p>
       </div>
+      <button type="button" id="kb-add-btn">+ Add new</button>
     </div>
     <div class="page-cols">
       <div class="page-col" style="flex-grow:2">
         <div class="card">
-          <h2>Library</h2>
-          <div class="grid cols-2" style="margin-bottom:12px;">
-            <div style="display:flex; gap:8px;">
-              <input id="kb-search" placeholder="Search title or content..." autocomplete="off" style="flex:1; min-width:0;" />
-              <button type="button" id="kb-search-btn">Search</button>
-              <button type="button" class="secondary" id="kb-search-clear">Clear</button>
+          <div class="kb-find">
+            <div class="kb-search-box">
+              <input id="kb-search" placeholder="Search title or text..." autocomplete="off" aria-label="Search Knowledge" />
+              <button type="button" id="kb-search-clear" title="Clear the search" aria-label="Clear the search" hidden>&times;</button>
             </div>
-            <select id="kb-filter-category">
+            <select id="kb-filter-category" aria-label="Category">
               <option value="">All categories</option>
               <option value="Install Guides">Install Guides</option>
               <option value="Best Practices">Best Practices</option>
@@ -52,54 +53,49 @@
               <option value="Other">Other</option>
             </select>
           </div>
-          <div id="kb-list"><p class="subtitle">Loading...</p></div>
+          <div id="kb-list"><div class="te-shimmer"></div><div class="te-shimmer"></div><div class="te-shimmer"></div></div>
+          <button type="button" class="kb-link" id="kb-deleted-btn" style="margin-top:12px; font-size:13px;">Recently deleted</button>
         </div>
       </div>
       <div class="page-col">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h2 id="kb-form-heading" style="margin:0;">Add to the Knowledge Base</h2>
-            <button type="button" class="secondary" id="kb-form-toggle">+ Add new</button>
+        <div class="card" id="kb-form" style="display: none;">
+          <div class="kb-modal-head">
+            <h2>Add to the Knowledge Base</h2>
+            <button type="button" class="secondary btn-sm" id="kb-form-close">Close</button>
           </div>
-          <div id="kb-form-fields" style="display:none; margin-top:14px;">
-            <p class="subtitle" id="kb-editing-note" style="display:none; margin:0 0 10px;">Change what you need, then tap Update.</p>
-            <label style="margin-top:0">Title</label>
-            <input id="kb-title" placeholder="e.g. AS/NZS 3000 - Switchboard clearances" />
+          <label style="margin-top:0">Title</label>
+          <input id="kb-title" placeholder="e.g. AS/NZS 3000 - Switchboard clearances" />
 
-            <label>Category</label>
-            <select id="kb-category">
-              <option value="Install Guides">Install Guides</option>
-              <option value="Best Practices">Best Practices</option>
-              <option value="AUS Standards">AUS Standards</option>
-              <option value="Credentials">Credentials</option>
-              <option value="Other">Other</option>
-            </select>
+          <label>Category</label>
+          <select id="kb-category">
+            <option value="Install Guides">Install Guides</option>
+            <option value="Best Practices">Best Practices</option>
+            <option value="AUS Standards">AUS Standards</option>
+            <option value="Credentials">Credentials</option>
+            <option value="Other">Other</option>
+          </select>
 
-            <div id="kb-type-pick">
-            <label>Type</label>
-            <div style="display:flex; gap:16px; margin-bottom:8px;">
-              <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="text" checked style="width:auto;" /> Paste text</label>
-              <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="website" style="width:auto;" /> Link a website</label>
-              <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="file" style="width:auto;" /> Upload a file</label>
-            </div>
-            </div>
-
-            <div id="kb-type-text" style="margin-top:10px;">
-              <textarea id="kb-text-content" style="min-height:140px;" placeholder="Paste the guide, procedure, or reference text here..."></textarea>
-            </div>
-            <div id="kb-type-website" style="display:none;">
-              <input id="kb-website-url" placeholder="https://..." />
-              <p class="subtitle" style="margin:4px 0 0;">The page's text is fetched and saved so it's searchable, even if the site later changes.</p>
-            </div>
-            <div id="kb-type-file" style="display:none;">
-              <input type="file" id="kb-file-input" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt" />
-              <p class="subtitle" style="margin:4px 0 0;">PDF, image, spreadsheet, or plain text. Read and transcribed automatically so it's searchable.</p>
-            </div>
-
-            <button type="button" id="kb-save-btn" style="margin-top:14px;">Save</button>
-            <button type="button" id="kb-cancel-edit-btn" class="secondary" style="margin-top:14px; display:none;">Cancel edit</button>
-            <div id="kb-save-msg"></div>
+          <label>Type</label>
+          <div style="display:flex; flex-wrap:wrap; gap:8px 16px; margin-bottom:8px;">
+            <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="text" checked style="width:auto;" /> Paste text</label>
+            <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="website" style="width:auto;" /> Link a website</label>
+            <label style="display:flex; align-items:center; gap:6px; margin-top:0; font-weight:400;"><input type="radio" name="kb-type" value="file" style="width:auto;" /> Upload a file</label>
           </div>
+
+          <div id="kb-type-text">
+            <textarea id="kb-text-content" style="min-height:140px;" placeholder="Paste the guide, procedure, or reference text here..."></textarea>
+          </div>
+          <div id="kb-type-website" style="display:none;">
+            <input id="kb-website-url" placeholder="https://..." />
+            <p class="subtitle" style="margin:4px 0 0;">The page's text is fetched and saved so it's searchable, even if the site later changes.</p>
+          </div>
+          <div id="kb-type-file" style="display:none;">
+            <input type="file" id="kb-file-input" accept=".pdf,.jpg,.jpeg,.png,.webp,.xlsx,.xls,.csv,.txt" />
+            <p class="subtitle" style="margin:4px 0 0;">PDF, image, spreadsheet, or plain text. Read and transcribed automatically so it's searchable.</p>
+          </div>
+
+          <button type="button" id="kb-save-btn" style="margin-top:14px;">Save</button>
+          <div id="kb-save-msg"></div>
         </div>
       </div>
     </div>
@@ -107,433 +103,97 @@
 
   <script src="/js/supabase-client.js?v=179"></script>
   <script src="/js/theme.js?v=2"></script>
+  <script src="/js/hold-confirm.js?v=1"></script>
+  <script src="/js/knowledge-drafts.js?v=1"></script>
+  <script src="/js/knowledge-note.js?v=1"></script>
+  <script src="/js/knowledge-list.js?v=1"></script>
   <script>
-    let allEntries = [];
-    // The list loads without the full text (whole OCR'd standards); the text is
-    // fetched per entry when it is opened or edited, and kept here.
-    const LIST_COLUMNS = 'id, title, category, entry_type, source_url, file_path, file_name, created_by, created_at, extraction_error, profiles(full_name)';
-    let hasContent = new Set(); // ids of entries that have text
-    const contentById = {};
-    let searchMatches = null; // ids matching the search (server side), or null with no search
-    let myRole = 'staff';
+    // This page's own part is the add form. The list is js/knowledge-list.js, the open entry js/knowledge-note.js.
+    const byId = (id) => document.getElementById(id);
     let myId = null;
-    let editingEntryId = null;
 
-    // Collapsed by default - the form used to be the first thing on the
-    // page, pushing the actual search/library list (what someone visiting
-    // to look something up actually wants) below a full scroll of fields.
+    // The right column shows only while the form is open (style.css drops a column with nothing in it).
     function setFormOpen(open) {
-      document.getElementById('kb-form-fields').style.display = open ? 'block' : 'none';
-      document.getElementById('kb-form-toggle').textContent = open ? 'Hide' : '+ Add new';
+      byId('kb-form').style.display = open ? '' : 'none';
+      byId('kb-save-msg').innerHTML = '';
+      if (!open) return;
+      byId('kb-title').focus({ preventScroll: true });
+      byId('kb-form').scrollIntoView({ block: 'start' }); // on a phone it sits below the list
     }
-    document.getElementById('kb-form-toggle').addEventListener('click', () => {
-      setFormOpen(document.getElementById('kb-form-fields').style.display === 'none');
-    });
-
-    async function fetchEntryContent(id) {
-      if (id in contentById) return contentById[id];
-      const { data, error } = await supabaseClient.from('knowledge_entries').select('content').eq('id', id).maybeSingle();
-      if (error) throw error;
-      contentById[id] = (data && data.content) || '';
-      return contentById[id];
-    }
-
-    async function startEdit(entry) {
-      let content;
-      try { content = await fetchEntryContent(entry.id); }
-      catch (err) { alert(`Could not open the text: ${friendlyError(err)}`); return; }
-      setFormOpen(true);
-      editingEntryId = entry.id;
-      document.getElementById('kb-title').value = entry.title;
-      document.getElementById('kb-category').value = entry.category || 'Other';
-      // Editing always works against the plain text, regardless of how the
-      // entry originally came in (pasted, a website fetch, an uploaded
-      // file) - the source link/file itself isn't re-fetched, this just
-      // overwrites what's saved and searchable. Simpler than re-running
-      // extraction, and covers the actual ask: fix or add to what's there.
-      document.querySelector('input[name="kb-type"][value="text"]').checked = true;
-      showTypeFields('text');
-      document.getElementById('kb-type-pick').style.display = 'none';
-      document.getElementById('kb-text-content').value = content || '';
-      document.getElementById('kb-text-content').style.minHeight = '50vh';
-      document.getElementById('kb-form-heading').textContent = `Editing "${entry.title}"`;
-      document.getElementById('kb-editing-note').style.display = 'block';
-      document.getElementById('kb-save-btn').textContent = 'Update';
-      document.getElementById('kb-cancel-edit-btn').style.display = 'inline-block';
-      document.getElementById('kb-save-msg').innerHTML = '';
-      // On a phone the form sits below the whole list: bring it into view.
-      document.getElementById('kb-form-heading').closest('.card').scrollIntoView({ block: 'start', behavior: 'smooth' });
-    }
-
-    function cancelEdit() {
-      setFormOpen(false);
-      editingEntryId = null;
-      document.getElementById('kb-type-pick').style.display = '';
-      document.getElementById('kb-text-content').style.minHeight = '140px';
-      document.getElementById('kb-title').value = '';
-      document.getElementById('kb-text-content').value = '';
-      document.getElementById('kb-website-url').value = '';
-      document.getElementById('kb-file-input').value = '';
-      document.getElementById('kb-form-heading').textContent = 'Add to the Knowledge Base';
-      document.getElementById('kb-editing-note').style.display = 'none';
-      document.getElementById('kb-save-btn').textContent = 'Save';
-      document.getElementById('kb-cancel-edit-btn').style.display = 'none';
-      document.getElementById('kb-save-msg').innerHTML = '';
-    }
-    document.getElementById('kb-cancel-edit-btn').addEventListener('click', cancelEdit);
+    byId('kb-add-btn').addEventListener('click', () => setFormOpen(true));
+    byId('kb-form-close').addEventListener('click', () => setFormOpen(false));
 
     function showTypeFields(type) {
-      ['text', 'website', 'file'].forEach(t => {
-        document.getElementById(`kb-type-${t}`).style.display = t === type ? 'block' : 'none';
-      });
+      ['text', 'website', 'file'].forEach(t => { byId(`kb-type-${t}`).style.display = t === type ? 'block' : 'none'; });
     }
-    document.querySelectorAll('input[name="kb-type"]').forEach(radio => {
-      radio.addEventListener('change', (e) => showTypeFields(e.target.value));
-    });
+    document.querySelectorAll('input[name="kb-type"]').forEach(radio => radio.addEventListener('change', (e) => showTypeFields(e.target.value)));
 
-    document.getElementById('kb-save-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('kb-save-btn');
-      const msg = document.getElementById('kb-save-msg');
-      const title = document.getElementById('kb-title').value.trim();
-      const category = document.getElementById('kb-category').value;
-      if (!title) { msg.innerHTML = `<div class="error-box">Give it a title first.</div>`; return; }
-
-      if (editingEntryId) {
-        const content = document.getElementById('kb-text-content').value.trim();
-        if (!content) { msg.innerHTML = `<div class="error-box">Content can't be empty.</div>`; return; }
-        btn.disabled = true;
-        msg.innerHTML = '';
-        try {
-          const { error: updErr } = await supabaseClient.from('knowledge_entries').update({ title, category, content }).eq('id', editingEntryId);
-          if (updErr) throw updErr;
-          delete contentById[editingEntryId];
-          await logActivity('knowledge_entry', editingEntryId, 'updated', `Updated "${title}" in the Knowledge Base`);
-          cancelEdit();
-          document.getElementById('kb-save-msg').innerHTML = `<div class="success-box">Updated.</div>`;
-          await loadEntries();
-        } catch (err) {
-          msg.innerHTML = `<div class="error-box">${err.message}</div>`;
-        }
-        btn.disabled = false;
-        return;
-      }
-
+    byId('kb-save-btn').addEventListener('click', async () => {
+      const btn = byId('kb-save-btn'), msg = byId('kb-save-msg');
+      const title = byId('kb-title').value.trim();
+      if (!title) { msg.innerHTML = '<div class="error-box">Give it a title first.</div>'; return; }
       const type = document.querySelector('input[name="kb-type"]:checked').value;
       btn.disabled = true;
+      btn.textContent = 'Saving...';
       msg.innerHTML = '';
       try {
-        const { data: { user } } = await supabaseClient.auth.getUser();
-        const row = { title, category, created_by: user.id };
-        let backgroundPayload = null;
-
+        const row = { title, category: byId('kb-category').value, created_by: myId, entry_type: type };
+        let toRead = null;
         if (type === 'text') {
-          const content = document.getElementById('kb-text-content').value.trim();
-          if (!content) throw new Error('Paste some text first.');
-          row.entry_type = 'text';
-          row.content = content;
+          row.content = byId('kb-text-content').value.trim();
+          if (!row.content) throw new Error('Paste some text first.');
         } else if (type === 'website') {
-          const url = document.getElementById('kb-website-url').value.trim();
-          if (!url) throw new Error('Add a website URL first.');
-          row.entry_type = 'website';
-          row.source_url = url;
-          row.content = null;
-          backgroundPayload = { source_url: url };
+          row.source_url = byId('kb-website-url').value.trim();
+          if (!row.source_url) throw new Error('Add a website URL first.');
+          toRead = { source_url: row.source_url };
         } else {
-          const fileInput = document.getElementById('kb-file-input');
-          const picked = fileInput.files[0];
+          const picked = byId('kb-file-input').files[0];
           if (!picked) throw new Error('Choose a file first.');
           const file = await compressImage(picked, DOC_IMAGE_MAX, DOC_IMAGE_QUALITY);
           btn.textContent = 'Uploading...';
-          const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-          const { error: upErr } = await supabaseClient.storage.from('knowledge-files').upload(path, file);
-          if (upErr) throw upErr;
-          row.entry_type = 'file';
-          row.file_path = path;
+          row.file_path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
           row.file_name = file.name;
-          row.content = null;
-          backgroundPayload = { file_path: path, file_name: file.name };
+          const { error } = await supabaseClient.storage.from('knowledge-files').upload(row.file_path, file);
+          if (error) throw error;
+          toRead = { file_path: row.file_path, file_name: row.file_name };
         }
+        const { data: entry, error } = await supabaseClient.from('knowledge_entries').insert(row).select('id').single();
+        if (error) throw error;
+        logActivity('knowledge_entry', entry.id, 'created', `Added "${title}" to the Knowledge Base`);
 
-        const { data: newEntry, error: insErr } = await supabaseClient.from('knowledge_entries').insert(row).select('id').single();
-        if (insErr) throw insErr;
-        await logActivity('knowledge_entry', newEntry.id, 'created', `Added "${title}" to the Knowledge Base`);
-
-        const isPdf = !!(backgroundPayload && backgroundPayload.file_path && /\.pdf$/i.test(backgroundPayload.file_name || ''));
-        if (isPdf) {
-          // A PDF is read page by page on the server (see queueRead above).
-          await queueRead(newEntry.id, 'auto');
-        } else if (backgroundPayload) {
-          // Fire-and-forget: reading a website or file can take longer than a
-          // normal function's ~10s budget, so this runs as a Netlify background
-          // function that writes the result onto the row itself once done.
+        if (toRead && /\.pdf$/i.test(toRead.file_name || '')) {
+          await kbList.queueRead(entry.id, 'auto'); // page by page on the server
+        } else if (toRead) {
+          // Fire and forget: reading a website or file can take longer than a normal function is given, so a
+          // background function writes the result onto the entry. The list shows it when it lands.
           const { data: { session } } = await supabaseClient.auth.getSession();
           fetch('/.netlify/functions/extract-knowledge-content-background', {
             method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ entry_id: newEntry.id, ...backgroundPayload }),
+            body: JSON.stringify({ entry_id: entry.id, ...toRead }),
           }).catch(() => {});
         }
-
-        document.getElementById('kb-title').value = '';
-        document.getElementById('kb-text-content').value = '';
-        document.getElementById('kb-website-url').value = '';
-        document.getElementById('kb-file-input').value = '';
-        msg.innerHTML = isPdf
-          ? `<div class="success-box">Saved. Reading it page by page in the background: the entry shows the progress, and you get a notification when it is done.</div>`
-          : backgroundPayload
-          ? `<div class="success-box">Saved - reading it now, refresh the list in a minute to see the extracted text.</div>`
-          : `<div class="success-box">Saved.</div>`;
-        await loadEntries();
+        ['kb-title', 'kb-text-content', 'kb-website-url', 'kb-file-input'].forEach(id => { byId(id).value = ''; });
+        setFormOpen(false);
+        showToast(toRead ? 'Saved. It is being read now, you can leave this page.' : 'Saved');
+        await kbList.added(entry.id);
       } catch (err) {
-        msg.innerHTML = `<div class="error-box">${err.message}</div>`;
+        msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
       }
       btn.disabled = false;
       btn.textContent = 'Save';
     });
 
-    function entryStatusPreview(e) {
-      if (hasContent.has(e.id)) return 'Show the text';
-      if (e.extraction_error) return `Couldn't read this: ${e.extraction_error}`;
-      if (jobsByEntry[e.id] && ['queued', 'running'].includes(jobsByEntry[e.id].status)) return 'Being read now, see the progress above.';
-      if (e.entry_type !== 'text') return 'Reading in the background - refresh the page in a minute.';
-      return '';
-    }
-
-    function renderList() {
-      const cat = document.getElementById('kb-filter-category').value;
-      const filtered = allEntries.filter(e => {
-        if (cat && e.category !== cat) return false;
-        return !searchMatches || searchMatches.has(e.id);
-      });
-      // Alphabetical, with embedded numbers compared as numbers (numeric:
-      // true) so "AS/NZS 3000" sorts before "AS/NZS 3001" and "3000" before
-      // "10kW..." reads naturally rather than digit-by-digit as text.
-      filtered.sort((a, b) => (a.title || '').localeCompare(b.title || '', undefined, { numeric: true, sensitivity: 'base' }));
-      const listEl = document.getElementById('kb-list');
-      if (!filtered.length) { listEl.innerHTML = `<p class="subtitle">Nothing here yet.</p>`; return; }
-      // Everyone edits (the crew add things on site); Delete is for whoever added it and the pricing roles.
-      const canDelete = (e) => isPricingRole(myRole) || e.created_by === myId;
-      listEl.innerHTML = filtered.map(e => `
-        <div class="kb-entry" data-id="${e.id}" style="padding:12px 0; border-bottom:0.5px solid var(--border);">
-          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:start; gap:8px;">
-            <div style="flex:1 1 220px; min-width:0;">
-              <strong>${escapeHtml(e.title)}</strong>
-              <span class="subtitle" style="font-size:12px;">${escapeHtml(e.category || 'Uncategorised')} &middot; ${e.profiles ? escapeHtml(e.profiles.full_name) : 'Someone'} &middot; ${new Date(e.created_at).toLocaleDateString()}</span>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:6px;">
-              ${e.source_url && /^https?:\/\//i.test(e.source_url) ? `<a class="btn secondary" href="${escapeHtml(e.source_url).replace(/"/g, '&quot;')}" target="_blank" rel="noopener" style="font-size:13px; padding:8px 12px;">Open link</a>` : ''}
-              ${e.file_path ? `<button type="button" class="secondary kb-open-file" style="font-size:13px; padding:8px 12px;">Open file</button>` : ''}
-              ${e.file_path && /\.pdf$/i.test(e.file_name || '') ? `<button type="button" class="secondary kb-reread" style="font-size:13px; padding:8px 12px;">Read again</button>` : ''}
-              <button type="button" class="secondary kb-edit" style="font-size:13px; padding:8px 12px;">Edit</button>
-              ${canDelete(e) ? `<button type="button" class="secondary kb-delete" style="font-size:13px; padding:8px 12px;">Delete</button>` : ''}
-            </div>
-          </div>
-          ${jobStatusLine(e)}
-          <div class="kb-row-msg"></div>
-          ${hasContent.has(e.id) && e.extraction_error ? `<p style="margin:6px 0 0; font-size:12px; color:var(--red);">${escapeHtml(e.extraction_error)}</p>` : ''}
-          <p class="kb-preview" style="margin:6px 0 0; font-size:13px; ${hasContent.has(e.id) ? 'cursor:pointer; color:var(--accent);' : 'font-style:italic; color:var(--muted);'} white-space:pre-wrap;" data-expanded="false">${escapeHtml(entryStatusPreview(e))}</p>
-        </div>`).join('');
-
-      listEl.querySelectorAll('.kb-entry').forEach(row => {
-        const entry = allEntries.find(e => e.id === row.dataset.id);
-        const preview = row.querySelector('.kb-preview');
-        preview.addEventListener('click', async () => {
-          if (!hasContent.has(entry.id) || preview.dataset.busy) return;
-          if (preview.dataset.expanded === 'true') {
-            preview.textContent = 'Show the text';
-            preview.style.color = 'var(--accent)';
-            preview.dataset.expanded = 'false';
-            return;
-          }
-          preview.dataset.busy = '1';
-          preview.textContent = 'Loading...';
-          try {
-            preview.textContent = await fetchEntryContent(entry.id);
-            preview.style.color = '';
-            preview.dataset.expanded = 'true';
-          } catch (err) {
-            preview.textContent = `Could not load the text: ${friendlyError(err)}`;
-          }
-          delete preview.dataset.busy;
-        });
-        const openBtn = row.querySelector('.kb-open-file');
-        if (openBtn) {
-          openBtn.addEventListener('click', async () => {
-            const name = entry.file_name || entry.file_path || '';
-            const msgEl = row.querySelector('.kb-row-msg');
-            msgEl.innerHTML = '';
-            try {
-              if (/\.pdf$/i.test(name)) { openPdfViewer(entry.file_path, entry.title, { bucket: 'knowledge-files' }); return; }
-              if (/\.(jpe?g|png|webp|gif)$/i.test(name)) {
-                const url = await getSignedDocUrl(entry.file_path, 'knowledge-files');
-                openPhotoLightbox([url], 0);
-                return;
-              }
-              // First await in this branch, so the tab opens on the tap (iPhone).
-              await openSignedDocInNewTab(entry.file_path, 'knowledge-files');
-            } catch (err) {
-              msgEl.innerHTML = `<div class="error-box">Could not open: ${escapeHtml(err.message)}</div>`;
-            }
-          });
-        }
-        const rereadBtn = row.querySelector('.kb-reread');
-        if (rereadBtn) rereadBtn.addEventListener('click', () => openReadPanel(entry));
-        const stopBtn = row.querySelector('.kb-stop');
-        if (stopBtn) stopBtn.addEventListener('click', async () => {
-          if (!confirm('Stop this read? Pages already read are kept.')) return;
-          const { error } = await supabaseClient.from('knowledge_read_jobs').update({ status: 'cancelled' }).eq('id', stopBtn.dataset.job);
-          if (error) alert(error.message.includes('row-level') ? 'Only the person who started the read can stop it.' : error.message);
-          await loadEntries();
-        });
-        row.querySelector('.kb-edit')?.addEventListener('click', () => startEdit(entry));
-        row.querySelector('.kb-delete')?.addEventListener('click', async () => {
-          if (!confirm(`Delete "${entry.title}"?`)) return;
-          if (editingEntryId === entry.id) cancelEdit();
-          await supabaseClient.from('knowledge_entries').delete().eq('id', entry.id);
-          if (entry.file_path) await supabaseClient.storage.from('knowledge-files').remove([entry.file_path]);
-          await logActivity('knowledge_entry', entry.id, 'deleted', `Deleted "${entry.title}" from the Knowledge Base`);
-          await loadEntries();
-        });
-      });
-    }
-
-    // Reading a PDF happens on the server, page by page (knowledge_read_jobs, read-knowledge-background.js):
-    // queue it here and walk away. The list shows the progress; a phone notification lands when it is done.
-    let jobsByEntry = {};
-    let jobPoll = null;
-    // A read of an entry that is queued or running: a second one would read and pay for the same pages twice (M21).
-    const readInProgress = (j) => !!j && (j.status === 'queued' || j.status === 'running');
-    async function queueRead(entryId, mode) {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session) throw new Error('Not signed in.');
-      // checked again here, fresh from the database: the list can be a few seconds old
-      const { data: open } = await supabaseClient.from('knowledge_read_jobs').select('id, status').eq('entry_id', entryId).in('status', ['queued', 'running']).limit(1);
-      if (open && open.length) throw new Error('A read of this entry is already queued or running. Wait for it to finish, then Read again if pages are still missing.');
-      const { data: job, error } = await supabaseClient.from('knowledge_read_jobs').insert({ entry_id: entryId, requested_by: session.user.id, mode }).select('id').single();
-      if (error) throw error;
-      // the poke carries the login (the function refuses anonymous pokes); the sweep picks the job up if it is lost
-      fetch('/.netlify/functions/read-knowledge-background', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` }, body: JSON.stringify({ job_id: job.id }),
-      }).catch(() => {});
-    }
-    async function loadJobs() {
-      const { data } = await supabaseClient.from('knowledge_read_jobs').select('id, entry_id, requested_by, mode, status, pdf_pages, total_pages, pages_done, pages_failed, error, created_at').order('created_at', { ascending: false }).limit(200);
-      jobsByEntry = {};
-      for (const j of data || []) if (!jobsByEntry[j.entry_id]) jobsByEntry[j.entry_id] = j;
-      const busy = Object.values(jobsByEntry).some(j => j.status === 'queued' || j.status === 'running');
-      if (busy && !jobPoll) jobPoll = setInterval(async () => { await loadJobs(); await loadEntries(false); }, 5000);
-      if (!busy && jobPoll) { clearInterval(jobPoll); jobPoll = null; }
-    }
-    function jobStatusLine(e) {
-      const j = jobsByEntry[e.id];
-      if (!j) return '';
-      const modeText = j.mode === 'failed' ? 'the failed pages' : j.mode === 'ocr' ? 'every page as pictures' : 'every page';
-      if (j.status === 'queued') return `<p class="subtitle" style="margin:6px 0 0; font-size:12px;">Queued to read ${modeText}. <button type="button" class="link-quiet kb-stop" data-job="${j.id}" style="font-size:12px;">Stop</button></p>`;
-      if (j.status === 'running') return `<p class="subtitle" style="margin:6px 0 0; font-size:12px;">Reading ${modeText}: ${j.pages_done} of ${j.total_pages || '?'} pages${j.pages_failed ? `, ${j.pages_failed} could not be read` : ''}. You can leave this page. <button type="button" class="link-quiet kb-stop" data-job="${j.id}" style="font-size:12px;">Stop</button></p>`;
-      if (j.status === 'failed') return `<p style="margin:6px 0 0; font-size:12px; color:var(--red);">Read stopped: ${escapeHtml(j.error || 'unknown error')}. Use Read again to retry.</p>`;
-      if (j.status === 'cancelled') return `<p class="subtitle" style="margin:6px 0 0; font-size:12px;">Read stopped by hand after ${j.pages_done} pages. Use Read again to carry on.</p>`;
-      return '';
-    }
-    async function openReadPanel(entry) {
-      const overlay = openModal(`<h2 style="margin-top:0;">Read again</h2><p class="subtitle">Checking the pages...</p>`, { maxWidth: 480, closeOnBackdrop: true });
-      const card = overlay.querySelector('.card');
-      const lastJob = jobsByEntry[entry.id];
-      if (readInProgress(lastJob)) {
-        card.innerHTML = `
-          <h2 style="margin-top:0;">Read again</h2>
-          <p>${escapeHtml(entry.title)} is already being read (${lastJob.status === 'queued' ? 'queued' : `${lastJob.pages_done || 0} of ${lastJob.total_pages || '?'} pages done`}). A second read would read and pay for the same pages twice. Wait for it to finish, then Read again if pages are still missing.</p>
-          <button type="button" class="secondary" id="kb-read-cancel">Close</button>`;
-        card.querySelector('#kb-read-cancel').addEventListener('click', () => overlay.remove());
-        return;
-      }
-      // Failed pages, plus pages where the picture read failed and only the thin text layer was kept.
-      const { count: failedCount } = await supabaseClient.from('knowledge_pages').select('id', { count: 'exact', head: true }).eq('entry_id', entry.id).or('read_as.eq.failed,error.not.is.null');
-      const { count: pageCount } = await supabaseClient.from('knowledge_pages').select('id', { count: 'exact', head: true }).eq('entry_id', entry.id);
-      // how many pages the PDF has: the last read counted them; before any read, the pages stored
-      const pdfPages = (lastJob && lastJob.pdf_pages) || pageCount || 0;
-      const pagesText = pdfPages ? `${pdfPages} pages` : 'every page';
-      card.innerHTML = `
-        <h2 style="margin-top:0;">Read again</h2>
-        <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(entry.title)}: ${pageCount || 0} pages stored${failedCount ? `, ${failedCount} could not be read` : ''}${pdfPages ? `, ${pdfPages} pages in the PDF` : ''}. The read runs on the server in the background, a page at a time, so you can close this and leave the page. You get a notification when it is done. Every page read as a picture is one AI call and costs a few cents${pdfPages >= 100 ? `: on ${pdfPages} pages that adds up, so read only the failed pages where you can` : ''}.</p>
-        <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:0;"><input type="radio" name="kb-read-mode" value="failed" style="width:auto;" ${failedCount ? 'checked' : 'disabled'} /> Only the failed pages${failedCount ? ` (${failedCount})` : ' (none)'}</label>
-        <label style="display:flex; align-items:center; gap:8px; font-weight:400;"><input type="radio" name="kb-read-mode" value="auto" style="width:auto;" ${failedCount ? '' : 'checked'} /> Every page (${escapeHtml(pagesText)}): the PDF's own text first, pictures where the text is thin or there is a table</label>
-        <label style="display:flex; align-items:center; gap:8px; font-weight:400;"><input type="radio" name="kb-read-mode" value="ocr" style="width:auto;" /> Every page as pictures (${escapeHtml(pagesText)}, one call each: slowest and dearest, most thorough)</label>
-        <div style="margin-top:14px;">
-          <button type="button" id="kb-read-start">Start</button>
-          <button type="button" class="secondary" id="kb-read-cancel">Close</button>
-        </div>
-        <div id="kb-read-msg" style="margin-top:12px;"></div>`;
-      card.querySelector('#kb-read-cancel').addEventListener('click', () => overlay.remove());
-      card.querySelector('#kb-read-start').addEventListener('click', async () => {
-        const mode = card.querySelector('input[name="kb-read-mode"]:checked').value;
-        // a whole long document as pictures is the dear one: say what it costs before it is queued
-        if (mode === 'ocr' && pdfPages >= 50 && !confirm(`Read all ${pdfPages} pages as pictures? That is ${pdfPages} AI calls at a few cents each, and it cannot be undone once the pages are read. Only the failed pages is usually enough.`)) return;
-        card.querySelector('#kb-read-start').disabled = true;
-        try {
-          await queueRead(entry.id, mode);
-          overlay.remove();
-          await loadEntries();
-        } catch (err) {
-          card.querySelector('#kb-read-msg').innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
-          card.querySelector('#kb-read-start').disabled = false;
-        }
-      });
-    }
-
-    async function loadEntries(withJobs = true) {
-      const [, { data, error }, { data: withText }] = await Promise.all([
-        withJobs ? loadJobs() : null,
-        supabaseClient.from('knowledge_entries').select(LIST_COLUMNS).order('created_at', { ascending: false }),
-        // which entries have text, without downloading it
-        supabaseClient.from('knowledge_entries').select('id').not('content', 'is', null),
-      ]);
-      allEntries = error ? [] : data;
-      hasContent = new Set((withText || []).map(r => r.id));
-      // Text may have changed (a read finished, an edit); fetch it again when opened
-      Object.keys(contentById).forEach(id => { delete contentById[id]; });
-      if (document.getElementById('kb-search').value.trim()) await runSearch();
-      else renderList();
-    }
-
-    // Search runs on the server over title and the full text (ilike), so the
-    // text never has to be downloaded. A newer search always wins over a slower older one.
-    let searchSeq = 0;
-    async function runSearch() {
-      const seq = ++searchSeq;
-      const q = document.getElementById('kb-search').value.trim();
-      if (!q) { searchMatches = null; renderList(); return; }
-      // Characters that are special in a filter or a like pattern match any single character instead
-      const pattern = `%${q.replace(/[%_*"\\]/g, '_')}%`;
-      const { data, error } = await supabaseClient.from('knowledge_entries').select('id')
-        .or(`title.ilike."${pattern}",content.ilike."${pattern}"`);
-      if (seq !== searchSeq) return;
-      if (error) {
-        document.getElementById('kb-list').innerHTML = `<div class="error-box">Search failed: ${escapeHtml(friendlyError(error))}</div>`;
-        return;
-      }
-      searchMatches = new Set((data || []).map(r => r.id));
-      renderList();
-    }
-    let searchTimer = null;
-    document.getElementById('kb-search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(runSearch, 250); });
-    // Results already update as you type - the button and Enter key are for
-    // anyone who types something and then looks for a way to "go".
-    document.getElementById('kb-search-btn').addEventListener('click', () => { clearTimeout(searchTimer); runSearch(); });
-    document.getElementById('kb-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); runSearch(); } });
-    document.getElementById('kb-search-clear').addEventListener('click', () => { clearTimeout(searchTimer); document.getElementById('kb-search').value = ''; runSearch(); });
-    document.getElementById('kb-filter-category').addEventListener('change', renderList);
-
     (async () => {
       const session = await requireLogin();
       if (!session) return;
       renderMainNav('knowledge');
-      document.getElementById('logout-link').addEventListener('click', async (e) => {
+      byId('logout-link').addEventListener('click', async (e) => {
         e.preventDefault();
         await supabaseClient.auth.signOut();
         window.location.href = '/login.html';
       });
       myId = session.user.id;
-      myRole = await getMyRole();
-      await loadEntries();
+      await kbList.start({ uid: myId, role: await getMyRole() });
     })();
   </script>
 </body>
