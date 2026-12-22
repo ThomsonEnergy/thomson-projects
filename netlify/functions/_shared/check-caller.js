@@ -9,10 +9,11 @@
 //                                         { statusCode, error }. offlineWords: what did not happen, and
 //                                         what to press
 //
-// Each read gets 3 seconds and up to 3 tries, trying again only when the database did not answer (or
-// answered with a server error): on 16 Dec 2026 a slow database told an active Admin they were "Not
+// Each read gets up to 3 tries: the next one starts when a try fails (no connection or a server error)
+// or has said nothing for 3 seconds. A slow try is left running beside it and the first answer wins, so
+// a slow database still lets staff in. On 16 Dec 2026 one told an active Admin they were "Not
 // authorized" (item 178). A real no (bad token, no profile, inactive, wrong role) is final at once, and
-// no answer after the last try is still a no.
+// no answer 3 seconds after the last try started is still a no.
 
 require('./polyfill-websocket');
 const { createClient } = require('@supabase/supabase-js');
@@ -35,7 +36,7 @@ const SERVER_CLIENT_OPTS = {
 };
 
 const TRIES = 3;
-const TRY_MS = 3000;
+const NEXT_TRY_MS = 3000;
 const PAUSE_MS = 250;
 
 function getAdminClient() {
@@ -46,9 +47,9 @@ function getAdminClient() {
 // "Auth session missing!" when calling auth.getUser(token): it's a known
 // supabase-js quirk. Verifying the JWT works reliably from an anon-keyed
 // client instead, since all this call does is check the token's signature
-// against the auth server. timeoutMs: give up on a request after this long.
-function getAuthCheckClient(timeoutMs) {
-  const global = timeoutMs ? { fetch: (url, opts) => fetch(url, { ...opts, signal: AbortSignal.timeout(timeoutMs) }) } : {};
+// against the auth server. signal: an AbortSignal that drops its requests.
+function getAuthCheckClient(signal) {
+  const global = signal ? { fetch: (url, opts) => fetch(url, { ...opts, signal }) } : {};
   return createClient(process.env.SUPABASE_URL, SUPABASE_ANON_KEY, { ...SERVER_CLIENT_OPTS, global });
 }
 
@@ -58,18 +59,38 @@ function getUserClient(token) {
   return createClient(process.env.SUPABASE_URL, SUPABASE_ANON_KEY, { ...SERVER_CLIENT_OPTS, global: { headers: { Authorization: `Bearer ${token}` } } });
 }
 
-// Runs read() until the server answers. No status at all means no usable answer came back.
-async function untilAnswered(read) {
-  for (let n = 1; ; n++) {
-    let res;
-    try { res = await read(); } catch (err) { res = { error: err }; }
-    if (!res.error) return { data: res.data };
-    const status = res.status || res.error.status || 0;
-    const message = String(res.error.message || res.error).slice(0, 200);
-    if (status && status < 500) return { status, message };
-    if (n === TRIES) return { status, message: `${message} (${TRIES} tries)` };
-    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
-  }
+// Runs read(signal) until the server answers: { data }, or { status, message } for a no or for no answer.
+function untilAnswered(read) {
+  return new Promise((resolve) => {
+    const stop = new AbortController();
+    let started = 0;
+    let running = 0;
+    let timer;
+    let last = { status: 0, message: 'no answer' };
+    const finish = (res) => {
+      clearTimeout(timer);
+      if (stop.signal.aborted) return;
+      resolve(res);
+      stop.abort(); // drops any slower try
+    };
+    const giveUp = () => finish({ ...last, message: `${last.message} (${started} tries)` });
+    const tryOnce = async () => {
+      started++;
+      running++;
+      timer = setTimeout(started < TRIES ? tryOnce : giveUp, NEXT_TRY_MS);
+      const mine = started;
+      let res;
+      try { res = await read(stop.signal); } catch (err) { res = { error: err }; }
+      running--;
+      if (stop.signal.aborted) return;
+      if (!res.error) { finish({ data: res.data }); return; }
+      last = { status: res.status || res.error.status || 0, message: String(res.error.message || res.error).slice(0, 200) };
+      if (last.status && last.status < 500) finish(last);
+      else if (mine === started && started < TRIES) { clearTimeout(timer); timer = setTimeout(tryOnce, PAUSE_MS); }
+      else if (started === TRIES && !running) giveUp();
+    };
+    tryOnce();
+  });
 }
 
 // why the last check on this request said no: offline | signed_out | inactive | role
@@ -85,9 +106,8 @@ async function checkCaller(event, { name, roles }) {
   if (!token) return refuse('signed_out', 'no bearer token');
 
   const supabaseAdmin = getAdminClient();
-  const authClient = getAuthCheckClient(TRY_MS);
 
-  const login = await untilAnswered(() => authClient.auth.getUser(token));
+  const login = await untilAnswered((signal) => getAuthCheckClient(signal).auth.getUser(token));
   const user = login.data && login.data.user;
   if (!user || !user.id) {
     // 400, 401, 403 and 404 are the auth server saying no to this token; anything else (429 too) is not a no
@@ -95,14 +115,14 @@ async function checkCaller(event, { name, roles }) {
     return refuse(saidNo ? 'signed_out' : 'offline', `login check: ${login.message || 'no user returned'}`);
   }
 
-  // retry(false): the library's own slower tries would use up the 3 seconds
-  const found = await untilAnswered(() => supabaseAdmin
+  // retry(false): untilAnswered does the trying again, not the library as well
+  const found = await untilAnswered((signal) => supabaseAdmin
     .from('profiles')
     .select('role, active')
     .eq('id', user.id)
     .maybeSingle()
     .retry(false)
-    .abortSignal(AbortSignal.timeout(TRY_MS)));
+    .abortSignal(signal));
   if (found.message) return refuse('offline', `profile read for ${user.id}: ${found.message}`);
   const profile = found.data;
   if (!profile || !profile.active) return refuse('inactive', `${user.id}: ${profile ? 'marked inactive' : 'no profile'}`);

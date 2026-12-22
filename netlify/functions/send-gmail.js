@@ -103,7 +103,8 @@ exports.handler = async (event) => {
 
   const auth = await requireActiveUser(event);
   if (!auth) {
-    const { statusCode, error } = refusedAnswer(event, 'Nothing was sent. Press Send again.');
+    // no "press Send again": the campaign on assets.html shows this too, and its Send emails everyone again
+    const { statusCode, error } = refusedAnswer(event, 'This email was not sent.');
     return { statusCode, body: JSON.stringify({ ok: false, error }) };
   }
 
