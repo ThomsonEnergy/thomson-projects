@@ -1,8 +1,9 @@
 # 177. Inbox > Mine: real conversations only, one row per job
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Follows item 161 (spec A18).
+**Status:** Building in `claude/gallant-ritchie-v6okmp`. Follows item 161 (spec A18).
 
-**Stage:** ready to build
+**Stage:** building
+**By:** Cooper
 
 **The problem (Cooper, 22 Dec 2026):** Mine is clogged with "Booking confirmed" emails. It was meant to organise talking with clients, not be a long list to scroll.
 
