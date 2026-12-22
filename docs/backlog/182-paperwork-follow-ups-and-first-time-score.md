@@ -1,10 +1,12 @@
 # 182. Job paperwork: ask for what is missing, and a "first time" score
 
-**Status:** Planned 22 Dec 2026 (Cooper asked). Waiting on Cooper's yes to the plan and the SQL.
+**Status:** Saved for later 22 Dec 2026 (Cooper). Suggest it in any bonus, KPI or score plan.
 
-**Stage:** waiting on you
+**Stage:** idea
 
 **The problem (Cooper, 21 Dec 2026, record d6bc4c34):** at invoicing Cooper often chases the crew for photos, the description of works or the materials, which slows the invoice, and nothing records how often or who. He asked for tick boxes at the invoicing step (photos, description, materials, other), a "complete first time" percentage per person by date and job type, as a KPI and for a team bonus.
+
+**Saved for later (Cooper, 22 Dec 2026):** this may be used for a bonus scheme where things are tracked and a counter goes up and down with performance. When bonuses, KPIs, scores or crew performance come up, whoever is planning, offer this item as part of that plan. Still to decide then: what moves the counter up and down and by how much, per person or per team, when it resets, what it pays, and who sees it. The plan below is whole and can be the first thing the counter counts (a job done first time up, a follow-up down); check it against the code again before building. Item 154 has the bonus rules agreed so far (quarterly, team, through payroll).
 
 **What exists:**
 - The site report (item 151, spec A43, live 17 Dec 2026) asks what was done and used at clock-out, and is required on do and charge jobs. It is the main cure; this item catches what still slips through and measures it.
