@@ -1,6 +1,6 @@
 # 139. Thomson Energy Wrapped (year in numbers)
 
-**Status:** Idea, parked 11 Dec 2026 for December 2027. Not built.
+**Status:** Parked 11 Dec 2026 for December 2027.
 
 **Stage:** idea
 
