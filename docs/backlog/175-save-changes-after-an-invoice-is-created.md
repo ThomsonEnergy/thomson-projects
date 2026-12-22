@@ -1,8 +1,8 @@
 # 175. Save changes on an invoice straight after creating it
 
-**Status:** Planned 22 Dec 2026 (Cooper). Bug fix, waiting on Cooper's yes.
+**Status:** Building in `claude/sharp-sagan-z0ozfc`. Approved 22 Dec 2026 (Cooper). Bug fix, straight to `main`.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
