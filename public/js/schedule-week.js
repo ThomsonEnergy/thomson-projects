@@ -2,8 +2,8 @@
 // person, Monday to Friday across the top (Saturday and Sunday appear by themselves in a week that
 // has a weekend booking), every booking a bar on its own line. Loaded by schedule.html.
 // Each cell is a track from 6:00 to 4:00 (item 158): a bar starts at its start time and is as long as
-// its hours, so gaps show. A booking outside those hours widens the track for the whole week; the top
-// left corner says what the track covers. Text too long for its bar runs past the end in the muted
+// its hours, so gaps show. The track never changes: a booking running outside it stops at the edge of
+// the cell, its real times still in its text. Text too long for its bar runs past the end in the muted
 // colour. The hours booked sit at the right of the cell: green for a full day, red over 10.
 //   Click a chip: the job opens. Right click: the menu (js/schedule-menu.js). Click and hold: drag it
 //   to another day or person, the grid scrolling when held near an edge. Click the empty part of a
@@ -13,7 +13,7 @@
 //   ScheduleWeek.show({ el, date, staffList, myId, canEdit, onLabel(text, mondayStr), openDay(dateStr),
 //                       menuOpts() })  draws the week that holds `date`
 //   ScheduleWeek.reload()             draws it again after a change
-//   ScheduleWeek.trackFor(bookings, timesOf)  the hours to show, { start, end } in minutes (Day board too)
+//   ScheduleWeek.trackFor(bookings, timesOf)  the hours the Day board opens on, { start, end } in minutes
 // Reads schedule_assignments, leave_requests, public_holidays; writes through ScheduleMenu.change.
 // Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, sydneyDateKey, SCHEDULE_AWAY;
 // ScheduleMenu; LeaveHours; dragTilt from motion.js. Grey "Not available" time (item 145) is a grey bar and not counted; dropping a booking on it asks
@@ -35,13 +35,13 @@ const ScheduleWeek = (() => {
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
     return d;
   }
-  const TRACK = { start: 6 * 60, end: 16 * 60 }; // what a cell covers in an ordinary week, in minutes
+  const TRACK = { start: 6 * 60, end: 16 * 60 }; // what a Week cell always covers, in minutes
   const LONG_DAY = 10; // hours booked: red past this
   const mins = (t) => { const [h, m] = hhmm(t).split(':').map(Number); return h * 60 + m; };
-  // The hours to show for these bookings: 6:00 to 4:00, wider in whole hours when one falls outside.
-  // Grey time over all of it (all day) does not squash everyone else. The Day board opens on the same
-  // rule; timesOf lets it pass clocked times.
-  function trackFor(bookings, timesOf = (a) => ({ start: a.start_time, end: a.end_time })) {
+  // The hours the Day board opens on: 6:00 to 4:00, wider in whole hours when a booking falls outside.
+  // Grey time over all of it (all day) does not widen it. timesOf gives a booking's times (clocked ones
+  // on a past day).
+  function trackFor(bookings, timesOf) {
     const track = { ...TRACK };
     bookings.forEach(a => {
       const t = timesOf(a), start = mins(t.start), end = mins(t.end);
@@ -60,11 +60,11 @@ const ScheduleWeek = (() => {
   // One bar on its own line. The text is there twice in the same box, each copy cut off where the bar
   // ends: bar colours on the bar, muted past it. A short bar late in the day has its text run back to
   // the left, where the room is.
-  function barHtml({ from, to, track, cls, attrs, html }) {
-    const span = track.end - track.start;
-    from = Math.max(from, track.start); to = Math.min(to, track.end);
+  function barHtml({ from, to, cls, attrs, html }) {
+    const span = TRACK.end - TRACK.start;
+    from = Math.max(from, TRACK.start); to = Math.min(to, TRACK.end); // wholly outside: a sliver at that edge
     const width = Math.max(0.03, (to - from) / span);
-    const left = Math.max(0, Math.min(1 - width, (from - track.start) / span));
+    const left = Math.max(0, Math.min(1 - width, (from - TRACK.start) / span));
     const back = width < 0.5 && 1 - left < left + width;
     const room = back ? left + width : 1 - left;
     const pc = (n) => `${Math.round(n * 10000) / 100}%`;
@@ -114,20 +114,19 @@ const ScheduleWeek = (() => {
     const byCell = {};
     bookings.forEach(a => { (byCell[a.staff_id + '|' + a.assignment_date] ||= []).push(a); });
     const leaveOn = (staffId, dateStr) => leave.find(l => l.staff_id === staffId && dateStr >= l.start_date && dateStr <= l.end_date);
-    const track = trackFor(bookings);
     const chip = (a) => barHtml({
-      from: mins(a.start_time), to: mins(a.end_time), track, cls: chipClass(a, today),
+      from: mins(a.start_time), to: mins(a.end_time), cls: chipClass(a, today),
       attrs: `data-id="${escapeHtml(a.id)}" title="${escapeHtml(`${hhmm(a.start_time)} - ${hhmm(a.end_time)}  ${label(a)}`)}"`,
       html: `<span class="wk-time">${short(a.start_time)}-${short(a.end_time)}</span> ${escapeHtml(label(a))}`,
     });
     const leaveText = (l) => (LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' leave' : 'Leave');
     // a full day of leave fills the cell; leave by the hour has no set time, so its bar sits at the start
     const leaveChip = (l) => barHtml({
-      from: track.start, to: LeaveHours.isPartDay(l) ? track.start + l.hours * 60 : track.end, track, cls: ' leave', attrs: '',
+      from: TRACK.start, to: LeaveHours.isPartDay(l) ? TRACK.start + l.hours * 60 : TRACK.end, cls: ' leave', attrs: '',
       html: `${leaveText(l)}${l.leave_type ? ` (${escapeHtml(l.leave_type)})` : ''}`,
     });
 
-    const head = `<div class="wk-corner" title="What each day's box covers">${hourName(track.start)} to ${hourName(track.end)}</div>` + shown.map(d => {
+    const head = `<div class="wk-corner" title="What each day's box covers">${hourName(TRACK.start)} to ${hourName(TRACK.end)}</div>` + shown.map(d => {
       const ds = key(d);
       return `<div class="wk-head${ds === today ? ' today' : ''}${holidays.has(ds) ? ' holiday' : ''}" data-date="${ds}">${d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}${holidayBadge(ds)}</div>`;
     }).join('');
