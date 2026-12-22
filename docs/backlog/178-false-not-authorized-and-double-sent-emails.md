@@ -1,6 +1,6 @@
 # 178. Emails: no false "Not authorized", and no double sends
 
-**Status:** Approved 22 Dec 2026 (Cooper), bug fix, not started. Part B waits for PR 935.
+**Status:** Part A built 22 Dec 2026, straight to `main` (spec A18). Part B (no double sends, approved by Cooper) waits for PR 935.
 
 **Stage:** planned
 
@@ -11,15 +11,17 @@
 **Cause (from the production logs):** from about 12:43 to 1:00 pm on 16 Dec about 100 server calls to the database timed out (status 522). Nathan opened the email window at 12:48:44 pm; the login check passed, then the read of `profiles` (role, active) timed out. `requireActiveUser` returns `null` for "could not check" and for "not allowed" alike, so `send-gmail.js` answered "Not authorized". It happened again at 12:50:51 pm. Each timeout took up to 20 seconds. Other calls in the same minutes worked, so a second try had a good chance. An email with subject J7074 left sales@ at 12:54 pm but was not sent through TEops (probably sent from Gmail).
 
 **Plan:**
-Part A, the staff check:
+Part A, the staff check (built 22 Dec 2026):
 1. One new shared file, `_shared/check-caller.js`, does the token, login and profile check for `require-active-user.js`, `require-admin.js`, `require-pricing-role.js` and `require-finance-role.js` (four copies today). Each keeps its name, its role rule and what it returns, so no function that calls them changes.
 2. Each of the two reads gets 3 seconds, up to 3 tries, retrying only on no answer or a 5xx. A real no (bad token, no profile, inactive, wrong role) is final at once. Fails closed: no answer after 3 tries is still `null`.
-3. The reason (`offline`, `signed_out`, `inactive`, `role`) can be read by the function. `send-gmail.js`, `job-client-message.js` and `email-actions.js` use it for their words: "TEops lost its connection for a moment. Nothing was sent. Press Send again." (503; `email-actions.js` says "Nothing was changed. Try again."), "You've been signed out. Log in again." (403), "Your login is not active. Ask Admin." (403). Other functions keep their words until touched. The email window already shows the server's words and keeps what was typed.
+3. The reason (`offline`, `signed_out`, `inactive`, `role`) can be read by the function. `send-gmail.js`, `job-client-message.js` and `email-actions.js` use it for their words: "TEops lost its connection for a moment. Nothing was sent. Press Send again." (503; `email-actions.js` says "Nothing was changed. Try again."), "You've been signed out. Log in again." (403), "Your login is not active. Ask Admin." (403). Other functions keep their words until touched. The email window already shows the server's words and keeps what was typed. As built: a try that is quiet for 3 seconds is left running while the next one starts, and the first answer wins (a hard 3 second cut would refuse everyone on a slow database that still answers); `send-gmail.js` says "This email was not sent." without "Press Send again", because the Email owners tab on `assets.html` shows the same words and its Send emails every customer again; `job-client-message.js` says "Nothing was sent. Try again." because its two buttons are not called Send.
 
 Part B, no double sends (own PR, after PR 935, which changes `send-recorded-email.js` and `email-compose.js`):
 4. Today, if the database drops after Gmail has sent, `sendRecordedEmail` throws and the person sees an error, so they send it twice. After Gmail says sent, saving is tried 3 times (safe to repeat: an existing row for that Gmail id is reused). The Gmail send itself is never repeated by the app.
 5. Still not saved: the answer is a success with `saving: true`, the window closes and a message says "Sent. Still saving it to the job." No thread id yet, so every `onSent` and every caller of `sendRecordedEmail` / `sendAsUser` must cope with none.
 6. It finishes by itself: the 5 minute Gmail sync already brings in mail sent from sales@, but without the job or the sender. The email carries a header with the job, kind and sender ids; the sync reads it only on mail our own mailbox sent, and then links the job and the sender. To settle in the build: the ids go out to the client in that header (random ids, no names); sign them or use one random reference if a review prefers.
+
+To ask Cooper with part B: the Email owners tab on `assets.html` resends to every customer when some failed. Its button should send only to the ones that failed (`assets.html`, not in the yes for this item).
 
 Decided against: sending the email again by itself (the client could get it twice), and an Admin alert for each blip (noise).
 

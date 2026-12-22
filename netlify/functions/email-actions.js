@@ -28,6 +28,7 @@
 
 const fetch = require('node-fetch');
 const { requireActiveUser } = require('./_shared/require-active-user');
+const { refusedAnswer } = require('./_shared/check-caller');
 const { startMailboxWork } = require('./_shared/gmail-sync');
 const { selfBaseUrl } = require('./_shared/site-url');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
@@ -49,7 +50,10 @@ class Refused extends Error {}
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
   const auth = await requireActiveUser(event);
-  if (!auth) return json(403, { ok: false, error: 'Not signed in.' });
+  if (!auth) {
+    const { statusCode, error } = refusedAnswer(event, 'Nothing was changed. Try again.');
+    return json(statusCode, { ok: false, error });
+  }
   const admin = auth.supabaseAdmin;
   const userId = auth.user.id;
   let body;
