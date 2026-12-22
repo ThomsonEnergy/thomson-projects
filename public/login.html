@@ -47,6 +47,21 @@
       </form>
       <div id="msg"></div>
 
+      <!-- Two-step code (Admin and Finance, backlog item 15): after the password, or after a password
+           reset, for anyone who has a code set up -->
+      <form id="code-form" style="display:none;">
+        <h2 style="margin:0 0 4px;">Two-step code</h2>
+        <p class="subtitle" style="margin:0 0 10px; font-size:13px;">Type the 6 digit code from the authenticator app on your phone.</p>
+        <input type="text" id="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" pattern="[0-9 ]*" style="font-size:22px; letter-spacing:6px; text-align:center;" />
+        <div style="margin-top:14px;">
+          <button type="submit" style="width:100%">Log in</button>
+        </div>
+        <div style="text-align:center; margin-top:10px;">
+          <a href="#" id="code-cancel" class="link-quiet" style="font-size:13px;">Use a different login</a>
+        </div>
+        <div id="code-msg"></div>
+      </form>
+
       <!-- Forgot? - contact an admin, or email yourself a link to set a new password -->
       <form id="forgot-form" style="display:none; margin-top:18px; padding-top:16px; border-top:1px solid var(--border);">
         <p style="margin:0 0 4px; font-size:14px;">Forgotten your password? Contact your admin, or put your email in below and we'll send you a link to set a new password.</p>
@@ -72,36 +87,71 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=181"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
+  <script src="/js/sign-in.js?v=1"></script>
   <script src="/js/circuit-background.js?v=17"></script>
   <script>
     addCircuitBackground(0.06);
     const landingPage = '/home.html';
 
-    // Every sign-in try is recorded by the server (record-login.js): who, when, from where, and
-    // whether this browser has been used by that person before. The id below only marks this
-    // browser; it never leaves TEops. The record is sent with keepalive, so it finishes after the
-    // page has moved on and never holds up the sign-in.
-    function deviceId() {
-      let id = localStorage.getItem('te_device');
-      if (!id) {
-        id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
-        localStorage.setItem('te_device', id);
-      }
-      return id;
+    // Every sign-in try is recorded by the server (recordLogin, js/sign-in.js). Someone with a
+    // two-step code set up types it before they are in (backlog item 15): the database and the
+    // functions refuse their session until then, whatever this page does.
+    async function goIn(reset) {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) recordLogin({ ok: true, reset }, session.access_token);
+      window.location.href = landingPage;
     }
-    function recordLogin(what, token) {
-      try {
-        fetch('/.netlify/functions/record-login', {
-          method: 'POST',
-          keepalive: true,
-          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-          body: JSON.stringify({ ...what, device: deviceId() }),
-        }).catch((err) => console.error('Sign-in record failed:', err));
-      } catch (err) {
-        console.error('Sign-in record failed:', err);
+
+    let afterCode = null; // what happens once the code is right
+    async function finishSignIn(then) {
+      if (await codeStepNeeded()) {
+        afterCode = then;
+        document.getElementById('login-form').style.display = 'none';
+        document.getElementById('forgot-form').style.display = 'none';
+        document.getElementById('reset-form').style.display = 'none';
+        document.getElementById('code-form').style.display = 'block';
+        document.getElementById('code').focus();
+        return;
       }
+      await then();
     }
+
+    document.getElementById('code-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('code-msg');
+      const box = document.getElementById('code');
+      const btn = e.target.querySelector('button[type="submit"]');
+      msg.innerHTML = '';
+      btn.disabled = true; btn.textContent = 'Checking...';
+      const result = await verifyCode(box.value);
+      btn.disabled = false; btn.textContent = 'Log in';
+      if (result.ended) { // the sign-in was ended meanwhile (Reset, or Log out elsewhere)
+        showPasswordForm();
+        document.getElementById('msg').innerHTML = `<div class="error-box">${escapeHtml(result.error)}</div>`;
+        return;
+      }
+      if (result.error) {
+        msg.innerHTML = `<div class="error-box">${escapeHtml(result.error)}</div>`;
+        box.value = ''; box.focus();
+        return;
+      }
+      if (afterCode) await afterCode();
+    });
+
+    function showPasswordForm() {
+      afterCode = null;
+      document.getElementById('code-msg').innerHTML = '';
+      document.getElementById('code-form').style.display = 'none';
+      document.getElementById('login-form').style.display = 'block';
+      document.getElementById('email').focus();
+    }
+
+    document.getElementById('code-cancel').addEventListener('click', async (e) => {
+      e.preventDefault();
+      await supabaseClient.auth.signOut({ scope: 'local' });
+      showPasswordForm();
+    });
 
     document.getElementById('login-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -116,8 +166,7 @@
         msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`;
         return;
       }
-      recordLogin({ ok: true }, data.session.access_token);
-      window.location.href = landingPage;
+      await finishSignIn(() => goIn(false));
     });
 
     document.getElementById('forgot-link').addEventListener('click', (e) => {
@@ -194,16 +243,26 @@
         if (error) { showLinkExpired(); return; }
         recoveryUsed = true;
       }
-      const { error } = await supabaseClient.auth.updateUser({ password });
-      if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (session) recordLogin({ ok: true, reset: true }, session.access_token);
-      window.location.href = landingPage;
+      // A reset link proves the email, not the phone: with a code set up, the code comes first.
+      await finishSignIn(async () => {
+        const { error } = await supabaseClient.auth.updateUser({ password });
+        if (error) {
+          document.getElementById('code-form').style.display = 'none';
+          document.getElementById('reset-form').style.display = 'block';
+          msg.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`;
+          return;
+        }
+        await goIn(true);
+      });
     });
 
-    // If already logged in, skip straight to the landing page.
-    if (!isRecovery) supabaseClient.auth.getSession().then(({ data: { session } }) => {
-      if (session) window.location.href = landingPage;
+    // Already logged in: straight to the landing page, or to the code step when the sign-in stopped
+    // at the password (the app sends a session like that back here, and a reload or the home screen
+    // icon lands here too). That sign-in is recorded once the code is typed.
+    if (!isRecovery) supabaseClient.auth.getSession().then(async ({ data: { session } }) => {
+      if (!session) return;
+      if (await codeStepNeeded()) await finishSignIn(() => goIn(false));
+      else window.location.href = landingPage;
     });
   </script>
 </body>

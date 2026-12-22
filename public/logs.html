@@ -66,7 +66,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=181"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     const PAGE_SIZE = 50;
@@ -117,7 +117,7 @@
 
       const rowsHtml = entries.map(e => `
         <div style="display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
-          <span>${escapeHtml(e.profiles?.full_name || 'Someone')}${e.description && e.description !== 'Signed in' ? ` <span style="color:var(${e.action === 'failed' ? '--red' : '--muted'});">${escapeHtml(e.description)}</span>` : ''}</span>
+          <span>${escapeHtml(e.profiles?.full_name || 'Someone')}${e.description && e.description !== 'Signed in' ? ` <span style="color:var(${['failed', 'unreported', 'code_missing', 'two_step_reset'].includes(e.action) ? '--red' : '--muted'});">${escapeHtml(e.description)}</span>` : ''}</span>
           <span class="subtitle">${fmtWhen(e.created_at)}</span>
         </div>`).join('');
 

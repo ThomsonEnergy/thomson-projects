@@ -761,10 +761,11 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=181"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
   <script src="/js/new-hire.js?v=1"></script>
   <script src="/js/staff-xero-link.js?v=1"></script>
+  <script src="/js/two-step-reset.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let portfolioPhotos = [];
@@ -1805,6 +1806,7 @@
                       ${u.active ? 'Deactivate' : 'Reactivate'}
                     </button>
                     <button class="secondary set-password-btn" data-id="${u.id}" data-name="${escapeHtml(u.full_name || u.email || '')}" style="margin-top:4px;">Set password</button>
+                    ${twoStepResetButtonHtml(u)}
                     <a class="btn secondary" href="/staff.html?id=${u.id}&edit=1" style="margin-top:4px;">Edit employee</a>
                   </td>
                 </tr>
@@ -2000,6 +2002,7 @@
             btn.disabled = false;
           });
         });
+        wireTwoStepResetButtons(listEl, authedFetch, loadUsers);
 
       } catch (err) {
         listEl.innerHTML = `<div class="error-box">${err.message}</div>`;

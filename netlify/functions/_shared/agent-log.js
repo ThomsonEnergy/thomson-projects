@@ -29,6 +29,7 @@ const AGENTS = {
   'archive-completed-jobs': { label: 'Archive completed jobs (nightly)', every: 1440 },
   'sweep-job-booked': { label: 'Job Booked check (nightly)', every: 1440 },
   'sweep-quote-expiry': { label: 'Quote and variation expiry (nightly)', every: 1440 },
+  'sweep-sign-ins': { label: 'Sign-in sweep: sign-ins the page did not report, two-step set ups (every 10 minutes)', every: 10 },
   'sweep-licence-expiry': { label: 'Licence and insurance expiry (nightly)', every: 1440 },
   'ops-digest': { label: 'Ops manager 5am digest', every: 1440 },
   'remind-client-bookings': { label: 'Client not told of booking (7am reminder)', every: 1440 },

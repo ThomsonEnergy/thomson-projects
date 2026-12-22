@@ -36,7 +36,7 @@
     <div id="pu-content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=181"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/document-signing.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -49,7 +49,9 @@
     // Only ever go back to a page on this site: one leading slash, then not another slash
     // or a backslash (browsers read "/\evil.com" as "//evil.com"). Anything else goes Home.
     const rawNext = params.get('next') || '';
-    const nextUrl = /^\/(?![\/\\])/.test(rawNext) ? rawNext : '/home.html';
+    // Only a page on this site, worked out the way the browser will (a backslash or a tab after the
+    // first slash cannot send anyone to another site).
+    const nextUrl = (() => { try { const u = new URL(rawNext, location.origin); return rawNext.startsWith('/') && u.origin === location.origin ? u.pathname + u.search + u.hash : '/home.html'; } catch (e) { return '/home.html'; } })();
 
     let myUserId;
     let myName = '';

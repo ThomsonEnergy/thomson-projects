@@ -5,6 +5,11 @@
 //
 //   checkCaller(event, { name, roles })   { supabaseAdmin, user, role }, or null: answer 401/403 and stop.
 //                                         roles: leave out for any active staff member
+//                                         beforeSetUp: true lets an Admin or Finance login that
+//                                         has not set up two-step login yet through (record-login
+//                                         only, so that sign-in is on record)
+//   claimsOf(token)                       what the login token says (session_id, aal), or {}; only
+//                                         after the auth server has checked the token
 //   refusedAnswer(event, offlineWords)    after a null, the answer in words a person can act on:
 //                                         { statusCode, error }. offlineWords: what did not happen, and
 //                                         what to press
@@ -93,10 +98,25 @@ function untilAnswered(read) {
   });
 }
 
-// why the last check on this request said no: offline | signed_out | inactive | role
+// why the last check on this request said no: offline | signed_out | code_needed | set_up_needed |
+// inactive | role
 const refusals = new WeakMap();
 
-async function checkCaller(event, { name, roles }) {
+function claimsOf(token) {
+  try { return JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8')) || {}; } catch (e) { return {}; }
+}
+
+// Two-step login (backlog item 15, part 3), the same rules as the database gate (login_state(),
+// migration 20270215000000): someone with a code set up counts only once they have typed it this
+// session (the token's level is aal2), and Admin and Finance set one up first once two-step login
+// is in use on the project.
+const SET_UP_ROLES = ['admin', 'finance'];
+function codeStepDone(user, token) {
+  if (!(user.factors || []).some((f) => f.status === 'verified')) return true;
+  return claimsOf(token).aal === 'aal2';
+}
+
+async function checkCaller(event, { name, roles, beforeSetUp }) {
   const refuse = (reason, detail) => {
     refusals.set(event, reason);
     console.error(`${name}: refused (${reason})`, detail);
@@ -114,6 +134,7 @@ async function checkCaller(event, { name, roles }) {
     const saidNo = !login.message || [400, 401, 403, 404].includes(login.status);
     return refuse(saidNo ? 'signed_out' : 'offline', `login check: ${login.message || 'no user returned'}`);
   }
+  if (!codeStepDone(user, token)) return refuse('code_needed', `${user.id}: two-step code not typed this session`);
 
   // retry(false): untilAnswered does the trying again, not the library as well
   const found = await untilAnswered((signal) => supabaseAdmin
@@ -127,6 +148,11 @@ async function checkCaller(event, { name, roles }) {
   const profile = found.data;
   if (!profile || !profile.active) return refuse('inactive', `${user.id}: ${profile ? 'marked inactive' : 'no profile'}`);
   if (roles && !roles.includes(profile.role)) return refuse('role', `${user.id} has role ${profile.role}`);
+  if (!beforeSetUp && SET_UP_ROLES.includes(profile.role) && claimsOf(token).aal !== 'aal2') {
+    const inUse = await untilAnswered((signal) => supabaseAdmin.rpc('two_step_in_use').retry(false).abortSignal(signal));
+    if (inUse.message) return refuse('offline', `two-step check for ${user.id}: ${inUse.message}`);
+    if (inUse.data === true) return refuse('set_up_needed', `${user.id}: ${profile.role} with no two-step code yet`);
+  }
 
   refusals.delete(event);
   return { supabaseAdmin, user, role: profile.role };
@@ -136,9 +162,11 @@ function refusedAnswer(event, offlineWords) {
   switch (refusals.get(event)) {
     case 'offline': return { statusCode: 503, error: `TEops lost its connection for a moment. ${offlineWords}` };
     case 'signed_out': return { statusCode: 403, error: "You've been signed out. Log in again." };
+    case 'code_needed': return { statusCode: 403, error: 'Type your two-step code to carry on: log in again.' };
+    case 'set_up_needed': return { statusCode: 403, error: 'Set up two-step login to carry on: log in again.' };
     case 'inactive': return { statusCode: 403, error: 'Your login is not active. Ask Admin.' };
     default: return { statusCode: 403, error: 'Not authorized' };
   }
 }
 
-module.exports = { getAdminClient, getAuthCheckClient, getUserClient, checkCaller, refusedAnswer };
+module.exports = { getAdminClient, getAuthCheckClient, getUserClient, checkCaller, claimsOf, refusedAnswer };
