@@ -42,9 +42,10 @@ function pgQuote(value) {
 // right email). The oldest wins when two share it; null when there is none. Throws when the lookup
 // itself fails: a failed lookup must not make a duplicate client.
 async function findClientForLead(lead) {
+  const exactly = (v) => String(v).trim().replace(/[\\%_]/g, (m) => '\\' + m);   // ilike without wildcards: Jane@x.com is jane@x.com
   for (const col of ['email', 'phone']) {
     if (!lead[col]) continue;
-    const { data, error } = await supabaseClient.from('clients').select('*').eq(col, lead[col]).order('created_at').limit(1).maybeSingle();
+    const { data, error } = await supabaseClient.from('clients').select('*').ilike(col, exactly(lead[col])).order('created_at').limit(1).maybeSingle();
     if (error) throw error;
     if (data) return data;
   }

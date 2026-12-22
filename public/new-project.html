@@ -163,8 +163,9 @@
 
     document.getElementById('clear-client-btn').addEventListener('click', () => {
       document.getElementById('client-search-input').value = '';
+      const hadClient = !!selectedClientId;
       setSelectedClient(null);
-      if (fillFromLead) fillFromLead();
+      if (fillFromLead && hadClient) fillFromLead();
     });
 
     let clientSearchTimeout = null;
@@ -196,7 +197,10 @@
           row.addEventListener('click', () => {
             const client = data.find(c => c.id === row.dataset.id);
             document.getElementById('client-search-input').value = client.name;
+            const address = document.getElementById('p-address');
+            const leadSite = fillFromLead ? address.value : '';
             setSelectedClient(client);
+            if (leadSite) address.value = leadSite;   // a lead's work stays at the lead's site, whoever the client is
           });
         });
         resultsEl.style.display = 'block';

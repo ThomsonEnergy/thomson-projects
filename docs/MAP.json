@@ -2340,6 +2340,7 @@
 ["fn analyze-meeting-background","t:job_tasks","r"],
 ["fn generate-invoice-notes","t:job_tasks","r"],
 ["home.html","t:job_tasks","r"],
+["js/job-type.js","t:job_tasks","r"],
 ["_shared/approve-variation","t:job_variation_entries","w"],
 ["fn approval-actions","t:job_variation_entries","w"],
 ["fn bill-variations","t:job_variation_entries","w"],

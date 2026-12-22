@@ -41,12 +41,14 @@ module.exports = async (page, { base, shot }) => {
   await db(async (id) => { await supabaseClient.from('time_entries').delete().eq('id', id); }, te);
   await page.reload(); await page.waitForSelector(button, { timeout: 20000 });
   await page.locator(button).scrollIntoViewIfNeeded();
-  // let go halfway
-  const box = await page.locator(button).boundingBox();
-  await page.mouse.move(box.x + 20, box.y + 8); await page.mouse.down(); await page.waitForTimeout(500);
-  await shot('job-holding'); await page.mouse.up(); await page.waitForTimeout(1500);
+  // let go halfway, then the full hold; the page settles first and the press is checked to be on the button
+  await page.waitForTimeout(2500);
+  const press = async () => { await page.locator(button).scrollIntoViewIfNeeded(); const box = await page.locator(button).boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 8); await page.mouse.down(); await page.waitForTimeout(100);
+    must(await page.locator(button).evaluate(b => b.classList.contains('holding')), 'the button is being held'); };
+  await press(); await page.waitForTimeout(400); await shot('job-holding'); await page.mouse.up(); await page.waitForTimeout(1500);
   must(page.url().includes(jobId) && await db(async (id) => !!(await supabaseClient.from('projects').select('id').eq('id', id).maybeSingle()).data, jobId), 'let go early: nothing changed');
-  await page.mouse.down(); await page.waitForTimeout(1200); await page.mouse.up();
+  await press(); await page.waitForTimeout(1200); await page.mouse.up();
   await page.waitForURL(/new-project\.html/, { timeout: 20000 });
   await page.waitForFunction(() => /Using existing client/.test(document.getElementById('selected-client-note').textContent), null, { timeout: 20000 });
   must((await page.textContent('#selected-client-note')).includes(tag), 'quote form uses the existing client');
@@ -66,6 +68,10 @@ module.exports = async (page, { base, shot }) => {
   await page.goto(`${base}/new-project.html?lead_id=${lead2}&template=new_build`);
   await page.waitForFunction(() => /Using existing client/.test(document.getElementById('selected-client-note').textContent), null, { timeout: 20000 });
   must(await page.inputValue('#p-email') === email && await page.inputValue('#p-client') === tag + ' again', 'returning customer picked, blank email kept from the client');
+  await page.waitForTimeout(800);
+  must(await db(async (e) => (await findClientForLead({ email: e.toUpperCase() }))?.email, email) === email && await db(async () => await findClientForLead({ email: 't170%@example.com' })) === null, 'email match ignores capitals, no wildcards');
+  await page.fill('#client-search-input', 'a'); await page.fill('#client-search-input', 'an'); await page.waitForSelector('.client-result'); await page.locator('.client-result').last().click(); await page.waitForTimeout(1000);
+  must((await page.inputValue('#p-address')).startsWith('1 Test St'), 'picking another client keeps the lead site');
   await page.click('#clear-client-btn');
   must(await page.inputValue('#p-email') === '' && await page.inputValue('#p-phone') === phone && await page.inputValue('#p-client') === tag + ' again', 'Clear goes back to the lead alone');
   // a job made from a quote never shows it

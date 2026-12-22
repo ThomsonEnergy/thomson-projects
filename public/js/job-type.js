@@ -65,7 +65,7 @@ async function renderJobType(project, containerId) {
 const JOB_HAS_WORK = ['time_entries', 'schedule_assignments', 'schedule_emails', 'job_windows', 'portal_booking_requests',
   'supplier_bills', 'purchase_orders', 'supplier_quotes', 'supplier_quote_requests', 'invoices', 'payment_milestones', 'lead_rewards', 'job_material_usage',
   'job_service_lines', 'job_sheet_answers', 'job_stcs', 'formbay_forms', 'dnsp_records', 'customer_assets', 'variations', 'job_variation_entries',
-  'job_variation_hours', 'job_variation_materials', 'project_photos', 'project_documents', 'project_field_notes', 'job_tasks', 'site_inspections', 'site_reports',
+  'job_variation_hours', 'job_variation_materials', 'project_photos', 'project_documents', 'project_field_notes', 'site_inspections', 'site_reports',
   'incident_reports', 'staff_bonuses', 'meetings', 'feed_posts', 'chat_messages', 'job_contacts', 'job_client_messages', 'email_job_links', 'review_requests',
   'quote_compliance_answers', 'quote_save_points'].map(t => `${t}!project_id`)
   .concat(['purchase_order_line_items!destination_job_id', 'purchase_order_line_items!for_job_id', 'project_merges!into_project_id', 'project_merges!from_project_id']);
@@ -76,7 +76,7 @@ async function isUntouchedLeadJob(project) {
   const id = project.id;
   const read = async (q) => { const { data, error } = await q; if (error) throw error; return data; };
   await loadJsOnce('/js/lead-client.js?v=1', () => typeof leadContextText === 'function');
-  const [job, lead, stages, others, landed, meetings, offers] = await Promise.all([
+  const [job, lead, stages, others, landed, meetings, offers, tasks] = await Promise.all([
     read(supabaseClient.from('projects').select(`*, ${JOB_HAS_WORK.map((t, i) => `n${i}:${t}(count)`).join(', ')}`).eq('id', id).maybeSingle()),
     read(supabaseClient.from('leads').select('*').eq('id', project.lead_id).maybeSingle()),
     read(supabaseClient.from('cost_centres').select('description, quoted_amount, estimated_labour_cost, estimated_material_cost, invoiced_amount, lines:cost_centre_line_items(count), photos:cost_centre_photo_groups(count)').eq('project_id', id)),
@@ -85,8 +85,9 @@ async function isUntouchedLeadJob(project) {
     read(supabaseClient.from('site_inspections').select('id').eq('landed_project_id', id).limit(1)),
     read(supabaseClient.from('meetings').select('id').contains('project_ids', [id]).limit(1)),
     read(supabaseClient.from('schedule_time_offers').select('id').eq('project_id', id).limit(1)),   // staff may read only some of its columns, so not a count above
+    read(supabaseClient.from('job_tasks').select('id').eq('project_id', id).is('source_task_id', null).limit(1)),   // a next visit task copied from an older job there is not work on this one
   ]);
-  if (!job || !lead || job.source_quote_id || job.merged_into_project_id || others.length || landed.length || meetings.length || offers.length) return false;
+  if (!job || !lead || job.source_quote_id || job.merged_into_project_id || others.length || landed.length || meetings.length || offers.length || tasks.length) return false;
   if (JOB_HAS_WORK.some((t, i) => job[`n${i}`][0].count > 0)) return false;
   if (stages.length > 1 || stages.some(s => s.description || s.lines[0].count || s.photos[0].count
     || [s.quoted_amount, s.estimated_labour_cost, s.estimated_material_cost, s.invoiced_amount].some(Number))) return false;

@@ -275,7 +275,7 @@
 
         const { data: project, error } = await supabaseClient.from('projects').insert({
           name: `${plainText(lead.name) || 'New enquiry'} - ${plainText(lead.ai_title) || sourceLabel(lead.source)}`,
-          sow_text: lead.ai_summary || null,
+          sow_text: lead.ai_summary || '',
           notes: leadContextText(lead),
           client_id: clientId,
           client_name: lead.name,
