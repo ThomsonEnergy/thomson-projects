@@ -20,7 +20,8 @@
     <div class="card" id="join-card"><p class="subtitle">Checking your link...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=181"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
+  <script src="/js/sign-in.js?v=1"></script>
   <script>
     // The page a new hire opens from their private join link (backlog item 131). No login: the code
     // in the link is the check (join-lookup, join-claim). They set a password here, which makes
@@ -81,8 +82,9 @@
         try {
           await post('join-claim', { token, email, password: pw.value });
           try { sessionStorage.removeItem('te-join'); } catch (e2) { /* nothing to clear */ }
-          const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pw.value });
+          const { data: signedIn, error } = await supabaseClient.auth.signInWithPassword({ email, password: pw.value });
           // The login exists either way. If logging in from here fails, the login page works.
+          if (!error && signedIn && signedIn.session) recordLogin({ ok: true }, signedIn.session.access_token);
           window.location.replace(error ? '/login.html' : '/onboarding.html');
         } catch (err) {
           msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;

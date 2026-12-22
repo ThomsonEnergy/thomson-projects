@@ -48,6 +48,8 @@ exports.handler = async (event) => {
       invited_at: u.invited_at || u.created_at,
       last_sign_in_at: u.last_sign_in_at,
       confirmed: !!u.email_confirmed_at,
+      // has a two-step code set up (Reset two-step login shows for them)
+      two_step: (u.factors || []).some(f => f.status === 'verified'),
       full_name: profileById[u.id]?.full_name || u.user_metadata?.full_name || '',
       role: profileById[u.id]?.role || 'staff',
       xero_employee_id: profileById[u.id]?.xero_employee_id || '',

@@ -93,7 +93,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### join.html: Welcome - TEops
 
-- Loads: `supabase-client.js`
+- Loads: `supabase-client.js`, `sign-in.js`
 - Calls functions: `join-claim`, `join-lookup`
 
 ### knowledge.html: Knowledge - TEops
@@ -116,8 +116,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### login.html: Log in - TEops
 
-- Loads: `supabase-client.js`, `circuit-background.js`
-- Calls functions: `record-login`
+- Loads: `supabase-client.js`, `sign-in.js`, `circuit-background.js`
 
 ### logs.html: Logs - Thomson Energy
 
@@ -236,7 +235,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### settings.html: Settings - TEops
 
-- Loads: `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `staff-xero-link.js`, `theme.js`
+- Loads: `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `staff-xero-link.js`, `two-step-reset.js`, `theme.js`
 - Loads when needed: `settings-proposal-pictures.js`, `settings-photo-tags.js`, `settings-rewards.js`, `settings-product-pictures.js`, `settings-products.js`, `settings-email-rules.js`, `settings-inbox.js`, `inspection-templates.js`
 - Calls functions: `check-api-keys-status`, `email-actions`, `get-xero-chart-of-accounts`, `google-oauth-start`, `learn-writing-style`, `link-employee-to-xero`, `list-users`, `lookup-xero-ids`, `preview-email-signature`, `push-pay-rates-to-xero`, `save-api-keys`, `set-user-password`, `sync-gmail-now`, `toggle-user-active`, `verify-dev-mode`
 
@@ -314,6 +313,10 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 - Loads: `supabase-client.js`, `theme.js`
 
+### two-factor.html: Set up two-step login - TEops
+
+- Loads: `supabase-client.js`, `circuit-background.js`
+
 ### vehicle-stock.html: Vehicle Stock - Thomson Energy
 
 - Loads: `supabase-client.js`, `theme.js`
@@ -330,7 +333,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **build-map.js**: Build board map (backlog item 164). Draws every build item, every report with no plan yet and every page, script, function and table on one canvas ... Loaded by: build-board.html.
 - **card-fold.js**: Long text on a card shows its first lines with a "Show all" button under it, so one wordy card does not push the rest of the page down (owner, 7 Dec ... Loaded by: project.html.
 - **chat.js**: Team chat (chat.html). Channels and DMs, threads, photos, files, voice messages, @mentions, job tags (type #) and Sparky (@Sparky answers, job tags ... Loaded by: chat.html. Calls: `chat-after-send`.
-- **circuit-background.js**: Faint wiring diagram behind a page, fixed to the viewport at z-index -1 so it sits under all the page content and never takes clicks. Loaded by: home.html, login.html, supabase-client.js.
+- **circuit-background.js**: Faint wiring diagram behind a page, fixed to the viewport at z-index -1 so it sits under all the page content and never takes clicks. Loaded by: home.html, login.html, supabase-client.js, two-factor.html.
 - **client-cleanup.js**: The clean-up buttons above the list on the Clients page (backlog item 110): Find ABNs and "ABNs to review (n)" for pricing roles; Find duplicates and ... Loaded by: clients.html. Calls: `client-cleanup`, `client-cleanup-background`.
 - **client-due.js**: Quote step 1, a quote the client asked for in the portal (backlog item 74 point 9): who asked, when they need it, and Extend (Admin, Finance, Sales) ... Loaded by: project.html. Calls: `job-client-message`.
 - **client-merge.js**: Client clean-up panels on the Clients page (backlog item 110), loaded on first use by js/client-cleanup.js: openClientMergePanel(keep, { getClients ... Loaded by: client-cleanup.js. Calls: `client-cleanup`.
@@ -437,6 +440,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **settings-rate-cards.js**: Settings > Billable Rates > Commercial agreements (items 46 and 48, spec D1a): the levels a client or a job can be charged at, each a percent off the ... Loaded by: settings.html.
 - **settings-rewards.js**: Settings > Company Details > Lead rewards (backlog item 74b): what a client earns for a job they send us through their referral link. Loaded by: settings.html.
 - **share-with-client.js**: The "client can see" ticks on a job's Photos and Documents tabs (backlog item 74). Loaded by: project.html.
+- **sign-in.js**: Signing in (backlog item 15): the steps login.html and join.html share. Loaded by: join.html, login.html. Calls: `record-login`.
 - **site-inspection.js**: The site inspection page (site-inspection.html?id=, item 112). Loaded by: site-inspection.html.
 - **site-report.js**: The Site report (backlog item 151): what I did, what I used and what is left to do, asked once at clock-out on a job and from the Site report buttons ... Loaded by: supabase-client.js. Calls: `site-report-combine-background`, `site-report-read`.
 - **site-reports-list.js**: Site reports on show (backlog item 151). The report itself is written in js/site-report.js. Loaded by: my-day.html, project.html.
@@ -454,10 +458,11 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **stock-panels.js**: Stocktake and Move stock panels (spec A12). Loaded on demand by supabase-client.js (loadStockPanels) from the Stock page (Stocktake (Warehouse)) and ... Loaded by: supabase-client.js.
 - **stock-picker.js**: Picking or adding a Stock item, the same on every screen (backlog item 121). Loaded by: supabase-client.js.
 - **stock-scan.js**: Scan a part into Stock (docs/IDEAS_BACKLOG.md item 44, spec A12). Loaded by: supabase-client.js. Calls: `read-part-label`.
-- **supabase-client.js**: Fill these in with your own Supabase project values (Settings > API in Supabase). Loaded by: 61 pages, scripts and functions. Calls: `ai-chat`, `ai-chat-status`, `ai-run-action`, `check-solar-compliance`, `extract-credential-doc`, `extract-supplier-invoice`, `generate-client-document-pdf`, `generate-installer-summary`, `generate-solar-tasks`, `price-list-inbox`, `service-job`, `suggest-stage-prebuilds`, `supplier-checks`, `tag-photos-background`.
+- **supabase-client.js**: The anon key is public by design: it only has the access RLS allows. Loaded by: 62 pages, scripts and functions. Calls: `ai-chat`, `ai-chat-status`, `ai-run-action`, `check-solar-compliance`, `extract-credential-doc`, `extract-supplier-invoice`, `generate-client-document-pdf`, `generate-installer-summary`, `generate-solar-tasks`, `price-list-inbox`, `service-job`, `suggest-stage-prebuilds`, `supplier-checks`, `tag-photos-background`.
   - Its top-level functions, in order (one a line, so two branches adding one each do not clash):
     - goToLogin
     - checkSessionAlive
+    - twoStepPage
     - requireLogin
     - policyLaterMarker
     - deferPolicyUpdate
@@ -743,6 +748,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
+- **two-step-reset.js**: "Reset two-step login" button on Settings > Users & Roles (backlog item 15, part 3). Loaded by: settings.html. Calls: `reset-two-factor`.
 - **urgent.js**: Urgent messages (item 162): the Urgent tick on a feed post, a chat message or a task, the red strip at the top of Home that stays until each person ... Loaded by: chat.html, home.html, supabase-client.js, tasks.html.
 - **variation-fixed-editor.js**: The fixed-price (quoted price) variation editor, also the estimate on a schedule of rates one (item 147) (backlog item 43, docs/PROJECT_SPEC.md ... Loaded by: project.html. Calls: `approval-actions`, `create-variation`.
 - **variation-sign.js**: Variations signed by the client (backlog item 147, docs/spec "Variations"): the signing part of each card on the job page's Variations tab. Loaded by: project.html. Calls: `variation-sign`.
@@ -864,10 +870,11 @@ In square brackets: the caller checks the file names (none means it is public by
 - **read-part-label** [requireActiveUser]: Any active logged-in user (the guys scan parts on site). Reads the label with _shared/part-label-ai.js and answers { ok, label }. Called by: js/stock-scan.js. Shared: part-label-ai, require-active-user.
 - **read-supplier-quote** [requirePricingRole]: Body: { quote_id } Pricing roles. Reads a supplier's quote on file (Tally, _shared/supplier-quote-intake.js readSupplierQuote) now: the Supplier ... Called by: js/supplier-quotes.js. Shared: require-pricing-role, supplier-quote-intake.
 - **read-tafe-sheet** [requirePricingRole]: Admin, Finance and Sales only. Body: { file: the .xlsx or .xls as base64 }. Called by: js/tafe-days.js. Shared: require-pricing-role, tafe-sheet.
-- **record-login** [requireActiveUser]: Records staff sign-ins and wrong passwords on the server (backlog item 15). Called by: login.html. Shared: auth-users, client-ip, require-active-user, require-admin.
+- **record-login** [requireActiveUser]: Records staff sign-ins and wrong passwords on the server (backlog item 15). Called by: js/sign-in.js. Shared: auth-users, check-caller, client-ip, require-active-user, require-admin, sign-ins.
 - **refer**: The referral link's server side (backlog item 74b, step 3a). Body { r: <token>, action }: info -> { client: first word of the company name, rewards ... Called by: js/refer.js. Shared: referrals, require-admin.
 - **remind-client-bookings** (5 20,21 * * *): 7am Sydney, every day (netlify.toml runs it at 20:05 and 21:05 UTC; only the 7am one works): a phone notification about a booking that starts within ... Called by: nothing found. Shared: agent-log, job-plan, require-admin, schedule-emails.
 - **remind-leads** (20 20,21 * * *): 7am Sydney, every day (netlify.toml runs it at 20:20 and 21:20 UTC; only the 7am one works): backlog item 39, so no lead gets lost. Called by: nothing found. Shared: agent-log, require-admin.
+- **reset-two-factor** [requireAdmin]: Settings > Users & Roles > Reset two-step login (backlog item 15, part 3). Called by: js/two-step-reset.js. Shared: check-caller, require-admin, sign-ins.
 - **run-supplier-payments** [requireFinanceRole]: Supplier payments (docs/PO_REVIEW.md Delivery 1). Admin / Finance only. Called by: js/po-scan.js, js/supplier-bill-actions.js, supplier-detail.html, suppliers.html. Shared: require-finance-role.
 - **save-api-keys** [requireAdmin]: Admin-only. Saves the integration keys typed on Settings > API Keys. Called by: settings.html. Shared: require-admin.
 - **save-email-attachment** [requireActiveUser]: Saves one attachment of a received email onto a job it is tagged to (backlog item 53): photos -> site-photos/<job id>/<ts>-<name> + a project_photos ... Called by: js/email-job-files.js. Shared: email-attachment-files, gmail-sync, google-client, mailboxes, require-active-user, require-admin, require-pricing-role, supplier-quote-intake.
@@ -897,6 +904,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **sweep-licence-expiry** (15 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Licence expiry agent (migration 20261103000000): 1. Called by: nothing found. Shared: agent-log, require-admin.
 - **sweep-quote-expiry** (10 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. Quotes and fixed-price variations are valid until a date set when they are ... Called by: nothing found. Shared: agent-log, require-admin.
 - **sweep-schedule-repeats** (20 13,14 * * *): Scheduled function (see netlify.toml): just after midnight Sydney time. A weekly repeat on the Schedule (TAFE every Tuesday, the Monday meeting, an ... Called by: nothing found. Shared: agent-log, require-admin.
+- **sweep-sign-ins** (*/10 * * * *): Scheduled function (netlify.toml): every 10 minutes. Backlog item 15, part 3. Called by: nothing found. Shared: agent-log, require-admin, sign-ins.
 - **sync-bugs-to-repo** [requireActiveUser]: Any active logged-in user. Called after every bug/update-idea submission, status change, or comment on the Bugs & Updates page. Called by: bugs.html. Shared: require-active-user.
 - **sync-energy-plans-background** [requireInternal]: Downloads every retailer's current electricity market plans on the NSW and QLD networks from the AER's Consumer Data Right product data into ... Called by: fn sync-energy-plans. Shared: energy-plans, require-admin, require-internal.
 - **sync-energy-plans** (*/15 * * * *): Every 15 minutes (netlify.toml): starts the retail plan download (sync-energy-plans-background.js) when the last good one is over 20 hours old and ... Called by: nothing found. Calls: `sync-energy-plans-background`. Shared: agent-log, require-admin, require-internal, site-url.
@@ -923,7 +931,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **abr**: The ABN Lookup web service (abr.business.gov.au), used by abn-lookup.js (staff lookups in the browser) and the supplier bill reader (checking the ... Used by: _shared/client-abns, _shared/supplier-verify, abn-lookup.
 - **address-parts**: An address in parts as a browser sent it (public/js/address-box.js, item 103), made safe to save. Used by: _shared/portal-requests, _shared/referrals, push-to-pylon, update-invoice-details.
 - **advance-job-stage**: Shared by create-job-from-quote.js (when no deposit is required at all, so there's nothing for a payment webhook to advance later) and the payment ... Used by: _shared/create-job-from-quote, airwallex-webhook, xero-webhook.
-- **agent-log**: How workers report to the ops manager (docs/AI_AGENTS_PLAN.md, migration 20261019010000). Used by: 25 files.
+- **agent-log**: How workers report to the ops manager (docs/AI_AGENTS_PLAN.md, migration 20261019010000). Used by: 26 files.
 - **ai-actions**: Things the AI assistant can do for staff: create / change tasks and book / move / remove people on the Schedule. Used by: ai-chat-background, ai-run-action.
 - **airwallex-client**: Shared Airwallex API client. Used by: get-or-create-payment-link.
 - **apns**: Apple push (APNs) for the TEgo iPhone app. Web push (push.js) cannot reach the app, so push.js sends to iPhone devices through this instead. Used by: _shared/push.
@@ -938,7 +946,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **build-xero-invoice-payload**: Shared by push-invoice-to-xero.js (creates a new Xero DRAFT invoice) and update-invoice-in-xero.js (re-sends the same InvoiceID to update its line ... Used by: _shared/build-xero-credit-note-payload, _shared/lead-rewards, _shared/push-bill-to-xero, _shared/push-invoice-to-xero, _shared/update-invoice-in-xero, sync-sm8-deposits-to-xero.
 - **calc**: A small, safe calculator for the AI assistant. It parses the expression itself (no eval / Function), so all it can ever do is arithmetic. Used by: _shared/sparky-tools.
 - **chat-ai**: Sparky in team chat (docs/AI_AGENTS_PLAN.md "Chat agents"): - Tagger: every new message is matched to a job. Used by: chat-ai-background.
-- **check-caller**: Is the person calling a Netlify function a real, active staff member, and what is their role? The one staff check behind requireActiveUser ... Used by: 7 files.
+- **check-caller**: Is the person calling a Netlify function a real, active staff member, and what is their role? The one staff check behind requireActiveUser ... Used by: 9 files.
 - **claude-json**: The request body for every Claude call. Text cut by character count (clip, slice) can end on half an emoji: JavaScript strings are UTF-16, an emoji ... Used by: 29 files.
 - **client-abns**: The background ABN search for clients (backlog item 110 point 8). Used by: client-cleanup, client-cleanup-background.
 - **client-duplicates**: The client duplicate scan (backlog item 110). Rules first put likely pairs side by side (same ABN, email, phone or name, or one name inside the ... Used by: client-cleanup, client-cleanup-background.
@@ -996,7 +1004,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **referrals**: The referral link (backlog item 74b, step 3a: no money). A client's private link refer.html?r=<clients.referral_token> sends us work with no login ... Used by: _shared/portal-data, refer.
 - **regenerate-invoice-pdf**: Asks generate-client-document-pdf to remake an invoice's PDF, so a PDF that was made while the invoice was unpaid gets its PAID stamp as soon as the ... Used by: _shared/lead-rewards, airwallex-webhook, update-invoice-details, xero-webhook. Calls: `generate-client-document-pdf`.
 - **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. running AI extraction on a ... Used by: 41 files.
-- **require-admin**: Shared helper for admin-only Netlify functions. Used by: 74 files.
+- **require-admin**: Shared helper for admin-only Netlify functions. Used by: 76 files.
 - **require-finance-role**: Like requirePricingRole, but narrower - Admin/Finance only, no Sales. Used by: 13 files.
 - **require-internal**: Server-to-server calls between this site's own functions (a sync starting a background worker, the PDF warmer, the chat sweep, the invoice PDF ... Used by: 28 files.
 - **require-pricing-role**: Like requireAdmin, but for actions that any pricing role (Admin/Finance/ Sales) should be able to trigger - pushing an invoice or timesheets to Xero ... Used by: 47 files.
@@ -1005,6 +1013,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **schedule-emails**: Booking emails to the client and the bits every schedule function shares. Used by: 13 files.
 - **send-recorded-email**: Sends an email through Gmail and records it in TEops (email_threads, emails, email_job_links), so it shows in the Inbox and on the job's Emails tab. Used by: 7 files.
 - **service-jobs**: Price list jobs: disconnect and reconnect at fixed prices (backlog item 109). Used by: 7 files.
+- **sign-ins**: Staff sign-in records (backlog item 15), shared by record-login.js, sweep-sign-ins.js and reset-two-factor.js: a browser's name in plain words, a ... Used by: record-login, reset-two-factor, sweep-sign-ins.
 - **site-report-combine**: The site report combiner (backlog item 169): when two or more people write a Site report on the same job and day, reads them together and returns one ... Used by: site-report-combine-background.
 - **site-report-sort**: The site report sorter (backlog item 151): turns what an electrician said or typed at clock-out into the three parts of the Site report: work done ... Used by: site-report-read.
 - **site-url**: The app's addresses. Used by: 25 files.
@@ -1036,7 +1045,7 @@ In square brackets: the caller checks the file names (none means it is public by
 
 ## Tables
 
-- **activity_log**: writes: _shared/ai-actions, _shared/approve-variation, _shared/client-abns, _shared/create-job-from-quote, _shared/job-plan, _shared/lead-rewards, _shared/portal-invite, _shared/portal-requests, _shared/portal-session, _shared/price-list-intake, _shared/push-bill-to-xero, _shared/referrals, _shared/service-jobs, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/supplier-verify, _shared/time-entry-moves, fn approval-actions, fn client-referral, fn decline-by-client, fn job-client-message, fn pick-time, fn portal-login, fn portal-write, fn price-list-inbox, fn read-electricity-bill, fn record-login, fn run-supplier-payments, fn schedule-client, fn suggest-stage-prebuilds, fn supplier-checks, fn sweep-quote-expiry, fn sync-sm8-deposits-to-xero, fn variation-sign, js/supabase-client.js; reads: js/client-statement.js, logs.html, project.html, stock.html
+- **activity_log**: writes: _shared/ai-actions, _shared/approve-variation, _shared/client-abns, _shared/create-job-from-quote, _shared/job-plan, _shared/lead-rewards, _shared/portal-invite, _shared/portal-requests, _shared/portal-session, _shared/price-list-intake, _shared/push-bill-to-xero, _shared/referrals, _shared/service-jobs, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/supplier-verify, _shared/time-entry-moves, fn approval-actions, fn client-referral, fn decline-by-client, fn job-client-message, fn pick-time, fn portal-login, fn portal-write, fn price-list-inbox, fn read-electricity-bill, fn record-login, fn reset-two-factor, fn run-supplier-payments, fn schedule-client, fn suggest-stage-prebuilds, fn supplier-checks, fn sweep-quote-expiry, fn sweep-sign-ins, fn sync-sm8-deposits-to-xero, fn variation-sign, js/supabase-client.js; reads: js/client-statement.js, logs.html, project.html, stock.html
 - **agent_heartbeats**: writes: _shared/agent-log; reads: _shared/gmail-sync, fn ops-digest, ops.html
 - **agent_runs**: writes: _shared/agent-log, fn ops-digest; reads: ops.html
 - **agent_tasks**: writes: _shared/agent-log, _shared/ops-actions, fn ops-digest, ops.html
@@ -1150,7 +1159,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **product_pictures**: writes: js/settings-product-pictures.js; reads: js/photo-compose.js
 - **products**: writes: js/settings-products.js; reads: js/quote-system-products.js
 - **profile_licences**: writes: js/supabase-client.js, team.html; reads: _shared/create-default-job-tasks, fn check-solar-compliance, fn get-licence-share, fn sweep-licence-expiry, js/home-attention.js, js/staff-editor.js, settings.html, staff.html
-- **profiles**: writes: fn link-employee-to-xero, fn push-pay-rates-to-xero, fn sm8-staff, fn toggle-user-active, js/home-tiles.js, js/jobs-columns.js, js/notifications.js, js/staff-editor.js, js/supabase-client.js, js/theme.js, onboarding.html, settings.html, team.html, timesheets.html; reads: _shared/ai-actions, _shared/build-email-signature, _shared/chat-ai, _shared/check-caller, _shared/compute-labour-cost, _shared/email-agent, _shared/invoice-items, _shared/job-actuals, _shared/job-plan, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/send-recorded-email, _shared/sm8-labour, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/variation-lines, _shared/writing-style, bugs.html, fleet.html, fn ai-chat-background, fn analyze-meeting-background, fn approval-actions, fn client-cleanup, fn client-cleanup-background, fn create-variation, fn delete-variation, fn email-actions, fn job-client-message, fn list-users, fn pick-time, fn portal-write, fn push-timesheets-to-xero, fn record-login, fn remind-client-bookings, fn remind-leads, fn send-gmail, fn send-notifications, fn sm8-copy-attachments-background, fn sweep-licence-expiry, fn sync-bugs-to-repo, fn sync-leave-balances, home.html, inbox.html, js/app-tour.js, js/book-people.js, js/chat.js, js/feed.js, js/global-search.js, js/home-attention.js, js/hr-shared.js, js/job-contacts.js, js/job-schedule.js, js/leads-staff.js, js/plan-chart.js, js/referral-chip.js, js/settings-email-rules.js, js/writing-help.js, letter.html, logs.html, meetings.html, policy-update.html, project.html, schedule.html, staff.html, tasks.html
+- **profiles**: writes: fn link-employee-to-xero, fn push-pay-rates-to-xero, fn sm8-staff, fn toggle-user-active, js/home-tiles.js, js/jobs-columns.js, js/notifications.js, js/staff-editor.js, js/supabase-client.js, js/theme.js, onboarding.html, settings.html, team.html, timesheets.html; reads: _shared/ai-actions, _shared/build-email-signature, _shared/chat-ai, _shared/check-caller, _shared/compute-labour-cost, _shared/email-agent, _shared/invoice-items, _shared/job-actuals, _shared/job-plan, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/send-recorded-email, _shared/sign-ins, _shared/sm8-labour, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/variation-lines, _shared/writing-style, bugs.html, fleet.html, fn ai-chat-background, fn analyze-meeting-background, fn approval-actions, fn client-cleanup, fn client-cleanup-background, fn create-variation, fn delete-variation, fn email-actions, fn job-client-message, fn list-users, fn pick-time, fn portal-write, fn push-timesheets-to-xero, fn remind-client-bookings, fn remind-leads, fn send-gmail, fn send-notifications, fn sm8-copy-attachments-background, fn sweep-licence-expiry, fn sync-bugs-to-repo, fn sync-leave-balances, home.html, inbox.html, js/app-tour.js, js/book-people.js, js/chat.js, js/feed.js, js/global-search.js, js/home-attention.js, js/hr-shared.js, js/job-contacts.js, js/job-schedule.js, js/leads-staff.js, js/plan-chart.js, js/referral-chip.js, js/settings-email-rules.js, js/writing-help.js, letter.html, logs.html, meetings.html, policy-update.html, project.html, schedule.html, staff.html, tasks.html
 - **profiles_pay_rates_secure**: reads: js/staff-editor.js, onboarding.html, settings.html
 - **profiles_sensitive_secure**: reads: incident.html, js/hr-shared.js, js/staff-editor.js, onboarding.html, staff.html
 - **project_documents**: writes: _shared/create-job-from-quote, _shared/formbay-sync, _shared/portal-requests, _shared/supplier-quote-intake, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sm8-copy-attachments-background, js/supabase-client.js, js/supplier-quotes.js, project.html; reads: _shared/portal-data, fn check-solar-compliance, fn read-electricity-bill, js/email-job-files.js
@@ -1186,7 +1195,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **staff_files**: writes: staff.html
 - **staff_invites**: writes: fn create-staff-invite, fn join-claim; reads: _shared/staff-invites, js/new-hire.js
 - **staff_kpis**: writes: staff.html
-- **staff_logins**: writes: fn record-login
+- **staff_logins**: writes: fn record-login, fn sweep-sign-ins
 - **staff_referral_links**: reads: _shared/referrals, fn get-review-request, fn submit-review
 - **staff_warnings**: writes: js/hr-shared.js; reads: incident.html, letter.html, settings.html, staff.html
 - **stock_low_flags**: reads: fn ops-digest, ops.html, stock.html
@@ -1239,7 +1248,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **clockout_asks_me**: js/supabase-client.js
 - **compute_overhead_rates**: _shared/compute-labour-cost
 - **create_feed_post**: js/feed.js
-- **create_notification**: _shared/agent-log, _shared/approve-variation, _shared/email-agent, _shared/formbay-sync, _shared/job-plan, _shared/knowledge-reader, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/service-jobs, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, fn client-cleanup-background, fn decline-by-client, fn email-actions, fn notify-test, fn pick-time, fn portal-write, fn record-login, fn remind-client-bookings, fn remind-leads, fn send-notifications, fn submit-review, fn sweep-licence-expiry, fn sweep-quote-expiry
+- **create_notification**: _shared/agent-log, _shared/approve-variation, _shared/email-agent, _shared/formbay-sync, _shared/job-plan, _shared/knowledge-reader, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/service-jobs, _shared/sign-ins, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, fn client-cleanup-background, fn decline-by-client, fn email-actions, fn notify-test, fn pick-time, fn portal-write, fn remind-client-bookings, fn remind-leads, fn send-notifications, fn submit-review, fn sweep-licence-expiry, fn sweep-quote-expiry
 - **edit_feed_comment**: js/feed.js
 - **edit_feed_post**: js/feed.js
 - **edit_invoice_lines**: fn update-invoice-lines
@@ -1295,6 +1304,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **material_unit_set**: js/stock-kinds.js
 - **my_pending_documents**: js/supabase-client.js, policy-update.html
 - **my_staff_link**: js/my-link.js
+- **new_two_step_set_ups**: fn sweep-sign-ins
 - **overhead_people_calc**: _shared/compute-labour-cost
 - **plan_capacity**: _shared/job-plan, js/job-window.js, js/plan-chart.js
 - **po_create_stock_pull**: js/supabase-client.js, project.html
@@ -1316,6 +1326,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **register_ios_push_device**: js/native.js
 - **report_incident**: my-day.html
 - **request_licence_update**: staff.html, team.html
+- **reset_two_step**: fn reset-two-factor
 - **save_quote_stages**: js/quote-autosave.js
 - **schedule_offer_token**: js/job-schedule.js
 - **schedule_repeat_add**: js/schedule-repeat.js
@@ -1365,6 +1376,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **tool_create**: tools.html
 - **tool_update**: tools.html
 - **tour_done**: js/app-tour.js
+- **unreported_sign_ins**: fn sweep-sign-ins
 - **urgent_seen**: js/urgent.js
 - **variation_material_add**: project.html
 - **variation_material_delete**: project.html

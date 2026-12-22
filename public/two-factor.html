@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<!-- Two-step login set up (backlog item 15, part 3). Admin and Finance logins with no authenticator
+     code yet are sent here by the shared session check as /two-factor.html?next=<path>. Always the
+     dark theme, like the login page. Uses only the Supabase browser library (auth.mfa); the server
+     rules that make the code required live in the database and the shared session check. -->
+<title>Set up two-step login - TEops</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#12161c" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Michroma&family=Orbitron:wght@400;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/client-page.css?v=1" />
+<style>
+  .te-te { color: #36379A; font-weight: 800; }
+  .te-ops { color: #0072BC; font-weight: 400; }
+  html[data-theme="dark"] .te-te { color: #8F90E6; }
+  html[data-theme="dark"] .te-ops { color: #3FA3E8; }
+
+  .tf-steps { font-size: 14px; }
+  .tf-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; }
+  #tf-qr { display: block; width: 180px; height: 180px; padding: 10px; background: #ffffff; border-radius: 8px; margin: 8px 0; }
+  #tf-secret { display: inline-block; font-size: 14px; letter-spacing: 1px; word-break: break-all; user-select: all; }
+  #tf-code { font-size: 22px; letter-spacing: 6px; text-align: center; max-width: 200px; }
+
+  /* Move 6 from docs/MOTION.md, button to progress: while the code is checked the label fades and
+     the button fills as a bar, then turns back (or the page moves on). Also stops a double tap. */
+  .tf-progress { position: relative; overflow: hidden; }
+  .tf-progress::after { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.22); transform: scaleX(0); transform-origin: left; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .tf-progress.busy { color: transparent; pointer-events: none; }
+  .tf-progress.busy::after { opacity: 1; animation: tf-bar 1.4s ease-out forwards; }
+  @keyframes tf-bar { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
+  @media (prefers-reduced-motion: reduce) { .tf-progress.busy::after { animation: none; transform: scaleX(0.9); } }
+</style>
+<script src="/js/vendor/supabase-2.js?v=1"></script>
+</head>
+<body class="client-page">
+  <div class="wrap" style="max-width:720px; padding-top:48px;">
+    <h1 style="font-family:'Orbitron', sans-serif; font-weight:400; font-size:28px; letter-spacing:1px; line-height:1.1; margin:0 0 18px; text-align:center;"><span class="te-te">TE</span><span class="te-ops">ops</span></h1>
+    <div class="card">
+      <h2 style="margin:0 0 4px;">Set up two-step login</h2>
+      <p class="subtitle" style="margin:0 0 16px;">Admin and Finance logins need a code from your phone as well as the password, so a stolen password alone gets nobody in.</p>
+
+      <p id="tf-loading" class="subtitle">Getting your code ready...</p>
+
+      <div id="tf-setup" class="tf-steps" style="display:none;">
+        <p style="margin:0 0 14px;"><strong>1.</strong> Get an authenticator app on your phone: Google Authenticator, Microsoft Authenticator, or the Passwords app on an iPhone.</p>
+        <div class="tf-cols">
+          <div>
+            <strong>2.</strong> Scan this code with the app.
+            <img id="tf-qr" alt="Code to scan with the authenticator app" />
+            <a href="#" id="tf-open" style="font-size:13px;">On this phone? Open it in the authenticator app</a>
+            <p style="margin:10px 0 0; font-size:13px;">Can't scan? Type this key:<br><code id="tf-secret"></code></p>
+          </div>
+          <form id="tf-form" autocomplete="off">
+            <p style="margin:0 0 6px;"><strong>3.</strong> Type the 6 digit code the app shows.</p>
+            <input id="tf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+            <div style="margin-top:12px;">
+              <button type="submit" id="tf-verify" class="tf-progress">Turn on two-step login</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="tf-msg"></div>
+      <div style="text-align:center; margin-top:16px;">
+        <a href="#" id="tf-logout" class="link-quiet" style="font-size:13px;">Not you? Log out</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/supabase-client.js?v=182"></script>
+  <script src="/js/circuit-background.js?v=17"></script>
+  <script>
+    addCircuitBackground(0.06);
+    const $ = (id) => document.getElementById(id);
+    const msg = $('tf-msg');
+    const raw = new URLSearchParams(location.search).get('next') || '';
+    const next = raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/two-factor.html') ? raw : '/home.html';
+
+    // A missed setting at Supabase (or any other failure to start) never traps anyone: they carry on
+    // and are asked again the next time they open TEops.
+    function showCarryOn(text) {
+      $('tf-loading').style.display = 'none';
+      msg.innerHTML = `<div class="error-box">${escapeHtml(text)}</div>
+        <div style="margin-top:12px;"><button type="button" id="tf-later">Carry on</button></div>`;
+      $('tf-later').addEventListener('click', () => {
+        sessionStorage.setItem('te-two-step-later', '1');
+        location.replace(next);
+      });
+    }
+
+    async function start() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) { location.replace('/login.html'); return; }
+
+      const { data: factors, error: listError } = await supabaseClient.auth.mfa.listFactors();
+      if (listError) { showCarryOn('Two-step login could not be set up just now. Refresh to try again.'); return; }
+      if (factors.totp.length) {
+        const { data: aal } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+        location.replace(aal?.currentLevel === 'aal2' ? next : '/login.html'); // the login page asks for the code
+        return;
+      }
+
+      // Clear any set up that was started and never finished, so the new code is the only one.
+      for (const f of factors.all) {
+        if (f.factor_type === 'totp' && f.status === 'unverified') await supabaseClient.auth.mfa.unenroll({ factorId: f.id });
+      }
+
+      const { data: enrolled, error } = await supabaseClient.auth.mfa.enroll({ factorType: 'totp', issuer: 'TEops' });
+      if (error) {
+        const off = error.code === 'mfa_totp_enroll_not_enabled' || /disabled|not enabled/i.test(error.message || '');
+        showCarryOn(off
+          ? 'Two-step login is not switched on for TEops yet, so it cannot be set up today. Carry on, and you will be asked again the next time you open TEops.'
+          : 'Two-step login could not be set up just now. Refresh to try again.');
+        return;
+      }
+
+      const qr = enrolled.totp.qr_code;
+      $('tf-qr').src = qr.startsWith('data:') ? qr : `data:image/svg+xml;utf8,${encodeURIComponent(qr)}`;
+      $('tf-open').href = enrolled.totp.uri;
+      $('tf-secret').textContent = enrolled.totp.secret.replace(/(.{4})/g, '$1 ').trim();
+      $('tf-loading').style.display = 'none';
+      $('tf-setup').style.display = 'block';
+
+      const codeBox = $('tf-code');
+      const btn = $('tf-verify');
+      $('tf-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (btn.classList.contains('busy')) return;
+        const code = codeBox.value.replace(/\s/g, '');
+        if (!/^\d{6}$/.test(code)) {
+          msg.innerHTML = '<div class="error-box">Type the 6 digit code the app shows.</div>';
+          codeBox.focus();
+          return;
+        }
+        msg.innerHTML = '';
+        btn.classList.add('busy');
+        const { error: verifyError } = await supabaseClient.auth.mfa.challengeAndVerify({ factorId: enrolled.id, code });
+        if (verifyError) {
+          btn.classList.remove('busy');
+          msg.innerHTML = '<div class="error-box">That code is not right. The code changes every 30 seconds: type the one showing now.</div>';
+          codeBox.value = '';
+          codeBox.focus();
+          return;
+        }
+        msg.innerHTML = '<div class="success-box">Two-step login is on. From now on TEops asks for a code from your phone each time you log in.</div>';
+        setTimeout(() => location.replace(next), 1500);
+      });
+      codeBox.focus();
+    }
+
+    $('tf-logout').addEventListener('click', async (e) => {
+      e.preventDefault();
+      await supabaseClient.auth.signOut();
+      location.replace('/login.html');
+    });
+
+    start().catch(() => showCarryOn('Two-step login could not be set up just now. Refresh to try again.'));
+  </script>
+</body>
+</html>

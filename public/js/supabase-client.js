@@ -1,5 +1,4 @@
-// Fill these in with your own Supabase project values (Settings > API in Supabase).
-// The anon key is safe to expose in the browser, it only has the access RLS allows.
+// The anon key is public by design: it only has the access RLS allows.
 const SUPABASE_URL = 'https://ziakpklnzkbbjjnqgkmz.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InppYWtwa2xuemtiYmpqbnFna216Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcwOTg2OTIsImV4cCI6MjEwMjY3NDY5Mn0.xuEorSGdx9rI_ySM6V4MOxoQLOTD1OCWdrSXKMKnFAE';
 
@@ -8,10 +7,8 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 // cache for ten minutes after the database was fixed. no-cache makes every request go to Supabase.
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { 'Cache-Control': 'no-cache' } } });
 
-// Logging out anywhere ends every session for that user (signOut's default
-// scope is global), but other tabs and devices keep a copy of the old token
-// and only find out when the server rejects it ("Admin access required").
-// These checks notice that and send them to the login page instead.
+// Log out ends every session of that login (signOut's default scope is global). Other tabs and
+// devices learn it when the server refuses their old token; these checks send them to login.
 const onLoginPage = window.location.pathname.endsWith('/login.html');
 
 function goToLogin() {
@@ -35,12 +32,14 @@ document.addEventListener('click', (e) => {
 // Asks Supabase whether this browser's session is still alive. Only a
 // definite rejection logs out: offline or a server hiccup leaves it alone.
 let sessionCheck = null;
+let checkedUser = null; // as Supabase gave it at the last check
 function checkSessionAlive() {
   if (sessionCheck) return sessionCheck;
   sessionCheck = (async () => {
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) return false;
-    const { error } = await supabaseClient.auth.getUser();
+    const { data, error } = await supabaseClient.auth.getUser();
+    if (data && data.user) checkedUser = data.user;
     if (error && (error.status === 401 || error.status === 403 || /session.*not.*found|user.*not.*found/i.test(error.message || ''))) {
       await supabaseClient.auth.signOut({ scope: 'local' });
       goToLogin();
@@ -77,23 +76,28 @@ if (!onLoginPage) {
   };
 }
 
+// Two-step login (item 15): code not typed, to login.html; Admin or Finance with none, set one up.
+async function twoStepPage(profile) {
+  if (!checkedUser) return null;
+  if ((checkedUser.factors || []).some((f) => f.status === 'verified')) {
+    const { data } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+    return data && data.currentLevel !== 'aal2' ? '/login.html' : null;
+  }
+  try { if (sessionStorage.getItem('te-two-step-later')) return null; } catch (e) { /* blocked */ }
+  return profile && isFinanceRole(profile.role) ? '/two-factor.html?next=' + encodeURIComponent(location.pathname + location.search) : null;
+}
+
 async function requireLogin() {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) {
     window.location.href = '/login.html';
     return null;
   }
-  // Every page calls requireLogin() as its first act, so this is the one
-  // shared place to send incomplete onboarding to the onboarding page -
-  // covers all pages without editing each one individually. "Finish later"
-  // on that page lets them into the app until their next login, with a
-  // banner on every page until it's done.
+  // Every page calls this first: the one place that sends a person to onboarding, a policy update
+  // or two-step login. "Later" on onboarding or a policy lasts until the next login, with a banner.
   const path = window.location.pathname;
   const gated = !path.endsWith('/onboarding.html') && !path.endsWith('/policy-update.html');
-  // The session check, the one profile read (shared through getMyProfile by
-  // the nav, theme and role checks) and the pending documents check all go
-  // out together. A failed pending check (e.g. code deployed before its
-  // migration) never blocks anyone.
+  // All four go out together; a failed pending check never blocks anyone.
   const [alive, profile, pending, asked] = await Promise.all([
     checkSessionAlive(),
     getMyProfile(),
@@ -101,6 +105,8 @@ async function requireLogin() {
     gated ? myLicenceAlerts(session.user.id) : Promise.resolve(null),
   ]);
   if (!alive) return null;
+  const twoStep = await twoStepPage(profile);
+  if (twoStep) { window.location.replace(twoStep); return null; }
   showLicenceUpdateBar(asked);
 
   if (gated) {
