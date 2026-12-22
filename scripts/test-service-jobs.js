@@ -93,7 +93,7 @@ function seed(withInstall) {
     cost_centres: [{ id: 'cc', project_id: 'job', name: 'Labour & Materials', sort_order: 0, markup_percent: 45 }] };
   let sort = 0;
   const add = (id, name, price, o = {}) => {
-    db.prebuilds.push({ id, name, category: o.cat || 'x', subcategory: o.sub || 'Solar', client_description: '', prebuild_components: o.parts || [{ item_type: 'labour', quantity: 1, unit_cost: price }] });
+    db.prebuilds.push({ id, name, category: o.cat || 'x', subcategory: o.sub || 'Solar', client_description: 'A LONG SCOPE FOR A QUOTE', prebuild_components: o.parts || [{ item_type: 'labour', quantity: 1, unit_cost: price }] });
     db.service_price_items.push({ prebuild_id: id, shown: true, unit_price: price, unit_label: 'each', min_quantity: null, disconnect_share: 0, fills_from: null, sort_order: ++sort, list: 'reconnect', heading: null, label: null, follows_prebuild: false, crew_counts: true, ...o.row });
   };
   add('r1', 'Panel off and on', 78.35, { row: { disconnect_share: 40, fills_from: 'panel_count', min_quantity: 10 } });
@@ -191,11 +191,23 @@ const added = (x) => { ['list', 'sheets', 'closed', 'expected', 'questions', 'an
     assert.strictEqual((await E.sheetData(admin, 'job', { withPrices: true })).expected.total, 5206.98); console.log('ok  the office can add its own items'); }
   { const { db, admin } = await start(); db.prebuilds.find((p) => p.id === 'i2').prebuild_components[1].unit_cost = 200;
     const T = '22222222-2222-4222-8222-222222222222'; const page = await E.priceListByToken(admin, T);
-    assert.strictEqual(page.items.find((i) => /DC circuit/.test(i.name)).unitPrice, 35.13); assert(page.items.every((i) => !/Panel off/.test(i.name))); assert(page.card);
+    const dc = page.items.find((i) => /DC circuit/.test(i.name)); assert.strictEqual(dc.unitPrice, 35.13); assert.strictEqual(dc.description, ''); assert(page.items.every((i) => !/Panel off/.test(i.name))); assert(page.card);
     const other = await E.priceListByToken(admin, '11111111-1111-4111-8111-111111111111'); assert.strictEqual(other.items.length, 3); assert.strictEqual(other.card, null);
     assert.strictEqual(await E.priceListByToken(admin, '33333333-3333-4333-8333-333333333333'), null);
     db.prebuilds.find((p) => p.id === 'i2').prebuild_components = []; assert.strictEqual((await E.priceListByToken(admin, T)).items[1].unitPrice, 24.31);
     assert.strictEqual((await E.prebuildPrices(admin, 'install')).prices.i1, 99.98); console.log('ok  the DC circuit follows its prebuild, each link shows its own list'); }
+  { const { db, admin } = await start(); const user = { id: 'office' };
+    await E.saveSheet(admin, 'job', user, { kind: 'install', quantities: { i1: 20, i2: 15, i3: 1, i4: 1, i5: 2 } }, { pricing: true });
+    await E.saveBooking(admin, 'job', { ...answers, panel_count: 24 }, 'the client');
+    let d = await E.sheetData(admin, 'job', { withPrices: true }); assert.strictEqual(d.expected.total, 4988.9); assert.strictEqual(d.items.find((i) => i.prebuildId === 'i5').quantity, 2);
+    await E.saveSheet(admin, 'job', user, { kind: 'install', quantities: { i1: 22 } }); await E.saveBooking(admin, 'job', { ...answers, panel_count: 30 }, 'the client');
+    d = await E.sheetData(admin, 'job'); assert.strictEqual(d.items.find((i) => i.prebuildId === 'i1').quantity, 22); assert.strictEqual(db.projects[0].service_booking.panel_count, 30);
+    console.log('ok  new answers move what came from the old ones, never what someone counted'); }
+  { const { db, admin } = await start(); assert.strictEqual((await bill(E, db, admin)).total, 0);
+    await E.sendPriceEmail(admin, 'job', 'u', { ...(await E.priceEmailDraft(admin, 'job', 'confirm')), kind: 'confirm' });
+    db.service_price_items.find((s) => s.prebuild_id === 'i1').unit_price = 200;
+    assert.strictEqual((await bill(E, db, admin)).total, 4576.98); assert.strictEqual((await E.sheetData(admin, 'job', { withPrices: true })).expected.total, 4576.98);
+    console.log('ok  once confirmed, the job can be invoiced up front and keeps the confirmed prices'); }
   for (const [a, re] of [[{ ...answers, dc_metres: '' }, /DC metres/], [{ ...answers, roof: 'Tile' }, /tile feet/], [{ ...answers, roof: 'Thatch' }, /Pick one/], [{ ...answers, panel_count: -4 }, /needs a number/]]) await assert.rejects(start(a), re);
   await assert.rejects((async () => { const { admin } = await start(); await E.setupServiceJob(admin, 'job', 'u'); })(), /already a subcontract solar install/);
   await assert.rejects(E.setupServiceJob(fake(seed(true)), 'job', 'u', { list: 'constructor' }), /not one of our price lists/);

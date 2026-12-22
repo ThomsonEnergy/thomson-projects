@@ -58,7 +58,8 @@ const pricedLines = (lines) => (lines || []).map(pricedLine).filter((l) => l.qua
 
 // One list's rows, each at today's price. A row that follows its prebuild takes the prebuild's own price
 // (labour, plus materials with our markup), so a price changed there changes the list by itself; a
-// prebuild with nothing in it never makes a row free.
+// prebuild with nothing in it never makes a row free. A row with its own words (label) leaves out the
+// prebuild's description, which was written for a quote.
 async function listRows(admin, list) {
   const [rows, settings] = await Promise.all([
     admin.from('service_price_items')
@@ -70,7 +71,7 @@ async function listRows(admin, list) {
     const prebuild = r.prebuilds || {};
     return {
       ...r, unit_price: (r.follows_prebuild && ownPrice(prebuild, settings)) || Number(r.unit_price) || 0,
-      name: r.label || prebuild.name || 'Item', group: r.heading || prebuild.subcategory || '', about: prebuild.client_description || '',
+      name: r.label || prebuild.name || 'Item', group: r.heading || prebuild.subcategory || '', about: r.label ? '' : prebuild.client_description || '',
     };
   });
 }
@@ -91,6 +92,21 @@ async function prebuildPrices(admin, listKey) {
   const prices = {};
   [...(onList || []).map((r) => r.prebuilds), ...(inCategory || [])].filter(Boolean).forEach((p) => { prices[p.id] = ownPrice(p, settings); });
   return { prices };
+}
+
+// A job's line for one price list row, and the same line at another quantity. The price is copied from the
+// list once, when the line is made, and stays.
+const lineFrom = (projectId, s, quantity, userId) => ({
+  project_id: projectId, prebuild_id: s.prebuild_id, description: s.name, unit_label: s.unit_label, quantity, unit_price: s.unit_price,
+  min_quantity: s.min_quantity, disconnect_share: s.disconnect_share, sort_order: s.sort_order, created_by: userId, updated_at: new Date().toISOString(),
+});
+const lineAt = (l, quantity) => ({
+  project_id: l.project_id, prebuild_id: l.prebuild_id, description: l.description, unit_label: l.unit_label, quantity, unit_price: l.unit_price,
+  min_quantity: l.min_quantity, disconnect_share: l.disconnect_share, sort_order: l.sort_order, created_by: l.created_by, updated_at: new Date().toISOString(),
+});
+// all of them in one write, so a sheet is never half saved
+async function writeLines(admin, lines) {
+  if (lines.length) must(await admin.from('job_service_lines').upsert(lines, { onConflict: 'project_id,prebuild_id' }).select('id'));
 }
 
 async function jobLines(admin, projectId) {
@@ -255,7 +271,7 @@ async function sheetData(admin, projectId, { withPrices = false } = {}) {
     const start = serviceStartQuantity(s.fills_from, p.service_booking);
     return {
       prebuildId: s.prebuild_id, name: line ? line.description : s.name, group: s.group,
-      unitLabel: s.unit_label, quantity: line ? Number(line.quantity) || 0 : (start || 0), fromBooking: !line && start != null,
+      unitLabel: s.unit_label, quantity: line ? Number(line.quantity) || 0 : (start || 0), fromBooking: start != null && (!line || (!!list.confirms && Number(line.quantity) === start)),
       ...(s.crew_counts === false ? { office: true } : {}),
       ...(withPrices ? { unitPrice: Number(line ? line.unit_price : s.unit_price) || 0, minQuantity: Number(line ? line.min_quantity : s.min_quantity) || null } : {}),
     };
@@ -316,16 +332,15 @@ async function saveSheet(admin, projectId, user, input, { pricing = false } = {}
     else if (input.finish && office && !line && s.shown) qty = start;
     else return;
     if (!Number.isFinite(qty) || qty < 0 || qty > 100000) throw new Refused('A quantity is not a number.');
-    const saved = { project_id: projectId, prebuild_id: s.prebuild_id, quantity: qty, updated_at: now };
     if (line) {
-      if (Number(line.quantity) !== qty) changed.push({ ...saved, description: line.description, unit_label: line.unit_label, unit_price: line.unit_price, min_quantity: line.min_quantity, disconnect_share: line.disconnect_share, sort_order: line.sort_order, created_by: line.created_by });
+      if (Number(line.quantity) !== qty) changed.push(lineAt(line, qty));
       return;
     }
     if (qty > 0 && !s.shown) throw new Refused('That item is no longer on the price list.');
     // a zero is kept where the booking answers said otherwise, or the next sheet would fill it in again
-    if (qty > 0 || (s.shown && start > 0)) changed.push({ ...saved, description: s.name, unit_label: s.unit_label, unit_price: s.unit_price, min_quantity: s.min_quantity, disconnect_share: s.disconnect_share, sort_order: s.sort_order, created_by: user.id });
+    if (qty > 0 || (s.shown && start > 0)) changed.push(lineFrom(projectId, s, qty, user.id));
   });
-  if (changed.length) must(await admin.from('job_service_lines').upsert(changed, { onConflict: 'project_id,prebuild_id' }).select('id'));
+  await writeLines(admin, changed);
   if (!input.finish) return { ok: true, finished: false };
 
   const state = { ...(p.service_state || {}) };
@@ -429,6 +444,16 @@ async function saveBooking(admin, projectId, input, who, { quiet = false } = {})
   if (!Object.keys(answers).length) throw new Refused('Answer at least one question.');
   const firstTime = !p.service_booking;
   must(await admin.from('projects').update({ service_booking: answers }).eq('id', projectId).select('id'));
+  // lines already on the job (the confirmation went out, or the sheet was opened early) follow the new
+  // answers, unless someone counted something else
+  if (list.confirms) {
+    const [rows, lines] = await Promise.all([listRows(admin, list), jobLines(admin, projectId)]);
+    const startBy = new Map(rows.map((s) => [s.prebuild_id, s.fills_from]));
+    await writeLines(admin, lines.flatMap((l) => {
+      const [was, is] = [p.service_booking, answers].map((b) => serviceStartQuantity(startBy.get(l.prebuild_id), b));
+      return was !== null && Number(l.quantity) === was && is !== was ? [lineAt(l, is)] : [];
+    }));
+  }
   // the homeowner goes on the job as the site contact, once
   if (answers.homeowner_name) {
     const existing = must(await admin.from('job_contacts').select('id').eq('project_id', projectId).eq('side', 'site').eq('role', 'owner').limit(1));
@@ -566,6 +591,14 @@ async function sendPriceEmail(admin, projectId, userId, input) {
   if (!subject || !bodyText) throw new Refused('The email needs a subject and some words.');
   const { list } = await readServiceJob(admin, projectId);
   const confirm = !!list.confirms && input.kind === 'confirm';
+  // a confirmed job carries its expected lines from here on: the prices stay as confirmed, and a company
+  // that pays before the install day can be invoiced from them
+  if (confirm) {
+    const [data, rows] = await Promise.all([sheetData(admin, projectId, { withPrices: true }), listRows(admin, list)]);
+    const made = new Set((await jobLines(admin, projectId)).map((l) => l.prebuild_id));
+    const quantityBy = new Map(data.items.map((i) => [i.prebuildId, i.quantity]));
+    if (!data.closed) await writeLines(admin, rows.filter((s) => !made.has(s.prebuild_id) && quantityBy.get(s.prebuild_id) > 0).map((s) => lineFrom(projectId, s, quantityBy.get(s.prebuild_id), userId)));
+  }
   const { sendAsUser } = require('./send-recorded-email');
   await sendAsUser(admin, { userId, to, subject, bodyText, tagProjectId: projectId, tagKind: 'client' });
   const p = await readProject(admin, projectId);

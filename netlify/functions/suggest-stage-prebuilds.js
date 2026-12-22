@@ -11,6 +11,7 @@ const fetch = require('node-fetch');
 const { getIntegrationKey } = require('./_shared/get-integration-key');
 const { requirePricingRole } = require('./_shared/require-pricing-role');
 const { quickJson, claudeText } = require('./_shared/claude-json');
+const { SERVICE_LISTS } = require('../../public/js/service-lists.js');
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
@@ -26,9 +27,10 @@ exports.handler = async (event) => {
     }
 
     const { supabaseAdmin, user } = auth;
+    // never the subcontract rate card's (item 165): labour only, for solar companies that bring the gear
     const { data: prebuilds, error: pbErr } = await supabaseAdmin
       .from('prebuilds').select('id, name, category, subcategory, client_description, prebuild_components(id, item_type, description, quantity, unit_cost, sort_order)')
-      .order('category').order('name');
+      .neq('category', SERVICE_LISTS.install.name).order('category').order('name');
     if (pbErr) throw pbErr;
     if (!prebuilds || !prebuilds.length) return { statusCode: 200, body: JSON.stringify({ ok: true, suggestions: [], note: 'The prebuild library is empty.' }) };
 
