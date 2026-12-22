@@ -1,8 +1,10 @@
 # 170. Change a job made from a lead by mistake back to a quote
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Planned 22 Dec 2026 (Cooper asked, after J7143).
+**Status:** Building in `claude/optimistic-babbage-f7lrd6`. Approved 22 Dec 2026 (Cooper).
 
-**Stage:** ready to build
+**Stage:** building
+
+**By:** Cooper
 
 **The problem (Cooper, 22 Dec 2026):** "I had a lead come in and accidentally said create job instead of quote. Is there a way to convert it back to a quote?" J7143 (battery add-on) was made a job by one click on the lead.
 
