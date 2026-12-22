@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): backlog 181 changed: Photo offers camera or camera roll with many at once, Call and Email show or ask who first, Directions reads Map. Waiting on Cooper's yes.
 - 22 Dec 2026 (Cooper): backlog 181 brainstormed: a row of quick buttons at the top of a job on a phone (Clock, Photo, Post, Call, Directions, Email). No migration, about 2 hours. Waiting on Cooper's answers and yes.
 - 22 Dec 2026 (Cooper): yes to backlog 180: Home on a phone as slim tiles, sections each person can reorder in the Edit panel, refreshes by itself, tags can be cleared, red only when overdue, directions. No migration, about 3.5 hours, ready to build.
 - 22 Dec 2026 (Cooper): yes to backlog 179: jobs on the client card as a slim tile that opens, plus next booking on each job, tappable site counts, Call and Email, and a save question. About 2 hours, ready to build after PR 935.
