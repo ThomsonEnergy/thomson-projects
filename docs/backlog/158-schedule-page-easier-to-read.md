@@ -1,8 +1,8 @@
 # 158. Schedule page easier to read at a glance
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Planned 20 Dec 2026 from Cooper's idea (record dc60dbad).
+**Status:** Building in `claude/quirky-johnson-y6fyaj`. Approved 22 Dec 2026 (Cooper), from his idea (record dc60dbad).
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
