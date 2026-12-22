@@ -78,9 +78,10 @@
   .job-group .n { font-size:12px; color:var(--muted); white-space:nowrap; }
   /* Mine (js/inbox-mine.js): the wait in the group's colour, the count chip, the older emails under a
      row, and Follow up beside both lines so the row is no taller */
-  .job-group .n.waiting, .ib-row .when.waiting { color:var(--red); font-weight:700; }
-  .job-group .n.onit, .ib-row .when.onit { color:#e0a526; font-weight:700; }
-  button.job-group { width:100%; min-height:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; color:var(--text); font-size:inherit; font-weight:inherit; text-align:left; padding:8px 10px; cursor:pointer; }
+  .job-group.mine { font-family:inherit; font-size:13px; font-weight:700; }
+  .job-group.waiting, .job-group .n.waiting, .ib-row .when.waiting { color:var(--red); font-weight:700; }
+  .job-group.onit, .job-group .n.onit, .ib-row .when.onit { color:#e0a526; font-weight:700; }
+  button.job-group { width:100%; min-height:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent; color:var(--text); text-align:left; padding:8px 10px; cursor:pointer; }
   .fold-arrow { display:inline-block; color:var(--muted); transition:transform .2s; }
   [aria-expanded="true"] .fold-arrow { transform:rotate(90deg); }
   .ib-row .chip.count { min-height:0; padding:0 7px; font-size:10px; font-weight:700; background:transparent; border-color:var(--accent); color:var(--accent); position:relative; overflow:visible; }
@@ -183,8 +184,10 @@
     .ib-row .chip { max-width:110px; }
     .ib-row .acts { display:none !important; }
     .ib-row.under { min-height:40px; padding-left:28px; }
-    .ib-row .chip.count { padding:3px 9px; line-height:18px; margin:-4px 0; }
-    .ib-row .chip.count::after { content:""; position:absolute; inset:-10px -4px; } /* a finger sized tap */
+    .ib-row .chip.count { padding:0 9px; }
+    .ib-row .chip.count::after { content:""; position:absolute; inset:-14px -5px; } /* a finger sized tap */
+    .ib-row .mid:has(.count) { overflow:visible; }
+    .ib-list-body { padding-bottom:76px; } /* the last row clears the assistant button */
     .chase-btn { align-self:stretch; min-height:44px; margin:-3px 0; padding:0 12px; }
     button.job-group { min-height:44px; align-items:center; }
     /* search is an icon at the start of the strip; tapped, the box takes the strip's place */
@@ -927,7 +930,7 @@
       const { data: links } = await supabaseClient.from('email_job_links')
         .select('id, kind, note, by_ai, projects(id, name, job_number, quote_number)').eq('thread_id', threadId);
       // the jobs feed Save to job on the attachments and Add from job in the reply box (item 53)
-      if (S.activeThreadId !== threadId) return; // another conversation was opened meanwhile
+      if (S.activeThreadId !== threadId || !el.isConnected) return; // opened again, or another one, meanwhile
       S.threadJobs = (links || []).filter(l => l.projects).map(l => ({ id: l.projects.id, label: projectRef(l.projects) }));
       if (typeof emailSaveJobRefresh === 'function') emailSaveJobRefresh(document.getElementById('thread-messages'), S.threadJobs);
       if (S.replyPicker) S.replyPicker.setJobs(S.threadJobs);
@@ -952,6 +955,7 @@
       const el = document.getElementById('thread-labels');
       if (!el) return;
       const { data: tl } = await supabaseClient.from('email_thread_labels').select('label_id, by_ai').eq('thread_id', thread.id);
+      if (!el.isConnected) return; // opened again, or another one, meanwhile
       const on = new Set((tl || []).map(x => x.label_id));
       el.innerHTML = (tl || []).map(x => { const l = S.labels.find(y => y.id === x.label_id); return l ? `<span class="chip ${x.by_ai ? 'ai' : ''}" style="font-size:12px; padding:3px 10px;" title="${x.by_ai ? 'Added by ' + escapeHtml(S.assistant) : ''}"><span class="label-dot"></span>${escapeHtml(l.name)} <a href="#" data-unlabel="${l.id}" title="Remove label">&times;</a></span>` : ''; }).join('')
         + '<span style="position:relative;"><button type="button" class="secondary" id="label-btn" style="font-size:12px; padding:4px 10px;">+ Label</button></span>';

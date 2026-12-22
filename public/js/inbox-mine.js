@@ -130,7 +130,7 @@ function myEmailsHtml(my, { activeId, latest, open, chips, acts, myId, staffName
   return my.groups.map((g) => {
     const shut = g.folds && !open.has(g.key);
     const inside = `<span>${g.folds ? `<span class="fold-arrow">&#9656;</span> ` : ''}${g.title}</span><span class="n ${g.rows.length ? g.cls : ''}">${g.rows.length}</span>`;
-    return (g.folds ? `<button type="button" class="job-group" data-fold="${g.key}" aria-expanded="${!shut}">${inside}</button>` : `<div class="job-group">${inside}</div>`)
+    return (g.folds ? `<button type="button" class="job-group mine" data-fold="${g.key}" aria-expanded="${!shut}">${inside}</button>` : `<div class="job-group mine ${g.rows.length ? g.cls : ''}">${inside}</div>`)
       + (shut ? '' : g.rows.map(row(g)).join('') || `<p class="subtitle" style="padding:8px 10px;">${g.empty}</p>`);
   }).join('');
 }
