@@ -10,6 +10,7 @@
 // can make tasks, only admin / finance / sales can change the Schedule).
 
 const { prepareOps, executeOps, OPS_TOOLS, OPS_TOOL_NAMES } = require('./ops-actions');
+const LongDay = require('../../../public/js/long-day-check.js'); // the 12 hour question, the same one the pages ask
 
 const TASK_TYPES = ['prejob', 'onsite', 'handover', 'quote'];
 const BLOCK_KINDS = ['job', 'site_visit', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'meeting', 'other'];
@@ -249,6 +250,15 @@ async function prepare(client, type, input, ctx = {}) {
       const worked = spanMins - breakMins;
       if (forSomeoneElse) warnings.push(`This goes straight onto ${who.name}'s timesheet. Only admin and finance can add time for other people.`);
       if (category === 'job') warnings.push('No stage is set on it. Choose one in Timesheets if the hours should count against a stage.');
+      // over 12 hours for the day, with what is already on it (item 200): the card asks, Confirm is the yes
+      const around = (days) => new Date(startUtc.getTime() + days * 86400000).toISOString();
+      const { data: nearby } = await client.from('time_entries').select('id, clock_in, clock_out').eq('staff_id', who.id)
+        .is('sm8_activity_uuid', null).not('clock_out', 'is', null).gte('clock_in', around(-2)).lte('clock_in', around(2));
+      const longDay = LongDay.find(nearby, [{ clock_in: startUtc.toISOString(), clock_out: endUtc.toISOString() }]);
+      if (longDay) {
+        const { title, times } = LongDay.words(longDay, 'Australia/Sydney');
+        warnings.push(`${title}${forSomeoneElse ? ` for ${who.name}` : ''}, ${times}. Is that right?`);
+      }
       const note = input.note ? String(input.note).trim().slice(0, 150) : null;
       return {
         ok: true, type,

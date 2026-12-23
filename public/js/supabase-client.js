@@ -3489,6 +3489,24 @@ async function insertTimeEntriesOnce(staffId, rows) {
   return { error: error || null };
 }
 
+// Asked before a finish time is saved, wherever that is (item 200): more than 12 hours for a day pops up
+// "Is that right?" (js/long-day-check.js, which lists what `check` holds). True to save, false to go back
+// and change the times. If the file cannot be fetched it never blocks: the save carries on as before.
+async function longDayOk(check) {
+  try {
+    await loadJsOnce('/js/long-day-check.js?v=1', () => typeof askLongDay === 'function');
+    return await askLongDay(check);
+  } catch (err) { console.error('The 12 hour check did not run:', err); return true; }
+}
+// A shift that began on an earlier day cannot be finished on that day from the clock-out window, which
+// only takes a time today: where to do it instead. Empty for a shift that began today.
+function finishedEarlierHtml(entry) {
+  const began = sydneyDateKey(new Date(entry.clock_in));
+  if (began === sydneyDateKey(new Date())) return '';
+  const day = new Date(`${began}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  return `<div class="error-box">Finished on ${day}? <a href="/timesheets.html?fix=${began}">Put the finish time in on Timesheets</a>.</div>`;
+}
+
 async function clockOutActiveEntry(entry, opts = {}) {
   const clockOutIso = opts.clockOutIso || new Date().toISOString();
   const carryFields = opts.carryFields || {};
@@ -3548,7 +3566,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     : (entry.cost_centre_id ? [entry.cost_centre_id] : []);
   let splitPercentages = [];
   try {
-    await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftRunRows === 'function');
+    await loadJsOnce('/js/clock-activity.js?v=2', () => typeof shiftRunRows === 'function');
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }] = await Promise.all([
         supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason, proposal_template').eq('id', entry.project_id).maybeSingle(),
@@ -3612,6 +3630,14 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     const noon = new Date(outD); noon.setHours(12, 0, 0, 0);
     if (noon > inD && noon < outD) return '12:00';
     return timePartLocal(roundToQuarterHour(new Date((inD.getTime() + outD.getTime()) / 2)));
+  }
+  // Still set after "Change the times" (item 200): kept while it falls inside the shift as it is now.
+  function breakStartFits() {
+    if (!state.breakStart) return false;
+    const [hh, mm] = state.breakStart.split(':').map(Number);
+    const at = new Date(state.outIso); at.setHours(hh, mm, 0, 0);
+    if (at > new Date(state.outIso)) at.setDate(at.getDate() - 1);
+    return at >= new Date(runStartIso);
   }
   function totalMinutesForSplit() {
     const mins = Math.round((new Date(state.outIso) - new Date(entry.clock_in)) / 60000);
@@ -3710,7 +3736,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   }
 
   function renderStep2() {
-    if (!state.breakStart) state.breakStart = defaultBreakStart();
+    if (!breakStartFits()) state.breakStart = defaultBreakStart();
     overlay.innerHTML = `
       <div class="card" style="max-width:460px; width:100%; max-height:85vh; overflow-y:auto;">
         <h2>Did you take your break today?</h2>
@@ -3743,13 +3769,14 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       state.breakTaken = false;
       overlay.querySelector('#cko-break-no').style.borderColor = 'var(--accent)';
       overlay.querySelector('#cko-break-yes').style.borderColor = '';
-      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" />`;
+      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason).replace(/"/g, '&quot;')}" />`;
     });
     // Back forgets the default answer below: a shift shortened to 6 hours or less on step 1 is never
     // asked again, and must not carry a break it was never asked about.
     overlay.querySelector('#cko-back-btn').addEventListener('click', () => { state.breakTaken = null; state.breakStart = ''; renderStep1(); });
-    // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap.
-    if (state.breakTaken !== false) overlay.querySelector('#cko-break-yes').click();
+    // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap. An answer
+    // already given is still picked after "Change the times".
+    overlay.querySelector(state.breakTaken === false ? '#cko-break-no' : '#cko-break-yes').click();
     overlay.querySelector('#cko-break-continue-btn').addEventListener('click', () => {
       const msg = overlay.querySelector('#cko-msg');
       if (state.breakTaken === null) { msg.innerHTML = `<div class="error-box">Let us know if you took a break.</div>`; return; }
@@ -3795,6 +3822,18 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (state.saving) return;
     state.saving = true;
     overlay.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    // Over 12 hours is asked about before anything is written, once for each clock-out time. Change the
+    // times goes back to the first step with the stages, the split and the break still picked.
+    if (state.longDayOkFor !== state.outIso) {
+      const ok = await longDayOk({ staffId: entry.staff_id, added: [{ clock_in: entry.clock_in, clock_out: state.outIso }], replaced: [entry.id] });
+      if (!ok) {
+        state.saving = false;
+        renderStep1();
+        overlay.querySelector('#cko-msg').innerHTML = finishedEarlierHtml(entry);
+        return;
+      }
+      state.longDayOkFor = state.outIso;
+    }
     const savingMsg = overlay.querySelector('#cko-msg');
     if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
 
@@ -7557,7 +7596,8 @@ async function confirmClearOfAway(bookings) {
 // break at 12:00, saved as ONE entry with break_minutes on it (paid hours are
 // clock-out minus clock-in minus the break, the same as a clock-out), so the
 // day adds up to exactly 8 hours, which is what payroll counts (bug M9).
-// Refuses to double up on time already logged that day. Throws on any problem.
+// Refuses to double up on time already logged that day. Throws on any problem. Returns false when
+// nothing was saved because the day comes to over 12 hours and the person said that is not right.
 const TAFE_DAY = { start: '07:00', breakStart: '12:00', end: '15:30' };
 async function createTafeDay(staffId, dateStr) {
   const t = (hhmm) => new Date(`${dateStr}T${hhmm}:00`);
@@ -7565,12 +7605,14 @@ async function createTafeDay(staffId, dateStr) {
     .eq('staff_id', staffId).lt('clock_in', t(TAFE_DAY.end).toISOString()).or(`clock_out.is.null,clock_out.gt.${t(TAFE_DAY.start).toISOString()}`);
   if (clashErr) throw clashErr;
   if (clash && clash.length) throw new Error('You already have time logged during that day. Open the day from your week list to change it, or remove it first.');
+  const shift = { clock_in: t(TAFE_DAY.start).toISOString(), clock_out: t(TAFE_DAY.end).toISOString() };
+  if (!(await longDayOk({ staffId, added: [shift] }))) return false;
   const { error } = await supabaseClient.from('time_entries').insert({
-    staff_id: staffId, project_id: null, time_category: 'tafe', notes: 'TAFE',
-    clock_in: t(TAFE_DAY.start).toISOString(), clock_out: t(TAFE_DAY.end).toISOString(),
+    staff_id: staffId, project_id: null, time_category: 'tafe', notes: 'TAFE', ...shift,
     break_taken: true, break_start: t(TAFE_DAY.breakStart).toISOString(), break_minutes: 30, break_skip_reason: null,
   });
   if (error) throw error;
+  return true;
 }
 
 // Pipeline stages: board columns in order (dashboard.html) and the stage badge on the job page.
