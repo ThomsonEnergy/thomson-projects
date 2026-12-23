@@ -1,8 +1,10 @@
-# 127. A photo of the delivery note receives the PO
+# 127. PO extras: add to an unsent PO, billed not delivered tag, one scan path
 
-**Status:** Live 7 Dec 2026 (release PR 726, migration on production). Left to do: "Not built yet" at the foot.
+**Status:** Three small things to build: Not built yet at the foot.
 
 **Stage:** planned
+
+**Title until 23 Dec 2026:** A photo of the delivery note receives the PO (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **Summary:** Gear arrives, the apprentice photographs the delivery note: the app finds the PO, receives what came, marks the rest back ordered, files the note and links the invoice named on it. One PO can be for several jobs and Stock. Fixed or open PO, marking back orders by hand and the separate Close step go.
 

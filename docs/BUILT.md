@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-128 built items, newest number first.
+135 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -37,6 +37,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 158 | [Schedule page easier to read at a glance](archive/backlog/158-schedule-page-easier-to-read.md) | Cooper | Built 22 Dec 2026 (Cooper, record dc60dbad), live 22 Dec 2026 (release PR 1053). What was built: spec A37. Changed 23 Dec 2026: the Week track is fixed at 6:... |
 | 156 | [Billable tick only on job hours](archive/backlog/156-billable-only-on-job-hours.md) | Jasper | Built and live 21 Dec 2026 (bug fix, migration 20270122000000, run on production the same day). Detail in spec A01. |
 | 155 | [Who built what: names on the Build board, open pull requests](archive/backlog/155-who-built-what.md) | Jasper | Built 17 Dec 2026, on `staging`, waiting for release night. No migration. Spec A42. |
+| 152 | [Site plan on any proposal: aerial picture to scale, trenches and garden lights](archive/backlog/152-site-plan-on-a-proposal-aerial-trenches-lights.md) |  | Not built: replaced 17 Dec 2026 by item 153 (Plan builder). |
 | 151 | [Site report: what I did and what I used, asked at clock-out](archive/backlog/151-site-report-what-i-did-and-used.md) |  | Live, released 17 Dec 2026 (PR 889). |
 | 149 | [Build board: one page for what is built, waiting, planned and live](archive/backlog/149-build-board.md) |  | Built 16 Dec 2026, on `staging`, waiting for release night. No migration. Spec A42. |
 | 147 | [Variations signed on site: estimate at schedule of rates or a quoted price](archive/backlog/147-variations-signed-on-site.md) |  | Live, released 17 Dec 2026 (PR 889). |
@@ -58,12 +59,17 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 128 | [Savings estimate: going off-grid](archive/backlog/128-savings-estimate-going-off-grid.md) |  | Built 7 Dec 2026, live (owner: "Push to main", PR 720 then straight to `main`). No migration. |
 | 126 | [Docs that chats can read quickly (built 3 Dec 2026, owner's "Yes build", docs and scripts only, no migration)](archive/backlog/126-docs-that-chats-can-read-quickly.md) |  | Built 3 Dec 2026, straight into `main`. |
 | 125 | [Schedule: meetings, and bookings that repeat every week](archive/backlog/125-schedule-meetings-and-bookings-that-repeat-every.md) |  | Live 4 Dec 2026 (PR 692, in the 4 Dec 2026 release, migration 20261228000000). |
+| 124 | [Invoice shows the stage name and a description](archive/backlog/124-invoice-shows-the-stage-name-and-a-description.md) | Jasper | Live. Built 2 Dec 2026 (PR 692), migration 20261229000000 on production. |
 | 123 | [Walkthrough fixes, B1 to B8](archive/backlog/123-walkthrough-fixes-b1-to-b8.md) | Cooper | All live: PR 1 and PR 3 21 Dec 2026, PR 2 (B3, B4) with the 22 Dec release (PR 1001). B7's other tasks are an owner to-do. |
+| 121 | [Stock prices keep themselves current; Add to Stock from every screen](archive/backlog/121-stock-prices-keep-themselves-current-add-to.md) | Jasper | Live. Built 2 Dec 2026 (PR 686), migration 20261226000000 on production. Spec A11b. |
 | 120 | [Job money figures: profit on do and charge jobs, and the 30 Nov 2026 audit of every job (built 30 Nov 2026, LIVE 1 Dec 2026, PR 678 into `main`, migration 20261225000000)](archive/backlog/120-job-money-figures.md) |  |  |
 | 118 | [Leave by the hour, topped up to 8 hours (live 26 Nov 2026, PR 661)](archive/backlog/118-leave-by-the-hour-topped-up-to-8-hours.md) |  |  |
+| 112 | [Statement email button and history; site inspections that suggest](archive/backlog/112-statement-email-button-and-history-site.md) | Jasper | Live. Part A 24 Nov 2026; parts B and C (PR 624), migration 20261222000000 on production. |
 | 110 | [Merge two clients into one (LIVE 24 Nov 2026)](archive/backlog/110-merge-two-clients-into-one.md) |  |  |
 | 109 | [Pricelist jobs: disconnect and reconnect for roofers (LIVE 24 Nov 2026)](archive/backlog/109-pricelist-jobs.md) |  |  |
 | 104 | [One waterfall across the whole day in Timesheets (owner, 20 Nov 2026; built and LIVE 20 Nov 2026, straight to `main`)](archive/backlog/104-one-waterfall-across-the-whole-day-in-timesheets.md) |  |  |
+| 103 | [Every address through the Google lookup, saved in parts](archive/backlog/103-every-address-through-the-google-lookup-saved-in.md) | Jasper | Live. Parts 1 and 2 built 20 Nov 2026, migration 20261218000000 on production. |
+| 99 | [The quote saves itself, with Undo and a kept AI prompt](archive/backlog/099-the-quote-saves-itself-with-undo-and-a-kept-ai.md) |  | Live 2 Dec 2026 (PR 1 and PR 2). |
 | 93 | [NETCC Approved Seller on solar and battery proposals (built 17 Nov 2026, on staging; website line live)](archive/backlog/093-netcc-approved-seller-on-solar-and-battery.md) |  |  |
 | 92 | [Job plan: a Gantt view that says when each job runs, when to order and when to book (built 17 Nov 2026, LIVE 18 Nov 2026; spec A36)](archive/backlog/092-job-plan.md) |  |  |
 | 88 | [Delete a PO line that no bill charges for (owner, 13 Nov 2026; built 14 Nov 2026, LIVE 16 Nov 2026 straight to `main`: PR 461, migration 20261204000000, spec A10)](archive/backlog/088-delete-a-po-line-that-no-bill-charges-for.md) |  |  |
@@ -78,6 +84,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 80 | [Priority flag stays after we emailed the person another way (bug, owner's yes 12 Nov 2026)](archive/backlog/080-priority-flag-stays-after-we-emailed-the-person.md) |  |  |
 | 79 | [AI one-shot answers cut off or empty (bug, found and fixed 12 Nov 2026, LIVE straight to `main`)](archive/backlog/079-ai-one-shot-answers-cut-off-or-empty.md) |  |  |
 | 78 | [AI draft replies sign off twice (bug, found 12 Nov 2026, built the same day, spec A18)](archive/backlog/078-ai-draft-replies-sign-off-twice.md) |  |  |
+| 77 | [Whole screen on every page](archive/backlog/077-whole-screen-on-every-page.md) | Jasper | Live. Built 13 Nov 2026 (PR 431). Spec A5 and A17. |
 | 76 | [Inbox on the whole screen: Gmail's layout, Outlook's reading pane (built and LIVE 12 Nov 2026, release PR 401, spec A18)](archive/backlog/076-inbox-on-the-whole-screen.md) |  |  |
 | 75 | [Site sun data for the savings estimate (built 11 Nov 2026, LIVE 12 Nov 2026, migration 20261201010000)](archive/backlog/075-site-sun-data-for-the-savings-estimate.md) |  |  |
 | 73 | [Proposal pictures: a title picture per proposal type, an About picture, pictures on Your system, AI photo tags and search (owner's yes 11 Nov 2026, "build it")](archive/backlog/073-proposal-pictures.md) |  |  |

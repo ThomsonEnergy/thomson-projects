@@ -2,7 +2,7 @@
 
 **Status:** Live 2 Dec 2026 (PR 1 and PR 2).
 
-**Stage:** planned
+**Stage:** live
 
 **Summary:** The quote saves itself: every box on the quote steps saves as you type, Undo back to the last save point, the AI scope prompt is kept and can be re-run
 

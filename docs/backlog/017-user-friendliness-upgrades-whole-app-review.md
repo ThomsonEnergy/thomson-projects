@@ -1,8 +1,10 @@
-# 17. User-friendliness upgrades (whole-app review)
+# 17. Ease of use: last two rounds (invoicing, office, public pages, login, HR)
 
-**Status:** Deliveries 1 to 4 live 19 to 20 Oct 2026; delivery 5 next (`docs/UX_REVIEW.md`).
+**Status:** Deliveries 5 and 6 to build. Check the October list again first (`docs/UX_REVIEW.md`).
 
 **Stage:** planned
+
+**Title until 23 Dec 2026:** User-friendliness upgrades (whole-app review) (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **Summary:** User-friendliness upgrades (whole-app review)
 

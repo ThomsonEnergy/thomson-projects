@@ -1,8 +1,10 @@
-# 122. The job plan (Gantt) every job goes on
+# 122. Job plan: book the crew from the plan, and jobs nearby
 
-**Status:** Part 1 live 16 Dec 2026 (PR 853, release PR 858, migration 20270117000000). Parts 2 and 3 to build.
+**Status:** Parts 2 and 3 to build.
 
 **Stage:** planned
+
+**Title until 23 Dec 2026:** The job plan (Gantt) every job goes on (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **Summary:** The job plan (Gantt) every job goes on: a window the job can be done in, who is needed and for how long, an order-by date for gear, Add to plan from the quote, the job and the Schedule, drag a job on, a reason when a job is left off, book from the window
 

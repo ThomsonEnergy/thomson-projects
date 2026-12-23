@@ -1,8 +1,8 @@
 # 124. Invoice shows the stage name and a description
 
-**Status:** Built 2 Dec 2026, on `staging` (PR 692), waiting for release night.
+**Status:** Live. Built 2 Dec 2026 (PR 692), migration 20261229000000 on production.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Jasper
 

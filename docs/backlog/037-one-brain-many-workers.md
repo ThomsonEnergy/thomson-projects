@@ -1,8 +1,10 @@
-# 37. One brain, many workers
+# 37. One brain, many workers: My Plan, event routing, enquiry to draft quote
 
-**Status:** Step 5 (Postie filing) built 27 Oct 2026, on `staging`; rest waiting on yes.
+**Status:** Planned 27 Oct 2026, waiting on yes.
 
-**Stage:** on staging
+**Stage:** waiting on you
+
+**Title until 23 Dec 2026:** One brain, many workers (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **By:** Jasper
 

@@ -1,8 +1,8 @@
 # 121. Stock prices keep themselves current; Add to Stock from every screen
 
-**Status:** On `staging` 2 Dec 2026 (PR 686), waiting for release night (backup first).
+**Status:** Live. Built 2 Dec 2026 (PR 686), migration 20261226000000 on production. Spec A11b.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Jasper
 
