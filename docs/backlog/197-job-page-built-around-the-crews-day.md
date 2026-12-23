@@ -70,7 +70,23 @@ Part D, the laptop:
 - Open tasks in Prejob and On site are sorted once the same way. Cooper sees that list before it runs.
 - Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value), a small function and prompt, and an eval set made from real lines.
 
+**Nothing lost from today's Tasks (Cooper, 23 Dec 2026: "make sure with this plan you don't lose any of that functionality", mock-ups 25 to 29).** Read from the code; the build ticks each line off with a screenshot. In 90 days on jobs: 881 tasks, 546 of them subtasks, 559 from ServiceM8 checklists, 85 given to a person, 71 with a due date, 47 handover, 23 required before booking, 21 repeating.
+- **Groups:** Before you leave and On site are open. Office (quote and prejob), Handover paperwork and Next visit at this site are one line each with their count, under the lists. A closed line says in red when something in it is required before booking, overdue or urgent, and opens by itself when a task in it is given to the person looking. For Admin, Finance and Sales they open by themselves when anything is open.
+- **On each row:** tick, star, who, due (red when late), subtasks done, who ticked it and when, photo count, Has notes, Repeats, On calendar, Required, Urgent with its seen line. Subtasks sit under their task. Completed (N) per list.
+- **Task opened:** title, notes, for, due, urgent, star, photos (take and view), subtasks, move to or out of another task, move up and down, delete, Required (Admin, Finance, Sales only). New: which list it is on, and Repeats.
+- **Adding:** Enter adds, as now. "More choices" by the Add box opens today's Add task panel, unchanged: type, a person or a role, due, on their Schedule, repeats, required, urgent. Move also offers Handover and Next visit.
+- **By itself, as now:** a parent cannot be ticked with a subtask open; reopening a subtask reopens its parent; required tasks move the job's stage; Next visit copies onto other jobs at the address and ticks every copy; repeats make the next one; the person given a task is told; ticks go in the activity log and change on screen at once, flipping back if the save fails.
+- **Long lists** (11 jobs have more than 10 open lines, the longest 55, ServiceM8 checklists): the first 8 open lines show, then "Show all 55". The count is always the full one.
+
+**What the new `leaving` value must be added to, or it goes wrong:**
+- The invoice's "Work completed" note (`generate-invoice-notes.js`) reads every ticked task: leave `leaving` out, or "Long ladder" can land on a client's invoice.
+- `my-day.html` puts anything that is not onsite or handover under Prejob / office: give it its own Before leaving section. `tasks.html` (Type list, Edit) and `ai-actions.js` (Sparky's task types) only know the four old values: add it, so an edit never changes the list by accident.
+- A subtask always goes with its parent and is never sorted on its own. Tasks required before booking, and ServiceM8 checklist lines under a parent, stay where they are. "From J..." tasks carried from an earlier visit are sorted, not left in Office where the crew would not see them.
+- Sorting only sets the list: it never changes the words, person, date, order or required tick, and sends no notification.
+
 **Done means:**
+- On a job with a task of every kind (subtasks, photo, star, urgent, late, repeating, required, handover, next visit), every line of "Nothing lost" works on a phone and a laptop, before and after screenshots side by side.
+- Tick "Long ladder" in Before you leave and "Label the board" on site, then write the invoice's Work completed note: only the label is in it.
 - From Gear used, tap Save and complete report quickly: nothing saves and it says to hold. Hold it one second: it saves once.
 - As staff on a phone, add "Wifi: ..." to Job notes: it shows on the job page for another login, on top, and stays there after ten feed posts. Delete it all, open Old copies, put it back.
 - Gear used, Say it: "18 metres of 6 mil 4 core and two 20 amp RCBOs": two lines come back, 18 m and 2. Later type "two more 20 amp RCBOs": the line says 4. At clock-out say "used four RCBOs": it still says 4.
@@ -85,13 +101,13 @@ Part D, the laptop:
 - A shift over 6 hours saves the same hours and break as it does today.
 - On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling.
 
-Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-note.js` (new), `public/js/gear-tiles.js` (new), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js`, `agents/evals/site-report/`, `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
+Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-tasks.js` (new, the task code moves out of `project.html`), `public/tasks.html`, `netlify/functions/_shared/ai-actions.js`, `netlify/functions/generate-invoice-notes.js`, `public/js/job-note.js` (new), `public/js/gear-tiles.js` (new), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js`, `agents/evals/site-report/`, `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
 
 Overlaps: item 169 (Jasper, on `staging`) changes `site-report.js`: this only adds the tiles and an option to open it at part 2, so build on top of 169's copy. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is the office side of the same problem and is best built after this one.
 
 Kind: feature into `staging`; migration yes (one check constraint, and a table for a note's old copies with RLS). Stock and job costs yes, through the lengths and metres sum (the Site report's own save is untouched): backup before release. No payroll, clock-out is untouched.
 
-Size: large, about 9 hours of chat build time over 2 PRs (A, B and C, then D).
+Size: large, about 11 hours of chat build time over 2 PRs (A, B and C, then D).
 
 Test on staging: staff@staging.test on a phone: Home, tick the list, open the job, Gear used, clock out. Then sales@staging.test on a laptop: the same job. Say it needs an AI key on the staging site; typing works without.
 
