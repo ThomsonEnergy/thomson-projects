@@ -115,7 +115,7 @@
     job: () => ({ line: view.project.warranty_original ? escapeHtml(`Warranty for ${projectRef(view.project.warranty_original)}`) : 'What was asked before the quote' }),
     note: () => ({ line: escapeHtml(firstLine(view.project.notes)) || '+ Add a job note' }),
     photos() {
-      const { photos, error } = window.jobToday;
+      const { photos, error } = window.jobPhotosToday;
       if (error) return { line: FAILED };
       if (!photos) return undefined;
       return { line: photos.length ? `${photos.length}, last one ${new Date(photos[0].created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}` : 'None yet' };

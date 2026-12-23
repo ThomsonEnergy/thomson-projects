@@ -3,7 +3,7 @@
 //                           phone the Gear used button and its count are enough), and the counts on the
 //                           phone's bottom bar (#jqb-photo and #jqb-gear, js/job-quick-bar.js)
 //   openGearUsed(project)   the Site report (js/site-report.js) opened at "What did you use?"
-//   jobToday                { photos, error }: what was read, for the closed line on a phone (js/job-tiles.js)
+//   jobPhotosToday                { photos, error }: what was read, for the closed line on a phone (js/job-tiles.js)
 // Gear is what is on today's saved Site reports. Until a report is saved its gear is only on that person's
 // phone, so the count on the bar adds what is waiting on this phone, and the laptop box says so.
 // Who calls it: js/job-quick-bar.js, for project.html. Reads project_photos, site_reports, site_report_days.
@@ -13,7 +13,7 @@
   const SHOWN = 10;
   let project = null;
   let watched = null;
-  window.jobToday = { photos: null, error: null };
+  window.jobPhotosToday = { photos: null, error: null };
 
   const waitingGear = () => ((lsGet(`teops-site-report:${project.id}:${sydneyDateKey(new Date())}`, null) || {}).lines || []);
   // Midnight in Sydney as an instant: the photos and reports of today, whatever the phone's own clock says
@@ -39,13 +39,13 @@
     const { data, error } = await supabaseClient.from('project_photos').select('id, url, caption, created_at, profiles(full_name)')
       .eq('project_id', mine.id).gte('created_at', startOfToday()).order('created_at', { ascending: false });
     if (mine !== project) return;
-    if (error && jobToday.photos) return; // what was read stays
-    window.jobToday = { photos: data || null, error };
+    if (error && jobPhotosToday.photos) return; // what was read stays
+    window.jobPhotosToday = { photos: data || null, error };
     drawPhotos();
   }
   function drawPhotos() {
     const el = byId('job-photos-today');
-    const { photos, error } = jobToday;
+    const { photos, error } = jobPhotosToday;
     count('jqb-photo', (photos || []).length);
     if (!el) return;
     const body = el.querySelector('[data-pt]');
@@ -100,7 +100,7 @@
 
   // ---------- the cards ----------
   function drawJobToday(job) {
-    if (project !== job) window.jobToday = { photos: null, error: null };
+    if (project !== job) window.jobPhotosToday = { photos: null, error: null };
     project = job;
     if (!job.job_number) { loadPhotos(); return; }
     const wait = '<div class="te-shimmer"></div>';
