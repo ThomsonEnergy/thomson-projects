@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 122 parts 2 and 3 (book from the job plan, jobs nearby) are left for Jasper to plan further, he has his own idea for them. Backlog 122.
 - 23 Dec 2026 (Cooper): money work is left to Jasper on Fable, Cooper's chats do not plan or build it (`CLAUDE.md`, "Two people build"). Item 17 rechecked: 10 of 47 already fixed, 28 left for Cooper, the 9 money ones are new item 195.
 - 23 Dec 2026 (Cooper): live work comes off the open board: items 77, 99, 103, 112, 121 and 124 checked live and archived, 152 archived (replaced by 153); 2, 17, 37, 74, 101, 122, 127 and 167 renamed to what is left. Only 169 is really on `staging`.
 - 23 Dec 2026 (Cooper): built 194, straight to `main`: a show password eye in every password box (client portal, staff login, join link, Settings). Spec A51.
