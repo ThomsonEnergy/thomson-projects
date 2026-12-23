@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): batch 181 built, into `staging`: Urgent on comments, meeting actions and report replies (migration 20270214000000), last 5 jobs in search, quick buttons on a job on a phone with photos that wait for signal. Spec A20, A48, A49.
 - 23 Dec 2026 (Cooper): Batch 186 built, into `staging`: Knowledge entries are edited by tapping the writing, saved by themselves, with old copies, Recently deleted, Add a line, photos and stars; everyone edits, only the adder and pricing roles delete. Migration 20270211000000. Spec A32.
 - 23 Dec 2026 (Cooper): item 179 built, on `staging`: every job and quote on the client card in one slim tile, found by J number, site or name, and unsaved client changes ask to save first. Spec A47.
 - 23 Dec 2026 (Cooper): item 190 built, straight to `main`: after a failed Email owners run the button sends only to the ones that failed, and one that may have gone is named, not sent again. Spec A28.

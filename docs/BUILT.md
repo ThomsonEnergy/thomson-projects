@@ -5,15 +5,18 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-123 built items, newest number first.
+126 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
 | 190 | [Email owners: Send again goes only to the ones that failed](archive/backlog/190-email-owners-send-again-only-to-the-failed.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration), ahead of PR 935 on Cooper's yes. Spec A28. |
+| 189 | [Last 5 jobs in search](archive/backlog/189-recent-jobs-in-the-search-box.md) | Cooper | Built 23 Dec 2026, on `staging` for release night. What was built: spec A49. No migration. |
+| 187 | [Urgent everywhere the team writes to each other](archive/backlog/187-urgent-everywhere-the-team-writes.md) | Cooper | Built 23 Dec 2026, on `staging` for release night. What was built: spec A20. Migration 20270214000000. |
 | 186 | [Edit Knowledge in place](archive/backlog/186-edit-knowledge-in-place.md) | Cooper | Built 23 Dec 2026, on `staging`, goes live at the next release (spec A32, migration 20270211000000). |
 | 185 | [Portal sign-in: fairer, firmer limits](archive/backlog/185-portal-sign-in-limits.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A35. |
 | 184 | [Portal sign-in: exact email only](archive/backlog/184-portal-sign-in-exact-email.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A35. |
 | 183 | [A website enquiry only ever matches the right client](archive/backlog/183-website-enquiry-matches-only-the-right-client.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A03. |
+| 181 | [Quick buttons at the top of a job on a phone](archive/backlog/181-quick-buttons-on-a-job-on-a-phone.md) | Cooper | Built 23 Dec 2026, on `staging` for release night. What was built: spec A48. No migration. |
 | 180 | [A short Home page on a phone: slim tiles that open](archive/backlog/180-short-home-page-on-a-phone.md) | Cooper | Built 22 Dec 2026, on `staging` for release night. What was built: spec A45. No migration. |
 | 179 | [Every job on the client card](archive/backlog/179-job-list-on-the-client-card.md) | Cooper | Built 23 Dec 2026, on `staging` for release night. What was built: spec A47. No migration. |
 | 178 | [Emails: no false "Not authorized", and no double sends](archive/backlog/178-false-not-authorized-and-double-sent-emails.md) | Cooper | Built, straight to `main`: part A 22 Dec 2026, part B 23 Dec 2026 (ahead of PR 935 on Cooper's yes). Spec A18. |
