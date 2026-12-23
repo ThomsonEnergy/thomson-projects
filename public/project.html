@@ -13,8 +13,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
 <link rel="stylesheet" href="/css/motion.css?v=2" />
-<link rel="stylesheet" href="/css/job.css?v=7" />
-<link rel="stylesheet" href="/css/tasks.css?v=1" />
+<link rel="stylesheet" href="/css/job.css?v=8" />
+<link rel="stylesheet" href="/css/tasks.css?v=2" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -58,8 +58,8 @@
   <script src="/js/job-schedule.js?v=10"></script>
   <script src="/js/job-contacts.js?v=9"></script>
   <script src="/js/task-core.js?v=2"></script>
-  <script src="/js/job-tasks.js?v=1"></script>
-  <script src="/js/job-quick-bar.js?v=4"></script>
+  <script src="/js/job-tasks.js?v=2"></script>
+  <script src="/js/job-quick-bar.js?v=5"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
@@ -3470,8 +3470,8 @@
 
       keepColumnScroll(content, () => { content.innerHTML = `
         <div class="job-head"><div class="job-head-main">
-        <div class="job-title"><h1>${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
-        <p class="subtitle">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
+        <div class="job-title"><h1>${project.job_number ? `<span class="job-no">J${escapeHtml(String(project.job_number))} </span>` : ''}${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
+        <p class="subtitle job-line${project.job_number && !editMode ? ' for-job' : ''}">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
         ${!editMode ? '<div id="job-quick-bar"></div>' : '' /* js/job-quick-bar.js, phones only */}
         ${isFrozenQuote && project.approved_at ? `<p class="subtitle" style="margin-top:2px;">Approved ${new Date(project.approved_at).toLocaleDateString('en-AU')}${project.approval_note ? ' - ' + escapeHtml(project.approval_note) : ' - approved online by the client'}${project.approval_email_thread_id ? ` &middot; <a class="link-quiet" href="/inbox.html?thread=${project.approval_email_thread_id}">View the email</a>` : ''}</p>` : ''}
         ${!project.job_number && project.status === 'declined' ? `<div class="error-box" style="margin:6px 0 12px;">${approvalProofHtml(project)}${pricingVisible ? (project.expired ? ' <button type="button" class="secondary vu-extend" data-key="quote" style="font-size:12px; padding:4px 10px; margin-left:6px;">Extend...</button>' : ' <button type="button" class="secondary" id="quote-reopen-btn" style="font-size:12px; padding:4px 10px; margin-left:6px;">Reopen quote</button>') : ''}</div>` : ''}
@@ -3508,51 +3508,18 @@
         </div>
 
         <div class="job-tab-layout">
-          ${!editMode ? `<div class="job-side">
-            <div id="clock-here-card"></div>
-            <div class="card" id="job-key-people" data-in="people" style="display:none;"></div>
-            <div id="job-tasks-list" data-in="tasks"></div>
-          </div>` : ''}
           <div class="job-tab-main">
 
             ${isStepQuote ? quoteStepsPanelHtml(project, centres) : ''}
 
-            <div class="settings-panel${isStepQuote ? '' : ' active'}${!editMode ? ' job-card-grid' : ''}" id="panel-summary">
-              ${project.job_number && !editMode ? '<div id="booking-notes-banner" style="grid-column:1 / -1; column-span:all;"></div>' : ''}
-              ${!editMode && !isStepQuote && (project.notes || Object.keys(project.template_answers || {}).length) ? `
-              <div class="card job-shell">
-                ${project.notes ? `<div data-in="job">
-                  <h2>Notes</h2>
-                  <p data-fold style="white-space:pre-wrap; margin:0 0 ${Object.keys(project.template_answers || {}).length ? '18px' : '0'};">${escapeHtml(project.notes)}</p></div>` : ''}
-                ${Object.keys(project.template_answers || {}).length ? `<div data-in="job" data-at="1">
-                  <h2>Pre-quote information</h2>
-                  ${templateAnswersSummaryHtml(project.proposal_template, project.template_answers)}</div>` : ''}
-              </div>` : ''}
-              ${project.job_number && !editMode ? '<div id="site-reports-mount" data-in="reports"></div>' : ''}
-              ${project.job_number && !editMode ? `
-              <div class="card" id="installer-summary-card" data-in="job">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-                  <h2 style="margin:0;">Installer summary</h2>
-                  <button type="button" class="secondary" id="installer-summary-btn" style="font-size:12px; padding:6px 10px;">${project.installer_summary ? 'Regenerate' : 'Generate summary'}</button>
-                </div>
-                <p class="subtitle" style="margin:0 0 8px;">What is and is not included, in plain language for whoever is doing the job on site. Written by AI from the scope of works and kept up to date when the scope changes. It also shows on My Day when you clock in.</p>
-                <div id="installer-summary-text" data-fold style="white-space:pre-wrap; font-size:14px;">${project.installer_summary ? escapeHtml(project.installer_summary) : (project.sow_text && project.sow_text.trim() ? '<span class="subtitle">Writing the summary...</span>' : '<span class="subtitle">No scope of works on this job yet, so there is nothing to summarise.</span>')}</div>
-                <p id="installer-summary-stamp" class="subtitle" style="margin-top:8px; font-size:11px;">${project.installer_summary && project.installer_summary_generated_at ? 'Generated ' + new Date(project.installer_summary_generated_at).toLocaleString('en-AU') : ''}</p>
-                <div id="installer-summary-msg"></div>
-              </div>
-              ` : ''}
-              ${!editMode ? '<div id="meetings-card" data-in="linked"></div><div id="assets-card" data-in="ccew"></div>' : ''}
-              ${project.job_number && !editMode ? `
-              <div class="card" data-in="ccew" data-at="-1">
-                <h2>Compliance - CCEW</h2>
-                <p class="subtitle" style="margin-bottom:10px;">Submitted through the Building and Energy Commission's own website - upload the resulting certificate here for the record, or state why one isn't needed.</p>
-                <div id="ccew-section"></div>
-              </div>
-              ` : ''}
-              ${!editMode ? '<div id="related-jobs-card" data-in="linked" data-at="-1"></div><div id="plan-schedule-card" data-in="ccew"></div>' : ''}
-              ${pricingVisible && !isQuoteFree && project.job_number ? jobCostBarsHtml(m) : ''}
-
-              ${project.warranty_of_project_id && !editMode ? `
+            <div class="settings-panel${isStepQuote ? '' : ' active'}" id="panel-summary">
+              ${project.job_number && !editMode ? '<div id="booking-notes-banner"></div>' : ''}
+              <div class="job-cols"><!-- item 197: tasks, the job, today on site, the office. A phone: js/job-tiles.js -->
+              ${!editMode ? `
+              <div class="job-col"><div id="job-tasks-list"></div></div>
+              <div class="job-col">
+              ${project.job_number ? '<div class="card" id="installer-summary-card"></div>' : ''}
+              ${project.warranty_of_project_id ? `
               <div class="card" data-in="job" data-at="-1" style="border-color:#eab308;">
                 <h2 style="margin:0 0 8px;">Warranty job</h2>
                 <p class="subtitle" style="margin:0 0 8px;">This is a warranty job for ${project.warranty_original ? `<a class="link-quiet" href="/project.html?id=${escapeHtml(project.warranty_original.id)}">${escapeHtml(projectRef(project.warranty_original))}</a>` : 'a closed-out job'}.</p>
@@ -3564,7 +3531,56 @@
                 ${project.warranty_outcome ? `<p class="subtitle" style="margin-top:10px;">Closed out ${new Date(project.warranty_closed_at).toLocaleDateString('en-AU')} - ${{ no_bill: 'absorbed, no bill', manufacturer: 'billed to manufacturer', client: 'partly billed to client' }[project.warranty_outcome]}.</p>` : ''}
               </div>
               ` : ''}
-
+              ${!isStepQuote && Object.keys(project.template_answers || {}).length ? `<div class="card" id="pre-quote-card" data-in="job"><h2>Pre-quote information</h2>${templateAnswersSummaryHtml(project.proposal_template, project.template_answers)}</div>` : ''}
+              ${isStepQuote ? '' : '<div class="card" id="job-note-card" data-in="note"></div>'}
+              <div class="card" id="job-key-people" data-in="people" style="display:none;"></div>
+              </div>
+              <div class="job-col">
+              <div id="clock-here-card"></div>
+              ${project.job_number ? '<div class="card" id="job-photos-today" data-in="photos"></div><div class="card" id="job-gear-today"></div><div id="site-reports-mount" data-in="reports"></div>' : ''}
+              </div>` : ''}
+              <div class="job-col" id="job-office">
+              <div class="card job-shell">
+                <h2>Needs attention</h2>
+                <div id="job-type-area" data-in="settings" style="margin:6px 0;"></div>
+                <div id="job-merge-area" data-in="${pricingVisible ? 'settings' : 'linked'}" style="margin:6px 0;"></div>
+                <div id="summary-rate-card" data-in="settings" data-at="-1" style="margin:6px 0;"></div>
+                <div id="summary-ccew-line"></div>
+                <div id="summary-po-line">${project.job_number ? `<p class="subtitle">Loading purchase orders...</p>` : `<p class="subtitle">Purchase orders start once this quote is approved and becomes a job.</p>`}</div>
+              </div>
+              ${pricingVisible && !isQuoteFree && project.job_number ? jobCostBarsHtml(m) : ''}
+              ${pricingVisible ? jobSplitCardsHtml(m) : ''}
+              ${jobLabourCardHtml(m, pricingVisible)}
+              ${project.job_number && !editMode ? `
+              <div class="card" data-in="ccew" data-at="-1">
+                <h2>Compliance - CCEW</h2>
+                <p class="subtitle" style="margin-bottom:10px;">Submitted through the Building and Energy Commission's own website - upload the resulting certificate here for the record, or state why one isn't needed.</p>
+                <div id="ccew-section"></div>
+              </div>
+              ` : ''}
+              ${!editMode ? '<div id="assets-card" data-in="ccew"></div><div id="plan-schedule-card" data-in="ccew"></div>' : ''}
+              ${project.job_number && project.proposal_template === 'solar' && !editMode ? `
+              <div class="card" data-in="ccew">
+                <h2>Handover / STC details</h2>
+                <p class="subtitle" style="margin-bottom:10px;">Recorded once install is done - feeds the handover checklist${pricingVisible ? ' and, eventually, the Formbay STC lodgement' : ''}.</p>
+                <label style="margin-top:0">NMI</label>
+                <input id="hd-nmi" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" value="${escapeHtml(project.nmi || '')}" placeholder="National Metering Identifier" />
+                <p class="subtitle" style="margin-top:4px;">NMI: the 10 or 11 digit number on the power bill or meter box.</p>
+                <label>Panel serial numbers (one per line)</label>
+                <textarea id="hd-panel-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.panel_serial_numbers || '')}</textarea>
+                <label>Inverter serial numbers (one per line)</label>
+                <textarea id="hd-inverter-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.inverter_serial_numbers || '')}</textarea>
+                <button type="button" id="hd-save-btn" style="margin-top:10px;">Save</button>
+                <div id="hd-save-msg"></div>
+                ${pricingVisible ? `
+                <div style="margin-top:16px; padding-top:16px; border-top:0.5px solid var(--border);">
+                  <button type="button" class="secondary" id="handover-check-btn">Check handover checklist</button>
+                  <div id="handover-check-result" style="margin-top:12px;"></div>
+                </div>
+                ` : ''}
+              </div>
+              ` : ''}
+              ${!editMode ? '<div id="related-jobs-card" data-in="linked" data-at="-1"></div><div id="meetings-card" data-in="linked"></div>' : ''}
               ${pricingVisible && project.job_number && !project.warranty_of_project_id && !editMode ? `
               <div class="card" data-in="linked">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -3590,42 +3606,9 @@
                 <div id="warranty-jobs-msg"></div>
               </div>
               ` : ''}
-
-
-              <div class="card job-shell">
-                <h2>Needs attention</h2>
-                <div id="job-type-area" data-in="settings" style="margin:6px 0;"></div>
-                <div id="job-merge-area" data-in="${pricingVisible ? 'settings' : 'job'}" style="margin:6px 0;"></div>
-                <div id="summary-rate-card" data-in="settings" data-at="-1" style="margin:6px 0;"></div>
-                <div id="summary-ccew-line"></div>
-                <div id="summary-po-line">${project.job_number ? `<p class="subtitle">Loading purchase orders...</p>` : `<p class="subtitle">Purchase orders start once this quote is approved and becomes a job.</p>`}</div>
+              ${!editMode ? '<div id="job-latest"></div>' : ''}
               </div>
-
-              ${project.job_number && project.proposal_template === 'solar' && !editMode ? `
-              <div class="card" data-in="ccew">
-                <h2>Handover / STC details</h2>
-                <p class="subtitle" style="margin-bottom:10px;">Recorded once install is done - feeds the handover checklist${pricingVisible ? ' and, eventually, the Formbay STC lodgement' : ''}.</p>
-                <label style="margin-top:0">NMI</label>
-                <input id="hd-nmi" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" value="${escapeHtml(project.nmi || '')}" placeholder="National Metering Identifier" />
-                <p class="subtitle" style="margin-top:4px;">NMI: the 10 or 11 digit number on the power bill or meter box.</p>
-                <label>Panel serial numbers (one per line)</label>
-                <textarea id="hd-panel-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.panel_serial_numbers || '')}</textarea>
-                <label>Inverter serial numbers (one per line)</label>
-                <textarea id="hd-inverter-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.inverter_serial_numbers || '')}</textarea>
-                <button type="button" id="hd-save-btn" style="margin-top:10px;">Save</button>
-                <div id="hd-save-msg"></div>
-                ${pricingVisible ? `
-                <div style="margin-top:16px; padding-top:16px; border-top:0.5px solid var(--border);">
-                  <button type="button" class="secondary" id="handover-check-btn">Check handover checklist</button>
-                  <div id="handover-check-result" style="margin-top:12px;"></div>
-                </div>
-                ` : ''}
               </div>
-              ` : ''}
-
-              ${pricingVisible ? jobSplitCardsHtml(m) : ''}
-
-              ${jobLabourCardHtml(m, pricingVisible)}
             </div>
 
             <div class="settings-panel" id="panel-costcentres">
@@ -3917,14 +3900,6 @@
               </div>` : ''}
               ${isStepQuote ? '' : `
               <div class="card">
-                <h2>Notes</h2>
-                <p class="subtitle" style="margin-bottom:8px;">Background/context that sticks around regardless of how the job progresses - e.g. what a lead originally asked for. Not shown to the client.</p>
-                <textarea id="job-notes-text" placeholder="Internal notes...">${escapeHtml(project.notes || '')}</textarea>
-                <button type="button" class="secondary" id="job-notes-save-btn" style="margin-top:8px; font-size:12px; padding:6px 10px;">Save notes</button>
-                <div id="job-notes-msg"></div>
-              </div>
-
-              <div class="card">
                 <label style="display:flex; align-items:center; gap:8px; margin-top:0; font-weight:400;">
                   <input type="checkbox" id="proj-needs-visit" style="width:auto;" ${project.needs_site_visit ? 'checked' : ''} /> Needs a site visit
                 </label>
@@ -4034,7 +4009,7 @@
           </div>
         </div>
       `; });
-      drawJobTiles(editMode ? null : { project, m, office: pricingVisible }); // js/job-quick-bar.js, phones only (item 193)
+      drawJobTiles(editMode ? null : { project, m, office: pricingVisible }); // js/job-quick-bar.js (items 193, 197)
 
       // Item 32: each tab has its own address (?tab=photos and so on), so a refresh,
       // a shared link or a notification lands on it. replaceState, so Back still leaves the job.
@@ -4153,7 +4128,6 @@
       if (document.getElementById('plan-schedule-card')) loadPlanScheduleCard(project);
       if (document.getElementById('related-jobs-card')) loadRelatedJobsCard(project);
       initJobQuickBar(project);
-      loadClockHereCard(project);
       if (document.getElementById('assets-card')) loadAssetsCard(project);
       if (document.getElementById('meetings-card')) loadMeetingsCard(project);
       applyOverheadsToCosts(project);
@@ -4223,24 +4197,6 @@
         }
       });
 
-      const jobNotesSaveBtn = document.getElementById('job-notes-save-btn');
-      if (jobNotesSaveBtn) jobNotesSaveBtn.addEventListener('click', async () => {
-        const msgEl = document.getElementById('job-notes-msg');
-        jobNotesSaveBtn.disabled = true;
-        jobNotesSaveBtn.textContent = 'Saving...';
-        try {
-          const notesVal = document.getElementById('job-notes-text').value.trim() || null;
-          const { error } = await supabaseClient.from('projects').update({ notes: notesVal }).eq('id', project.id);
-          if (error) throw error;
-          project.notes = notesVal;
-          msgEl.innerHTML = `<div class="success-box" style="margin-top:6px; font-size:12px;">Saved.</div>`;
-        } catch (err) {
-          msgEl.innerHTML = `<div class="error-box" style="margin-top:6px; font-size:12px;">${escapeHtml(friendlyError(err))}</div>`;
-        }
-        jobNotesSaveBtn.disabled = false;
-        jobNotesSaveBtn.textContent = 'Save notes';
-      });
-
       const needsVisitCheckbox = document.getElementById('proj-needs-visit');
       const inspectionArea = document.getElementById('proj-inspection-area');
       async function refreshProjectInspectionArea() {
@@ -4293,41 +4249,6 @@
       document.querySelectorAll('.close-warranty-btn').forEach(btn => {
         btn.addEventListener('click', () => openCloseWarrantyJobPanel(btn.dataset.warrantyId, project));
       });
-
-      const installerSummaryBtn = document.getElementById('installer-summary-btn');
-      if (installerSummaryBtn) {
-        const textEl = document.getElementById('installer-summary-text');
-        const msgEl = document.getElementById('installer-summary-msg');
-        const stampEl = document.getElementById('installer-summary-stamp');
-        const showSummary = (data) => {
-          project.installer_summary = data.summary;
-          textEl.textContent = data.summary;
-          if (data.generated_at) { project.installer_summary_generated_at = data.generated_at; stampEl.textContent = 'Generated ' + new Date(data.generated_at).toLocaleString('en-AU'); }
-          installerSummaryBtn.textContent = 'Regenerate';
-        };
-        const run = async (opts, quiet) => {
-          installerSummaryBtn.disabled = true;
-          const label = installerSummaryBtn.textContent;
-          installerSummaryBtn.textContent = 'Writing...';
-          msgEl.innerHTML = '';
-          try {
-            const data = await requestInstallerSummary(project.id, opts);
-            if (!data.skipped) { showSummary(data); await logActivity('project', project.id, 'installer_summary_generated', 'Generated the installer job summary'); }
-            else installerSummaryBtn.textContent = label;
-          } catch (err) {
-            installerSummaryBtn.textContent = label;
-            if (!quiet) msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-            else textEl.innerHTML = '<span class="subtitle">Could not write the summary automatically. Press Generate summary to try again.</span>';
-          }
-          installerSummaryBtn.disabled = false;
-        };
-        installerSummaryBtn.addEventListener('click', () => {
-          if (!project.sow_text || !project.sow_text.trim()) { msgEl.innerHTML = '<div class="error-box">This job has no scope of works to summarise yet (it comes from step 4 of the quote).</div>'; return; }
-          run({ force: true }, false);
-        });
-        // A job with a scope of works but no summary yet gets one written automatically.
-        if (!project.installer_summary && project.sow_text && project.sow_text.trim()) run({ onlyIfStale: true }, true);
-      }
 
       // Emails the quote from sales@ through the app: makes a fresh quote PDF first (so it
       // matches the quote as it stands) and attaches it, with the view-and-accept button.
@@ -5252,7 +5173,6 @@
       let expanded = new Set();
 
       const goTab = (panel) => { const t = document.querySelector(`#job-tabs .settings-tab[data-panel="${panel}"]`); if (t) t.click(); };
-      const notesCard = () => (document.querySelector('[data-in="job"]') || document.querySelector('#panel-summary .card')).closest('.card');
       const flash = (el) => { if (!el) return; window.jobTiles?.reveal(el); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('js-flash'); void el.offsetWidth; el.classList.add('js-flash'); };
       const textModal = (title, text) => {
         const o = document.createElement('div');
@@ -5310,8 +5230,8 @@
         comments.forEach(c => add('Feed', 'Comment: ' + (c.message.length > 60 ? c.message.slice(0, 60) + '...' : c.message), [c.message], () => goTab('feed')));
         meetings.forEach(m => add('Meetings', m.title, [m.title, m.notes, m.location], () => { window.location.href = `/meetings.html?id=${m.id}`; }));
 
-        if (project.notes) add('Notes', 'Job notes', [project.notes], () => { goTab('summary'); flash(notesCard()); });
-        if (project.template_answers) { const t = jsCollectStrings(project.template_answers); if (t.length) add('Notes', 'Job questions and answers', t, () => { goTab('summary'); flash(notesCard()); }); }
+        if (project.notes) add('Notes', 'Job notes', [project.notes], () => { goTab('summary'); flash(document.getElementById('job-note-card')); });
+        if (project.template_answers) { const t = jsCollectStrings(project.template_answers); if (t.length) add('Notes', 'Job questions and answers', t, () => { goTab('summary'); flash(document.getElementById('pre-quote-card')); }); }
         if (project.installer_summary) add('Notes', 'Installer summary', [project.installer_summary], () => { goTab('summary'); flash(document.getElementById('installer-summary-text')); });
         if (project.sow_text) add('Notes', 'Scope of work', [project.sow_text], () => textModal('Scope of work', project.sow_text));
         add('Notes', 'Job details', [project.name, project.client_name, project.client_address, project.client_email, project.client_phone, project.nmi, project.panel_serial_numbers, project.inverter_serial_numbers], () => goTab('details'));

@@ -1,16 +1,18 @@
-// The quick buttons on a job on a phone (item 181): Clock, Photo, Post, Call, Map and Email in one row
-// under the job's name, staying at the top of the screen on every tab; the "..." menu and the search icon that
-// keep the rest of the header short; and the "On this job now" card, which shares the clock with the row.
-//   initJobQuickBar(project)      draws the row (phones only, up to 900 px; css/job.css hides it on a laptop)
+// The buttons a job has under the thumb (items 181 and 197). On a phone: Directions, Call and Email under
+// the job's name; a bar at the bottom of the screen on every tab with Photo, Gear used, Post and Clock in,
+// Clock out or Switch (Sparky keeps its own place beside them); and the "..." menu for the rest of the header.
+// On every screen: the clock card, which shares the clock with the bar, and the files the Summary is made of.
+//   initJobQuickBar(project)      draws the bar, the clock card, the notes, the Installer summary, and today's
+//                                 photos and gear (js/job-note.js, js/job-summary.js, js/job-onsite.js)
 //   feedReady()                   loads js/feed.js; false, and a message, when there is no signal for it
-//   loadClockHereCard(project)    draws the card on Summary and the row's Clock button
+//   jobTilesReady(), drawJobTiles(view)   the Summary's closed lines (js/job-tiles.js): the first draw waits
+//                                 up to 3 seconds for these files, so the plain cards are not seen first
+//   cardUnread(el, error)         a card on the job whose read failed says so instead of looking empty
 // Photos go through js/photo-outbox.js, which keeps them on the phone until they are on the job, and
 // show greyed on Site Photos while they wait. Call and Email read job_contacts on the tap, so they are
 // always current. A button with nothing behind it is not shown.
-//   jobTilesReady(), drawJobTiles(view)   the job's slim tiles (item 193): only a phone fetches them, and
-//                                 the first draw waits up to 3 seconds for them, so the long page is not
-//                                 seen; later than that the plain cards show, and fold when they land
-//   cardUnread(el, error)         a card on the job whose read failed says so instead of looking empty
+// Fires 'te-job-clock' on document when the clock has been read: { onSite } (js/job-tasks.js opens the On
+// site checklist on it).
 // Who calls it: project.html, on every draw of the job. Uses its openJobEmailComposer and loadSitePhotos,
 // and supabase-client.js (the clock windows, loadFeed, loadPhotoOutbox). Reads time_entries, job_contacts.
 (function () {
@@ -26,25 +28,30 @@
     call: svg('<path d="M6 3h3l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>'),
     map: svg('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
     email: svg('<path d="M3 6h18v12H3z"/><path d="M3 7l9 6 9-6"/>'),
-    search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
+    gear: svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'),
   };
   let job = null; // the job on screen, as project.html last read it
 
-  // ---------- the clock: the row's button and the card on Summary ----------
+  // ---------- the clock: the bar's button and the card on Summary ----------
+  const clockParts = () => loadJsOnce('/js/clock-activity.js?v=2', () => typeof renderClockActivityButtons === 'function');
+  const DOING = { packing: 'Packing', travel: 'Travelling', onsite: 'On site' };
   async function loadClockHereCard(project) {
     const el = byId('clock-here-card');
     if (!el) return;
     const { data: { session } } = await supabaseClient.auth.getSession();
     const user = session && session.user;
     if (!user) { clockAgain(project); return; } // no signal: leave what is there
-    const [here, { data: mine, error }] = await Promise.all([
+    const since = new Date(Date.now() - 2 * 86400000).toISOString();
+    const [here, { data: recent, error }] = await Promise.all([
       fetchActiveClockIns(project.id),
-      supabaseClient.from('time_entries').select('*, projects(name, job_number, quote_number)').eq('staff_id', user.id).is('clock_out', null).order('clock_in', { ascending: false }).limit(1).maybeSingle(),
+      supabaseClient.from('time_entries').select('*, projects(name, job_number, quote_number)').eq('staff_id', user.id).or(`clock_out.is.null,clock_in.gte."${since}"`).order('clock_in', { ascending: false }),
+      clockParts().catch(() => {}),
     ]);
-    if (error) { clockAgain(project); return; }
+    if (error || job !== project) { if (error) clockAgain(project); return; }
+    const mine = recent.find((r) => !r.clock_out);
     const mineHere = mine && mine.project_id === project.id;
+    const refresh = () => loadClockHereCard(project);
     const press = () => {
-      const refresh = () => loadClockHereCard(project);
       if (mineHere) openClockOutModal(mine, refresh);
       else if (mine) openClockOutModal(mine, refresh, { switchTo: { projectId: project.id, label: projectRef(project) } });
       else openJobClockInModal(project, refresh);
@@ -52,33 +59,42 @@
     const canClock = mineHere || !!project.job_number; // only jobs take a clock in; a quote shows who is clocked to it
     const label = mineHere ? 'Clock out' : mine ? 'Switch' : 'Clock in';
     drawClockButton(canClock && label, press);
+    document.dispatchEvent(new CustomEvent('te-job-clock', { detail: { onSite: !!mineHere && (mine.activity || 'onsite') === 'onsite' } }));
     if (!project.job_number && !here.length) { el.innerHTML = ''; return; }
 
-    if (phone.matches) { // one line, only when it says something
-      const people = here.map((r) => `<b>${escapeHtml(r.staff_id === user.id ? 'You' : (r.full_name || 'Someone'))}</b> since ${clockSinceText(r.clock_in)}`).join(', ');
-      const elsewhere = mine && !mineHere ? `You are clocked in to ${escapeHtml(mine.projects ? projectRef(mine.projects) : timeCategoryLabel(mine.time_category) || 'General')} since ${clockSinceText(mine.clock_in)}.` : '';
-      el.innerHTML = people || elsewhere ? `<p class="jqb-here">${people ? `<span class="on">On site now: ${people}</span>` : ''}${elsewhere ? `<span>${elsewhere}</span>` : ''}</p>` : '';
-      return;
-    }
+    const others = here.filter((r) => r.staff_id !== user.id);
+    const nameOf = (r) => escapeHtml(r.full_name || 'Someone');
+    const elsewhere = mine && !mineHere ? `You are clocked in to ${escapeHtml(mine.projects ? projectRef(mine.projects) : timeCategoryLabel(mine.time_category) || 'General')} since ${clockSinceText(mine.clock_in)}.` : '';
+    // Mine: what I am doing since when, how long, and the three buttons. A tap on one starts a new piece of
+    // the same run, so the run's own start shows too once it is earlier.
+    const start = mineHere && typeof shiftRunRows === 'function' ? (shiftRunRows(mine, recent)[0] || mine).clock_in : mine && mine.clock_in;
+    const mineHtml = mineHere ? `
+      <div class="jc-row"><b>${DOING[mine.activity] || 'On site'} since ${clockSinceText(mine.clock_in)}</b><b data-since="${mine.clock_in}">${clockElapsedText(mine.clock_in)}</b></div>
+      ${start !== mine.clock_in ? `<p class="jc-small">On this job since ${clockSinceText(start)}</p>` : ''}
+      <div class="jc-doing"></div>` : '';
 
-    el.innerHTML = `
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-          <h2 style="margin:0;">${here.length ? 'On this job now' : 'Nobody clocked in here'}</h2>
-          ${canClock ? `<button type="button" ${mineHere ? 'class="danger" ' : ''}id="clock-here-btn">${label === 'Switch' ? 'Switch to this job' : label}</button>` : ''}
-        </div>
-        ${here.map((r) => `
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 0; border-top:1px solid var(--border); margin-top:8px;">
-            <div style="min-width:0;">
-              <strong>${escapeHtml(r.staff_id === user.id ? 'You' : (r.full_name || 'Someone'))}</strong>
-              ${r.stage_names && r.stage_names.length ? `<span class="subtitle" style="font-size:12px;"> &middot; ${r.stage_names.map(escapeHtml).join(', ')}</span>` : ''}
-            </div>
-            <span class="subtitle" style="font-size:12px;">since ${clockSinceText(r.clock_in)} &middot; ${clockElapsedText(r.clock_in)}</span>
-          </div>`).join('')}
-        ${mine && !mineHere ? `<p class="subtitle" style="margin:6px 0 0; font-size:12px;">You're clocked in to ${mine.projects ? escapeHtml(projectRef(mine.projects)) : escapeHtml(timeCategoryLabel(mine.time_category) || 'General')} since ${clockSinceText(mine.clock_in)}.</p>` : ''}
-      </div>`;
-    if (canClock) byId('clock-here-btn').addEventListener('click', press);
+    if (phone.matches) {
+      const names = others.map((r) => `${nameOf(r)}`).join(', ');
+      el.innerHTML = mineHere ? `<div class="card jc-card on">${mineHtml}${names ? `<p class="jc-small jc-also">Also here: ${names}</p>` : ''}</div>`
+        : names || elsewhere ? `<p class="jqb-here">${names ? `<span class="on">On site now: ${others.map((r) => `<b>${nameOf(r)}</b> since ${clockSinceText(r.clock_in)}`).join(', ')}</span>` : ''}${elsewhere ? `<span>${elsewhere}</span>` : ''}</p>` : '';
+    } else {
+      // what each is doing, for those whose shifts this login can read (their names show either way)
+      const { data: doing } = others.length ? await supabaseClient.from('time_entries').select('id, activity').in('id', others.map((r) => r.entry_id)) : { data: [] };
+      if (job !== project) return;
+      const doingOf = (r) => { const d = (doing || []).find((x) => x.id === r.entry_id); return d ? `, ${(DOING[d.activity] || 'On site').toLowerCase()}` : ''; };
+      el.innerHTML = `
+        <div class="card jc-card${here.length ? ' on' : ''}">
+          <div class="jn-head"><h2>On site now</h2>${canClock ? `<button type="button" ${mineHere ? 'class="danger" ' : ''}id="clock-here-btn">${label === 'Switch' ? 'Switch to this job' : label}</button>` : ''}</div>
+          ${mineHtml}
+          ${others.map((r) => `<div class="jc-row line"><span>${nameOf(r)}${doingOf(r)}${r.stage_names && r.stage_names.length ? `<small>${r.stage_names.map(escapeHtml).join(', ')}</small>` : ''}</span><small>since ${clockSinceText(r.clock_in)}, ${clockElapsedText(r.clock_in)}</small></div>`).join('')}
+          ${here.length ? '' : '<p class="subtitle">Nobody clocked in here.</p>'}
+          ${elsewhere ? `<p class="jc-small">${elsewhere}</p>` : ''}
+        </div>`;
+      if (canClock) byId('clock-here-btn').addEventListener('click', press);
+    }
+    if (mineHere && typeof renderClockActivityButtons === 'function') renderClockActivityButtons(el.querySelector('.jc-doing'), mine, refresh);
   }
+  setInterval(() => { if (!document.hidden) document.querySelectorAll('.jc-card [data-since]').forEach((b) => { b.textContent = clockElapsedText(b.dataset.since); }); }, 30000);
   // One bar of signal: the read failed though the phone never counted as offline
   let clockTimer = null;
   function clockAgain(project) {
@@ -251,7 +267,7 @@
     const total = batch.sent.size + left + refused.length;
     const stuck = left && !batch.keeping && photoOutbox.state() === 'stuck';
     const btn = byId('jqb-photo');
-    btn.style.setProperty('--done', left && !stuck ? batch.sent.size / total : 0);
+    if (btn) btn.style.setProperty('--done', left && !stuck ? batch.sent.size / total : 0);
     line.hidden = !total;
     if (!total) return;
     let html;
@@ -289,23 +305,23 @@
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; }
   }
 
-  // ---------- the "..." menu and the search icon ----------
-  // The buttons themselves stay where a laptop shows them; on a phone css/job.css hides them and the
-  // menu presses them.
+  // ---------- the "..." menu ----------
+  // The buttons themselves stay where a laptop shows them; on a phone css/job.css hides them and the menu
+  // presses them. Its last line is what a laptop has beside the name: status, stage and the other numbers.
   const MENU = [['go-quote-link', 'Go to quote'], ['edit-toggle-btn', 'Edit stages'], ['schedule-staff-btn', 'Schedule staff'], ['job-address-email-btn', 'Change address, phone or email']];
-  function headIcons() {
-    const el = byId('jqb-icons');
+  function headMenu() {
     const items = MENU.filter(([id]) => byId(id));
-    el.innerHTML = `${byId('job-search-wrap') ? `<button type="button" class="secondary" id="jqb-search" aria-label="Search this job" aria-expanded="false">${ICONS.search}</button>` : ''}
-      ${items.length ? `<button type="button" class="secondary" id="jqb-more" aria-label="More" aria-expanded="false">&middot;&middot;&middot;</button>
-      <div id="jqb-menu" class="te-grow in" hidden>${items.map(([id, label]) => `<button type="button" data-press="${id}">${label}</button>`).join('')}</div>` : ''}`;
-    byId('jqb-search')?.addEventListener('click', (e) => {
-      const wrap = byId('job-search-wrap');
-      const open = wrap.classList.toggle('jqb-open');
-      e.currentTarget.setAttribute('aria-expanded', String(open));
+    const stage = byId('pipeline-stage-badge');
+    const said = [job.status[0].toUpperCase() + job.status.slice(1).replace('_', ' '), stage && stage.tagName !== 'SELECT' ? stage.textContent : '', job.quote_number ? `Q${job.quote_number}` : '', job.sm8_job_number ? `ServiceM8 #${job.sm8_job_number}` : ''].filter(Boolean).join(', ');
+    byId('jqb-icons').innerHTML = `<button type="button" class="secondary" id="jqb-more" aria-label="More" aria-expanded="false">&middot;&middot;&middot;</button>
+      <div id="jqb-menu" class="te-grow in" hidden>${byId('job-search-wrap') ? '<button type="button" id="jqb-search">Search this job</button>' : ''}${items.map(([id, label]) => `<button type="button" data-press="${id}">${label}</button>`).join('')}${job.job_number ? `<p>${escapeHtml(said)}</p>` : ''}</div>`;
+    byId('jqb-menu').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.press) { byId(b.dataset.press).click(); return; }
+      const open = byId('job-search-wrap').classList.toggle('jqb-open');
       if (open) byId('job-search-input').focus();
     });
-    byId('jqb-menu')?.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) byId(b.dataset.press).click(); });
   }
   document.addEventListener('click', (e) => {
     const menu = byId('jqb-menu');
@@ -315,24 +331,35 @@
     byId('jqb-more').setAttribute('aria-expanded', String(on));
   });
 
-  // ---------- the slim tiles (js/tiles.js, js/job-tiles.js, js/quote-tiles.js) ----------
+  // ---------- the files the Summary is made of ----------
   let view = null;
   let coming = null;
   function jobTilesReady() {
-    if (!phone.matches) return Promise.resolve();
-    coming ||= loadTiles()
-      .then(() => { if (view) drawJobTiles(view); })
-      .catch((err) => { coming = null; console.error('Tiles:', err); });
+    coming ||= loadParts()
+      .then(() => { if (view) drawJobTiles(view); if (job) drawParts(); })
+      .catch((err) => { coming = null; console.error('Job page parts:', err); });
     return Promise.race([coming, new Promise((ok) => setTimeout(ok, 3000))]);
   }
-  async function loadTiles() {
+  async function loadParts() {
     const css = (href) => new Promise((ok, no) => {
       const look = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok, onerror: () => no(new Error(`no signal for ${href}`)) });
       document.head.append(look);
     });
-    await Promise.all([css('/css/tiles.css?v=1'), css('/css/job-tiles.css?v=2'), loadJsOnce('/js/tiles.js?v=1', () => typeof makeTiles === 'function')]);
+    await Promise.all([css('/css/tiles.css?v=1'), css('/css/job-tiles.css?v=3'), loadJsOnce('/js/tiles.js?v=2', () => typeof makeTiles === 'function'),
+      loadJsOnce('/js/job-note.js?v=1', () => typeof drawJobNote === 'function'), loadJsOnce('/js/job-summary.js?v=1', () => typeof drawInstallerSummary === 'function'),
+      loadJsOnce('/js/job-onsite.js?v=1', () => typeof drawJobToday === 'function')]);
     await loadJsOnce('/js/quote-tiles.js?v=1', () => !!window.quoteTiles);
-    await loadJsOnce('/js/job-tiles.js?v=2', () => !!window.jobTiles);
+    await loadJsOnce('/js/job-tiles.js?v=3', () => !!window.jobTiles);
+  }
+  let drawn = null; // the draw of the page these are on
+  function drawParts() {
+    const now = byId('panel-summary');
+    if (!window.jobTiles || drawn === now) return;
+    drawn = now;
+    drawJobNote(job);
+    drawInstallerSummary(job);
+    drawJobToday(job);
+    wirePhotos();
   }
   function drawJobTiles(next) {
     view = next;
@@ -342,37 +369,63 @@
     el.innerHTML = `<div class="card load-error"><div class="error-box">${escapeHtml(friendlyError(error))}</div></div>`;
   }
 
-  // ---------- the row ----------
+  // ---------- the bar ----------
   let watched = null;
   function initJobQuickBar(project) {
     job = project;
     const bar = byId('job-quick-bar');
-    if (!bar || !phone.matches) return;
-    const button = (key, label, attrs = '') => `<button type="button" id="jqb-${key}" ${attrs}>${ICONS[key]}<span>${label}</span></button>`;
+    if (!bar) return;
+    drawn = null;
+    if (!phone.matches) { bar.innerHTML = ''; byId('jqb-icons').innerHTML = ''; }
+    drawParts();
+    loadClockHereCard(project);
+    if (!phone.matches) return;
+    const isJob = !!project.job_number;
+    const button = (key, label, attrs = '') => `<button type="button" id="jqb-${key}" ${attrs}>${ICONS[key]}<span>${label}</span><i class="jqb-n" hidden></i></button>`;
+    const client = document.querySelector('.job-line a[href^="/clients.html"]');
+    const where = [client ? client.outerHTML : escapeHtml(project.client_name || ''), escapeHtml(project.client_address || '')].filter(Boolean).join(', ');
     bar.innerHTML = `
-      <div class="jqb-buttons">
-        ${button('clock', 'Clock', project.job_number ? 'disabled' : 'hidden')}
-        ${button('photo', 'Photo')}
-        ${button('post', 'Post')}
+      ${isJob ? `<p class="jqb-where">${where}</p>` : ''}
+      <div class="jqb-people">
+        ${project.client_address ? `<a id="jqb-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(project.client_address)}" target="_blank" rel="noopener">${ICONS.map}<span>Directions</span></a>` : ''}
         ${button('call', 'Call', project.client_phone ? '' : 'hidden')}
-        ${project.client_address ? `<a id="jqb-map" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(project.client_address)}" target="_blank" rel="noopener">${ICONS.map}<span>Map</span></a>` : ''}
         ${button('email', 'Email', project.client_email ? '' : 'hidden')}
       </div>
-      <div id="jqb-photos" role="status" hidden></div>
+      <div id="jqb-dock">
+        <div id="jqb-photos" role="status" hidden></div>
+        <div class="jqb-buttons">
+          ${button('photo', 'Photo')}
+          ${isJob ? button('gear', 'Gear used') : ''}
+          ${button('post', 'Post')}
+          ${isJob ? button('clock', 'Clock', 'disabled') : ''}
+        </div>
+      </div>
       <input type="file" id="jqb-roll" accept="image/*" multiple hidden />
       <input type="file" id="jqb-camera" accept="image/*" capture="environment" hidden />`;
-    headIcons();
+    headMenu();
     Object.entries({ photo, post, call, email }).forEach(([key, fn]) => byId(`jqb-${key}`).addEventListener('click', fn));
-    ['jqb-roll', 'jqb-camera'].forEach((id) => byId(id).addEventListener('change', (e) => addPhotos(e.target)));
-    byId('jqb-photos').addEventListener('click', photoLine);
+    if (isJob) byId('jqb-gear').addEventListener('click', () => (typeof openGearUsed === 'function' ? openGearUsed(project) : showToast('No signal to open it yet. Try again in a moment.', { error: true })));
+    wirePhotos();
 
     if (watched) watched.disconnect();
     watched = new MutationObserver(() => showPeopleButtons(project));
     if (byId('job-key-people')) watched.observe(byId('job-key-people'), { childList: true, attributes: true });
     showPeopleButtons(project);
+  }
 
+  // The photo buttons: the bar's on a phone; on a laptop + Photo on Photos today, with its own line
+  function wirePhotos() {
+    const project = job;
+    const add = byId('job-photo-add');
+    if (add && !add.onclick) {
+      if (!phone.matches && !byId('jqb-roll')) add.closest('.card').insertAdjacentHTML('beforeend', '<div id="jqb-photos" role="status" hidden></div><input type="file" id="jqb-roll" accept="image/*" multiple hidden />');
+      add.onclick = () => (phone.matches ? photo() : byId('jqb-roll').click());
+    }
+    ['jqb-roll', 'jqb-camera'].forEach((id) => { if (byId(id)) byId(id).onchange = (e) => addPhotos(e.target); });
+    if (!byId('jqb-photos')) return;
+    byId('jqb-photos').onclick = photoLine;
     // Fetched now, not on the tap: with no signal it has to be here already
-    const photoBtn = byId('jqb-photo');
+    const photoBtn = phone.matches ? byId('jqb-photo') : add;
     photoBtn.disabled = !window.photoOutbox;
     if (!batch || batch.projectId !== project.id) batch = newBatch(project.id);
     loadPhotoOutbox().then(() => photoOutbox.ready).then(() => {
@@ -385,7 +438,7 @@
   window.addEventListener('online', () => { if (job) loadClockHereCard(job); });
   // a tablet turned around
   phone.addEventListener('change', () => {
-    if (job) { initJobQuickBar(job); loadClockHereCard(job); }
+    if (job) initJobQuickBar(job);
     if (window.jobTiles) drawJobTiles(view); else jobTilesReady();
   });
 
@@ -394,5 +447,4 @@
   window.jobTilesReady = jobTilesReady;
   window.drawJobTiles = drawJobTiles;
   window.cardUnread = cardUnread;
-  window.loadClockHereCard = loadClockHereCard;
 })();
