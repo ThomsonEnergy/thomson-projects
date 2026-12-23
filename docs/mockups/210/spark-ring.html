@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mockup 210: the spark runs around the comment</title>
+<style>
+:root{--bg:#000;--surface:#1a2029;--surface-2:#212938;--border:#2c3444;--text:#eef1f6;--muted:#a3adbf;--accent:#2f9bdb;--accent-dim:#16324a}
+html[data-theme=navy]{--bg:#f3f5f9;--surface:#fff;--surface-2:#eef1f7;--border:#dde3ee;--text:#1a2030;--muted:#5b6577;--accent:#3b3486;--accent-dim:#e6e3f7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif;padding:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:860px;margin:0 auto 14px;color:var(--muted);font-size:13px}
+.bar button{min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.bar button[aria-pressed=true]{border-color:#f59e0b}
+.card{max-width:860px;margin:0 auto;border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--surface)}
+.head,.c{display:flex;gap:10px;align-items:flex-start}.av{width:38px;height:38px;flex:none;border-radius:50%;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;background:hsl(245 45% 42%)}
+.av.sm{width:30px;height:30px;font-size:12px}.n{font-weight:700}.t{font-size:13px;color:var(--muted);margin-left:8px}
+.c{margin-top:16px}.bub{background:var(--surface-2);border:1px solid var(--border);border-radius:4px 14px 14px 14px;padding:8px 12px;flex:1;max-width:680px}
+.pill{display:inline-block;background:var(--accent-dim);color:var(--accent);padding:2px 9px;border-radius:999px;font-weight:600;font-size:13px}
+.box{margin-top:16px;border:1px solid var(--border);border-radius:999px;padding:9px 14px;color:var(--muted);background:var(--surface-2)}
+</style></head><body>
+<div class="bar"><button id="again">Play again</button><button id="slow" aria-pressed="false">Slow motion</button><button id="theme">Light theme</button><span>Mockup. Repeats here so you can watch it; in TEops it runs once.</span></div>
+<div class="card"><div class="head"><div class="av">TS</div><div><span class="n">Test Sparky</span><span class="t">23 Dec, 12:38 pm</span></div></div>
+<p style="margin:10px 0 0">Solar fix is done, but there is a hole left where the old colour control was recessed. What do you want to do with it?</p>
+<div class="c"><div class="av sm">TS</div><div class="bub"><span class="n">Test Sales</span><span class="t">24 Dec, 7:38 am</span><br>I can swing past tomorrow and have a look.</div></div>
+<div class="c"><div class="av sm" style="background:hsl(330 45% 42%)">TA</div><div class="bub" id="target"><span class="n">Test Admin</span><span class="t">24 Dec, 7:38 am</span><br>Need to fabricate a plate to cover the hole where the colour control was recessed. Maybe aluminium plate, new touch screen on top.<div style="margin-top:8px;color:var(--muted);font-size:13px">Tagged <span class="pill">@Test Sparky</span></div></div></div>
+<div class="box">Write a comment...</div></div>
+<script>
+// The effect: one canvas over the screen, drawn for 2 seconds and then taken away.
+const LAPS = 2, RUN_S = 2, FADE_S = 0.35, TRAIL = 0.42; // trail: share of the way round
+let speed = 1, stopRing = () => {};
+function sparkRing(el) {
+  stopRing();
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';
+  document.body.appendChild(cv);
+  let W = 0, H = 0, frame, t = 0, last = performance.now(), sparks = [], owed = 0;
+  const light = () => document.documentElement.dataset.theme === 'navy';
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // the edge of the box as points 2px apart, clockwise from the top left, each corner as round as the box's own
+  function edge() {
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el), o = 3, p = [];
+    const x0 = r.left - o, y0 = r.top - o, x1 = r.right + o, y1 = r.bottom + o;
+    const R = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(k => (parseFloat(cs['border' + k + 'Radius']) || 0) + o);
+    const line = (ax, ay, bx, by) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / 2)); for (let i = 0; i < n; i++) p.push([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]); };
+    const arc = (cx, cy, q, a) => { const n = Math.max(1, Math.round(q * Math.PI / 4)); for (let i = 0; i < n; i++) { const b = a + Math.PI / 2 * i / n; p.push([cx + Math.cos(b) * q, cy + Math.sin(b) * q]); } };
+    line(x0 + R[0], y0, x1 - R[1], y0); arc(x1 - R[1], y0 + R[1], R[1], -Math.PI / 2);
+    line(x1, y0 + R[1], x1, y1 - R[2]); arc(x1 - R[2], y1 - R[2], R[2], 0);
+    line(x1 - R[2], y1, x0 + R[3], y1); arc(x0 + R[3], y1 - R[3], R[3], Math.PI / 2);
+    line(x0, y1 - R[3], x0, y0 + R[0]); arc(x0 + R[0], y0 + R[0], R[0], Math.PI);
+    return p;
+  }
+  function draw() {
+    frame = requestAnimationFrame(draw);
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000) * speed; last = now; t += dt;
+    if (t > RUN_S + FADE_S) { stop(); return; }
+    if (W !== innerWidth || H !== innerHeight) { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const p = edge(), n = p.length, running = t < RUN_S, on = Math.min(1, t / 0.15) * (running ? 1 : 1 - (t - RUN_S) / FADE_S);
+    const head = Math.min(t, RUN_S) / RUN_S * LAPS * n, at = i => { const f = Math.floor(i), k = i - f, a = p[((f % n) + n) % n], b = p[(((f + 1) % n) + n) % n]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }, [hx, hy] = at(head - 0.01);
+    const lt = light(), amber = lt ? '217,119,6' : '245,158,11', hot = lt ? '245,158,11' : '255,214,107';
+    const all = new Path2D(); p.forEach(([x, y], i) => i ? all.lineTo(x, y) : all.moveTo(x, y)); all.closePath();
+    // the box, lit: an even amber edge and a warm pool of light inside that moves with the dot
+    g.save(); g.clip(all); g.fillStyle = `rgba(${amber},${0.07 * on})`; g.fillRect(0, 0, W, H);
+    const pool = g.createRadialGradient(hx, hy, 0, hx, hy, 190); pool.addColorStop(0, `rgba(${hot},${0.34 * on})`); pool.addColorStop(1, `rgba(${hot},0)`);
+    g.fillStyle = pool; g.fillRect(0, 0, W, H); g.restore();
+    [[14, 0.10], [7, 0.16], [2.5, 0.6]].forEach(([w, a]) => { g.lineWidth = w; g.strokeStyle = `rgba(${amber},${a * on})`; g.stroke(all); });
+    // the trail: brighter and thicker toward the dot
+    const len = Math.min(head, TRAIL * n), bits = 60; g.lineCap = 'butt'; g.lineJoin = 'round';
+    for (const [grow, a, c] of [[4.2, 0.10, amber], [2.2, 0.2, amber], [1, 0.95, hot]]) for (let b = 0; b < bits; b++) {
+      const k = (b + 1) / bits; g.beginPath();
+      for (let i = head - len + len * b / bits, e = head - len + len * k; ; i += 2) { const q = at(Math.min(i, e)); g.lineTo(q[0], q[1]); if (i >= e) break; }
+      g.lineWidth = (1.5 + 4.5 * k) * grow; g.strokeStyle = `rgba(${c},${a * k * k * on})`; g.stroke();
+    }
+    g.lineCap = 'round';
+    // sparks off the dot, the same gold and the same fall as the cables on Home
+    if (running) { owed += dt * 140; const [bx, by] = at(head - 6), dir = Math.atan2(by - hy, bx - hx);
+      while (owed > 1) { owed--; const a = dir + rnd(-1.25, 1.25), v = rnd(90, 380), life = rnd(0.2, 0.55); sparks.push({ x: hx, y: hy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, life, max: life, w: rnd(1.1, 2.3) }); } }
+    sparks = sparks.filter(s => (s.life -= dt) > 0);
+    for (const s of sparks) { s.vy += 900 * dt; s.vx *= 1 - 1.5 * dt; s.x += s.vx * dt; s.y += s.vy * dt; g.lineWidth = s.w; g.strokeStyle = `rgba(${lt ? '232,147,12' : '255,214,107'},${s.life / s.max})`; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03); g.stroke(); }
+    // the dot
+    if (running) { const glow = g.createRadialGradient(hx, hy, 0, hx, hy, 24); glow.addColorStop(0, `rgba(${hot},0.95)`); glow.addColorStop(0.35, `rgba(${amber},0.55)`); glow.addColorStop(1, `rgba(${amber},0)`);
+      g.fillStyle = glow; g.beginPath(); g.arc(hx, hy, 24, 0, 7); g.fill(); g.fillStyle = lt ? '#fff' : '#fffbe8'; g.beginPath(); g.arc(hx, hy, 5, 0, 7); g.fill(); }
+  }
+  const stop = () => { cancelAnimationFrame(frame); cv.remove(); };
+  stopRing = stop; draw();
+}
+const target = document.getElementById('target'); let loop;
+function play() { clearInterval(loop); sparkRing(target); loop = setInterval(() => sparkRing(target), 3400 / speed); }
+document.getElementById('again').onclick = play;
+document.getElementById('slow').onclick = e => { speed = speed === 1 ? 0.3 : 1; e.target.setAttribute('aria-pressed', speed !== 1); play(); };
+document.getElementById('theme').onclick = e => { const d = document.documentElement, l = d.dataset.theme !== 'navy'; d.dataset.theme = l ? 'navy' : 'dark'; e.target.textContent = l ? 'Dark theme' : 'Light theme'; play(); };
+play();
+</script></body></html>
