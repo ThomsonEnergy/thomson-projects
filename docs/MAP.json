@@ -2068,6 +2068,7 @@
 ["js/invoice-actions.js","t:clients","r"],
 ["js/invoice-claim.js","t:clients","r"],
 ["js/job-address-email.js","t:clients","r"],
+["js/job-quick-bar.js","t:clients","r"],
 ["js/lead-client.js","t:clients","r"],
 ["js/quote-options.js","t:clients","r"],
 ["js/referral-chip.js","t:clients","r"],
