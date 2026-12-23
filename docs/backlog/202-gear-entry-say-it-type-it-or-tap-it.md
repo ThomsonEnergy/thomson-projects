@@ -10,6 +10,8 @@
 
 **Summary:** Part 2 of the Site report takes plain words, voice, label photos or quick tiles that ask for cores and sizes. Screens only: what is saved does not change
 
+**From item 201, as built (24 Dec 2026):** the microphone is now its own file, `js/say-it.js` (`sayIt(button, { onText, onError })`), and `site-report.js` still has its own copy: switch it over and delete that copy here. Pick from a list goes in `box()` in `js/task-panel.js`, not `job-tasks.js`.
+
 **Screens only (Cooper, 23 Dec 2026: "leave 4 to Jasper and fable or can we simplify it so my changes are only visual").** This takes the place of his earlier exception to the money rule. Everything here ends in the report's own `addLine` in `site-report.js`, with the same part, number, unit and place a person could add by hand today:
 - **Not touched:** `site_report_save`, any database function or migration, prices, counts, the drum question, `site-report-read.js`, the sorting prompt. If the build finds it needs one of these, that piece goes to item 203, it is not built here.
 - **Already there to use (checked on `staging`, 23 Dec 2026):** `addLine` adds to a line when the part is already on the report at the same place; `siteReportCall` does the voice and the sorting; the label photo is `stock-scan.js`.

@@ -1,10 +1,12 @@
 # 197. Job page built around the crew's day: checklist, scope, photos, gear, times
 
-**Status:** Approved 23 Dec 2026 (Cooper), mock-ups too. Build 3 of 4: goes to ready to build once items 201 and 165 are on `staging`.
+**Status:** Approved 23 Dec 2026 (Cooper), mock-ups too. Build 3 of 4: item 201 is on `staging` (24 Dec 2026), so it goes to ready to build once item 165 is too.
 
 **Stage:** planned
 
 **By:** Cooper
+
+**From item 201, as built (24 Dec 2026):** the lists are `js/job-tasks.js` (drawn into `#job-tasks-list`), the rows and ticking `js/task-core.js`, the panel `js/task-panel.js`. Left for this build: My Day still shows gear (`task_type` `leaving`) under Prejob / office, so give it its own section, best with the same `teTasks` rows; Sparky (`ai-actions.js`) knows only the four old types, so add `leaving` and a subtask list.
 
 **Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: the list of everything on the live site (the code will have moved on since), items 165, 169 and 201 as they were really built, and that nobody loses a button. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
 
