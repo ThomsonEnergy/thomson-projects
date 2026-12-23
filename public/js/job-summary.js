@@ -10,9 +10,9 @@
 (function () {
   const FIRST = 5; // lines of Included shown before Read it all
   const PARTS = [
-    { key: 'yes', title: 'Included', of: /^(?:what'?s\s+)?included?\b/i },
-    { key: 'no', title: 'Not included', of: /^(?:not included|excluded|exclusions?)\b/i },
-    { key: 'watch', title: 'Watch for', of: /^watch(?: out)? for\b/i },
+    { key: 'yes', title: 'Included', of: /^(?:what'?s )?included?$/i },
+    { key: 'no', title: 'Not included', of: /^(?:(?:what'?s )?not included|excluded|exclusions?)(?: ?(?:\/|or|and) ?(?:excluded|exclusions?|not included))?$/i },
+    { key: 'watch', title: 'Watch for', of: /^watch(?: out)?(?: for)?$/i },
   ];
   const bare = (line) => line.replace(/^[\s#*_]+|[\s*_:]+$/g, '');
   const BULLET = /^\s*(?:[-*\u2022\u2013]|\d+[.)])\s+/;
@@ -23,14 +23,22 @@
     let at = null;
     for (const raw of String(text || '').split('\n')) {
       if (!raw.trim()) continue;
-      const line = bare(raw);
-      const head = !BULLET.test(raw) && line.length < 60 && PARTS.slice().reverse().find((p) => p.of.test(line));
-      if (head) { at = { ...head, lines: [] }; parts.push(at); continue; }
+      // "NOT INCLUDED: patching" is a heading with its first line on it
+      const [, label, rest] = raw.match(/^([^:]*):?(.*)$/);
+      const head = !BULLET.test(raw) && PARTS.find((p) => p.of.test(bare(label)));
+      if (head) {
+        at = { ...head, lines: [] };
+        parts.push(at);
+        const more = bare(rest);
+        if (more) at.lines.push({ text: more });
+        continue;
+      }
       if (!at) return null;
       const bullet = BULLET.test(raw);
       at.lines.push({ text: raw.replace(BULLET, '').replace(/\*\*/g, '').trim(), sub: !bullet, deep: bullet && /^\s{2,}/.test(raw) });
     }
-    return parts.some((p) => p.key !== 'watch') ? parts.filter((p) => p.lines.length) : null;
+    const full = parts.filter((p) => p.lines.length);
+    return full.some((p) => p.key !== 'watch') ? full : null;
   }
   function textHtml(text, all) {
     const parts = partsOf(text);

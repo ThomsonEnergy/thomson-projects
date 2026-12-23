@@ -113,7 +113,7 @@
       return { line: m.quoted > 0 && m.remaining < 0.5 ? `All ${dollars(m.quoted)} invoiced` : `${dollars(m.remaining)} left to invoice of ${dollars(m.quoted)}` };
     },
     job: () => ({ line: view.project.warranty_original ? escapeHtml(`Warranty for ${projectRef(view.project.warranty_original)}`) : 'What was asked before the quote' }),
-    note: () => ({ line: escapeHtml(firstLine(view.project.notes)) || '+ Add a job note' }),
+    note: () => ({ line: byId('job-note-card').dataset.unsaved ? '<span class="ht-bad">Not saved yet, open to see why</span>' : escapeHtml(firstLine(view.project.notes)) || '+ Add a job note' }),
     photos() {
       const { photos, error } = window.jobPhotosToday;
       if (error) return { line: FAILED };

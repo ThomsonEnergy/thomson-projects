@@ -188,7 +188,8 @@
 
   // ---------- taps ----------
   function openTask(key, id) {
-    T.loadPanel().then((panel) => panel.open(id, { getStore: () => find(key).store, reload: async () => { await read(); changed(); }, edited: () => changed() }),
+    const job = find(key); // its last gear can be deleted in the panel, and then the job is not on the card
+    T.loadPanel().then((panel) => panel.open(id, { getStore: () => (find(key) || job).store, reload: async () => { await read(); changed(); }, edited: () => changed() }),
       (err) => showToast(friendlyError(err), { error: true }));
   }
   function onClick(e) {

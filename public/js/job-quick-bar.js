@@ -419,7 +419,10 @@
     const add = byId('job-photo-add');
     if (add && !add.onclick) {
       if (!phone.matches && !byId('jqb-roll')) add.closest('.card').insertAdjacentHTML('beforeend', '<div id="jqb-photos" role="status" hidden></div><input type="file" id="jqb-roll" accept="image/*" multiple hidden />');
-      add.onclick = () => (phone.matches ? photo() : byId('jqb-roll').click());
+      add.onclick = () => {
+        if (!window.photoOutbox) { showToast('Not ready for photos yet. Try again in a moment.', { error: true }); return; }
+        if (phone.matches) photo(); else byId('jqb-roll').click();
+      };
     }
     ['jqb-roll', 'jqb-camera'].forEach((id) => { if (byId(id)) byId(id).onchange = (e) => addPhotos(e.target); });
     if (!byId('jqb-photos')) return;

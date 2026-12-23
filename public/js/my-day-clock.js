@@ -15,7 +15,7 @@ function myDayClock({ el, msg, userId, saved, booked }) {
   const RECENT = 4; // recent jobs on screen before "More recent jobs"
   let rows = [], worked = [], day = ''; // day: the Sydney day the rows are for, '' until they are read
   let row = null, other = null; // row: a booking's key or 'else'. other: what is picked under Something else
-  let touched = false, busy = false, wanted = null;
+  let touched = false, busy = false, wanted = null, shown = false;
   let recent = null, allRecent = false, found = null; // found: search results, null while nothing is typed
   let stages = [], chosen = [], stagesOf = null, stagesReady = Promise.resolve();
 
@@ -88,9 +88,10 @@ function myDayClock({ el, msg, userId, saved, booked }) {
     worked = time || [];
     if (today !== day) tafeDate.value = today;
     const gone = row !== 'else' && !rows.some((r) => r.key === row);
-    if (!touched || today !== day || gone) { touched = false; pickFirst(); }
+    if (!touched || (day && today !== day) || gone) { touched = false; pickFirst(); }
     day = failed ? '' : today;
     if (wanted) useWanted();
+    shown = true;
     booked(rows);
     draw();
   }
@@ -233,7 +234,7 @@ function myDayClock({ el, msg, userId, saved, booked }) {
     btn.disabled = false;
     btn.classList.remove('mc-busy');
     if (!done) return;
-    if (done === 'in') { touched = false; recent = null; } // next time the box picks again
+    if (done === 'in') { touched = false; recent = null; stagesOf = null; stages = []; chosen = []; } // next time the box picks again, stage too
     await saved();
   }
   async function logTafe() {
@@ -261,6 +262,6 @@ function myDayClock({ el, msg, userId, saved, booked }) {
   btn.addEventListener('pointerenter', () => loadJsOnce('/js/motion.js?v=3', () => typeof magnet === 'function').then(() => magnet(btn)).catch(() => {}), { once: true });
   return {
     show,
-    want(id, no, label) { wanted = { id, no, label }; if (day) { useWanted(); draw(); } },
+    want(id, no, label) { wanted = { id, no, label }; if (shown) { useWanted(); draw(); } },
   };
 }

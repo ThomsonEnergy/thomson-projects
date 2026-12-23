@@ -54,18 +54,24 @@ async function startSiteReportCombine(projectId, day) {
 // written the day's report; a quoted job asks once a day. A crewmate's report is shown once.
 async function maybeAskSiteReport(entry, project) {
   if (!entry || !entry.project_id || !project || !project.job_number) return;
-  const day = sydneyDateKey(new Date());
+  // Gear added with Gear used and not saved yet is always asked about, or it would never be costed (item 197).
+  // It is kept under the day it was added: a shift ended after midnight or the next morning asks for that day.
+  const waiting = (d) => {
+    const { lines = [], low = [], kept, work, left } = lsGet(siteReportDraftKey(entry.project_id, d), null) || {};
+    return lines.length > 0 || low.length > 0 || !!(kept && (work || left));
+  };
+  const today = sydneyDateKey(new Date()), began = entry.clock_in ? sydneyDateKey(new Date(entry.clock_in)) : today;
+  const day = waiting(began) ? began : today;
+  const unsaved = waiting(day);
   const { data: rows } = await supabaseClient.from('site_reports').select('staff_id').eq('project_id', entry.project_id).eq('report_date', day);
   const reports = rows || [];
-  // gear added with Gear used and not saved yet: always asked again, or it would never be costed (item 197)
-  const unsaved = ((lsGet(siteReportDraftKey(entry.project_id, day), null) || {}).lines || []).length > 0;
   if (!unsaved && reports.some(r => r.staff_id === entry.staff_id)) return;
   const key = `teops-site-report-asked:${entry.project_id}:${day}`;
   const required = project.proposal_template === 'direct_job' && !reports.length;
   if (!unsaved && !required && lsGet(key, null)) return;
   lsSet(key, 1);
   // resolves when the panel closes, so the caller can carry on after it
-  await new Promise(resolve => openSiteReportPanel({ projectId: entry.project_id, jobLabel: projectRef(project), onDone: resolve }).catch(resolve));
+  await new Promise(resolve => openSiteReportPanel({ projectId: entry.project_id, jobLabel: projectRef(project), reportDate: day, onDone: resolve }).catch(resolve));
 }
 
 async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone, gear = false } = {}) {
@@ -118,6 +124,7 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone, gear }
   let savedReport = null;   // set once the report has saved, so nothing saves twice
   const low = new Set();
   const draft = lsGet(siteReportDraftKey(projectId, day), null);
+  const kept = gear || !!(draft && draft.kept);
   // Made once per report and kept with the draft: a save sent twice (the reply lost on bad
   // reception) is answered with the first save, so stock is never taken twice.
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ (Math.random() * 16) >> (c / 4)).toString(16)));
@@ -180,7 +187,7 @@ ${part3}
   const q = (sel) => overlay.querySelector(sel);
   const msg = (html) => { q('#sr-msg').innerHTML = html ? `<div class="error-box">${html}</div>` : ''; };
   const close = async (result) => { overlay.remove(); openSiteReportPanel.open = false; if (onDone) await onDone(result || null); };
-  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, none: q('#sr-none').checked, low: [...low] });
+  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, none: q('#sr-none').checked, low: [...low], kept }); // kept: something was put on it from Gear used
 
   function renderPlaces() {
     q('#sr-places').innerHTML = places.map(p => `<button type="button" class="${p.key === placeKey ? '' : 'secondary'} sr-place" data-key="${escapeHtml(p.key)}" style="${bigBtn} flex:1 1 30%;">${escapeHtml(p.label)}</button>`).join('');
@@ -413,7 +420,7 @@ ${part3}
   q('#sr-later').addEventListener('click', async () => {
     if (gear && !savedReport && q('#sr-search').value.trim()) { msg('Tap the part in the list to add it, or clear what you typed.'); return; }
     if (rec) await stopRecording();
-    if (gear && !savedReport && lines.length) showToast('Kept on this phone. It is on your Site report when you clock out.');
+    if (gear && !savedReport && (lines.length || low.size || q('#sr-work').value.trim() || q('#sr-left').value.trim())) showToast('Kept on this phone. It is on your Site report when you clock out.');
     close(savedReport);
   });
   const nothing = q('#sr-nothing');

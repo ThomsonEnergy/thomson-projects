@@ -11,7 +11,9 @@
 (function () {
   const WAIT = 1000, AGAIN = 8000;
   const draftKey = (id) => `teops-job-note:${id}`;
-  let n = null; // the note on screen: { project, el, was (what the database has), box, state, clash, timer, saving }
+  // The note on screen: { project, el, was (what the database has), box, clash, timer, saving, tries }.
+  // tries: what was sent and never answered. It may have been saved, so finding it there is not a clash.
+  let n = null;
 
   const clean = (text) => String(text || '').trim();
   const when = (iso) => {
@@ -27,7 +29,8 @@
     const el = document.getElementById('job-note-card');
     if (!el) return;
     if (n) clearTimeout(n.timer);
-    n = { project, el, was: project.notes || '', box: null, clash: null, timer: null, saving: null };
+    n = { project, el, was: project.notes || '', box: null, clash: null, timer: null, saving: null, tries: [] };
+    delete el.dataset.unsaved;
     el.classList.remove('editing');
     el.innerHTML = `
       <div class="jn-head"><h2>Job notes</h2><button type="button" class="secondary" data-jn="edit"></button></div>
@@ -41,6 +44,7 @@
     if (kept && kept.text !== undefined && clean(kept.text) !== clean(n.was)) { // typed here earlier and never saved
       edit(kept.text);
       n.was = kept.was;
+      n.tries = kept.tries || [];
       save();
     } else { lsSet(draftKey(project.id), null); show(); }
     loadChanged();
@@ -53,7 +57,8 @@
     part('body').innerHTML = text ? `<div class="jn-text" data-fold>${escapeHtml(text)}</div>` : '';
     say('');
   }
-  const say = (text, bad) => { const el = part('said'); el.textContent = text || n.changed || ''; el.classList.toggle('bad', !!bad); };
+  // data-unsaved: for the closed line on a phone (js/job-tiles.js)
+  const say = (text, bad) => { const el = part('said'); if (bad) n.el.dataset.unsaved = 1; else delete n.el.dataset.unsaved; el.textContent = text || n.changed || ''; el.classList.toggle('bad', !!bad); };
 
   async function loadChanged() {
     const mine = n;
@@ -81,7 +86,7 @@
     if (!typed) { box.focus(); box.setSelectionRange(0, 0); say(''); }
     box.addEventListener('input', () => {
       grow(box);
-      lsSet(draftKey(mine.project.id), { was: n.was, text: box.value });
+      keep(mine);
       say('Saving...');
       soon(WAIT);
     });
@@ -97,6 +102,7 @@
     grow(box);
     box.setSelectionRange(0, 0);
   }
+  const keep = (note) => lsSet(draftKey(note.project.id), { was: note.was, text: note.box.value, tries: note.tries });
   function grow(box) { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; }
   function soon(ms) { clearTimeout(n.timer); n.timer = setTimeout(save, ms); }
   async function done() {
@@ -123,6 +129,8 @@
   }
   async function send(mine, text, putBack = false) {
     if (n === mine) say('Saving...');
+    if (!putBack && !mine.tries.includes(text)) mine.tries.push(text);
+    if (!putBack) keep(mine);
     let data, error;
     try { ({ data, error } = await supabaseClient.rpc('job_note_save', { p_project_id: mine.project.id, p_was: mine.was, p_now: text, p_put_back: putBack })); } catch (err) { error = err; }
     if (error) {
@@ -133,12 +141,18 @@
       return false;
     }
     const [row] = data;
+    if (!row.saved && mine.tries.some((t) => clean(t) === clean(row.notes))) { // our own words, saved when the answer was lost
+      mine.was = row.notes || '';
+      mine.tries = [];
+      return send(mine, text, putBack);
+    }
     if (!row.saved) { mine.clash = { theirs: row.notes || '' }; if (n === mine) showBoth(); return false; }
     mine.was = row.notes || '';
     mine.saved = true;
+    mine.tries = [];
     mine.project.notes = row.notes;
     const left = mine.box && clean(mine.box.value) !== clean(mine.was);
-    lsSet(draftKey(mine.project.id), left ? { was: mine.was, text: mine.box.value } : null);
+    lsSet(draftKey(mine.project.id), left ? { was: mine.was, text: mine.box.value, tries: [] } : null);
     if (n === mine) { say('Saved'); part('old').hidden = false; }
     return true;
   }
