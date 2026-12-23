@@ -16,13 +16,13 @@
 - 43 of 230 shifts on jobs were put in more than an hour after they started.
 - On a phone the job is 9 (crew) or 11 (office) closed tiles that all look the same. Tasks is one of them, closed. Gear used has no button of its own. Home does not show a job's checklist at all.
 
-**Final mock-ups (23 Dec 2026), in `docs/mockups/197/`. Build to these; where an older mock-up number in the text below differs, these win:** `final-1-phone-the-day.webp` (Home, before leaving, on site), `final-2-phone-tasks-and-gear.webp` (Add task, a task opened, Gear used), `final-3-laptop-job.webp`, `final-4-laptop-add-task.webp` (the same Add task screen as a side panel), and for detail `9-conduit.webp`, `12-cable-3-phase.webp`, `16-job-notes-editing.webp`. The people, tasks and notes in them are made up.
+**Final mock-ups (23 Dec 2026), in `docs/mockups/197/`. Build to these; where an older mock-up number in the text below differs, these win:** `final-0-phone-home.webp` (Home: no job booked, booked, all packed), `final-1-phone-the-job.webp` (before leaving, on site), `final-2-phone-tasks-and-gear.webp` (Add task, a task opened, Gear used), `final-3-laptop-job.webp`, `final-4-laptop-add-task.webp` (the same Add task screen as a side panel), and for detail `9-conduit.webp`, `12-cable-3-phase.webp`, `16-job-notes-editing.webp`. The people, tasks and notes in them are made up.
 
 **Plan:**
 
 Part A, the job page on a phone:
 1. **Header in three lines:** J number and name, client and address, then Directions, Call and Email. The stage is a small chip for the office. Search and the rest go in "...".
-2. **Checklists are never folded while something is open.** "Before you leave" is first, amber with its count, until every box is ticked. Then it is one green line and "On site checklist" takes the top. Ticks right there.
+2. **Checklists are never folded while something is open.** "Before you leave" is first, amber with its count, until every box is ticked. Until then "On site checklist" is one closed line with its count (Cooper agreed, 23 Dec 2026); it opens by itself once the leaving list is all ticked, there is no leaving list, or you are clocked in as On site, and then takes the top. A finished leaving list is one green line. If you are On site with something still unticked, the leaving list stays open above it. On a laptop both are open. Ticks right there.
 3. **Installer summary** is open under the task lists (Other tasks, one closed line, sits straight under On site checklist, morning and on site), "Read it all" for the rest.
    - **Headings, not ticks and crosses (Cooper, 23 Dec 2026, mock-ups 17 and 18):** the card is called Installer summary and has Included (green heading), Not included (red) and Watch for (amber), with plain dots under them, so a green tick only ever means done on a checklist. The last two show only when the scope mentions them. When a long one is shortened to "Read it all", Not included and Watch for stay in view.
    - **Job notes sit straight under it (Cooper, 23 Dec 2026, mock-ups 15 and 16):** one note per job that stays put and anyone can change, for things like the tenant's wifi, not a list of posts like the Feed. It is the Notes field that is there now (`projects.notes`, Details tab, any active login can already save it), moved to the job page, phone and laptop, and taken off Details so there is one place. An empty one shows "+ Add a job note".
@@ -35,7 +35,8 @@ Part A, the job page on a phone:
 7. **Tabs stay exactly as they are now (Cooper, 23 Dec 2026: "just keep them all visible instead of hiding under more").** Same names, same order, same roles, no More. All 15 fit on one row at 1440 wide; on a phone the row slides sideways, crew tabs first, as now. "Job tab" in this plan means Summary.
 
 Part B, the morning:
-8. **Home and My Day** open with today's booked job, its "Before you leave" list to tick there, Directions, and Clock in to that job. From the afternoon, tomorrow's job shows with how many are left.
+8. **Home stays exactly as it is, with one card added (Cooper, 23 Dec 2026: "our plan looks like we lose a lot of functionality", mock-up `final-0-phone-home.webp`).** Under the greeting and the Clock in button (or the clocked in card), and only for someone booked on a job today with something to pack: the J number and time (a tap opens the job) and its "Before you leave" list to tick there. No job booked, or nothing on the list: Home is what it is now. Clock in is the same button, asking the same things. No Directions, Open the job, Next today or Tomorrow cards: the J number and My schedule (which has the Map button) already do that. On a laptop the card sits at the top of the first column, over the shortcuts. My Day gets the same card, under its Clock card.
+   - From the afternoon, when today's jobs are packed, the card shows tomorrow's list as one closed line ("Tomorrow, J7126, 4 to pack"), never open.
 9. **One phone notification** half an hour before the booked start, only when something on the list is not ticked.
 
 Part C, gear and clock-out:
@@ -99,7 +100,7 @@ Part D, the laptop:
 
 *Was missing from this plan, now in it:*
 - **Booking notes banner** ("read before starting", amber) stays first on the Job tab, above the lists, phone and laptop, and never folds. Shown on Home and My Day above the list too.
-- **More than one job in a day** (24 of the 89 booked person-days in the last 30): Home and My Day show the first job not yet done open, the others under "Next today" with how many are left, each opens its own list. The half hour notification goes for each job. Nobody booked: Home as it is now.
+- **More than one job in a day** (24 of the 89 booked person-days in the last 30): the card on Home and My Day opens the first job that still has something to pack, the other is a line under it ("Then J7098, 12:30 pm, 2 to pack") that opens in place. It goes green only when every job today is packed. The half hour notification goes for each job. Nobody booked: Home as it is now.
 - **The clock:** Clock in to another job, quoting, admin, TAFE or training, and Switch when clocked in elsewhere, all stay. The bar's button reads Clock in, Clock out or Switch as now, is grey until the clock is read, tries again on bad signal, and is not on a quote. The clocked in card has the **Stage** picker (21 open jobs have more than one stage) under Packing, Travelling, On site.
 - **Who else is on site** shows on the phone too: in the clocked in card, or as one line when you are not clocked in.
 - **Photos sending** (item 181): "Uploading 2 of 5", waiting for signal, did not go with Retry and Remove, phone full, then Add more and Post to feed. The line sits just above the bottom bar on every tab. Take photo or camera roll, and photos kept on the phone, as now.
@@ -118,7 +119,7 @@ Part D, the laptop:
 - **Back** returns to the same place on the page, and reading a card's failure still says so, never "none".
 
 *Home, My Day and Tasks:*
-- **Home:** the new card goes under the greeting and clock. Urgent strip, Gear arrived, shortcuts, Waiting on us, My schedule, Needs attention, Company feed, My link, the quote and Edit Home stay, in the person's own order.
+- **Home:** nothing is moved, renamed or removed; the one card is added under the clock. The greeting, Clock in, Switch job, the clocked in card, urgent strip, Gear arrived, shortcuts, Waiting on us, My schedule, Needs attention, Company feed, My link, the quote and Edit Home stay, in the person's own order.
 - **My Day:** Site report button and its red "Site report needed" bars, incident report, day and week schedule, job briefs, your tasks, free tasks with search and I can do this, meeting links and reminders all stay.
 - **Tasks page:** Assigned to you, Urgent given by you, your role, up for grabs, Pick up, Edit, Done all stay.
 
@@ -149,7 +150,7 @@ Part D, the laptop:
 - Open the ladder and open the gutter bracket: the same panel, the same boxes in the same order.
 - Type "3 pole busbar" as a task with no gear: it asks if it is something to bring; Yes puts it in Before you leave.
 - As staff on a phone at a job with "Before leaving" tasks: the list is open and amber at the top; tick them all and it is one green line with On site checklist on top.
-- As staff with a booking today: Home shows that job and its list first, and ticking there ticks it on the job.
+- With no booking today: a screenshot of Home before and after is the same. As staff with a booking and gear to pack: the only difference is the one card, and ticking there ticks it on the job.
 - Tap Gear used at 10 am, add a part, tap Save and keep adding, close the app, clock out on the same phone: the Site report opens as today with the part in it, and it is costed to the job once.
 - Clock out without touching Gear used: every screen is the same as before this build, apart from the tiles in part 2.
 - A shift over 6 hours saves the same hours and break as it does today.
