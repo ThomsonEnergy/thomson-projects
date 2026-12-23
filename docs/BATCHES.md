@@ -13,6 +13,6 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 
 | Batch | Items | Shared files | Hours | Model | Hold | Could join |
 |---|---|---|---|---|---|---|
-| 171 | 171, 172 | `quote.html` | 8 to 9.5 h, long | Fable xhigh | 157 (Jasper) on `quote.html` | 58, 113, 114, 137, 153 |
-| 174 | 174 |  | about 5 h | Fable xhigh | 15 (Jasper) on `invoices.html` | 1, 49, 150 |
+| 171 | 171, 172 | `quote.html` | 8 to 9.5 h, long | Fable xhigh | 157 (Jasper) on `quote.html` | 58, 74, 113, 114, 137, 153 |
+| 174 | 174 |  | about 5 h | Fable xhigh | 15 (Jasper) on `invoices.html` | 1, 49, 74, 150 |
 <!-- batches:end -->

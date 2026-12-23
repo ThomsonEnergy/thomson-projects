@@ -1,6 +1,6 @@
 # A41. Schedule: Not available (grey time)
 
-Built 16 Dec 2026 (item 145, PR 868, migration 20270118000000), on `staging`. Owner, 16 Dec 2026: "Can we put random training or grey someone out of the schedule eg if they don't start til 9 on thursdays".
+Built 16 Dec 2026 (item 145, PR 868, migration 20270118000000), live. Owner, 16 Dec 2026: "Can we put random training or grey someone out of the schedule eg if they don't start til 9 on thursdays".
 
 **Training** with no job was already there (item 125): Schedule > Day > double-click beside the person (phone: + Add, Job left blank), pick Training, a note, Repeats every week if it is standing.
 

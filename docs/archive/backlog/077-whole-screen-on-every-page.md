@@ -1,8 +1,8 @@
 # 77. Whole screen on every page
 
-**Status:** On `staging` 13 Nov 2026 (PR 431), waiting for release.
+**Status:** Live. Built 13 Nov 2026 (PR 431). Spec A5 and A17.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Jasper
 

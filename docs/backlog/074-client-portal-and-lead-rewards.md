@@ -1,8 +1,10 @@
-# 74. Client portal and lead rewards
+# 74. Lead rewards: Google review bonus, staff bonuses in payroll, New lead
 
-**Status:** PRs 1 to 3b part 1 live; 3b part 2 on `staging`; 3c to come; 74b point 7: Part A live, Part B needs Google API access.
+**Status:** Rest of 3c waits on the yes; the review bonus also needs Google API access.
 
-**Stage:** on staging
+**Stage:** waiting on you
+
+**Title until 23 Dec 2026:** Client portal and lead rewards (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **By:** Jasper
 
