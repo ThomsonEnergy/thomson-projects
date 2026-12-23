@@ -10,6 +10,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): items 205, 206 and 207 are built now, ahead of Jasper's 165. Notes for Jasper on what changed, and that 165's migration needs a new number, are at the bottom of item 165's file.
+- 24 Dec 2026 (Cooper): new item 210: an amber spark runs around the comment you land on, twice in 2 seconds, with a trail and sparks, in place of the flashing ring. Mockup in `docs/mockups/210/`. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 197 (job page, Home, My Day, Stock) is ready to build, on its own and next. It does not wait for item 165; items 205, 206 and 208 come after it.
 - 24 Dec 2026 (Cooper): item 209 built (PR 1282, migration 20270218000000): one notification per comment, it opens at the comment with an amber ring flashing for 2 seconds, and the top bar windows swap. Spec A19.
 - 24 Dec 2026 (Cooper): item 204 built: regular hours per person, grey every week, and one pop-up on every booking screen that fixes the time in a tap. Book more people now lets you tick someone with grey time and asks. Migration 20270217000000. Spec A41.
