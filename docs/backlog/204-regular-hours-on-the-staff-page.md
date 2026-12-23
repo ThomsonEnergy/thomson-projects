@@ -1,0 +1,55 @@
+# 204. Regular hours on the staff page: late starts and early finishes, set once
+
+**Status:** Planned 23 Dec 2026, waiting on Cooper's yes.
+
+**Stage:** waiting on you
+
+**By:** Cooper
+
+**Summary:** Set a person's late starts and early finishes once on their staff page, with the reason; every week goes grey on the Schedule and booking over it asks first
+
+Cooper, 23 Dec 2026: "some guys on the crew who have kids and on particular days they don't start till a certain time and on other days they need to finish by a certain time. Is there a way we can grey out sections on their schedule so if they are booked to these times then an alert pops up and says they are unavailable and reason. This would be a recurring greyed out time and would probably be set when looking at the specific crew member."
+
+**What is there now.** The grey time, the weekly repeat and the pop-up are live since 16 Dec 2026 (item 145, spec A41), but it is set by double-clicking the Schedule's Day board and picking Not available, one weekday at a time. Read-only count from production, 23 Dec 2026: nobody has set any. The staff card is `staff.html` (Team, click a name): it has nothing about hours. Known holes in A41: setting grey over a job already booked says nothing, and a task's "Also put this on their Schedule" books without asking.
+
+**The plan**
+
+1. **A Regular hours card on the staff page's Overview tab**, near Leave. Monday to Friday, one line each: Starts, Finishes, Reason. A normal day reads "7:00 to 3:30" in the muted colour, so only the different days stand out: "Tue: from 9:00, school drop off". Admin and Finance (who can open the page) get Edit at the top of the card; it opens the five lines filled in and one Save does the whole week. The person sees their own card, read only.
+2. **Reason is needed** on any day that is not normal, because it is what the pop-up says. A line under the boxes says the crew can see it on the Schedule, so "School drop off" is enough.
+3. **Save does the rest, all or nothing** (one database function, `staff_regular_hours_save`): each different day is a weekly Not available repeat, the same rows the Schedule makes now, kept 8 weeks ahead every night, public holidays and approved leave skipped. A changed day stops the old repeat from today and starts the new one; a day set back to normal clears from today; a day not touched is left alone, dates taken off by hand included. Past days stay as they were.
+4. **One truth.** The card reads the live repeats, so grey time set on the Schedule shows on the card and the other way round. Something that is not a late start or early finish (Wednesday 11:00 to 1:00) is listed under the five lines as it is, and is changed on the Schedule as now.
+5. **Jobs already booked over it are named when it is saved** (as the TAFE sheet does): "Already booked in this time, nothing was moved: Tue 6 Jan, J1234, 7:00 to 3:30", each opening that day on the Schedule.
+6. **A late start covers everything before it and an early finish everything after it.** Today grey ends at 3:30, so a 3:30 to 5:00 booking for someone who leaves at 2:30 is not asked about. The one overlap check (`scheduleAwayOverlaps`) treats "Not in till" and "Gone from" as open ended. The same rule goes in the job's Book people, Sparky's booking card and the times offered to a client.
+7. **The Add task hole closes:** "Also put this on their Schedule" asks like every other booking. It goes in the one Add task screen item 201 is building, so this waits for 201 to be on `staging`.
+
+**The pop-up stays as it is:** "Dave on Tue 6 Jan: not in till 9am - School drop off. Book anyway?" Cancel changes nothing. It asks rather than refuses, because some days the person can do it.
+
+**One week different** (school holidays, a swap): right click the grey on the Schedule, Delete, "Just this one", as now. School holidays are not skipped by themselves: the crew still have kids to mind then, and a wrong guess would book someone who is not there.
+
+**Not changed:** pay, timesheets, leave and Xero never read grey time. Nobody is sent a notification (they asked for it). Sales still set grey time on the Schedule; the staff page stays Admin and Finance.
+
+**Done means**
+
+1. Admin, Team, a crew member, Regular hours, Edit: Tuesday starts 9:00 "School drop off", Thursday finishes 2:30 "School pick up", Save. The card shows both and the Schedule is grey on the next 8 Tuesdays and Thursdays.
+2. Drag a 7:00 job onto that Tuesday: the pop-up gives the name, "not in till 9am" and the reason. Cancel leaves the job where it was.
+3. Book them 3:30 to 5:00 on that Thursday: it asks. 9:00 to 3:30 on the Tuesday does not ask.
+4. Change Tuesday to 8:30 with a 7:00 job already booked on one: Save names that job, and the grey is 7:00 to 8:30 with no old block left behind.
+5. Set Tuesday back to normal: the grey goes from today on, Thursday stays.
+6. Log in as that crew member: their own staff page shows the hours with no Edit.
+7. Add a task with "Also put this on their Schedule" on a grey day: it asks first.
+
+**For the build chat:** new `js/regular-hours.js`, loaded by the page with `loadJsOnce` like `tafe-days.js` (`staff.html` gets the empty card and one call). The function checks `is_pricing_role()` and an active person, takes the same lock as `schedule_repeat_fill`, sets `teops.repeat_fill` before stopping a repeat (as `tafe_days_save`), checks start before finish and a reason, and returns the clashes. A late start is stored 7:00 to the start, an early finish from the finish to 3:30, so crew load (`plan_capacity`) takes off the right hours with no change. A day can have both, with the one reason. `time_offer_person_busy` is recreated with the open ended rule. Next free migration number on 23 Dec 2026 is 20270217000000: look again before naming it.
+
+Touches: `public/staff.html`, new `public/js/regular-hours.js`, `public/js/supabase-client.js` (`scheduleAwayOverlaps`), `public/js/book-people.js`, `public/js/job-tasks.js` (new in item 201), `netlify/functions/_shared/ai-actions.js`, one migration (`staff_regular_hours_save` new, `time_offer_person_busy` changed), `docs/spec/A41-schedule-not-available.md`
+
+Overlaps: item 201 (Cooper, PR 1239, building) makes `js/job-tasks.js`: build after it is on `staging`. Batch 199 (Cooper, PR 1241) changes `ai-actions.js` and version numbers in `staff.html`: also first. PR 1158 (item 15, Jasper) only changes a version number in `staff.html`. Item 205 (standing meetings, Cooper) is built in the same chat straight after this one.
+
+Kind: feature into `staging`; migration yes (two functions, no new table, no data changed); money, stock, RLS and payroll no.
+
+Size: medium, 1.5 to 2.5 hours of chat build time, one PR.
+
+Test on staging: admin@staging.test, Team, open a crew member, Regular hours, Edit, set Tuesday from 9:00 with a reason, Save; then Schedule, drag a job onto that Tuesday morning. No outside keys needed (Sparky's line needs the AI key).
+
+Simpler: nobody has to remember who has school drop off or set grey time day by day on the board. Set once per person, no switch added. The one manual step, taking off a single week, stays because only the person knows which week is different.
+
+Best model: Opus 5.6, effort high, because it reuses what is live; the migration at xhigh.

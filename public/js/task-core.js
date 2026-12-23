@@ -88,8 +88,19 @@
   function queued(t, fn) {
     const key = t.parent_task_id || t.id;
     const p = (chains.get(key) || Promise.resolve()).then(fn, fn);
+    writes += 1;
     chains.set(key, p);
     return p;
+  }
+  let writes = 0;
+  // Reads tasks once every save has landed, and again if one started while it was reading: a list read in
+  // the middle of a tick would show it unticked.
+  async function steady(read) {
+    for (;;) {
+      await Promise.all(chains.values());
+      const from = writes, out = await read();
+      if (writes === from) return out;
+    }
   }
   async function write(id, fields) {
     try {
@@ -175,7 +186,8 @@
   }
 
   // ---------- reading ----------
-  async function loadStore({ projectId, taskId, redraw = () => {}, after }) {
+  const loadStore = (opts) => steady(() => readStore(opts));
+  async function readStore({ projectId, taskId, redraw = () => {}, after }) {
     const sb = supabaseClient;
     let own = sb.from('job_tasks').select('*').order('created_at', { ascending: true });
     if (projectId) own = own.eq('project_id', projectId);
@@ -208,5 +220,5 @@
     loadUrgent(),
   ]).then(() => window.taskPanel);
 
-  window.teTasks = { LISTS, KINDS, ROLES, listOf, kindOf, stepType, kidsOf, parentOf, isApart, sort, titleOf, fromOf, withFrom, splitLines, plural, today, isLate, dayOf, nameOf, doneToday, bits, row, blockedHtml, save, setDone, fail, wire, loadStore, loadPanel };
+  window.teTasks = { LISTS, KINDS, ROLES, listOf, kindOf, stepType, kidsOf, parentOf, isApart, sort, titleOf, fromOf, withFrom, splitLines, plural, today, isLate, dayOf, nameOf, doneToday, bits, row, blockedHtml, save, setDone, fail, steady, wire, loadStore, loadPanel };
 })();

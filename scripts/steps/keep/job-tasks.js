@@ -94,7 +94,7 @@ module.exports = async (page, { base, shot }) => {
     await page.selectOption('[data-f="recurrence"]', 'weekly');
     await wait(900);
     const mayUrge = await page.$('[data-f="urgent"]');
-    if (mayUrge) { await mayUrge.check(); await wait(900); }
+    if (mayUrge) { await mayUrge.click(); await wait(900); }
     await page.fill('[data-f="sub"]', `${P}take the old one off`);
     await page.press('[data-f="sub"]', 'Enter');
     await wait(1800);

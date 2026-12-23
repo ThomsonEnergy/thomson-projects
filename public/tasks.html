@@ -61,7 +61,7 @@
       role: ['Assigned to your role', (t) => !t.assigned_to_user_id && t.assigned_to_role === store.role],
       open: ['Unassigned, up for grabs', (t) => !t.assigned_to_user_id && !t.assigned_to_role],
     };
-    const ticked = new Map(); // ticked here since the page opened: they stay in place, crossed out, and can be opened again
+    const ticked = new Set(); // ticked here since the page opened: they stay in place, crossed out, and can be opened again
     let store = null;
 
     function metaOf(t) {
@@ -81,6 +81,7 @@
       ].filter(Boolean);
     }
     function draw() {
+      store.tasks.forEach((t) => { if (t.completed) ticked.add(t.id); });
       Object.entries(GROUPS).forEach(([key, [title, has]]) => {
         const el = document.querySelector(`[data-group="${key}"]`);
         const rows = store.tasks.filter(has);
@@ -95,9 +96,9 @@
     }
 
     async function loadTasks() {
-      const [{ data: tasks, error }, { data: staff }, { data: { session } }, role] = await Promise.all([
+      const [{ data: tasks, error }, { data: staff }, { data: { session } }, role] = await T.steady(() => Promise.all([
         supabaseClient.from('job_tasks').select('*, projects(name, job_number, quote_number), meetings(id, title)')
-          .eq('completed', false)
+          .or(['completed.eq.false', ...(ticked.size ? [`id.in.(${[...ticked].join(',')})`] : [])].join(','))
           .eq('for_next_visit', false) // backlog 142: waits for the next job at that site
           .order('required_before_scheduling', { ascending: false })
           .order('due_date', { ascending: true, nullsFirst: false })
@@ -106,20 +107,12 @@
         supabaseClient.auth.getSession(),
         getMyRole(),
         loadUrgent(),
-      ]);
+      ]));
       const msg = document.getElementById('tasks-msg');
       msg.innerHTML = error ? `<div class="error-box">${escapeHtml(friendlyError(error))}</div>` : '';
       if (error) return;
-      // a ticked one goes back where it was on the page; one opened again somewhere else is not kept as ticked
-      const list = tasks.slice();
-      [...ticked.values()].sort((a, b) => a.at - b.at).forEach(({ t, at }) => { if (t.completed && !list.some((x) => x.id === t.id)) list.splice(at, 0, t); });
-      store = { tasks: list, staff: staff || [], photos: [], userId: session.user.id, role, canBook: isPricingRole(role), blocked: store && store.blocked, err: null, redraw: draw, after };
+      store = { tasks, staff: staff || [], photos: [], userId: session.user.id, role, canBook: isPricingRole(role), blocked: store && store.blocked, err: store && store.err, redraw: draw, after: loadTasks }; // after a tick: a repeating task has its next one by now
       draw();
-    }
-    // A tick is saved: a repeating task has its next one by now, and the rest of the list may have moved on
-    function after(t, done) {
-      if (done) ticked.set(t.id, { t, at: store.tasks.indexOf(t) }); else ticked.delete(t.id);
-      return loadTasks();
     }
 
     async function openTask(id) {
@@ -127,7 +120,7 @@
       if (!t) return;
       let mine; // that job's tasks, or the office ones: the panel shows and moves subtasks the list does not have
       const read = async (projectId) => {
-        mine = await T.loadStore({ projectId, taskId: t.parent_task_id || t.id, after: () => loadTasks() });
+        mine = await T.loadStore({ projectId, taskId: t.parent_task_id || t.id, after: loadTasks });
         const { data: p } = projectId ? await supabaseClient.from('projects').select('name, job_number, quote_number').eq('id', projectId).maybeSingle() : {};
         mine.jobLabel = projectRef(p);
       };

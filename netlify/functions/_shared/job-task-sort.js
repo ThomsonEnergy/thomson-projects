@@ -11,7 +11,7 @@ const fetch = require('node-fetch');
 const { quickJson, claudeText, safeSlice } = require('./claude-json');
 const { JOB_TASK_SORT_PROMPT, JOB_TASK_GEAR_PROMPT } = require('../../../agents/prompts/sort-job-task.js');
 
-const SAID_CHARS = 2000;
+const SAID_CHARS = 6000; // three minutes of talking, the same as the site report
 const TASK_CHARS = 300;
 const LINE_CHARS = 200;
 const MAX_LINES = 30;

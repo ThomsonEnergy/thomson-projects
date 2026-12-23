@@ -29,8 +29,8 @@
     scrim.style.top = `${Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0)}px`;
     document.body.append(scrim);
     const el = scrim.firstElementChild;
-    const me = { el, close, busy: () => false };
-    const keys = (e) => { if (e.key === 'Escape' && !me.busy()) close(); };
+    const me = { el, close, leave: close, busy: () => false }; // leave: what a tap beside it, Escape and Close do
+    const keys = (e) => { if (e.key === 'Escape' && !me.busy()) me.leave(); };
     function close() {
       if (el.contains(document.activeElement)) document.activeElement.blur(); // a box being typed in saves first
       document.removeEventListener('keydown', keys);
@@ -40,7 +40,7 @@
       if (onClose) onClose();
     }
     // a tap beside it closes it, unless something is typed and not added yet
-    scrim.addEventListener('pointerdown', (e) => { if (e.target === scrim && !me.busy()) { e.preventDefault(); close(); } });
+    scrim.addEventListener('pointerdown', (e) => { if (e.target === scrim && !me.busy()) { e.preventDefault(); me.leave(); } });
     document.addEventListener('keydown', keys);
     sheet = me;
     return me;
@@ -137,7 +137,7 @@
   // ---------- Add task ----------
   function add({ projectId = null, list, isQuote = false, pickJob = false, prefill = {}, added }) {
     const s = { projectId, quote: isQuote, list: list || 'other', kind: 'prejob', chosen: !!list, subs: [], ids: [], count: 0 };
-    let staff = [], me = null, canBook = false, saving = false;
+    let staff = [], me = null, canBook = false, saving = false, next = null;
     if (prefill.task_type) {
       s.chosen = true;
       s.list = T.listOf(prefill);
@@ -260,9 +260,11 @@
     });
 
     // ---- saving ----
-    // The task and its subtasks go in together, all or nothing. stay: the screen is left open for the next one.
+    // The task and its subtasks go in together, all or nothing. stay: the screen is left open for the next
+    // one, and its boxes are emptied as the save starts, so that one can be typed straight away.
     async function save(stay) {
-      if (saving) return;
+      if (saving) { next = stay; return; } // Enter on the next one while this one is going in
+      if (f('job') && f('job').value.trim() && !s.projectId) { say('Tap the job in the list under the box, or clear the box for an office task.'); f('job').focus(); return; }
       takeSub();
       const words = f('task').value.trim();
       if (!words) {
@@ -270,51 +272,84 @@
         else { say('Type the task first.'); f('task').focus(); }
         return;
       }
-      const due = f('due').value || null, repeat = f('recurrence').value || null, who = f('for').value;
-      if (repeat && !due) { say('A repeating task needs a due date to count forward from.'); return; }
-      // "shed key, silicone" on Before you leave is two things to bring; work on site is left as typed
-      const lines = s.list === 'leaving' && !s.subs.length ? T.splitLines(words) : [words];
-      if (!lines.length) { say('Type the task first.'); return; }
+      if (f('recurrence').value && !f('due').value) { say('A repeating task needs a due date to count forward from.'); return; }
       const btn = el.querySelector('[data-save]');
       saving = true; btn.disabled = true; btn.textContent = 'Adding...';
       say('');
+      let putBack = () => {};
       try {
-        const book = f('calendar').checked;
+        await people(); // who it is for, and who is adding it
+        const due = f('due').value || null, repeat = f('recurrence').value || null, who = f('for').value;
+        const name = who && f('for').selectedOptions[0].textContent;
+        const notes = f('notes').value.trim() || null, required = f('required').checked, urgent = teUrgent.ticked(el), book = f('calendar').checked;
+        const type = typeFields(), subs = s.subs.map((x) => ({ text: x.text, gear: subList(x) === 'leaving' }));
+        // "shed key, silicone" on Before you leave is two things to bring; work on site is left as typed
+        const lines = s.list === 'leaving' && !subs.length ? T.splitLines(words) : [words];
+        if (!lines.length) throw new Error('Type the task first.');
+        if (stay) {
+          const was = { subs: s.subs, notes: f('notes').value, repeat, ticks: ['required', 'next', 'calendar'].map((k) => [k, f(k).checked]) };
+          putBack = (why) => {
+            if (f('task').value.trim() || f('sub').value.trim() || s.subs.length) return `"${words}" was not added: ${why}`; // the next one is being typed
+            f('task').value = words; s.subs = was.subs; f('notes').value = was.notes; f('recurrence').value = was.repeat || '';
+            was.ticks.forEach(([k, on]) => { f(k).checked = on; });
+            if (urgent) el.querySelector('.urg-check').checked = true;
+            drawLists(); growBoxes(el);
+            return why;
+          };
+          empty();
+        }
         if (book) {
           const blocking = await requiredTasksBlockingSchedule(s.projectId);
           if (blocking.length) throw new Error(`This job can't be scheduled yet, required ${blocking.length > 1 ? 'tasks' : 'task'} not done: ${blocking.join('; ')}`);
         }
-        const type = typeFields(), now = Date.now();
-        const want = lines.length + s.subs.length;
+        const now = Date.now(), want = lines.length + subs.length;
         while (s.ids.length < want) s.ids.push(crypto.randomUUID()); // kept for a second try, so a save that did land is never doubled
         const plain = { project_id: s.projectId, notes: null, assigned_to_user_id: null, assigned_to_role: null, due_date: null, recurrence: null, required_before_scheduling: false, urgent: false, created_by: me };
         const rows = lines.map((description, i) => ({
           ...plain, id: s.ids[i], parent_task_id: null, description, ...type, sort_order: null, created_at: new Date(now + i).toISOString(),
-          notes: f('notes').value.trim() || null, ...forFields(who), due_date: due, recurrence: repeat, required_before_scheduling: f('required').checked, urgent: teUrgent.ticked(el),
-        })).concat(s.subs.map((x, i) => ({
+          notes, ...forFields(who), due_date: due, recurrence: repeat, required_before_scheduling: required, urgent,
+        })).concat(subs.map((x, i) => ({
           ...plain, id: s.ids[lines.length + i], parent_task_id: s.ids[0], description: x.text,
-          task_type: subList(x) === 'leaving' ? 'leaving' : type.task_type, for_next_visit: type.for_next_visit, sort_order: i + 1, created_at: new Date(now + lines.length + i).toISOString(),
+          task_type: x.gear ? 'leaving' : type.task_type, for_next_visit: type.for_next_visit, sort_order: i + 1, created_at: new Date(now + lines.length + i).toISOString(),
         })));
-        const { error } = await supabaseClient.from('job_tasks').insert(rows);
-        if (error && error.code !== '23505') throw error;
-        const first = s.ids[0], subs = s.subs.length;
-        s.ids = []; s.subs = []; s.count += 1;
-        const name = who && f('for').selectedOptions[0].textContent;
-        if (s.projectId) await Promise.all(lines.map((d) => logActivity('project', s.projectId, 'task_added', `Task added: ${d}${subs ? ` (${T.plural(subs, 'subtask')})` : ''}${name ? ` (assigned to ${name})` : ''}`)));
+        await put(rows, s.ids.slice(want));
+        const first = s.ids[0];
+        s.ids = []; s.count += 1;
+        if (s.projectId) lines.forEach((d) => logActivity('project', s.projectId, 'task_added', `Task added: ${d}${subs.length ? ` (${T.plural(subs.length, 'subtask')})` : ''}${name ? ` (assigned to ${name})` : ''}`));
         // The task is in before the booking is made: a booking that fails never loses it, or adds it twice
         const bookErr = book ? await bookIt(first, forFields(who).assigned_to_user_id, due) : null;
-        if (type.task_type === 'onsite' && !type.for_next_visit && !subs && s.projectId) askGear(first, lines[0], added);
+        if (type.task_type === 'onsite' && !type.for_next_visit && !subs.length && s.projectId) askGear(first, lines[0], added);
         added();
         if (bookErr) showToast(`Task added, but it could not be put on the Schedule: ${friendlyError(bookErr)} Book it from the Schedule page.`, { error: true });
-        if (!stay) { ui.close(); return; }
-        ['task', 'notes', 'recurrence'].forEach((k) => { f(k).value = ''; });
-        ['required', 'next', 'calendar'].forEach((k) => { f(k).checked = false; });
-        el.querySelector('.urg-check').checked = false;
-        drawLists();
-        growBoxes(el);
-        f('task').focus();
-        say(`Added: ${lines.join(', ')}`, false);
-      } catch (err) { say(friendlyError(err)); } finally { saving = false; btn.disabled = false; btn.textContent = 'Add task'; }
+        if (stay) say(`Added: ${lines.join(', ')}`, false); else { s.subs = []; ui.close(); }
+      } catch (err) {
+        next = null;
+        const why = friendlyError(err);
+        say(putBack(why) || why);
+      } finally {
+        saving = false; btn.disabled = false; btn.textContent = 'Add task';
+        if (next !== null) { const stayNext = next; next = null; if (el.isConnected) save(stayNext); }
+      }
+    }
+    function empty() {
+      ['task', 'notes', 'recurrence'].forEach((k) => { f(k).value = ''; });
+      ['required', 'next', 'calendar'].forEach((k) => { f(k).checked = false; });
+      s.subs = [];
+      teUrgent.aim(el, false);
+      drawLists();
+      follow();
+      growBoxes(el);
+      f('task').focus();
+    }
+    // A first try can land with its answer lost. The second then finds its rows there: they are brought up to
+    // what is on the screen now, with any new ones, and one taken off since (extra) goes.
+    async function put(rows, extra) {
+      const { error } = await supabaseClient.from('job_tasks').insert(rows);
+      if (!error) return;
+      if (error.code !== '23505') throw error;
+      const { error: again } = await supabaseClient.from('job_tasks').upsert(rows, { onConflict: 'id' });
+      if (again) throw again;
+      if (extra.length) await supabaseClient.from('job_tasks').delete().in('id', extra);
     }
     async function bookIt(taskId, staffId, day) {
       const { data: project } = await supabaseClient.from('projects').select('job_number').eq('id', s.projectId).maybeSingle();
@@ -326,6 +361,21 @@
     }
 
     // ---- what is known already ----
+    // Who is asking and who it can be for; read again by Add task if it did not come through
+    let reading = null;
+    function people() {
+      reading = reading || Promise.all([
+        supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
+        supabaseClient.auth.getSession(), getMyRole(),
+      ]).then(([{ data, error }, { data: { session } }, role]) => {
+        if (error) throw error;
+        staff = data || []; me = session.user.id; canBook = isPricingRole(role);
+        const on = f('for').value || (staff.some((p) => p.id === prefill.assignee_id) ? `u:${prefill.assignee_id}` : T.ROLES[prefill.assigned_to_role] ? `r:${prefill.assigned_to_role}` : '');
+        f('for').innerHTML = forOptions(staff, on);
+        follow();
+      }).catch((err) => { reading = null; throw err; });
+      return reading;
+    }
     function setJob(job) {
       s.projectId = job ? job.id : null;
       s.quote = !!job && /^Q/.test(job.label || '');
@@ -346,15 +396,7 @@
     follow();
     growBoxes(el);
     f(pickJob && !s.projectId ? 'job' : 'task').focus();
-    Promise.all([
-      supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
-      supabaseClient.auth.getSession(), getMyRole(),
-    ]).then(([{ data }, { data: { session } }, role]) => {
-      staff = data || []; me = session.user.id; canBook = isPricingRole(role);
-      const on = f('for').value || (staff.some((p) => p.id === prefill.assignee_id) ? `u:${prefill.assignee_id}` : T.ROLES[prefill.assigned_to_role] ? `r:${prefill.assigned_to_role}` : '');
-      f('for').innerHTML = forOptions(staff, on);
-      follow();
-    }).catch((err) => say(friendlyError(err)));
+    people().catch((err) => say(friendlyError(err)));
   }
 
   // ---------- a task opened ----------
@@ -362,24 +404,57 @@
     const ui = openSheet('Task');
     const el = ui.el;
     const trail = []; // tasks to go back to: a subtask opened from its task closes back to it
-    let more = false;
+    let more = false, drawn = null, warned = false, dueTimer = null;
+    const flying = new Set(); // typed boxes being saved
     const task = () => getStore().tasks.find((t) => t.id === id);
     const f = (name) => el.querySelector(`[data-f="${name}"]`);
     const say = (text) => { const m = el.querySelector('.tk-msg'); if (m) m.innerHTML = text ? `<div class="error-box">${escapeHtml(text)}</div>` : ''; };
     ui.busy = () => !!(f('sub') && f('sub').value.trim());
 
+    // Close: what is typed is saved first, and the panel stays if that fails. A second Close leaves without it.
     async function leave() {
-      const left = f('sub') && f('sub').value; // typed but never added: it is added, not lost
-      if (left && left.trim()) { f('sub').value = ''; if (await addSubs(T.splitLines(left).map((text) => ({ text }))) === false) { f('sub').value = left; return; } }
-      if (el.contains(document.activeElement)) document.activeElement.blur();
-      if (trail.length) { id = trail.pop(); more = false; draw(); } else ui.close();
+      const btn = el.querySelector('[data-close]'), face = btn.textContent;
+      btn.textContent = 'Saving...';
+      const why = await unsaved();
+      if (btn.isConnected) btn.textContent = face;
+      if (why && !warned && el.isConnected) { warned = true; say(`${why} Tap ${face} again to leave without it.`); return; }
+      if (trail.length && el.isConnected) { id = trail.pop(); more = false; draw(); } else ui.close();
     }
-    // One box saved: on screen first, and put back with the reason if it would not save
+    async function unsaved() {
+      const left = f('sub') && f('sub').value;
+      if (left && left.trim()) { f('sub').value = ''; const err = await addSubs(T.splitLines(left).map((text) => ({ text }))); if (err) { f('sub').value = left; return `The subtask was not added: ${err}`; } }
+      await Promise.all(flying);
+      const bad = (await Promise.all(['title', 'notes', 'due'].map(saveTyped))).find(Boolean);
+      if (bad) return bad;
+      const job = f('job') && f('job').value.trim();
+      return job && job !== (getStore().jobLabel || '') ? 'The job was not changed: tap it in the list under the box.' : '';
+    }
+    ui.leave = leave;
+    // A box that is typed in (the task, notes, due): saved without drawing the panel again, so the next tap is
+    // not lost, and what is typed stays in it if the save fails. Returns why it was not saved, or ''.
+    async function saveTyped(name) {
+      const store = getStore(), t = task(), typed = f(name) && f(name).value.trim();
+      if (!t || typed === null) return '';
+      const [key, was] = { title: ['description', T.titleOf(t)], notes: ['notes', t.notes || ''], due: ['due_date', t.due_date || ''] }[name];
+      if (typed === was) return '';
+      if (name === 'title' && !typed) { f(name).value = was; return ''; }
+      if (name === 'due' && typed && typed < '2000') return ''; // a year still being typed
+      if (name === 'due' && !typed && t.recurrence) { f(name).value = was; return 'It repeats, so it needs a due date.'; }
+      const saved = T.save(store, t, { [key]: name === 'title' ? T.withFrom(t, typed) : typed || null });
+      flying.add(saved);
+      const ok = await saved;
+      flying.delete(saved);
+      if (ok) { warned = false; edited(); return ''; }
+      return takeErr(store);
+    }
+    function takeErr(store) { const why = (store.err && store.err.text) || 'Could not save that.'; store.err = null; store.redraw(); return why; }
+    const typedBox = (name) => saveTyped(name).then((why) => { if (why) say(why); });
+    // One tap saved: on screen first, and put back with the reason if it would not save
     async function save(fields, why) {
-      const store = getStore(), t = task();
-      const ok = await T.save(store, t, fields, why);
+      const store = getStore(), saved = T.save(store, task(), fields, why);
       draw();
-      if (ok) edited(); else { say(store.err && store.err.text); store.err = null; store.redraw(); }
+      const ok = await saved;
+      if (ok) edited(); else { const text = takeErr(store); draw(); say(text); }
       return ok;
     }
     async function again(projectId) { await reload(projectId); if (el.isConnected) draw(); }
@@ -389,9 +464,13 @@
       const store = getStore(), t = task();
       if (!el.isConnected) return;
       if (!t) { if (trail.length) { id = trail.pop(); draw(); } else ui.close(); return; }
-      // what is being typed stays, and so does the box it is in
-      const at = el.contains(document.activeElement) && document.activeElement.dataset.f, typed = at && f(at).value, sub = f('sub') && f('sub').value;
-      const scroll = el.scrollTop;
+      // what is typed stays, and so does the box it is in; a recording, a label being read and a photo being
+      // picked go on in the same boxes they were started from
+      const same = drawn === id;
+      const at = same && el.contains(document.activeElement) && document.activeElement.dataset.f;
+      const typed = same ? ['title', 'notes', 'due'].map((k) => [k, f(k).value]) : [];
+      const live = same ? ['.tk-say', '.tk-photo'].map((k) => [k, el.querySelector(k)]).filter(([, box]) => box) : [];
+      const scroll = same ? el.scrollTop : 0;
       const parent = T.parentOf(store, t), kids = T.kidsOf(store, t.id);
       const tops = store.tasks.filter((x) => !x.parent_task_id && x.id !== t.id).sort(T.sort);
       const isGear = t.task_type === 'leaving';
@@ -431,23 +510,22 @@
           <button type="button" class="danger" data-delete>Hold to delete${kids.length ? ` with its ${T.plural(kids.length, 'subtask')}` : ''}</button>
         </details>
         <div class="tk-msg" role="status"></div>`;
+      live.forEach(([k, box]) => { const blank = el.querySelector(k); if (blank) blank.replaceWith(box); });
+      typed.forEach(([k, v]) => { f(k).value = v; });
       growBoxes(el);
       teUrgent.fill(el);
-      wireParts(t);
-      if (sub) f('sub').value = sub;
-      if (at && f(at)) {
-        if (at === 'title' || at === 'notes' || at === 'sub') { f(at).value = typed; growBoxes(el); }
-        f(at).focus({ preventScroll: true });
-      }
+      wireParts(t, live.some(([k]) => k === '.tk-say'));
+      drawn = id;
+      if (at && f(at)) f(at).focus({ preventScroll: true });
       el.scrollTop = scroll;
     }
 
-    function wireParts(t) {
+    function wireParts(t, sayWired) {
       holdToConfirm(el.querySelector('[data-delete]'), remove);
       el.querySelector('.tk-more').addEventListener('toggle', (e) => { more = e.target.open; });
       if (f('sub')) {
-        wireSay(el, 'sub', { fail: say, heard: async (words) => addSubs(await sortSubs(words)), read: (label) => addSubs([{ text: label }]) });
-        T.wire(el.querySelector('[data-kids]'), getStore, (kid) => { trail.push(id); id = kid; more = false; el.scrollTop = 0; draw(); }, () => { draw(); edited(); });
+        if (!sayWired) wireSay(el, 'sub', { fail: say, heard: async (words) => addSubsOrSay(await sortSubs(words)), read: (label) => addSubsOrSay([{ text: label }]) });
+        T.wire(el.querySelector('[data-kids]'), getStore, (kid) => { trail.push(id); id = kid; more = false; draw(); }, () => { draw(); edited(); });
       }
       if (f('job')) {
         wirePanelJobSearch(el, { input: '[data-f="job"]', results: '[data-job-results]' }, (job) => { if (job) setJob(job.id); });
@@ -459,6 +537,7 @@
     async function setList(list, kind) {
       const store = getStore(), t = task(), parent = T.parentOf(store, t);
       if (parent) { await save({ task_type: list === 'leaving' ? 'leaving' : T.stepType(parent) }, 'Could not change the list'); return; }
+      if (list === 'other' && !kind && (t.for_next_visit || T.listOf(t) === 'other')) return; // it is there already
       const next = kind === 'next';
       const type = list !== 'other' ? list : next ? 'onsite' : kind || 'prejob';
       if (type === t.task_type && next === !!t.for_next_visit) return;
@@ -469,7 +548,8 @@
       const steps = type === 'leaving' ? [] : kids.filter((k) => k.task_type !== 'leaving' && k.task_type !== type);
       if (steps.length) {
         const { error } = await supabaseClient.from('job_tasks').update({ task_type: type }).in('id', steps.map((k) => k.id));
-        if (error) say(friendlyError(error)); else steps.forEach((k) => { k.task_type = type; });
+        if (error) showToast(`Its subtasks did not move with it: ${friendlyError(error)}`, { error: true }); else steps.forEach((k) => { k.task_type = type; });
+        edited();
       }
       store.redraw();
       draw();
@@ -515,21 +595,23 @@
       [list[i], list[j]] = [list[j], list[i]];
       const saved = await Promise.all(list.map((x, n) => (x.sort_order === n + 1 ? {} : supabaseClient.from('job_tasks').update({ sort_order: n + 1 }).eq('id', x.id))));
       const bad = saved.find((r) => r.error);
-      if (bad) say(friendlyError(bad.error));
       await again();
+      if (bad) say(friendlyError(bad.error));
     }
+    const addSubsOrSay = async (list) => { const why = await addSubs(list); if (why) say(why); return why; };
+    // Returns why they were not added, or ''
     async function addSubs(list) {
       const store = getStore(), t = task();
-      if (!list.length || !t) return;
+      if (!list.length || !t) return '';
       const gearFirst = T.stepType(t) === 'onsite'; // under work on site a new one is gear until it is tapped
       const from = await placeAfter(T.kidsOf(store, t.id));
       const { error } = await supabaseClient.from('job_tasks').insert(list.map((x, i) => ({
         project_id: t.project_id, parent_task_id: t.id, description: x.text, for_next_visit: !!t.for_next_visit, sort_order: from + i, created_by: store.userId,
         task_type: x.list === 'leaving' || (!x.list && gearFirst) ? 'leaving' : T.stepType(t),
       })));
-      if (error) { say(friendlyError(error)); return false; }
+      if (error) return friendlyError(error);
       await again();
-      return true;
+      return '';
     }
     async function addPhotos(input) {
       const t = task(), store = getStore(), label = input.closest('label');
@@ -541,7 +623,9 @@
         if (error) throw error;
         requestPhotoTags(t.project_id);
         await again();
-      } catch (err) { say(`Could not save the photo: ${friendlyError(err)}`); label.firstChild.textContent = 'Add photo'; }
+      } catch (err) { say(`Could not save the photo: ${friendlyError(err)}`); }
+      label.firstChild.textContent = 'Add photo';
+      input.value = '';
     }
     async function remove() {
       const t = task();
@@ -564,7 +648,7 @@
       else if (b.dataset.move) move(Number(b.dataset.move));
       else if (b.dataset.flip) {
         const store = getStore(), k = store.tasks.find((x) => x.id === b.dataset.flip);
-        T.save(store, k, { task_type: k.task_type === 'leaving' ? T.stepType(task()) : 'leaving' }, 'Could not change the list').then((ok) => { draw(); if (ok) edited(); else say(store.err && store.err.text); });
+        T.save(store, k, { task_type: k.task_type === 'leaving' ? T.stepType(task()) : 'leaving' }, 'Could not change the list').then((ok) => { if (ok) { edited(); return; } const why = takeErr(store); draw(); say(why); });
         draw();
       }
     });
@@ -573,31 +657,26 @@
       if (name === 'for') {
         const to = forFields(v), other = to.assigned_to_user_id && to.assigned_to_user_id !== getStore().userId;
         save({ ...to, ...(other ? {} : { urgent: false }) }, 'Could not change who it is for'); // urgent is only ever for someone else
-      } else if (name === 'due') {
-        if (!v && t.recurrence) { draw(); say('It repeats, so it needs a due date.'); return; }
-        save({ due_date: v || null }, 'Could not change the due date');
+      } else if (name === 'due') { // a laptop says "changed" on every digit typed: saved once it stops
+        clearTimeout(dueTimer);
+        dueTimer = setTimeout(() => typedBox('due'), 800);
       } else if (name === 'recurrence') {
+        await typedBox('due');
         if (v && !t.due_date) { draw(); say('Set a due date first: the next one counts forward from it.'); return; }
         save({ recurrence: v || null }, 'Could not change that');
       } else if (name === 'urgent') save({ urgent: e.target.checked }, 'Could not change that');
       else if (name === 'required') {
         // the database looks at the job's stage again on this change (job_tasks_sync_stage, item 62)
-        const on = e.target.checked, store = getStore();
+        const on = e.target.checked;
         if (await save({ required_before_scheduling: on }, 'Could not change that')) {
-          await logActivity('project', t.project_id, 'task_updated', `Task ${on ? 'now required' : 'no longer required'} before scheduling: ${t.description || ''}`);
-          if (store.after) store.after(t, false);
+          logActivity('project', t.project_id, 'task_updated', `Task ${on ? 'now required' : 'no longer required'} before scheduling: ${t.description || ''}`);
         }
       } else if (name === 'next') setList(e.target.checked ? 'other' : 'onsite', e.target.checked ? 'next' : '');
       else if (name === 'parent') setParent(v);
       else if (name === 'photo' && e.target.files.length) addPhotos(e.target);
     });
     el.addEventListener('focusout', (e) => {
-      const { f: name } = e.target.dataset, t = task();
-      if (!t) return;
-      const v = e.target.value && e.target.value.trim();
-      if (name === 'notes' && (v || null) !== (t.notes || null)) save({ notes: v || null });
-      if (name === 'title' && !v) e.target.value = T.titleOf(t);
-      else if (name === 'title' && v !== T.titleOf(t)) save({ description: T.withFrom(t, v) });
+      if (['title', 'notes', 'due'].includes(e.target.dataset.f) && e.target.isConnected) typedBox(e.target.dataset.f);
     });
     el.addEventListener('keydown', async (e) => {
       if (e.key !== 'Enter' || e.isComposing) return;
@@ -606,7 +685,7 @@
       e.preventDefault();
       const text = f('sub').value;
       f('sub').value = '';
-      if (await addSubs(T.splitLines(text).map((x) => ({ text: x }))) === false) f('sub').value = text; // kept for another try
+      if (await addSubsOrSay(T.splitLines(text).map((x) => ({ text: x }))) && f('sub') && !f('sub').value) f('sub').value = text; // kept for another try
     });
     draw();
   }

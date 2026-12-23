@@ -53,7 +53,8 @@
     const put = (t, opts) => (isOld(t) ? old : now).push({ t, html: () => lineHtml(store, t, isOld(t) && T.parentOf(store, t) ? { forTask: true } : opts) });
     own.sort(T.sort).forEach((t) => {
       put(t);
-      T.kidsOf(store, t.id).filter((k) => !T.isApart(k, t)).forEach((k) => put(k, { sub: true }));
+      // a step still open under a task that is folded away says which task, or it would look like the next one's
+      T.kidsOf(store, t.id).filter((k) => !T.isApart(k, t)).forEach((k) => put(k, isOld(t) ? { forTask: true } : { sub: true }));
     });
     const heads = [...new Set(apart.map((t) => t.parent_task_id))].map((id) => store.tasks.find((p) => p.id === id)).sort(T.sort);
     heads.forEach((p) => {
@@ -146,7 +147,7 @@
 
   // ---------- taps ----------
   function openTask(el, id) {
-    T.loadPanel().then((panel) => panel.open(id, { getStore: () => el._jt, reload: () => loadJobTasks(el._projectId) }), (err) => showToast(friendlyError(err), { error: true }));
+    T.loadPanel().then((panel) => panel.open(id, { getStore: () => el._jt, reload: () => loadJobTasks(el._projectId), edited: () => stageBadge(el._projectId) }), (err) => showToast(friendlyError(err), { error: true }));
   }
   function addTask(projectId, list) {
     T.loadPanel().then((panel) => panel.add({ projectId, list, isQuote: !isJob, added: () => loadJobTasks(projectId) }), (err) => showToast(friendlyError(err), { error: true }));
@@ -181,7 +182,9 @@
     const again = !!el._jt; // something was added, moved or deleted: that can move the job's stage too
     if (!again) frame('<div class="te-shimmer"></div><div class="te-shimmer"></div>');
     try {
-      el._jt = await T.loadStore({ projectId, redraw: () => draw(el), after: (t, done) => (done && t.recurrence ? loadJobTasks(projectId) : null, stageBadge(projectId)) });
+      const next = await T.loadStore({ projectId, redraw: () => draw(el), after: (t, done) => (done && t.recurrence ? loadJobTasks(projectId) : null, stageBadge(projectId)) });
+      if (again) Object.assign(next, { err: el._jt.err, blocked: el._jt.blocked });
+      el._jt = next;
     } catch (err) {
       if (again) { showToast(friendlyError(err), { error: true }); return; } // what was read stays on screen
       frame(`<div class="error-box">${escapeHtml(friendlyError(err))}</div>`);
