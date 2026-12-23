@@ -5,12 +5,15 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-137 built items, newest number first.
+140 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
 | 210 | [A spark runs around the comment you land on](archive/backlog/210-spark-runs-around-the-comment.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. |
 | 209 | [One notification per comment, opening at the comment](archive/backlog/209-notifications-once-and-land-on-it.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1282). Spec A19. |
+| 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
+| 200 | [Check with the person when a day goes over 12 hours](archive/backlog/200-check-a-day-over-12-hours.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. Built: spec A52. |
+| 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration. |
 | 194 | [Show password eye in every password box](archive/backlog/194-show-password-eye.md) | Cooper | Live 23 Dec 2026, straight to the site (Cooper). What was built: spec A51. No migration. |
 | 193 | [Slim tiles on the job card (and the quote) on a phone](archive/backlog/193-job-card-tiles-on-a-phone.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A50. No migration. |
 | 191 | [Add buttons at the top of a list, not the bottom](archive/backlog/191-add-buttons-at-the-top-of-a-list.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A10. No migration. |

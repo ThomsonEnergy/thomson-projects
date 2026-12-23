@@ -42,7 +42,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=191"></script>
+  <script src="/js/supabase-client.js?v=192"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/hr-templates.js?v=3"></script>
   <script src="/js/hr-shared.js?v=4"></script>
@@ -363,6 +363,7 @@
               <dt>Xero Payroll</dt><dd>${escapeHtml(p.xero_payroll_status || '-')}</dd>
             </dl>
           </div>
+          <div class="card" style="margin:0;" id="regular-hours-card"></div>
           <div class="card" style="margin:0;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <h2 style="margin:0;">Leave</h2>
@@ -396,6 +397,10 @@
         </div>
         </div>`;
       wireContractPdf(document.getElementById('panel-overview'));
+      // item 204: late starts and early finishes, grey on the Schedule every week (js/regular-hours.js)
+      loadJsOnce('/js/regular-hours.js?v=1', () => typeof RegularHours !== 'undefined')
+        .then(() => RegularHours.card(document.getElementById('regular-hours-card'), person, { canEdit: !selfView && person.active }))
+        .catch((err) => { document.getElementById('regular-hours-card').innerHTML = `<h2>Regular hours</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
       const leaveBtn = document.getElementById('leave-refresh-btn');
       if (leaveBtn) leaveBtn.addEventListener('click', () => refreshLeaveFromXero(leaveBtn, document.getElementById('leave-msg')));
       document.querySelectorAll('#panel-overview .lic-view').forEach(b => b.addEventListener('click', async () => {

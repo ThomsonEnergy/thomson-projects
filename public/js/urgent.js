@@ -8,10 +8,8 @@
 //   mark                      the red "Urgent" pill
 //   seenLine(kind, id, who)   the sender's line, empty for anyone else; fill(root) writes it
 //   fill(root)                asks who has seen what (rpc urgent_seen, the sender's own only)
-//   taskTick(panel, on)       the tick in an Add or Edit task panel (#at-assign-type, #at-person)
-//   taskEdit(task, myId)      the tick in an open task on a job, taskMark(task) its pill and seen line
 //   strip()                   draws #urgent-strip on Home and keeps it current
-// Loaded by home.html, chat.html, tasks.html, meetings.html and bugs.html, and by js/feed.js and the job's Tasks card with
+// Loaded by home.html, chat.html, meetings.html and bugs.html, and by js/feed.js and the tasks (js/task-core.js) with
 // loadJsOnce. The bell shows the same rows (js/notifications.js, which fires te-notifications here).
 (function () {
   if (window.teUrgent) return;
@@ -45,10 +43,9 @@
     el.hidden = !on;
     if (!on) el.querySelector('input').checked = false;
   };
-  // editing an urgent task given to me: there is no tick to show, and saving must not take Urgent off
   const ticked = (root) => {
     const el = root.querySelector('.urg-check');
-    return !!(el && el.checked) || !!(root.dataset.urgentFor && root.querySelector('#at-person').value === root.dataset.urgentFor && el.closest('.urg-tick').hidden && root.querySelector('#at-assign-type').value === 'person');
+    return !!(el && el.checked);
   };
   const myId = async () => { const { data: { session } } = await supabaseClient.auth.getSession(); return session && session.user.id; };
 
@@ -69,27 +66,6 @@
   }
   // someone else's Seen does not reach the sender by itself, so look again each minute while one is waiting
   setInterval(() => { if (!document.hidden && document.querySelector('.urg-seen[data-waiting="1"]')) fill(); }, 60000);
-
-  // ---------- tasks ----------
-  async function taskTick(panel, on) {
-    const type = panel.querySelector('#at-assign-type'), person = panel.querySelector('#at-person');
-    panel.querySelector('#at-person-section').insertAdjacentHTML('beforeend', tick());
-    const me = await myId();
-    const show = () => aim(panel, type.value === 'person' && !!person.value && person.value !== me);
-    show();
-    if (on && person.value === me) panel.dataset.urgentFor = me;
-    if (on && !panel.querySelector('.urg-tick').hidden) panel.querySelector('.urg-check').checked = true;
-    type.addEventListener('change', show);
-    person.addEventListener('change', show);
-  }
-  const taskEdit = (t, me) => (t.completed ? ''
-    : `<label class="urg-tick" title="${PEOPLE}" data-me="${me}" ${!t.assigned_to_user_id || t.assigned_to_user_id === me ? 'hidden' : ''}><input type="checkbox" class="jt-urgent" data-id="${t.id}" ${t.urgent ? 'checked' : ''} /> Urgent</label>`);
-  // given to someone else in the open panel: the tick comes or goes with them
-  document.addEventListener('change', (e) => {
-    const el = e.target.matches('.jt-assign') && e.target.closest('.jt-detail').querySelector('.urg-tick');
-    if (el) el.hidden = !e.target.value || e.target.value === el.dataset.me;
-  });
-  const taskMark = (t) => mark + seenLine('task', t.id, t.assigned_to_user_id);
 
   // ---------- Home ----------
   let stripMe = null;
@@ -132,5 +108,5 @@
     await drawStrip();
   }
 
-  window.teUrgent = { tick, aim, ticked, mark, seenLine, fill, taskTick, taskEdit, taskMark, strip };
+  window.teUrgent = { tick, aim, ticked, mark, seenLine, fill, strip };
 })();

@@ -53,12 +53,11 @@
   function attention() {
     const { project, m } = view;
     const items = [];
-    const add = (text, key, at = '') => items.push({ text, key, at });
+    const add = (text, key, at = '') => items.push({ text, key, at }); // at: what to go to, a selector or for a task its id
     if (ccewMissing(project)) add('No CCEW uploaded yet', 'ccew', '#ccew-upload-btn');
     const { required, overdue } = openTasks();
-    const taskAt = (t) => `#job-tasks-list .jt-item[data-id="${t.id}"]`;
-    if (required.length) add(`${plural(required.length, 'task')} required before scheduling`, 'tasks', taskAt(required[0]));
-    if (overdue.length) add(`${plural(overdue.length, 'task')} overdue`, 'tasks', taskAt(overdue[0]));
+    if (required.length) add(`${plural(required.length, 'task')} required before scheduling`, 'tasks', required[0].id);
+    if (overdue.length) add(`${plural(overdue.length, 'task')} overdue`, 'tasks', overdue[0].id);
     const poLine = byId('summary-po-line');
     const pos = poLine && poLine._pos;
     if (pos) {
@@ -87,7 +86,8 @@
     if (!b) return;
     const [kind, tab] = b.dataset.key.split(':');
     if (tab) { document.querySelector(`#job-tabs .settings-tab[data-panel="${tab}"]`).click(); byId('job-tabs').scrollIntoView({ block: 'nearest' }); return; }
-    const el = (b.dataset.at && document.querySelector(b.dataset.at)) || set.tiles[kind];
+    const { at } = b.dataset;
+    const el = (at && (kind === 'tasks' ? showJobTask(at) : document.querySelector(at))) || set.tiles[kind];
     set.reveal(el);
     el.scrollIntoView({ block: el === set.tiles[kind] ? 'start' : 'center', behavior: 'smooth' });
     el.classList.remove('js-flash');
