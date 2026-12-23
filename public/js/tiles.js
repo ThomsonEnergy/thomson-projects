@@ -13,7 +13,7 @@
 //   fill(key, parts)            what the closed tile says: { count, late (red count), done (a tick, true or
 //                               false), note, line, side }: line and note as HTML already escaped, side an element
 //   whenOpened(key, fn)         fn runs each time it opens (and at once on a laptop, where all is open)
-//   open(key), close(key)       with the tapped head held still under the finger
+//   open(key)                   with the tapped head held still under the finger
 //   reveal(el)                  opens the tile el is in, before a jump to it
 //   back(cards)                 on a page reached with Back: the same tiles open at the same place, once
 //                               `cards` (a promise) has loaded, and true. A fresh visit starts closed: false
@@ -190,7 +190,7 @@
       if (place && isPhone()) restore(place);
     }
 
-    return { tiles, isPhone, isOpen, openKeys, add, gather, undo, fill, whenOpened, open, close, reveal, back, again, remember };
+    return { tiles, isPhone, isOpen, openKeys, add, gather, undo, fill, whenOpened, open, reveal, back, again };
   }
 
   window.makeTiles = makeTiles;

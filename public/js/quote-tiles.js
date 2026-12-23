@@ -88,8 +88,9 @@
     const y = under() + 4;
     return Object.keys(set.tiles).find((k) => { const r = set.tiles[k].getBoundingClientRect(); return r.top <= y && r.bottom > y; }) || '';
   }
+  let now = ''; // the step being looked at: the one tapped, then whatever is scrolled to
   function drawRow(done) {
-    const now = onScreen();
+    now ||= onScreen();
     STEPS.forEach(([key, title], i) => {
       const b = row.children[i];
       if (done) b.classList.toggle('done', !!done[key]);
@@ -99,8 +100,9 @@
   }
   function goTo(key) {
     const tile = set.tiles[key];
-    const again = onScreen() === key && set.isOpen(key);
+    const again = now === key && set.isOpen(key);
     quiet = Date.now() + 400;
+    now = key; // the last step is too near the end of the page to reach the top
     set.reveal(tile);
     // straight there, no glide: it is a look across at another step, not a scroll
     window.scrollBy(0, tile.getBoundingClientRect().top - under() + (again ? 0 : spots[key] || 0));
@@ -108,10 +110,10 @@
   }
   addEventListener('scroll', () => {
     if (!row || !row.isConnected || !row.offsetParent) return;
-    drawRow();
     if (Date.now() < quiet) return;
-    const key = onScreen();
-    if (key && set.isOpen(key)) spots[key] = Math.max(0, under() - set.tiles[key].getBoundingClientRect().top);
+    now = onScreen();
+    drawRow();
+    if (now && set.isOpen(now)) spots[now] = Math.max(0, under() - set.tiles[now].getBoundingClientRect().top);
   }, { passive: true });
 
   // A link from one step to a place in another ("Fix on step 1"): a browser cannot go to what is folded away
