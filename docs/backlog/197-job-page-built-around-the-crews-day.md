@@ -70,21 +70,29 @@ Part D, the laptop:
 - Open tasks in Prejob and On site are sorted once the same way. Cooper sees that list before it runs.
 - Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value), a small function and prompt, and an eval set made from real lines.
 
+**Two lists for the crew (Cooper, 23 Dec 2026: "is it still user friendly or a bit too complicated now?" and "Next visit at this site could be the before you leave checklist", mock-ups 30 and 31).** This is the layout; it replaces the five groups of mock-up 28.
+- The crew see **Before you leave** and **On site checklist**, one Add box, and one closed line, **Other tasks (5)**, with Office and Handover paperwork inside. For Admin, Finance and Sales that line is open.
+- **Next visit is no longer a list on show.** A task left for next time turns up by itself in Before you leave on the next job at that address, marked "From last visit, J...", with its notes and photos.
+- **Ticking one in the morning never marks work as done.** Today a tick on any copy ticks every copy and the original. So something to bring is done with one tick; work ("Fix the gutter bracket") moves to On site when ticked in the morning, and only the tick there finishes it everywhere. Not sure which: treated as work, so it is never lost.
+- To leave something for next time: on a task, or straight after adding it, "For next visit". On this job it then sits in Other tasks as "Saved for next visit", not counted as open here, as now.
+- After adding: one button to swap between the two crew lists, and Other. A task opened shows title, notes, photo, for and due first; the rest is under More.
+
 **Nothing lost from today's Tasks (Cooper, 23 Dec 2026: "make sure with this plan you don't lose any of that functionality", mock-ups 25 to 29).** Read from the code; the build ticks each line off with a screenshot. In 90 days on jobs: 881 tasks, 546 of them subtasks, 559 from ServiceM8 checklists, 85 given to a person, 71 with a due date, 47 handover, 23 required before booking, 21 repeating.
-- **Groups:** Before you leave and On site are open. Office (quote and prejob), Handover paperwork and Next visit at this site are one line each with their count, under the lists. A closed line says in red when something in it is required before booking, overdue or urgent, and opens by itself when a task in it is given to the person looking. For Admin, Finance and Sales they open by themselves when anything is open.
+- **Groups:** Before you leave and On site are open. Office (quote and prejob), Handover paperwork and Saved for next visit are inside Other tasks, with the count on its line. The closed line says in red when something in it is required before booking, overdue or urgent, and opens by itself when a task in it is given to the person looking. For Admin, Finance and Sales they open by themselves when anything is open.
 - **On each row:** tick, star, who, due (red when late), subtasks done, who ticked it and when, photo count, Has notes, Repeats, On calendar, Required, Urgent with its seen line. Subtasks sit under their task. Completed (N) per list.
 - **Task opened:** title, notes, for, due, urgent, star, photos (take and view), subtasks, move to or out of another task, move up and down, delete, Required (Admin, Finance, Sales only). New: which list it is on, and Repeats.
-- **Adding:** Enter adds, as now. "More choices" by the Add box opens today's Add task panel, unchanged: type, a person or a role, due, on their Schedule, repeats, required, urgent. Move also offers Handover and Next visit.
+- **Adding:** Enter adds, as now. "More choices" by the Add box opens today's Add task panel, unchanged: type, a person or a role, due, on their Schedule, repeats, required, urgent. Other also offers Office, Handover and For next visit.
 - **By itself, as now:** a parent cannot be ticked with a subtask open; reopening a subtask reopens its parent; required tasks move the job's stage; Next visit copies onto other jobs at the address and ticks every copy; repeats make the next one; the person given a task is told; ticks go in the activity log and change on screen at once, flipping back if the save fails.
 - **Long lists** (11 jobs have more than 10 open lines, the longest 55, ServiceM8 checklists): the first 8 open lines show, then "Show all 55". The count is always the full one.
 
 **What the new `leaving` value must be added to, or it goes wrong:**
 - The invoice's "Work completed" note (`generate-invoice-notes.js`) reads every ticked task: leave `leaving` out, or "Long ladder" can land on a client's invoice.
 - `my-day.html` puts anything that is not onsite or handover under Prejob / office: give it its own Before leaving section. `tasks.html` (Type list, Edit) and `ai-actions.js` (Sparky's task types) only know the four old values: add it, so an edit never changes the list by accident.
-- A subtask always goes with its parent and is never sorted on its own. Tasks required before booking, and ServiceM8 checklist lines under a parent, stay where they are. "From J..." tasks carried from an earlier visit are sorted, not left in Office where the crew would not see them.
+- A subtask always goes with its parent and is never sorted on its own. Tasks required before booking, and ServiceM8 checklist lines under a parent, stay where they are. "From J..." tasks carried from an earlier visit go to Before you leave (they are saved as prejob today, which would put them in Office).
 - Sorting only sets the list: it never changes the words, person, date, order or required tick, and sends no notification.
 
 **Done means:**
+- On a finished job add "Fix the gutter bracket" and "Bring the long ladder" For next visit. A new job at that address shows both in Before you leave. Tick both: the ladder is done, the bracket is now in On site and still open on the first job. Tick it on site: done on both.
 - On a job with a task of every kind (subtasks, photo, star, urgent, late, repeating, required, handover, next visit), every line of "Nothing lost" works on a phone and a laptop, before and after screenshots side by side.
 - Tick "Long ladder" in Before you leave and "Label the board" on site, then write the invoice's Work completed note: only the label is in it.
 - From Gear used, tap Save and complete report quickly: nothing saves and it says to hold. Hold it one second: it saves once.
