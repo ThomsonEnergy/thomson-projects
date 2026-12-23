@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 193 planned, waiting on yes: Home's closed tiles on the job card on a phone (6 screens to about 1.4), then the quote steps (12.8 screens), Settings My Profile and Timesheets. Mockups made. Backlog 193.
 - 23 Dec 2026 (Cooper): release live without item 169: items 179, 180, 181, 186, 187, 189 and 191, migrations 20270211000000 and 20270214000000 on production. 169 (site report double ups) stays on `staging` until its AI read is tested; how it goes live later: backlog 169.
 - 23 Dec 2026 (Cooper): the "supplier bills need a PO" line is on the main Purchase Orders page too, in place of a note on every order from that supplier (added to built 191). Spec A10.
 - 23 Dec 2026 (Cooper): built 191: Create purchase order at the top of a job's Purchase Orders tab, orders that need someone first, closed ones folded, one line for supplier bills with no PO; add buttons moved up on six more lists. On `staging`. Spec A10.
