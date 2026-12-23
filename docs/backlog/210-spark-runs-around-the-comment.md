@@ -1,8 +1,8 @@
 # 210. A spark runs around the comment you land on
 
-**Status:** Mockup sent 24 Dec 2026 (Cooper), waiting on yes.
+**Status:** Building in `claude/great-sagan-9ut093`, to `staging`. Approved 24 Dec 2026 (Cooper).
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
