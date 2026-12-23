@@ -245,7 +245,7 @@
     }
     if (!S.current || S.current.id !== c.id) return;
     renderMessages();
-    if (opts.messageId) flashMessage(opts.messageId);
+    if (opts.messageId) showMessage(opts.messageId);
     markRead();
   }
 
@@ -385,11 +385,12 @@
 
   function findMsg(id) { return S.messages.find(m => m.id === id) || S.threadMsgs.find(m => m.id === id) || (S.threadRoot && S.threadRoot.id === id ? S.threadRoot : null); }
 
-  function flashMessage(id) {
-    const row = document.querySelector(`.cm[data-id="${id}"]`);
+  function showMessage(id) {
+    const find = () => document.querySelector(`.cm[data-id="${id}"]`);
+    const row = find();
     if (!row) return;
     row.scrollIntoView({ block: 'center' });
-    row.classList.add('flash');
+    loadLandOn().then(() => landWhen(find), () => {});
   }
 
   async function loadOlder() {
@@ -447,7 +448,7 @@
     document.getElementById('th-close').addEventListener('click', () => goBack(() => closeThread()));
     mountComposer(document.getElementById('th-composer'), { channelId: root.channel_id, parentId: root.id, placeholder: 'Reply in thread' });
     renderThread();
-    if (opts.messageId) flashMessage(opts.messageId);
+    if (opts.messageId) showMessage(opts.messageId);
     if (!opts.keepUrl) setUrl(`/chat.html?c=${root.channel_id}&t=${root.id}`, !wasOpen);
   }
   function renderThread() {
@@ -1028,6 +1029,8 @@
     } else if (c) {
       await openChannel(c, { messageId: params.get('t') ? null : params.get('m'), keepUrl: true });
       if (params.get('t')) await openThread(params.get('t'), { messageId: params.get('m') });
+      // once: a refresh does not go back to that message
+      if (params.has('m')) { params.delete('m'); history.replaceState(history.state, '', `/chat.html?${params}`); }
     } else if (!isPhone()) {
       const general = S.channels.find(x => x.slug === 'general');
       if (general) openChannel(general.id);
