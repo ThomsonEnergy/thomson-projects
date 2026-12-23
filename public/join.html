@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/css/style.css?v=30" />
 <link rel="stylesheet" href="/css/client-page.css?v=1" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
+<script src="/js/show-password.js?v=1" defer></script>
 </head>
 <body class="client-page">
   <div class="wrap" style="max-width:420px; padding-top:40px;">
@@ -61,15 +62,11 @@
           <input type="email" id="join-email" required autocomplete="username" value="${escapeHtml(invite.email).replace(/"/g, '&quot;')}" />
           <label>Choose a password</label>
           <input type="password" id="join-password" required minlength="8" maxlength="72" autocomplete="new-password" />
-          <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-weight:400;">
-            <input type="checkbox" id="join-show" style="width:auto;" /> Show password
-          </label>
           <p class="subtitle" style="margin:6px 0 0; font-size:12px;">At least 8 characters. Remember it: you will type it once more when you open the app from your home screen.</p>
-          <button type="submit" id="join-btn" style="width:100%; margin-top:14px;">Save and continue</button>
+          <button type="submit" id="join-btn" style="width:100%; margin-top:14px; justify-content:center;">Save and continue</button>
         </form>
         <div id="join-msg"></div>`;
       const pw = document.getElementById('join-password');
-      document.getElementById('join-show').addEventListener('change', (e) => { pw.type = e.target.checked ? 'text' : 'password'; });
       document.getElementById('join-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const msg = document.getElementById('join-msg');
