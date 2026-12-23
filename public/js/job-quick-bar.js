@@ -120,10 +120,15 @@
       .eq('project_id', project.id).order('sort_order').order('created_at');
     if (error) throw error;
     const { data: { session } } = await supabaseClient.auth.getSession();
+    // Not on the job: the client card's own (the office only: the card does not open for the crew)
+    let card = null;
+    if (project.client_id && !(project.client_phone && project.client_email)) {
+      ({ data: card } = await supabaseClient.from('clients').select('phone, email').eq('id', project.client_id).maybeSingle());
+    }
     const side = (key) => data.filter((r) => r.side === key).map((r) => (key === 'thomson'
       ? { name: r.profiles?.full_name || 'Someone', role: roleOf(r), phone: r.profile_id === session?.user.id ? '' : r.profiles?.mobile_number }
       : { name: r.name, role: roleOf(r), phone: r.phone, email: r.email }));
-    const all = [...side('site'), ...side('client'), { name: project.client_name || 'The client', role: 'client', phone: project.client_phone, email: project.client_email }, ...side('thomson')];
+    const all = [...side('site'), ...side('client'), { name: project.client_name || 'The client', role: 'client', phone: project.client_phone || card?.phone, email: project.client_email || card?.email }, ...side('thomson')];
     const once = (list, key) => list.filter((p, i) => key(p) && list.findIndex((q) => key(q) === key(p)) === i);
     return { call: once(all, (p) => sameNumber(p.phone)), email: once(all, (p) => String(p.email || '').trim().toLowerCase()) };
   }
