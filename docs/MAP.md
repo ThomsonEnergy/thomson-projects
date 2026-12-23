@@ -130,7 +130,6 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### my-day.html: My Day - Thomson Energy
 
 - Loads: `supabase-client.js`, `leave-hours.js`, `clock-activity.js`, `tafe-day.js`, `site-reports-list.js`, `template-questions.js`, `theme.js`
-- Loads when needed: `time-kind.js`
 
 ### new-project.html: New quote - TEops
 
@@ -776,7 +775,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
 - **tiles.js**: Slim tiles on a phone (items 180 and 193): a section shows as one closed row (title, count, one line, a button at the side) that opens on a tap. Loaded by: home.html, job-quick-bar.js, page-tiles.js.
-- **time-kind.js**: The kind of time picked before anyone has chosen (backlog item 205; Cooper, 24 Dec 2026: "I don't want the apprentices getting clocked to admin"). Loaded by: my-day.html, schedule.html, timesheets.html.
+- **time-kind.js**: The kind of time picked before anyone has chosen (backlog item 205; Cooper, 24 Dec 2026: "I don't want the apprentices getting clocked to admin"). Loaded by: schedule.html, timesheets.html.
 - **time-list.js**: Times as am and pm (Cooper, 24 Dec 2026: "use am and pm not 24hr time"). Loaded by: booking-check.js, meeting-today.js, regular-hours.js, schedule-meeting.js.
 - **timesheet-tiles.js**: Timesheets on a phone as slim tiles (item 193): the person's own week and anything that needs fixing stay open at the top; the rest is one closed row ... Loaded by: nothing found.
 - **urgent.js**: Urgent messages (items 162 and 187): the Urgent tick on a feed post or comment, a chat message, a task, a meeting action or a reply on Updates and ... Loaded by: bugs.html, chat.html, home.html, meetings.html, supabase-client.js.
