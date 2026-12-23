@@ -22,7 +22,8 @@
     ['4', '4. Scope of works', 'Scope'],
     ['5', '5. Send', 'Send'],
   ];
-  // Which step puts right what the ready to send check asks for (its words are _shared/solar-compliance-rules.js)
+  // Which step puts right what the ready to send check asks for (its words are _shared/solar-compliance-rules.js).
+  // A licence "on file" is put right in Settings, not on the quote: no step.
   const FIX = [['4', /terms and conditions/i], ['1', /pre-quote|VPP|first battery|solar is commissioned|battery location|CEC approved/i], ['3', /stage|STC|Pylon|deposit|prebuild|battery/i]];
   let project = null;
   let first = true;
@@ -113,6 +114,16 @@
     if (key && set.isOpen(key)) spots[key] = Math.max(0, under() - set.tiles[key].getBoundingClientRect().top);
   }, { passive: true });
 
+  // A link from one step to a place in another ("Fix on step 1"): a browser cannot go to what is folded away
+  document.addEventListener('click', (e) => {
+    const a = !e.defaultPrevented && e.target.closest('#panel-quote a[href^="#"]');
+    const to = a && project && set.isPhone() && document.querySelector(a.getAttribute('href'));
+    if (!to) return;
+    e.preventDefault();
+    set.reveal(to);
+    window.scrollBy(0, to.getBoundingClientRect().top - under() - 60); // 60: the head of the open step
+  });
+
   function goFix(key) {
     if (!set.tiles[key]) return;
     spots[key] = 0;
@@ -124,7 +135,7 @@
   }
   function toMissing() {
     if (!project || !set.isPhone()) return;
-    const keys = waiting().map((text) => (FIX.find(([, words]) => words.test(text)) || [])[0]).filter(Boolean).sort();
+    const keys = waiting().filter((text) => !/\bon file\b/i.test(text)).map((text) => (FIX.find(([, words]) => words.test(text)) || [])[0]).filter(Boolean).sort();
     if (keys.length) goFix(keys[0]);
   }
 
@@ -152,9 +163,9 @@
       set.gather(key, title, [card], mark);
       mark.remove();
       set.tiles[key].addEventListener('click', (e) => { if (e.target.closest('.ht-toggle')) quiet = Date.now() + 700; }, true);
+      changes.observe(set.tiles[key].querySelector('.ht-body'), { childList: true, subtree: true, characterData: true }); // a save, a pick, the check
     });
-    // what a save, a pick or the check changes on the page
-    ['quote-steps-bar', 'qs1-missing', 'qs2-inspection-area', 'total-display', 'compliance-check-result', 'selected-client-note'].forEach((id) => changes.observe(byId(id), { childList: true, subtree: true, characterData: true }));
+    changes.observe(byId('quote-steps-bar'), { childList: true }); // drawn again when a step's tick changes
     writeLines();
     if (!first) { set.again(); return; }
     first = false;

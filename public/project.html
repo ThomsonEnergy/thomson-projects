@@ -195,16 +195,8 @@
             .eq('warranty_of_project_id', project.id).order('created_at')) : null,
       ]);
 
-      // Real labour hours/cost per stage - fetched from a serverless
-      // function that computes it from time_entries server-side, rather
-      // than the get_stage_actual_hours/get_stage_actual_labour_cost
-      // database functions (which were undercounting hours - only entries
-      // with a direct cost_centre_id match, missing ones still tagged via
-      // selected_cost_centre_ids pending a split - and returning the
-      // billable SELL rate as if it were a cost), and rather than fetching
-      // pay rates directly here, which would expose every employee's
-      // ordinary_rate/rate_1_5x/rate_2x to whoever's browser loaded this
-      // page. See get-accrued-labour-cost.js.
+      // Real labour hours and cost per stage. get-accrued-labour-cost.js works them out on the server from
+      // time_entries, so no browser ever holds anyone's pay rates.
       let accruedByCentre = {};
       project.labour_unread = !!accrued.err; // cost and profit then show "-" (js/project-money.js), never a figure with no labour in it
       if (accrued.err) console.error('Accrued labour cost fetch failed:', accrued.err.message);
@@ -1159,6 +1151,7 @@
         scheduleRender(0);
       }
 
+      const showBox = (el) => { window.jobTiles?.reveal(el); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); };
       // ----- the recommendation: sizes from the bill, worked out again as anything changes -----
       function renderRecommend() {
         const out = byId('bc-recommend');
@@ -1183,9 +1176,7 @@
           if (!el) return;
           el.value = s.solarKw;
           el.dispatchEvent(new Event('input', { bubbles: true }));
-          window.jobTiles?.reveal(el);
-          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          el.focus();
+          showBox(el);
           showToast(`${s.solarKw} kW put in step 3, where it saves itself: the size also sets the STC credit.`);
         });
         const useBattery = byId('bill-use-battery');
@@ -1220,9 +1211,7 @@
           const el = byId('q-stc-kw');
           if (!el) return;
           e.preventDefault();
-          window.jobTiles?.reveal(el);
-          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          el.focus();
+          showBox(el);
         });
         // the battery and the two prices save themselves
         byId('bc-battery-kwh').addEventListener('input', () => {
@@ -5266,6 +5255,7 @@
       let expanded = new Set();
 
       const goTab = (panel) => { const t = document.querySelector(`#job-tabs .settings-tab[data-panel="${panel}"]`); if (t) t.click(); };
+      const notesCard = () => (document.querySelector('[data-in="job"]') || document.querySelector('#panel-summary .card')).closest('.card');
       const flash = (el) => { if (!el) return; window.jobTiles?.reveal(el); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('js-flash'); void el.offsetWidth; el.classList.add('js-flash'); };
       const textModal = (title, text) => {
         const o = document.createElement('div');
@@ -5331,8 +5321,8 @@
         comments.forEach(c => add('Feed', 'Comment: ' + (c.message.length > 60 ? c.message.slice(0, 60) + '...' : c.message), [c.message], () => goTab('feed')));
         meetings.forEach(m => add('Meetings', m.title, [m.title, m.notes, m.location], () => { window.location.href = `/meetings.html?id=${m.id}`; }));
 
-        if (project.notes) add('Notes', 'Job notes', [project.notes], () => { goTab('summary'); flash(document.querySelector('[data-in="job"]').closest('.card')); });
-        if (project.template_answers) { const t = jsCollectStrings(project.template_answers); if (t.length) add('Notes', 'Job questions and answers', t, () => { goTab('summary'); flash(document.querySelector('[data-in="job"]').closest('.card')); }); }
+        if (project.notes) add('Notes', 'Job notes', [project.notes], () => { goTab('summary'); flash(notesCard()); });
+        if (project.template_answers) { const t = jsCollectStrings(project.template_answers); if (t.length) add('Notes', 'Job questions and answers', t, () => { goTab('summary'); flash(notesCard()); }); }
         if (project.installer_summary) add('Notes', 'Installer summary', [project.installer_summary], () => { goTab('summary'); flash(document.getElementById('installer-summary-text')); });
         if (project.sow_text) add('Notes', 'Scope of work', [project.sow_text], () => textModal('Scope of work', project.sow_text));
         add('Notes', 'Job details', [project.name, project.client_name, project.client_address, project.client_email, project.client_phone, project.nmi, project.panel_serial_numbers, project.inverter_serial_numbers], () => goTab('details'));

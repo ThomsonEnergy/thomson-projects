@@ -29,7 +29,7 @@
   #panel-quote.active:has(> #qt-steps) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; --tile-top: calc(env(safe-area-inset-top, 0px) + 56px); }
   .has-alert-bar #panel-quote.active:has(> #qt-steps) { --tile-top: 56px; }
   .job-wrap:has(#panel-quote.active > #qt-steps) #job-quick-bar { position: static; }
-  #panel-quote > .card:has(#quote-steps-bar), .ht-slot > #qstep-client h2, .ht-slot > .card h2[id^="qstep-"] { display: none; }
+  #panel-quote > .card:has(#quote-steps-bar):not(:has(.error-box)), #quote-steps-bar, .ht-slot > #qstep-client h2, .ht-slot > .card h2[id^="qstep-"] { display: none !important; }
   .cc-row-costs { grid-template-columns: 1fr 1fr !important; } /* four totals across ran off the side */
   #qt-steps { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; gap: 4px; padding: 4px 0; background: var(--bg); }
   .has-alert-bar #qt-steps { top: var(--alert-h, 0px); }

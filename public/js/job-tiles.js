@@ -154,7 +154,8 @@
       return said.length ? { count: missing ? 1 : 0, late: true, line: said.join(', ') } : null;
     },
     costs() {
-      const { m, office } = view;
+      const { project, m, office } = view;
+      if (project.labour_unread) return { line: `<span class="ht-bad">The hours could not be read</span>${office && m.isJob && !m.quoteFree ? `, ${m.pctInvoiced}% invoiced` : ''}` };
       const hours = (n) => Number(n.toFixed(1));
       if (office) {
         const used = m.quotedHours > 0 ? `${hours(m.hours)} of ${hours(m.quotedHours)} hrs used` : m.hours > 0 ? `${hours(m.hours)} hrs logged` : '';

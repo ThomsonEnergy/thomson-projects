@@ -8,7 +8,8 @@
 // show greyed on Site Photos while they wait. Call and Email read job_contacts on the tap, so they are
 // always current. A button with nothing behind it is not shown.
 //   jobTilesReady(), drawJobTiles(view)   the job's slim tiles (item 193): only a phone fetches them, and
-//                                 the first draw waits for them so the long page is never seen
+//                                 the first draw waits up to 3 seconds for them, so the long page is not
+//                                 seen; later than that the plain cards show, and fold when they land
 //   cardUnread(el, error)         a card on the job whose read failed says so instead of looking empty
 // Who calls it: project.html, on every draw of the job. Uses its openJobEmailComposer and loadSitePhotos,
 // and supabase-client.js (the clock windows, loadFeed, loadPhotoOutbox). Reads time_entries, job_contacts.
@@ -317,7 +318,13 @@
   // ---------- the slim tiles (js/tiles.js, js/job-tiles.js, js/quote-tiles.js) ----------
   let view = null;
   let coming = null;
-  const jobTilesReady = () => (phone.matches ? coming ||= loadTiles().catch((err) => { coming = null; console.error('Tiles:', err); }) : Promise.resolve());
+  function jobTilesReady() {
+    if (!phone.matches) return Promise.resolve();
+    coming ||= loadTiles()
+      .then(() => { if (view) drawJobTiles(view); })
+      .catch((err) => { coming = null; console.error('Tiles:', err); });
+    return Promise.race([coming, new Promise((ok) => setTimeout(ok, 3000))]);
+  }
   async function loadTiles() {
     const css = (href) => new Promise((ok, no) => {
       const look = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok, onerror: () => no(new Error(`no signal for ${href}`)) });
@@ -379,7 +386,7 @@
   // a tablet turned around
   phone.addEventListener('change', () => {
     if (job) { initJobQuickBar(job); loadClockHereCard(job); }
-    jobTilesReady().then(() => { if (view) drawJobTiles(view); });
+    if (window.jobTiles) drawJobTiles(view); else jobTilesReady();
   });
 
   window.initJobQuickBar = initJobQuickBar;
