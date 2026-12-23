@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 204 also gets a "Regular hours" button at the top of the Schedule: the crew's odd days in one list, tap a person to change theirs. Mock-up added. Waiting on his yes.
 - 24 Dec 2026 (Cooper): items 204 and 205: times read am and pm, never 24 hour. The time boxes are a list of times, because the browser's own box follows each device's setting. Mock-ups redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 204: regular hours start at 6:00 to 4:00 on every day, the same as the Schedule, so only the odd days are typed. Job bookings still start at 7:00 to 3:30. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 205: the + Group panel gets two buttons, Just once and Recurring (opens on Just once), and Book says which it will do. Mock-up redrawn. Waiting on his yes.
