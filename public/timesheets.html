@@ -57,14 +57,14 @@
       </div>
       </div>
       <div class="page-col" style="flex-grow:1.4;">
-      <div class="card" id="team-week-card" style="display:none;">
+      <div class="card" id="team-week-card" data-in="team" style="display:none;">
         <h2>Team timesheets</h2>
         <p class="subtitle" style="margin-bottom:10px;">Hours logged per day for the pay week above - click any day's hours to view or edit that person's timesheet.</p>
         <div id="team-week-table"><p class="subtitle">Loading...</p></div>
         <h3 style="margin:20px 0 6px;">Lunch breaks this week</h3>
         <div id="team-week-breaks"><p class="subtitle">Loading...</p></div>
       </div>
-      <div class="card" id="dev-mode-entries-card" style="display:none;">
+      <div class="card" id="dev-mode-entries-card" data-in="entries" style="display:none;">
         <h2>All entries this week</h2>
         <p class="subtitle" style="margin-bottom:10px;">Only visible with Dev Mode active (Settings). Bulk-select and delete individual clock in/out entries.</p>
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -76,7 +76,7 @@
       </div>
       </div>
       <div class="page-col">
-      <div class="card">
+      <div class="card" data-in="request">
         <h2>Request leave</h2>
         <p class="subtitle" style="margin-bottom:10px;">Put in your whole time away, weekends and public holidays included. Only your working days come off your leave. <a href="/leave-guide.html" class="link-quiet">How leave works</a></p>
         <div class="grid cols-2">
@@ -108,11 +108,11 @@
         <button id="request-leave-btn" style="width:100%; margin-top:8px;">Request</button>
         <div id="leave-msg"></div>
       </div>
-      <div class="card">
+      <div class="card" data-in="request">
         <h2>My leave requests</h2>
         <div id="my-leave-list"><p class="subtitle">Loading...</p></div>
       </div>
-      <div class="card" id="approvals-card" style="display:none;">
+      <div class="card" id="approvals-card" data-in="leave" style="display:none;">
         <h2>Leave</h2>
         <p class="subtitle" style="margin-bottom:10px;">Everyone's leave: who, when, what kind, and whether it is approved. Approved leave goes to Xero with the timesheet push below.</p>
         <details id="add-leave-box" style="margin-bottom:12px;">
@@ -155,7 +155,7 @@
         <div id="approvals-msg"></div>
         <div id="approvals-list"></div>
       </div>
-      <div class="card" id="xero-payroll-card" style="display:none;">
+      <div class="card" id="xero-payroll-card" data-in="xero" style="display:none;">
         <h2>Push to Xero Payroll</h2>
         <p class="subtitle" style="margin-bottom:10px;">Pushes everyone's clocked hours in the range as DRAFT timesheets (approve them in Xero), and approved leave in the range as Xero leave applications. Dates must match a real pay period in Xero. Safe to run more than once: hours and leave already in Xero are skipped, hours added since go onto the existing Xero timesheet, and anything deleted in Xero (a pay run redone) is sent again.</p>
         <div class="grid cols-3">
@@ -173,7 +173,7 @@
         </div>
         <div id="xero-push-msg"></div>
       </div>
-      <div class="card" id="nonbillable-card" style="display:none;">
+      <div class="card" id="nonbillable-card" data-in="nonbillable" style="display:none;">
         <h2>Non-billable time</h2>
         <p class="subtitle" style="margin-bottom:10px;">Real cost of training and office time, not just hours - based on each person's own pay rate for when it was actually worked.</p>
         <div class="grid cols-3">
@@ -195,6 +195,7 @@
     </div>
   </div>
 
+  <script src="/js/page-tiles.js?v=1" data-lines="/js/timesheet-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
   <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/clock-activity.js?v=1"></script>
   <script src="/js/split-sliders.js?v=2"></script>
@@ -1413,16 +1414,19 @@
     // Leave balances copied from Xero Payroll (public.leave_balances): the nightly
     // sync, the Staff page's Refresh button, and every timesheet push refresh them.
     let leaveBalances = null;
+    let balancesUnread = false; // the read failed: say so, not "no balance"
     async function loadLeaveBalances(force = false) {
       if (leaveBalances && !force) return leaveBalances;
-      const { data } = await supabaseClient.from('leave_balances').select('*');
+      const { data, error } = await supabaseClient.from('leave_balances').select('*');
+      balancesUnread = !!error;
+      if (error) return {}; // asked again the next time
       leaveBalances = {};
       (data || []).forEach(b => { leaveBalances[b.profile_id] = b; });
       return leaveBalances;
     }
     const balHrs = (n) => n == null ? '-' : `${Number(n).toFixed(1)}h`;
     function balanceLine(b) {
-      if (!b) return 'No leave balance from Xero yet';
+      if (!b) return balancesUnread ? 'Leave balance could not be read' : 'No leave balance from Xero yet';
       const asAt = b.as_at ? ` as at ${dayKeyLabel(sydneyDateKey(new Date(b.as_at)))}` : '';
       return `Annual ${balHrs(b.annual_leave_hours)} &middot; Sick ${balHrs(b.sick_leave_hours)}${b.long_service_hours != null ? ` &middot; Long service ${balHrs(b.long_service_hours)}` : ''}${asAt}`;
     }
