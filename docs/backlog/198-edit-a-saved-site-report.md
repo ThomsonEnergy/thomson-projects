@@ -1,6 +1,6 @@
 # 198. Edit a saved Site report
 
-**Status:** Asked for by Cooper, 23 Dec 2026, who builds it with item 202 on Opus. Waiting on two answers (below), then his yes. Build 4 of 4.
+**Status:** Asked for by Cooper, 23 Dec 2026, who builds it with item 202 on Opus. Who and how long are settled. Waiting on his yes. Build 4 of 4.
 
 **Stage:** waiting on you
 
@@ -21,10 +21,10 @@
 7. **What stays put:** a part already invoiced to the client cannot be changed here. The words still can, and the office gets a notification with what was asked for. The same when the Stock PO line was changed by hand. Cable off a drum asks the metres left on that drum again.
 8. With two reports on one job and day, a save runs item 169's combine again. A double up the office already settled is not reopened.
 
-**To confirm (Cooper):**
+**Settled (Cooper, 23 Dec 2026):**
 
-1. Who can edit. Suggested: the person who wrote it, and the office (Admin, Finance, Sales).
-2. For how long. Suggested: two weeks for the crew, the same as writing one late; the office any time until it is invoiced.
+1. Who can edit: the person who wrote it, and the office (Admin, Finance, Sales).
+2. For how long: two weeks for the crew, the same as writing one late; the office any time until it is invoiced.
 
 **Done means:**
 

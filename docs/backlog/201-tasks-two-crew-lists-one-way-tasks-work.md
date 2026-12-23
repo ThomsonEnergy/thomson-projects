@@ -1,8 +1,8 @@
 # 201. Tasks: two crew lists and one way tasks work, on the job and the Tasks page
 
-**Status:** Planned 23 Dec 2026 (Cooper), split from item 197. Tasks page mock-ups sent, waiting on his yes. Build 2 of 4.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. Build 2 of 4, Tasks page mock-ups approved.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -62,6 +62,7 @@ Mock-ups, on the real test site page: `docs/mockups/201/tasks-phone.webp` and `t
 
 **What the new `leaving` value must be added to, or it goes wrong:**
 - The invoice's "Work completed" note (`generate-invoice-notes.js`) reads every ticked task: leave `leaving` out, or "Long ladder" can land on a client's invoice.
+- **My Day and Sparky are done in item 197, not here (23 Dec 2026):** Jasper is in `my-day.html` (item 165) and item 200 is in `ai-actions.js`, so leaving both to the next build lets this one run beside build 1. Until then a gear line shows on My Day under Prejob / office, and Sparky adds tasks to the old lists. Items 201 and 197 go live in the same release.
 - `my-day.html` puts anything that is not onsite or handover under Prejob / office: give it its own Before leaving section. `tasks.html` (Type list, Edit) and `ai-actions.js` (Sparky's task types) only know the four old values: add it, so an edit never changes the list by accident.
 - A subtask keeps its parent. Gear under a task is a subtask with the `leaving` value; the steps of the work have the parent's value, and the add and move code that copies the parent's type must leave gear alone. Tasks required before booking, and ServiceM8 checklist lines under a parent, stay where they are. "From J..." tasks carried from an earlier visit are saved as onsite, their gear as `leaving` (they are saved as prejob today, which would put them in Office).
 - Sorting only sets the list: it never changes the words, person, date, order or required tick, and sends no notification.
@@ -77,9 +78,9 @@ Mock-ups, on the real test site page: `docs/mockups/201/tasks-phone.webp` and `t
 - Type "3 pole busbar" as a task with no gear: it asks if it is something to bring; Yes puts it in Before you leave.
 - The Tasks page before and after, as staff and as sales: every task and button that was there still is.
 
-Overlaps: items 199 and 200 (`ai-actions.js` and `supabase-client.js`, other parts: can be built at the same time). Items 197 and 202 come after this one. Draft PRs 936, 935 and 607 change `project.html`.
+Overlaps: items 199 and 200 (`supabase-client.js`, another part: can be built at the same time). `my-day.html` and `ai-actions.js` are left to item 197. Items 197 and 202 come after this one. Draft PRs 936, 935 and 607 change `project.html`.
 
-Touches: `public/project.html` (the task code moves out), new `public/js/job-tasks.js`, `public/tasks.html`, `public/my-day.html` (the Before leaving group), `netlify/functions/_shared/ai-actions.js`, `netlify/functions/generate-invoice-notes.js` (leaves the gear list out of the words), new `netlify/functions/sort-job-task.js` with `agents/prompts/sort-job-task.js` and an eval set, one migration (`job_tasks_task_type_check` takes `leaving`, `offer_next_visit_task` copies the gear)
+Touches: `public/project.html` (the task code moves out), new `public/js/job-tasks.js`, `public/tasks.html`, `netlify/functions/generate-invoice-notes.js` (leaves the gear list out of the words), new `netlify/functions/sort-job-task.js` with `agents/prompts/sort-job-task.js` and an eval set, one migration (`job_tasks_task_type_check` takes `leaving`, `offer_next_visit_task` copies the gear)
 
 Kind: feature into `staging`; migration yes; money, stock and payroll no; no new table.
 
