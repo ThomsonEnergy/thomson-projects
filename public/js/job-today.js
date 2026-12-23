@@ -51,10 +51,10 @@
     return out.filter((j) => (gear || []).some((g) => g.project_id === j.id));
   }
 
-  async function readStore(job) {
+  async function readStore(job, staff) {
     const old = find(job.key);
     job.store = await T.loadStore({
-      projectId: job.id, redraw: draw,
+      projectId: job.id, staff, redraw: draw,
       after: (t, done) => {
         changed();
         if ((done && t.recurrence) || (isPm() && !withTomorrow)) read(); // the next one of a repeat, or tomorrow's turn
@@ -77,10 +77,11 @@
       if (list.length) {
         await Promise.all([
           css('/css/tasks.css?v=2'), css('/css/job-today.css?v=1'),
-          loadJsOnce('/js/task-core.js?v=2', () => !!window.teTasks),
+          loadJsOnce('/js/task-core.js?v=3', () => !!window.teTasks),
         ]);
         T = window.teTasks;
-        await Promise.all(list.map(readStore));
+        const staff = T.readStaff(); // once for all of them
+        await Promise.all(list.map((job) => readStore(job, staff)));
       }
       if (mine !== reading) return;
       jobs = list; day = today; withTomorrow = pm; wait = 0;
@@ -94,15 +95,14 @@
   }
 
   // ---------- the lines of one job ----------
-  // As js/job-tasks.js draws Before you leave: its own tasks with their steps, then gear under "For: <task>"
+  // Its own tasks with their steps, then gear under "For: <task>", in the order the job page has them
   function linesOf({ store }) {
     const out = [], shown = (t, more) => out.push({ t, ...more });
-    const tops = store.tasks.filter((t) => !T.parentOf(store, t) && !t.for_next_visit && t.task_type === 'leaving').sort(T.sort);
-    tops.forEach((t) => {
+    const { own, apart: gear } = T.crewList(store, 'leaving');
+    own.sort(T.sort).forEach((t) => {
       shown(t);
       T.kidsOf(store, t.id).filter((k) => !T.isApart(k, t)).forEach((k) => shown(k, { sub: true }));
     });
-    const gear = store.tasks.filter((t) => t.task_type === 'leaving' && T.isApart(t, T.parentOf(store, t)));
     [...new Set(gear.map((t) => t.parent_task_id))].map((id) => store.tasks.find((p) => p.id === id)).sort(T.sort)
       .forEach((p) => gear.filter((k) => k.parent_task_id === p.id).sort(T.sort).forEach((k) => shown(k, { of: p })));
     return out;
@@ -144,7 +144,7 @@
     const main = today.find(leftOf), wide = !phone.matches;
     if (!main) {
       const n = today.length, words = n === 1 ? `${today[0].no} packed` : `${n === 2 ? 'Both' : `All ${n}`} jobs packed: ${listed(today)}`;
-      return `<div class="card tk-list shut jt-ok">${fold('today', `<i>&#10003;</i>${words}`, '')}${unfolded.has('today') ? `<div class="jt-in">${today.map(slot).join('')}</div>` : ''}</div>`;
+      return `<div class="card tk-list shut packed">${fold('today', `<i>&#10003;</i>${words}`, '')}${unfolded.has('today') ? `<div class="jt-in">${today.map(slot).join('')}</div>` : ''}</div>`;
     }
     const open = today.filter(leftOf), sum = open.reduce((n, j) => n + leftOf(j), 0);
     if (wide && !unfolded.has('today')) {

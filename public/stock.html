@@ -75,7 +75,7 @@
     let allMaterials = [];
     let allSuppliers = [];
     let vehicleList = [];
-    let locationRows = [];
+    let locationRows = [], qtyAt = new Map(); // qtyAt: the same counts by part and place, for the list
     let lowFlags = [];
     let corrections = []; // last 90 days of count corrections, moves and prices (activity_log on the item)
     let drumRows = [];    // every cable drum (material_units): where it is and what is left on it (item 57)
@@ -126,6 +126,7 @@
       vehicleList = vehicles || [];
       const { data: locations } = await supabaseClient.from('material_stock_by_location').select('*');
       locationRows = locations || [];
+      qtyAt = new Map(locationRows.map(r => [`${r.material_id} ${r.location_type === 'warehouse' ? 'warehouse' : r.vehicle_id}`, r.quantity]));
       drumRows = await loadDrums();
       myRole = await getMyRole();
       document.getElementById('add-material-btn').style.display = isPricingRole(myRole) ? '' : 'none'; // the database only lets pricing roles add by hand
@@ -145,7 +146,7 @@
     function stockPlaces(m) {
       const drum = stockIsDrumItem(m);
       const place = (loc, vehicleId, label) => {
-        const qty = locationRows.find(r => r.material_id === m.id && r.location_type === loc && (loc === 'warehouse' || r.vehicle_id === vehicleId))?.quantity || 0;
+        const qty = qtyAt.get(`${m.id} ${vehicleId || 'warehouse'}`) || 0;
         const units = drum ? drumsAt(m.id, loc, vehicleId) : [];
         return { label, loc, qty: Number(qty), count: `${poQty(qty)}${drum ? 'm' : ''}`, drums: units.length ? ` (${drumSummary(units, m.pack_qty).replace(/^[^:]*: /, '')})` : '' };
       };

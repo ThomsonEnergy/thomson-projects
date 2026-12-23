@@ -773,7 +773,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **supplier-quotes.js**: Supplier quotes tab on a quote or a job (backlog item 81). Loaded by: project.html. Calls: `generate-client-document-pdf`, `read-supplier-quote`.
 - **tafe-day.js**: A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid break at 12:00, saved as ONE entry with break_minutes on it (paid hours ... Loaded by: my-day.html, timesheets.html.
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.
-- **task-core.js**: Tasks, the parts the job page and the Tasks page share (item 201): which list a task is on, how one row looks, and the one way a task is ticked and ... Loaded by: job-today.js, project.html, tasks.html.
+- **task-core.js**: Tasks, the parts the job page and the Tasks page share (item 201): which list a task is on, how one row looks, and the one way a task is ticked and ... Loaded by: _shared/ai-actions, fn remind-before-leaving, job-today.js, project.html, tasks.html.
 - **task-panel.js**: The one Add task screen and the one panel any task opens in (item 201), on the job and on the Tasks page: full screen under the top bar on a phone ... Loaded by: task-core.js. Calls: `sort-job-task`.
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
@@ -1221,9 +1221,9 @@ In square brackets: the caller checks the file names (none means it is public by
 - **site_inspection_answers**: writes: js/site-inspection.js
 - **site_inspection_photos**: writes: js/site-inspection.js; reads: js/quote-pictures.js
 - **site_inspections**: writes: js/site-inspection.js, js/supabase-client.js; reads: leads.html
-- **site_report_days**: reads: _shared/site-report-combine, fn generate-invoice-notes, js/job-onsite.js, js/site-reports-list.js
+- **site_report_days**: reads: _shared/site-report-combine, fn generate-invoice-notes, js/site-reports-list.js
 - **site_report_doubles**: reads: _shared/site-report-combine, js/site-reports-list.js
-- **site_reports**: reads: _shared/site-report-combine, fn generate-invoice-notes, js/job-onsite.js, js/site-report.js, js/site-reports-list.js
+- **site_reports**: reads: _shared/site-report-combine, fn generate-invoice-notes, js/site-report.js, js/site-reports-list.js
 - **sm8_attachment_copies**: writes: fn sm8-copy-attachments-background; reads: sm8-import.html
 - **sm8_copy_runs**: writes: fn sm8-copy-attachments-background; reads: sm8-import.html
 - **sm8_deleted_activities**: reads: _shared/sm8-labour

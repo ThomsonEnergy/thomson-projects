@@ -4,7 +4,6 @@
 // the top of the screen, and one tap goes to that step at the place last looked at in it (a second tap,
 // on the step already on screen, goes to its start). Phones only, up to 900 px.
 //   quoteTiles.draw(project)    after each draw of the quote (null: no steps on this page)
-//   quoteTiles.undo()           back to plain cards
 //   quoteTiles.reveal(el)       opens the step el is in, before a jump to it
 //   quoteTiles.toStep(label)    goes to the step that would not save (a label from js/quote-autosave.js)
 //   quoteTiles.toMissing()      goes to the first step the ready to send check is waiting on
@@ -177,5 +176,5 @@
     if (todo) set.reveal(set.tiles[todo[0]]);
   }
 
-  window.quoteTiles = { draw, undo, reveal: set.reveal, toStep, toMissing };
+  window.quoteTiles = { draw, reveal: set.reveal, toStep, toMissing };
 })();

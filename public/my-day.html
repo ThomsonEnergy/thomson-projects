@@ -134,7 +134,7 @@
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/clock-activity.js?v=2"></script>
   <script src="/js/tafe-day.js?v=1"></script>
-  <script src="/js/site-reports-list.js?v=3"></script>
+  <script src="/js/site-reports-list.js?v=4"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -432,7 +432,7 @@
     }
 
     // The Clock in box, fetched when nobody is clocked in. It says what is booked today once it has read it.
-    let clockBox = null, bookedToday = [], wantedJob = null; // wantedJob: from a ?clockin_project= link
+    let clockBox = null, bookedToday = [];
     async function loadClockBox() {
       await loadJsOnce('/js/my-day-clock.js?v=1', () => typeof myDayClock === 'function');
       if (clockBox) return;
@@ -440,7 +440,10 @@
         el: document.getElementById('clock-idle'), msg: document.getElementById('clock-msg'), userId: myUserId,
         saved: checkActiveClock, booked: (rows) => { bookedToday = rows; },
       });
-      if (wantedJob) clockBox.want(...wantedJob);
+      const wanted = new URLSearchParams(window.location.search).get('clockin_project'); // from the Schedule or a job
+      if (!wanted) return;
+      const { data: project } = await supabaseClient.from('projects').select('name, job_number, quote_number').eq('id', wanted).maybeSingle();
+      clockBox.want(wanted, project ? projectNumberOnly(project) : '', project ? projectRef(project) : 'Job');
     }
     // Booked today and not clocked in: a card under Before you leave with a short brief of each job (what is
     // in and out of scope) and Report an incident. Any other time that button is on the Clock card.
@@ -741,6 +744,7 @@
 
       const clock = checkActiveClock();
       beforeYouLeave();
+      const lists = Promise.all([loadMySchedule(), loadTasks()]);
       // Coming back to the page later in the day, or the next morning: what is booked is read again
       let fresh = Date.now();
       document.addEventListener('visibilitychange', async () => {
@@ -751,16 +755,10 @@
       });
 
       await clock;
-      const deepLinkProjectId = new URLSearchParams(window.location.search).get('clockin_project');
-      if (deepLinkProjectId) {
-        const { data: project } = await supabaseClient.from('projects').select('name, job_number, quote_number').eq('id', deepLinkProjectId).maybeSingle();
-        wantedJob = [deepLinkProjectId, project ? projectNumberOnly(project) : '', project ? projectRef(project) : 'Job'];
-        if (clockBox) clockBox.want(...wantedJob);
-      }
 
       document.getElementById('open-task-search').addEventListener('input', renderTasks);
       document.getElementById('report-incident-btn').addEventListener('click', openReportIncidentModal);
-      await Promise.all([loadMySchedule(), loadTasks()]);
+      await lists;
     })();
   </script>
 </body>

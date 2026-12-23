@@ -53,6 +53,7 @@
 .job-col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .job-col .card { margin: 0; }
 .job-col > :empty, .job-col > div:not(.card):not(:has(> *)), .job-col:not(:first-child):not(:has(.card:not([style*="none"]))) { display: none; }
+#installer-summary-btn[hidden] { display: none; }
 #job-tasks-list { display: flex; flex-direction: column; gap: 12px; }
 @media (min-width: 901px) {
   /* (Edit stages has no Latest activity: it stays one plain page beside the log) */
@@ -60,6 +61,7 @@
   .job-tab-layout:not(.log-open):has(#panel-summary.active):has(#job-latest) > .job-activity-sidebar { display: none; }
   .job-tab-layout.log-open:has(#panel-summary.active):has(#job-latest) { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
   .job-tab-layout.log-open #job-office, .job-tab-layout:not(.log-open) .jl-close, .job-tab-layout:not(:has(#panel-summary.active)) .jl-close { display: none; }
+  #booking-notes-banner:not(:empty), #job-merged-note:not(:empty) { margin-bottom: 12px; }
   .jl-close { float: right; margin: 0; padding: 5px 12px; font-size: 13px; }
 }
 @media (min-width: 1181px) {
@@ -107,7 +109,7 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
   .job-no { display: inline; color: var(--link); }
   /* a job: who and where is one line with the buttons; of the laptop's line only the office's stage box stays */
   .job-line.for-job { font-size: 0; margin: 0; }
-  .job-line.for-job > :not(select), .job-line.for-job + p { display: none; }
+  .job-line.for-job > :not(select) { display: none; }
   .job-line.for-job > select { font-size: 12px; margin: 2px 0 !important; min-height: 34px; }
   .jqb-where { margin: 2px 0 8px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
   #jqb-menu p { margin: 0; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }

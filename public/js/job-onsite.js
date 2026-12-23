@@ -16,15 +16,6 @@
   window.jobPhotosToday = { photos: null, error: null };
 
   const waitingGear = () => ((lsGet(`teops-site-report:${project.id}:${sydneyDateKey(new Date())}`, null) || {}).lines || []);
-  // Midnight in Sydney as an instant: the photos and reports of today, whatever the phone's own clock says
-  function startOfToday() {
-    const key = sydneyDateKey(new Date());
-    for (const zone of ['+11:00', '+10:00']) {
-      const d = new Date(`${key}T00:00:00${zone}`);
-      if (sydneyDateKey(d) === key && sydneyDateKey(new Date(d - 1)) !== key) return d.toISOString();
-    }
-    return new Date(`${key}T00:00:00+10:00`).toISOString();
-  }
 
   function count(id, n) {
     const badge = document.querySelector(`#${id} .jqb-n`);
@@ -37,7 +28,7 @@
   async function loadPhotos() {
     const mine = project;
     const { data, error } = await supabaseClient.from('project_photos').select('id, url, caption, created_at, profiles(full_name)')
-      .eq('project_id', mine.id).gte('created_at', startOfToday()).order('created_at', { ascending: false });
+      .eq('project_id', mine.id).gte('created_at', sydneyMidnightUtc(sydneyDateKey(new Date())).toISOString()).order('created_at', { ascending: false });
     if (mine !== project) return;
     if (error && jobPhotosToday.photos) return; // what was read stays
     window.jobPhotosToday = { photos: data || null, error };
@@ -63,18 +54,15 @@
   }
 
   // ---------- gear ----------
-  async function loadGear() {
-    const mine = project, day = sydneyDateKey(new Date());
-    const waiting = waitingGear();
-    const [{ data: reports, error }, { data: days }] = await Promise.all([
-      supabaseClient.from('site_reports').select('id, used').eq('project_id', mine.id).eq('report_date', day),
-      supabaseClient.from('site_report_days').select('used, report_ids').eq('project_id', mine.id).eq('report_date', day),
-    ]);
-    if (mine !== project) return;
+  // From what the Site reports card has read (js/site-reports-list.js), and drawn again whenever it is
+  function drawGear() {
+    const mount = byId('site-reports-mount');
+    if (!mount || !mount._reports) return;
+    const { error } = mount._reports, day = sydneyDateKey(new Date()), waiting = waitingGear();
+    const [reports, days] = ['reports', 'days'].map((k) => (mount._reports[k] || []).filter((r) => r.report_date === day));
     // two people's reports read together count each part once (item 169)
-    const ids = (list) => (list || []).slice().sort().join();
-    const together = (days || []).find((d) => ids(d.report_ids) === ids((reports || []).map((r) => r.id)));
-    const used = together ? together.used || [] : (reports || []).flatMap((r) => r.used || []);
+    const together = days.find((d) => siteReportIds(d.report_ids) === siteReportIds(reports.map((r) => r.id)));
+    const used = together ? together.used || [] : reports.flatMap((r) => r.used || []);
     count('jqb-gear', used.length + waiting.length);
     const el = byId('job-gear-today');
     if (!el) return;
@@ -86,14 +74,14 @@
       !error && !used.length && !waiting.length ? '<p class="subtitle">Nothing saved yet. Shows here when the crew save their report.</p>' : '',
     ].join('');
   }
+  const readReports = () => { if (typeof renderSiteReportsCard === 'function') renderSiteReportsCard(project, byId('site-reports-mount')); };
   async function openGearUsed(job) {
     try { await loadSiteReport(); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
     openSiteReportPanel({
       projectId: job.id, jobLabel: projectRef(job), gear: true,
       onDone: (saved) => {
         if (project !== job) return;
-        loadGear();
-        if (saved && byId('site-reports-mount')) renderSiteReportsCard(job, byId('site-reports-mount'));
+        if (saved) readReports(); else drawGear();
       },
     }).catch((err) => showToast(friendlyError(err), { error: true }));
   }
@@ -113,15 +101,25 @@
       gear.querySelector('[data-gear]').addEventListener('click', () => openGearUsed(job));
     }
     loadPhotos();
-    loadGear();
-    // a report saved from its own card, or double ups settled there, changes today's gear
+    drawGear();
     if (watched) watched.disconnect();
-    watched = new MutationObserver(loadGear);
+    watched = new MutationObserver(drawGear);
     if (byId('site-reports-mount')) watched.observe(byId('site-reports-mount'), { childList: true });
   }
 
-  window.addEventListener('te-photo-outbox', (e) => { if (project && e.detail.sent && e.detail.sent.projectId === project.id) loadPhotos(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && project && (byId('job-photos-today') || byId('jqb-photo'))) { loadPhotos(); if (project.job_number) loadGear(); } });
+  // Read again once a batch has gone, not after each photo of it
+  let sent = false;
+  window.addEventListener('te-photo-outbox', (e) => {
+    if (project && e.detail.sent && e.detail.sent.projectId === project.id) sent = true;
+    if (sent && photoOutbox.state() !== 'sending') { sent = false; loadPhotos(); }
+  });
+  let fresh = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !project || Date.now() - fresh < 60000) return;
+    fresh = Date.now();
+    loadPhotos();
+    if (project.job_number) readReports();
+  });
   window.drawJobToday = drawJobToday;
   window.openGearUsed = openGearUsed;
 })();

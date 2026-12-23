@@ -59,6 +59,7 @@ async function renderSiteReportsCard(project, el) {
   ]);
   // days from before double ups were read are shown as they always were, report by report
   const from = (settings && settings.site_report_doubles_from) || '9999-12-31';
+  el._reports = { reports: data, days: dayRows, error }; // for today's gear (js/job-onsite.js)
   if (error) { cardUnread(el, error); return; }
   const days = dayRows || [];
   const { data: doubleRows } = days.length

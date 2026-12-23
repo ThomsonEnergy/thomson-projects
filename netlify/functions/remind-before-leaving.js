@@ -12,6 +12,7 @@ const { getAdminClient } = require('./_shared/require-admin');
 const { runAgent } = require('./_shared/agent-log');
 const { sydneyLocalToUtc } = require('./send-notifications');
 const LeaveHours = require('../../public/js/leave-hours.js');
+const { titleOf } = require('../../public/js/task-core.js');
 
 const LEAD_MS = 30 * 60000;
 const DEFAULT_START = '07:00'; // what the database puts on a booking saved with no start time
@@ -32,10 +33,9 @@ function dueBookings(bookings, now) {
   return [...first.values()].filter((b) => now >= b.start - LEAD_MS && now < b.start);
 }
 
-// The words. A line brought over from an earlier job is saved as "From J7001: ...", as js/task-core.js reads it.
-const FROM = /^From ([JQ]\d+|an earlier job): /;
+// The words, without the "From J7001: " of a line brought over from an earlier job
 const short = (t) => {
-  const s = (t.source_task_id ? t.description.replace(FROM, '') : t.description).trim();
+  const s = titleOf(t).trim();
   return s.length > 60 ? `${s.slice(0, 57).trim()}...` : s;
 };
 function wording(jobNumber, open) {

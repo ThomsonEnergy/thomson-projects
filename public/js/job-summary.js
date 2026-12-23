@@ -74,14 +74,14 @@
     };
     text.addEventListener('click', (e) => { const b = e.target.closest('[data-is]'); if (b) { all = b.dataset.is === 'all'; show(); } });
 
-    async function write(opts, quiet) {
+    async function write(quiet) { // quiet: by itself, when there is none yet
       btn.disabled = true;
       btn.textContent = 'Writing...';
       msg.innerHTML = '';
       if (!project.installer_summary) text.innerHTML = '<div class="te-shimmer"></div><div class="te-shimmer"></div>';
       let failed = '';
       try {
-        const data = await requestInstallerSummary(project.id, opts);
+        const data = await requestInstallerSummary(project.id, quiet ? { onlyIfStale: true } : { force: true });
         if (!data.skipped) {
           project.installer_summary = data.summary;
           if (data.generated_at) project.installer_summary_generated_at = data.generated_at;
@@ -94,10 +94,10 @@
     }
     btn.addEventListener('click', () => {
       if (!scope) { msg.innerHTML = '<div class="error-box">This job has no scope of works to summarise yet (it comes from step 4 of the quote).</div>'; return; }
-      write({ force: true }, false);
+      write(false);
     });
     show();
-    if (!project.installer_summary && scope) write({ onlyIfStale: true }, true);
+    if (!project.installer_summary && scope) write(true);
   }
   window.drawInstallerSummary = drawInstallerSummary;
 })();

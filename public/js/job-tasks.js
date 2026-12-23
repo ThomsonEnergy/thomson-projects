@@ -17,7 +17,7 @@
   const FIRST = 8; // open lines shown before "Show all"
   const showAll = new Set(), doneOpen = new Set(), groupOpen = new Map(); // what a person has unfolded, by list
   let otherOpen = null; // null: opens by itself when it should
-  let onsiteOpen = null, leavingOpen = false; // a phone: On site opened or closed by hand, the green line unfolded
+  let onsiteOpen = false, leavingOpen = false; // a phone: On site opened by hand, the green line unfolded
   let clockedOnSite = false;
   const phone = matchMedia('(max-width: 900px)');
   let isJob = true;
@@ -129,7 +129,7 @@
       else if (small && !any(leaving)) cards.push(card('leaving', head('Before you leave', 'leaving', none), 'bare'));
       else cards.push(card('leaving', head('Before you leave', 'leaving', any(leaving) ? pill(leaving.open, true) : '') + linesHtml('leaving', leaving) + (small && leavingDone ? '<button type="button" class="tk-link quiet" data-packed aria-expanded="true">Close &#9652;</button>' : ''), leaving.open ? 'amber' : ''));
     }
-    const show = !small || (onsiteOpen ?? (!leaving.open || clockedOnSite));
+    const show = !small || onsiteOpen || !leaving.open || clockedOnSite;
     if (!show) cards.push(card('onsite', foldHtml('data-onsite', 'On site checklist', onsite.open ? `${onsite.open} to do` : any(onsite) ? 'All done' : 'None'), 'shut'));
     else if (small && !any(onsite)) cards.push(card('onsite', head('On site checklist', 'onsite', none), 'bare'));
     else cards.push(card('onsite', head('On site checklist', 'onsite', any(onsite) ? pill(onsite.open, small) : '') + linesHtml('onsite', onsite), small && onsite.open && !leaving.open ? 'amber' : ''));
@@ -138,15 +138,12 @@
 
   function draw(el) {
     const store = el._jt;
-    const tops = store.tasks.filter((t) => !T.parentOf(store, t));
-    const apart = store.tasks.filter((t) => T.isApart(t, T.parentOf(store, t)));
-    const on = (list) => tops.filter((t) => !t.for_next_visit && T.listOf(t) === list);
-    const leaving = linesOf(store, on('leaving'), apart.filter((t) => t.task_type === 'leaving'));
-    const onsite = linesOf(store, on('onsite'), apart.filter((t) => t.task_type !== 'leaving'));
+    const crew = (list) => { const { own, apart } = T.crewList(store, list); return linesOf(store, own, apart); };
+    const leaving = crew('leaving'), onsite = crew('onsite');
     const any = (l) => l.now.length || l.old.length;
     el.innerHTML = [
       crewCards(leaving, onsite, any),
-      otherHtml(store, tops.filter((t) => t.for_next_visit || T.listOf(t) === 'other')),
+      otherHtml(store, store.tasks.filter((t) => !T.parentOf(store, t) && (t.for_next_visit || T.listOf(t) === 'other'))),
     ].join('');
     teUrgent.fill(el);
   }

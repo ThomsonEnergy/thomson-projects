@@ -11,6 +11,7 @@
 
 const { randomUUID } = require('crypto');
 const { prepareOps, executeOps, OPS_TOOLS, OPS_TOOL_NAMES } = require('./ops-actions');
+const { splitLines } = require('../../../public/js/task-core.js'); // "shed key, 2 brackets" is two things to bring
 const LongDay = require('../../../public/js/long-day-check.js'); // the 12 hour question, the same one the pages ask
 
 const TASK_TYPES = ['prejob', 'leaving', 'onsite', 'handover', 'quote'];
@@ -64,8 +65,6 @@ function prefillLink(form, data) {
 }
 const QUOTE_TEMPLATES = { new_build: 'New Build', solar: 'Solar Proposal', quick_estimate: 'Quick Estimate', renovation: 'Renovation', service_work: 'Electrical work' };
 const clip = (v, n) => (v === undefined || v === null || v === '' ? undefined : String(v).trim().slice(0, n));
-// "shed key, 2 brackets" is two things to bring; the comma in "1,000 screws" is not a break (splitLines in js/task-core.js)
-const splitLines = (text) => String(text || '').split(/,(?!(?<=\d,)\d{3}(?!\d))|\n/).map((s) => s.trim()).filter(Boolean);
 const textLines = (v) => [].concat(v || []).map((s) => (typeof s === 'string' ? s.trim() : '')).filter(Boolean);
 const jobLabel = (p) => (p.job_number ? `J${p.job_number}` : p.quote_number ? `Q${p.quote_number}` : '') + (p.name ? ` - ${p.name}` : '');
 

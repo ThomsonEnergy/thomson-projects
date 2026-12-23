@@ -348,7 +348,7 @@
     await Promise.all([css('/css/tiles.css?v=1'), css('/css/job-tiles.css?v=3'), loadJsOnce('/js/tiles.js?v=2', () => typeof makeTiles === 'function'),
       loadJsOnce('/js/job-note.js?v=1', () => typeof drawJobNote === 'function'), loadJsOnce('/js/job-summary.js?v=1', () => typeof drawInstallerSummary === 'function'),
       loadJsOnce('/js/job-onsite.js?v=1', () => typeof drawJobToday === 'function')]);
-    await loadJsOnce('/js/quote-tiles.js?v=1', () => !!window.quoteTiles);
+    await loadJsOnce('/js/quote-tiles.js?v=2', () => !!window.quoteTiles);
     await loadJsOnce('/js/job-tiles.js?v=3', () => !!window.jobTiles);
   }
   let drawn = null; // the draw of the page these are on
@@ -397,7 +397,7 @@
           ${button('photo', 'Photo')}
           ${isJob ? button('gear', 'Gear used') : ''}
           ${button('post', 'Post')}
-          ${isJob ? button('clock', 'Clock', 'disabled') : ''}
+          ${button('clock', 'Clock', isJob ? 'disabled' : 'hidden')}
         </div>
       </div>
       <input type="file" id="jqb-roll" accept="image/*" multiple hidden />

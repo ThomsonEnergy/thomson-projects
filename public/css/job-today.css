@@ -23,8 +23,6 @@
 #job-today .jt-then:last-child { margin-bottom: -6px; }
 button.tk-fold.jt-top { padding: 0 0 6px; min-height: 36px; }
 
-.jt-ok { border-color: var(--green); background: linear-gradient(var(--green-dim), var(--green-dim)) var(--surface); }
-.jt-ok > button.tk-fold, .jt-ok > button.tk-fold > span { color: var(--green); }
 .jt-in { padding: 0 14px 6px; }
 .jt-in > div + div { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--border); }
 #job-today .jt-open { animation: jt-in .2s ease-out; }

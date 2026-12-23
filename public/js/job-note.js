@@ -58,7 +58,12 @@
     say('');
   }
   // data-unsaved: for the closed line on a phone (js/job-tiles.js)
-  const say = (text, bad) => { const el = part('said'); if (bad) n.el.dataset.unsaved = 1; else delete n.el.dataset.unsaved; el.textContent = text || n.changed || ''; el.classList.toggle('bad', !!bad); };
+  const say = (text, bad = false) => {
+    const el = part('said'), words = text || n.changed || '';
+    if (bad) n.el.dataset.unsaved = 1; else delete n.el.dataset.unsaved;
+    el.classList.toggle('bad', bad);
+    if (el.textContent !== words) el.textContent = words; // not on every key: the closed lines are written again when it changes
+  };
 
   async function loadChanged() {
     const mine = n;

@@ -5,7 +5,7 @@
 //   myDayClock({ el, msg, userId, saved, booked })   draws in el and gives back:
 //     show()             reads today's bookings and time, and draws: when nobody is clocked in, and when
 //                        the person comes back to the page. What they picked themselves stays picked
-//     want(id, no, label)   a job to have picked (the ?clockin_project= link from the Schedule and a job)
+//     want(id, no, label)   before show(): a job to have picked (the ?clockin_project= link from the Schedule and a job)
 //   saved(): a clock-in was saved, or one was already open. booked(rows): what is booked, for the job
 //   briefs. msg: where errors and "TAFE day logged" go.
 // Who calls it: my-day.html. Reads schedule_assignments, time_entries, projects and the job's stages.
@@ -15,7 +15,7 @@ function myDayClock({ el, msg, userId, saved, booked }) {
   const RECENT = 4; // recent jobs on screen before "More recent jobs"
   let rows = [], worked = [], day = ''; // day: the Sydney day the rows are for, '' until they are read
   let row = null, other = null; // row: a booking's key or 'else'. other: what is picked under Something else
-  let touched = false, busy = false, wanted = null, shown = false;
+  let touched = false, busy = false, wanted = null;
   let recent = null, allRecent = false, found = null; // found: search results, null while nothing is typed
   let stages = [], chosen = [], stagesOf = null, stagesReady = Promise.resolve();
 
@@ -91,7 +91,6 @@ function myDayClock({ el, msg, userId, saved, booked }) {
     if (!touched || (day && today !== day) || gone) { touched = false; pickFirst(); }
     day = failed ? '' : today;
     if (wanted) useWanted();
-    shown = true;
     booked(rows);
     draw();
   }
@@ -262,6 +261,6 @@ function myDayClock({ el, msg, userId, saved, booked }) {
   btn.addEventListener('pointerenter', () => loadJsOnce('/js/motion.js?v=3', () => typeof magnet === 'function').then(() => magnet(btn)).catch(() => {}), { once: true });
   return {
     show,
-    want(id, no, label) { wanted = { id, no, label }; if (shown) { useWanted(); draw(); } },
+    want(id, no, label) { wanted = { id, no, label }; },
   };
 }

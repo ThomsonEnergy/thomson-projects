@@ -75,9 +75,8 @@ begin
   if not found then raise exception 'Job not found.'; end if;
   if v_there is not distinct from v_now then return query select true, v_there; return; end if;
   if coalesce(v_there, '') <> coalesce(p_was, '') then return query select false, v_there; return; end if;
-  perform set_config('teops.note_new_copy', case when p_put_back then '1' else '0' end, true);
+  if p_put_back then perform set_config('teops.note_new_copy', '1', true); end if; -- ends with this save
   update projects p set notes = v_now where p.id = p_project_id;
-  perform set_config('teops.note_new_copy', '0', true);
   return query select true, v_now;
 end;
 $$;

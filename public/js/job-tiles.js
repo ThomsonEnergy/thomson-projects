@@ -8,7 +8,6 @@
 //   jobTiles.draw({ project, m, office })   after each draw of the job (null: Edit stages, no lines).
 //                                           m: jobMoney() of js/project-money.js. office: a pricing role
 //                                           A quote still being built gets its steps as tiles on a phone (js/quote-tiles.js)
-//   jobTiles.undo()                         back to plain cards
 //   jobTiles.reveal(el)                     opens the line el is in, before a jump to it
 // The closed lines are written from what the page has already read (nothing is fetched here) and again
 // whenever a card's content changes. A read that failed says so, never "none".
@@ -21,6 +20,7 @@
   const LINKED = 'Other jobs, meetings, warranty';
   const ROWS = [ // key, title, title for the crew ('' when the crew does not get it), where (the order differs)
     ['job', '', '', 'phone'], // the warranty job's scope, the pre-quote answers: titled by what is in it
+    ['sheets', 'Disconnect and reconnect', 'Disconnect and reconnect', 'phone'], // a job off the price list (js/job-type.js)
     ['note', 'Job notes', 'Job notes', 'phone'],
     ['photos', 'Photos today', 'Photos today', 'phone'],
     ['people', 'Key people', 'Key people', 'phone'],
@@ -44,15 +44,9 @@
 
   // ---------- what needs someone, and where it is put right ----------
   function openTasks() {
-    const list = byId('job-tasks-list');
-    const tasks = ((list && list._jt && list._jt.tasks) || []).filter((t) => !t.completed);
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
-    const now = tasks.filter((t) => !t.for_next_visit);
-    return {
-      today, now, next: tasks.length - now.length,
-      overdue: now.filter((t) => t.due_date && t.due_date < today),
-      required: now.filter((t) => t.required_before_scheduling),
-    };
+    const { _jt: store } = byId('job-tasks-list');
+    const open = ((store && store.tasks) || []).filter((t) => !t.completed && !t.for_next_visit), today = sydneyDateKey(new Date());
+    return { overdue: open.filter((t) => t.due_date && t.due_date < today), required: open.filter((t) => t.required_before_scheduling) };
   }
   const ccewMissing = (p) => !!p.job_number && !p.ccew_file_path && !p.ccew_not_required_reason;
   function attention() {
@@ -113,6 +107,11 @@
       return { line: m.quoted > 0 && m.remaining < 0.5 ? `All ${dollars(m.quoted)} invoiced` : `${dollars(m.remaining)} left to invoice of ${dollars(m.quoted)}` };
     },
     job: () => ({ line: view.project.warranty_original ? escapeHtml(`Warranty for ${projectRef(view.project.warranty_original)}`) : 'What was asked before the quote' }),
+    sheets() {
+      const area = byId('job-service-area');
+      if (!area || !area.firstElementChild) return undefined;
+      return { line: area.querySelector(':scope > .error-box') ? FAILED : escapeHtml(textOf('#job-service-area > div > div').replace(/\s+/g, ' ')) };
+    },
     note: () => ({ line: byId('job-note-card').dataset.unsaved ? '<span class="ht-bad">Not saved yet, open to see why</span>' : escapeHtml(firstLine(view.project.notes)) || '+ Add a job note' }),
     photos() {
       const { photos, error } = window.jobPhotosToday;
@@ -192,8 +191,9 @@
   function latestActivity() {
     const el = byId('job-latest'), log = byId('job-activity-log');
     if (!el || phone.matches || !log) return;
+    const at = (e) => new Date(e.created_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const said = log.querySelector('.error-box') ? `<p>${FAILED}</p>`
-      : [...log.querySelectorAll('.activity-entry')].slice(0, 4).map((e) => { const by = e.children[1].textContent; const at = by.lastIndexOf(' - '); return `<div class="jl-row"><span>${escapeHtml(e.children[0].textContent.trim())}</span><small>${escapeHtml(by.slice(0, at))}<br>${escapeHtml(by.slice(at + 3))}</small></div>`; }).join('')
+      : (log._lines || []).slice(0, 4).map(({ text, entry }) => `<div class="jl-row"><span>${escapeHtml(text)}</span><small>${escapeHtml(entry.profiles?.full_name || 'Someone')}<br>${escapeHtml(at(entry))}</small></div>`).join('')
       || `<p class="subtitle">${escapeHtml(log.textContent.trim())}</p>`;
     const html = `<div class="card"><h2>Latest activity</h2>${said}<button type="button" class="tk-link">See it all</button></div>`;
     if (el.dataset.html === html) return;
@@ -203,11 +203,10 @@
   }
   function wholeLog(on) {
     document.querySelector('.job-tab-layout').classList.toggle('log-open', on);
-    const head = byId('job-activity-title');
-    if (on && !head.querySelector('button')) {
-      head.insertAdjacentHTML('beforeend', '<button type="button" class="secondary jl-close">Close</button>');
-      head.querySelector('button').addEventListener('click', () => wholeLog(false));
-    }
+    if (!on || document.querySelector('.jl-close')) return;
+    // beside the title, not in it: the title is written again on every tab
+    byId('job-activity-title').insertAdjacentHTML('beforebegin', '<button type="button" class="secondary jl-close">Close</button>');
+    document.querySelector('.jl-close').addEventListener('click', () => wholeLog(false));
   }
 
   let queued = false;
@@ -282,7 +281,6 @@
 
   window.jobTiles = {
     draw,
-    undo() { clear(); quoteTiles.undo(); },
     reveal(el) { set.reveal(el); quoteTiles.reveal(el); },
   };
 })();

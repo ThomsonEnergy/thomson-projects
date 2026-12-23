@@ -25,7 +25,6 @@
 .ht-slot > .grid { margin: 0; grid-template-columns: minmax(0, 1fr); }
 .ht-slot:has(> :empty) { display: none; } /* nothing in that card */
 .jt-rows .ht-slot ~ .ht-slot:not(:empty) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-.job-shell:not(:has(> :not(h2))) { display: none; }
 #panel-summary:has(.te-tile) .job-shell { display: none; } /* what was in it is in the lines */
 .ht-slot [data-fold]:not(#site-reports-card *) { max-height: none; -webkit-mask-image: none; mask-image: none; } /* opened to be read: all of it */
 .ht-slot [data-fold]:not(#site-reports-card *) + .fold-btn { display: none; }
