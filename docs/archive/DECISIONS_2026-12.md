@@ -2,6 +2,10 @@
 
 Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. On a merge clash keep both sides, never one: `npm run docs` drops the repeats. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
+## 23 Dec 2026
+
+- 23 Dec 2026 (Cooper): a website enquiry only matches a client whose email or phone is exactly the same (a `*` matched anyone; never happened live). Straight to the site, built 183. The portal sign-in got the same exact match (built 184).
+
 ## 22 Dec 2026
 
 - 22 Dec 2026 (Cooper): item 180 built: Home on a phone is slim tiles that open one at a time, one card for the job you are on, tags can be ticked off, drag the sections into your own order. No migration. On `staging`, spec A45. Next: "Build batch 181".
