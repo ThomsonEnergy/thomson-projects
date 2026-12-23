@@ -1,8 +1,8 @@
 # 200. Check with the person when a day goes over 12 hours
 
-**Status:** Asked for by Cooper, 23 Dec 2026. Plan written, waiting on yes.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
