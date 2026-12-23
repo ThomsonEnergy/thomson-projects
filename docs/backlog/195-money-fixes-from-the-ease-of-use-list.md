@@ -17,6 +17,8 @@ Cooper, 23 Dec 2026: "I'm not going to work on anything related to money. That i
 - **127. A Formbay payment line with no matching job can be saved and never matched later** (`stcs.html`). The list does show "check" beside it now.
 - **138. A blank STC sale price saves as $0** (`stcs.html`).
 - **145. The Overheads people table redraws while you type** (`overheads.html`). Item 100 rebuilds that page: do it there.
+- **From 149:** the Push rates to Xero result shows in a pop-up that an iPhone cuts short: show it in the page (`settings.html`).
+- **From 165:** once item 196 is live, swap the dates on the money screens to its shared date functions.
 
 Overlaps: item 108 (payroll in one push) for 118 and 119; item 100 for 145; items 106 and 107 for the STCs page.
 

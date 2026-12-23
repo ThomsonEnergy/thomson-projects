@@ -27,7 +27,11 @@
 
 **Why two taps are still by hand (owner's rule, 9 Nov 2026):** spam, because a computer cannot be sure and a real customer hidden by mistake is a lost job; at about 3 enquiries a week one tap costs less than that risk. A double, because the same person can send two different jobs (solar now, a fault next month); the app spots it and picks the keeper, the person only taps Merge.
 
-**Not in this:** call requests (they keep Mark as called). If spam comes through the call booker too, it gets the same Ignore later.
+**Not in this:** Ignore for call requests. If spam comes through the call booker too, it gets the same Ignore later.
+
+**Added 23 Dec 2026 (Cooper, from item 17; Jasper to fold into the plan):** two more fixes on the same page, full wording in `docs/UX_REVIEW.md`:
+- **130. Call requests:** the list shows every request ever, oldest first. Show the ones not called yet, newest first, with a folded "Done (n)" under them, and Mark as called changes that one row instead of loading the whole list again.
+- **131. A lead that is not going ahead** has no way to close, so it stays New and keeps nagging. Suggested: the same button as Ignore with a reason (Spam, Not going ahead), so there is one way to clear a lead, not two. Only spam and wrong numbers should drop out of the staff link counts; a real lead that said no still counts as sent.
 
 **Done means:**
 1. Sales login, Leads: press Ignore on an enquiry. It leaves the list, Ignored (1) appears folded underneath, New enquiries drops by one, and the Quotes page Leads tab no longer shows it.
