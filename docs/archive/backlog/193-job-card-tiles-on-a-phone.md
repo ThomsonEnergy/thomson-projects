@@ -1,8 +1,8 @@
 # 193. Slim tiles on the job card (and the quote) on a phone
 
-**Status:** Built 23 Dec 2026, on `staging`, live at the next release. What was built: spec A50. No migration.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A50. No migration.
 
-**Stage:** on staging
+**Stage:** live
 **By:** Cooper
 
 **The ask (Cooper, 23 Dec 2026):** use the Home page's small closed tiles on the job card on a phone, so it is not a really long scroll. Phone only, the laptop has the space. Say where else it should go. Mockups: https://claude.ai/artifact/Y7nfBTkEW3R8rWJR6r56V2 (private to the `sales@` Claude account).
