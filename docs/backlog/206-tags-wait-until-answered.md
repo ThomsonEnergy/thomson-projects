@@ -1,6 +1,6 @@
-# 206. Tags in comments wait until they are answered
+# 206. Tags wait until answered
 
-**Status:** Planned 24 Dec 2026, waiting on Cooper's yes.
+**Status:** Waiting on Cooper's yes.
 
 **Stage:** waiting on you
 
