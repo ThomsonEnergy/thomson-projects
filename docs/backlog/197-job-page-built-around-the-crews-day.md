@@ -37,6 +37,8 @@ Part C, gear and clock-out:
     - Tiles to start with: Conduit, Saddles, Cable, RCBO, Breaker, Isolator, GPO, Switch, Light, Junction box.
     - Tap one, then pick what it is: common sizes (Conduit 20, 25, 32, 40, 50) or Custom, then only the choices that matter for that part (kind, curve, poles, gangs, colour), how many, and from where. The size is never picked for them, so a wrong one is not added by habit.
     - The picks find the real Stock item: one match is used, several are listed to choose from, none goes in as a typed part, the way the report does it now (New, office will price it). It is always named the same way ("25 mm solar conduit"), so the same part is not made twice. Stock today (322 items) has 8 conduit, 7 RCBO, 13 breaker and 27 GPO or socket items but only 25 and 40 mm conduit and one saddle, so some picks start as New.
+    - **Lengths or metres (Cooper, 23 Dec 2026, mock-ups 9 and 12):** How much has a switch with the units that fit the part: conduit and duct lengths or metres, cable metres or whole roll, saddles and fixings each or box, everything else just a number. It opens on the unit that person last used for that tile, and the other shows underneath ("6 m, same as 1.5 lengths of 4 m"). The report shows what they typed.
+    - **The app turns it into the unit Stock counts in, before the save.** Stock is mixed today: 25 mm conduit is counted by the 4 m length, "2.5mm2 flat 100M" by the roll (8), "50mm Aluminium XLPE Per Metre" by the metre (600), and no cable is set to the Cable (by the drum) kind. Typing 18 against a roll item takes 18 rolls and costs the job 18 rolls, which the report allows now. The length is read from the item's name (4 Metre, L4M, 100M, Per Metre); where the name does not say, the line is flagged for the office, never guessed. The part lengths of the matched items are listed for Jasper to check once before it goes live, because they set job costs.
     - Edit tiles: each person drags, removes and adds their own, and changes a tile's sizes. Saved on their login (`profiles.ui_prefs.gear_tiles`, no migration), Back to standard restores the starting set.
 11. **Clock-out and the rest of the Site report stay exactly as they are.** The one-screen clock-out (mock-up 5) and the new gear screen (mock-up 4) are dropped.
 
@@ -52,6 +54,7 @@ Part D, the laptop:
 - Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value), a small function and prompt, and an eval set made from real lines.
 
 **Done means:**
+- Conduit 25 solar, Metres, 6: the report says 6 m and 1.5 comes off a 4 m item in Stock. Cable 2.5 flat, Metres, 18: 0.18 of a 100 m roll is taken and costed, not 18 rolls.
 - Gear used, Conduit, 25, Solar, 2, Add: the Stock item is on the report. Conduit, Custom, 63: "63 mm conduit" is on it as New. Remove a tile on the phone: it is gone on the laptop too, and only for that person.
 - Type "3 pole busbar", "label all switchboards" and "order the inverter" in the one box: they land in Before leaving, On site and Prejob / office.
 - As staff on a phone at a job with "Before leaving" tasks: the list is open and amber at the top; tick them all and it is one green line with On site checklist on top.
@@ -65,12 +68,12 @@ Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?
 
 Overlaps: item 169 (Jasper, on `staging`) changes `site-report.js`: this only adds the tiles and an option to open it at part 2, so build on top of 169's copy. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is the office side of the same problem and is best built after this one.
 
-Kind: feature into `staging`; migration yes (one check constraint). No money, stock, RLS or payroll: clock-out and the Site report's save are untouched.
+Kind: feature into `staging`; migration yes (one check constraint). Stock and job costs yes, through the lengths and metres sum (the Site report's own save is untouched): backup before release. No RLS or payroll, clock-out is untouched.
 
-Size: large, 6 to 7 hours of chat build time over 2 PRs (A, B and C, then D).
+Size: large, about 7 hours of chat build time over 2 PRs (A, B and C, then D).
 
 Test on staging: staff@staging.test on a phone: Home, tick the list, open the job, Gear used, clock out. Then sales@staging.test on a laptop: the same job. Say it needs an AI key on the staging site; typing works without.
 
 Simpler: nobody has to remember to look for the checklist, scroll for the scope, or remember at the end of the day what they used in the morning. Adds no switch.
 
-Best model: Opus 5.5, effort high, because it is mostly moving what exists.
+Best model: Opus 5.5, effort high, because it is mostly moving what exists; xhigh for the lengths and metres sum, it sets stock and job costs.

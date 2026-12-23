@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197 gear tiles take lengths or metres (cable metres or whole roll), turned into the unit Stock counts in. Found: 18 m typed against a 100 m roll item takes 18 rolls today. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 gains quick tiles in the Site report's What did you use: Conduit, RCBO, GPO and so on, then common sizes or Custom; each person edits their own. Mock-ups sent. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 keeps Jasper's clock-out and Site report exactly as they are: Gear used on the job only opens that same report early. Mock-ups 4 and 5 dropped. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 planned, waiting on yes: the job page built around the crew's day (checklist and scope open at the top, gear lines sorted into Before leaving, Photo, Gear used and Clock at the thumb, one clock-out screen). Mock-ups sent. Backlog 197.
