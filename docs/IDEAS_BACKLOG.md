@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-57 open items. Next free item number: **196**.
+58 open items. Next free item number: **197**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -71,4 +71,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | waiting on you |  | Planned 23 Dec 2026, waiting on yes. | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |
 | 195 | [Money fixes from the ease of use list](backlog/195-money-fixes-from-the-ease-of-use-list.md) | planned |  | For Jasper, on Fable. Split from item 17 on 23 Dec 2026, not planned in detail yet. | `project.html`, `timesheets.html`, `stcs.html`, `overheads.html` +3 more |
+| 196 | [Job page built around the crew's day: checklist, scope, photos, gear, times](backlog/196-job-page-built-around-the-crews-day.md) | waiting on you | Cooper | Planned 23 Dec 2026 (Cooper), mock-ups sent, waiting on yes and one answer (below). | `project.html`, `supabase-client.js`, `job.css`, `job-tiles.css` +9 more |
 <!-- index:end -->
