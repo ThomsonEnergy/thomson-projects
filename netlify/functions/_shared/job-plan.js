@@ -280,10 +280,11 @@ async function planReminders(admin) {
       });
       lines.push(`${title}: dates not confirmed`);
     }
-    if (span.start < today && !booked.length && !hasShift.has(projectId)) {
+    // a booking on a day gone by with no time on the job is not a start (past bookings are kept, Cooper 24 Dec 2026)
+    if (span.start < today && !booked.some((b) => b.assignment_date >= today) && !hasShift.has(projectId)) {
       await notify(admin, [...new Set([...(await chasers(admin, main.quoter_id)), ...managers])], {
         title: `Did not start: ${title}`,
-        body: `Planned to start ${P.fmtDay(span.start)} with nobody booked and no time clocked. Move it on the Plan to when it will run.`,
+        body: `Planned to start ${P.fmtDay(span.start)} with ${booked.length ? 'people booked but' : 'nobody booked and'} no time clocked. Move it on the Plan to when it will run.`,
         projectId, dedupe: `plan-late:${projectId}:${today}`,
       });
       lines.push(`${title}: planned start has passed`);

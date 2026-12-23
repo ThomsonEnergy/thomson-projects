@@ -17,4 +17,11 @@ Cooper, 23 Dec 2026: make Timesheets easier for the crew, and "if someone is boo
 - It never blocks: if the check cannot load or read the other shifts within 5 seconds, the save carries on.
 - The "Long shift" badge on the Time tab uses the same 12.
 
-The TAFE day moved out of `js/supabase-client.js` into `js/tafe-day.js` (Timesheets and My Day only), so no other page got heavier. **Known gap, Cooper to decide (found 24 Dec 2026):** opening a past day in the Schedule's Day view deletes the job bookings nobody clocked on to (`public/schedule.html`, item 28), so once the office has looked at that day it can no longer go amber. Not changed here. Not built, for Jasper: a booked day with no time under "Timesheets need fixing" (items 108 and 195).
+The TAFE day moved out of `js/supabase-client.js` into `js/tafe-day.js` (Timesheets and My Day only), so no other page got heavier. Not built, for Jasper: a booked day with no time under "Timesheets need fixing" (items 108 and 195).
+
+**Past bookings stay on the Schedule (Cooper, 24 Dec 2026).** Opening a past day in the Day view used to delete every booking nobody had clocked on to, which also took the amber off that person's Timesheets. Now nothing is deleted:
+
+- **"(no time yet)", amber:** the person has no time in at all that day. **"(no time on this)", quiet grey:** their time that day is on something else. Neither is said on whole day leave, a public holiday, or when the time could not be read. Admin, Finance and Sales see it for everyone, others only on their own bookings. Time put in later turns it green with its real times by itself.
+- These bookings cannot be dragged or stretched (Timesheets reads them). Right click, Delete still takes off one that was never going to happen.
+- **Client portal, "Earlier visits" and the plan's booked days:** a past job booking counts only for people with time on that job that day, so a client never sees a visit nobody made.
+- **"Did not start" reminder (7am run):** a past booking with no time on the job does not count as a start.
