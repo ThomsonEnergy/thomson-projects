@@ -27,9 +27,9 @@ Part A, the job page on a phone:
    - Tap the writing or Edit and type; it saves by itself, the way Knowledge entries do (item 186). The cursor starts on a new line at the top, because notes from the lead or ServiceM8 can be long (71 of 143 open jobs have one, about 700 characters on average) and the newest thing must not be folded away. A long one shows its first lines and "Read it all".
    - "Changed by ..." and Old copies, so a note wiped by mistake can be put back. Two people at once: the second save never writes over the first, it shows both. One small migration for the copies.
    - Never shown to the client, the portal or an invoice. Passwords typed here can be read by every staff login: fine for a wifi password, not for bank or email logins. Check in the build that no AI step that writes to the client reads a job's note.
-4. **A bar at the bottom under the thumb on every tab:** Photo, Gear used, Clock in or out, with today's counts, and Sparky in its own place so it covers nothing. It replaces the six button row. Post moves to Feed.
+4. **A bar at the bottom under the thumb on every tab:** Photo, Gear used, Post, Clock in or out, with today's counts, and Sparky in its own place so it covers nothing. All six of today's quick buttons stay one tap away (Cooper asked, 23 Dec 2026, mock-ups 19 and 20): Directions (was Map), Call and Email sit under the job name.
 5. **Clocked in:** a card with the time so far and Packing, Travelling, On site (today only on Home and My Day).
-6. **Photos today and Gear used today** show on the page. All the rest is one short list, not tiles. The office gets the same page, with what needs attention at the top and its own lines in the list.
+6. **Photos today** shows on the page. No Gear used box on the phone (Cooper, 23 Dec 2026, mock-up 20): the button and its count are enough. The laptop keeps its box, it has no bottom bar. All the rest is one short list, not tiles. The office gets the same page, with what needs attention at the top and its own lines in the list.
 7. **Tabs:** Job, Photos, Documents, Feed, More.
 
 Part B, the morning:
@@ -37,7 +37,9 @@ Part B, the morning:
 9. **One phone notification** half an hour before the booked start, only when something on the list is not ticked.
 
 Part C, gear and clock-out:
-10. **Gear used is a second door to Jasper's Site report, nothing more** (Cooper, 23 Dec 2026: "I don't want to change the work flow Jasper has implemented"). The button opens the same Site report screen (built 151, spec A43) at part 2, What did you use. Add the part, tap Later. The report already keeps itself on that phone for the day, so at clock-out it opens as it does now with those parts in it. Same screen, same questions, same Save, same stock and costing.
+10. **Gear used is a second door to Jasper's Site report, nothing more** (Cooper, 23 Dec 2026: "I don't want to change the work flow Jasper has implemented"). The button opens the same Site report screen (built 151, spec A43) at part 2, What did you use. Add the part, tap Save and keep adding. The report already keeps itself on that phone for the day, so at clock-out it opens as it does now with those parts in it. Same screen, same questions, same Save, same stock and costing.
+    **Opened from Gear used (Cooper, 23 Dec 2026, mock-up 21):** parts 1 and 3 are folded to one line each, and the two buttons say what they do: **Save and keep adding** (big, blue; what Later does now: kept on this phone, back to the job) and **Save and complete report** (what Save report does now). It says "report" so nobody thinks it completes the job. Completing with part 1 empty asks "Finished on this job for today?" first, because a completed report stops the clock-out asking for one. At clock-out the screen keeps Jasper's layout and its own Save report and Later.
+
     **Typing, voice and photo come first (Cooper, 23 Dec 2026: "I'd like to prioritise the text box and voice entry and photos", mock-ups 8 and 14):** part 2 opens with one text box, then two big buttons, Say it and Photo. The tiles are one closed line underneath, "Or pick from a list".
     - The box takes plain words ("18 metres of 6 mil 4 core, two 20 amp RCBOs and a box of saddles") or a part name, which still lists Stock matches as they type. Say it puts the words in the same box. Both use the report's own voice and sorting (`site-report-read.js`), and come back as separate lines.
     - Only what is not clear is asked (size, cores, how many), as buttons to tap. The buttons are the same choices as the tiles, so there is one list of sizes, not two.
@@ -77,7 +79,7 @@ Part D, the laptop:
 - Type "3 pole busbar", "label all switchboards" and "order the inverter" in the one box: they land in Before leaving, On site and Prejob / office.
 - As staff on a phone at a job with "Before leaving" tasks: the list is open and amber at the top; tick them all and it is one green line with On site checklist on top.
 - As staff with a booking today: Home shows that job and its list first, and ticking there ticks it on the job.
-- Tap Gear used at 10 am, add a part, tap Later, close the app, clock out on the same phone: the Site report opens as today with the part in it, and it is costed to the job once.
+- Tap Gear used at 10 am, add a part, tap Save and keep adding, close the app, clock out on the same phone: the Site report opens as today with the part in it, and it is costed to the job once.
 - Clock out without touching Gear used: every screen is the same as before this build, apart from the tiles in part 2.
 - A shift over 6 hours saves the same hours and break as it does today.
 - On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling.
