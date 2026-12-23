@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 199 is now Timesheets only, mock-ups approved: a missed day opens filled in with the finish time blank, and a past day needs one to save. My Day, Tasks and Stock moved to item 201.
 - 23 Dec 2026 (Cooper): item 200 (over 12 hours pop-up) approved, ready to build. Item 197: the Home line stays closed on a laptop. Item 199: Timesheets mock-ups drawn, pay side untouched.
 - 23 Dec 2026 (Cooper): Add buttons go at the top of a list, beside the heading; the bottom only where it makes more sense (line by line forms). Rule in CLAUDE.md, mock-ups in backlog 197 redrawn.
 - 23 Dec 2026 (Cooper): new item 200, a pop-up asks "is that right?" before more than 12 hours is saved for a day. Backlog 200, waiting on yes.
@@ -73,4 +74,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Jasper): WA company name still open. Payroll tax grouping follows control, not the name, so a different name does not avoid it. Using the Thomson Energy logo with the WA company's own legal name on everything is allowed. Options in `docs/WA_FIFO_WORK.md`.
 - 23 Dec 2026 (Jasper): WA company plan: a sister company under the Thomson Energy brand, own ABN, Xero file, workers comp and licence; east coast stand-ins invoiced across; TEops shared for roster and paperwork first, WA money by hand in its Xero. `docs/WA_FIFO_WORK.md`.
 - 23 Dec 2026 (Jasper): WA camp work: retention is not confirmed. The principal contractor said 10 to 15%, Jasper expects the usual 5% limit. Ask for the percent, the limit and the release date in the package. `docs/WA_FIFO_WORK.md`.
-- 23 Dec 2026 (Jasper): WA camp work costed: every paid hour is billable; on-costs add about 20% to the wage; the charge rate needs to be about 1.6 times the wage to clear 20%; retention holds most of the profit to the end. Method: `docs/WA_FIFO_WORK.md`, no dollar figures while the repo is public.

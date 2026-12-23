@@ -31,7 +31,7 @@ Cooper, 23 Dec 2026: "if someone is booking a time that is over 12 hours then se
 
 Touches: `public/js/supabase-client.js` (clock-out, switch job), `public/timesheets.html`, `public/js/job-time.js`, `netlify/functions/_shared/ai-actions.js`, a new small `public/js/long-day-check.js`
 
-Overlaps: item 169 (`supabase-client.js`, on `staging`), item 197 (the clock buttons on the job page call the same clock-out, so they get it by themselves), item 199 (`timesheets.html`). Can be built before any of them.
+Overlaps: item 169 (`supabase-client.js`, on `staging`), item 197 (the clock buttons on the job page call the same clock-out, so they get it by themselves), item 199 (`timesheets.html`, one batch once it has its yes). Can be built before any of them.
 
 Kind: feature into `staging`; migration no; money, stock, RLS and payroll no (it only asks before the same save as today; if the build finds it has to change how hours are saved, that part goes to Jasper).
 
