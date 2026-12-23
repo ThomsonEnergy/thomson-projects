@@ -1,6 +1,6 @@
 # 198. Edit a saved Site report
 
-**Status:** Asked for by Cooper on 23 Dec 2026, mock-ups 23 and 24 sent. Waiting on Jasper: it changes stock and job costs, and it is built on item 169, which is on `staging` and not live.
+**Status:** Asked for by Cooper, 23 Dec 2026, mock-ups 23 and 24 sent. Waiting on Jasper (stock and job costs), after item 169 is live.
 
 **Stage:** waiting on you
 
