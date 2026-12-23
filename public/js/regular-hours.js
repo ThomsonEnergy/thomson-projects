@@ -109,7 +109,7 @@ const RegularHours = (() => {
         ${days.map((d) => `<div class="rh-row" data-day="${d.weekday}"><b>${d.name}</b>
           <select data-f="start" aria-label="${d.name} starts">${timeOptionsHtml(d.start, normal.start, '15:15')}</select>
           <select data-f="end" aria-label="${d.name} finishes">${timeOptionsHtml(d.end, '07:15', normal.end)}</select>
-          <input data-f="reason" maxlength="120" aria-label="${d.name} reason" value="${escapeHtml(d.reason)}" />${d.dates ? `<small class="subtitle rh-dates">${d.name} is ${escapeHtml(d.dates)}</small>` : ''}</div>`).join('')}
+          <input data-f="reason" maxlength="120" aria-label="${d.name} reason" value="${escapeHtml(d.reason)}" />${d.dates ? `<small class="subtitle rh-dates">${d.name} ${escapeHtml(d.dates)}</small>` : ''}</div>`).join('')}
       </div>
       ${other.length ? `<div style="margin-top:10px;">${otherHtml(other)}</div>` : ''}
       <div data-msg></div>
