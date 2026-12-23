@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): new idea, item 199: Timesheets, My Day clock in, Tasks and Stock in the same style as the new job page. Pay run side is Jasper's. Backlog 199.
 - 23 Dec 2026 (Cooper): item 197 laptop mock-ups redrawn on the real pages: the job header stays as it is, Home gets one closed line. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197, Home stays as it is and gets one card (today's Before you leave list), only when booked. On site list is one line until packed. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197, the job page keeps all its tabs in view (no More), and the phone keeps closed tiles for all but the crew lists and summary. Backlog 197.
