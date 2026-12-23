@@ -6,6 +6,24 @@
 
 **By:** Cooper
 
+## Build order for items 197 to 201 (suggested 23 Dec 2026, waiting on Cooper's yes)
+
+Cooper: "identify the most efficient and effective way to build it". Rule used: open each big file once, build what others lean on first, and never let a money part hold up a crew part. Once agreed, each build below becomes its own item with its own Done means (the lines are already here, they are sorted into the build they belong to).
+
+| Build | What | Files | Hours | Who |
+|---|---|---|---|---|
+| 1 | Timesheets and the over 12 hours pop-up (199, 200) | `timesheets.html`, clock-out in `supabase-client.js`, `job-time.js`, `ai-actions.js` | 2 to 3 | Cooper, Opus high |
+| 2 | Tasks: the two crew lists, one Add task screen, one task panel, next visit with its gear, on the job and the Tasks page (197 tasks part, 201 Tasks) | task code out of `project.html` into `job-tasks.js`, `tasks.html`, `ai-actions.js`, `generate-invoice-notes.js`, one migration | 5 to 6 | Cooper, Opus high, the migration on Fable (Opus max if Fable is not on the account) |
+| 3 | The job page, Home and My Day: phone and laptop layout, bottom bar, job notes, the Gear used button opening Jasper's report as it is, the card, the phone notification, today's job already picked at clock in (197 A, B, D and the button from C, 201 My Day), and Stock's order on a phone (201) | `project.html` mounts, `job.css`, `job-tiles.js`, `job-quick-bar.js`, `home.html`, `my-day.html`, `stock.html`, one migration (old copies of a job note) | 6 to 8 | Cooper, Opus high |
+| 4 | Gear entry inside the Site report: say it or type it, quick tiles, cable cores, lengths or metres (the rest of 197 C), and Edit a saved report (198) | `site-report.js`, `site-report-read.js`, `gear-tiles.js`, one migration | 6 to 7 | Jasper, Fable xhigh |
+
+- **Why 4 is Jasper's:** the lengths and metres sum sets what comes off stock and what the job is charged, and adding to a line already on the report does too (Cooper, 23 Dec 2026: anything touching financials goes to Jasper on Fable). Builds 1 to 3 do not touch what the report saves.
+- **Order:** 1 and 2 can run at the same time in two chats. They share only `ai-actions.js` and `supabase-client.js`, in different parts, so the second to merge takes in the first. 3 starts once 2 is on `staging`, because the job page, Home and My Day all draw the lists build 2 makes. 4 waits for item 169 to be tested and live, and does not hold up 1 to 3.
+- **In build 3** the job page (one agent) and Home with My Day (another) share no page, so they are built side by side in one chat.
+- **Before build 2 and 3:** mock-ups of the Tasks page, My Day and Stock, not drawn yet.
+- **Item 200's Hold on item 15 is not a real clash (checked 23 Dec 2026):** item 15's branch changes one line of `timesheets.html`, the `supabase-client.js` version number. The Hold comes from a list of leftovers in item 15 that nobody has said yes to.
+- **Release:** item 169 sits on `staging` untested, and a release takes everything on `staging`. Test it first (it needs the `anthropic` key on the test site), or it has to be held out by hand again.
+
 **The problem (Cooper, 23 Dec 2026):** the job page is busy. On site what matters is photos logged, gear used logged and times right. The scope (installer summary) and the checklists must be easy to see: "you don't want them to be hidden and missed in the morning when they are leaving because they didn't notice it".
 
 **What the app shows today (production, read only, 23 Dec 2026):**

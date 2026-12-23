@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): suggested build order for items 197 to 201: four builds, three Cooper's and one (gear entry and report edits) Jasper's. Waiting on yes. Backlog 197.
 - 23 Dec 2026 (Cooper): item 199 is now Timesheets only, mock-ups approved: a missed day opens filled in with the finish time blank, and a past day needs one to save. My Day, Tasks and Stock moved to item 201.
 - 23 Dec 2026 (Cooper): item 200 (over 12 hours pop-up) approved, ready to build. Item 197: the Home line stays closed on a laptop. Item 199: Timesheets mock-ups drawn, pay side untouched.
 - 23 Dec 2026 (Cooper): Add buttons go at the top of a list, beside the heading; the bottom only where it makes more sense (line by line forms). Rule in CLAUDE.md, mock-ups in backlog 197 redrawn.
