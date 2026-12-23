@@ -35,7 +35,7 @@ const ScheduleMeeting = (() => {
     .sg-people { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; margin-top:6px; max-height:32vh; overflow-y:auto; }
     .sg-people label { display:flex; align-items:center; gap:8px; margin:0; padding:5px 0; font-weight:400; }
     .sg-people input { width:auto; margin:0; } .sg-people small { color:var(--muted); }
-    @media (max-width: 560px) { .sg-people { grid-template-columns:1fr; } .sg-people label { min-height:40px; } .sg-line.when { grid-template-columns:1fr 1fr; } .sg-line.when > :first-child { grid-column:1 / -1; } }
+    @media (max-width: 560px) { .sg-people label { min-height:40px; } .sg-line.when { grid-template-columns:1fr 1fr; } .sg-line.when > :first-child { grid-column:1 / -1; } }
   </style>`;
 
   // The group's own day in the week of a booking: one person's may have been dragged to another day
@@ -50,7 +50,7 @@ const ScheduleMeeting = (() => {
     return new Promise((resolve) => {
       const overlay = openModal(`${html}
         <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
-          ${choices.map(([value, label], i) => `<button type="button"${i ? ' class="secondary"' : ''} data-value="${value}">${escapeHtml(label)}</button>`).join('')}
+          ${choices.map(([value, label], i) => `<button type="button"${i ? ' class="secondary"' : ''} data-value="${value}" style="text-align:center;">${escapeHtml(label)}</button>`).join('')}
         </div><div data-msg></div>`, { maxWidth: 440, zIndex: 220 });
       const buttons = [...overlay.querySelectorAll('[data-value]')];
       buttons.forEach((btn) => btn.addEventListener('click', async () => {
@@ -72,7 +72,7 @@ const ScheduleMeeting = (() => {
     const move = starts.length === 1 ? `Start them at ${timeText(starts[0])}` : 'Start them after it';
     await choose(`<h2 style="margin-top:0;">Already on a job then</h2>
       <ul style="margin:4px 0 0; padding-left:18px; max-height:40vh; overflow-y:auto;">${jobs.map((j) => `<li style="margin:3px 0;"><strong>${escapeHtml(j.name)}</strong>, ${escapeHtml(dayKeyLabel(j.date))}: ${escapeHtml(j.label)}, ${escapeHtml(timeSpan(j.start, j.end))}${
-        j.after ? '' : ' <span class="subtitle">(already started, stays)</span>'}${j.informed ? ` <span style="color:var(--amber);">${j.after ? 'the client was told this time' : ''}</span>` : ''}</li>`).join('')}</ul>
+        j.after ? '' : ' <span class="subtitle">(already started, stays)</span>'}${j.after && j.informed ? ', <span style="color:var(--amber);">the client was told this time</span>' : ''}</li>`).join('')}</ul>
       ${can.some((j) => j.informed) ? '<p class="subtitle" style="margin:8px 0 0;">A job that moves goes back to "client not told", so tell them the new time.</p>' : ''}`,
     can.length ? [['move', move], ['', 'Leave them']] : [['', 'OK']],
     async () => { const n = await call('schedule_meeting_start_jobs', { p_meeting: meetingId, p_jobs: can.map((j) => j.id) }); showToast(`${n} job booking${n === 1 ? '' : 's'} moved.`); });
@@ -155,7 +155,7 @@ const ScheduleMeeting = (() => {
       until.min = d;
       f('title').placeholder = KINDS[s.kind];
       save.textContent = m ? 'Save' : s.repeats ? `Book every ${weekday(d)}` : `Book ${dayKeyLabel(d)}`;
-      if ($('[data-from]')) $('[data-from]').textContent = `Changes ${dayKeyLabel(from)} and every one after it, for everybody.`;
+      if ($('[data-from]')) $('[data-from]').textContent = s.repeats ? `Changes ${dayKeyLabel(from)} and every one after it, for everybody.` : `Keeps ${dayKeyLabel(d)} only. Every one after it comes off, for everybody.`;
       overlay.querySelectorAll('[data-pick]').forEach((box) => {
         const value = box.dataset.pick === 'repeats' ? (s.repeats ? 'weekly' : 'once') : s[box.dataset.pick];
         box.querySelectorAll('button').forEach((b) => { const on = b.dataset.v === value; b.classList.toggle('secondary', !on); b.setAttribute('aria-pressed', on); });
@@ -185,6 +185,7 @@ const ScheduleMeeting = (() => {
     f('end').addEventListener('change', () => { length = Math.max(15, mins(f('end').value) - mins(f('start').value)); drawPeople(); });
     f('date').addEventListener('change', () => { drawWords(); readDay(); });
     $('[data-cancel]').addEventListener('click', () => overlay.remove());
+    ['input', 'change', 'click'].forEach((ev) => $('.sg-panel').addEventListener(ev, (e) => { if (e.target !== save) msg.innerHTML = ''; }));
 
     save.addEventListener('click', async () => {
       const v = Object.fromEntries(['title', 'place', 'date', 'start', 'end'].map((k) => [k, f(k).value.trim()]));

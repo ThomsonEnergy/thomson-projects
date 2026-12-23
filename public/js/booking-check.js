@@ -115,9 +115,9 @@ async function askAboutBookings(bookings, asked, booked) {
   return new Promise((resolve) => {
     const overlay = openModal(`${awayHtml}${bookedHtml}
       <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
-        ${fixText ? `<button type="button" data-answer="fit" style="flex:1 0 100%;">${escapeHtml(fixText)}</button>` : ''}
-        <button type="button" data-answer="keep" style="flex:1;"${fixText ? ' class="secondary"' : ''}>${escapeHtml(keepText)}</button>
-        <button type="button" class="secondary" data-answer="" style="flex:1;">Cancel</button>
+        ${fixText ? `<button type="button" data-answer="fit" style="flex:1 0 100%; text-align:center;">${escapeHtml(fixText)}</button>` : ''}
+        <button type="button" data-answer="keep" style="flex:1; text-align:center;"${fixText ? ' class="secondary"' : ''}>${escapeHtml(keepText)}</button>
+        <button type="button" class="secondary" data-answer="" style="flex:1; text-align:center;">Cancel</button>
       </div>`, { maxWidth: 440, zIndex: 230 });
     const done = (answer) => {
       document.removeEventListener('keydown', onKey, true);
