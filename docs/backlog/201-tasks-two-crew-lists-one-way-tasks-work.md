@@ -67,6 +67,8 @@ Mock-ups, on the real test site page: `docs/mockups/201/tasks-phone.webp` and `t
 - A subtask keeps its parent. Gear under a task is a subtask with the `leaving` value; the steps of the work have the parent's value, and the add and move code that copies the parent's type must leave gear alone. Tasks required before booking, and ServiceM8 checklist lines under a parent, stay where they are. "From J..." tasks carried from an earlier visit are saved as onsite, their gear as `leaving` (they are saved as prejob today, which would put them in Office).
 - Sorting only sets the list: it never changes the words, person, date, order or required tick, and sends no notification.
 
+**When this is merged into `staging`:** mark item 197 `ready to build` (once item 165 is on `staging` too).
+
 **Done means:**
 - Say "Fix the gutter bracket, need the long ladder and 2 brackets": the task and both pieces are filled in; Add task puts the task on On site and the gear in Before you leave under its name. Tick the gear: the task has not moved and is still open. Tick it on site: done.
 - Mark it For next visit on a finished job: a new job at that address has the gear in Before you leave and the task in On site. Ticking the gear there changes nothing on the first job; ticking the task finishes it on both.

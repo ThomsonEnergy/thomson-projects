@@ -1,8 +1,8 @@
 # 197. Job page built around the crew's day: checklist, scope, photos, gear, times
 
-**Status:** Planned 23 Dec 2026 (Cooper), every page drawn. Waiting on his yes to My Day and Stock. Build 3 of 4, after item 201.
+**Status:** Approved 23 Dec 2026 (Cooper), mock-ups too. Build 3 of 4: goes to ready to build once items 201 and 165 are on `staging`.
 
-**Stage:** waiting on you
+**Stage:** planned
 
 **By:** Cooper
 
@@ -17,8 +17,9 @@ Cooper: "identify the most efficient and effective way to build it", then "I'll 
 | 1 | 199, 200 | Timesheets, and the over 12 hours pop-up | 2 to 3 |
 | 2 | 201 | Tasks: the two crew lists, one Add task, the Tasks page | 5 to 6 |
 | 3 | 197 | The job page, Home and My Day, Stock's order on a phone | 6 to 8 |
-| 4 | 202, 198 | Gear entry, and editing a saved Site report | 6 to 7 |
+| 4 | 202, 198 | Gear entry, and editing a saved Site report | 7 to 8 |
 
+- **All four are approved (Cooper, 23 Dec 2026).** Only 1 and 2 are marked ready to build. The pile puts plans that share a file into one chat, so marking all four now would make one batch of about 23 hours. The chat that merges 201 into `staging` marks 197 ready (once 165 is there too), and the chat that merges 197 marks 202 and 198 ready.
 - **All four go to `staging` and the test site first (Cooper, 23 Dec 2026),** migrations included, whatever day they are finished, weekends too. Nothing goes to `main` or the live database until Cooper has tested it there and says release.
 - **1 and 2 at the same time** in two chats: they share only `supabase-client.js`, in different parts, so the second to merge takes in the first. The small changes build 2 needed on My Day and in Sparky moved to build 3, because Jasper is in `my-day.html` (item 165) and build 1 is in `ai-actions.js`. Builds 2 and 3 go live in the same release.
 - **3 starts once 2 is on `staging`:** the job page, Home and My Day all draw the lists build 2 makes. The job page (one agent) and Home with My Day (another) share no page, so they go side by side.
