@@ -13,7 +13,7 @@
 **Cooper builds this one, on Opus (Cooper, 23 Dec 2026: "could I complete the gear entry build. Jasper is busy and if opus can handle it then I'll get it done").** This is his own exception, for items 202 and 198 only, to the rule in `CLAUDE.md` that money work is Jasper's on Fable. It sets what comes off stock and what a job is charged, so:
 - Cable goes in as metres against an item set up as Cable (below), so no sum is needed for it. The one sum left is conduit and duct, metres into lengths: one function on the server with its own tests. An item not on the checked list is flagged for the office, never guessed.
 - The report's own save, the stock take and the job cost (`site_report_save`, item 169) are used as they are. No second copy.
-- The cable set-up, that sum, the "adds to the line" rule and item 198's database function are built at effort `max`, then read by a fresh reviewer who did not write them.
+- The cable set-up, that sum, the "adds to the line" rule and item 198's database function are built at effort `xhigh` (Extra; Cooper does not use `max`, agents included), then read by a fresh reviewer who did not write them.
 - Backup before the production migration. The reply at the end names what ran on Opus, so Jasper can look over it later on Fable.
 
 Item 197 puts the Gear used button on the job page. This item changes what part 2 of the report looks like once open, from that button and at clock-out. Mock-ups: `docs/mockups/197/final-2-phone-tasks-and-gear.webp`, picture 6.
@@ -71,4 +71,4 @@ Test on staging: staff@staging.test on a phone, a job, Gear used: type "18 metre
 
 Simpler: nobody has to know what Stock calls a part, or how it is counted. Adds no switch.
 
-Best model: Opus 5.6, effort max, because it sets stock and job costs (Cooper chose Opus; the screens alone are high).
+Best model: Opus 5.6, effort xhigh, because it sets stock and job costs (Cooper chose Opus; the screens alone are high).

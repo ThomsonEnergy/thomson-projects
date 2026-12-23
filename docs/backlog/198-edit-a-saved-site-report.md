@@ -49,4 +49,4 @@ Test on staging: tech login, open a job, Site reports, Edit, change an amount; t
 
 Simpler: nobody has to write a second report or ask the office to fix a PO when they remember something later. Adds no switch.
 
-Best model: Opus 5.6, effort max, because it moves stock and job costs in one database function (Cooper chose Opus, 23 Dec 2026; item 202 has the extra checks).
+Best model: Opus 5.6, effort xhigh, because it moves stock and job costs in one database function (Cooper chose Opus, 23 Dec 2026; item 202 has the extra checks).

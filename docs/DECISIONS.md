@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): his chats and their agents use `xhigh` (Extra) at most, never `max`. Items 198, 201 and 202 changed; rule in `BUILD_ORCHESTRATION.md`.
 - 23 Dec 2026 (Cooper): items 197 to 202 were planned at medium effort, so the chat that builds each one checks its plan against the live code before writing any (the note is at the top of each item).
 - 23 Dec 2026 (Cooper): builds 3 (197) and 4 (202, 198) approved, each marked ready when the one before is on `staging`. Cable in Stock is priced per metre but counted in rolls: build 4 sets it up as Cable from a list he checks (202).
 - 23 Dec 2026 (Cooper): item 201 (Tasks) approved, ready to build beside 199 and 200. A saved Site report can be edited by its writer for two weeks and by the office until invoiced (198). My Day and Stock drawn (197).
