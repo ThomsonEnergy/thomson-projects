@@ -1,8 +1,8 @@
 # 196. Ease of use: login, policies, signatures and dates
 
-**Status:** Planned 23 Dec 2026 (Cooper): 10 fixes, one PR, after Jasper's items 15 and 157. Waiting on yes.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. 10 fixes, one PR, after items 15, 157 and 17.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 Split from item 17 on 23 Dec 2026. Numbers are from `docs/UX_REVIEW.md` (its line numbers are from October); each was checked against the code that day.
 
@@ -37,9 +37,9 @@ No migration.
 5. On Equipment, Skip a reminder, then Undo: it is back in the list after a reload.
 6. On a phone, Clients shows both buttons, and a site photo or document date reads like "19 Oct 2026".
 
-Touches: `public/project.html`, `public/js/supabase-client.js`, `public/css/style.css`, `public/login.html`, `public/two-factor.html`, `public/policy-update.html`, `public/onboarding.html`, `public/clients.html`, `public/assets.html`, `public/js/assets.js`, `public/js/document-signing.js`, `public/js/hr-templates.js`, `public/js/email-compose.js`, `public/js/home-attention.js`, `public/js/lead-client.js`, `public/js/inbox-connect.js`, `public/js/inbox-cleanup.js`, `public/js/meeting-recorder.js`, `public/team.html`, `public/fleet.html`, `public/documents.html`, `public/dashboard.html`, `public/supplier-detail.html`, `public/bugs.html`, new `public/js/signature-pad.js`
+Touches: `public/project.html`, `public/js/supabase-client.js`, `public/css/style.css`, `public/login.html`, `public/two-factor.html`, `public/policy-update.html`, `public/onboarding.html`, `public/clients.html`, `public/assets.html`, `public/js/assets.js`, `public/js/document-signing.js`, `public/js/hr-templates.js`, `public/js/email-compose.js`, `public/js/home-attention.js`, `public/js/lead-client.js`, `public/js/inbox-connect.js`, `public/js/inbox-cleanup.js`, `public/team.html`, `public/fleet.html`, `public/documents.html`, `public/dashboard.html`, `public/supplier-detail.html`, `public/bugs.html`, new `public/js/signature-pad.js`
 
-Overlaps: item 15 part 3 (Jasper, PR 1158: `login.html`, `policy-update.html`, new `two-factor.html`) and item 157 (Jasper, PR 935: `clients.html`, `assets.html`, `js/assets.js`, `js/email-compose.js`): both first. Item 17 shares `js/meeting-recorder.js` and changes `incident.html`, which draws the shared signature pad: build 17 first.
+Overlaps: item 15 part 3 (Jasper, PR 1158: `login.html`, `policy-update.html`, new `two-factor.html`) and item 157 (Jasper, PR 935: `clients.html`, `assets.html`, `js/assets.js`, `js/email-compose.js`): both first. Item 17 changes `incident.html`, which draws the shared signature pad: build 17 first.
 
 Kind: feature into `staging`; migration no; money, stock, RLS or payroll: no. Security: the "back to where you were" address only ever opens a page on this site.
 
