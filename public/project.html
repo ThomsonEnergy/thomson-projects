@@ -4106,8 +4106,6 @@
       }
 
       if (project.job_number) loadPurchaseOrders(project.id, centres);
-      const createPoBtn = document.getElementById('create-po-btn');
-      if (createPoBtn) loadJsOnce('/js/motion.js?v=3', () => typeof magnet === 'function').then(() => magnet(createPoBtn)).catch(() => {});
       // Supplier quotes (item 81): its own file, loaded when the tab opens
       if (document.getElementById('supplier-quotes-root')) tabLoaders['supplier-quotes'] = () => loadJsOnce('/js/supplier-quotes.js?v=3', () => typeof mountSupplierQuotes === 'function')
         .then(() => mountSupplierQuotes({ el: document.getElementById('supplier-quotes-root'), project, centres, onPoMade: () => { if (project.job_number) loadPurchaseOrders(project.id, centres); } }))

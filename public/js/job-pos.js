@@ -4,7 +4,7 @@
 // with jobPosPanelHtml() and calls loadPurchaseOrders() when the job opens and after a PO is made.
 // Reads purchase_orders and supplier_bill_inbox (pricing roles). Writes nothing itself: the buttons
 // open openCreatePoPanel and openSuggestPoPanel in project.html. Needs supabase-client.js
-// (renderPoRow, poJobShare, poBillNeedsDecision, poTotalAmount), po-bills-match.js and motion.css.
+// (renderPoRow, poJobShare, poBillNeedsDecision, poTotalAmount), po-bills-match.js, motion.css and motion.js (magnet).
 
 function jobPosPanelHtml(pricingVisible, sm8CostsHtml) {
   return `
@@ -26,15 +26,19 @@ function jobPosPanelHtml(pricingVisible, sm8CostsHtml) {
 
 // Where a PO sits on the tab: a bill to decide (even on a closed PO), all received, part received,
 // ordered, then closed.
+const JOB_PO_CLOSED = 4;
 function jobPoRank(po) {
   if ((po.supplier_bills || []).some(poBillNeedsDecision)) return 0;
-  if (po.closed_at) return 4;
+  if (po.closed_at) return JOB_PO_CLOSED;
   return { received: 1, part_received: 2 }[po.status] || 3;
 }
 
 async function loadPurchaseOrders(projectId, centres) {
   // Wired before anything is read, so the buttons work the moment the tab opens and on a job with no PO
-  document.getElementById('create-po-btn').onclick = () => openCreatePoPanel(projectId, centres);
+  const createBtn = document.getElementById('create-po-btn');
+  // the lean toward the cursor (docs/MOTION.md) is fetched on the first hover, so a phone never loads it
+  if (!createBtn.onclick) createBtn.addEventListener('pointerenter', () => loadJsOnce('/js/motion.js?v=3', () => typeof magnet === 'function').then(() => magnet(createBtn)).catch(() => {}), { once: true });
+  createBtn.onclick = () => openCreatePoPanel(projectId, centres);
   const suggestBtn = document.getElementById('suggest-po-btn');
   if (suggestBtn) suggestBtn.onclick = () => openSuggestPoPanel(projectId, centres);
 
@@ -94,8 +98,8 @@ async function loadPurchaseOrders(projectId, centres) {
   };
 
   const sorted = [...pos].sort((a, b) => jobPoRank(a) - jobPoRank(b)); // newest first inside each, as read
-  const live = sorted.filter(po => jobPoRank(po) < 4);
-  const closed = sorted.filter(po => jobPoRank(po) === 4);
+  const live = sorted.filter(po => jobPoRank(po) !== JOB_PO_CLOSED);
+  const closed = sorted.filter(po => jobPoRank(po) === JOB_PO_CLOSED);
   const wasOpen = listEl.querySelector('.po-fold')?.open; // a redraw keeps the fold as the person left it
   listEl.innerHTML = [
     noPo.length ? billsWithNoPoLine(noPo) : '',

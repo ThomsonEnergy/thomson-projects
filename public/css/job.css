@@ -139,8 +139,8 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 .po-no-po .subtitle { margin: 0; }
 @media (max-width: 900px) {
   .job-pos-head { position: static; }
-  .job-pos-btns { flex-direction: row-reverse; width: 100%; }
-  .job-pos-btns button { flex: 1 1 auto; min-height: 44px; padding: 8px; font-size: 13px; white-space: nowrap; justify-content: center; text-align: center; }
+  .job-pos-btns { flex-flow: row-reverse wrap-reverse; width: 100%; }
+  .job-pos-btns button { flex: 1 1 auto; min-height: 44px; padding: 8px 4px; font-size: clamp(11px, 3.4vw, 13px); white-space: nowrap; justify-content: center; text-align: center; }
 }
 
 /* One column (a phone): Upload comes before the files, not under all of them */

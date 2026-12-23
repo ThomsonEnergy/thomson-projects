@@ -12,7 +12,7 @@
 // credit note or a statement). supplierIds null = every supplier.
 async function loadBillsToMatch(supplierIds) {
   let q = supabaseClient.from('supplier_bill_inbox')
-    .select('id, supplier_id, po_id, match_confidence, match_reason, po_candidates, file_path, file_name, email_from, received_at, created_at, extracted')
+    .select('id, status, attachment_part_id, supplier_id, po_id, match_confidence, match_reason, po_candidates, file_path, file_name, email_from, received_at, created_at, extracted')
     .eq('status', 'to_check').not('supplier_id', 'is', null).neq('attachment_part_id', 'none')
     .order('received_at', { ascending: false }).limit(200);
   if (supplierIds && supplierIds.length) q = q.in('supplier_id', supplierIds);
@@ -21,9 +21,9 @@ async function loadBillsToMatch(supplierIds) {
   return (data || []).filter(billCanBeMatched);
 }
 
-// Read, and an invoice.
+// Waiting, supplier known, read, and an invoice. Emailed bills uses it too, so its list is the same bills.
 function billCanBeMatched(row) {
-  return !!row.extracted && row.extracted.bill_number !== undefined && (row.extracted.document_type || 'invoice') === 'invoice';
+  return row.status === 'to_check' && !!row.supplier_id && row.attachment_part_id !== 'none' && !!row.extracted && row.extracted.bill_number !== undefined && (row.extracted.document_type || 'invoice') === 'invoice';
 }
 
 // No PO is sure for this bill: a person says which one it is for.

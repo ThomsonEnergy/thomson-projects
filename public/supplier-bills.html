@@ -207,7 +207,7 @@
     function render() {
       const statuses = FILTERS[filter];
       const onlyNoPo = filter === 'check' && noPoSuppliers.length > 0;
-      const rows = onlyNoPo ? all.filter(i => i.status === 'to_check' && i.attachment_part_id !== 'none' && noPoSuppliers.includes(i.supplier_id) && billCanBeMatched(i) && billHasNoPo(i))
+      const rows = onlyNoPo ? all.filter(i => noPoSuppliers.includes(i.supplier_id) && billCanBeMatched(i) && billHasNoPo(i))
         : statuses ? all.filter(i => statuses.includes(i.status)) : all;
       document.getElementById('sb-no-po').style.display = onlyNoPo ? 'flex' : 'none';
       document.getElementById('sb-no-po-text').textContent = `${rows.length} bill${rows.length === 1 ? '' : 's'} with no PO, from ${noPoSuppliers.length === 1 ? 'this supplier' : 'these suppliers'}`;
@@ -365,18 +365,23 @@
       });
     }
 
+    const INBOX_LIMIT = 300;
     async function load() {
-      const [inbox, sup, pos, older] = await Promise.all([
+      const inboxQuery = () => supabaseClient.from('supplier_bill_inbox').select('*, bill:supplier_bills!supplier_bill_inbox_bill_id_fkey(paid)').order('created_at', { ascending: false });
+      const [inbox, sup, pos] = await Promise.all([
         // deleted ones stay in the table (so the mailbox search does not bring them back) but never show
-        supabaseClient.from('supplier_bill_inbox').select('*, bill:supplier_bills!supplier_bill_inbox_bill_id_fkey(paid)').neq('status', 'deleted').order('created_at', { ascending: false }).limit(300),
+        inboxQuery().neq('status', 'deleted').limit(INBOX_LIMIT),
         supabaseClient.from('suppliers').select('id, name').order('name'),
         supabaseClient.from('purchase_orders').select('id, po_number, description, supplier_id, status, projects(name, job_number, quote_number)').is('closed_at', null).order('created_at', { ascending: false }),
-        // the bills this page was opened for, however old: the list above stops at the newest 300
-        noPoSuppliers.length ? supabaseClient.from('supplier_bill_inbox').select('*, bill:supplier_bills!supplier_bill_inbox_bill_id_fkey(paid)').eq('status', 'to_check').in('supplier_id', noPoSuppliers).order('created_at', { ascending: false }).limit(200) : { data: [] },
       ]);
       if (inbox.error) { document.getElementById('sb-list').innerHTML = `<div class="error-box">${esc(inbox.error.message)}</div>`; return; }
-      const ids = new Set((inbox.data || []).map(i => i.id));
-      all = [...(inbox.data || []), ...(older.data || []).filter(i => !ids.has(i.id))]; suppliers = sup.data || []; openPOs = pos.data || [];
+      const items = inbox.data || [];
+      // the bills this page was opened for, however old: the read above stops at the newest ones
+      if (noPoSuppliers.length && items.length === INBOX_LIMIT) {
+        const { data: older } = await inboxQuery().eq('status', 'to_check').in('supplier_id', noPoSuppliers).lt('created_at', items[items.length - 1].created_at).limit(200);
+        items.push(...(older || []));
+      }
+      all = items; suppliers = sup.data || []; openPOs = pos.data || [];
       render();
     }
 
