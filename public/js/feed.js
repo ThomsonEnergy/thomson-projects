@@ -362,7 +362,7 @@ function feedShow(el, postId, commentId) {
   if (commentId && !words) return false;
   if (words) post.querySelector('.feed-comments').style.display = '';
   const target = words ? words.closest('.fd-bubble') : post;
-  landOn(target);
+  if (typeof landOn === 'function') landOn(target); else target.scrollIntoView({ block: 'center' });
   return true;
 }
 
@@ -401,7 +401,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
   const onDrawn = opts.onDrawn || (() => {});
   if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn({ posts, seenIds: [] }); return; }
 
-  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadJsOnce('/js/land-on.js?v=1', () => typeof landOn === 'function')]);
+  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadJsOnce('/js/land-on.js?v=1', () => typeof landOn === 'function').catch(() => {})]);
   const staff = people.filter(p => p.id !== opts.myUserId);
   const postIds = posts.map(p => p.id);
   const [{ data: likes }, { data: comments }, { data: mentions }, { data: postPhotos }] = await Promise.all([

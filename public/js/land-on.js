@@ -6,7 +6,7 @@
 //                person scrolls, taps or types.
 // A steady ring for someone who has motion turned off. Loaded with loadJsOnce by the files above.
 const LAND_RING_MS = 2000;
-const LAND_HOLD_MS = 5000;
+const LAND_HOLD_MS = 3000;
 let _landStop = () => {};
 
 function landOn(el) {
@@ -15,13 +15,14 @@ function landOn(el) {
     const st = document.createElement('style');
     st.id = 'land-styles';
     st.textContent = `
-      .land-ring { position:relative; scroll-margin:80px 0; }
+      .land-ring { position:relative; }
       .land-ring::after { content:''; position:absolute; inset:-6px; z-index:2; pointer-events:none; border:6px solid #f59e0b; border-radius:16px; box-shadow:0 0 24px 8px rgba(245, 158, 11, 0.6); animation:land-ring 0.5s ease-in-out infinite; }
       @keyframes land-ring { 0%, 55% { opacity:1; } 80% { opacity:0.1; } 100% { opacity:1; } }
       @media (prefers-reduced-motion: reduce) { .land-ring::after { animation:none; } }
     `;
     document.head.appendChild(st);
   }
+  el.style.scrollMargin = '80px 0'; // clear of the bar that stays at the top
   const land = () => el.scrollIntoView({ block: el.offsetHeight > innerHeight * 0.7 ? 'start' : 'center', behavior: 'instant' });
   const hold = setInterval(land, 100);
   const hands = ['wheel', 'touchstart', 'pointerdown', 'keydown'];

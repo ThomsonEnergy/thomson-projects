@@ -62,5 +62,7 @@ function showLinkedReport() {
   const card = id && document.querySelector(`.report-card[data-id="${CSS.escape(id)}"]`);
   if (!card) return;
   // the last reply, which is what the notification was about
-  loadJsOnce('/js/land-on.js?v=1', () => typeof landOn === 'function').then(() => landOn(card.querySelector('.report-reply') || card), () => {});
+  const box = card.querySelector('.report-reply'); // the box for a new reply, right under the last one
+  const last = box && box.previousElementSibling;
+  loadJsOnce('/js/land-on.js?v=1', () => typeof landOn === 'function').then(() => landOn(last && last.matches('div') ? last : card), () => {});
 }
