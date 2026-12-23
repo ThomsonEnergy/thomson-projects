@@ -33,7 +33,12 @@ Part B, the morning:
 
 Part C, gear and clock-out:
 10. **Gear used is a second door to Jasper's Site report, nothing more** (Cooper, 23 Dec 2026: "I don't want to change the work flow Jasper has implemented"). The button opens the same Site report screen (built 151, spec A43) at part 2, What did you use. Add the part, tap Later. The report already keeps itself on that phone for the day, so at clock-out it opens as it does now with those parts in it. Same screen, same questions, same Save, same stock and costing.
-11. **Clock-out and the Site report stay exactly as they are.** The one-screen clock-out (mock-up 5) and the new gear screen (mock-up 4) are dropped.
+    **Quick tiles in part 2 (Cooper, 23 Dec 2026, mock-ups 8 to 11):** the one addition to Jasper's screen, above his search box, so it is there from Gear used and at clock-out. His search, Say it, label photo, places, drum question and Save stay.
+    - Tiles to start with: Conduit, Saddles, Cable, RCBO, Breaker, Isolator, GPO, Switch, Light, Junction box.
+    - Tap one, then pick what it is: common sizes (Conduit 20, 25, 32, 40, 50) or Custom, then only the choices that matter for that part (kind, curve, poles, gangs, colour), how many, and from where. The size is never picked for them, so a wrong one is not added by habit.
+    - The picks find the real Stock item: one match is used, several are listed to choose from, none goes in as a typed part, the way the report does it now (New, office will price it). It is always named the same way ("25 mm solar conduit"), so the same part is not made twice. Stock today (322 items) has 8 conduit, 7 RCBO, 13 breaker and 27 GPO or socket items but only 25 and 40 mm conduit and one saddle, so some picks start as New.
+    - Edit tiles: each person drags, removes and adds their own, and changes a tile's sizes. Saved on their login (`profiles.ui_prefs.gear_tiles`, no migration), Back to standard restores the starting set.
+11. **Clock-out and the rest of the Site report stay exactly as they are.** The one-screen clock-out (mock-up 5) and the new gear screen (mock-up 4) are dropped.
 
 Part D, the laptop:
 12. Four columns: checklist, the job (summary, notes, key people), today on site (clock, photos, gear, site reports), the office (needs attention, then one line each for the rest, latest activity). Empty groups and explanations go. 15 tabs become 8 and More. The money strip is not touched.
@@ -47,21 +52,22 @@ Part D, the laptop:
 - Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value), a small function and prompt, and an eval set made from real lines.
 
 **Done means:**
+- Gear used, Conduit, 25, Solar, 2, Add: the Stock item is on the report. Conduit, Custom, 63: "63 mm conduit" is on it as New. Remove a tile on the phone: it is gone on the laptop too, and only for that person.
 - Type "3 pole busbar", "label all switchboards" and "order the inverter" in the one box: they land in Before leaving, On site and Prejob / office.
 - As staff on a phone at a job with "Before leaving" tasks: the list is open and amber at the top; tick them all and it is one green line with On site checklist on top.
 - As staff with a booking today: Home shows that job and its list first, and ticking there ticks it on the job.
 - Tap Gear used at 10 am, add a part, tap Later, close the app, clock out on the same phone: the Site report opens as today with the part in it, and it is costed to the job once.
-- Clock out without touching Gear used: every screen is the same as before this build.
+- Clock out without touching Gear used: every screen is the same as before this build, apart from the tiles in part 2.
 - A shift over 6 hours saves the same hours and break as it does today.
 - On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling.
 
-Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
+Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/gear-tiles.js` (new), `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
 
-Overlaps: item 169 (Jasper, on `staging`) changes `site-report.js`: this only adds an option to open it at part 2, so build on top of 169's copy. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is the office side of the same problem and is best built after this one.
+Overlaps: item 169 (Jasper, on `staging`) changes `site-report.js`: this only adds the tiles and an option to open it at part 2, so build on top of 169's copy. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is the office side of the same problem and is best built after this one.
 
 Kind: feature into `staging`; migration yes (one check constraint). No money, stock, RLS or payroll: clock-out and the Site report's save are untouched.
 
-Size: large, 4 to 5 hours of chat build time over 2 PRs (A, B and C, then D).
+Size: large, 6 to 7 hours of chat build time over 2 PRs (A, B and C, then D).
 
 Test on staging: staff@staging.test on a phone: Home, tick the list, open the job, Gear used, clock out. Then sales@staging.test on a laptop: the same job. Say it needs an AI key on the staging site; typing works without.
 
