@@ -1,0 +1,42 @@
+/* The job as slim tiles on a phone (item 193, js/job-tiles.js). The tiles themselves are css/tiles.css.
+   Only a phone fetches this file (js/job-quick-bar.js), so what a laptop needs stays in css/job.css. */
+@media (max-width: 900px) {
+  /* an open tile's head sits under the quick buttons */
+  .job-wrap { --tile-top: calc(env(safe-area-inset-top, 0px) + var(--jqb-h, 60px)); }
+  .has-alert-bar .job-wrap { --tile-top: var(--jqb-h, 60px); }
+  #panel-summary.active:has(> .te-tile) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; columns: auto; }
+  #panel-summary.job-card-grid > .te-tile, #panel-summary:has(> .te-tile) > #booking-notes-banner { margin: 0 !important; }
+  #panel-summary:has(> .te-tile) > .job-shell { display: none; } /* what was in it is in the tiles */
+  .te-tile[data-tile="money"] { margin-bottom: 8px; }
+  .te-tile .job-money, .ht-slot > .grid { margin: 0; }
+  .job-tab-layout > .job-activity-sidebar { margin-top: 8px; }
+  .job-activity-sidebar .te-tile .activity-log-scroll { max-height: none; overflow: visible; }
+  .job-side:not(:has(.ht-slot)):has(> #clock-here-card:empty) { margin: 0; }
+  /* a tile of one card: the tile's own head says its title, and has its button */
+  .te-tile[data-tile="tasks"] .ht-slot > .card > div:first-child, #site-reports-card > div:first-of-type,
+  .te-tile[data-tile="activity"] h2, #job-key-people h2 { display: none !important; }
+  .te-tile[data-tile="tasks"] .jt-group:not(:has(.jt-item, .jt-done-toggle)) { display: none; } /* a group with nothing in it */
+  #job-tasks-list:has(.jt-group):not(:has(.jt-item, .jt-done-toggle))::before { content: 'No tasks yet. + Add makes one.'; font-size: 13px; color: var(--muted); }
+  .ht-slot [data-fold]:not(#site-reports-card *) { max-height: none; -webkit-mask-image: none; mask-image: none; } /* opened to be read: all of it */
+  .ht-slot [data-fold]:not(#site-reports-card *) + .fold-btn { display: none; }
+  .ht-slot:has(> :empty) { display: none; } /* nothing in that card */
+  .ht-bad { color: var(--red); }
+  button.jt-fix { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 4px 0; background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; color: var(--text); font-size: 14px; font-weight: 400; text-align: left; }
+  button.jt-fix:last-child { border-bottom: 0; }
+  button.jt-fix::after { content: '\203A'; font-size: 22px; line-height: 1; color: var(--muted); }
+
+  /* Building a quote (js/quote-tiles.js): the step buttons stay at the top instead of the quick buttons */
+  #panel-quote.active:has(> #qt-steps) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; --tile-top: calc(env(safe-area-inset-top, 0px) + 56px); }
+  .has-alert-bar #panel-quote.active:has(> #qt-steps) { --tile-top: 56px; }
+  .job-wrap:has(#panel-quote.active > #qt-steps) #job-quick-bar { position: static; }
+  #panel-quote > .card:has(#quote-steps-bar), .ht-slot > #qstep-client h2, .ht-slot > .card h2[id^="qstep-"] { display: none; }
+  .cc-row-costs { grid-template-columns: 1fr 1fr !important; } /* four totals across ran off the side */
+  #qt-steps { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; gap: 4px; padding: 4px 0; background: var(--bg); }
+  .has-alert-bar #qt-steps { top: var(--alert-h, 0px); }
+  #qt-steps button { flex: 1 1 0; min-width: 0; height: 48px; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: none; color: var(--text); font-size: 11px; font-weight: 600; }
+  #qt-steps b { font-size: 15px; line-height: 1.2; }
+  #qt-steps svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  #qt-steps .done { border-color: var(--green); }
+  #qt-steps .done b { color: var(--green); }
+  #qt-steps [aria-current="step"] { background: var(--accent-dim); }
+}

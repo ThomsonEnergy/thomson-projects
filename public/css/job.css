@@ -77,7 +77,7 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
    the top of the screen on every tab. The wrappers round it stop being boxes, so it can stick for the whole page. */
 #job-quick-bar, #jqb-icons, #site-photos-waiting:empty { display: none; }
 @media (max-width: 900px) {
-  .jqb-laptop, #edit-toggle-btn, #schedule-staff-btn { display: none; }
+  .jqb-laptop, #edit-toggle-btn, #schedule-staff-btn, #go-quote-link { display: none; }
   .job-head, .job-head-main { display: contents; }
   .job-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .job-title h1 { min-width: 0; overflow-wrap: anywhere; }
@@ -105,6 +105,10 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
   #jqb-photos span { flex: 1 1 auto; }
   #jqb-photos .bad { color: var(--red); }
   #jqb-photos button { margin: 0; width: auto; min-height: 40px; padding: 6px 12px; font-size: 13px; }
+}
+@media (max-width: 900px) {
+  .jqb-here { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding: 0 2px; font-size: 13px; line-height: 1.5; }
+  .jqb-here .on::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--green); }
 }
 @keyframes jqb-unroll { from { clip-path: inset(0 0 0 calc(100% - 44px) round 999px); opacity: .4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 
