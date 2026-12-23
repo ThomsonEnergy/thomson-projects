@@ -1,8 +1,8 @@
 # 193. Slim tiles on the job card (and the quote) on a phone
 
-**Status:** Building in `claude/adoring-pascal-ykf1n9` (approved 23 Dec 2026, Cooper, all three parts).
+**Status:** Live 23 Dec 2026 (release). What was built: spec A50. No migration.
 
-**Stage:** building
+**Stage:** live
 **By:** Cooper
 
 **The ask (Cooper, 23 Dec 2026):** use the Home page's small closed tiles on the job card on a phone, so it is not a really long scroll. Phone only, the laptop has the space. Say where else it should go. Mockups: https://claude.ai/artifact/Y7nfBTkEW3R8rWJR6r56V2 (private to the `sales@` Claude account).
@@ -57,7 +57,7 @@ Decided against: a setting for which tiles start open, or each person's own orde
 - + Add on the closed Tasks tile adds a task and the count goes up. Search this job for a task: its tile opens at that task.
 - Quote: open 1 and 3, scroll halfway down each, then tap 1 and 3 in the row at the top: each goes back to where you were. It opens at the first unfinished step; fill it and its tick turns green; Send with something missing opens the step that needs it. On a laptop the job, quote, Settings, Timesheets and Home look as they do now.
 
-Touches: `public/project.html`, `public/settings.html`, `public/css/job.css`, `public/css/tiles.css` (new), `public/css/home.css`, `public/js/tiles.js` (new), `public/js/job-tiles.js` (new), `public/js/home-tiles.js`, `public/js/job-quick-bar.js`, `public/home.html`, `public/timesheets.html`.
+Touches: `public/project.html`, `public/settings.html`, `public/css/job.css`, `public/css/tiles.css` (new), `public/css/home.css`, `public/js/tiles.js` (new), `public/js/job-tiles.js` (new), `public/js/home-tiles.js`, `public/js/job-quick-bar.js`, `public/home.html`, `public/timesheets.html`, `public/my-day.html`, `public/css/job-tiles.css` (new), `public/js/quote-tiles.js` (new), `public/js/page-tiles.js` (new), `public/js/profile-tiles.js` (new), `public/js/timesheet-tiles.js` (new), `public/js/project-money.js`, `public/js/job-pos.js`, `public/js/job-contacts.js`, `public/js/site-reports-list.js`, `public/js/my-link.js`, `public/js/home-attention.js`, `public/js/home-edit.js`.
 
 Overlaps: item 192 (Jasper, waiting on yes) changes the Variations tab in `project.html` and `css/job.css`, a different part. Part B: item 99 (planned) and draft PR 629 (item 113, Hot Water) change the quote steps, so whichever is second re-checks them. Draft PRs 935 and 936 touch `project.html`. None is building on the job Summary.
 

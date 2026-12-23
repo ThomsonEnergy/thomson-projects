@@ -56,7 +56,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### home.html: Home - Thomson Energy
 
-- Loads: `home-tiles.js`, `supabase-client.js`, `home-attention.js`, `home-feed.js`, `my-link.js`, `inbox-mine.js`, `urgent.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
+- Loads: `tiles.js`, `home-tiles.js`, `supabase-client.js`, `home-attention.js`, `home-feed.js`, `my-link.js`, `inbox-mine.js`, `urgent.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
 - Loads when needed: `motion.js`, `home-edit.js`
 
 ### inbox.html: Inbox - TEops
@@ -236,7 +236,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### settings.html: Settings - TEops
 
-- Loads: `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `staff-xero-link.js`, `theme.js`
+- Loads: `page-tiles.js`, `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `staff-xero-link.js`, `theme.js`
 - Loads when needed: `settings-proposal-pictures.js`, `settings-photo-tags.js`, `settings-rewards.js`, `settings-product-pictures.js`, `settings-products.js`, `settings-email-rules.js`, `settings-inbox.js`, `inspection-templates.js`
 - Calls functions: `check-api-keys-status`, `email-actions`, `get-xero-chart-of-accounts`, `google-oauth-start`, `learn-writing-style`, `link-employee-to-xero`, `list-users`, `lookup-xero-ids`, `preview-email-signature`, `push-pay-rates-to-xero`, `save-api-keys`, `set-user-password`, `sync-gmail-now`, `toggle-user-active`, `verify-dev-mode`
 
@@ -307,7 +307,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### timesheets.html: Timesheets - TEops
 
-- Loads: `supabase-client.js`, `clock-activity.js`, `split-sliders.js`, `leave-hours.js`, `leave-form.js`, `theme.js`
+- Loads: `page-tiles.js`, `supabase-client.js`, `clock-activity.js`, `split-sliders.js`, `leave-hours.js`, `leave-form.js`, `theme.js`
 - Calls functions: `push-timesheets-to-xero`, `sync-leave-balances-now`
 
 ### tools.html: Tools - Thomson Energy
@@ -355,7 +355,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **home-attention.js**: Home > Needs attention (moved out of home.html for item 180): everything waiting on this person, as one list for the card on a laptop and the slim ... Loaded by: home.html.
 - **home-edit.js**: The Edit Home panel (item 180), opened by the pencil on Home: the order of the sections (on a phone only: a laptop shows them all side by side) and ... Loaded by: home.html.
 - **home-feed.js**: Home > Company feed (item 180). On a laptop the feed shows straight away. Loaded by: home.html.
-- **home-tiles.js**: Home on a phone (item 180): each section is a slim tile that opens, one at a time. Loaded by: home.html.
+- **home-tiles.js**: Home on a phone (item 180): each section is a slim tile that opens, one at a time (js/tiles.js, where what a tile is and does lives). Loaded by: home.html.
 - **hr-shared.js**: Shared HR workflow for admin/finance pages (staff.html, incident.html, incidents.html): written warnings and letters of counselling (create, sign and ... Loaded by: incident.html, incidents.html, staff.html.
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
 - **inbox-cleanup.js**: Clean up (Inbox > Tools): scans the whole Gmail inbox by sender and archives, marks read or unsubscribes a sender in one tap. Loaded by: inbox.html.
@@ -378,6 +378,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **job-seen.js**: Item 160: remembers that this person has looked at this job, so the new activity dot on the Pipeline board and the Jobs and Quotes lists ... Loaded by: project.html.
 - **job-service.js**: The card on a disconnect and reconnect job's Summary (backlog item 109), under Job type: the roofer's booking answers, the two sheets, what the job ... Loaded by: job-type.js. Calls: `service-job`.
 - **job-stage.js**: Pipeline stage picker in the job page header (20 Nov 2026): for pricing roles the read-only stage badge becomes a dropdown, so a job is moved along ... Loaded by: project.html.
+- **job-tiles.js**: The job card on a phone as slim tiles (item 193): the page's own cards go into closed tiles, so the job is about one screen instead of six. Loaded by: job-quick-bar.js.
 - **job-time.js**: The job page's Time tab and its accrued cost pop-up (backlog item 42, docs/PROJECT_SPEC.md A13d). Loaded by: project.html. Calls: `admin-update-time-entry`, `get-itemised-labour-cost`.
 - **job-type.js**: Job type switch on the job page Summary (5 Nov 2026): a job that did not come from a TEops quote (brought across from ServiceM8, or made with "+ New ... Loaded by: project.html. Calls: `service-job`.
 - **job-window.js**: The "When" card on a quote (backlog item 92), in step 3 of the quote steps on project.html. Loaded by: project.html.
@@ -398,6 +399,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **native.js**: Only runs inside the TEgo iPhone app (Capacitor, see capacitor.config.json and docs/IOS_APP.md). Loaded by: notifications.js.
 - **new-hire.js**: New hire join link (backlog item 131): the one way to add a person to TEops. Loaded by: settings.html, team.html. Calls: `create-staff-invite`.
 - **notifications.js**: Notification bell in the top bar + phone push setup. Loaded on every page by renderMainNav() in supabase-client.js. Loaded by: supabase-client.js. Calls: `notify-test`.
+- **page-tiles.js**: Slim tiles on a phone for a page whose cards are already in its HTML (item 193): folds each card marked data-in="<key>" into a closed tile ... Loaded by: settings.html, timesheets.html.
 - **photo-compose.js**: The picture editor on step 4 of a quote (backlog item 73c): shows the equipment on the client's own wall. Loaded by: quote-pictures.js. Calls: `cut-out-picture`.
 - **photo-outbox.js**: Site photos that never get lost (item 181). A photo is kept on the phone the moment it is taken or picked (IndexedDB, squashed first, with its job ... Loaded by: supabase-client.js.
 - **photo-tags.js**: Picture tags in the browser (backlog item 73b): the tags the picture tagger put on a job picture (project_photos.tags: brands, what it shows, models ... Loaded by: project.html, quote-pictures.js.
@@ -414,6 +416,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **portal.js**: The client portal page (backlog item 74): login by email code, then the lists (needs you, jobs, quotes), one job (?job=<id>) and the work so far on a ... Loaded by: portal.html. Calls: `portal-login`, `portal-read`, `portal-write`.
 - **prebuild-form.js**: The prebuild form, shared by the Prebuilds page (inline, with the library below it) and the quote pages (a popup from the stage's "+ Search material ... Loaded by: prebuilds.html, project.html. Calls: `cleanup-text`, `generate-prebuild-description`, `suggest-prebuild-components`.
 - **product-sheets.js**: Product sheets (backlog item 133): the sums and words every screen shares about the exact parts on a quote. Loaded by: _shared/solar-compliance-rules, fn suggest-quote-option, quote-option-advice.js, quote-system-products.js, quote.html, settings-products.js.
+- **profile-tiles.js**: Settings, My Profile on a phone as slim tiles (item 193): what each closed tile says, read off the cards once settings.html has filled them. Loaded by: nothing found.
 - **project-invoice-actuals.js**: "Invoice actual costs" panel on a job with no quote behind it (project.html, Direct Job: dashboard.html's "+ New job (no quote)"). Loaded by: supabase-client.js. Calls: `create-invoice`, `get-invoiceable-actuals`, `update-invoice-lines`.
 - **project-money.js**: The job page's money figures (backlog item 120): the sums behind the money strip, the cost bars, the Quoted split and Job split charts, the labour ... Loaded by: project.html.
 - **proposal-options.js**: The options on a client's proposal (backlog item 133). A quote can carry the system we recommend and one or more alternatives, each a quote of its ... Loaded by: quote.html.
@@ -426,6 +429,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **quote-plan-list.js**: The rows of the plan finder's list on a quote's bill card (project.html, "Other plans in this area"): one row per retailer, its cheapest plan for ... Loaded by: project.html.
 - **quote-savings-assumptions.js**: The Savings assumptions page of a quote (backlog item 72): one panel, opened from the bill card on step 1 (step 5 lists what is held back and links ... Loaded by: project.html.
 - **quote-system-products.js**: The exact parts on a quote (backlog item 133): a small table under "What we are quoting" on the bill card where staff pick the parts from the product ... Loaded by: project.html.
+- **quote-tiles.js**: Building a quote on a phone (item 193): the client card and the five steps are slim tiles, each with a green tick when it is done and one line of ... Loaded by: job-quick-bar.js.
 - **rate-cards.js**: Charge rate levels and commercial agreements in the browser (items 46 and 48, spec D1a): a quote or job is charged at its level, a percent of the ... Loaded by: clients.html, project.html.
 - **refer.js**: The referral link page (backlog item 74b, step 3a): refer.html?r=<token>. Loaded by: refer.html. Calls: `refer`.
 - **referral-chip.js**: Quote step 3, a quote from a referred lead (item 74b): "Referred by ABC Homes: $200 credit to them if won". Loaded by: project.html.
@@ -754,6 +758,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
+- **tiles.js**: Slim tiles on a phone (items 180 and 193): a section shows as one closed row (title, count, one line, a button at the side) that opens on a tap. Loaded by: home.html, job-quick-bar.js, page-tiles.js.
+- **timesheet-tiles.js**: Timesheets on a phone as slim tiles (item 193): the person's own week and anything that needs fixing stay open at the top; the rest is one closed row ... Loaded by: nothing found.
 - **urgent.js**: Urgent messages (items 162 and 187): the Urgent tick on a feed post or comment, a chat message, a task, a meeting action or a reply on Updates and ... Loaded by: bugs.html, chat.html, home.html, meetings.html, supabase-client.js, tasks.html.
 - **variation-fixed-editor.js**: The fixed-price (quoted price) variation editor, also the estimate on a schedule of rates one (item 147) (backlog item 43, docs/PROJECT_SPEC.md ... Loaded by: project.html. Calls: `approval-actions`, `create-variation`.
 - **variation-sign.js**: Variations signed by the client (backlog item 147, docs/spec "Variations"): the signing part of each card on the job page's Variations tab. Loaded by: project.html. Calls: `variation-sign`.

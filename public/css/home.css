@@ -1,5 +1,5 @@
 /* Home (home.html). On a laptop: three columns, as style.css lays them out. On a phone (900px and
-   under, item 180): one column of slim tiles that open (js/home-tiles.js), and one card for the job
+   under, item 180): one column of slim tiles that open (css/tiles.css, js/home-tiles.js), and one card for the job
    the person is clocked in to. */
 .action-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .action-item:last-child { border-bottom: none; }
@@ -39,11 +39,6 @@ a.sched-item:hover .sched-what { color: var(--accent); }
 
 /* Company feed: room above each comment (the rest of its look is in js/feed.js) */
 .feed-comment { padding-top: 8px; }
-
-/* A count beside a title: grey, red only when something is overdue or needs fixing */
-.ht-count { display: inline-block; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; line-height: 18px; }
-.ht-count.late { background: #c9353a; border-color: #c9353a; color: #fff; }
-.ht-count[hidden] { display: none; }
 
 @media (min-width: 901px) {
   .home-phone { display: none !important; }
@@ -86,27 +81,8 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   .home-clock.on .hc-btns { order: 1; margin: 10px 12px 12px; } /* under what they are doing */
   .home-clock .clock-activity-btn:not(.secondary) { background: var(--accent-dim); color: var(--link); border: 1px solid var(--accent); }
 
-  /* a slim tile, and the same tile open: its head stays at the top of the screen while it is read */
-  .home .page-cols .home-tile { padding: 0; scroll-margin: var(--alert-h, 0px) 0 12px; }
-  .ht-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 14px; background: var(--surface); border-radius: var(--radius); }
-  .has-alert-bar .ht-head { top: var(--alert-h, 0px); }
-  .ht-toggle { flex: 1; min-width: 0; display: block; background: none; color: var(--text); text-align: left; padding: 8px 0; font-family: inherit; font-weight: 400; border-radius: 0; }
-  .ht-toggle::after { content: ''; position: absolute; inset: 0; } /* the whole head is the tap */
-  .ht-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; }
-  .ht-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; font-size: 12px; color: var(--muted); }
-  .ht-line { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ht-line .te-shimmer { display: block; height: 12px; margin: 4px 30% 4px 0; }
-  .ht-side { position: relative; z-index: 1; flex: none; }
-  .ht-side:empty, .home-tile.open > .ht-head .ht-side { display: none; } /* open: the same button is in the tile */
-  .ht-side .btn, .ht-side button { min-height: 40px; min-width: 44px; justify-content: center; padding: 0 12px; font-size: 13px; }
-  .ht-head::after { content: '\25BE'; color: var(--muted); }
-  .open > .ht-head::after { content: '\25B4'; }
-  .home-tile.open { border-color: var(--accent); }
-  .home-tile.open > .ht-head { min-height: 50px; border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
-  .home-tile.open > .ht-head .ht-line { display: none; }
-  .ht-body { display: none; padding: 10px 14px 12px; }
-  .open > .ht-body { display: block; animation: ht-open .2s ease-out; }
-  @keyframes ht-open { from { opacity: 0; transform: translateY(-6px); } }
+  /* the tiles themselves are css/tiles.css */
+  .te-tile.open > .ht-head .ht-side { display: none; } /* the same button is in the tile */
 
   /* Needs attention: each group folds with its count, and the whole row is the tap */
   .ha-group { border-bottom: 1px solid var(--border); }
@@ -117,7 +93,7 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   .ha-group.open .ha-toggle::after { content: '\25B4'; }
   .ha-items { display: none; }
   .ha-group.open .ha-items { display: block; }
-  .home-tile .action-item { position: relative; min-height: 44px; font-size: 14px; }
+  .te-tile .action-item { position: relative; min-height: 44px; font-size: 14px; }
   .ha-view { font-size: 0; }
   .ha-view::before { content: '\203A'; font-size: 22px; line-height: 1; color: var(--muted); }
   .ha-view::after { content: ''; position: absolute; inset: 0; }
@@ -129,4 +105,3 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   .wou-all { width: 100%; justify-content: center; margin-top: 8px; }
 }
 @media (max-width: 600px) { .quick-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { .open > .ht-body { animation: none; } }

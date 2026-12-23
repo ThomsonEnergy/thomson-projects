@@ -65,7 +65,12 @@
     const { data, error } = await supabaseClient.from('job_contacts')
       .select('id, side, role, role_label, name, company, phone, email, notes, profile_id, client_contact_id, sort_order, created_at, paperwork, gets_bookings, auto, ticks_by_hand, profiles!job_contacts_profile_id_fkey(full_name, mobile_number)')
       .eq('project_id', project.id).order('sort_order').order('created_at');
-    if (error) { errBox(document.getElementById('job-contacts-sections'), error.message); return; }
+    if (error) {
+      errBox(document.getElementById('job-contacts-sections'), error.message);
+      const people = document.getElementById('job-key-people');
+      if (people && !people.dataset.read) { people.style.display = ''; cardUnread(people, error); }
+      return;
+    }
     S.rows = data || [];
     renderSections();
     renderKeyPeople();
@@ -190,6 +195,7 @@
       ['Client site manager', first('client', ['site_manager', 'project_manager', 'job_contact'])],
       ['Thomson site manager', first('thomson', ['site_manager', 'project_manager'])],
     ].filter((p) => p[1]);
+    card.dataset.read = '1';
     if (!picks.length) { card.style.display = 'none'; card.innerHTML = ''; return; }
     card.style.display = '';
     card.innerHTML = `

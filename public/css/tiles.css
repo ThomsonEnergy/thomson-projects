@@ -1,0 +1,42 @@
+/* Slim tiles on a phone (js/tiles.js, items 180 and 193): one closed row (title, count, one line, a
+   button at the side) that opens on a tap. Only up to 900px: on a laptop the sections are plain cards. */
+.ht-head { display: none; }
+
+/* A count beside a title: grey, red only when something is overdue or needs fixing */
+.ht-count { display: inline-block; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 700; line-height: 18px; }
+.ht-count.late { background: #c9353a; border-color: #c9353a; color: #fff; }
+.ht-count[hidden] { display: none; }
+
+@media (max-width: 900px) {
+  /* --tile-top: what a page keeps at the top of the screen, which an open tile's head sits under */
+  .card.te-tile { padding: 0; margin: 0; scroll-margin: calc(var(--alert-h, 0px) + var(--tile-top, 0px)) 0 12px; }
+  .te-tile[hidden] { display: none; }
+  .ht-head { position: sticky; top: var(--tile-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 14px; background: var(--surface); border-radius: var(--radius); }
+  .has-alert-bar .ht-head { top: calc(var(--alert-h, 0px) + var(--tile-top, 0px)); }
+  .ht-toggle { flex: 1; min-width: 0; display: block; background: none; color: var(--text); text-align: left; padding: 8px 0; font-family: inherit; font-weight: 400; border-radius: 0; }
+  .ht-toggle::after { content: ''; position: absolute; inset: 0; } /* the whole head is the tap */
+  .ht-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .ht-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .ht-line { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ht-line .te-shimmer { display: block; height: 12px; margin: 4px 30% 4px 0; }
+  .ht-done { flex: none; width: 20px; height: 20px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 12px; line-height: 1; }
+  .ht-done[hidden] { display: none; }
+  .ht-done.yes { border-color: var(--green); color: var(--green); }
+  .ht-done.yes::before { content: '\2713'; }
+  .ht-side { position: relative; z-index: 1; flex: none; }
+  .ht-side:empty { display: none; }
+  .ht-side .btn, .ht-side button { min-height: 40px; min-width: 44px; justify-content: center; padding: 0 12px; font-size: 13px; }
+  .ht-head::after { content: '\25BE'; color: var(--muted); }
+  .open > .ht-head::after { content: '\25B4'; }
+  .te-tile.open { border-color: var(--accent); }
+  .te-tile.open > .ht-head { min-height: 50px; border-bottom: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+  .te-tile.open > .ht-head .ht-line { display: none; }
+  .ht-body { display: none; padding: 10px 14px 12px; }
+  .open > .ht-body { display: block; animation: ht-open .2s ease-out; }
+  @keyframes ht-open { from { opacity: 0; transform: translateY(-6px); } }
+
+  /* cards gathered into one tile: no box in a box, a line between them */
+  .ht-slot .card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
+  .ht-slot ~ .ht-slot:not(:empty) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+}
+@media (prefers-reduced-motion: reduce) { .open > .ht-body { animation: none; } }
