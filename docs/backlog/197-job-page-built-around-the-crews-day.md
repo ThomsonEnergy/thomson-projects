@@ -65,37 +65,38 @@ Part D, the laptop:
 **What goes in "Before you leave" (Cooper asked, 23 Dec 2026):** not the whole Prejob / office group. About 170 of those were made in 60 days: a big share are "Follow up PO ..." lines, plus ordering, paying and booking. The crew's own ones sit among them, mostly given to nobody ("Bring SMA crimper", "Grab gear on job shelf", "Bring multimeter and IR tester", "contact Tom when going to the job"). Suggested, waiting on Cooper's yes:
 - On site hides gear too (Cooper, 23 Dec 2026): "3 pole busbar", "2 x 50A 3 pole cb", "4 gang black", "F connectors and tool" sit beside work like "Label all switchboards". Most have no word like "bring", so a word rule alone would miss them.
 - A group of its own, **Before leaving**: gear to bring and things to do before driving off. It is the amber list. Prejob / office stays for the office, On site is only work done there.
-- **The person says which it is by where they type** (mock-ups 33 and 34, below), so nothing they add has to be guessed. The app's own tasks and PO follow-ups are never sorted: they stay where they are.
-- **Something to bring typed as a task** ("3 pole busbar" in What needs doing, with no gear) is asked about there and then: "Is this something to bring?", one tap. With no signal or key it is not asked and stays as typed.
+- **The person says which it is by where they type** (mock-ups 40 and 41, below), so nothing they add has to be guessed. The app's own tasks and PO follow-ups are never sorted: they stay where they are.
+- **Something to bring typed as a task** ("3 pole busbar" on the On site list, with no subtasks) is asked about there and then: "Is this something to bring?", one tap. With no signal or key it is not asked and stays as typed.
 - Open tasks in Prejob and On site are sorted once the same way. Cooper sees that list before it runs.
 - Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value), a small function and prompt, and an eval set made from real lines.
 
-**Two lists for the crew, and nothing moves (Cooper, 23 Dec 2026: "I don't want items to jump around on lists. People will lose track of it", mock-ups 31 and 33 to 35).** This is the layout; it replaces the five groups of mock-up 28 and the moving tick of an earlier draft.
+**Two lists for the crew, and nothing moves (Cooper, 23 Dec 2026: "I don't want items to jump around on lists. People will lose track of it", mock-ups 31, 35 and 40 to 42).** This is the layout; it replaces the five groups of mock-up 28 and the moving tick of an earlier draft.
 - **The work is the task, its gear sits under it.** "Fix the gutter bracket" is a task on the **On site checklist** and stays there; "Long ladder" and "2 gutter brackets" are its gear. Gear is ticked in the morning, the task is ticked on site when it is done.
 - **Before you leave** is all the job's gear in one list, under "For: Fix the gutter bracket". Gear for no task sits first with no heading at all. The task on On site only says "Gear: 1 of 2 packed", so each line shows in one place with one tick.
-- Each list has its own add line, "+ Bring something" and "+ Add a task", then one closed line, **Other tasks (5)**: Office, Handover paperwork, Saved for next visit. Open for Admin, Finance and Sales.
-- **Adding (Cooper, 23 Dec 2026: "the heading is the task that needs completing and the subtasks are gear needed to complete it", and "when people just need to bring materials"):** one screen, two questions.
-  - **What needs doing?** is the task, the heading. **What do they need to bring?** is its gear: add one after another, each shows as a line with an x, then Done.
-  - **Just bringing something:** leave the first box empty (it reads "Nothing, just bring gear"). The gear goes on Before you leave as plain lines, no heading, no subtasks. "+ Bring something" opens with the cursor in the gear box, "+ Add a task" in the task box, and "+ Gear" on a task opens with that task filled in.
-  - The gear box is entered the same way as Gear used: type, Say it, Photo (reads the label), or pick from a list with the same tiles, sizes, cores and lengths or metres. Same code (`gear-tiles.js`). "shed key, silicone, 1 roll of purple cable" splits at the commas on the phone, so typing works with no signal. Saying "fix the gutter bracket, need the long ladder" fills both boxes.
-  - A bring list only reminds: it never takes stock or costs the job. Only the Site report does.
-  - "+ Subtask" for the steps of the work stays as now, on On site. For next visit, who and due are under More choices.
-- **Next visit:** mark a task "For next visit" and it turns up on the next job at that address in the same two places, its gear in Before you leave and the work in On site, marked "From last visit, J...". Marking one asks what gear it needs. Today only the main task is copied (`offer_next_visit_task` takes tasks with no parent), so its gear must be copied too. Gear is ticked per job; ticking the work ticks every copy, as now.
-- Gear left unticked never stops the work being ticked: the "tick its subtasks first" rule (`job_tasks_block_parent_tick`) leaves gear out, and gear still open closes with its task.
+- Each list ends with "+ Add task", which opens on that list, then one closed line, **Other tasks (5)**: Office, Handover paperwork, Saved for next visit. Open for Admin, Finance and Sales.
+- **One kind of task, one way it works (Cooper, 23 Dec 2026: "I don't want to have two different ways tasks work", mock-ups 40 to 42; the separate gear screens of 33, 34, 38 and 39 are dropped).** Gear is an ordinary task or subtask. The only difference between any two lines is which list they are on.
+  - **One Add task screen** everywhere: both lists on the job, and the Tasks page (My Day has no Add task today). It replaces the "+ Add a task and press Enter" boxes and the two Add task panels there are now (`project.html` and `tasks.html` each have their own). List first (Before you leave, On site, Other), already set to the list it was opened from; then the task, subtasks, for, due; the rest of today's panel under More.
+  - **Just bringing something** is a task on Before you leave with no subtasks. **A job with its gear** is a task on On site with the gear as subtasks.
+  - Each subtask shows its list as a small button. New ones on an On site task start on Before you leave (gear); one tap makes it On site (a step). Subtasks there today, ServiceM8 ones included, keep the list they are on.
+  - The task and subtask boxes take typing, Say it, a label photo, or Pick from a list with the Gear used tiles (`gear-tiles.js`). Commas make several lines, on the phone, so typing works with no signal.
+  - **Any line opened is the same panel**, a ladder or a day's work: list, for, due, notes, photo, star, subtasks, More.
+  - A list only reminds: it never takes stock or costs the job. Only the Site report does.
+- **Next visit:** mark a task "For next visit" and it turns up on the next job at that address in the same two places, its gear in Before you leave and the work in On site, marked "From last visit, J...". Today only the main task is copied (`offer_next_visit_task` takes tasks with no parent), so its gear must be copied too. Gear is ticked per job; ticking the work ticks every copy, as now.
+- Ticking has one rule, the one there is now: a task is ticked after its subtasks, gear included. An unticked one says "Tick off its 1 open subtask first" and shows it there to tick. When a tick finishes every copy of a next visit task, the subtasks of those copies are closed first, or the same rule would refuse the save (`job_tasks_tick_source`).
 - A line can be put on the other list from inside it; it never moves by itself. A task opened shows title, gear, notes, photo, for and due first; the rest is under More.
 
 **Nothing lost from today's Tasks (Cooper, 23 Dec 2026: "make sure with this plan you don't lose any of that functionality", mock-ups 25 to 29).** Read from the code; the build ticks each line off with a screenshot. In 90 days on jobs: 881 tasks, 546 of them subtasks, 559 from ServiceM8 checklists, 85 given to a person, 71 with a due date, 47 handover, 23 required before booking, 21 repeating.
 - **Groups:** Before you leave and On site are open. Office (quote and prejob), Handover paperwork and Saved for next visit are inside Other tasks, with the count on its line. The closed line says in red when something in it is required before booking, overdue or urgent, and opens by itself when a task in it is given to the person looking. For Admin, Finance and Sales they open by themselves when anything is open.
 - **On each row:** tick, star, who, due (red when late), subtasks done, who ticked it and when, photo count, Has notes, Repeats, On calendar, Required, Urgent with its seen line. Subtasks sit under their task. Completed (N) per list.
 - **Task opened:** title, notes, for, due, urgent, star, photos (take and view), subtasks, move to or out of another task, move up and down, delete, Required (Admin, Finance, Sales only). New: which list it is on, and Repeats.
-- **Adding:** Enter adds, as now. "More choices" on the add screen opens today's Add task panel, unchanged: type, a person or a role, due, on their Schedule, repeats, required, urgent. Other also offers Office, Handover and For next visit.
+- **Adding:** Enter adds, as now. The one Add task screen has everything today's two panels have: type, a person or a role, due, on their Schedule, repeats, required, urgent. Other also offers Office, Handover and For next visit.
 - **By itself, as now:** a parent cannot be ticked with a subtask open; reopening a subtask reopens its parent; required tasks move the job's stage; Next visit copies onto other jobs at the address and ticks every copy; repeats make the next one; the person given a task is told; ticks go in the activity log and change on screen at once, flipping back if the save fails.
 - **Long lists** (11 jobs have more than 10 open lines, the longest 55, ServiceM8 checklists): the first 8 open lines show, then "Show all 55". The count is always the full one.
 
 **What the new `leaving` value must be added to, or it goes wrong:**
 - The invoice's "Work completed" note (`generate-invoice-notes.js`) reads every ticked task: leave `leaving` out, or "Long ladder" can land on a client's invoice.
 - `my-day.html` puts anything that is not onsite or handover under Prejob / office: give it its own Before leaving section. `tasks.html` (Type list, Edit) and `ai-actions.js` (Sparky's task types) only know the four old values: add it, so an edit never changes the list by accident.
-- A subtask keeps its parent. Gear under a task is a subtask with the `leaving` value; the steps of the work keep the parent's value, and the add and move code that copies the parent's type must leave gear alone. Tasks required before booking, and ServiceM8 checklist lines under a parent, stay where they are. "From J..." tasks carried from an earlier visit are saved as onsite, their gear as `leaving` (they are saved as prejob today, which would put them in Office).
+- A subtask keeps its parent. Gear under a task is a subtask with the `leaving` value; the steps of the work have the parent's value, and the add and move code that copies the parent's type must leave gear alone. Tasks required before booking, and ServiceM8 checklist lines under a parent, stay where they are. "From J..." tasks carried from an earlier visit are saved as onsite, their gear as `leaving` (they are saved as prejob today, which would put them in Office).
 - Sorting only sets the list: it never changes the words, person, date, order or required tick, and sends no notification.
 
 **Done means:**
@@ -109,7 +110,8 @@ Part D, the laptop:
 - Cable, Orange circular, 4C+E, 6: only 4 core items are offered from Stock, never the 2 core one.
 - Conduit 25 solar, Metres, 6: the report says 6 m and 1.5 comes off a 4 m item in Stock. Cable 2.5 flat, Metres, 18: 0.18 of a 100 m roll is taken and costed, not 18 rolls.
 - Gear used, Conduit, 25, Solar, 2, Add: the Stock item is on the report. Conduit, Custom, 63: "63 mm conduit" is on it as New. Remove a tile on the phone: it is gone on the laptop too, and only for that person.
-- "+ Bring something", type "shed key, silicone": two plain lines in Before you leave with no heading. "+ Add a task", "Fix the gutter bracket", gear "long ladder", then Conduit, 25, 6 metres from the list, Done: the task is on On site and both pieces are under its name in Before you leave. Stock has not changed.
+- Add task from Before you leave, "shed key, silicone": two lines there, no heading. Add task from On site, "Fix the gutter bracket", subtasks "long ladder" and Conduit, 25, 6 metres from the list: the task is on On site and both are under its name in Before you leave. Stock has not changed. Add task on the Tasks page is the same screen.
+- Open the ladder and open the gutter bracket: the same panel, the same boxes in the same order.
 - Type "3 pole busbar" as a task with no gear: it asks if it is something to bring; Yes puts it in Before you leave.
 - As staff on a phone at a job with "Before leaving" tasks: the list is open and amber at the top; tick them all and it is one green line with On site checklist on top.
 - As staff with a booking today: Home shows that job and its list first, and ticking there ticks it on the job.
@@ -122,9 +124,9 @@ Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?
 
 Overlaps: item 169 (Jasper, on `staging`) changes `site-report.js`: this only adds the tiles and an option to open it at part 2, so build on top of 169's copy. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is the office side of the same problem and is best built after this one.
 
-Kind: feature into `staging`; migration yes (one check constraint, the next visit copy and the subtask rule, and a table for a note's old copies with RLS). Stock and job costs yes, through the lengths and metres sum (the Site report's own save is untouched): backup before release. No payroll, clock-out is untouched.
+Kind: feature into `staging`; migration yes (one check constraint, the next visit copy with its subtasks, and a table for a note's old copies with RLS). Stock and job costs yes, through the lengths and metres sum (the Site report's own save is untouched): backup before release. No payroll, clock-out is untouched.
 
-Size: large, about 11 hours of chat build time over 2 PRs (A, B and C, then D).
+Size: large, about 12 hours of chat build time over 2 PRs (A, B and C, then D).
 
 Test on staging: staff@staging.test on a phone: Home, tick the list, open the job, Gear used, clock out. Then sales@staging.test on a laptop: the same job. Say it needs an AI key on the staging site; typing works without.
 
