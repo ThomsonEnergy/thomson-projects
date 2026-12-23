@@ -1,17 +1,17 @@
 # 202. Gear entry: say it, type it or tap it, in the Site report
 
-**Status:** Planned 23 Dec 2026 (Cooper), split from item 197. Waiting on his yes. Build 4 of 4, in one chat with item 198.
+**Status:** Approved 23 Dec 2026 (Cooper). Build 4 of 4, with item 198: goes to ready to build once item 197 is on `staging`.
 
-**Stage:** waiting on you
+**Stage:** planned
 
 **By:** Cooper
 
 **Summary:** Part 2 of the Site report takes plain words, voice, label photos or quick tiles, asks for cores and sizes, and turns metres into the unit Stock counts in
 
 **Cooper builds this one, on Opus (Cooper, 23 Dec 2026: "could I complete the gear entry build. Jasper is busy and if opus can handle it then I'll get it done").** This is his own exception, for items 202 and 198 only, to the rule in `CLAUDE.md` that money work is Jasper's on Fable. It sets what comes off stock and what a job is charged, so:
-- The sum that turns metres into Stock units is one function on the server with its own tests, checked against every Stock item before it goes live. If an item's length is not in its name, the line is flagged for the office, never guessed.
+- Cable goes in as metres against an item set up as Cable (below), so no sum is needed for it. The one sum left is conduit and duct, metres into lengths: one function on the server with its own tests. An item not on the checked list is flagged for the office, never guessed.
 - The report's own save, the stock take and the job cost (`site_report_save`, item 169) are used as they are. No second copy.
-- That sum, the "adds to the line" rule and item 198's database function are built at effort `max`, then read by a fresh reviewer who did not write them.
+- The cable set-up, that sum, the "adds to the line" rule and item 198's database function are built at effort `max`, then read by a fresh reviewer who did not write them.
 - Backup before the production migration. The reply at the end names what ran on Opus, so Jasper can look over it later on Fable.
 
 Item 197 puts the Gear used button on the job page. This item changes what part 2 of the report looks like once open, from that button and at clock-out. Mock-ups: `docs/mockups/197/final-2-phone-tasks-and-gear.webp`, picture 6.
@@ -31,30 +31,39 @@ Item 197 puts the Gear used button on the job page. This item changes what part 
 - **Cable asks for the kind first, then what fits it (Cooper, 23 Dec 2026, "it can be 3 phase / 4C+E", mock-ups 12 and 13):** Flat TPS: 2C+E or 3C+E. Orange circular: 2C+E, 3C+E or 4C+E (marked "3 phase"). Building wire: colour, no cores. Solar DC: single or twin. Data: Cat 6 or Cat 6A. Then size (1.5 to 35 or Custom) and how much. Custom on cores too. The Stock match must agree on cores as well as size: 6 mm 2C+E and 6 mm 4C+E are never swapped, and Stock's own spellings all count as the same ("4 Core & Earth", "4C&E", "4C+E").
 - Breaker and Isolator ask 1, 2, 3 or 4 pole the same way (3 pole marked "3 phase").
 - **Lengths or metres (Cooper, 23 Dec 2026, mock-ups 9, 12 and 13):** How much has a switch with the units that fit the part: conduit and duct lengths or metres, cable metres or whole roll, saddles and fixings each or box, everything else just a number. It opens on the unit that person last used for that tile, and the other shows underneath ("6 m, same as 1.5 lengths of 4 m"). The report shows what they typed.
-- **The app turns it into the unit Stock counts in, before the save.** Stock is mixed today: 25 mm conduit is counted by the 4 m length, "2.5mm2 flat 100M" by the roll (8), "50mm Aluminium XLPE Per Metre" by the metre (600), and no cable is set to the Cable (by the drum) kind. Typing 18 against a roll item takes 18 rolls and costs the job 18 rolls, which the report allows now. The length is read from the item's name (4 Metre, L4M, 100M, Per Metre); where the name does not say, the line is flagged for the office, never guessed. The part lengths of the matched items are listed for Jasper to check once before it goes live, because they set job costs.
+- **What goes to Stock:** cable as metres (a whole roll is that item's drum size), and Stock asks which drum as it does now; conduit and duct as lengths (6 m of a 4 m item is 1.5). This needs the cables set up first, next.
 - Edit tiles: each person drags, removes and adds their own, and changes a tile's sizes. Saved on their login (`profiles.ui_prefs.gear_tiles`, no migration), Back to standard restores the starting set.
 
-**Stock items whose name does not say how long they are (production, read only, 23 Dec 2026), for Cooper to answer:** the two "2 Core 4mm Solar DC Cable Tonglin", "IDEAL-BSG4MMDCTWINSOLAR", "CBL16XLPE" and "40mm duct with divider". The build lists every cable, conduit and duct item with the length it read, for one check before go live.
+**First, set the cables up as Cable (found 23 Dec 2026, production, read only; replaces the plan to read a roll length from the name).** Most cable is priced per metre but counted in rolls: "2.5mm2 flat L100M" costs $2.31 and the count is 8. So 18 typed today charges the job right but takes 18 rolls off the count, and the first plan (0.18 of a roll) would have charged $0.42 in place of $41.58. Stock already has the answer, the Cable kind (spec A12: counted and priced per metre, each drum tracked), and none of the 322 items is set to it.
+- **Do not use the Stock page's own switch for these:** `material_set_kind` divides the price by the drum size, which is wrong for a price that is already per metre. One migration sets each item from a checked list, and logs every change.
+- Priced per metre, counted in rolls (count x 100, price kept): 1.5 flat L100M (6), 2.5 flat L100M (8), 6 mm 2C+E flat 100 m (2), RC2C4-100 solar (2).
+- Already in metres (price and count kept): 50mm Aluminium XLPE (600), IDEAL-BSG4MMDCTWINSOLAR (142), and the other "Per Metre" items.
+- Priced per roll (price divided by the roll): CBL16XLPE ($477 is about $4.77 a metre, near the $4.05 of the same cable from another supplier; the count, 51.3, looks like metres already, so today 18 typed would charge $8,586), ELNF8TUV4B100 ($171.48 a 100 m roll), APSBEL601 Cat 6 ($305.54 a 305 m box).
+- Tonglin 4 mm solar is in Stock twice: one has 8 at $1.84 with a sell price per roll ($266.80), the other 800 at $0. Most likely the same 800 m: one item, 800 m, $1.84 cost, $2.67 sell.
+- 10 mm 2C+E circular L100M says 26: rolls or metres is checked in the shed.
+- **Cooper, 23 Dec 2026:** solar cable is 100 m a roll; the rest are worked in metres. "40mm duct with divider" is counted in metres, with no price yet.
+- Conduit and duct are priced and counted by the length already, no change.
+- The build lists every cable, conduit and duct item, before and after (price, count, unit). Cooper checks it against the shed, and nothing changes on production before his yes and a backup.
 
 **Pick from a list on tasks:** the same tiles go into Add task (item 201), where they only write a line and never touch Stock.
 
 **Done means:**
 - Gear used, Say it: "18 metres of 6 mil 4 core and two 20 amp RCBOs": two lines come back, 18 m and 2. Later type "two more 20 amp RCBOs": the line says 4. At clock-out say "used four RCBOs": it still says 4.
 - Cable, Orange circular, 4C+E, 6: only 4 core items are offered from Stock, never the 2 core one.
-- Conduit 25 solar, Metres, 6: the report says 6 m and 1.5 comes off a 4 m item in Stock. Cable 2.5 flat, Metres, 18: 0.18 of a 100 m roll is taken and costed, not 18 rolls.
+- Conduit 25 solar, Metres, 6: the report says 6 m and 1.5 comes off a 4 m item in Stock. Cable 2.5 flat, Metres, 18: 18 m comes off the drum (782 left of 800) and the job is charged 18 x $2.31 = $41.58.
 - Gear used, Conduit, 25, Solar, 2, Add: the Stock item is on the report. Conduit, Custom, 63: "63 mm conduit" is on it as New. Remove a tile on the phone: it is gone on the laptop too, and only for that person.
-- A cable with no length in its name, 18 metres: the line says the office will check it, and no stock is taken for a guess.
+- A cable not set up as Cable, 18 metres: the line says the office will check it, and no stock or cost is guessed.
 - Save on bad signal twice: stock comes off once.
-- Every cable, conduit and duct item in Stock: the length the app read matches the list Cooper checked.
+- Every cable, conduit and duct item in Stock matches the list Cooper checked, and total stock cost before and after is explained line by line.
 - Add task, Pick from a list, Conduit 25, 6 metres: the line is on Before you leave and Stock has not changed.
 
 Overlaps: item 169 (Jasper, on `staging`): starts from its copy, and both go live together. Item 198 (same file, same batch). Items 201 and 197 first.
 
-Touches: `public/js/site-report.js`, new `public/js/gear-tiles.js`, `public/js/job-tasks.js` (Pick from a list), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js` and its eval set, a new shared units file with tests
+Touches: `public/js/site-report.js`, new `public/js/gear-tiles.js`, `public/js/job-tasks.js` (Pick from a list), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js` and its eval set, a new shared units file with tests, one migration (the cable set-up, from the checked list)
 
-Kind: feature into `staging`; migration not expected here (item 198 has one); stock and job costs yes: backup before release. Payroll no.
+Kind: feature into `staging`; migration yes (the cable set-up; item 198 has its own); stock and job costs yes: backup before release. Payroll no.
 
-Size: 3 to 4 hours of chat build time, one PR, plus item 198's 3.
+Size: 4 to 5 hours of chat build time, one PR, plus item 198's 3.
 
 Test on staging: staff@staging.test on a phone, a job, Gear used: type "18 metres of 6 mil 4 core and two 20 amp RCBOs", then Cable from the tiles. Complete it, then as admin look at the job's cost and the van's count. Needs the `anthropic` key on the test site, and `assemblyai` for voice; the tiles work without.
 

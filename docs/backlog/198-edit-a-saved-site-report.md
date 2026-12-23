@@ -1,8 +1,8 @@
 # 198. Edit a saved Site report
 
-**Status:** Asked for by Cooper, 23 Dec 2026, who builds it with item 202 on Opus. Who and how long are settled. Waiting on his yes. Build 4 of 4.
+**Status:** Approved 23 Dec 2026 (Cooper). Build 4 of 4, with item 202: goes to ready to build once item 197 is on `staging`.
 
-**Stage:** waiting on you
+**Stage:** planned
 
 **By:** Cooper
 
