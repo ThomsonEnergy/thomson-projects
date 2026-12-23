@@ -1,8 +1,8 @@
 # 206. Tags wait until answered
 
-**Status:** Approved 24 Dec 2026 (Cooper). Ready to build.
+**Status:** Building in `claude/amazing-bell-713nkd`.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 

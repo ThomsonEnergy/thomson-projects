@@ -197,3 +197,14 @@ Test on staging: sales@staging.test for the card, the booking and the invoice, s
 Simpler: nobody prices a subcontract install by hand or has to remember the extras. The booking answers fill the sheet, the crew count only what changed, the invoice builds itself at the card price, a price changed on a prebuild changes the card, and the solar company reads the same card from one link. One hand step stays: the travel zone is picked at booking, because TEops has no distance lookup (that needs a maps key and is its own item).
 
 Best model: Fable 5.2, effort xhigh, because it changes the price list engine that already bills live jobs, with a migration.
+
+## Notes from Cooper's chat, 24 Dec 2026: read before merging 165 into `staging`
+
+Cooper asked for items 205, 206 and 207 to be built without waiting for 165. They come from `claude/amazing-bell-713nkd`, one PR each. This is what to expect when this branch (`claude/vigilant-cannon-x955i5`) next takes `staging`.
+
+1. **Give the migration a new number first.** `20270211000000_subcontract_install_card.sql` uses a number `staging` already has (`20270211000000_knowledge_history.sql`), so the staging database would skip it without a word. `staging` is at 20270217000000 (item 204), and 205 and 206 take the next ones: look at `origin/staging` and take one above everything there. If the old number was recorded by hand anywhere, change that too.
+2. **What is already on `staging` from item 204** (PR 1278): regular hours and one check before every booking. `supabase-client.js` is at `?v=185` on every page; on a clash take the higher number plus one, everywhere. It changed the grey time helpers at the bottom of that file (`scheduleAwayReach`, `clearOfAway`), not the New job box this branch changes.
+3. **`my-day.html`:** this branch changes the job query (`service_list`) and the job sheet button. 205 changes only the clock-in part (the quick button and the kind of time it starts on) and 206 only the tags. Keep both sides.
+4. **`schedule.html`, `meetings.html`, `timesheets.html`, `home.html`:** this branch changes only version numbers there. Take `staging`'s copy, then bump.
+5. **Not touched by 204 to 207:** the price list files, `service-*.js`, `job-sheet.html`, `portal-requests.js`, `project.html` beyond version numbers.
+6. After the merge: `npm run docs`, `npm run check`.
