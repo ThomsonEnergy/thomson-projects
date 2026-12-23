@@ -68,12 +68,13 @@ const ScheduleMenu = (() => {
     const { error } = await supabaseClient.from('schedule_assignments').update(next).eq('id', a.id);
     if (error) { alert(friendlyError(error)); return false; }
     const after = { ...a, ...next };
+    const jobs = a.meeting_id && opts && opts.group ? await opts.group('moved', after) || [] : []; // onto a job of theirs: asked if it starts after
     toast(`${title(a)} moved to ${dayLabel(after.assignment_date)}, ${hhmm(after.start_time)} - ${hhmm(after.end_time)}`, async () => {
-      const { error: undoErr } = await supabaseClient.from('schedule_assignments').update(before).eq('id', a.id);
+      const undone = await Promise.all([before, ...jobs].map(({ id = a.id, ...was }) => supabaseClient.from('schedule_assignments').update(was).eq('id', id)));
+      const undoErr = undone.map((x) => x.error).find(Boolean);
       if (undoErr) alert(`Could not undo: ${friendlyError(undoErr)}`);
       if (opts && opts.onChanged) await opts.onChanged();
     });
-    if (a.meeting_id && opts && opts.group) await opts.group('moved', after); // onto a job of theirs: asked if it starts after
     return true;
   }
 

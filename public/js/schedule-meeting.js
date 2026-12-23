@@ -5,7 +5,8 @@
 //   ScheduleMeeting.edit(booking, opts)      the same panel filled in: that week and after, for everybody
 //   ScheduleMeeting.takeOff(booking, opts)   off for everyone: just this week, or this and all after
 //   ScheduleMeeting.takeOffOne(booking)      one person off: true when it is gone, false on Cancel
-//   ScheduleMeeting.moved(booking, opts)     one person's was dragged: asks about a job of theirs under it
+//   ScheduleMeeting.moved(booking, opts)     one person's was dragged: asks about a job of theirs under it, and
+//                                           returns the ones that moved as they were, for Undo
 // booking: a schedule_assignments row with a meeting_id. staffList: active staff, [{ id, full_name }].
 // The rules live in the database (migration 20270219000000): who is in a group (their job title), new
 // starters, public holidays, leave and TAFE days left out, one notification each. Writes through
@@ -38,10 +39,12 @@ const ScheduleMeeting = (() => {
   </style>`;
 
   // The group's own day in the week of a booking: one person's may have been dragged to another day
-  function groupDay(m, day) {
-    if (!m.repeats) return m.starts_on;
-    const back = (d) => (at(d).getUTCDay() + 6) % 7; // days since Monday
-    return addDays(day, back(m.starts_on) - back(day));
+  const back = (d) => (at(d).getUTCDay() + 6) % 7; // days since Monday
+  const groupDay = (m, day) => (m.repeats ? addDays(day, back(m.starts_on) - back(day)) : m.starts_on);
+  // The group as it is in the week of that day: a change of day or time from a later week left the ones before it
+  function inWeek(m, day) {
+    const sunday = addDays(day, 6 - back(day));
+    return { ...m, ...m.earlier.filter((w) => w.last >= sunday).sort((x, y) => (x.last < y.last ? -1 : 1))[0] };
   }
 
   // A few big buttons and one answer. choices: [[value, label]], the first is the main one.
@@ -63,30 +66,34 @@ const ScheduleMeeting = (() => {
     });
   }
 
-  // Jobs already booked over the group booking: named, with one button that starts them after it. True when they moved.
+  // Jobs already booked over the group booking: named, with one button that starts them after it. Returns the ones that moved, as they were.
   async function askJobs(meetingId, jobs) {
-    if (!jobs.length) return false;
+    if (!jobs.length) return [];
+    let moved = [];
     await times();
     const can = jobs.filter((j) => j.after), starts = [...new Set(can.map((j) => j.after))];
     const move = starts.length === 1 ? `Start them at ${timeText(starts[0])}` : 'Start them after it';
-    return choose(`<h2 style="margin-top:0;">Already on a job then</h2>
+    await choose(`<h2 style="margin-top:0;">Already on a job then</h2>
       <ul style="margin:4px 0 0; padding-left:18px; max-height:40vh; overflow-y:auto;">${jobs.map((j) => `<li style="margin:3px 0;"><strong>${escapeHtml(j.name)}</strong>, ${escapeHtml(dayKeyLabel(j.date))}: ${escapeHtml(j.label)}, ${escapeHtml(timeSpan(j.start, j.end))}${
         j.after ? '' : ' <span class="subtitle">(stays as it is)</span>'}${j.after && j.informed ? ', <span style="color:var(--amber);">the client was told this time</span>' : ''}</li>`).join('')}</ul>
       ${can.some((j) => j.informed) ? '<p class="subtitle" style="margin:8px 0 0;">A job that moves goes back to "client not told", so tell them the new time.</p>' : ''}`,
     can.length ? [['move', move], ['', 'Leave them']] : [['', 'OK']],
-    async () => { const n = await call('schedule_meeting_start_jobs', { p_meeting: meetingId, p_jobs: can.map((j) => j.id) }); showToast(`${n} job booking${n === 1 ? '' : 's'} moved.`); });
+    async () => { moved = await call('schedule_meeting_start_jobs', { p_meeting: meetingId, p_jobs: can.map((j) => j.id) }); showToast(`${moved.length} job booking${moved.length === 1 ? '' : 's'} moved.`); });
+    return moved;
   }
 
   async function panel(a, { staffList = [], date, onSaved = () => {} }) {
     const today = sydneyDateKey(new Date());
-    const [m, groupRows] = await Promise.all([
+    const [row, groupRows] = await Promise.all([
       a ? read(supabaseClient.from('schedule_meetings').select('*').eq('id', a.meeting_id).single()) : null,
       call('staff_groups'), times(),
     ]);
     const groupOf = new Map((groupRows || []).map((g) => [g.staff_id, g.staff_group]));
     const inGroup = (id, who) => who === 'everyone' || groupOf.get(id) === who;
 
+    const m = row && inWeek(row, a.assignment_date);
     let from = m && groupDay(m, a.assignment_date); // the week being changed
+    if (from && from < today && !m.repeats) return showToast(`${m.title} was on ${dayKeyLabel(from)}. Drag or delete the bookings that are left.`, { error: true });
     if (from && from < today) from = addDays(from, 7);
     let day = from || (date && date > today ? date : today);
     if (!m) while ([0, 6].includes(at(day).getUTCDay())) day = addDays(day, 1);
@@ -125,6 +132,7 @@ const ScheduleMeeting = (() => {
       const d = f('date').value, ids = staffList.map((p) => p.id);
       if (!d || d === reasonsFor) return;
       reasonsFor = d;
+      save.disabled = true; // until the ticks are right for this day
       const [grey, leave, tafe] = await Promise.all([
         scheduleAwayOn(ids, [d]),
         ScheduleMenu.onLeave(d),
@@ -133,9 +141,12 @@ const ScheduleMeeting = (() => {
       if (reasonsFor !== d) return; // the day was changed again while this was read
       reasons = { grey, leave, tafe: new Set(tafe.map((t) => t.staff_id)) };
       drawPeople();
+      save.disabled = false;
     }
+    // Somebody on it already stays ticked until the day or time changes
+    const asWas = () => m && f('date').value === from && f('start').value === m.start_time.slice(0, 5) && f('end').value === m.end_time.slice(0, 5);
     const greyOf = (id) => reasons.grey.find((g) => scheduleAwayOverlaps(g, { staff_id: id, assignment_date: f('date').value, start_time: f('start').value, end_time: f('end').value }));
-    const isIn = (id) => (hand.has(id) ? hand.get(id) : inGroup(id, s.who) && (!!m || !greyOf(id)));
+    const isIn = (id) => (hand.has(id) ? hand.get(id) : inGroup(id, s.who) && (!greyOf(id) || (asWas() && inGroup(id, m.who))));
 
     function drawPeople() {
       $('[data-people]').innerHTML = staffList.map((p) => {
@@ -206,7 +217,7 @@ const ScheduleMeeting = (() => {
       overlay.remove();
       const out = done.away.length ? ` Left out ${dayKeyLabel(v.date)}: ${[...new Set(done.away.map((x) => x.why))].map((why) => (why === 'public holiday' ? 'everyone, public holiday' : `${done.away.filter((x) => x.why === why).map((x) => x.name).join(', ')} (${why})`)).join('; ')}.` : '';
       showToast(`${v.title} ${m ? 'saved' : `booked ${s.repeats ? `every ${weekday(v.date)}` : dayKeyLabel(v.date)}`}.${out}`, { ms: out ? 7000 : undefined });
-      try { if ((await Promise.all([askJobs(done.id, done.jobs), onSaved()]))[0]) await onSaved(); } catch (err) { showToast(friendlyError(err), { error: true }); }
+      try { if ((await Promise.all([askJobs(done.id, done.jobs), onSaved()]))[0].length) await onSaved(); } catch (err) { showToast(friendlyError(err), { error: true }); }
     });
 
     drawWords(); drawPeople();
@@ -214,10 +225,10 @@ const ScheduleMeeting = (() => {
     await readDay();
   }
 
-  const repeatsOf = async (a) => read(supabaseClient.from('schedule_meetings').select('title, repeats, starts_on').eq('id', a.meeting_id).single());
+  const repeatsOf = async (a) => read(supabaseClient.from('schedule_meetings').select('title, repeats, starts_on, earlier').eq('id', a.meeting_id).single());
 
   async function takeOff(a, { onSaved = () => {} }) {
-    const m = await repeatsOf(a), day = groupDay(m, a.assignment_date);
+    const m = inWeek(await repeatsOf(a), a.assignment_date), day = groupDay(m, a.assignment_date);
     const done = await choose(`<h2 style="margin-top:0;">Take ${escapeHtml(m.title)} off for everyone?</h2>
       <p class="subtitle" style="margin:0;">${escapeHtml(dayKeyLabel(day))}${m.repeats ? `, and it repeats every ${escapeHtml(weekday(day))}` : ''}.</p>`,
     m.repeats ? [['week', 'Just this week'], ['after', 'This and all after'], ['', 'Cancel']] : [['after', 'Take it off'], ['', 'Cancel']],

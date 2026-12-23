@@ -429,7 +429,7 @@
           // One chip per job per day (names listed on it), leave stays per person.
           const groups = new Map();
           dayAssignments.forEach(a => {
-            const label = a.projects || a.meeting_id ? ScheduleMenu.title(a) : ({ site_inspection: 'Inspection', site_visit: 'Site visit', [SCHEDULE_AWAY]: 'Not available' }[a.block_type] || timeCategoryLabel(a.block_type));
+            const label = a.projects ? projectRef(a.projects) : a.meeting_id ? noJobLabel(a) : ({ site_inspection: 'Inspection', site_visit: 'Site visit', [SCHEDULE_AWAY]: 'Not available' }[a.block_type] || timeCategoryLabel(a.block_type));
             const key = a.project_id || a.meeting_id || a.block_type;
             if (!groups.has(key)) groups.set(key, { label, names: [], away: a.block_type === SCHEDULE_AWAY });
             const first = (((a.profiles && a.profiles.full_name) || 'Staff').split(' ')[0]);

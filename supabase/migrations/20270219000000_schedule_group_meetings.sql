@@ -49,6 +49,7 @@ create table if not exists public.schedule_meetings (
   repeats boolean not null default false,       -- every week; false is one day (until = that day)
   until date,                                   -- the last date it books; null runs until someone stops it
   skipped date[] not null default '{}',         -- weeks taken off for everyone
+  earlier jsonb not null default '[]',          -- weeks still ahead from before a change of day or time: [{ starts_on, last, start_time, end_time }]
   created_by uuid references public.profiles(id) on delete set null,
   created_at timestamptz not null default now(),
   constraint schedule_meetings_times_check check (end_time > start_time)
@@ -71,6 +72,18 @@ alter table public.schedule_repeats add column if not exists meeting_id uuid ref
 create index if not exists schedule_repeats_meeting_id_idx on public.schedule_repeats (meeting_id);
 alter table public.schedule_assignments add column if not exists meeting_id uuid references public.schedule_meetings(id) on delete set null;
 create index if not exists schedule_assignments_meeting_id_idx on public.schedule_assignments (meeting_id);
+
+-- The day and times of a group booking, stretch by stretch: a change made from a later week leaves the
+-- weeks before it as they were. A week belongs to the stretch its Sunday is in.
+create or replace function public.schedule_meeting_weeks(p_meeting uuid)
+returns table (starts_on date, last date, start_time time, end_time time) language sql stable security definer set search_path = public as $$
+  select x.starts_on, x.last, x.start_time, x.end_time from schedule_meetings m, jsonb_to_recordset(m.earlier) x(starts_on date, last date, start_time time, end_time time) where m.id = p_meeting
+  union all
+  select m.starts_on, 'infinity', m.start_time, m.end_time from schedule_meetings m where m.id = p_meeting
+  order by 2;
+$$;
+revoke all on function public.schedule_meeting_weeks(uuid) from public, anon, authenticated;
+grant execute on function public.schedule_meeting_weeks(uuid) to service_role;
 
 -- The day's notes or recording on the Meetings page belong to the group booking, whatever either is called:
 -- one per day, however many people tap Open at once.
@@ -158,7 +171,7 @@ begin
 
   with added as (
     insert into schedule_repeats (staff_id, weekday, start_time, end_time, block_type, note, starts_on, until, skipped, created_by, meeting_id)
-    select p, extract(dow from m.starts_on)::integer, m.start_time, m.end_time, m.kind, m.title, greatest(v_from, m.starts_on), m.until, m.skipped, m.created_by, m.id
+    select p, extract(dow from m.starts_on)::integer, m.start_time, m.end_time, m.kind, m.title, greatest(v_from, (select min(w.starts_on) from schedule_meeting_weeks(m.id) w where w.last >= v_from)), m.until, m.skipped, m.created_by, m.id
       from schedule_meeting_people(m.id) p
      where not exists (select 1 from schedule_repeats r where r.meeting_id = m.id and r.staff_id = p and (r.until is null or r.until >= v_from))
     returning staff_id)
@@ -180,6 +193,8 @@ declare
   v_added integer := 0;
   v_meeting uuid;                       -- item 205
   v_new uuid[];                         -- item 205
+  g schedule_meetings;                  -- item 205
+  w record;                             -- item 205
 begin
   if auth.uid() is not null and not is_pricing_role() then raise exception 'Only Admin, Finance or Sales can change the schedule.'; end if;
   perform pg_advisory_xact_lock(20261228);  -- one fill at a time, so two runs can never book the same week twice
@@ -204,20 +219,29 @@ begin
   for r in select * from schedule_repeats where (p_repeat_id is null or id = p_repeat_id) and (until is null or until >= v_today) loop
     if not exists (select 1 from profiles p where p.id = r.staff_id and p.active) then continue; end if;
     v_last := v_today + greatest(1, least(coalesce(p_weeks, 8), 26)) * 7;
-    -- item 205: one day booked further ahead than that is still booked now
-    if r.meeting_id is not null and r.starts_on > v_last then v_last := r.starts_on; end if;
+    -- item 205: one day booked further ahead than that is still booked now, and nobody goes on past the group
+    if r.meeting_id is not null then
+      select * into g from schedule_meetings where id = r.meeting_id;
+      v_last := least(greatest(v_last, g.starts_on), g.until);
+    end if;
     if r.until is not null and r.until < v_last then v_last := r.until; end if;
     d := greatest(r.starts_on, v_today);
-    d := d + ((r.weekday - extract(dow from d)::integer + 7) % 7);
+    -- item 205: a group booking goes week by week from the Monday, on the day and times of that week's stretch
+    d := case when r.meeting_id is null then d + ((r.weekday - extract(dow from d)::integer + 7) % 7) else date_trunc('week', d)::date end;
     while d <= v_last loop
-      if not (d = any (r.skipped))
+      if r.meeting_id is not null then
+        select * into w from schedule_meeting_weeks(r.meeting_id) x where x.last >= d + 6 limit 1;
+        d := d + extract(isodow from w.starts_on)::integer - 1;
+        r.start_time := w.start_time; r.end_time := w.end_time;
+      end if;
+      if (r.meeting_id is null or (d <= v_last and d >= greatest(r.starts_on, v_today, w.starts_on))) and not (d = any (r.skipped))
          and not exists (select 1 from schedule_assignments a where a.repeat_id = r.id and a.assignment_date = d)
          and schedule_day_off(r.staff_id, d, r.meeting_id is not null) is null then
         insert into schedule_assignments (staff_id, project_id, assignment_date, start_time, end_time, block_type, note, repeat_id, created_by, meeting_id)
         values (r.staff_id, null, d, r.start_time, r.end_time, r.block_type, r.note, r.id, r.created_by, r.meeting_id);
         v_added := v_added + 1;
       end if;
-      d := d + 7;
+      d := case when r.meeting_id is null then d else date_trunc('week', d)::date end + 7;
     end loop;
   end loop;
 
@@ -294,8 +318,9 @@ grant execute on function public.schedule_meeting_jobs(uuid, date, uuid) to auth
 
 -- p: { id (a change), from (the week that was opened), kind, title, place, date, start, end, who,
 --      added [ids], left_out [ids], repeats, until }. A change counts from the week that was opened: that
--- one and every later one, for everybody; earlier ones stay. A booking one person had moved or re-timed by
--- hand keeps its own day and times unless the group's day changes. All or nothing.
+-- one and every later one, for everybody; earlier ones stay. The day and times are only touched when they were
+-- changed. A booking one person had moved or re-timed by hand keeps its own day and times unless the group's
+-- day changes, and a week that was taken off stays off. All or nothing.
 -- Returns { id, away: [{ name, why }] on the first date, jobs: as schedule_meeting_jobs }.
 create or replace function public.schedule_meeting_save(p jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -308,7 +333,9 @@ declare
   v_from date;
   v_repeats boolean := coalesce((p ->> 'repeats')::boolean, false);
   v_until date := nullif(p ->> 'until', '')::date;
-  v_moved boolean := false;
+  w record;
+  v_moved boolean := false;             -- the day changes
+  v_timed boolean := false;             -- the day or the times change
   v_low date;                           -- the first day this change touches
   v_were uuid[] := '{}';
   v_new uuid[];
@@ -345,31 +372,58 @@ begin
     select * into o from schedule_meetings where id = v_id for update;
     if not found then raise exception 'That group booking no longer exists.'; end if;
     v_from := coalesce(nullif(p ->> 'from', '')::date, v_date);
-    if v_from < v_today then raise exception 'That one has already been. Open this week''s or a later one.'; end if;
-    v_moved := v_from <> v_date;
+    if v_from < v_today or o.until < v_today then raise exception 'That one has already been. Open this week''s or a later one.'; end if;
     -- from the Monday of that week: one person's may have been dragged to an earlier day of it
     v_low := greatest(v_today, least(date_trunc('week', v_from)::date, v_date));
+    select * into w from schedule_meeting_weeks(v_id) x where x.last >= date_trunc('week', v_from)::date + 6 limit 1;
+    v_timed := v_from <> v_date or w.start_time <> m.start_time or w.end_time <> m.end_time;
+    v_moved := v_timed and (v_from <> v_date or exists (select 1 from schedule_meeting_weeks(v_id) x where x.last >= v_low and extract(dow from x.starts_on) <> extract(dow from v_date)));
     v_were := array(select distinct a.staff_id from schedule_assignments a where a.meeting_id = v_id and a.assignment_date >= v_low);
-    -- one week of a repeat turned into "just once" stops it there
-    update schedule_meetings set kind = m.kind, title = m.title, place = m.place, start_time = m.start_time, end_time = m.end_time,
-           who = m.who, added = m.added, left_out = m.left_out, repeats = v_repeats, until = v_until,
-           starts_on = v_date,
-           skipped = case when v_moved then '{}' else skipped end
-     where id = v_id returning * into m;
+
     if v_moved then
+      -- a week somebody was taken off stays off on the new day; one they were only dragged in comes back
+      update schedule_repeats r set skipped = array(
+          select distinct case when x < v_low then x else date_trunc('week', x)::date + extract(isodow from v_date)::integer - 1 end from unnest(r.skipped) x
+           where x < v_low or not exists (select 1 from schedule_assignments a where a.repeat_id = r.id and date_trunc('week', a.assignment_date) = date_trunc('week', x)))
+       where r.meeting_id = v_id;
       delete from schedule_assignments where meeting_id = v_id and assignment_date >= v_low;
-    else
+    elsif v_timed then
       update schedule_assignments a set start_time = m.start_time, end_time = m.end_time
-       where a.meeting_id = v_id and a.assignment_date >= v_low and a.start_time = o.start_time and a.end_time = o.end_time;
-      update schedule_assignments a set block_type = m.kind, note = m.title where a.meeting_id = v_id and a.assignment_date >= v_low;
-      if v_until is not null then delete from schedule_assignments where meeting_id = v_id and assignment_date > v_until; end if;
+       where a.meeting_id = v_id and a.assignment_date >= v_low
+         and (a.start_time, a.end_time) = (select x.start_time, x.end_time from schedule_meeting_weeks(v_id) x where x.last >= date_trunc('week', a.assignment_date)::date + 6 limit 1);
+    end if;
+    update schedule_assignments a set block_type = m.kind, note = m.title where a.meeting_id = v_id and a.assignment_date >= v_low;
+    -- past the last date, by the group's own day of that week: one that was dragged a day later stays
+    if v_until is not null and o.repeats then
+      delete from schedule_assignments a where a.meeting_id = v_id and a.assignment_date >= v_low
+        and date_trunc('week', a.assignment_date)::date + (select extract(isodow from x.starts_on)::integer - 1 from schedule_meeting_weeks(v_id) x where x.last >= date_trunc('week', a.assignment_date)::date + 6 limit 1) > v_until;
+    end if;
+
+    -- the weeks before this one, as they were
+    if v_timed then
+      o.earlier := (select coalesce(jsonb_agg(jsonb_build_object('starts_on', x.starts_on, 'last', least(x.last, v_low - 1), 'start_time', x.start_time, 'end_time', x.end_time) order by x.last), '[]'::jsonb)
+        from schedule_meeting_weeks(v_id) x where x.starts_on < v_low and least(x.last, v_low - 1) >= v_today);
+      o.starts_on := v_date; o.start_time := m.start_time; o.end_time := m.end_time;
+    end if;
+    update schedule_meetings set kind = m.kind, title = m.title, place = m.place, who = m.who, added = m.added, left_out = m.left_out,
+           starts_on = o.starts_on, start_time = o.start_time, end_time = o.end_time, earlier = o.earlier,
+           -- one later week turned into "just once" is still a repeat: it stops there
+           repeats = v_repeats or exists (select 1 from schedule_assignments a where a.meeting_id = v_id and a.assignment_date >= v_today and a.assignment_date < v_low), until = v_until,
+           skipped = case when v_moved then array(select distinct case when x < v_low then x else date_trunc('week', x)::date + extract(isodow from v_date)::integer - 1 end from unnest(skipped) x) else skipped end
+     where id = v_id returning * into m;
+    -- the day just picked is on, whatever was taken off that week before
+    if v_date = any (m.skipped) then
+      update schedule_meetings set skipped = array_remove(skipped, v_date) where id = v_id;
+      update schedule_repeats set skipped = array_remove(skipped, v_date) where meeting_id = v_id;
     end if;
     update schedule_repeats r set start_time = m.start_time, end_time = m.end_time, block_type = m.kind, note = m.title,
-           -- someone already taken off from a later week still stops there
-           until = case when r.until is distinct from o.until and r.staff_id not in (select schedule_meeting_people(v_id)) then r.until else v_until end,
            weekday = extract(dow from m.starts_on)::integer,
-           starts_on = case when v_moved then v_date else r.starts_on end,
-           skipped = case when v_moved then '{}' else r.skipped end
+           starts_on = case when v_moved and r.starts_on >= v_low then v_date else r.starts_on end,
+           -- Someone already taken off from a later week still stops there: on a new day, before that week.
+           -- Never the same as the group's own last date, which is how the two are told apart (the fill stops at the group's).
+           until = case when r.until is distinct from o.until and r.staff_id not in (select schedule_meeting_people(v_id))
+                        then (select case when e = v_until then e + 1 else e end from (select case when v_moved then date_trunc('week', r.until + 1)::date - 1 else r.until end) t(e))
+                        else v_until end
      where r.meeting_id = v_id and (r.until is null or r.until >= v_low);
   end if;
 
@@ -378,19 +432,19 @@ begin
   for v_rep in select id from schedule_repeats where meeting_id = m.id and (until is null or until >= v_today) loop
     perform schedule_repeat_fill(v_rep, 8);
   end loop;
-  if not v_repeats and not exists (select 1 from schedule_assignments where meeting_id = m.id and assignment_date = v_date) then
+  if not v_repeats and not exists (select 1 from schedule_assignments where meeting_id = m.id and assignment_date >= v_low) then
     raise exception 'Nobody can be there that day: it is a public holiday, or everyone picked is on leave or at TAFE.';
   end if;
 
   perform schedule_meeting_tell(m.id, array(select x from unnest(v_new) x where not (x = any (v_were))));
-  if v_id is not null and (v_moved or o.start_time <> m.start_time or o.end_time <> m.end_time or o.place is distinct from m.place) then
+  if v_id is not null and (v_timed or o.place is distinct from m.place) then
     perform schedule_meeting_tell(m.id, array(select x from unnest(v_were) x where exists (select 1 from schedule_assignments a where a.meeting_id = m.id and a.staff_id = x and a.assignment_date >= v_low)), true);
   end if;
 
   select jsonb_build_object('id', m.id, 'jobs', schedule_meeting_jobs(m.id, v_low),
-    'away', coalesce((select jsonb_agg(jsonb_build_object('name', p2.full_name, 'why', w) order by p2.full_name)
+    'away', coalesce((select jsonb_agg(jsonb_build_object('name', p2.full_name, 'why', d.why) order by p2.full_name)
       from schedule_meeting_people(m.id) s join profiles p2 on p2.id = s
-      cross join lateral schedule_day_off(s, v_date, true) w where w is not null), '[]'::jsonb))
+      cross join lateral schedule_day_off(s, v_date, true) d(why) where d.why is not null), '[]'::jsonb))
     into v_out;
   return v_out;
 end;
@@ -400,18 +454,18 @@ grant execute on function public.schedule_meeting_save(jsonb) to authenticated;
 
 -- "Start them at 7:30": the jobs the save named start when the group booking finishes, their finish stays.
 -- The client was told the old time, so a job they were told about goes back to not informed. Checked
--- again here, so a job moved in the meantime is left alone. Returns how many moved.
+-- again here, so a job moved in the meantime is left alone. Returns the ones that moved as they were, for Undo.
 create or replace function public.schedule_meeting_start_jobs(p_meeting uuid, p_jobs uuid[])
-returns integer language plpgsql security definer set search_path = public as $$
-declare v_n integer;
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_were jsonb;
 begin
   if auth.uid() is null or not is_pricing_role() then raise exception 'Only Admin, Finance or Sales can change the schedule.'; end if;
-  update schedule_assignments j
-     set start_time = x.after, client_informed_at = null, client_informed_email_id = null
-    from jsonb_to_recordset(schedule_meeting_jobs(p_meeting)) x(id uuid, after time)
-   where j.id = x.id and j.id = any (p_jobs) and x.after is not null;
-  get diagnostics v_n = row_count;
-  return v_n;
+  with x as (select j.id, j.start_time, j.client_informed_at, j.client_informed_email_id, y.after
+      from jsonb_to_recordset(schedule_meeting_jobs(p_meeting)) y(id uuid, after time) join schedule_assignments j on j.id = y.id
+     where j.id = any (p_jobs) and y.after is not null),
+  up as (update schedule_assignments j set start_time = x.after, client_informed_at = null, client_informed_email_id = null from x where j.id = x.id)
+  select coalesce(jsonb_agg(to_jsonb(x) - 'after'), '[]'::jsonb) into v_were from x;
+  return v_were;
 end;
 $$;
 revoke all on function public.schedule_meeting_start_jobs(uuid, uuid[]) from public, anon;
@@ -445,7 +499,8 @@ begin
     delete from schedule_assignments where meeting_id = p_meeting and assignment_date >= case when v_repeats then v_low else sydney_today() end;
     get diagnostics v_n = row_count;
   end if;
-  delete from schedule_meetings m where m.id = p_meeting and m.until is not null
+  -- one week off never ends the group: the weeks after it may be further ahead than is booked yet
+  delete from schedule_meetings m where m.id = p_meeting and (p_scope = 'after' or not v_repeats)
     and not exists (select 1 from schedule_assignments a where a.meeting_id = m.id);
   return v_n;
 end;

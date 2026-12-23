@@ -10,12 +10,12 @@
 async function showMeetingsToday(el, { me, open }) {
   const today = sydneyDateKey(new Date());
   const words = loadJsOnce('/js/time-list.js?v=2', () => typeof timeSpan === 'function');
-  const { data } = await supabaseClient.from('schedule_assignments').select('staff_id, start_time, end_time, schedule_meetings(id, title, place, start_time, end_time)')
+  const { data } = await supabaseClient.from('schedule_assignments').select('staff_id, start_time, end_time, note, schedule_meetings(id, place)')
     .eq('assignment_date', today).eq('block_type', 'meeting').not('meeting_id', 'is', null).order('start_time');
   const byId = new Map();
   (data || []).forEach((a) => {
     const m = a.schedule_meetings;
-    if (!byId.has(m.id)) byId.set(m.id, { ...m, start: a.start_time, end: a.end_time, people: [] });
+    if (!byId.has(m.id)) byId.set(m.id, { ...m, title: a.note, start: a.start_time, end: a.end_time, people: [] });
     byId.get(m.id).people.push(a.staff_id);
   });
   if (!byId.size) { el.innerHTML = ''; return; }
