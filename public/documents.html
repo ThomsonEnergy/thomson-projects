@@ -13,6 +13,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
+<style>
+  /* Add a document is first, so a phone shows it over the library; a laptop has it on the right */
+  @media (min-width: 901px) { #cd-add-col { flex: 0 0 360px; order: 1; } }
+</style>
 </head>
 <body>
   <div class="topbar">
@@ -34,14 +38,7 @@
       </div>
     </div>
     <div class="page-cols">
-      <div class="page-col">
-        <div class="card">
-          <h2>Library</h2>
-          <div id="cd-list"><p class="subtitle">Loading...</p></div>
-          <div id="cd-list-msg"></div>
-        </div>
-      </div>
-      <div class="page-col" style="flex: 0 0 360px">
+      <div class="page-col" id="cd-add-col">
         <div class="card">
           <h2>Add a document</h2>
           <label style="margin-top:0">Title</label>
@@ -52,10 +49,17 @@
           <div id="cd-add-msg"></div>
         </div>
       </div>
+      <div class="page-col">
+        <div class="card">
+          <h2>Library</h2>
+          <div id="cd-list"><p class="subtitle">Loading...</p></div>
+          <div id="cd-list-msg"></div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=180"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/schedule-of-rates.js?v=5"></script>
   <script>
     const esc = escapeHtml;

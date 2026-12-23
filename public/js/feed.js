@@ -9,9 +9,11 @@
 // can edit its text and tags in place (item 166, rpc edit_feed_post and
 // edit_feed_comment; Admin can delete but never edit), which shows "(edited)"
 // by the time. Deleting a post is hold to delete (js/hold-confirm.js).
-// Loaded by home.html and project.html (Feed tab). Needs supabase-client.js
+// Loaded with loadFeed() (supabase-client.js): Home, a job's Feed tab and photo posts, the tag boxes on
+// Updates and ideas. Needs supabase-client.js
 // (supabaseClient, escapeHtml, friendlyError, showToast, loadJsOnce) first.
-// A post with someone tagged can be Urgent (item 162, js/urgent.js, loadUrgent).
+// A post or comment with someone tagged can be Urgent (items 162 and 187, js/urgent.js, loadUrgent).
+// A link with ?post=<id> (and &comment=<id>) opens the feed at that post with its comments showing.
 // Writes feed_posts (create_feed_post, edit_feed_post, delete), feed_likes,
 // feed_comments (insert, edit_feed_comment), feed_mentions (comment tags,
 // seen_at) and project_photos (photos added from the composer).
@@ -68,8 +70,8 @@ function ensureFeedStyles() {
     .fd-bubble { background:var(--surface-2); border:1px solid var(--border); border-radius:4px 14px 14px 14px; padding:8px 12px; min-width:0; flex:1; max-width:680px; }
     .fd-bubble-head { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; margin-bottom:3px; }
     .fd-bubble-text { color:var(--text); line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14px; }
-    .fd-comment-form { display:flex; gap:8px; align-items:center; }
-    .fd-comment-form input { flex:1; margin:0; border-radius:999px; padding-left:14px; }
+    .fd-comment-form { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .fd-comment-form .new-comment-input { flex:1; min-width:140px; margin:0; border-radius:999px; padding-left:14px; }
     .fd-comment-form button { margin:0; white-space:nowrap; }
     .fd-photos { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
     .fd-photos img { width:96px; height:96px; object-fit:cover; border-radius:8px; cursor:pointer; display:block; border:1px solid var(--border); }
@@ -78,6 +80,8 @@ function ensureFeedStyles() {
     .fd-pending > div { position:relative; }
     .fd-pending img { width:64px; height:64px; object-fit:cover; border-radius:6px; display:block; border:1px solid var(--border); }
     .fd-pending button { position:absolute; top:-6px; right:-6px; width:22px; height:22px; padding:0; border-radius:50%; font-size:13px; line-height:20px; margin:0; }
+    .fd-here { animation:fd-here 2.5s ease-out; }
+    @keyframes fd-here { from { outline:3px solid var(--accent); } to { outline:3px solid transparent; } }
     .fd-tag-panel { padding:10px; border:1px solid var(--border); border-radius:8px; max-height:160px; overflow-y:auto; }
   `;
   document.head.appendChild(st);
@@ -222,6 +226,7 @@ async function openFeedPhotoPost(opts) {
   const myUserId = session && session.user && session.user.id;
   const [people] = await Promise.all([feedStaff(), loadUrgent()]);
   const staff = people.filter(s => s.id !== myUserId);
+  if (document.querySelector('.feed-photo-post-overlay')) return; // tapped twice
   const overlay = document.createElement('div');
   overlay.className = 'feed-photo-post-overlay';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:400; display:flex; align-items:center; justify-content:center; padding:16px;';
@@ -344,12 +349,36 @@ function feedEditedMark(row) {
   return row.edited_at ? ` <span class="fd-edited" title="${escapeHtml('Edited ' + feedWhen(row.edited_at))}">(edited)</span>` : '';
 }
 
+// Someone is part way through a comment or an edit in this list, so it should not be redrawn now.
+function feedTyping(el) {
+  return [...el.querySelectorAll('input, textarea')].some(i => i.type !== 'checkbox' && i.value.trim());
+}
+
+// Shows a post that is on the page, its comments open: at the comment when there is one. false when
+// it is not on screen (a closed tile, or the comment is newer than the list).
+function feedShow(el, postId, commentId) {
+  const post = el.querySelector(`.feed-post[data-post-id="${CSS.escape(postId)}"]`);
+  if (!post || !post.offsetParent) return false;
+  const words = commentId && post.querySelector(`.comment-text[data-comment-id="${CSS.escape(commentId)}"]`);
+  if (commentId && !words) return false;
+  if (words) post.querySelector('.feed-comments').style.display = '';
+  const target = words ? words.closest('.fd-bubble') : post;
+  target.scrollIntoView({ block: 'center' });
+  target.classList.add('fd-here');
+  setTimeout(() => target.classList.remove('fd-here'), 2500);
+  return true;
+}
+
 // Renders the posts into `el`. opts: { myUserId, projectId (just this job's
 // posts) or none for the Home feed, isAdmin, limit }. Opening a feed marks
 // the viewer's tags on the posts shown as seen - on a job's feed that's that
 // job's posts, on Home it's the Home-only (non-job) posts, so a job tag stays
 // as a notification until the job itself is opened.
-async function renderFeedList(el, opts) {
+// opts.onDrawn({ posts, seenIds }) runs each time the posts are on screen, redraws included: the posts
+// newest first, and the ids of those whose tags on the viewer were marked as seen.
+// { quiet: true } is a re-read nobody asked for: posts already on screen stay when it fails, or when
+// someone has started writing in the list by the time it comes back.
+async function renderFeedList(el, opts, { quiet = false } = {}) {
   ensureFeedStyles();
   // Kept on the list element so likes, comments and new posts (which all
   // reload the list) keep a longer list; a fresh page starts at 30.
@@ -360,8 +389,20 @@ async function renderFeedList(el, opts) {
     .order('created_at', { ascending: false }).limit(limit);
   q = opts.projectId ? q.eq('project_id', opts.projectId) : q.or('project_id.is.null,show_on_home.eq.true');
   const { data: posts, error } = await q;
-  if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-  if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; return; }
+  if (error) {
+    if (!quiet || !el.querySelector('[data-post-id]')) el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`;
+    return;
+  }
+  // a link to one post: it is on the list even when it is older than the rest
+  const url = new URL(location.href);
+  const linked = url.searchParams.get('post');
+  if (linked && !posts.some(p => p.id === linked)) {
+    const { data: older } = await supabaseClient.from('feed_posts')
+      .select('*, profiles(full_name, photo_url), projects(id, name, job_number, quote_number)').eq('id', linked).maybeSingle();
+    if (older && (!opts.projectId || older.project_id === opts.projectId)) posts.push(older);
+  }
+  const onDrawn = opts.onDrawn || (() => {});
+  if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn({ posts, seenIds: [] }); return; }
 
   const [people] = await Promise.all([feedStaff(), loadUrgent()]);
   const staff = people.filter(p => p.id !== opts.myUserId);
@@ -382,9 +423,11 @@ async function renderFeedList(el, opts) {
   const projectRefOf = (p) => (typeof projectRef === 'function' ? projectRef(p) : (p.name || 'Job'));
   const tagLine = (list) => list.length
     ? `<div class="fd-tags">Tagged ${list.map(t => `<span class="fd-pill">@${escapeHtml((t.profiles && t.profiles.full_name) || 'Someone')}</span>`).join('')}</div>` : '';
-  // Which comment lists were open or shut before a reload (a like, comment or edit), so a
-  // redraw leaves them as they were; a post not drawn before gets the default.
-  const panels = el._feedPanels || {};
+  if (quiet && feedTyping(el)) return;
+  // Which comment lists are open or shut now, so a redraw leaves them as they are; a post not
+  // drawn before gets the default.
+  const panels = {};
+  el.querySelectorAll('.feed-comments').forEach(p => { panels[p.dataset.postId] = p.style.display !== 'none'; });
   el.innerHTML = posts.map(post => {
     const postLikes = (likes || []).filter(l => l.post_id === post.id);
     const iLiked = postLikes.some(l => l.author_id === opts.myUserId);
@@ -426,11 +469,12 @@ async function renderFeedList(el, opts) {
             <div class="fd-comment feed-comment">
               ${feedAvatar(cName, true, c.profiles && c.profiles.photo_url)}
               <div class="fd-bubble">
-                <div class="fd-bubble-head"><span class="fd-name">${escapeHtml(cName)}</span><span class="fd-time">${feedWhen(c.created_at)}${feedEditedMark(c)}</span>${c.author_id === opts.myUserId ? `<button type="button" class="fd-mini comment-edit-btn" data-comment-id="${c.id}" title="Edit your comment">Edit</button>` : ''}</div>
+                <div class="fd-bubble-head"><span class="fd-name">${escapeHtml(cName)}</span><span class="fd-time">${feedWhen(c.created_at)}${feedEditedMark(c)}</span>${c.urgent ? teUrgent.mark : ''}${c.author_id === opts.myUserId ? `<button type="button" class="fd-mini comment-edit-btn" data-comment-id="${c.id}" title="Edit your comment">Edit</button>` : ''}</div>
                 <div class="comment-text" data-comment-id="${c.id}">
                   <div class="fd-bubble-text">${escapeHtml(c.message)}</div>
                   ${tagLine((mentions || []).filter(m => m.comment_id === c.id))}
                 </div>
+                ${c.urgent && c.author_id === opts.myUserId ? teUrgent.seenLine('comment', c.id) : ''}
               </div>
             </div>`;
           }).join('')}
@@ -438,6 +482,7 @@ async function renderFeedList(el, opts) {
             <input class="new-comment-input" data-post-id="${post.id}" placeholder="Write a comment..." />
             <button type="button" class="secondary comment-tag-btn" data-post-id="${post.id}" title="Tag people in this comment" style="padding:8px 12px;">@</button>
             <button type="button" class="secondary send-comment-btn" data-post-id="${post.id}" style="padding:8px 16px;">Send</button>
+            ${teUrgent.tick()}
           </div>
           <div class="fd-tag-panel comment-tag-panel" data-post-id="${post.id}" style="display:none;">
             ${feedTagGrid(staff, 'comment-tag-check', () => ` data-post-id="${post.id}"`)}
@@ -446,15 +491,17 @@ async function renderFeedList(el, opts) {
       </article>`;
   }).join('');
   teUrgent.fill(el);
+  if (linked && (feedShow(el, linked, url.searchParams.get('comment')) || feedShow(el, linked))) {
+    // once: a refresh or Back does not jump there again
+    url.searchParams.delete('post');
+    url.searchParams.delete('comment');
+    history.replaceState(history.state, '', url);
+  }
   if (posts.length >= limit) {
     el.insertAdjacentHTML('beforeend', `<button type="button" class="secondary feed-older-btn" style="width:100%; margin-top:4px;">${opts.projectId ? 'Show older notes' : 'Show older posts'}</button>`);
   }
 
-  const reload = () => {
-    el._feedPanels = {};
-    el.querySelectorAll('.feed-comments').forEach(p => { el._feedPanels[p.dataset.postId] = p.style.display !== 'none'; });
-    return renderFeedList(el, opts);
-  };
+  const reload = () => renderFeedList(el, opts);
   const olderBtn = el.querySelector('.feed-older-btn');
   if (olderBtn) olderBtn.addEventListener('click', () => {
     olderBtn.disabled = true;
@@ -488,6 +535,7 @@ async function renderFeedList(el, opts) {
   el.querySelectorAll('.comment-tag-check').forEach(c => c.addEventListener('change', () => {
     const n = el.querySelectorAll(`.comment-tag-check[data-post-id="${c.dataset.postId}"]:checked`).length;
     el.querySelector(`.comment-tag-btn[data-post-id="${c.dataset.postId}"]`).textContent = n ? `@ ${n}` : '@';
+    teUrgent.aim(c.closest('.feed-comments'), n > 0);
   }));
   el.querySelectorAll('.send-comment-btn').forEach(btn => btn.addEventListener('click', async () => {
     const postId = btn.dataset.postId;
@@ -496,7 +544,7 @@ async function renderFeedList(el, opts) {
     if (!message) return;
     btn.disabled = true;
     const { data: comment, error: cErr } = await supabaseClient.from('feed_comments')
-      .insert({ post_id: postId, author_id: opts.myUserId, message }).select('id').single();
+      .insert({ post_id: postId, author_id: opts.myUserId, message, urgent: teUrgent.ticked(btn.parentElement) }).select('id').single();
     if (cErr) { showToast(friendlyError(cErr), { error: true }); btn.disabled = false; return; }
     const tagged = [...el.querySelectorAll(`.comment-tag-check[data-post-id="${postId}"]:checked`)].map(c => c.value);
     if (tagged.length) {
@@ -534,6 +582,7 @@ async function renderFeedList(el, opts) {
       .eq('profile_id', opts.myUserId).is('seen_at', null).in('post_id', seenIds)
       .then(() => {}, () => {});
   }
+  onDrawn({ posts, seenIds });
 
   // Delete is hold to delete (docs/MOTION.md move 2), no popup.
   await holdReady;

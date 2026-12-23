@@ -1,8 +1,9 @@
 # 186. Edit Knowledge in place
 
-**Status:** Building in `claude/ecstatic-knuth-omer30`.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A32, migration 20270211000000.
 
-**Stage:** building
+**Stage:** live
+
 **By:** Cooper
 
 **The idea (Cooper, 22 Dec 2026):** when editing something in Knowledge, tap where the writing is and edit it like a regular note.

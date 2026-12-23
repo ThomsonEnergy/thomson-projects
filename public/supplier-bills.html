@@ -75,6 +75,7 @@
         <button type="button" class="secondary" data-f="aside">Put aside</button>
         <button type="button" class="secondary" data-f="all">All</button>
       </div>
+      <div id="sb-no-po" style="display:none; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;"><strong id="sb-no-po-text"></strong><button type="button" class="secondary btn-sm" id="sb-show-all">Show all</button></div>
       <div id="sb-list"><p class="subtitle">Loading...</p></div>
     </div>
     <div class="sb-view">
@@ -83,8 +84,9 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=180"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/theme.js?v=2"></script>
+  <script src="/js/po-bills-match.js?v=4"></script>
   <script>
     const FILTERS = {
       check: ['to_check', 'failed'],
@@ -95,6 +97,8 @@
     };
     const STATUS_TEXT = { pending: 'Waiting to be read', processing: 'Being read', to_check: 'To check', failed: 'Could not be read', saved: 'Saved', duplicate: 'Duplicate', not_a_bill: 'Not a bill' };
     let all = [], filter = 'check', suppliers = [], openPOs = [], canPay = false;
+    // ?no_po=<supplier ids>, from a job's Purchase Orders tab (item 191): just those suppliers' bills with no sure PO
+    let noPoSuppliers = (new URLSearchParams(location.search).get('no_po') || '').split(',').filter(Boolean);
     const esc = (s) => escapeHtml(s == null ? '' : String(s));
     const dateText = (iso) => iso ? new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 
@@ -202,7 +206,11 @@
 
     function render() {
       const statuses = FILTERS[filter];
-      const rows = statuses ? all.filter(i => statuses.includes(i.status)) : all;
+      const onlyNoPo = filter === 'check' && noPoSuppliers.length > 0;
+      const rows = onlyNoPo ? all.filter(i => noPoSuppliers.includes(i.supplier_id) && billCanBeMatched(i) && billHasNoPo(i))
+        : statuses ? all.filter(i => statuses.includes(i.status)) : all;
+      document.getElementById('sb-no-po').style.display = onlyNoPo ? 'flex' : 'none';
+      document.getElementById('sb-no-po-text').textContent = `${rows.length} bill${rows.length === 1 ? '' : 's'} with no PO, from ${noPoSuppliers.length === 1 ? 'this supplier' : 'these suppliers'}`;
       const counts = {};
       Object.entries(FILTERS).forEach(([k, st]) => { counts[k] = st ? all.filter(i => st.includes(i.status)).length : all.length; });
       document.querySelectorAll('#sb-filters button').forEach(b => {
@@ -211,7 +219,7 @@
       });
       const listEl = document.getElementById('sb-list');
       if (!rows.length) {
-        listEl.innerHTML = `<p class="subtitle">${filter === 'check' ? 'Nothing to check. New bills emailed to invoice@ show up here within about 5 minutes.' : 'Nothing here.'}</p>`;
+        listEl.innerHTML = `<p class="subtitle">${onlyNoPo ? 'All done: every bill from here has its PO.' : filter === 'check' ? 'Nothing to check. New bills emailed to invoice@ show up here within about 5 minutes.' : 'Nothing here.'}</p>`;
         return;
       }
       listEl.innerHTML = rows.map(itemHtml).join('');
@@ -357,15 +365,23 @@
       });
     }
 
+    const INBOX_LIMIT = 300;
     async function load() {
+      const inboxQuery = () => supabaseClient.from('supplier_bill_inbox').select('*, bill:supplier_bills!supplier_bill_inbox_bill_id_fkey(paid)').order('created_at', { ascending: false });
       const [inbox, sup, pos] = await Promise.all([
         // deleted ones stay in the table (so the mailbox search does not bring them back) but never show
-        supabaseClient.from('supplier_bill_inbox').select('*, bill:supplier_bills!supplier_bill_inbox_bill_id_fkey(paid)').neq('status', 'deleted').order('created_at', { ascending: false }).limit(300),
+        inboxQuery().neq('status', 'deleted').limit(INBOX_LIMIT),
         supabaseClient.from('suppliers').select('id, name').order('name'),
         supabaseClient.from('purchase_orders').select('id, po_number, description, supplier_id, status, projects(name, job_number, quote_number)').is('closed_at', null).order('created_at', { ascending: false }),
       ]);
       if (inbox.error) { document.getElementById('sb-list').innerHTML = `<div class="error-box">${esc(inbox.error.message)}</div>`; return; }
-      all = inbox.data || []; suppliers = sup.data || []; openPOs = pos.data || [];
+      const items = inbox.data || [];
+      // the bills this page was opened for, however old: the read above stops at the newest ones
+      if (noPoSuppliers.length && items.length === INBOX_LIMIT) {
+        const { data: older } = await inboxQuery().eq('status', 'to_check').in('supplier_id', noPoSuppliers).lt('created_at', items[items.length - 1].created_at).limit(200);
+        items.push(...(older || []));
+      }
+      all = items; suppliers = sup.data || []; openPOs = pos.data || [];
       render();
     }
 
@@ -390,6 +406,7 @@
         document.querySelectorAll('#sb-filters button').forEach(x => x.classList.toggle('active', x === b));
         render();
       }));
+      document.getElementById('sb-show-all').addEventListener('click', () => { noPoSuppliers = []; history.replaceState(null, '', location.pathname); render(); });
       await load();
       // bills being read move to To check on their own
       setInterval(() => { if (all.some(i => i.status === 'pending' || i.status === 'processing')) load(); }, 20000);

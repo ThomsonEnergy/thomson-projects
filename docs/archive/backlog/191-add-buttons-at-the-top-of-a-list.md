@@ -1,8 +1,9 @@
 # 191. Add buttons at the top of a list, not the bottom
 
-**Status:** Building in `claude/sweet-mendel-q6lj07`. Approved 23 Dec 2026 (Cooper), ahead of item 174.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A10. No migration.
 
-**Stage:** building
+**Stage:** live
+
 **By:** Cooper
 
 **The problem (Cooper, 23 Dec 2026):** on a job's Purchase Orders tab, Create purchase order is under the last order, so a job with a lot of orders means scrolling to the end every time. Bring it to the top, and do the same wherever else it happens.
@@ -23,6 +24,8 @@
 How: `project.html` takes no new inline code, so `loadPurchaseOrders` and the tab's markup move out into new `public/js/job-pos.js` and the page gets smaller. The sticky heading is a few lines in `public/css/job.css`. `settings.html` only has lines moved. Nothing about how a PO is made, received or costed changes.
 
 **Settled (Cooper, 23 Dec 2026: yes):** a bill with no clear PO is counted today on every open order from that supplier (`billsToMatchNote`), so the same bill shows several times on the tab. One line at the top of the tab, "5 supplier bills need a PO", counts each bill once and opens the list to pick the PO. A bill whose PO is sure keeps its note on that order. How bills are matched, approved or paid does not change.
+
+**Added the same day (Cooper):** the same single line on the main Purchase Orders page (`public/purchase-orders.html`).
 
 **Later, not here:** Save always in view on the client card (`clients.html`, Save client is under every contact and site): after items 179 and 181 are in. The Products list in Settings (`settings-products.js`, its add row is last in the table): with item 171, which changes that card. Overheads: item 100 rebuilds it.
 

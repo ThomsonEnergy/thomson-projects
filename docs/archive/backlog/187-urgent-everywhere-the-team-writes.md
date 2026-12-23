@@ -1,8 +1,9 @@
 # 187. Urgent everywhere the team writes to each other
 
-**Status:** Building in `claude/confident-brahmagupta-bhxaf9`.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A20, migration 20270214000000.
 
-**Stage:** building
+**Stage:** live
+
 **By:** Cooper
 
 **Build with:** item 189 as well (last 5 jobs in the search box), one chat, order 187, 189, 181 (Cooper, 23 Dec 2026). All three move the `supabase-client.js` version number: change it once.

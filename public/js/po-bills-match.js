@@ -1,9 +1,10 @@
 // Emailed bills waiting to be matched to a PO, shown where the people who know the job are: on the
 // PO page (item 83, owner 13 Nov 2026: sales staff know which bill is for which PO). Loaded by
-// purchase-order.html, purchase-orders.html and project.html.
+// purchase-order.html, purchase-orders.html, project.html and supplier-bills.html.
 //
 // A bill emailed to invoice@ whose supplier is known but whose PO is not sure (no PO number on it,
-// or a number that is not that supplier's) shows on every open PO of that supplier; one whose PO is
+// or a number that is not that supplier's) shows on the page of every open PO of that supplier, and
+// once above a list of POs (item 191); one whose PO is
 // sure (our PO number is on it) shows on that PO only, waiting for its one tap. Reads
 // supplier_bill_inbox (pricing roles). "This bill is for PO2009" is the same save as the Emailed
 // bills page (supplier-bill-inbox 'save', the total confirmed first). Writes nothing itself.
@@ -12,24 +13,46 @@
 // credit note or a statement). supplierIds null = every supplier.
 async function loadBillsToMatch(supplierIds) {
   let q = supabaseClient.from('supplier_bill_inbox')
-    .select('id, supplier_id, po_id, match_confidence, match_reason, po_candidates, file_path, file_name, email_from, received_at, created_at, extracted')
+    .select('id, status, attachment_part_id, supplier_id, po_id, match_confidence, match_reason, po_candidates, file_path, file_name, email_from, received_at, created_at, extracted')
     .eq('status', 'to_check').not('supplier_id', 'is', null).neq('attachment_part_id', 'none')
     .order('received_at', { ascending: false }).limit(200);
   if (supplierIds && supplierIds.length) q = q.in('supplier_id', supplierIds);
   const { data, error } = await q;
   if (error) { console.error('bills to match:', error.message); return []; }
-  return (data || []).filter(r => r.extracted && r.extracted.bill_number !== undefined && (r.extracted.document_type || 'invoice') === 'invoice');
+  return (data || []).filter(billCanBeMatched);
+}
+
+// Waiting, supplier known, read, and an invoice. Emailed bills uses it too, so its list is the same bills.
+function billCanBeMatched(row) {
+  return row.status === 'to_check' && !!row.supplier_id && row.attachment_part_id !== 'none' && !!row.extracted && row.extracted.bill_number !== undefined && (row.extracted.document_type || 'invoice') === 'invoice';
+}
+
+// No PO is sure for this bill: a person says which one it is for.
+function billHasNoPo(row) {
+  return row.match_confidence !== 'confident';
+}
+
+// One line for the bills on a list of POs that have no sure PO, each counted once (item 191). It
+// opens Emailed bills showing just these suppliers' ones, where the PO is picked.
+function billsWithNoPoLine(rows) {
+  const suppliers = [...new Set(rows.map(r => r.supplier_id))];
+  return `<a class="po-no-po" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 10px; margin-bottom:8px; padding:10px 14px; border-radius:var(--radius); background:var(--amber-dim); color:var(--amber); text-decoration:none;" href="/supplier-bills.html?no_po=${suppliers.map(encodeURIComponent).join(',')}"><strong>${rows.length} supplier bill${rows.length === 1 ? ' needs' : 's need'} a PO</strong> <span class="subtitle" style="margin:0;">Pick the PO &rarr;</span></a>`;
 }
 
 // The bills that belong on one PO's page: sure ones for this PO, unsure ones from its supplier.
 function billsToMatchFor(rows, po) {
   if (!po || !po.supplier_id || po.closed_at) return [];
-  return (rows || []).filter(r => r.supplier_id === po.supplier_id && (r.match_confidence === 'confident' ? r.po_id === po.id : true));
+  return (rows || []).filter(r => r.supplier_id === po.supplier_id && (billHasNoPo(r) || r.po_id === po.id));
+}
+
+// The ones sure for this PO. A list of POs shows only these on a row; the rest are in the one line above it.
+function sureBillsFor(rows, po) {
+  return billsToMatchFor(rows, po).filter(r => !billHasNoPo(r));
 }
 
 // "1 bill to match" for a PO row on a list, or '' when none.
 function billsToMatchNote(rows, po) {
-  const n = billsToMatchFor(rows, po).length;
+  const n = sureBillsFor(rows, po).length;
   return n ? `<span style="color:var(--amber); font-weight:600;">${n} bill${n === 1 ? '' : 's'} to match</span>` : '';
 }
 

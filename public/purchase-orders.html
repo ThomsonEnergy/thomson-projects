@@ -40,7 +40,7 @@
       <div class="grid cols-3" id="po-tiles" style="flex:1 1 420px; max-width:860px;">
         <div class="stat po-tile" data-tab="waiting" role="button" tabindex="0" title="Ordered, not all in yet"><div class="label">Waiting on delivery</div><div class="value" id="stat-waiting">-</div></div>
         <div class="stat po-tile" data-tab="bills" role="button" tabindex="0" title="A bill line not on the PO or charged more"><div class="label">Bills needing a decision</div><div class="value" id="stat-bills">-</div></div>
-        <div class="stat po-tile" data-tab="match" role="button" tabindex="0" title="An emailed bill with no PO number on it: say which PO it is for" style="display:none;"><div class="label">Bills to match</div><div class="value" id="stat-match">-</div></div>
+        <div class="stat po-tile" data-tab="match" role="button" tabindex="0" title="Emailed bills waiting for a PO: pick it, or save the one we are sure of" style="display:none;"><div class="label">Bills to match</div><div class="value" id="stat-match">-</div></div>
         <div class="stat po-tile" data-tab="unallocated" role="button" tabindex="0" title="Gear that arrived and nobody knew where it goes: send it to a job or Stock" style="display:none;"><div class="label">Unallocated gear</div><div class="value" id="stat-unallocated" style="color:var(--red);">-</div></div>
       </div>
       <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; flex:1 1 100%;">
@@ -65,15 +65,15 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=180"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/email-compose.js?v=20"></script>
-  <script src="/js/po-bills-match.js?v=2"></script>
+  <script src="/js/po-bills-match.js?v=4"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     // The list: open POs load first (lines and bill states, no bill lines); Closed loads when asked
     // for. Everything about one PO happens on purchase-order.html. Backlog item 31.
     let openPos = [];
-    let toMatch = []; // emailed bills with no sure PO (js/po-bills-match.js, item 83), pricing roles
+    let toMatch = []; // emailed bills waiting for a PO (js/po-bills-match.js, item 83), pricing roles
     let closedPos = null; // loaded on the Closed tab
     let myRole = 'staff';
     let tab = 'open';
@@ -115,7 +115,7 @@
     }
 
     const needsDecision = (po) => (po.supplier_bills || []).some(poBillNeedsDecision);
-    const needsMatch = (po) => billsToMatchFor(toMatch, po).length > 0;
+    const needsMatch = (po) => sureBillsFor(toMatch, po).length > 0;
     const isReady = (po) => !po.closed_at && po.status === 'received' && (po.purchase_order_line_items || []).length > 0;
     const isWaiting = (po) => !po.closed_at && !isReady(po);
     // item 129: arrived with no home (Don't know on Gear arrived)
@@ -173,12 +173,15 @@
           (po.description || '').toLowerCase().includes(q)
         );
       }
+      // Bills with no sure PO: one line above the orders, each counted once (item 191). Not in a search, which is for a PO.
+      const noPo = (tab === 'open' || tab === 'match') && !q ? toMatch.filter(billHasNoPo) : [];
+      const noPoLine = noPo.length ? billsWithNoPoLine(noPo) : '';
       if (!rows.length) {
         const empty = { open: 'No open purchase orders.', waiting: 'Nothing waiting on delivery.', bills: 'No bills need a decision.', match: 'No emailed bills waiting for a PO.', unallocated: 'No unallocated gear.', closed: 'No closed purchase orders.' }[tab];
-        listEl.innerHTML = `<p class="subtitle">${q ? 'No purchase orders match.' : empty}</p>`;
+        listEl.innerHTML = noPoLine + (noPoLine && tab === 'match' ? '' : `<p class="subtitle">${q ? 'No purchase orders match.' : empty}</p>`);
         return;
       }
-      listEl.innerHTML = rows.map(po => renderPoRow(po, { note: billsToMatchNote(toMatch, po) })).join('')
+      listEl.innerHTML = noPoLine + rows.map(po => renderPoRow(po, { note: billsToMatchNote(toMatch, po) })).join('')
         + (tab === 'closed' && rows.length >= 300 ? '<p class="subtitle">Showing the last 300 closed. Search for an older one by PO number.</p>' : '');
     }
 

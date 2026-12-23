@@ -1,10 +1,12 @@
 # 169. Site report double ups
 
-**Status:** Building in `claude/amazing-shannon-j9547z` (approved 22 Dec 2026, Jasper).
+**Status:** Built, on `staging` (PR 1128), held out of the 23 Dec 2026 release: the AI read has never run (no key on the test site). Test it there first.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Jasper
+
+**Going live later:** its code is on `staging` only (`main` was released without it on 23 Dec 2026, Cooper). Production already has later migrations, so `supabase db push` needs `--include-all` for 20270210000000 (backup first: stock and job costs), and `supabase-client.js` needs a new `?v=`.
 
 **From the report (Jasper, 21 Dec 2026, record 1395fbd1):** when two crew write a Site report (built 151) on the same job, the same work and parts can be counted twice. Wanted: an AI reads all the reports together and goes by the wording. "I did x" from one and "we did x and y" from another is x and y once. "I did x" from one and "I did x and y" from another is 2 x and y. Anything it is not sure of is flagged for the office to check, and one overview report is written from all of them.
 
@@ -27,7 +29,7 @@
 4. An unclear line shows "check: possible double up"; as Admin, Count once or Keep both clears it and costs follow; as a tech the buttons are not there.
 5. The Work completed note on the invoice uses the combined report.
 
-Touches: `public/project.html` (`?v=` only), `public/js/site-reports-list.js`, `public/js/site-report.js`, `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `netlify/functions/generate-invoice-notes.js`, a prompt in `agents/prompts/`, likely one migration (a combined report and a flag on `site_reports`).
+Touches: `public/project.html` and `public/my-day.html` (`?v=` only), `public/js/supabase-client.js` (`?v=` of `site-report.js`, so its own `?v=` on all 61 pages), `public/js/site-reports-list.js`, `public/js/site-report.js`, new `netlify/functions/site-report-combine-background.js`, new `netlify/functions/_shared/site-report-combine.js`, `netlify/functions/generate-invoice-notes.js`, new `agents/prompts/site-report-combine.js`, `agents/prompts/site-report-sort.js`, new `agents/evals/site-report-combine/`, migration 20270210000000 (`site_report_days`, `site_report_doubles`, `site_report_save` changed).
 
 Overlaps: none building on these files (checked 22 Dec 2026). Item 154 numbers 4 and 5 read site reports.
 

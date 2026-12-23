@@ -84,9 +84,13 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=180"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
+  <script src="/js/urgent.js?v=2"></script>
+  <script src="/js/report-replies.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
+    let myUserId = null, people = []; // people: active staff, who a reply can be for
+
     async function syncToRepo() {
       try {
         const { data: { session } } = await supabaseClient.auth.getSession();
@@ -148,8 +152,9 @@
       const claudeStyle = c.author_type === 'claude' ? 'background:var(--panel-2, rgba(127,127,127,0.08));' : '';
       return `
         <div style="border-radius:6px; padding:8px 10px; margin-top:6px; ${claudeStyle} border:1px solid var(--border);">
-          <p class="subtitle" style="margin:0 0 4px; font-size:12px;"><strong style="color:var(--text);">${escapeHtml(who)}</strong> &middot; ${new Date(c.created_at).toLocaleString('en-AU')}</p>
+          <p class="subtitle" style="margin:0 0 4px; font-size:12px;"><strong style="color:var(--text);">${escapeHtml(who)}</strong> &middot; ${new Date(c.created_at).toLocaleString('en-AU')}${c.urgent ? ' ' + teUrgent.mark : ''}</p>
           <p style="margin:0; white-space:pre-wrap;">${escapeHtml(c.body)}</p>
+          ${c.urgent && c.author_id === myUserId ? teUrgent.seenLine('report', c.id) : ''}
         </div>`;
     }
 
@@ -177,10 +182,7 @@
           </div>
           <div style="margin-top:12px; border-top:1px solid var(--border); padding-top:10px;">
             ${reportComments.length ? reportComments.map(c => commentHtml(c, staffName)).join('') : `<p class="subtitle" style="margin:0; font-size:12px;">No comments yet.</p>`}
-            <div style="display:flex; gap:8px; margin-top:8px;">
-              <input type="text" class="comment-input" data-id="${r.id}" placeholder="Reply..." style="flex:1; margin:0;" />
-              <button type="button" class="secondary comment-btn" data-id="${r.id}" style="font-size:12px; padding:6px 10px; white-space:nowrap;">Reply</button>
-            </div>
+            ${reportReplyForm(r, people, myUserId)}
           </div>
         </div>`;
     }
@@ -188,9 +190,10 @@
     async function loadReports() {
       const [{ data: reports, error }, { data: staff }, { data: comments }] = await Promise.all([
         supabaseClient.from('bug_reports').select('*').order('created_at', { ascending: false }),
-        supabaseClient.from('profiles').select('id, full_name'),
+        supabaseClient.from('profiles').select('id, full_name, active').order('full_name'),
         supabaseClient.from('bug_report_comments').select('*').order('created_at', { ascending: true }),
       ]);
+      people = (staff || []).filter(s => s.active);
       if (error) {
         document.getElementById('open-list').innerHTML = `<div class="error-box">${error.message}</div>`;
         return;
@@ -282,25 +285,14 @@
           await syncToRepo();
         });
       });
-      document.querySelectorAll('.comment-btn').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const input = document.querySelector(`.comment-input[data-id="${btn.dataset.id}"]`);
-          const body = input.value.trim();
-          if (!body) return;
-          const { data: { user } } = await supabaseClient.auth.getUser();
-          const { error: cErr } = await supabaseClient.from('bug_report_comments').insert({
-            report_id: btn.dataset.id, author_type: 'staff', author_id: user.id, body,
-          });
-          if (cErr) { alert(cErr.message); return; }
-          await loadReports();
-          await syncToRepo();
-        });
-      });
+      wireReportReplies(document, people, myUserId, async () => { await loadReports(); await syncToRepo(); });
+      teUrgent.fill();
     }
 
     (async function () {
       const session = await requireLogin();
       if (!session) return;
+      myUserId = session.user.id;
       syncThemeFromProfile();
       renderMainNav(null);
       document.getElementById('logout-link').addEventListener('click', async (e) => {
@@ -309,6 +301,7 @@
         window.location.href = '/login.html';
       });
       await loadReports();
+      showLinkedReport();
     })();
   </script>
 </body>
