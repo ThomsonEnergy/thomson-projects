@@ -61,6 +61,7 @@ exports.handler = async (event) => {
       inWindow(supabaseAdmin.from('project_field_notes').select('note, created_at').eq('project_id', projectId)).order('created_at'),
       inWindow(supabaseAdmin.from('feed_posts').select('message, created_at').eq('project_id', projectId)).order('created_at'),
       supabaseAdmin.from('job_tasks').select('description, notes, completed_at').eq('project_id', projectId).eq('completed', true)
+        .neq('task_type', 'leaving') // gear packed before leaving is not work done
         .gt('completed_at', since || '1970-01-01').lte('completed_at', until || new Date().toISOString()).order('completed_at'),
     ]);
 

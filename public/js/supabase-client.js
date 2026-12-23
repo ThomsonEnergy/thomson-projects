@@ -5996,8 +5996,9 @@ function wirePanelJobSearch(overlay, ids, onPick) {
     if (q.length < 2) { resultsEl.innerHTML = ''; return; }
     timer = setTimeout(async () => {
       const results = await searchProjects(q);
+      if (!results.length) { resultsEl.innerHTML = '<p class="subtitle">No matches.</p>'; return; }
       resultsEl.innerHTML = `<div style="border:1px solid var(--border); border-radius:8px; margin-top:6px;">
-        ${results.map(p => `<div class="pjs-pick" data-id="${p.id}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))}</div>`).join('')}
+        ${results.map(p => `<div class="pjs-pick" data-id="${p.id}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))}${p.client_name ? ` <span style="color:var(--muted);">${escapeHtml(p.client_name)}</span>` : ''}</div>`).join('')}
       </div>`;
       resultsEl.querySelectorAll('.pjs-pick').forEach(row => {
         row.addEventListener('click', () => {
@@ -6801,7 +6802,7 @@ function loadJsOnce(src, isLoaded) {
   }).finally(() => { delete coming[src]; }));
 }
 // js/urgent.js. No signal: the page draws without the Urgent parts.
-const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).catch(() => {
+const loadUrgent = () => loadJsOnce('/js/urgent.js?v=3', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
 // js/feed.js: the feed, photo posts and tag boxes.
