@@ -3,9 +3,9 @@
 // clocked in to a job. Leaves nothing changed: the tag tick is put back, and so is the order.
 module.exports = async (page, { base, shot }) => {
   const must = (ok, why) => { if (!ok) throw new Error(why); };
-  const tile = (k) => `.home-tile[data-tile="${k}"]`;
+  const tile = (k) => `.te-tile[data-tile="${k}"]`;
   const isOpen = (k) => page.$eval(tile(k), (e) => e.classList.contains('open'));
-  const filled = () => page.waitForFunction(() => ['schedule', 'attention', 'feed'].every((k) => !document.querySelector(`.home-tile[data-tile="${k}"] .ht-line .te-shimmer`)), null, { timeout: 20000 });
+  const filled = () => page.waitForFunction(() => ['schedule', 'attention', 'feed'].every((k) => !document.querySelector(`.te-tile[data-tile="${k}"] .ht-line .te-shimmer`)), null, { timeout: 20000 });
   const tap = async (k) => { await page.click(`${tile(k)} .ht-title`); await page.waitForTimeout(600); };
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -13,7 +13,7 @@ module.exports = async (page, { base, shot }) => {
   await filled();
 
   // 1. every tile closed, the feed not fetched, the job in one card
-  must(!(await page.$('.home-tile.open')), 'every tile should start closed');
+  must(!(await page.$('.te-tile.open')), 'every tile should start closed');
   must(!(await page.evaluate(() => typeof renderFeedList === 'function')), 'the feed should not load until it is opened');
   must(/^\/project\.html\?id=/.test(await page.getAttribute('#clock-job', 'href')), 'the top of the job card should open the job');
   must(await page.locator('.home-clock.on button:visible').count() >= 5, 'Packing, Travelling, On site, Switch job and Clock out sit in the card');

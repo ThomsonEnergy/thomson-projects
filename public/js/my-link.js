@@ -66,7 +66,7 @@ async function loadMyLink() {
     </div>
     <div id="ml-qr-box" style="display:none; margin-top:10px; padding:14px; background:#fff; border-radius:8px; text-align:center;"></div>
     <input id="ml-url" readonly value="${escapeHtml(url)}" style="display:none; margin-top:8px; font-size:12px;" />`;
-  el.closest('.home-tile').style.display = '';
+  el.closest('.te-tile').style.display = '';
   // if the phone will not copy or share by itself, the link is shown to copy by hand
   const showUrl = () => { const box = el.querySelector('#ml-url'); box.style.display = ''; box.focus(); box.select(); };
   el.querySelector('#ml-copy').addEventListener('click', async () => {

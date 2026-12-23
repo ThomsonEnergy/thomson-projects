@@ -135,12 +135,12 @@ function jobCostBarsHtml(m) {
   const colour = over ? 'var(--red)' : 'var(--green)';
   const bar = (pct, fill) => `<div style="background:var(--surface-2); border-radius:999px; height:10px; overflow:hidden;"><div style="background:${fill}; width:${Math.round(pct)}%; height:100%; border-radius:999px;"></div></div>`;
   return `
-    <div class="card" style="margin-top:20px;">
+    <div class="card" data-in="costs" style="margin-top:20px;">
       <h2>Progress</h2>
       <div class="progress-track"><div class="progress-fill" style="width:${m.pctInvoiced}%"></div></div>
       <p class="subtitle" style="margin:8px 0 0;">${m.pctInvoiced}% invoiced (${money(m.invoiced)} of ${money(m.quoted)})</p>
     </div>
-    <div class="card" style="margin-top:20px;">
+    <div class="card" data-in="costs" style="margin-top:20px;">
       <h2 style="margin-bottom:14px;">Estimated vs accrued cost</h2>
       <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span class="subtitle">Estimated</span><span style="font-weight:600;">${money(m.estimate)}</span></div>
       <div style="margin-bottom:14px;">${bar((m.estimate / max) * 100, 'var(--muted)')}</div>
@@ -188,7 +188,7 @@ function jobSplitRingHtml(m, price, emptyText) {
 // the Job split only, drawn by fillJobMoney once Left to invoice has landed.
 function jobSplitCardsHtml(m) {
   if (m.quoteFree) {
-    return `<div class="card"><h2>Job split</h2><p class="subtitle" style="margin:0 0 12px;">Real spend so far against what the job is invoiced for.</p><div id="job-split-ring"><p class="subtitle">Working it out...</p></div></div>`;
+    return `<div class="card" data-in="costs"><h2>Job split</h2><p class="subtitle" style="margin:0 0 12px;">Real spend so far against what the job is invoiced for.</p><div id="job-split-ring"><p class="subtitle">Working it out...</p></div></div>`;
   }
   const quotedRing = jobRingHtml([
     { label: 'Materials', amount: m.materialEstimate, colour: 'var(--accent)' },
@@ -198,7 +198,7 @@ function jobSplitCardsHtml(m) {
   const jobRing = m.unread ? '<p class="subtitle">The job\'s costs could not be read. Reload the page.</p>'
     : jobSplitRingHtml(m, m.quoted, m.quoted > 0 ? `Accrued cost (${money(m.actual)}) has passed the quoted total (${money(m.quoted)}) - no split to show.` : 'Add quoted amounts to a stage to see the split.');
   return `
-    <div class="grid ${m.isJob ? 'cols-2' : ''}">
+    <div class="grid ${m.isJob ? 'cols-2' : ''}" data-in="costs">
       <div class="card"><h2>Quoted split</h2>${quotedRing}</div>
       ${m.isJob ? `<div class="card"><h2>Job split</h2><p class="subtitle" style="margin:0 0 12px;">Same breakdown, from real spend so far.</p>${jobRing}</div>` : ''}
     </div>`;
@@ -212,11 +212,11 @@ function jobLabourCardHtml(m, pricingVisible) {
   if (!budgeted && !(m.hours > 0)) return '';
   const cost = pricingVisible ? `<p style="margin:10px 0 0; font-size:14px;">Labour so far ${money(m.labour)} <span class="subtitle">(wages + direct overheads)</span></p>${jobInclOverheads(m.labour + m.indirect)}` : '';
   if (!budgeted) {
-    return `<div class="card"><h2 style="margin-bottom:2px;">Labour</h2><p class="subtitle" style="margin:0;">${m.hours.toFixed(1)} hrs logged.</p>${cost}</div>`;
+    return `<div class="card" data-in="costs"><h2 style="margin-bottom:2px;">Labour</h2><p class="subtitle" style="margin:0;">${m.hours.toFixed(1)} hrs logged.</p>${cost}</div>`;
   }
   const colour = m.overBudget ? 'var(--red)' : 'var(--green)';
   return `
-    <div class="card">
+    <div class="card" data-in="costs">
       <h2 style="margin-bottom:2px;">Overall labour budget</h2>
       <p class="subtitle" style="margin-bottom:14px;">${m.hours.toFixed(1)} hrs logged - ${m.quotedHours.toFixed(1)} hrs quoted, across every stage.</p>
       <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span class="subtitle">Labour budget</span><span style="font-weight:600; color:${colour};">${m.budgetPercent}%</span></div>

@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-126 built items, newest number first.
+127 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 193 | [Slim tiles on the job card (and the quote) on a phone](archive/backlog/193-job-card-tiles-on-a-phone.md) | Cooper | Built 23 Dec 2026, on `staging`, live at the next release. What was built: spec A50. No migration. |
 | 191 | [Add buttons at the top of a list, not the bottom](archive/backlog/191-add-buttons-at-the-top-of-a-list.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A10. No migration. |
 | 190 | [Email owners: Send again goes only to the ones that failed](archive/backlog/190-email-owners-send-again-only-to-the-failed.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration), ahead of PR 935 on Cooper's yes. Spec A28. |
 | 189 | [Last 5 jobs in search](archive/backlog/189-recent-jobs-in-the-search-box.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A49. No migration. |

@@ -59,7 +59,7 @@ async function renderSiteReportsCard(project, el) {
   ]);
   // days from before double ups were read are shown as they always were, report by report
   const from = (settings && settings.site_report_doubles_from) || '9999-12-31';
-  if (error) { el.innerHTML = ''; return; }
+  if (error) { cardUnread(el, error); return; }
   const days = dayRows || [];
   const { data: doubleRows } = days.length
     ? await supabaseClient.from('site_report_doubles').select('id, day_id, keep_report_id, drop_report_id, drop_line, status, sure, auto, why, note, undone').in('day_id', days.map(d => d.id)).order('created_at')

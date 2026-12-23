@@ -285,7 +285,7 @@
 
         <!-- My Profile - self-service, every role -->
         <div class="settings-panel two-up active" id="panel-my-profile">
-          <div class="card">
+          <div class="card" data-in="profile">
             <h2>My profile</h2>
             <div style="display:flex; gap:16px; align-items:start; margin-bottom:10px;">
               <img id="my-profile-photo-preview" style="width:80px; height:80px; border-radius:50%; object-fit:cover; background:var(--surface-2); display:none;" />
@@ -305,14 +305,14 @@
             <div id="my-profile-msg"></div>
           </div>
 
-          <div class="card">
+          <div class="card" data-in="signature">
             <h2>My email signature</h2>
             <p class="subtitle" style="margin-bottom:10px;">Added automatically to every email you send from the shared Inbox (sales@thomsonenergy.com.au), so clients can see who they're dealing with. Built from your name, job title, mobile and photo above plus the company logo, address and licences from Company Details. Upload a GIF as your photo (or the company logo) and it plays in Gmail and most mail apps - Outlook on desktop only shows the first frame.</p>
             <iframe id="my-signature-preview" style="width:100%; height:380px; border:1px solid var(--border); border-radius:8px; background:#fff;"></iframe>
             <button type="button" class="secondary" id="my-signature-refresh-btn" style="margin-top:10px;">Refresh preview</button>
           </div>
 
-          <div class="card">
+          <div class="card" data-in="rates">
             <h2>My pay rates</h2>
             <p class="subtitle" style="margin-bottom:10px;">Set by an admin or finance - you can see them here, but not change them yourself.</p>
             <div class="grid cols-4">
@@ -323,13 +323,13 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" data-in="leave">
             <h2>Your leave</h2>
             <p class="subtitle" style="margin-bottom:10px;">Balances from Xero Payroll, refreshed each day. Request leave on the Timesheets page.</p>
             <div id="my-leave-block"><p class="subtitle">Loading...</p></div>
           </div>
 
-          <div class="card" id="my-licences">
+          <div class="card" id="my-licences" data-in="licences">
             <h2>My licences</h2>
             <div id="my-licence-rows"></div>
             <button type="button" class="secondary" id="my-add-licence-btn" style="font-size:12px; padding:6px 10px;">+ Add licence</button>
@@ -337,20 +337,20 @@
             <div id="my-licences-msg"></div>
           </div>
 
-          <div class="card" id="my-consent-card" style="display:none;">
+          <div class="card" id="my-consent-card" data-in="consent" style="display:none;">
             <h2>AI and location</h2>
             <p class="subtitle" style="margin-bottom:10px;">Your choice, any time. Changing it has no effect on your job or pay.</p>
             <div id="my-consent-list"></div>
             <div id="my-consent-msg"></div>
           </div>
 
-          <div class="card">
+          <div class="card" data-in="documents">
             <h2>Documents I've signed</h2>
             <p class="subtitle" style="margin-bottom:10px;">Exactly what you agreed to and when - re-signing something later (e.g. after a pay rise) adds a new entry here rather than replacing the old one.</p>
             <div id="my-signed-docs-list"><p class="subtitle">Loading...</p></div>
           </div>
 
-          <div class="card" id="my-letters-card" style="display:none;">
+          <div class="card" id="my-letters-card" data-in="letters" style="display:none;">
             <h2>Letters from management</h2>
             <p class="subtitle" style="margin-bottom:10px;">Private letters sent to you, such as a letter of counselling or a written warning. Only you, admin and finance can see them.</p>
             <div id="my-letters-list"></div>
@@ -763,6 +763,7 @@
     </div>
   </div>
 
+  <script src="/js/page-tiles.js?v=1" data-lines="/js/profile-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
   <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
   <script src="/js/new-hire.js?v=1"></script>
@@ -1448,12 +1449,13 @@
 
     async function loadMyProfile(userId) {
       myProfileUserId = userId;
-      const [{ data: profile }, { data: rates }, { data: licences }, { data: leave }] = await Promise.all([
+      const reads = await Promise.all([
         supabaseClient.from('profiles').select('mobile_number, photo_url, email_signature, email_signature_include_photo').eq('id', userId).single(),
         supabaseClient.from('profiles_pay_rates_secure').select('*').eq('id', userId).maybeSingle(),
         supabaseClient.from('profile_licences').select('*').eq('profile_id', userId).order('expiry_date'),
         supabaseClient.from('leave_balances').select('*').eq('profile_id', userId).maybeSingle(),
       ]);
+      const [{ data: profile }, { data: rates }, { data: licences }, { data: leave }] = reads;
       document.getElementById('my-leave-block').innerHTML = leaveBlockHtml(leave);
 
       document.getElementById('my-profile-mobile').value = profile?.mobile_number || '';
@@ -1472,6 +1474,7 @@
       // Item 146: a required licence they have not added yet is already in the list, ready to fill.
       const required = missingLicences(await getMyProfile(), licences).map(r => ({ licence_name: r.name, required: true }));
       document.getElementById('my-licence-rows').innerHTML = [...required, ...(licences || [])].map(myLicenceRowHtml).join('');
+      document.getElementById('my-licence-rows').dataset.unread = ['profile', 'rates', 'licences', 'leave'].filter((k, i) => reads[i].error).join(' '); // js/profile-tiles.js
       wireMyLicenceRows();
       // ?licence=<id>: from an "update your licence" notification
       const askedLicence = new URLSearchParams(location.search).get('licence');

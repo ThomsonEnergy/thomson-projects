@@ -74,7 +74,7 @@ function openHomeEdit({ items, shortcuts, onShortcuts }) {
   const say = (err) => { $('#he-msg').innerHTML = err ? `<div class="error-box">Not saved. ${escapeHtml(friendlyError(err))}</div>` : ''; };
 
   function drawSections() {
-    $('#he-sections').innerHTML = homeTiles.order().map((k) => row(k, escapeHtml(document.querySelector(`.home-tile[data-tile="${k}"]`).dataset.title))).join('');
+    $('#he-sections').innerHTML = homeTiles.order().map((k) => row(k, escapeHtml(document.querySelector(`.te-tile[data-tile="${k}"]`).dataset.title))).join('');
   }
   async function saveSections(keys) {
     let failed = null;
