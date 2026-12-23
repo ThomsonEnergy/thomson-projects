@@ -1,0 +1,83 @@
+/* knowledge.html (item 186): the list, the open entry and its editor. Loads after style.css. */
+.kb-find { display: flex; gap: 8px; margin-bottom: 8px; }
+.kb-search-box { position: relative; flex: 2 1 0; min-width: 0; }
+.kb-search-box input { padding-right: 40px; }
+.kb-find select { flex: 1 1 0; min-width: 0; }
+#kb-search-clear { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--muted); font-size: 20px; line-height: 1; padding: 4px 10px; }
+#kb-search-clear[hidden], .kb-tools [hidden] { display: none; }
+
+.kb-entry { border-bottom: 1px solid var(--border); padding: 4px 0; scroll-margin-top: var(--kb-stick, 0px); }
+.kb-entry .subtitle { margin: 0; font-size: 12px; }
+.kb-head { display: flex; align-items: center; gap: 8px; }
+.kb-entry.is-open > .kb-head { display: none; }
+.kb-link { background: none; border: 0; padding: 4px; color: var(--link); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; flex: none; }
+.kb-link:hover { text-decoration: underline; }
+.kb-star, .kb-name { font-family: inherit; background: none; border: 0; color: var(--text); padding: 4px; }
+.kb-star { font-size: 18px; line-height: 1; color: var(--muted); flex: none; }
+.kb-star.on { color: #f5b301; }
+.kb-name { flex: 1; min-width: 0; display: block; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.kb-job p, .kb-lines-waiting p { margin: 2px 0 4px 34px; font-size: 12px; }
+.kb-lines-waiting p { margin-left: 0; }
+.kb-bad { color: var(--red); }
+
+/* The open entry: its title line stays at the top while the text scrolls under it */
+.kb-bar { position: sticky; top: var(--kb-stick, 0px); z-index: 4; background: var(--surface); padding: 6px 0; border-bottom: 1px solid var(--border); }
+.kb-bar-line { display: flex; align-items: center; gap: 6px; }
+.kb-bar-line + .kb-bar-line { margin-top: 6px; flex-wrap: wrap; }
+.kb-title-in { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; background: transparent; border-color: transparent; padding: 5px 6px; }
+.kb-title-in:hover, .kb-title-in:focus { border-color: var(--border); background: var(--surface-2); }
+.kb-cat-in { width: auto; padding: 4px 8px; font-size: 13px; }
+.kb-changed { font-size: 12px; margin-right: auto; }
+.kb-photo-btn { margin: 0; }
+.kb-state { font-size: 12px; color: var(--muted); text-align: right; }
+.kb-state.bad { color: var(--red); }
+.kb-problem { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--red); border-radius: 8px; font-size: 13px; }
+
+/* The writing box is as tall as its text: a copy of the text sits in the same grid cell and sets the
+   height. The copy lies on top, see-through, and carries the search marks and the Copy buttons. */
+.kb-text { margin-top: 8px; }
+.kb-edit { display: grid; }
+.kb-edit > * { grid-area: 1 / 1; min-width: 0; }
+.kb-mirror, textarea.kb-text-in, .kb-read { font-family: inherit; font-size: 14px; line-height: 1.5; letter-spacing: normal; padding: 6px 60px 6px 6px; border: 1px solid transparent; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+.kb-mirror { color: transparent; pointer-events: none; z-index: 1; }
+textarea.kb-text-in { background: transparent; resize: none; overflow: hidden; min-height: 90px; margin: 0; }
+textarea.kb-text-in:hover { border-color: var(--border); }
+textarea.kb-text-in:focus { border-color: var(--accent); outline: none; }
+.kb-read { padding-right: 6px; }
+.kb-text mark { background: rgba(245, 179, 1, .38); color: inherit; border-radius: 3px; }
+.kb-text mark.on { background: rgba(245, 120, 1, .75); }
+.kb-copy-at { position: relative; display: inline-block; width: 0; height: 1em; }
+button.kb-copy { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); pointer-events: auto; white-space: nowrap; min-height: 0; padding: 1px 7px; font-size: 11px; font-weight: 600; line-height: 1.3; background: var(--surface-2); color: var(--link); border: 1px solid var(--border); border-radius: 6px; }
+.kb-line { display: flex; gap: 6px; margin: 6px 0; }
+.kb-line input { flex: 1; min-width: 0; }
+
+.kb-photos { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.kb-photo { display: block; width: 104px; padding: 0; background: none; border: 0; color: var(--muted); font-weight: 400; font-size: 11px; text-align: left; }
+.kb-photo img { display: block; width: 104px; height: 78px; object-fit: cover; border-radius: 6px; background: var(--surface-2); }
+.kb-photo span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.kb-photo.going img { opacity: .45; }
+
+.kb-modal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.kb-modal-head h2 { margin: 0; }
+.kb-old { border-bottom: 1px solid var(--border); padding: 8px 0; }
+.kb-old summary { cursor: pointer; }
+.kb-old-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; max-height: 40vh; overflow-y: auto; margin-bottom: 8px; }
+.kb-del-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.kb-del-row > div { flex: 1 1 200px; min-width: 0; }
+
+@media (pointer: coarse) {
+  .kb-mirror, .kb-read { font-size: 16px; } /* the box itself is 16px there, so the phone does not zoom in */
+  button.kb-copy { padding: 5px 9px; font-size: 12px; }
+  .kb-star { min-width: 36px; justify-content: center; }
+  .kb-head { gap: 2px; }
+}
+@media (max-width: 900px) {
+  /* The heading line stays put (under a licence bar, when there is one), the open entry's title line
+     under it. Its tools scroll away, or they would take a third of the screen. */
+  :root { --kb-stick: calc(51px + var(--alert-h, 0px)); }
+  .kb-bar { display: contents; }
+  .kb-bar-line:first-child { position: sticky; top: var(--kb-stick); z-index: 4; background: var(--surface); padding: 4px 0; }
+  .kb-problem { position: sticky; top: calc(var(--kb-stick) + 48px); z-index: 4; background: var(--surface); }
+  .kb-page-head .subtitle { display: none; }
+  .kb-page-head { flex-wrap: nowrap; position: sticky; top: var(--alert-h, 0px); z-index: 6; background: var(--bg); padding: 6px 0; margin-bottom: 6px; }
+}

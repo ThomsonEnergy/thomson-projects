@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-65 open items. Next free item number: **191**.
+64 open items. Next free item number: **191**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -75,7 +75,6 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 174 | [Move PO items off a credited invoice, and credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Item 173 folded in; Ask Finance yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
 | 181 | [Quick buttons at the top of a job on a phone](backlog/181-quick-buttons-on-a-job-on-a-phone.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `project.html`, `supabase-client.js`, `job.css`, `job-quick-bar.js` +2 more |
 | 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | idea |  | Saved for later 22 Dec 2026 (Cooper). | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
-| 186 | [Edit Knowledge in place](backlog/186-edit-knowledge-in-place.md) | building | Cooper | Building in `claude/ecstatic-knuth-omer30`. | `knowledge.html`, `knowledge-list.js`, `sparky-tools.js` |
 | 187 | [Urgent everywhere the team writes to each other](backlog/187-urgent-everywhere-the-team-writes.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `project.html`, `supabase-client.js`, `home.html`, `chat.html` +7 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 189 | [Last 5 jobs in search](backlog/189-recent-jobs-in-the-search-box.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `supabase-client.js`, `global-search.js`, `home.html` |

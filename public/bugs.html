@@ -89,7 +89,7 @@
   <script src="/js/report-replies.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
-    let myUserId = null;
+    let myUserId = null, people = []; // people: active staff, who a reply can be for
 
     async function syncToRepo() {
       try {
@@ -193,7 +193,7 @@
         supabaseClient.from('profiles').select('id, full_name, active').order('full_name'),
         supabaseClient.from('bug_report_comments').select('*').order('created_at', { ascending: true }),
       ]);
-      const people = (staff || []).filter(s => s.active); // who a reply can be for
+      people = (staff || []).filter(s => s.active);
       if (error) {
         document.getElementById('open-list').innerHTML = `<div class="error-box">${error.message}</div>`;
         return;
