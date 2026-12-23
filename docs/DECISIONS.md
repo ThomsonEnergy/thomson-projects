@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): new item 200, a pop-up asks "is that right?" before more than 12 hours is saved for a day. Backlog 200, waiting on yes.
 - 23 Dec 2026 (Cooper): item 199 keeps every function each page has today; anything touching money or how hours are saved goes to Jasper on Fable. Backlog 199.
 - 23 Dec 2026 (Cooper): new idea, item 199: Timesheets, My Day clock in, Tasks and Stock in the same style as the new job page. Pay run side is Jasper's. Backlog 199.
 - 23 Dec 2026 (Cooper): item 197 laptop mock-ups redrawn on the real pages: the job header stays as it is, Home gets one closed line. Backlog 197.
@@ -72,4 +73,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Jasper): WA camp work: retention is not confirmed. The principal contractor said 10 to 15%, Jasper expects the usual 5% limit. Ask for the percent, the limit and the release date in the package. `docs/WA_FIFO_WORK.md`.
 - 23 Dec 2026 (Jasper): WA camp work costed: every paid hour is billable; on-costs add about 20% to the wage; the charge rate needs to be about 1.6 times the wage to clear 20%; retention holds most of the profit to the end. Method: `docs/WA_FIFO_WORK.md`, no dollar figures while the repo is public.
 - 23 Dec 2026 (Jasper): item 165 (subcontract install rate card) claimed, building in `claude/vigilant-cannon-x955i5`, not waiting for item 157 on Jasper's say: the overlap is one script tag on two pages. Backlog 165.
-- 23 Dec 2026 (Jasper): item 165 approved and on the ready to build pile: the subcontract solar install rate card, billed by itself from the card. Held until item 157 (PR 935) is on staging. NETCC warranty years to check before the link goes out. Backlog 165.

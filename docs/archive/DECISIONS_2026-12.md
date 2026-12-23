@@ -4,6 +4,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Jasper): item 165 approved and on the ready to build pile: the subcontract solar install rate card, billed by itself from the card. Held until item 157 (PR 935) is on staging. NETCC warranty years to check before the link goes out. Backlog 165.
 - 23 Dec 2026 (Jasper): WA fly-in fly-out camp work offered, start July 2027, walk-through 17 Feb 2027. Jasper leans to a separate WA company. What it needs and the get-ready list: `docs/WA_FIFO_WORK.md`, steps in `docs/OWNER_TODOS.md`. No names while the repo is public.
 - 23 Dec 2026 (Cooper): backlog 186: no to a new add form and to the note beside the list; the "+ Add new" button there now is only made easy to see (blue, top right, always in view). Ready to build again, 5 to 6 hours.
 - 23 Dec 2026 (Cooper): Schedule Week view boxes always cover 6am to 4pm, straight to the site, no migration: one late booking no longer shrinks every bar in the week, it stops at the edge with its real times. The Day board still widens (spec A37).
