@@ -19,7 +19,7 @@
 **Plan:**
 
 Part A, the job page on a phone:
-1. **Header in three lines:** J number and name, client and address, then Directions and Call. The stage is a small chip for the office. Email, search and the rest go in "...".
+1. **Header in three lines:** J number and name, client and address, then Directions, Call and Email. The stage is a small chip for the office. Search and the rest go in "...".
 2. **Checklists are never folded while something is open.** "Before you leave" is first, amber with its count, until every box is ticked. Then it is one green line and "On site checklist" takes the top. Ticks right there.
 3. **Installer summary** is open under the checklist, "Read it all" for the rest.
    - **Headings, not ticks and crosses (Cooper, 23 Dec 2026, mock-ups 17 and 18):** the card is called Installer summary and has Included (green heading), Not included (red) and Watch for (amber), with plain dots under them, so a green tick only ever means done on a checklist. The last two show only when the scope mentions them. When a long one is shortened to "Read it all", Not included and Watch for stay in view.
