@@ -1,6 +1,6 @@
 # 74. Client portal and lead rewards
 
-**Status:** PRs 1 to 3b part 1 live; 3b part 2 on `staging`; 3c to come; 74b point 7 Part A live 4 Dec 2026, Part B needs Google API access.
+**Status:** PRs 1 to 3b part 1 live; 3b part 2 on `staging`; 3c to come; 74b point 7: Part A live, Part B needs Google API access.
 
 **Stage:** on staging
 
