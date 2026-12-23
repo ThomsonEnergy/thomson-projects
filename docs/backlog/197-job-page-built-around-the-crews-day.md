@@ -1,10 +1,16 @@
 # 197. Job page built around the crew's day: checklist, scope, photos, gear, times
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build, on its own, next (Build 3 of 4).
+**Status:** Building in `claude/optimistic-hopper-t6vejy`.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
+
+**Settled before the build (Cooper, 24 Dec 2026, after the plan was checked against `staging`):**
+- **Unsaved gear is asked for again.** A quoted job's clock-out opens the Site report once a day, so gear added with Gear used after a Later would have sat on the phone. Clock-out now opens it again when there is unsaved gear on that phone. Every other clock-out is as it was.
+- **Nothing booked: everyone chooses on My Day, apprentices included.** This item builds the whole My Day clock-in box; item 205 leaves it alone and keeps Maintenance as the apprentices' start on Timesheets and the Schedule. A booking with no job shows by its own kind ("Maintenance: Clean vehicles") and picks that kind.
+- **The migration has his yes for the test site only.** Not on the live database until he says release.
+- Slip in the plan: Create PO and Stocktake on Stock are shown to everyone today, only + Add material is office only. That stays as it is.
 
 **From item 201, as built (24 Dec 2026):** the lists are `js/job-tasks.js` (drawn into `#job-tasks-list`), the rows and ticking `js/task-core.js`, the panel `js/task-panel.js`. Left for this build: My Day still shows gear (`task_type` `leaving`) under Prejob / office, so give it its own section, best with the same `teTasks` rows; Sparky (`ai-actions.js`) knows only the four old types, so add `leaving` and a subtask list.
 
