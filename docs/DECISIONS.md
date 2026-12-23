@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 200 (over 12 hours pop-up) approved, ready to build. Item 197: the Home line stays closed on a laptop. Item 199: Timesheets mock-ups drawn, pay side untouched.
 - 23 Dec 2026 (Cooper): Add buttons go at the top of a list, beside the heading; the bottom only where it makes more sense (line by line forms). Rule in CLAUDE.md, mock-ups in backlog 197 redrawn.
 - 23 Dec 2026 (Cooper): new item 200, a pop-up asks "is that right?" before more than 12 hours is saved for a day. Backlog 200, waiting on yes.
 - 23 Dec 2026 (Cooper): item 199 keeps every function each page has today; anything touching money or how hours are saved goes to Jasper on Fable. Backlog 199.
@@ -73,4 +74,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Jasper): WA company plan: a sister company under the Thomson Energy brand, own ABN, Xero file, workers comp and licence; east coast stand-ins invoiced across; TEops shared for roster and paperwork first, WA money by hand in its Xero. `docs/WA_FIFO_WORK.md`.
 - 23 Dec 2026 (Jasper): WA camp work: retention is not confirmed. The principal contractor said 10 to 15%, Jasper expects the usual 5% limit. Ask for the percent, the limit and the release date in the package. `docs/WA_FIFO_WORK.md`.
 - 23 Dec 2026 (Jasper): WA camp work costed: every paid hour is billable; on-costs add about 20% to the wage; the charge rate needs to be about 1.6 times the wage to clear 20%; retention holds most of the profit to the end. Method: `docs/WA_FIFO_WORK.md`, no dollar figures while the repo is public.
-- 23 Dec 2026 (Jasper): item 165 (subcontract install rate card) claimed, building in `claude/vigilant-cannon-x955i5`, not waiting for item 157 on Jasper's say: the overlap is one script tag on two pages. Backlog 165.

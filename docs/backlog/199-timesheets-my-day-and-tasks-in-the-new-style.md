@@ -1,8 +1,8 @@
 # 199. Timesheets, My Day and Tasks in the same style as the new job page
 
-**Status:** Idea from Cooper, 23 Dec 2026. Suggestions sent, no mock-ups yet.
+**Status:** Timesheets mock-ups sent to Cooper 23 Dec 2026, waiting on a look. My Day, Tasks and Stock not drawn yet.
 
-**Stage:** idea
+**Stage:** waiting on you
 
 **By:** Cooper
 
@@ -27,6 +27,32 @@ Leave alone: Schedule (redone in item 158), and Home.
 - Stock is order on the page only: costs, prices, POs, pricelists and stock counts are not touched.
 
 **For Jasper, on Fable:** the team side of Timesheets that pay runs from (Team timesheets, the "Timesheets need fixing" list, leave approvals, the Xero push). One suggestion for it: list a booked day with no time under "Timesheets need fixing", which today covers overlaps, a clock left running and LAHA answers. Goes with items 108 and 195.
+
+## Timesheets: what is there now and where it goes
+
+Mock-ups, drawn on the real test site page: `docs/mockups/199/timesheets-phone.webp` and `timesheets-laptop.webp`. Read from `timesheets.html` on 23 Dec 2026.
+
+**Changes (a person's own week and the page top only)**
+
+| Now | After |
+|---|---|
+| Previous, week dates, This week, Next | The same four; on a phone they fit one row as arrows |
+| Page sentence with the My Day link | Laptop the same; on a phone just the link, beside the title |
+| + TAFE day (8h), + Add missed entry | The same, at the top of the card |
+| "Click any day to edit it" sentence | Gone; every day has an arrow, and every day still opens with a tap, weekends and days to come too |
+| Each day: hours, jobs, times, stages or split, Packing / Travelling tag, "No stage selected" in red, break or "No break taken" with the reason, leave and part-day leave, in progress | All kept, tidied to one block a day |
+| "No entry" twice on an empty day | Once, quiet |
+| (new) | The week's hours so far and "1 day to fix" at the top, from the same sum the days use now |
+| (new) | A day to come shows its booking |
+| (new) | A past day booked on a job with no time is amber, with + Add |
+
+A day is amber only when it is over, had a job booking, and has no time, no approved whole day leave, no public holiday and no "Not available" time. Two jobs booked: + Add opens with a block for each.
+
+**The day editor is not changed:** job search and recent jobs, what the time is for, Packing / Travelling / On site, the overnight question, stages and their split, the whole-day waterfall, start and finish, Remove, + Add another job for this day (in view under one job; check with three), lunch break and why not, the Xero lock, overlap checks, Save, Cancel. + Add uses the filling-in it already has for Sparky (`openDayEditPanel(..., prefill)`), with one amber line saying it came from the booking. Nothing is saved until the person taps Save.
+
+**Open question:** does + Add fill in the booked finish time, or leave it blank for the person to put in? Leaving it blank is suggested, so booked hours never become paid hours by a tap.
+
+**Not touched (Jasper's, or fine as it is):** Timesheets need fixing with Fix and Answer, Team timesheets and Lunch breaks, All entries (Dev Mode) with bulk delete, Request leave and How leave works, My leave requests and balances, Leave with Add leave for someone, its filters, Approve, Decline and Delete, Push to Xero Payroll, Non-billable time. On a phone they stay the closed tiles they are now.
 
 Overlaps: item 197 (My Day and the task panel, build that first), 108 and 195 (`timesheets.html`), 169 (`my-day.html`, on `staging`).
 
