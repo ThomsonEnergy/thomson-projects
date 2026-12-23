@@ -95,6 +95,35 @@ Part D, the laptop:
 - **By itself, as now:** a parent cannot be ticked with a subtask open; reopening a subtask reopens its parent; required tasks move the job's stage; Next visit copies onto other jobs at the address and ticks every copy; repeats make the next one; the person given a task is told; ticks go in the activity log and change on screen at once, flipping back if the save fails.
 - **Long lists** (11 jobs have more than 10 open lines, the longest 55, ServiceM8 checklists): the first 8 open lines show, then "Show all 55". The count is always the full one.
 
+**Where everything on the live site goes (Cooper, 23 Dec 2026: "confirm we have not lost any functionality").** Read from the live code (`main`, 23 Dec 2026): `project.html`, `home.html`, `my-day.html`, `tasks.html`, `job-quick-bar.js`, `job-tiles.js`, `clock-activity.js`, `site-report.js`. The build ticks each line off on a phone and a laptop, as crew and as office. Anything found on the page that is not listed here stays where it is.
+
+*Was missing from this plan, now in it:*
+- **Booking notes banner** ("read before starting", amber) stays first on the Job tab, above the lists, phone and laptop, and never folds. Shown on Home and My Day above the list too.
+- **More than one job in a day** (24 of the 89 booked person-days in the last 30): Home and My Day show the first job not yet done open, the others under "Next today" with how many are left, each opens its own list. The half hour notification goes for each job. Nobody booked: Home as it is now.
+- **The clock:** Clock in to another job, quoting, admin, TAFE or training, and Switch when clocked in elsewhere, all stay. The bar's button reads Clock in, Clock out or Switch as now, is grey until the clock is read, tries again on bad signal, and is not on a quote. The clocked in card has the **Stage** picker (21 open jobs have more than one stage) under Packing, Travelling, On site.
+- **Who else is on site** shows on the phone too: in the clocked in card, or as one line when you are not clocked in.
+- **Photos sending** (item 181): "Uploading 2 of 5", waiting for signal, did not go with Retry and Remove, phone full, then Add more and Post to feed. The line sits just above the bottom bar on every tab. Take photo or camera roll, and photos kept on the phone, as now.
+- **Money for the office on a phone:** the closed Money line stays above the tabs, as now. Crew never get it.
+- **Installer summary:** Generate, Regenerate, when it was written, and writing itself when there is none, stay (the two buttons in the card's "..."). A summary without the headings (1 of 143 open jobs) shows as plain text, never blank.
+- **Adding fast:** Enter in the task box adds it and empties the box for the next one, on the same screen. This is one tap more than today's box on the list itself, the price of one Add task screen.
+- **Quotes:** one still being built keeps its Quote tab, five steps and their phone tiles (`quote-tiles.js`), with no Before you leave box while it is empty. Mark approved, Mark declined, Duplicate, Reopen, Extend, Go to job stay as buttons on the quote, never in "...".
+
+*Everything else on the job page:*
+- **Header "...":** Search this job (a laptop keeps its box), Go to quote, Edit stages, Change address, phone or email. Schedule staff: button on a laptop, "..." on a phone. Q and ServiceM8 numbers, client card link and stage dropdown stay. Call and Email still ask who when there is more than one person.
+- **Phone, under the summary, one line each, opening as now:** Key people; Site reports with + Report and possible double ups; CCEW and equipment (certificate, equipment, electrical schedule, NMI and serials, handover check); Costs and labour (crew: hours only); Other jobs, meetings, warranty (Create, Close out); Job settings (rates, job type, merge; crew keep merge as now); Activity log. A warranty job's original scope and the pre-quote answers (9 open jobs) sit under Installer summary.
+- **Needs attention (office):** the same checks as now, on phone and laptop: CCEW, required and overdue tasks, purchase orders to receive or decide, double ups, labour over budget. Each line still jumps to the fix.
+- **Laptop, office column:** Progress, Estimated vs accrued, Quoted split and Job split open from the Costs and labour line. The Activity log stays on the right of every other tab; the Job tab shows the latest with See it all.
+- **Tabs under More:** Contacts, Cost Centres, Supplier quotes, STCs, Details, Schedule, Time (laptop), plus Emails, Purchase Orders, Variations and Invoices on a phone. Same roles see the same tabs as now. Only the names on screen change (Summary is Job, Site Photos is Photos): the `?tab=` addresses stay, because notifications, emails and other pages link to them. The open tab always shows its name, also when it is one from More.
+- **Details keeps** Needs a site visit, the client quote link and PDF, LAHA, and changes to stages. Only Notes moves.
+- **Back** returns to the same place on the page, and reading a card's failure still says so, never "none".
+
+*Home, My Day and Tasks:*
+- **Home:** the new card goes under the greeting and clock. Urgent strip, Gear arrived, shortcuts, Waiting on us, My schedule, Needs attention, Company feed, My link, the quote and Edit Home stay, in the person's own order.
+- **My Day:** Site report button and its red "Site report needed" bars, incident report, day and week schedule, job briefs, your tasks, free tasks with search and I can do this, meeting links and reminders all stay.
+- **Tasks page:** Assigned to you, Urgent given by you, your role, up for grabs, Pick up, Edit, Done all stay.
+
+*Changed on purpose:* the closed tiles on a phone (item 193) become open lists plus lines; the quick buttons move from the top to the bottom; Notes is edited on the Job tab only; the type-and-Enter box on each list becomes Add task.
+
 **What the new `leaving` value must be added to, or it goes wrong:**
 - The invoice's "Work completed" note (`generate-invoice-notes.js`) reads every ticked task: leave `leaving` out, or "Long ladder" can land on a client's invoice.
 - `my-day.html` puts anything that is not onsite or handover under Prejob / office: give it its own Before leaving section. `tasks.html` (Type list, Edit) and `ai-actions.js` (Sparky's task types) only know the four old values: add it, so an edit never changes the list by accident.
@@ -102,6 +131,10 @@ Part D, the laptop:
 - Sorting only sets the list: it never changes the words, person, date, order or required tick, and sends no notification.
 
 **Done means:**
+- Go down "Where everything on the live site goes" on a phone and a laptop, as staff and as sales, before and after side by side: every line is there and works.
+- As staff booked on two jobs today: Home shows both lists, and ticking one does not touch the other. A booking note shows at the top of the job.
+- Clocked in to another job, open this one: the bar says Switch. Turn signal off, take two photos: the line above the bar says they are waiting, and they go when signal is back.
+- Open an old link ending `&tab=variations` and one ending `&tab=time`: each opens that tab.
 - Say "Fix the gutter bracket, need the long ladder and 2 brackets": the task and both pieces are filled in; Add task puts the task on On site and the gear in Before you leave under its name. Tick the gear: the task has not moved and is still open. Tick it on site: done.
 - Mark it For next visit on a finished job: a new job at that address has the gear in Before you leave and the task in On site. Ticking the gear there changes nothing on the first job; ticking the task finishes it on both.
 - On a job with a task of every kind (subtasks, photo, star, urgent, late, repeating, required, handover, next visit), every line of "Nothing lost" works on a phone and a laptop, before and after screenshots side by side.
@@ -122,13 +155,13 @@ Part D, the laptop:
 - A shift over 6 hours saves the same hours and break as it does today.
 - On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling on a job with short lists.
 
-Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-tasks.js` (new, the task code moves out of `project.html`), `public/tasks.html`, `netlify/functions/_shared/ai-actions.js`, `netlify/functions/generate-invoice-notes.js`, `public/js/job-note.js` (new), `public/js/gear-tiles.js` (new), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js`, `agents/evals/site-report/`, `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
+Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-tasks.js` (new, the task code moves out of `project.html`), `public/tasks.html`, `public/js/project-money.js`, `public/js/quote-tiles.js`, `public/js/clock-activity.js`, `public/js/booking-notes-banner.js`, `public/js/job-activity.js`, `scripts/steps/keep/job-tiles-phone.js`, `scripts/steps/keep/home-phone.js`, `netlify/functions/_shared/ai-actions.js`, `netlify/functions/generate-invoice-notes.js`, `public/js/job-note.js` (new), `public/js/gear-tiles.js` (new), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js`, `agents/evals/site-report/`, `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
 
 Overlaps: item 169 (Jasper, on `staging`) changes `site-report.js`: this only adds the tiles and an option to open it at part 2, so build on top of 169's copy. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is the office side of the same problem and is best built after this one.
 
 Kind: feature into `staging`; migration yes (one check constraint, the next visit copy with its subtasks, and a table for a note's old copies with RLS). Stock and job costs yes, through the lengths and metres sum (the Site report's own save is untouched): backup before release. No payroll, clock-out is untouched.
 
-Size: large, about 12 hours of chat build time over 2 PRs (A, B and C, then D).
+Size: large, about 14 hours of chat build time (12 before the live site was compared line by line) over 2 PRs (A, B and C, then D).
 
 Test on staging: staff@staging.test on a phone: Home, tick the list, open the job, Gear used, clock out. Then sales@staging.test on a laptop: the same job. Say it needs an AI key on the staging site; typing works without.
 

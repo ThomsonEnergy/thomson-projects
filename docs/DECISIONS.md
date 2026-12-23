@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197 compared with the live site line by line: what was missing (booking notes, two jobs a day, Switch, photo sending) is now in the plan. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197, all tasks sit together: Other tasks goes straight under the two crew lists, laptop and phone. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 final mock-ups, phone and laptop, are in `docs/mockups/197/`. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 has one kind of task: gear is an ordinary task or subtask on the Before you leave list, with one Add task screen and one opened panel everywhere, ticking rules as now. Mock-ups 40 to 42. Backlog 197.
@@ -70,4 +71,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Jasper): WA fly-in fly-out camp work offered, start July 2027, walk-through 17 Feb 2027. Jasper leans to a separate WA company. What it needs and the get-ready list: `docs/WA_FIFO_WORK.md`, steps in `docs/OWNER_TODOS.md`. No names while the repo is public.
 - 23 Dec 2026 (Cooper): backlog 186: no to a new add form and to the note beside the list; the "+ Add new" button there now is only made easy to see (blue, top right, always in view). Ready to build again, 5 to 6 hours.
 - 23 Dec 2026 (Cooper): Schedule Week view boxes always cover 6am to 4pm, straight to the site, no migration: one late booking no longer shrinks every bar in the week, it stops at the edge with its real times. The Day board still widens (spec A37).
-- 23 Dec 2026 (Cooper): item 177 straight to the site, no migration: Inbox > Mine shows real conversations only, one row per job, search is an icon on a phone (spec A18). The Follow up button with an AI chase is held back as backlog 188 until staging has an AI key.
