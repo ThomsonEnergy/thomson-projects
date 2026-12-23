@@ -1,8 +1,8 @@
 # 37. One brain, many workers: My Plan, event routing, enquiry to draft quote
 
-**Status:** Planned 27 Oct 2026, waiting on yes.
+**Status:** 1 of 9 parts built, 2 partly there. The rest is left for Jasper to continue planning (Cooper, 23 Dec 2026).
 
-**Stage:** waiting on you
+**Stage:** planned
 
 **Title until 23 Dec 2026:** One brain, many workers (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
@@ -21,6 +21,8 @@ Numbers are the parts under "What to build" in `docs/AI_AGENTS_PLAN.md`.
 - **Not built:** 1 (the assistant still reads a hand-kept list of tables; Ask AI cannot see emails or chat, only @Sparky can), 2 (events and routing), 3 (job tasks that wait on an email), 4 (learning from edited drafts), 8 (automation spotter), 9 (enquiry to draft quote).
 - **Money:** the pricing half of 9 is Jasper's on Fable (`CLAUDE.md`, "Two people build"): split it into its own item when 9 is planned.
 - Overlaps: item 90 (Sparky knows the page you are on) with 1, item 188 (follow up button) with 6 and 7, item 115 (reads a plan) with 9.
+
+**Suggested order from the walk-through with Cooper (not agreed, for Jasper to weigh):** parts 3 and 6 first (tasks that wait on an email, Postie picking the person), then 4 (learning from edits); leave 7 until Mine and Waiting on us have been used for a while.
 
 **Was headed:** One brain, many workers (planned 27 Oct 2026, waiting on the owner's yes)
 

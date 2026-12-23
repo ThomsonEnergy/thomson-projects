@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 37 (one brain, many workers) is left for Jasper to continue planning, with what is left and a suggested order in the item. Backlog 37.
 - 23 Dec 2026 (Cooper): yes to item 167 part C (photo zoom), ready to build, Cooper says when; it no longer waits for PRs 935 and 936. Item 37 rechecked: 1 of 9 parts built, 2 partly there, 6 to build. Backlog 167, 37.
 - 23 Dec 2026 (Cooper): item 122 parts 2 and 3 (book from the job plan, jobs nearby) are left for Jasper to plan further, he has his own idea for them. Backlog 122.
 - 23 Dec 2026 (Cooper): money work is left to Jasper on Fable, Cooper's chats do not plan or build it (`CLAUDE.md`, "Two people build"). Item 17 rechecked: 10 of 47 already fixed, 28 left for Cooper, the 9 money ones are new item 195.
