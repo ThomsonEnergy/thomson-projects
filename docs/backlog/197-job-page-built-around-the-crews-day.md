@@ -1,6 +1,6 @@
 # 197. Job page built around the crew's day: checklist, scope, photos, gear, times
 
-**Status:** Approved 23 Dec 2026 (Cooper), mock-ups too. Build 3 of 4: item 201 is on `staging` (24 Dec 2026), so it goes to ready to build once item 165 is too.
+**Status:** Approved 23 Dec 2026 (Cooper). Build 3 of 4: ready to build once item 165 is on `staging` (201 is).
 
 **Stage:** planned
 
