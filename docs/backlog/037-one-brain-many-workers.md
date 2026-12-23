@@ -1,6 +1,6 @@
 # 37. One brain, many workers: My Plan, event routing, enquiry to draft quote
 
-**Status:** 1 of 9 parts built, 2 partly there. The rest is left for Jasper to continue planning (Cooper, 23 Dec 2026).
+**Status:** 1 of 9 parts built, 2 partly there. Jasper continues the planning (Cooper, 23 Dec 2026).
 
 **Stage:** planned
 

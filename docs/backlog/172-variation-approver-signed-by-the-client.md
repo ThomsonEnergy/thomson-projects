@@ -1,6 +1,6 @@
 # 172. Variation approver: the client signs once that a named person can approve
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`; may join batch 171.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`.
 
 **Stage:** ready to build
 
