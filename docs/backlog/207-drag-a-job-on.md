@@ -14,7 +14,7 @@ Cooper, 24 Dec 2026: "a box that we can search jobs then drag them onto the sche
 
 **The plan**
 
-Mock-ups on the test site page, made-up jobs and names: `docs/mockups/207/drag.webp`, `booked.webp`.
+Mock-ups on the test site page, made-up jobs and names: `docs/mockups/207/drag.webp`, `booked.webp`, `hover-menu.webp`.
 
 1. **A Find a job box at the top of the Schedule**, on Week and Day, for everyone who can change the Schedule. It searches by job number, name, client or address. Tapping it with nothing typed shows the jobs that are Ready to Book, so often there is nothing to type. Results are one row of cards under the box, gone when it is cleared. The side panel on Day goes, so the board gets the full width.
 2. **Drag a job onto a person's day and it fills their free time.** The usual day is 7:00 am to 3:00 pm (8 hours, what a dropped job books today).
@@ -35,7 +35,7 @@ Mock-ups on the test site page, made-up jobs and names: `docs/mockups/207/drag.w
    - It opens after the mouse has been still on the booking for about half a second. Passing over bookings opens nothing.
    - It opens beside the booking, not over it, so a click still opens the job and click and hold still moves it. One menu at a time.
    - It closes shortly after the mouse leaves both the booking and the menu, with enough time to cross from one to the other. A menu opened by right click stays until a click elsewhere, as now.
-   - Its heading is the job, day and times. The browser's own hover label, which shows those today, goes, so two things never pop up together.
+   - Its heading is the job, person, day, times and whether the client has been told. The browser's own hover label, which shows those today, goes, so two things never pop up together.
    - Never while dragging, and not on a phone or tablet, where a tap already opens it.
 
 **Not changed:** a job with a required task not done still cannot be booked, and says which. A booking already there is never moved or shortened. Moving a booking keeps its times. The Plan view (item 122, left for Jasper).
