@@ -1,8 +1,8 @@
 # 194. Show password eye in every password box
 
-**Status:** Planned 23 Dec 2026, waiting on yes.
+**Status:** Building in `claude/sleepy-goldberg-69xt4t`. Approved 23 Dec 2026 (Cooper), straight to the site.
 
-**Stage:** waiting on you
+**Stage:** building
 **By:** Cooper
 
 **The ask (Cooper, 23 Dec 2026):** a show password button on the right of the password box on the client portal, and the same everywhere in TEops and the client portal.
@@ -43,7 +43,7 @@ Touches: new `public/js/show-password.js`, `public/portal.html`, `public/login.h
 
 Overlaps: Jasper's item 15 part 3 (PR 1158, `claude/tender-shannon-v32azg`) changes the sign-in code in `login.html`, `join.html` and `settings.html`, and Jasper's item 165 (`claude/vigilant-cannon-x955i5`) changes styles and script lines in `portal.html`. Different lines from this plan. The new script line goes in the page head, away from the `?v=` lines they change, so what is left to settle is a version number. PRs 607, 629, 877 and 935 only touch other parts of these pages.
 
-Kind: feature (into `staging`). No migration. No money, stock, RLS or payroll.
+Kind: feature, straight to `main` (Cooper, 23 Dec 2026: "straight to the site"). No migration. No money, stock, RLS or payroll.
 
 Size: small, under 1 hour, one PR.
 
