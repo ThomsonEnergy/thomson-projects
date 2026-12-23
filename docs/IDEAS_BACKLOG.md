@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-68 open items. Next free item number: **191**.
+69 open items. Next free item number: **192**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -82,4 +82,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 187 | [Urgent everywhere the team writes to each other](backlog/187-urgent-everywhere-the-team-writes.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `project.html`, `supabase-client.js`, `home.html`, `chat.html` +7 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 189 | [Last 5 jobs in search](backlog/189-recent-jobs-in-the-search-box.md) | building | Cooper | Building in `claude/confident-brahmagupta-bhxaf9`. | `supabase-client.js`, `global-search.js`, `home.html` |
+| 191 | [Add buttons at the top of a list, not the bottom](backlog/191-add-buttons-at-the-top-of-a-list.md) | waiting on you | Cooper | Planned 23 Dec 2026 (Cooper), waiting on yes and one answer (bills to match line). | `project.html`, `settings.html`, `job-pos.js`, `job.css` +4 more |
 <!-- index:end -->
