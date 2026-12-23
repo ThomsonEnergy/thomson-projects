@@ -1,12 +1,16 @@
 # 197. Job page built around the crew's day: checklist, scope, photos, gear, times
 
-**Status:** Approved 23 Dec 2026 (Cooper). Build 3 of 4: ready to build once item 165 is on `staging` (201 is).
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build, on its own, next (Build 3 of 4).
 
-**Stage:** planned
+**Stage:** ready to build
 
 **By:** Cooper
 
 **From item 201, as built (24 Dec 2026):** the lists are `js/job-tasks.js` (drawn into `#job-tasks-list`), the rows and ticking `js/task-core.js`, the panel `js/task-panel.js`. Left for this build: My Day still shows gear (`task_type` `leaving`) under Prejob / office, so give it its own section, best with the same `teTasks` rows; Sparky (`ai-actions.js`) knows only the four old types, so add `leaving` and a subtask list.
+
+**Build this item alone (Cooper, 24 Dec 2026).** The pile puts it in one batch with 17, 196, 205, 206, 207 and 208 because they share `home.html`, `my-day.html` or `ai-actions.js`. Do not build those with it, and a chat building one of those leaves this out. It goes first, because it moves the most on Home and My Day; 205, 206 and 208 start once it is on `staging`.
+- **The Hold for item 165 (Jasper, `my-day.html`) is checked and does not stop this:** his branch `claude/vigilant-cannon-x955i5` changes the project fields My Day reads and the words on the job sheet button for solar install jobs, plus version numbers. Keep that button and that line of code where they can be found; whoever merges second fits the two together.
+- **The other Holds on that row (15, 157, 204) belong to the other items,** apart from 15, which changes only a version number on these pages. Item 204 is on `staging` already.
 
 **Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: the list of everything on the live site (the code will have moved on since), items 165, 169 and 201 as they were really built, and that nobody loses a button. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
 
@@ -24,7 +28,7 @@ Cooper: "identify the most efficient and effective way to build it", then "I'll 
 | 4 | 202 | Gear entry, screens only | 2 to 3 |
 | Jasper | 203, 198 | Cable by the metre in Stock, and editing a saved Site report | 5 to 6 |
 
-- **All four are approved (Cooper, 23 Dec 2026).** Only 1 and 2 are marked ready to build. The pile puts plans that share a file into one chat, so marking all four now would make one long batch. The chat that merges 201 into `staging` marks 197 ready (once 165 is there too), and the chat that merges 197 marks 202 ready.
+- **All four are approved (Cooper, 23 Dec 2026).** 1 and 2 are on `staging`, 3 is ready to build (24 Dec 2026). The chat that merges 197 into `staging` marks 202 ready.
 - **All four go to `staging` and the test site first (Cooper, 23 Dec 2026),** migrations included, whatever day they are finished, weekends too. Nothing goes to `main` or the live database until Cooper has tested it there and says release.
 - **1 and 2 at the same time** in two chats: they share only `supabase-client.js`, in different parts, so the second to merge takes in the first. The small changes build 2 needed on My Day and in Sparky moved to build 3, because Jasper is in `my-day.html` (item 165) and build 1 is in `ai-actions.js`. Builds 2 and 3 go live in the same release.
 - **3 starts once 2 is on `staging`:** the job page, Home and My Day all draw the lists build 2 makes. The job page (one agent) and Home with My Day (another) share no page, so they go side by side.
@@ -138,7 +142,7 @@ Part D, the laptop:
 
 Touches: `public/project.html` (mounts only), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/job-tasks.js` (from item 201), `public/js/site-report.js` (opens at part 2, its two buttons), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/stock.html`, `public/js/project-money.js`, `public/js/quote-tiles.js`, `public/js/clock-activity.js`, `public/js/booking-notes-banner.js`, `public/js/job-activity.js`, `netlify/functions/_shared/ai-actions.js` (Sparky knows the new list), new `public/js/job-note.js`, new `public/js/job-today.js` (the card on Home and My Day), a new scheduled function for the phone notification, `scripts/steps/keep/job-tiles-phone.js`, `scripts/steps/keep/home-phone.js`, one migration (old copies of a job note, with RLS)
 
-Overlaps: item 201 first. Item 165 (Jasper, building) changes `my-day.html`: start once it is on `staging`. Item 169 (Jasper, on `staging`) changes `site-report.js`: this adds a way to open it at part 2, on top of 169's copy. Items 202 and 198 come after. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is best built after this one.
+Overlaps: item 201 first. Item 165 (Jasper, building) changes two lines of `my-day.html`: no need to wait (see the top). Items 205, 206 and 208 (Cooper, ready) change Home or My Day: after this one. Item 169 (Jasper, on `staging`) changes `site-report.js`: this adds a way to open it at part 2, on top of 169's copy. Items 202 and 198 come after. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is best built after this one.
 
 Kind: feature into `staging`; migration yes (one new table with RLS). Money, stock and payroll no: clock-out and the report's own save are untouched.
 
