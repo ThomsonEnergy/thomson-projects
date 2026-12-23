@@ -1,6 +1,6 @@
 # 150. The deposit invoice emails itself when a quote is approved
 
-**Status:** Planned 16 Dec 2026, waiting on the owner's yes to the plan and one question.
+**Status:** Planned 16 Dec 2026, waiting on the yes and one question.
 
 **Stage:** waiting on you
 
