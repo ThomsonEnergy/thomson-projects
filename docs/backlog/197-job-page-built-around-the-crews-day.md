@@ -16,6 +16,8 @@
 - 43 of 230 shifts on jobs were put in more than an hour after they started.
 - On a phone the job is 9 (crew) or 11 (office) closed tiles that all look the same. Tasks is one of them, closed. Gear used has no button of its own. Home does not show a job's checklist at all.
 
+**Final mock-ups (23 Dec 2026), in `docs/mockups/197/`. Build to these; where an older mock-up number in the text below differs, these win:** `final-1-phone-the-day.webp` (Home, before leaving, on site), `final-2-phone-tasks-and-gear.webp` (Add task, a task opened, Gear used), `final-3-laptop-job.webp`, `final-4-laptop-add-task.webp` (the same Add task screen as a side panel), and for detail `9-conduit.webp`, `12-cable-3-phase.webp`, `16-job-notes-editing.webp`. The people, tasks and notes in them are made up.
+
 **Plan:**
 
 Part A, the job page on a phone:
@@ -60,7 +62,7 @@ Part C, gear and clock-out:
 11. **Clock-out and the rest of the Site report stay exactly as they are.** The one-screen clock-out (mock-up 5) and the new gear screen (mock-up 4) are dropped.
 
 Part D, the laptop:
-12. Four columns: checklist, the job (summary, notes, key people), today on site (clock, photos, gear, site reports), the office (needs attention, then one line each for the rest, latest activity). Empty groups and explanations go. 15 tabs become 8 and More. The money strip is not touched.
+12. Four columns: the two lists, the job (summary, notes, key people), today on site (clock, photos, gear, site reports), the office (needs attention, Other tasks open, then one line each for the rest, latest activity). Gear used today fills in when a report is saved: until then the gear is only on that person's phone, and the box says so. Empty groups and explanations go. 15 tabs become 8 and More. The money strip is not touched.
 
 **What goes in "Before you leave" (Cooper asked, 23 Dec 2026):** not the whole Prejob / office group. About 170 of those were made in 60 days: a big share are "Follow up PO ..." lines, plus ordering, paying and booking. The crew's own ones sit among them, mostly given to nobody ("Bring SMA crimper", "Grab gear on job shelf", "Bring multimeter and IR tester", "contact Tom when going to the job"). Suggested, waiting on Cooper's yes:
 - On site hides gear too (Cooper, 23 Dec 2026): "3 pole busbar", "2 x 50A 3 pole cb", "4 gang black", "F connectors and tool" sit beside work like "Label all switchboards". Most have no word like "bring", so a word rule alone would miss them.
@@ -100,7 +102,7 @@ Part D, the laptop:
 - Sorting only sets the list: it never changes the words, person, date, order or required tick, and sends no notification.
 
 **Done means:**
-- Say "Fix the gutter bracket, need the long ladder and 2 brackets": the task and both pieces are filled in; Done puts the task on On site and the gear in Before you leave under its name. Tick the gear: the task has not moved and is still open. Tick it on site: done.
+- Say "Fix the gutter bracket, need the long ladder and 2 brackets": the task and both pieces are filled in; Add task puts the task on On site and the gear in Before you leave under its name. Tick the gear: the task has not moved and is still open. Tick it on site: done.
 - Mark it For next visit on a finished job: a new job at that address has the gear in Before you leave and the task in On site. Ticking the gear there changes nothing on the first job; ticking the task finishes it on both.
 - On a job with a task of every kind (subtasks, photo, star, urgent, late, repeating, required, handover, next visit), every line of "Nothing lost" works on a phone and a laptop, before and after screenshots side by side.
 - Tick "Long ladder" in Before you leave and "Label the board" on site, then write the invoice's Work completed note: only the label is in it.
@@ -118,7 +120,7 @@ Part D, the laptop:
 - Tap Gear used at 10 am, add a part, tap Save and keep adding, close the app, clock out on the same phone: the Site report opens as today with the part in it, and it is costed to the job once.
 - Clock out without touching Gear used: every screen is the same as before this build, apart from the tiles in part 2.
 - A shift over 6 hours saves the same hours and break as it does today.
-- On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling.
+- On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling on a job with short lists.
 
 Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-tasks.js` (new, the task code moves out of `project.html`), `public/tasks.html`, `netlify/functions/_shared/ai-actions.js`, `netlify/functions/generate-invoice-notes.js`, `public/js/job-note.js` (new), `public/js/gear-tiles.js` (new), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js`, `agents/evals/site-report/`, `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
 
