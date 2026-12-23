@@ -1,6 +1,6 @@
-# 17. Ease of use: last two rounds (login, chat, crew details, office pages)
+# 17. Ease of use: crew details, chat, incidents and office pages
 
-**Status:** 28 small fixes left, rechecked 23 Dec 2026. Waiting on yes. The money ones are item 195.
+**Status:** Planned 23 Dec 2026 (Cooper): 16 fixes, one PR. Waiting on yes to the plan. The other 10 are item 196.
 
 **Stage:** waiting on you
 
@@ -8,22 +8,113 @@
 
 **Summary:** User-friendliness upgrades (whole-app review)
 
-## What is left (checked against the code 23 Dec 2026, for Cooper)
+## The plan (23 Dec 2026, Cooper)
 
-Of the 47 still to build from deliveries 5 and 6 (numbers from `docs/UX_REVIEW.md`):
+Of the 47 fixes still to build from deliveries 5 and 6 (numbers and full wording in `docs/UX_REVIEW.md`, its line numbers are from October), checked against the code that day:
 
 - **Fixed since by other work, 10:** 110, 111, 112, 113, 120, 124, 133, 144, 153, 168.
-- **Money, moved to item 195 for Jasper, 9:** 114, 115, 116, 117, 118, 119, 127, 138, 145.
-- **Left here, 28:**
-  - Everyone: 147, 151, 152 (login), 150, 154, 155 (policies), 157, 166, 167 (chat), 158 (notifications), 165 (dates).
-  - The crew: 160, 161, 162, and the incident form half of 122 (the quote half is done, item 99).
-  - Office: 129, 130, 131, 132, 141, 142, 143, 148, 149, 156, 159, 163, 164.
-- Part done already: 161 (phone field type), 164 (the Photo Categories tab has gone, Job Defaults has not), 129 (no search box, and "0% invoiced" still shows).
-- 130 and 131 change `leads.html`, the page of item 168: suggested to build with it.
+- **Money, item 195 for Jasper, 9:** 114, 115, 116, 117, 118, 119, 127, 138, 145.
+- **Leads page, item 168 for Jasper, 2:** 130, 131.
+- **Item 196, 10:** 132, 141, 147, 150, 151, 152, 154, 155, 162, 165. They sit on pages Jasper is changing now (items 15 and 157), so they build after his.
+- **Here, 16:** 122 (incident half), 129, 142, 143, 148 (Inbox half), 149, 156, 157, 158, 159, 160, 161, 163, 164, 166, 167.
 
-Touches: `public/login.html`, `public/policy-update.html`, `public/incident.html`, `public/quotes.html`, `public/leads.html`, `public/clients.html`, `public/assets.html`, `public/share-licences.html`, `public/meetings.html`, `public/inbox.html`, `public/settings.html`, `public/js/document-signing.js`, `public/js/chat.js`, `public/js/feed.js`, `public/js/notifications.js`, `public/js/email-compose.js`, `public/js/hr-templates.js`, `public/js/supabase-client.js`, `public/css/style.css`
+**Cooper's answers (23 Dec 2026):** the office gets a notification when a person changes their own emergency contact or address; the empty Job Defaults tab goes.
 
-Size: large, 3 to 4 hours of chat build time over 2 PRs (a guess until it is planned).
+### The crew
+1. **Own emergency contact and address (160).** My Profile in Settings gains emergency contact name, phone and relationship, and the home address, filled with what is on file (read from `profiles_sensitive_secure`, saved to `profiles`, the same columns onboarding writes). If the details could not be read, those boxes stay locked, so a blank box can never save over a real one. Admin and Finance get a bell notification saying who changed what, never the new details themselves; a tap opens the staff profile.
+2. **One Save on My Profile (161).** Save covers the profile, the signature and the licences, and only writes what changed. Save licences goes. It never refills a box with something typed and not saved. Licence boxes stack on a phone. A file upload still saves the way it does now.
+3. **Incident form saves itself (122).** A box saves about a second after typing stops and when it is left, only the boxes that changed (so two people on one incident do not undo each other), with "Saved 10:42" or "Not saved, Try again" beside the heading, and a warning before leaving with something unsaved. The Save details button goes. The signature saves when the finger lifts.
+4. **Incident Delete moves (163)** out of the row of grey buttons to the bottom of Details, red, hold to delete (`js/hold-confirm.js`, MOTION move 2). The line about keeping WHS records 5 years sits beside it.
+
+### Chat and notifications
+5. **Chat answers a tap straight away (157).** A thread opens with Loading... before it is read. Sparky's Yes, No and Undo grey out and say "Tagging..." until done, and come back if it fails.
+6. **Search finds messages (166).** With 3 or more letters the Chats search also lists the newest 30 messages and voice notes with those words (who, where, when); a tap opens the chat at that message. Only chats the person is in (the database rule already does this). `%` and `_` typed by a person are treated as plain letters.
+7. **Plain labels (167).** The # button reads "# Job" and the @ button "@ Person", on Chat and on job comments. An empty chat reads "No messages yet. Type # to tag a job, @ to mention someone, or tap the mic."
+8. **Notifications (158).** A tap opens the page at once and marks it read behind the scenes (sent so it survives the page change). The panel opens with a loading list. "Turn on phone notifications" moves to the top when it is off, and is not shown when it is on.
+
+### Office
+9. **Quotes (129).** A search box (quote number, name, client) across all tabs, with `?q=` like the other lists. "0% invoiced" no longer shows on a quote that is not approved. Nothing else about the figures changes.
+10. **Shared licence page (142, 143).** The expiry warning is a darker amber that reads on white. A dead or expired link shows our phone and email as links, and so does the "could not load" message (`get-licence-share.js` sends the company phone and email from Settings with the error; the page keeps none written in it, and when even that cannot be read it links to the website).
+11. **Inbox reply is kept (148).** What is typed in a reply is kept on that device per conversation as it is typed, the way Chat does, and is there on coming back. It clears when the reply is sent, saved as a draft or discarded.
+12. **Set a password in the page (149).** Users in Settings: a small panel with a box and Save, then the new password with a Copy button. No pop-ups. Match all shows its result in the page too. (The Push rates result is pay, so it stays with item 195.)
+13. **Ask AI (156).** Enter twice sends once. The round button sits clear of the bar at the bottom of an iPhone.
+14. **Record a meeting (159).** The microphone is asked for first; a meeting is only made once it is recording. Saying no leaves nothing in the list.
+15. **Job Defaults (164)** goes from Settings, tab and panel. An old link to it opens My Profile.
+
+### Database (one small migration, `20270216000000_staff_details_notice.sql`, number re-checked at build time)
+A trigger on `profiles`, no new table, no access rule changes, safe to run twice. It stays quiet during onboarding, and when Admin makes the change for someone.
+
+```sql
+create or replace function public.trg_notify_staff_details()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+  v_contact boolean;
+  v_address boolean;
+  v_what text;
+begin
+  -- only a person changing their own details, and only once onboarding is done
+  if auth.uid() is distinct from new.id or old.onboarding_completed_at is null or new.onboarding_completed_at is null then
+    return new;
+  end if;
+  v_contact := (new.emergency_contact_name, new.emergency_contact_phone, new.emergency_contact_relationship)
+    is distinct from (old.emergency_contact_name, old.emergency_contact_phone, old.emergency_contact_relationship);
+  v_address := (new.residential_address, new.residential_suburb, new.residential_state, new.residential_postcode)
+    is distinct from (old.residential_address, old.residential_suburb, old.residential_state, old.residential_postcode);
+  if not (v_contact or v_address) then return new; end if;
+  v_what := case when v_contact and v_address then 'emergency contact and address'
+                 when v_contact then 'emergency contact' else 'address' end;
+  for r in select id from profiles where active and role in ('admin', 'finance') loop
+    perform create_notification(
+      r.id, 'staff_details',
+      coalesce(new.full_name, 'A staff member') || ' changed their ' || v_what,
+      case when v_address then 'Tap to see it. Xero does not get a new address by itself.' else 'Tap to see it.' end,
+      '/staff.html?id=' || new.id,
+      new.id,
+      'staff_details:' || new.id || ':' || v_what || ':' || sydney_today());
+  end loop;
+  return new;
+end $$;
+revoke execute on function public.trg_notify_staff_details() from public, anon, authenticated;
+
+drop trigger if exists trg_notify_staff_details on public.profiles;
+create trigger trg_notify_staff_details
+  after update of emergency_contact_name, emergency_contact_phone, emergency_contact_relationship,
+    residential_address, residential_suburb, residential_state, residential_postcode
+  on public.profiles
+  for each row execute function public.trg_notify_staff_details();
+```
+
+Run on staging on 23 Dec 2026 inside a test that was rolled back: quiet during onboarding and for a change made by Admin, one notification each to Admin and Finance for a change of their own.
+
+### Code
+`settings.html` takes no new inline code and may only get smaller: the My Profile and licences save, and the set password panel, move out of it into two new files, `public/js/my-details.js` and `public/js/set-password.js`. New `public/js/incident-details.js` holds the Details tab, moved out of `incident.html`. New `public/js/chat-search.js` holds the message search. `js/profile-tiles.js` (phone tiles, item 193) reads the same boxes by id, so the ids stay.
+
+**Done means**
+1. As staff, Settings, My Profile: change the emergency contact phone and a licence number, tap Save once. Both are there after a reload, and Admin's bell says who changed their emergency contact, without the number.
+2. On an incident, type in Description, wait for "Saved", reload: the words are there and there is no Save details button. Delete is at the bottom of Details and needs a hold.
+3. In Chat, search a word from an old message: it is listed under Messages, and a tap opens the chat at that message.
+4. In Inbox, type half a reply, open another email, come back: the half reply is still there.
+5. On Quotes, type a client's name in the search box: only their quotes show, whichever tab they are in.
+6. On Meetings, tap Record and refuse the microphone: no new meeting in the list. In Settings, setting a password shows it in the page with a Copy button, and Job Defaults is gone.
+
+Touches: `public/settings.html`, `public/js/supabase-client.js`, `public/css/style.css`, `public/incident.html`, `public/quotes.html`, `public/share-licences.html`, `public/meetings.html`, `public/inbox.html`, `public/chat.html`, `public/js/chat.js`, `public/js/feed.js`, `public/js/notifications.js`, `public/js/meeting-recorder.js`, `public/js/profile-tiles.js`, `netlify/functions/get-licence-share.js`, new `public/js/my-details.js`, new `public/js/set-password.js`, new `public/js/incident-details.js`, new `public/js/chat-search.js`, migration `20270216000000_staff_details_notice.sql`
+
+Overlaps: nothing being built changes the same parts. PR 1158 (item 15, Jasper) bumps one `?v=` line on most pages and adds a button to the Users list in `settings.html`: merge `staging` in before the PR. Plans on the same pages, not started: 74 (quotes), 168 (quotes, Jasper), 7 and 188 (inbox), 90 (chat), 3 (notifications).
+
+Kind: feature into `staging`; migration yes (one trigger, above); money, stock, RLS or payroll: no.
+
+Size: medium, 2 to 3 hours of chat build time, one PR.
+
+Test on staging: the staff login, then the admin login (`docs/STAGING.md`), and the six checks above. No outside keys needed.
+
+Simpler: nobody asks the office to change a next of kin number, presses two Saves, remembers to save an incident, retypes a lost reply or scrolls back through a chat to find a photo. No new switch, except one line in the notification choices for Admin and Finance, on by default. Save on My Profile stays a button because it tells the office: saving half a phone number by itself would send a wrong notice.
+
+Best model: Opus 5.5, effort high, because the causes are all known and the one database part is a single trigger, already written.
 
 **Status in full (as written 3 Dec 2026):** Owner said build all 168 in six deliveries; deliveries 1 to 4 (items 1 to 109) LIVE 19 to 20 Oct 2026, next delivery 5 (`docs/UX_REVIEW.md`)
 

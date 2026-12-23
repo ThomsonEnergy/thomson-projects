@@ -10,7 +10,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
-- 23 Dec 2026 (Cooper): item 196 planned, waiting on yes: the job page built around the crew's day (checklist and scope open at the top, Photo, Gear used and Clock at the thumb, one clock-out screen, laptop in four columns). Mock-ups sent. Backlog 196.
+- 23 Dec 2026 (Cooper): item 197 planned, waiting on yes: the job page built around the crew's day (checklist and scope open at the top, gear lines sorted into Before leaving, Photo, Gear used and Clock at the thumb, one clock-out screen). Mock-ups sent. Backlog 197.
+- 23 Dec 2026 (Cooper): item 17 planned in full: 16 fixes in one PR (crew details, incidents, chat, office), and new item 196 for the 10 on pages Jasper is changing. UX 130 and 131 moved to item 168. Waiting on yes. Backlog 17, 196.
 - 23 Dec 2026 (Cooper): item 37 (one brain, many workers) is left for Jasper to continue planning, with what is left and a suggested order in the item. Backlog 37.
 - 23 Dec 2026 (Cooper): yes to item 167 part C (photo zoom), ready to build, Cooper says when; it no longer waits for PRs 935 and 936. Item 37 rechecked: 1 of 9 parts built, 2 partly there, 6 to build. Backlog 167, 37.
 - 23 Dec 2026 (Cooper): item 122 parts 2 and 3 (book from the job plan, jobs nearby) are left for Jasper to plan further, he has his own idea for them. Backlog 122.

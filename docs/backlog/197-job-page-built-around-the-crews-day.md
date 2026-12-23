@@ -1,4 +1,4 @@
-# 196. Job page built around the crew's day: checklist, scope, photos, gear, times
+# 197. Job page built around the crew's day: checklist, scope, photos, gear, times
 
 **Status:** Planned 23 Dec 2026 (Cooper), mock-ups sent, waiting on yes, with the Before leaving rule below.
 
