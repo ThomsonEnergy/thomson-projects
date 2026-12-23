@@ -18,18 +18,18 @@ function goToLogin() {
   if (!onLoginPage) window.location.href = '/login.html';
 }
 
+// photo-outbox.js warns of photos not sent.
+const logoutQuestion = () => window.photoOutbox?.leaving() || 'Log out of TEops?';
 // Log out from anywhere (the phone menu row): asks first, ends the session, goes to login.
 window.__teLogout = async () => {
-  if (!confirm('Log out of TEops?')) return;
+  if (!confirm(logoutQuestion())) return;
   await supabaseClient.auth.signOut();
   window.location.href = '/login.html';
 };
-// Every page's own #logout-link handler runs after this capture-phase guard, so the same
-// question is asked there without touching those pages.
+// Every page's own #logout-link handler runs after this one, so it asks there too.
 document.addEventListener('click', (e) => {
   const a = e.target.closest && e.target.closest('#logout-link');
-  if (!a) return;
-  if (!confirm('Log out of TEops?')) { e.preventDefault(); e.stopImmediatePropagation(); }
+  if (a && !confirm(logoutQuestion())) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 
 // Asks Supabase whether this browser's session is still alive. Only a
@@ -363,19 +363,8 @@ function loadPdfJs() {
   }
   return _pdfJsPromise;
 }
-let _pdfLibPromise = null;
 function loadPdfLib() {
-  if (!_pdfLibPromise) {
-    _pdfLibPromise = new Promise((resolve, reject) => {
-      if (window.PDFLib) { resolve(window.PDFLib); return; }
-      const s = document.createElement('script');
-      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js';
-      s.onload = () => resolve(window.PDFLib);
-      s.onerror = () => { _pdfLibPromise = null; reject(new Error('Could not load the PDF editor')); };
-      document.head.appendChild(s);
-    });
-  }
-  return _pdfLibPromise;
+  return loadJsOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', () => window.PDFLib).then(() => window.PDFLib);
 }
 
 // Renders one page of an already-loaded pdf.js document to a JPEG data URL,
@@ -2790,9 +2779,7 @@ function watchTopbarFit() {
 function loadGlobalSearch() {
   if (window.__globalSearchScript || !document.querySelector('.topbar-right')) return;
   window.__globalSearchScript = true;
-  const s = document.createElement('script');
-  s.src = '/js/global-search.js?v=7';
-  document.head.appendChild(s);
+  loadJsOnce('/js/global-search.js?v=8', () => false).catch(() => {});
 }
 
 // The notification bell + phone push setup live in their own file, loaded once
@@ -2943,9 +2930,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  const s = document.createElement('script');
-  s.src = '/js/notifications.js?v=19';
-  document.head.appendChild(s);
+  loadJsOnce('/js/notifications.js?v=20', () => false).catch(() => {});
 }
 
 // Floating "Ask AI" widget - piggybacks on renderMainNav() so it shows up
@@ -6787,19 +6772,25 @@ function lsSet(key, value) { try { localStorage.setItem(key, JSON.stringify(valu
 // Loads a /js file the first time it is needed, so every page does not carry it: the Site report
 // (js/site-report.js) and the part scanner (js/stock-scan.js, item 44).
 function loadJsOnce(src, isLoaded) {
-  return new Promise((ok, fail) => {
-    if (isLoaded()) { ok(); return; }
+  if (isLoaded()) return Promise.resolve();
+  const coming = (loadJsOnce.coming ||= {}); // asked for twice while it loads: one file, both wait
+  return (coming[src] ||= new Promise((ok, fail) => {
     const s = document.createElement('script');
     s.src = src;
     s.onload = ok;
     s.onerror = () => fail(new Error('Could not load part of the app. Check the connection and try again.'));
     document.head.appendChild(s);
-  });
+  }).finally(() => { delete coming[src]; }));
 }
-// js/urgent.js (item 162) for the feed and the job's Tasks card. No signal: they still draw, without the Urgent parts.
-const loadUrgent = () => loadJsOnce('/js/urgent.js?v=1', () => window.teUrgent).catch(() => {
+// js/urgent.js. No signal: the page draws without the Urgent parts.
+const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
+// js/feed.js: the feed, photo posts and tag boxes.
+const loadFeed = () => loadJsOnce('/js/feed.js?v=15', () => typeof renderFeedList === 'function');
+// Site photos waiting for signal: any page sends them.
+const loadPhotoOutbox = () => loadJsOnce('/js/photo-outbox.js?v=1', () => window.photoOutbox);
+if (!onLoginPage && lsGet('te-photos-waiting', 0)) loadPhotoOutbox().catch(() => {});
 // Address boxes (item 103): any <input data-address> gets Google's address suggestions the first
 // time it is focused, on every page, and addressColumnsFor(input) gives the parts to save beside
 // its text ({ address_parts, lat, lng }). The how is in /js/address-box.js.
@@ -6821,7 +6812,7 @@ async function addressColumnsFor(input, was, has = false) {
 }
 const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=3', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=1', () => typeof openSiteReportPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=2', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');

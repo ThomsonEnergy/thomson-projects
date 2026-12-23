@@ -6,7 +6,7 @@
     "settings.html"
   ],
   "pages": {
-    "assets.html": 701440,
+    "assets.html": 706560,
     "bugs.html": 670720,
     "chat.html": 727040,
     "clients.html": 716800,
@@ -21,7 +21,7 @@
     "index.html": 609280,
     "invoice.html": 680960,
     "invoices.html": 666624,
-    "knowledge.html": 686080,
+    "knowledge.html": 706560,
     "leads.html": 686080,
     "letter.html": 696320,
     "login.html": 680960,
@@ -51,7 +51,7 @@
     "settings.html": 834560,
     "share-licences.html": 56320,
     "site-inspection.html": 665600,
-    "sm8-import.html": 701440,
+    "sm8-import.html": 706560,
     "staff.html": 808960,
     "stcs.html": 680960,
     "stock.html": 691200,
@@ -61,7 +61,7 @@
     "suppliers.html": 675840,
     "support.html": 665600,
     "tasks.html": 675840,
-    "team.html": 701440,
+    "team.html": 706560,
     "timesheets.html": 768000,
     "tools.html": 675840,
     "vehicle-stock.html": 665600

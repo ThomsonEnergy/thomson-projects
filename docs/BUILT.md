@@ -5,19 +5,26 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-119 built items, newest number first.
+126 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
 | 190 | [Email owners: Send again goes only to the ones that failed](archive/backlog/190-email-owners-send-again-only-to-the-failed.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration), ahead of PR 935 on Cooper's yes. Spec A28. |
+| 189 | [Last 5 jobs in search](archive/backlog/189-recent-jobs-in-the-search-box.md) | Cooper | Built 23 Dec 2026, on `staging` for release night. What was built: spec A49. No migration. |
+| 187 | [Urgent everywhere the team writes to each other](archive/backlog/187-urgent-everywhere-the-team-writes.md) | Cooper | Built 23 Dec 2026, on `staging` for release night. What was built: spec A20. Migration 20270214000000. |
+| 186 | [Edit Knowledge in place](archive/backlog/186-edit-knowledge-in-place.md) | Cooper | Built 23 Dec 2026, on `staging`, goes live at the next release (spec A32, migration 20270211000000). |
 | 185 | [Portal sign-in: fairer, firmer limits](archive/backlog/185-portal-sign-in-limits.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A35. |
 | 184 | [Portal sign-in: exact email only](archive/backlog/184-portal-sign-in-exact-email.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A35. |
 | 183 | [A website enquiry only ever matches the right client](archive/backlog/183-website-enquiry-matches-only-the-right-client.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration). Spec A03. |
+| 181 | [Quick buttons at the top of a job on a phone](archive/backlog/181-quick-buttons-on-a-job-on-a-phone.md) | Cooper | Built 23 Dec 2026, on `staging` for release night. What was built: spec A48. No migration. |
+| 180 | [A short Home page on a phone: slim tiles that open](archive/backlog/180-short-home-page-on-a-phone.md) | Cooper | Built 22 Dec 2026, on `staging` for release night. What was built: spec A45. No migration. |
+| 179 | [Every job on the client card](archive/backlog/179-job-list-on-the-client-card.md) | Cooper | Built 23 Dec 2026, on `staging` for release night. What was built: spec A47. No migration. |
 | 178 | [Emails: no false "Not authorized", and no double sends](archive/backlog/178-false-not-authorized-and-double-sent-emails.md) | Cooper | Built, straight to `main`: part A 22 Dec 2026, part B 23 Dec 2026 (ahead of PR 935 on Cooper's yes). Spec A18. |
 | 177 | [Inbox > Mine: real conversations only, one row per job](archive/backlog/177-mine-shows-conversations-not-notices.md) | Cooper | Built and live 23 Dec 2026, straight to the site (Cooper). What was built: spec A18. No migration. Point 9 (the Follow up button) was held back: backlog 188. |
 | 176 | [Edit amounts keeps a credit variation on the invoice](archive/backlog/176-edit-amounts-keeps-a-credit-variation.md) |  | Built 22 Dec 2026, straight to `main` (bug fix, migration 20270208000000). Spec A22. |
 | 175 | [Save changes on an invoice straight after creating it](archive/backlog/175-save-changes-after-an-invoice-is-created.md) |  | Built 22 Dec 2026, straight to `main` (bug fix). Spec A22. |
 | 170 | [Change a job made from a lead by mistake back to a quote](archive/backlog/170-change-a-lead-job-back-to-a-quote.md) | Cooper | Built 22 Dec 2026 (Cooper), PR 1041, live 22 Dec 2026 (release PR 1053). Spec A03. |
+| 169 | [Site report double ups](archive/backlog/169-site-report-double-ups.md) | Jasper | Built 23 Dec 2026, on `staging` (PR 1128, migration 20270210000000; Jasper's yes to the SQL 23 Dec 2026). Flag only on production to start. Spec A43. |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](archive/backlog/166-feed-who-liked-and-edit-post.md) | Cooper | Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19. |
 | 164 | [Build board as a live map: where it lives and what it touches](archive/backlog/164-build-board-live-map.md) | Jasper | Built 21 Dec 2026 (PRs 992, 993), live 21 Dec 2026 (release PR 1001). Spec A42. |
 | 163 | [Ready to build pile, batched by shared pages](archive/backlog/163-ready-to-build-pile-and-batches.md) | Jasper | Built 21 Dec 2026 (PR 947), live 22 Dec 2026 (release PR 1001). No migration. Spec A42. |

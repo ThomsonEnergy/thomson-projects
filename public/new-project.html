@@ -113,7 +113,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=180"></script>
+  <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/email-compose.js?v=20"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -413,6 +413,16 @@
           prefillLeadAnswers = lead.source === 'portal_referral' ? Object.fromEntries(QUOTE_ANSWER_IDS.map((k) => [k, (lead.details || {})[k]]).filter(([, v]) => typeof v === 'string' && v && v !== 'Not sure')) : {};
           prefillLeadAttachments = ((lead.details && lead.details.attachments) || []).filter(a => a && a.path);
           if (prefillLeadAttachments.length) document.getElementById('lead-attachments-note').innerHTML = `<p class="subtitle" style="margin-top:8px;">${prefillLeadAttachments.length} file${prefillLeadAttachments.length === 1 ? '' : 's'} came with this enquiry. Create adds them to the quote's scope of works documents, which the AI reads.</p>`;
+        }
+      }
+
+      // + New quote on a client's card (item 179): that client is already picked.
+      const forClient = params.get('client_id');
+      if (forClient && !prefillLeadId) {
+        const { data: client } = await supabaseClient.from('clients').select('*').eq('id', forClient).maybeSingle();
+        if (client) {
+          document.getElementById('client-search-input').value = client.name;
+          setSelectedClient(client);
         }
       }
 

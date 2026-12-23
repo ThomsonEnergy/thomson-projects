@@ -1,7 +1,7 @@
-// Urgent messages (item 162): the Urgent tick on a feed post, a chat message or a task, the red strip
-// at the top of Home that stays until each person taps Seen, and "Seen by ..." for the sender. The
+// Urgent messages (items 162 and 187): the Urgent tick on a feed post or comment, a chat message, a task,
+// a meeting action or a reply on Updates and ideas, the red strip at the top of Home that stays until each person taps Seen, and "Seen by ..." for the sender. The
 // database does the telling: an urgent row in `notifications` for each person it is aimed at
-// (migration 20270207000000), Seen is its read_at. window.teUrgent:
+// (migrations 20270207000000 and 20270214000000), Seen is its read_at. window.teUrgent:
 //   tick(cls)                 the tick's HTML, hidden until aim() says it is for someone
 //   aim(root, on)             shows it (on) or hides and unticks it
 //   ticked(root)              is it ticked
@@ -11,7 +11,7 @@
 //   taskTick(panel, on)       the tick in an Add or Edit task panel (#at-assign-type, #at-person)
 //   taskEdit(task, myId)      the tick in an open task on a job, taskMark(task) its pill and seen line
 //   strip()                   draws #urgent-strip on Home and keeps it current
-// Loaded by home.html, chat.html and tasks.html, and by js/feed.js and the job's Tasks card with
+// Loaded by home.html, chat.html, tasks.html, meetings.html and bugs.html, and by js/feed.js and the job's Tasks card with
 // loadJsOnce. The bell shows the same rows (js/notifications.js, which fires te-notifications here).
 (function () {
   if (window.teUrgent) return;
@@ -121,9 +121,12 @@
         if (window.teNotifRefresh) window.teNotifRefresh();
         return;
       }
-      // a company post is already on this page: go to it rather than load Home again
-      const post = document.querySelector(`#feed-list [data-post-id="${CSS.escape(e.target.closest('a')?.dataset.key.replace('urgent-post:', '') || '-')}"]`);
-      if (post) { e.preventDefault(); post.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      // the post is already on this page: go to it (and the comment) rather than load Home again
+      const a = e.target.closest('a');
+      const [, kind, id] = (a && a.dataset.key.match(/^urgent-(post|comment):(.+)$/)) || [];
+      if (!kind || typeof feedShow !== 'function') return;
+      const post = kind === 'post' ? id : new URL(a.href).searchParams.get('post');
+      if (feedShow(document.getElementById('feed-list'), post, kind === 'comment' ? id : '')) e.preventDefault();
     });
     window.addEventListener('te-notifications', drawStrip);
     await drawStrip();
