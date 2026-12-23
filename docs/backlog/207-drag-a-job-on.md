@@ -31,6 +31,12 @@ Mock-ups on the test site page, made-up jobs and names: `docs/mockups/207/drag.w
    - Not now? Inform client is also in the menu on the booking.
 6. **The crew are told as now** when they are booked.
 7. **On a phone** there is no dragging: tap Find a job, tap the job, then tap the person and day. The same gap, the same bar at the bottom.
+8. **Rest the mouse on a booking and its menu opens** (Cooper, 24 Dec 2026), the same one as right click, which stays as it is.
+   - It opens after the mouse has been still on the booking for about half a second. Passing over bookings opens nothing.
+   - It opens beside the booking, not over it, so a click still opens the job and click and hold still moves it. One menu at a time.
+   - It closes shortly after the mouse leaves both the booking and the menu, with enough time to cross from one to the other. A menu opened by right click stays until a click elsewhere, as now.
+   - Its heading is the job, day and times. The browser's own hover label, which shows those today, goes, so two things never pop up together.
+   - Never while dragging, and not on a phone or tablet, where a tap already opens it.
 
 **Not changed:** a job with a required task not done still cannot be booked, and says which. A booking already there is never moved or shortened. Moving a booking keeps its times. The Plan view (item 122, left for Jasper).
 
@@ -43,8 +49,9 @@ Mock-ups on the test site page, made-up jobs and names: `docs/mockups/207/drag.w
 5. The bar says Client not told and no email has gone. Undo takes the booking off.
 6. Inform client: the email opens filled in. Send: the dashed edge goes and the job says Client informed.
 7. On a phone: tap a job, tap a person's day, the same booking. A crew login has no box.
+8. Sweep the mouse across a row of bookings: nothing opens. Rest on one: the menu opens in about half a second. Move onto the menu: it stays. Move off both: it closes. Right click still opens it straight away.
 
-**For the build chat:** the gap sum is one small function with no page in it (day's bookings, grey time, leave by the hour, meetings; back come start and finish), in a new `js/schedule-find-job.js` with the box and the drag, loaded by `schedule.html` (it has a page budget). It drags with pointer events like `beginDrag` in `js/schedule-week.js`, not the browser's own drag. Read that person's day again at the drop, because someone else may have booked it since. Leave by the hour has no set time: take it off the start of the day, as the Week bars draw it. `openEmailBookingOverlay` in `js/job-schedule.js` is reused, so it must open away from the job page (it reloads the job's Schedule tab after sending). The drop code on Day and its `sidebarDropStart` are deleted.
+**For the build chat:** the hover goes in `js/schedule-menu.js` as one function both views call, only for `pointerType` mouse, with the timer started again on every move and cleared on leave, press, scroll and drag. the gap sum is one small function with no page in it (day's bookings, grey time, leave by the hour, meetings; back come start and finish), in a new `js/schedule-find-job.js` with the box and the drag, loaded by `schedule.html` (it has a page budget). It drags with pointer events like `beginDrag` in `js/schedule-week.js`, not the browser's own drag. Read that person's day again at the drop, because someone else may have booked it since. Leave by the hour has no set time: take it off the start of the day, as the Week bars draw it. `openEmailBookingOverlay` in `js/job-schedule.js` is reused, so it must open away from the job page (it reloads the job's Schedule tab after sending). The drop code on Day and its `sidebarDropStart` are deleted.
 
 Touches: `public/schedule.html`, new `public/js/schedule-find-job.js`, `public/js/schedule-week.js`, `public/js/schedule-menu.js`, `public/js/job-schedule.js`, `docs/spec/A37-schedule-week-view-and-booking-menu.md`
 
@@ -52,9 +59,9 @@ Overlaps: items 204 and 205 (Cooper, same page: build after them, in the same ch
 
 Kind: feature into `staging`; migration no; money, stock, RLS and payroll no.
 
-Size: medium, 2 to 3 hours of chat build time, one PR.
+Size: medium, 2.5 to 3.5 hours of chat build time, one PR.
 
-Test on staging: admin@staging.test, Schedule, Find a job, drag one onto a day that already has a morning job, then Inform client. Sending the email needs the Gmail key on the staging site.
+Test on staging: admin@staging.test, Schedule, Find a job, drag one onto a day that already has a morning job, then Inform client. Then rest the mouse on a booking. Sending the email needs the Gmail key on the staging site.
 
 Simpler: nobody works out the free time or types a start and finish, and nobody opens the job to book it or to tell the client. No switch added. Inform client is a tap on purpose: Cooper wants the choice each time.
 
