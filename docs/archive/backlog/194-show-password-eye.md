@@ -1,8 +1,8 @@
 # 194. Show password eye in every password box
 
-**Status:** Building in `claude/sleepy-goldberg-69xt4t`. Approved 23 Dec 2026 (Cooper), straight to the site.
+**Status:** Live 23 Dec 2026, straight to the site (Cooper). What was built: spec A51. No migration.
 
-**Stage:** building
+**Stage:** live
 **By:** Cooper
 
 **The ask (Cooper, 23 Dec 2026):** a show password button on the right of the password box on the client portal, and the same everywhere in TEops and the client portal.

@@ -25,6 +25,7 @@
   html[data-theme="dark"] .te-ops { color: #3FA3E8; }
 </style>
 <script src="/js/vendor/supabase-2.js?v=1"></script>
+<script src="/js/show-password.js?v=1" defer></script>
 </head>
 <body class="client-page">
   <div class="wrap" style="max-width:420px; padding-top:80px;">
@@ -42,7 +43,7 @@
           <a href="#" id="forgot-link" class="link-quiet" style="font-size:13px;">Forgot?</a>
         </div>
         <div style="margin-top:12px;">
-          <button type="submit" style="width:100%">Log in</button>
+          <button type="submit" style="width:100%; justify-content:center;">Log in</button>
         </div>
       </form>
       <div id="msg"></div>
@@ -53,7 +54,7 @@
         <label>Email</label>
         <input type="email" id="forgot-email" required autocomplete="username" />
         <div style="margin-top:14px;">
-          <button type="submit" class="secondary" style="width:100%">Send new password link</button>
+          <button type="submit" class="secondary" style="width:100%; justify-content:center;">Send new password link</button>
         </div>
         <div id="forgot-msg"></div>
       </form>
@@ -65,7 +66,7 @@
         <input type="password" id="new-password" required minlength="8" autocomplete="new-password" />
         <p class="subtitle" style="margin:6px 0 0; font-size:12px;">At least 8 characters.</p>
         <div style="margin-top:16px;">
-          <button type="submit" style="width:100%">Save password and log in</button>
+          <button type="submit" style="width:100%; justify-content:center;">Save password and log in</button>
         </div>
         <div id="reset-msg"></div>
       </form>

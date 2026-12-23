@@ -93,7 +93,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### join.html: Welcome - TEops
 
-- Loads: `supabase-client.js`
+- Loads: `show-password.js`, `supabase-client.js`
 - Calls functions: `join-claim`, `join-lookup`
 
 ### knowledge.html: Knowledge - TEops
@@ -116,7 +116,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### login.html: Log in - TEops
 
-- Loads: `supabase-client.js`, `circuit-background.js`
+- Loads: `show-password.js`, `supabase-client.js`, `circuit-background.js`
 - Calls functions: `record-login`
 
 ### logs.html: Logs - Thomson Energy
@@ -163,7 +163,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### portal.html: Your jobs - Thomson Energy
 
-- Loads: `address-box.js`, `portal.js`
+- Loads: `show-password.js`, `address-box.js`, `portal.js`
 
 ### prebuilds.html: Prebuilds - Thomson Energy
 
@@ -236,7 +236,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### settings.html: Settings - TEops
 
-- Loads: `page-tiles.js`, `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `staff-xero-link.js`, `theme.js`
+- Loads: `show-password.js`, `page-tiles.js`, `supabase-client.js`, `settings-rate-cards.js`, `new-hire.js`, `staff-xero-link.js`, `theme.js`
 - Loads when needed: `settings-proposal-pictures.js`, `settings-photo-tags.js`, `settings-rewards.js`, `settings-product-pictures.js`, `settings-products.js`, `settings-email-rules.js`, `settings-inbox.js`, `inspection-templates.js`
 - Calls functions: `check-api-keys-status`, `email-actions`, `get-xero-chart-of-accounts`, `google-oauth-start`, `learn-writing-style`, `link-employee-to-xero`, `list-users`, `lookup-xero-ids`, `preview-email-signature`, `push-pay-rates-to-xero`, `save-api-keys`, `set-user-password`, `sync-gmail-now`, `toggle-user-active`, `verify-dev-mode`
 
@@ -449,6 +449,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **settings-rate-cards.js**: Settings > Billable Rates > Commercial agreements (items 46 and 48, spec D1a): the levels a client or a job can be charged at, each a percent off the ... Loaded by: settings.html.
 - **settings-rewards.js**: Settings > Company Details > Lead rewards (backlog item 74b): what a client earns for a job they send us through their referral link. Loaded by: settings.html.
 - **share-with-client.js**: The "client can see" ticks on a job's Photos and Documents tabs (backlog item 74). Loaded by: project.html.
+- **show-password.js**: Show password eye (backlog item 194): puts an eye inside the right end of every password box on the page, including boxes drawn later (the client ... Loaded by: join.html, login.html, portal.html, settings.html.
 - **site-inspection.js**: The site inspection page (site-inspection.html?id=, item 112). Loaded by: site-inspection.html.
 - **site-report.js**: The Site report (backlog item 151): what I did, what I used and what is left to do, asked once at clock-out on a job and from the Site report buttons ... Loaded by: supabase-client.js. Calls: `site-report-combine-background`, `site-report-read`.
 - **site-reports-list.js**: Site reports on show (backlog item 151). The report itself is written in js/site-report.js. Loaded by: my-day.html, project.html.

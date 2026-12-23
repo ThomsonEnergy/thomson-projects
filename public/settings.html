@@ -13,6 +13,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
+<script src="/js/show-password.js?v=1" defer></script>
 </head>
 <body>
   <div class="topbar">
@@ -2238,7 +2239,8 @@
       // in the browser once that's done.
       if (!error) {
         rows.forEach(r => {
-          const input = document.querySelector(`[data-key="${r.key_name}"]`)?.closest('label')?.nextElementSibling;
+          const next = document.querySelector(`[data-key="${r.key_name}"]`)?.closest('label')?.nextElementSibling;
+          const input = next?.querySelector('input') || next; // a password box sits in the eye's wrapper
           if (input) input.value = '';
         });
         await loadApiKeys();
