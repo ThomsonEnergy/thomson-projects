@@ -119,7 +119,10 @@ begin
         insert into schedule_repeats (staff_id, weekday, start_time, end_time, block_type, note, starts_on, until, skipped, created_by)
         values (p_staff, d.weekday, part.grey_start, part.grey_end, 'unavailable', d.reason, greatest(coalesce(v_from, v_today), v_today), v_until, v_skipped, auth.uid())
         returning id into v_new;
-        update schedule_assignments set repeat_id = v_new where repeat_id = any (v_ids) and staff_id = p_staff and block_type = 'unavailable' and assignment_date >= v_today;
+        -- the weeks changed by hand follow the new repeat, and take the new reason unless theirs was typed
+        update schedule_assignments a set repeat_id = v_new, note = case when a.note is not distinct from r.note then d.reason else a.note end
+          from schedule_repeats r
+         where r.id = a.repeat_id and r.id = any (v_ids) and a.staff_id = p_staff and a.block_type = 'unavailable' and a.assignment_date >= v_today;
         perform schedule_repeat_fill(v_new, 8);
       end if;
       v_changed := v_changed + 1;

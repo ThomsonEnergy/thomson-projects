@@ -36,14 +36,21 @@ async function askAboutBookings(bookings, asked, booked) {
 
   // What the booking becomes when it is fitted around the grey time, or null when nothing is left
   function fitted(b, hits) {
-    let start = hm(b.start_time), end = hm(b.end_time);
-    for (const g of hits) {
-      const { from, to } = scheduleAwayReach(g);
-      if (from <= start && to < end) start = to > start ? to : start;
-      else if (from > start && to >= end) end = from < end ? from : end;
-      else return null;
+    let start = hm(b.start_time), end = hm(b.end_time), left = hits, moved = true;
+    // round again after each trim: one grey block can start where another ends, in any order
+    while (left.length && moved) {
+      moved = false;
+      left = left.filter((g) => {
+        const { from, to } = scheduleAwayReach(g);
+        if (to <= start || from >= end) return false;
+        if (from <= start && to < end) start = to;
+        else if (from > start && to >= end) end = from;
+        else return true;
+        moved = true;
+        return false;
+      });
     }
-    return start < end ? { ...b, start_time: start, end_time: end } : null;
+    return !left.length && start < end ? { ...b, start_time: start, end_time: end } : null;
   }
 
   const clashing = asked.filter((x) => x.hits.length);

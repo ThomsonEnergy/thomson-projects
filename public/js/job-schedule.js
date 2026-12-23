@@ -292,6 +292,7 @@
     const refresh = async (force) => {
       if (edited && !force) return;
       const mine = ++seq;
+      ready = false; // the old text must not go out while the new one is written
       try {
         const d = await call({ action: 'draft', ...getDraftBody() });
         if (mine !== seq) return; // a later draft is on its way
@@ -377,13 +378,20 @@
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-go">Move</button><button type="button" class="secondary js-close">Keep as is</button></div>`);
     const ids = g.rows.map((r) => r.id);
     const move = () => ({ date: ov.querySelector('.js-date').value, start: ov.querySelector('.js-start').value, end: ov.querySelector('.js-end').value });
-    // each person's own times, kept while the boxes still say what they add up to; ones fitted to a day are for that day only
-    let own = g.rows;
+    // each person's own times, kept while the boxes still say what they add up to; typed: the times before a fit
+    let own = g.rows, typed = null;
     const refresh = draftKeeper(ov, () => ({ kind: informed ? 'booking_moved' : 'booking_confirmed', assignmentIds: ids, move: move() }));
     const emailBox = ov.querySelector('.js-email-box');
     const emailTick = ov.querySelector('.js-email');
     const syncEmail = () => { emailBox.style.display = emailTick.checked ? '' : 'none'; ov.querySelector('.js-no-email').style.display = emailTick.checked ? 'none' : ''; if (emailTick.checked) refresh(false); };
     emailTick.addEventListener('change', syncEmail);
+    // times fitted to one day are for that day only: another date goes back to what was there before
+    ov.querySelector('.js-date').addEventListener('change', () => {
+      if (own === g.rows) return;
+      const m = move(), fit = daySpan(own);
+      if (m.start === fit.start && m.end === fit.end) { ov.querySelector('.js-start').value = typed.start; ov.querySelector('.js-end').value = typed.end; }
+      own = g.rows;
+    });
     ['.js-date', '.js-start', '.js-end'].forEach((c) => ov.querySelector(c).addEventListener('change', () => { if (emailTick.checked) refresh(false); }));
     syncEmail();
     ov.querySelector('.js-close').addEventListener('click', () => ov.remove());
@@ -394,15 +402,18 @@
       if (!m.date || !m.start || !m.end || m.end <= m.start) { errBox(msg, 'Pick the day and a finish after the start.'); return; }
       if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
       // the new day or times landing on someone's grey "Not available" time (item 145) asks first
-      const was = daySpan(own), keep = m.start === was.start && m.end === was.end && (own === g.rows || own[0].assignment_date === m.date);
+      const was = daySpan(own), keep = m.start === was.start && m.end === was.end;
       const clear = await clearOfAway(own.map((r) => ({ ...r, assignment_date: m.date, start_time: keep ? hhmm(r.start_time) : m.start, end_time: keep ? hhmm(r.end_time) : m.end })));
       if (!clear) return;
       // the fix can move one person's times: the client is told when the first starts and the last finishes
       const { start: first, end: last } = daySpan(clear);
       if (emailTick.checked && (first !== m.start || last !== m.end)) {
         ov.querySelector('.js-start').value = first; ov.querySelector('.js-end').value = last;
+        if (own === g.rows || !keep) typed = m;
         own = clear;
+        btn.disabled = true;
         await refresh(false);
+        btn.disabled = false;
         errBox(msg, `The times are now ${fmt12(first)} to ${fmt12(last)}. Check the email says so, then press Move.`);
         return;
       }
