@@ -4,6 +4,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 22 Dec 2026
 
+- 22 Dec 2026 (Cooper): item 180 built: Home on a phone is slim tiles that open one at a time, one card for the job you are on, tags can be ticked off, drag the sections into your own order. No migration. On `staging`, spec A45. Next: "Build batch 181".
 - 22 Dec 2026 (Jasper): building backlog 169 (site report double ups) in `claude/amazing-shannon-j9547z`, batch 169 claimed.
 - 22 Dec 2026 (Jasper): yes to backlog 169 (site report double ups): office clears flags, combined report above the separate ones, costs correct themselves. Ready to build.
 - 22 Dec 2026 (Cooper): backlog 186 takes in all three extras: Add a line, photos in a note, favourites. Part B now 5 to 6 hours, one migration. Waiting on Cooper's yes.
