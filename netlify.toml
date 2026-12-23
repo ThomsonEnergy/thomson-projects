@@ -85,6 +85,12 @@
 [functions.remind-leads]
   schedule = "20 20,21 * * *"
 
+# Every 15 minutes, 17:00 to 08:45 UTC: 4am to 7:45pm Sydney with daylight saving, 3am to 6:45pm
+# without. Half an hour before each person's booked start on a job, a notification when something on
+# Before you leave is not ticked - see remind-before-leaving.js (item 197).
+[functions.remind-before-leaving]
+  schedule = "*/15 0-8,17-23 * * *"
+
 # Every 15 minutes: brings each job's Formbay form up to date (stage, NMI, serials, equipment, photos,
 # the CCEW) - see formbay-poll-background.js (item 101). Reads from Formbay only.
 [functions.formbay-poll-background]

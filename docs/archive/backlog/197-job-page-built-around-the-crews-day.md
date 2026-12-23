@@ -1,8 +1,8 @@
 # 197. Job page built around the crew's day: checklist, scope, photos, gear, times
 
-**Status:** Building in `claude/optimistic-hopper-t6vejy`.
+**Status:** Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 

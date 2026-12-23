@@ -6,13 +6,20 @@
 //                                        (js/supabase-client.js calls it once solar tasks are made)
 //   showJobTask(id)                      unfolds whatever hides a task and returns its row (the job
 //                                        search, and Needs attention in js/job-tiles.js)
+// On a phone (item 197) the list to do now is open and amber: Before you leave until every box is ticked,
+// and until then On site checklist is one closed line. That opens by itself once the leaving list is done or
+// empty, or the person is clocked in as On site ('te-job-clock', js/job-quick-bar.js). A finished leaving
+// list is one green line. A laptop has both open.
 // The rows, ticking and saving are js/task-core.js; Add task and an opened task are js/task-panel.js.
-// The list element keeps what was read as _jt, for the closed tile on a phone (js/job-tiles.js).
+// The list element keeps what was read as _jt, for Needs attention (js/job-tiles.js).
 (function () {
   const T = window.teTasks;
   const FIRST = 8; // open lines shown before "Show all"
   const showAll = new Set(), doneOpen = new Set(), groupOpen = new Map(); // what a person has unfolded, by list
   let otherOpen = null; // null: opens by itself when it should
+  let onsiteOpen = false, leavingOpen = false; // a phone: On site opened by hand, the green line unfolded
+  let clockedOnSite = false;
+  const phone = matchMedia('(max-width: 900px)');
   let isJob = true;
 
   const GROUPS = [
@@ -98,8 +105,7 @@
     const red = alarms(open).join(', ');
     const words = groups.filter((g) => g.lines.open).map((g) => ({ office: 'office', handover: 'handover', next: 'next visit' }[g.key]));
     const said = !total ? 'None' : red ? `${total}, <span class="tk-red">${red}</span>` : `${total}, ${[words.slice(0, -1).join(', '), words[words.length - 1]].filter(Boolean).join(' and ')}`;
-    const bar = `<button type="button" class="tk-fold" data-other aria-expanded="${show}"><b>Other tasks</b><span>${said} &#9662;</span></button>`;
-    if (!show) return card('other', bar, 'shut');
+    if (!show) return card('other', foldHtml('data-other', 'Other tasks', said), 'shut');
     const body = groups.filter((g) => g.own.length).map((g) => {
       const openHere = g.lines.now.filter((l) => !l.t.completed).map((l) => l.t);
       const unfold = groupOpen.get(g.key) ?? (g.key === 'office' || mine(openHere) || alarms(openHere).length > 0);
@@ -110,30 +116,36 @@
     return card('other', `<div class="tk-head"><button type="button" class="tk-shut" data-other aria-expanded="true"><h2>Other tasks</h2> &#9652;</button>${total ? pill(total) : ''}<button type="button" class="secondary tk-add" data-add="other">+ Add</button></div>${body || '<p class="tk-none">Nothing on this list.</p>'}`);
   }
 
-  function draw(el) {
-    const store = el._jt;
-    const tops = store.tasks.filter((t) => !T.parentOf(store, t));
-    const apart = store.tasks.filter((t) => T.isApart(t, T.parentOf(store, t)));
-    const on = (list) => tops.filter((t) => !t.for_next_visit && T.listOf(t) === list);
-    const leaving = linesOf(store, on('leaving'), apart.filter((t) => t.task_type === 'leaving'));
-    const onsite = linesOf(store, on('onsite'), apart.filter((t) => t.task_type !== 'leaving'));
-    const any = (l) => l.now.length || l.old.length;
-    el.innerHTML = [
-      isJob || any(leaving) ? card('leaving', head('Before you leave', 'leaving', any(leaving) ? pill(leaving.open, true) : '') + linesHtml('leaving', leaving), leaving.open ? 'amber' : '') : '',
-      card('onsite', head('On site checklist', 'onsite', any(onsite) ? pill(onsite.open) : '') + linesHtml('onsite', onsite)),
-      otherHtml(store, tops.filter((t) => t.for_next_visit || T.listOf(t) === 'other')),
-    ].join('');
-    summaryLine(store.tasks);
-    teUrgent.fill(el);
+  // One closed line that opens on a tap: Other tasks, and on a phone On site checklist and a finished Before you leave
+  const foldHtml = (attr, title, said) => `<button type="button" class="tk-fold" ${attr} aria-expanded="false"><b>${title}</b><span>${said} &#9662;</span></button>`;
+  function crewCards(leaving, onsite, any) {
+    const small = phone.matches;
+    const leavingDone = any(leaving) && !leaving.open;
+    const total = leaving.now.filter((l) => l.t).length + leaving.old.length;
+    const none = '<span class="tk-pill">None</span>';
+    const cards = [];
+    if (isJob || any(leaving)) {
+      if (small && leavingDone && !leavingOpen) cards.push(card('leaving', foldHtml('data-packed', `&#10003; Before you leave: ${total > 1 ? `all ${total}` : ''} done`, ''), 'shut packed'));
+      else if (small && !any(leaving)) cards.push(card('leaving', head('Before you leave', 'leaving', none), 'bare'));
+      else cards.push(card('leaving', head('Before you leave', 'leaving', any(leaving) ? pill(leaving.open, true) : '') + linesHtml('leaving', leaving) + (small && leavingDone ? '<button type="button" class="tk-link quiet" data-packed aria-expanded="true">Close &#9652;</button>' : ''), leaving.open ? 'amber' : ''));
+    }
+    const show = !small || onsiteOpen || !leaving.open || clockedOnSite;
+    if (!show) cards.push(card('onsite', foldHtml('data-onsite', 'On site checklist', onsite.open ? `${onsite.open} to do` : any(onsite) ? 'All done' : 'None'), 'shut'));
+    else if (small && !any(onsite)) cards.push(card('onsite', head('On site checklist', 'onsite', none), 'bare'));
+    else cards.push(card('onsite', head('On site checklist', 'onsite', any(onsite) ? pill(onsite.open, small) : '') + linesHtml('onsite', onsite), small && onsite.open && !leaving.open ? 'amber' : ''));
+    return cards.join('');
   }
 
-  // The Summary tab's task count, drawn with the lists so a tick shows at once
-  function summaryLine(tasks) {
-    const el = document.getElementById('summary-tasks-line');
-    if (!el) return;
-    const open = tasks.filter((t) => !t.completed && !t.for_next_visit);
-    const required = open.filter((t) => t.required_before_scheduling).length;
-    el.innerHTML = `<p class="subtitle">${open.length ? `${T.plural(open.length, 'task')} outstanding${required ? `, <span class="tk-red">${required} required before scheduling</span>` : ''}.` : 'No open tasks.'}</p>`;
+  function draw(el) {
+    const store = el._jt;
+    const crew = (list) => { const { own, apart } = T.crewList(store, list); return linesOf(store, own, apart); };
+    const leaving = crew('leaving'), onsite = crew('onsite');
+    const any = (l) => l.now.length || l.old.length;
+    el.innerHTML = [
+      crewCards(leaving, onsite, any),
+      otherHtml(store, store.tasks.filter((t) => !T.parentOf(store, t) && (t.for_next_visit || T.listOf(t) === 'other'))),
+    ].join('');
+    teUrgent.fill(el);
   }
 
   // The header badge follows a stage move the database made (Awaiting Our Action to Ready to Book, handover; item 62)
@@ -165,11 +177,17 @@
       if (all) showAll.add(all);
       else if (done) flip(doneOpen, done);
       else if (unfold) groupOpen.set(unfold, b.getAttribute('aria-expanded') !== 'true');
+      else if ('packed' in b.dataset) leavingOpen = b.getAttribute('aria-expanded') !== 'true';
+      else if ('onsite' in b.dataset) onsiteOpen = true;
       else if ('other' in b.dataset) otherOpen = b.getAttribute('aria-expanded') !== 'true';
       else return;
       draw(el);
     });
   }
+
+  const redraw = () => { const el = document.getElementById('job-tasks-list'); if (el && el._jt) draw(el); };
+  document.addEventListener('te-job-clock', (e) => { if (e.detail.onSite !== clockedOnSite) { clockedOnSite = e.detail.onSite; if (phone.matches) redraw(); } });
+  phone.addEventListener('change', redraw);
 
   window.loadJobTasks = async function loadJobTasks(projectId, opts) {
     const el = document.getElementById('job-tasks-list');
@@ -202,6 +220,8 @@
       ['leaving', 'onsite', ...GROUPS.map((g) => g.key)].forEach((k) => { showAll.add(k); doneOpen.add(k); });
       GROUPS.forEach((g) => groupOpen.set(g.key, true));
       otherOpen = true;
+      onsiteOpen = true;
+      leavingOpen = true;
       draw(el);
     }
     return row() || el;

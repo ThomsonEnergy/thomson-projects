@@ -2942,7 +2942,7 @@ function loadNotificationBell() {
 // with real numbers instead of guessing.
 // Item 77: run an innerHTML redraw and keep each scrolling column where it was.
 function keepColumnScroll(root, redraw) {
-  const sel = '.page-col, .job-side, .job-tab-main, .job-activity-sidebar';
+  const sel = '.page-col, .job-col, .job-tab-main, .job-activity-sidebar';
   const before = root ? [...root.querySelectorAll(sel)].map((el) => [el.className, el.scrollTop]) : [];
   redraw();
   if (!before.length) return;
@@ -6832,7 +6832,7 @@ async function addressColumnsFor(input, was, has = false) {
 }
 const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=4', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=2', () => typeof openSiteReportPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=3', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
