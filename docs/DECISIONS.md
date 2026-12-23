@@ -10,6 +10,41 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): gear entry (202) is now screens only, no money or stock, so his exception to the money rule is gone. Cable by the metre (new 203) and editing a saved report (198) go to Jasper on Fable.
+- 23 Dec 2026 (Cooper): his chats and their agents use `xhigh` (Extra) at most, never `max`. Items 198, 201 and 202 changed; rule in `BUILD_ORCHESTRATION.md`.
+- 23 Dec 2026 (Cooper): items 197 to 202 were planned at medium effort, so the chat that builds each one checks its plan against the live code before writing any (the note is at the top of each item).
+- 23 Dec 2026 (Cooper): builds 3 (197) and 4 (202, 198) approved, each marked ready when the one before is on `staging`. Cable in Stock is priced per metre but counted in rolls: build 4 sets it up as Cable from a list he checks (202).
+- 23 Dec 2026 (Cooper): item 201 (Tasks) approved, ready to build beside 199 and 200. A saved Site report can be edited by its writer for two weeks and by the office until invoiced (198). My Day and Stock drawn (197).
+- 23 Dec 2026 (Cooper): the four builds (items 197 to 202) all go to the test site first, weekends too, live only when he says release. Tasks page mock-ups drawn (201).
+- 23 Dec 2026 (Cooper): items 197 to 202 sorted into four builds, all Cooper's, none waiting on Jasper. Item 199 ready with 200. Gear entry (202) and report edits (198) are his own exception to the money rule, on Opus max. Backlog 197.
+- 23 Dec 2026 (Cooper): suggested build order for items 197 to 201: four builds, three Cooper's and one (gear entry and report edits) Jasper's. Waiting on yes. Backlog 197.
+- 23 Dec 2026 (Cooper): item 199 is now Timesheets only, mock-ups approved: a missed day opens filled in with the finish time blank, and a past day needs one to save. My Day, Tasks and Stock moved to item 201.
+- 23 Dec 2026 (Cooper): item 200 (over 12 hours pop-up) approved, ready to build. Item 197: the Home line stays closed on a laptop. Item 199: Timesheets mock-ups drawn, pay side untouched.
+- 23 Dec 2026 (Cooper): Add buttons go at the top of a list, beside the heading; the bottom only where it makes more sense (line by line forms). Rule in CLAUDE.md, mock-ups in backlog 197 redrawn.
+- 23 Dec 2026 (Cooper): new item 200, a pop-up asks "is that right?" before more than 12 hours is saved for a day. Backlog 200, waiting on yes.
+- 23 Dec 2026 (Cooper): item 199 keeps every function each page has today; anything touching money or how hours are saved goes to Jasper on Fable. Backlog 199.
+- 23 Dec 2026 (Cooper): new idea, item 199: Timesheets, My Day clock in, Tasks and Stock in the same style as the new job page. Pay run side is Jasper's. Backlog 199.
+- 23 Dec 2026 (Cooper): item 197 laptop mock-ups redrawn on the real pages: the job header stays as it is, Home gets one closed line. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197, Home stays as it is and gets one card (today's Before you leave list), only when booked. On site list is one line until packed. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197, the job page keeps all its tabs in view (no More), and the phone keeps closed tiles for all but the crew lists and summary. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 compared with the live site line by line: what was missing (booking notes, two jobs a day, Switch, photo sending) is now in the plan. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197, all tasks sit together: Other tasks goes straight under the two crew lists, laptop and phone. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 final mock-ups, phone and laptop, are in `docs/mockups/197/`. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 has one kind of task: gear is an ordinary task or subtask on the Before you leave list, with one Add task screen and one opened panel everywhere, ticking rules as now. Mock-ups 40 to 42. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 adds tasks on one screen, What needs doing and What do they need to bring; leave the first empty to just bring gear, no heading. Gear is entered like Gear used and takes no stock. Mock-ups 33 to 35. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 shows the crew two lists and nothing moves between them: work is a task on On site, its gear sits under it and is ticked in Before you leave. Next visit tasks carry with their gear. Mock-ups 30 to 32. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 keeps everything today's Tasks do, as a checked list in the plan; Before leaving ticks are kept off the invoice's work note. Mock-ups 25 to 29. Backlog 197.
+- 23 Dec 2026 (Cooper): a saved Site report should be editable, stock and job cost following the change. New item 198, for Jasper to confirm, after item 169 is live. Backlog 198.
+- 23 Dec 2026 (Cooper): item 197 Save and complete report (from Gear used) is a one second hold, not an undo, because completing takes stock and costs the job. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 keeps all six quick buttons plus Gear used, drops the Gear used box on the phone, and its buttons say Save and keep adding / Save and complete report. Mock-ups 19 to 21. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 Installer summary uses headings, Included green, Not included red, Watch for amber, no ticks or crosses. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 brings the job's one Notes field from Details to the job page: anyone edits it in place, it saves by itself and keeps old copies. Mock-ups sent. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 Gear used puts the text box, Say it and Photo first; the tiles are one closed line under them. Only what is unclear is asked, as buttons. Mock-ups sent. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 cable tile asks kind, then cores (4C+E marked 3 phase) or colour, then size; breakers and isolators ask poles. Mock-ups sent. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 gear tiles take lengths or metres (cable metres or whole roll), turned into the unit Stock counts in. Found: 18 m typed against a 100 m roll item takes 18 rolls today. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 gains quick tiles in the Site report's What did you use: Conduit, RCBO, GPO and so on, then common sizes or Custom; each person edits their own. Mock-ups sent. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 keeps Jasper's clock-out and Site report exactly as they are: Gear used on the job only opens that same report early. Mock-ups 4 and 5 dropped. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 planned, waiting on yes: the job page built around the crew's day (checklist and scope open at the top, gear lines sorted into Before leaving, Photo, Gear used and Clock at the thumb, one clock-out screen). Mock-ups sent. Backlog 197.
 - 23 Dec 2026 (Cooper): yes to items 17 (with its one trigger) and 196, both ready to build. Not yet: Cooper says when. 196 waits for Jasper's items 15 and 157, then 17. Backlog 17, 196.
 - 23 Dec 2026 (Cooper): item 17 planned in full: 16 fixes in one PR (crew details, incidents, chat, office), and new item 196 for the 10 on pages Jasper is changing. UX 130 and 131 moved to item 168. Waiting on yes. Backlog 17, 196.
 - 23 Dec 2026 (Cooper): item 37 (one brain, many workers) is left for Jasper to continue planning, with what is left and a suggested order in the item. Backlog 37.
@@ -42,26 +77,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Cooper): item 178 part B built, straight to `main`: an email Gmail has taken never shows as failed, and the Gmail sync finishes the job and sender. Item 190 noted: Email owners resends to everyone after a failure. Spec A18.
 - 23 Dec 2026 (Cooper): batch 186 (Knowledge: edit in place, history, photos) claimed, building in `claude/ecstatic-knuth-omer30`.
 - 23 Dec 2026 (Cooper): item 178 part B (no double sent emails) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/blissful-bell-aid6ts`. The overlap is a few lines, settled in PR 935 when it next takes in `main`.
-- 23 Dec 2026 (Cooper): yes to backlog 189, ready to build: click the empty Search everything box and your last 5 jobs opened from it are there, on laptop and phone. No migration. Built with 181 and 187 in one chat (batch 181).
-- 23 Dec 2026 (Jasper): WA company liability written up: a claim stops at the WA company unless a guarantee is signed, the director is personally on the hook (tax, super, safety) or the paperwork blurs the two companies. What protects it: `docs/WA_FIFO_WORK.md`.
-- 23 Dec 2026 (Jasper): item 169 on staging (PR 1128, migration 20270210000000, yes to the SQL): a day's site reports read together, doubles counted once or flagged. Production starts flag only (`site_report_doubles_auto` off). Spec A43.
-- 23 Dec 2026 (Jasper): WA company name still open. Payroll tax grouping follows control, not the name, so a different name does not avoid it. Using the Thomson Energy logo with the WA company's own legal name on everything is allowed. Options in `docs/WA_FIFO_WORK.md`.
-- 23 Dec 2026 (Jasper): WA company plan: a sister company under the Thomson Energy brand, own ABN, Xero file, workers comp and licence; east coast stand-ins invoiced across; TEops shared for roster and paperwork first, WA money by hand in its Xero. `docs/WA_FIFO_WORK.md`.
-- 23 Dec 2026 (Jasper): WA camp work: retention is not confirmed. The principal contractor said 10 to 15%, Jasper expects the usual 5% limit. Ask for the percent, the limit and the release date in the package. `docs/WA_FIFO_WORK.md`.
-- 23 Dec 2026 (Jasper): WA camp work costed: every paid hour is billable; on-costs add about 20% to the wage; the charge rate needs to be about 1.6 times the wage to clear 20%; retention holds most of the profit to the end. Method: `docs/WA_FIFO_WORK.md`, no dollar figures while the repo is public.
-- 23 Dec 2026 (Jasper): item 165 (subcontract install rate card) claimed, building in `claude/vigilant-cannon-x955i5`, not waiting for item 157 on Jasper's say: the overlap is one script tag on two pages. Backlog 165.
-- 23 Dec 2026 (Jasper): item 165 approved and on the ready to build pile: the subcontract solar install rate card, billed by itself from the card. Held until item 157 (PR 935) is on staging. NETCC warranty years to check before the link goes out. Backlog 165.
-- 23 Dec 2026 (Jasper): WA fly-in fly-out camp work offered, start July 2027, walk-through 17 Feb 2027. Jasper leans to a separate WA company. What it needs and the get-ready list: `docs/WA_FIFO_WORK.md`, steps in `docs/OWNER_TODOS.md`. No names while the repo is public.
-- 23 Dec 2026 (Cooper): backlog 186: no to a new add form and to the note beside the list; the "+ Add new" button there now is only made easy to see (blue, top right, always in view). Ready to build again, 5 to 6 hours.
-- 23 Dec 2026 (Cooper): Schedule Week view boxes always cover 6am to 4pm, straight to the site, no migration: one late booking no longer shrinks every bar in the week, it stops at the edge with its real times. The Day board still widens (spec A37).
-- 23 Dec 2026 (Cooper): item 177 straight to the site, no migration: Inbox > Mine shows real conversations only, one row per job, search is an icon on a phone (spec A18). The Follow up button with an AI chase is held back as backlog 188 until staging has an AI key.
-- 23 Dec 2026 (Jasper): yes to making the TEops repo private (Free plan). Only the owner can flip it: clicks in `docs/OWNER_TODOS.md`; a chat then changes the staging test password. History searched, no keys. `CLAUDE.md`: GitHub does not enforce `check`, chats wait for the tick.
-- 23 Dec 2026 (Cooper): backlog 186 also gets a Close button that stays in view on a long Knowledge entry, one open at a time, and a PDF's title opens the PDF. Still ready to build.
-- 23 Dec 2026 (Cooper): yes to backlog 187, ready to build: the Urgent tick on feed comments, meeting actions and replies on Updates and ideas (replies there also start notifying people).
-- 23 Dec 2026 (Cooper): Knowledge: Edit shows the writing again and every login can edit (Delete as before), straight to the site, no migration. Yes to the rest of backlog 186, ready to build. Spec A32.
-- 23 Dec 2026 (Cooper): client portal sign-in tightened, straight to the site, no migration (built 185, spec A35): tries limited per person and place, a code works only on the device that asked, longer temporary passwords. Clients log in as before.
-- 23 Dec 2026 (Cooper): a website enquiry only matches a client whose email or phone is exactly the same (a `*` matched anyone; never happened live). Straight to the site, built 183. The portal sign-in got the same exact match (built 184).
-
-## 22 Dec 2026
-
-- 22 Dec 2026 (Cooper): item 180 built: Home on a phone is slim tiles that open one at a time, one card for the job you are on, tags can be ticked off, drag the sections into your own order. No migration. On `staging`, spec A45. Next: "Build batch 181".
