@@ -57,8 +57,23 @@ var LongDay = {
     return found.sort((a, b) => b.ms - a.ms)[0] || null;
   },
 
+  // the read `before` comes from: that person's finished shifts, 2 days either side (a run can begin the day before)
+  nearby(client, staffId, added, sm8) {
+    const times = added.flatMap((s) => [new Date(s.clock_in).getTime(), new Date(s.clock_out).getTime()]);
+    const wide = 2 * 86400000;
+    return client.from('time_entries').select('id, clock_in, clock_out')
+      .eq('staff_id', staffId)[sm8 ? 'not' : 'is']('sm8_activity_uuid', ...(sm8 ? ['is', null] : [null]))
+      .not('clock_out', 'is', null)
+      .gte('clock_in', new Date(Math.min(...times) - wide).toISOString())
+      .lte('clock_in', new Date(Math.max(...times) + wide).toISOString());
+  },
+
+  _day(t, timeZone) {
+    return new Date(t).toLocaleDateString('en-AU', { timeZone, weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  },
+
   words(found, timeZone) {
-    const day = (t) => new Date(t).toLocaleDateString('en-AU', { timeZone, weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+    const day = (t) => LongDay._day(t, timeZone);
     const time = (t) => new Date(t).toLocaleTimeString('en-AU', { timeZone, hour: 'numeric', minute: '2-digit' });
     const mins = Math.round(found.ms / 60000), h = Math.floor(mins / 60);
     const hours = mins % 60 ? `${h} h ${mins % 60} min` : `${h} hours`;
@@ -70,23 +85,18 @@ var LongDay = {
   earlierHtml(shift) {
     const began = sydneyDateKey(new Date(shift.clock_in));
     if (began === sydneyDateKey(new Date())) return '';
-    const day = new Date(`${began}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+    const day = LongDay._day(`${began}T12:00:00`);
     return `<div class="error-box">Finished on ${day}? <a href="/timesheets.html?fix=${began}">Put the finish time in on Timesheets</a>.</div>`;
   },
 };
 
 async function askLongDay({ staffId, added, replaced = [], name = '', sm8 = false, timeZone }) {
-  const times = added.flatMap((s) => [new Date(s.clock_in).getTime(), new Date(s.clock_out).getTime()]);
-  if (!times.length) return true;
+  if (!added.length) return true;
   let before = [];
   if (staffId) {
-    const wide = 2 * 86400000; // far enough either side for a run that began the day before
-    const { data } = await supabaseClient.from('time_entries').select('id, clock_in, clock_out')
-      .eq('staff_id', staffId)[sm8 ? 'not' : 'is']('sm8_activity_uuid', ...(sm8 ? ['is', null] : [null]))
-      .not('clock_out', 'is', null)
-      .gte('clock_in', new Date(Math.min(...times) - wide).toISOString())
-      .lte('clock_in', new Date(Math.max(...times) + wide).toISOString());
-    before = data || []; // could not be read: these shifts are still checked on their own
+    // not read in 5 seconds (one bar of signal): these shifts are still checked on their own
+    const answer = await Promise.race([LongDay.nearby(supabaseClient, staffId, added, sm8), new Promise((ok) => setTimeout(ok, 5000, {}))]);
+    before = answer.data || [];
   }
   const found = LongDay.find(before, added, replaced, splitAtSydneyMidnight);
   if (!found) return true;

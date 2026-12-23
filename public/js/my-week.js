@@ -5,7 +5,7 @@
 //   MyWeek.load({ el, userId, weekStart, openDay })   draws the 7 days from weekStart (a Friday) into el.
 //     openDay(dateStr, fills) opens the editor: fills is null, or one block per job booked that day.
 // Hours are the same sum as Team timesheets: start to finish of every closed shift, the unpaid break off.
-// Who calls it: timesheets.html, whose own helpers it uses (fmtDuration, fmtTime, fmtLogDay, shortRef,
+// Who calls it: timesheets.html, whose own helpers it uses (paidMs, fmtDuration, fmtTime, fmtLogDay, shortRef,
 // addDays, localDateStr, breakInfoFor, breakNoteHtml), with supabase-client.js, js/clock-activity.js and
 // js/leave-hours.js. Reads time_entries, leave_requests, schedule_assignments, public_holidays,
 // cost_centres. Writes nothing. The look is in timesheets.html (.mw-).
@@ -49,12 +49,14 @@ const MyWeek = {
       const entries = all.filter((e) => !e.sm8_activity_uuid); // ServiceM8 imports show on the job only, already paid
       const away = (leave.data || []).filter((l) => date >= l.start_date && date <= l.end_date);
       const bookings = (booked.data || []).filter((b) => b.assignment_date === date);
-      const jobs = bookings.filter((b) => b.block_type === 'job' && b.project_id);
+      // a job booked inside "Not available" time was not worked; "Not in till 9am" before a 9 am start changes nothing
+      const greyOver = (b) => bookings.some((g) => g.block_type === SCHEDULE_AWAY
+        && ((g.start_time <= '07:00:00' && g.end_time >= '15:30:00') || (g.start_time <= b.start_time && g.end_time >= b.end_time)));
+      const jobs = bookings.filter((b) => b.block_type === 'job' && b.project_id && !greyOver(b));
       const missed = canTell && date < today && jobs.length > 0 && !all.length
         && !away.some((l) => !LeaveHours.isPartDay(l))
-        && !(holidays.data || []).some((h) => h.holiday_date === date)
-        && !bookings.some((b) => b.block_type === SCHEDULE_AWAY);
-      const ms = entries.reduce((sum, e) => sum + (e.clock_out ? Math.max(0, new Date(e.clock_out) - new Date(e.clock_in) - (e.break_taken && e.break_minutes ? e.break_minutes * 60000 : 0)) : 0), 0);
+        && !(holidays.data || []).some((h) => h.holiday_date === date);
+      const ms = entries.reduce((sum, e) => sum + paidMs(e), 0);
       return { date, entries, leave: away[0], bookings: bookings.filter((b) => b.block_type !== SCHEDULE_AWAY), jobs, missed, ms, isToday: date === today, toCome: date >= today };
     });
 
@@ -68,15 +70,15 @@ const MyWeek = {
     el.querySelectorAll('.my-week-day').forEach((row, i) => row.addEventListener('click', () => openDay(week[i].date, week[i].missed ? MyWeek._fills(week[i]) : null)));
   },
 
-  // What + Add fills in: one block per job, from its first booked start. The booked finish is only shown.
+  // What + Add fills in: a block per job, from its booked start. The booked finish is only shown. The same
+  // job booked twice in a row is one block; with another job in between it is two.
   _fills(day) {
-    const byJob = new Map();
-    day.jobs.forEach((b) => {
-      const end = b.end_time.slice(0, 5), had = byJob.get(b.project_id);
-      if (had) { if (end > had.booked_until) had.booked_until = end; return; }
-      byJob.set(b.project_id, { project_id: b.project_id, project_label: projectRef(b.projects), start_time: b.start_time.slice(0, 5), booked_until: end });
-    });
-    return [...byJob.values()];
+    return day.jobs.reduce((fills, b) => {
+      const end = b.end_time.slice(0, 5), last = fills[fills.length - 1];
+      if (last && last.project_id === b.project_id) { if (end > last.booked_until) last.booked_until = end; }
+      else fills.push({ project_id: b.project_id, project_label: projectRef(b.projects), start_time: b.start_time.slice(0, 5), booked_until: end });
+      return fills;
+    }, []);
   },
 
   _dayHtml(d, stageName) {
@@ -107,10 +109,10 @@ const MyWeek = {
       const label = e.projects ? projectRef(e.projects) : 'General / Office';
       const times = e.clock_out ? `${fmtTime(e.clock_in)} to ${fmtTime(e.clock_out)}` : `since ${fmtTime(e.clock_in)}`;
       const length = d.entries.length > 1 && e.clock_out ? `<span class="mw-length">${fmtDuration(new Date(e.clock_out) - new Date(e.clock_in))}</span>` : '';
-      return `<div class="mw-line week-entry-row"><span title="${escapeHtml(label).replace(/"/g, '&quot;')}"><b>${escapeHtml(shortRef(label))}</b> ${times}${stage} ${shiftActivityTagHtml(e)}</span>${length}</div>`;
+      return `<div class="mw-line week-entry-row"><span title="${escapeHtml(label)}"><b>${escapeHtml(shortRef(label))}</b> ${times}${stage} ${shiftActivityTagHtml(e)}</span>${length}</div>`;
     }).join('');
     const breakNote = breakNoteHtml(breakInfoFor(d.entries));
-    return row('', `<div class="mw-main"><div class="mw-head"><strong>${head}</strong><strong>${open ? `${d.ms ? `${fmtDuration(d.ms)}, clocked in` : 'Clocked in'}` : fmtDuration(d.ms)}</strong></div>
+    return row('', `<div class="mw-main"><div class="mw-head"><strong>${head}</strong><strong>${!open ? fmtDuration(d.ms) : d.ms ? `${fmtDuration(d.ms)}, clocked in` : 'Clocked in'}</strong></div>
       ${lines}${breakNote ? `<div class="mw-line">${breakNote}</div>` : ''}${LeaveHours.isPartDay(d.leave) ? `<div class="mw-line">${leave}</div>` : ''}</div>`);
   },
 };

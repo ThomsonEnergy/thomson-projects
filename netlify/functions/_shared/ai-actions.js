@@ -251,10 +251,9 @@ async function prepare(client, type, input, ctx = {}) {
       if (forSomeoneElse) warnings.push(`This goes straight onto ${who.name}'s timesheet. Only admin and finance can add time for other people.`);
       if (category === 'job') warnings.push('No stage is set on it. Choose one in Timesheets if the hours should count against a stage.');
       // over 12 hours for the day, with what is already on it (item 200): the card asks, Confirm is the yes
-      const around = (days) => new Date(startUtc.getTime() + days * 86400000).toISOString();
-      const { data: nearby } = await client.from('time_entries').select('id, clock_in, clock_out').eq('staff_id', who.id)
-        .is('sm8_activity_uuid', null).not('clock_out', 'is', null).gte('clock_in', around(-2)).lte('clock_in', around(2));
-      const longDay = LongDay.find(nearby, [{ clock_in: startUtc.toISOString(), clock_out: endUtc.toISOString() }]);
+      const added = [{ clock_in: startUtc.toISOString(), clock_out: endUtc.toISOString() }];
+      const { data: nearby } = await LongDay.nearby(client, who.id, added);
+      const longDay = LongDay.find(nearby, added);
       if (longDay) {
         const { title, times } = LongDay.words(longDay, 'Australia/Sydney');
         warnings.push(`${title}${forSomeoneElse ? ` for ${who.name}` : ''}, ${times}. Is that right?`);

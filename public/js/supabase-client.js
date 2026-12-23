@@ -3410,6 +3410,7 @@ function splitAtSydneyMidnight(clockInIso, clockOutIso) {
 // reported on their own). staffId = one person; omit it for everyone the
 // caller's role is allowed to see. Returns { overlaps: [{ a, b, date, staffId }],
 // stale: [entry] } with entries as { id, staff_id, clock_in, clock_out, projects }.
+const STALE_SHIFT_MS = 16 * 3600000; // still clocked in after this long is a forgotten clock-out
 async function findTimesheetProblems({ staffId = null, days = 45 } = {}) {
   const since = new Date(Date.now() - days * 86400000).toISOString();
   let q = supabaseClient.from('time_entries')
@@ -3419,11 +3420,10 @@ async function findTimesheetProblems({ staffId = null, days = 45 } = {}) {
   if (staffId) q = q.eq('staff_id', staffId);
   const { data } = await q;
   const now = Date.now();
-  const STALE_MS = 16 * 3600000;
   const entries = data || [];
-  const stale = entries.filter(e => !e.clock_out && now - new Date(e.clock_in).getTime() > STALE_MS);
+  const stale = entries.filter(e => !e.clock_out && now - new Date(e.clock_in).getTime() > STALE_SHIFT_MS);
   const live = entries
-    .filter(e => e.clock_out || now - new Date(e.clock_in).getTime() <= STALE_MS)
+    .filter(e => e.clock_out || now - new Date(e.clock_in).getTime() <= STALE_SHIFT_MS)
     .map(e => ({ e, start: new Date(e.clock_in).getTime(), end: e.clock_out ? new Date(e.clock_out).getTime() : now }));
   const byStaff = {};
   live.forEach(x => { (byStaff[x.e.staff_id] = byStaff[x.e.staff_id] || []).push(x); });
@@ -3490,10 +3490,10 @@ async function insertTimeEntriesOnce(staffId, rows) {
 }
 
 // Over 12 hours for a day asks "Is that right?" before a finish time is saved (js/long-day-check.js, item
-// 200). True to save, false to go back. If that file cannot be fetched the save carries on.
+// 200). True to save, false to go back. If that file is not here in 5 seconds the save carries on.
 async function longDayOk(check) {
   try {
-    await loadJsOnce('/js/long-day-check.js?v=1', () => typeof askLongDay === 'function');
+    await Promise.race([loadJsOnce('/js/long-day-check.js?v=1', () => typeof askLongDay === 'function'), new Promise((_, no) => setTimeout(no, 5000, new Error('slow')))]);
     return await askLongDay(check);
   } catch (err) { console.error('The 12 hour check did not run:', err); return true; }
 }
@@ -3752,7 +3752,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       state.breakTaken = false;
       overlay.querySelector('#cko-break-no').style.borderColor = 'var(--accent)';
       overlay.querySelector('#cko-break-yes').style.borderColor = '';
-      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason).replace(/"/g, '&quot;')}" />`;
+      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason)}" />`;
     });
     // Back forgets the default answer below: a shift shortened to 6 hours or less on step 1 is never
     // asked again, and must not carry a break it was never asked about.
@@ -3804,6 +3804,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (state.saving) return;
     state.saving = true;
     overlay.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const savingMsg = overlay.querySelector('#cko-msg');
+    if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
     // asked once for each clock-out time; no goes back to step 1 with everything still picked
     if (state.longDayOkFor !== state.outIso && !(await longDayOk({ staffId: entry.staff_id, added: [{ clock_in: entry.clock_in, clock_out: state.outIso }], replaced: [entry.id] }))) {
       state.saving = false;
@@ -3813,8 +3815,6 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       return;
     }
     state.longDayOkFor = state.outIso;
-    const savingMsg = overlay.querySelector('#cko-msg');
-    if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
 
     const onceFields = {};
     // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
@@ -7502,7 +7502,7 @@ async function setStockCount(materialId, locationType, vehicleId, newQuantity, r
 // convention already used for POs (PO2000) and invoices (SI3000).
 // Timesheet time that isn't on a job. Each is its own cost in Xero (see
 // push-timesheets-to-xero.js). TAFE is the odd one out: not clocked in and
-// out, it's a fixed 8 hour day (createTafeDay below). 'office' and 'other'
+// out, it's a fixed 8 hour day (js/tafe-day.js). 'office' and 'other'
 // are old values kept readable but no longer offered.
 const NONJOB_TIME_CATEGORIES = [
   { value: 'quoting', label: 'Quoting' },

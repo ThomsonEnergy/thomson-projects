@@ -344,14 +344,16 @@
       const ids = [...cell.querySelectorAll('.jt-stage-check:checked')].map((el) => el.value);
       if (cat === 'job' && !ids.length) { msg.innerHTML = '<div class="error-box">Tick at least one stage, or choose a non-job category.</div>'; return; }
       let times = {};
+      const saveBtn = $('.jt-save-btn');
       if (isSm8) {
         const clockIn = sydToIso($('.jt-in-date').value, $('.jt-in-time').value);
         const clockOut = sydToIso($('.jt-out-date').value, $('.jt-out-time').value);
         if (!clockIn || !clockOut) { msg.innerHTML = '<div class="error-box">Fill in the start and finish date and time.</div>'; return; }
         if (clockOut <= clockIn) { msg.innerHTML = '<div class="error-box">Finish must be after start.</div>'; return; }
         times = { clock_in: clockIn, clock_out: clockOut };
+        saveBtn.disabled = true; // a second tap would ask twice
         const ok = await longDayOk({ staffId: entry.staff_id, added: [times], replaced: [entry.id], name: entry.profiles?.full_name || 'this person', sm8: true, timeZone: SYD });
-        if (!ok) return;
+        if (!ok) { saveBtn.disabled = false; return; }
       }
       try {
         await call({
@@ -362,7 +364,7 @@
           selected_cost_centre_ids: cat === 'job' && ids.length > 1 ? ids : null,
         });
         await afterChange();
-      } catch (err) { msg.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; }
+      } catch (err) { saveBtn.disabled = false; msg.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; }
     });
     const del = $('.jt-delete-btn');
     if (del) del.addEventListener('click', async () => {
