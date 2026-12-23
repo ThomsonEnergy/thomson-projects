@@ -365,7 +365,7 @@
 ["fn sm8-import-lines","fn","sm8-import-lines","Admin only. Second half of the ServiceM8 import dry run: after sm8-import-preview.js lists the open jobs, the review screen sends them here a few at ...","netlify/functions/sm8-import-lines.js"],
 ["fn sm8-import-preview","fn","sm8-import-preview","Admin only. The dry run for the ServiceM8 open-jobs import: reads every active Work Order job (and recent open quotes) from ServiceM8 and shows how ...","netlify/functions/sm8-import-preview.js"],
 ["fn sm8-staff","fn","sm8-staff","Admin only. Matches each ServiceM8 staff member to a TEops person, so the ServiceM8 import (sm8-copy-attachments-background.js) can put their ...","netlify/functions/sm8-staff.js"],
-["fn sort-job-task","fn","sort-job-task","The Add task screen's helper (backlog item 201, js/job-tasks.js).","netlify/functions/sort-job-task.js"],
+["fn sort-job-task","fn","sort-job-task","The Add task screen's helper (backlog item 201, js/task-panel.js).","netlify/functions/sort-job-task.js"],
 ["fn submit-review","fn","submit-review","an emailed \"Ask for a review\" link.","netlify/functions/submit-review.js"],
 ["fn suggest-prebuild-components","fn","suggest-prebuild-components","Pricing roles only (spends the Anthropic key). Guesses the labour and material components a prebuild needs from its name and client description ...","netlify/functions/suggest-prebuild-components.js"],
 ["fn suggest-quote-option","fn","suggest-quote-option","The option pick (backlog item 133 part 3): drafts which option on a quote's proposal suits this job and why.","netlify/functions/suggest-quote-option.js"],

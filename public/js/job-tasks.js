@@ -147,7 +147,7 @@
 
   // ---------- taps ----------
   function openTask(el, id) {
-    T.loadPanel().then((panel) => panel.open(id, { getStore: () => el._jt, reload: () => loadJobTasks(el._projectId), edited: () => stageBadge(el._projectId) }), (err) => showToast(friendlyError(err), { error: true }));
+    T.loadPanel().then((panel) => panel.open(id, { getStore: () => el._jt, isQuote: !isJob, reload: () => loadJobTasks(el._projectId), edited: () => stageBadge(el._projectId) }), (err) => showToast(friendlyError(err), { error: true }));
   }
   function addTask(projectId, list) {
     T.loadPanel().then((panel) => panel.add({ projectId, list, isQuote: !isJob, added: () => loadJobTasks(projectId) }), (err) => showToast(friendlyError(err), { error: true }));
@@ -192,6 +192,7 @@
     }
     draw(el);
     if (again) stageBadge(projectId);
+    T.loadPanel().catch(() => {}); // here before the signal goes: a task still opens on site. A tap tries again.
   };
 
   window.showJobTask = function showJobTask(id) {

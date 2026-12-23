@@ -38,3 +38,5 @@
   #qt-steps .done b { color: var(--green); }
   #qt-steps [aria-current="step"] { background: var(--accent-dim); }
 }
+/* open, each list in the Tasks tile has its own + Add beside its heading */
+.te-tile[data-tile="tasks"].open > .ht-head .ht-side { display: none; }

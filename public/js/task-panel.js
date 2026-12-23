@@ -114,20 +114,24 @@
 
   // ---------- "Is this something to bring?" ----------
   // A task put on the On site list that reads like a part: asked once, never without signal or a key.
+  // One question at a time: the next waits for the answer to this one.
+  let asking = Promise.resolve();
   async function askGear(id, text, then) {
     let bring = false;
     try { ({ bring } = await helper({ action: 'gear', text })); } catch (err) { return; }
-    if (!bring) return;
-    document.querySelectorAll('.tk-ask').forEach((b) => b.remove());
+    if (bring) asking = asking.then(() => new Promise((answered) => { showAsk(id, text, then, answered); }));
+  }
+  function showAsk(id, text, then, answered) {
     const bar = document.createElement('div');
     bar.className = 'tk-ask';
     bar.setAttribute('role', 'alertdialog');
     bar.innerHTML = `<p><b>${escapeHtml(text)}</b><br>Is this something to bring?</p><button type="button" data-yes>Yes</button><button type="button" class="secondary" data-no>No</button>`;
     document.body.append(bar);
     bar.addEventListener('click', async (e) => {
-      if (e.target.closest('[data-no]')) bar.remove();
-      if (!e.target.closest('[data-yes]')) return;
+      if (!e.target.closest('button')) return;
       bar.remove();
+      answered();
+      if (!e.target.closest('[data-yes]')) return;
       const { error } = await supabaseClient.from('job_tasks').update({ task_type: 'leaving' }).eq('id', id);
       showToast(error ? friendlyError(error) : 'Moved to Before you leave', { error: !!error });
       if (!error) then();
@@ -146,7 +150,7 @@
     const ui = openSheet('Add task');
     const el = ui.el;
     const f = (name) => el.querySelector(`[data-f="${name}"]`);
-    const say = (text, bad = true) => { el.querySelector('.tk-msg').innerHTML = text ? `<div class="${bad ? 'error-box' : 'success-box'}">${escapeHtml(text)}</div>` : ''; };
+    const say = (text, bad = true) => { if (!el.isConnected) { if (text && bad) showToast(text, { error: true }); return; } el.querySelector('.tk-msg').innerHTML = text ? `<div class="${bad ? 'error-box' : 'success-box'}">${escapeHtml(text)}</div>` : ''; };
 
     el.innerHTML = `
       <div class="tk-sheet-head"><h2>Add task</h2><button type="button" class="secondary" data-close>Cancel</button></div>
@@ -232,6 +236,7 @@
         f('task').value = said;
         try {
           const { sorted } = await helper({ action: 'sort', said, list: s.list });
+          if (!el.isConnected || f('task').value !== said) return; // added or typed over in the meantime
           if (sorted.task) {
             f('task').value = sorted.task;
             if (s.list === 'leaving' && sorted.subtasks.length) s.list = 'onsite'; // work with its gear is a task on site
@@ -289,7 +294,7 @@
         if (stay) {
           const was = { subs: s.subs, notes: f('notes').value, repeat, ticks: ['required', 'next', 'calendar'].map((k) => [k, f(k).checked]) };
           putBack = (why) => {
-            if (f('task').value.trim() || f('sub').value.trim() || s.subs.length) return `"${words}" was not added: ${why}`; // the next one is being typed
+            if (!el.isConnected || f('task').value.trim() || f('sub').value.trim() || s.subs.length) return `"${words}" was not added: ${why}`; // closed, or the next one is being typed
             f('task').value = words; s.subs = was.subs; f('notes').value = was.notes; f('recurrence').value = was.repeat || '';
             was.ticks.forEach(([k, on]) => { f(k).checked = on; });
             if (urgent) el.querySelector('.urg-check').checked = true;
@@ -400,62 +405,85 @@
   }
 
   // ---------- a task opened ----------
-  function open(id, { getStore, reload, edited = () => {}, pickJob = false }) {
-    const ui = openSheet('Task');
+  function open(id, { getStore, reload, edited = () => {}, pickJob = false, isQuote = false }) {
+    const first = id;
+    let changed = false;
+    // One line in the job's log for whatever was changed from the Tasks page, as its Edit always wrote
+    const ui = openSheet('Task', () => {
+      const t = pickJob && changed && getStore().tasks.find((x) => x.id === first);
+      if (t && t.project_id) logActivity('project', t.project_id, 'task_updated', `Task updated: ${t.description || ''}`);
+    });
     const el = ui.el;
     const trail = []; // tasks to go back to: a subtask opened from its task closes back to it
     let more = false, drawn = null, warned = false, dueTimer = null;
-    const flying = new Set(); // typed boxes being saved
+    const flying = new Set(); // saves under way, each ending in why it failed, or ''
     const task = () => getStore().tasks.find((t) => t.id === id);
     const f = (name) => el.querySelector(`[data-f="${name}"]`);
-    const say = (text) => { const m = el.querySelector('.tk-msg'); if (m) m.innerHTML = text ? `<div class="error-box">${escapeHtml(text)}</div>` : ''; };
+    const say = (text) => { const m = el.querySelector('.tk-msg'); if (!el.isConnected) { if (text) showToast(text, { error: true }); } else if (m) m.innerHTML = text ? `<div class="error-box">${escapeHtml(text)}</div>` : ''; };
     ui.busy = () => !!(f('sub') && f('sub').value.trim());
 
-    // Close: what is typed is saved first, and the panel stays if that fails. A second Close leaves without it.
-    async function leave() {
+    // Close, Back and opening a subtask: what is typed is saved first, and the panel stays if that fails. The
+    // same tap again goes without it.
+    let leaving = false;
+    async function moveOn(go, again) {
+      if (leaving) return;
+      leaving = true;
       const btn = el.querySelector('[data-close]'), face = btn.textContent;
       btn.textContent = 'Saving...';
-      const why = await unsaved();
+      const why = await unsaved().catch(friendlyError);
+      leaving = false;
       if (btn.isConnected) btn.textContent = face;
-      if (why && !warned && el.isConnected) { warned = true; say(`${why} Tap ${face} again to leave without it.`); return; }
-      if (trail.length && el.isConnected) { id = trail.pop(); more = false; draw(); } else ui.close();
+      if (why && !warned && el.isConnected) { warned = true; say(`${why} Tap ${again || face} again to leave without it.`); return; }
+      warned = false;
+      go();
     }
+    const leave = () => moveOn(() => { if (trail.length && el.isConnected) { id = trail.pop(); more = false; draw(); } else ui.close(); });
+    const openKid = (kid) => moveOn(() => { if (!getStore().tasks.some((t) => t.id === kid)) return; trail.push(id); id = kid; more = false; draw(); }, 'it');
+    // What has not reached the database: saves under way are waited for, and what is typed is tried once more
     async function unsaved() {
-      const left = f('sub') && f('sub').value;
-      if (left && left.trim()) { f('sub').value = ''; const err = await addSubs(T.splitLines(left).map((text) => ({ text }))); if (err) { f('sub').value = left; return `The subtask was not added: ${err}`; } }
-      await Promise.all(flying);
+      const failed = (await Promise.all(flying)).find(Boolean);
+      const left = f('sub') && f('sub').value.trim() && await takeSub();
+      if (left) return `The subtask was not added: ${left}`;
       const bad = (await Promise.all(['title', 'notes', 'due'].map(saveTyped))).find(Boolean);
-      if (bad) return bad;
+      if (bad || failed) return bad || failed;
       const job = f('job') && f('job').value.trim();
       return job && job !== (getStore().jobLabel || '') ? 'The job was not changed: tap it in the list under the box.' : '';
+    }
+    function fly(saving) { flying.add(saving); return saving.finally(() => flying.delete(saving)); }
+    // The subtask box: added, or back in the box in front of what has been typed since. Returns why not, or ''.
+    async function takeSub() {
+      const text = f('sub').value, from = id;
+      f('sub').value = '';
+      const why = await addSubs(T.splitLines(text).map((x) => ({ text: x })));
+      if (why && id === from && f('sub')) f('sub').value = [text, f('sub').value].filter(Boolean).join(', ');
+      return why;
     }
     ui.leave = leave;
     // A box that is typed in (the task, notes, due): saved without drawing the panel again, so the next tap is
     // not lost, and what is typed stays in it if the save fails. Returns why it was not saved, or ''.
     async function saveTyped(name) {
-      const store = getStore(), t = task(), typed = f(name) && f(name).value.trim();
-      if (!t || typed === null) return '';
+      const store = getStore(), t = task(), field = f(name);
+      if (!t || !field || field.value === field.defaultValue) return ''; // not touched: someone else's newer words are left alone
+      const typed = field.value.trim();
       const [key, was] = { title: ['description', T.titleOf(t)], notes: ['notes', t.notes || ''], due: ['due_date', t.due_date || ''] }[name];
       if (typed === was) return '';
       if (name === 'title' && !typed) { f(name).value = was; return ''; }
       if (name === 'due' && typed && typed < '2000') return ''; // a year still being typed
       if (name === 'due' && !typed && t.recurrence) { f(name).value = was; return 'It repeats, so it needs a due date.'; }
-      const saved = T.save(store, t, { [key]: name === 'title' ? T.withFrom(t, typed) : typed || null });
-      flying.add(saved);
-      const ok = await saved;
-      flying.delete(saved);
-      if (ok) { warned = false; edited(); return ''; }
+      const now = field.value, saved = T.save(store, t, { [key]: name === 'title' ? T.withFrom(t, typed) : typed || null });
+      fly(saved.then(() => '')); // one that fails is still in its box, and tried again from there
+      if (await saved) { field.defaultValue = now; warned = false; changed = true; edited(); return ''; }
       return takeErr(store);
     }
     function takeErr(store) { const why = (store.err && store.err.text) || 'Could not save that.'; store.err = null; store.redraw(); return why; }
     const typedBox = (name) => saveTyped(name).then((why) => { if (why) say(why); });
     // One tap saved: on screen first, and put back with the reason if it would not save
-    async function save(fields, why) {
-      const store = getStore(), saved = T.save(store, task(), fields, why);
+    async function save(fields, failText) {
+      const store = getStore(), saved = T.save(store, task(), fields, failText);
       draw();
-      const ok = await saved;
-      if (ok) edited(); else { const text = takeErr(store); draw(); say(text); }
-      return ok;
+      const why = await fly(saved.then((ok) => (ok ? '' : takeErr(store))));
+      if (!why) { changed = true; edited(); } else { draw(); say(why); }
+      return !why;
     }
     async function again(projectId) { await reload(projectId); if (el.isConnected) draw(); }
 
@@ -468,14 +496,14 @@
       // picked go on in the same boxes they were started from
       const same = drawn === id;
       const at = same && el.contains(document.activeElement) && document.activeElement.dataset.f;
-      const typed = same ? ['title', 'notes', 'due'].map((k) => [k, f(k).value]) : [];
+      const typed = same ? ['title', 'notes', 'due'].map((k) => [k, f(k)]).filter(([, box]) => box.value !== box.defaultValue).map(([k, box]) => [k, box.value]) : [];
       const live = same ? ['.tk-say', '.tk-photo'].map((k) => [k, el.querySelector(k)]).filter(([, box]) => box) : [];
       const scroll = same ? el.scrollTop : 0;
       const parent = T.parentOf(store, t), kids = T.kidsOf(store, t.id);
       const tops = store.tasks.filter((x) => !x.parent_task_id && x.id !== t.id).sort(T.sort);
       const isGear = t.task_type === 'leaving';
       const list = t.for_next_visit && !parent ? 'other' : isGear ? 'leaving' : parent ? 'step' : T.listOf(t);
-      const stepOf = parent && (T.stepType(parent) === 'onsite' ? T.LISTS.onsite : T.KINDS[parent.task_type]);
+      const stepOf = parent && (T.stepType(parent) === 'leaving' || T.stepType(parent) === 'onsite' ? T.LISTS.onsite : T.KINDS[parent.task_type]);
       const info = [];
       if (T.fromOf(t)) info.push(`From last visit, ${escapeHtml(T.fromOf(t))}`);
       if (t.completed) info.push(T.bits(store, t)[0] || 'Done');
@@ -488,8 +516,8 @@
         <div class="tk-sheet-head"><textarea class="grow-box tk-name" rows="1" data-f="title" data-no-writing-help aria-label="Task">${escapeHtml(T.titleOf(t))}</textarea><button type="button" class="secondary" data-close>${trail.length ? 'Back' : 'Close'}</button></div>
         ${info.length ? `<p class="tk-meta">${info.join(' &middot; ')}</p>` : ''}
         ${t.urgent && !t.completed ? `<div class="tk-urgent">${teUrgent.mark}${teUrgent.seenLine('task', t.id, t.assigned_to_user_id)}</div>` : ''}
-        ${parent ? (parent.task_type === 'leaving' ? '' : listSeg(list, { leaving: T.LISTS.leaving, step: stepOf })) : listSeg(list)}
-        ${!parent && list === 'other' && t.project_id ? kindSeg(T.kindOf(t)) : ''}
+        ${parent ? listSeg(list, { leaving: T.LISTS.leaving, step: stepOf }) : listSeg(list)}
+        ${!parent && list === 'other' && t.project_id ? kindSeg(T.kindOf(t), isQuote || /^Q/.test(store.jobLabel || '')) : ''}
         ${parent ? `<label>Subtask of</label><select data-f="parent">${options('<option value="">Nothing, its own task</option>', parent.id)}</select>` : ''}
         <div class="tk-two"><div><label>For</label><select data-f="for">${forOptions(store.staff, forValue(t))}</select></div>
           <div><label>Due</label><input type="date" data-f="due" value="${t.due_date || ''}" /></div></div>
@@ -498,7 +526,7 @@
           <button type="button" class="secondary" data-star aria-pressed="${!!t.starred}">${t.starred ? '&#9733; Starred' : '&#9734; Star'}</button></div>
         ${pics.length ? `<div class="tk-photos">${pics.map((p) => (isVideoUrl(p.url) ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener">&#9654;</a>` : `<img src="${escapeHtml(supaImageVariant(p.url, 200, 60))}" data-pic="${escapeHtml(p.url)}" alt="Photo of this task" />`)).join('')}</div>` : ''}
         ${parent ? '' : `<label>Subtasks</label>${box('input', 'sub', 'placeholder="Add a subtask"')}
-          <div data-kids>${kids.map((k) => T.row(store, k, { right: isGear ? '' : `<button type="button" class="secondary tk-flip" data-flip="${k.id}" title="Tap to change the list">${k.task_type === 'leaving' ? T.LISTS.leaving : t.for_next_visit ? T.LISTS.onsite : T.KINDS[t.task_type] || T.LISTS.onsite}</button>` })).join('')}</div>`}
+          <div data-kids>${kids.map((k) => T.row(store, k, { right: `<button type="button" class="secondary tk-flip" data-flip="${k.id}" title="Tap to change the list">${k.task_type === 'leaving' ? T.LISTS.leaving : t.for_next_visit ? T.LISTS.onsite : T.KINDS[t.task_type] || T.LISTS.onsite}</button>` })).join('')}</div>`}
         <details class="tk-more" ${more ? 'open' : ''}><summary>More: urgent, repeats, move, delete</summary>
           ${t.completed ? '' : mayUrgent || t.urgent ? tick('data-f="urgent"', '<b class="tk-red">Urgent</b>', t.urgent) : WHO_FIRST}
           ${repeats(t.recurrence)}
@@ -524,8 +552,8 @@
       holdToConfirm(el.querySelector('[data-delete]'), remove);
       el.querySelector('.tk-more').addEventListener('toggle', (e) => { more = e.target.open; });
       if (f('sub')) {
-        if (!sayWired) wireSay(el, 'sub', { fail: say, heard: async (words) => addSubsOrSay(await sortSubs(words)), read: (label) => addSubsOrSay([{ text: label }]) });
-        T.wire(el.querySelector('[data-kids]'), getStore, (kid) => { trail.push(id); id = kid; more = false; draw(); }, () => { draw(); edited(); });
+        if (!sayWired) wireSay(el, 'sub', { fail: say, heard: async (words) => { const to = id; await addSubsOrSay(await sortSubs(words), to); }, read: (label) => addSubsOrSay([{ text: label }]) });
+        T.wire(el.querySelector('[data-kids]'), getStore, openKid, () => { draw(); edited(); });
       }
       if (f('job')) {
         wirePanelJobSearch(el, { input: '[data-f="job"]', results: '[data-job-results]' }, (job) => { if (job) setJob(job.id); });
@@ -534,9 +562,10 @@
     }
 
     // ---- changing it ----
+    const stepUnder = (parent) => (T.stepType(parent) === 'leaving' ? 'onsite' : T.stepType(parent)); // the work's side of a subtask's two lists
     async function setList(list, kind) {
       const store = getStore(), t = task(), parent = T.parentOf(store, t);
-      if (parent) { await save({ task_type: list === 'leaving' ? 'leaving' : T.stepType(parent) }, 'Could not change the list'); return; }
+      if (parent) { await save({ task_type: list === 'leaving' ? 'leaving' : stepUnder(parent) }, 'Could not change the list'); return; }
       if (list === 'other' && !kind && (t.for_next_visit || T.listOf(t) === 'other')) return; // it is there already
       const next = kind === 'next';
       const type = list !== 'other' ? list : next ? 'onsite' : kind || 'prejob';
@@ -568,7 +597,7 @@
       const to = parentId ? store.tasks.find((x) => x.id === parentId) : null;
       const like = to || old;
       const fields = {
-        parent_task_id: to ? to.id : null, for_next_visit: !!like.for_next_visit, task_type: t.task_type === 'leaving' ? 'leaving' : T.stepType(like),
+        parent_task_id: to ? to.id : null, for_next_visit: !!like.for_next_visit, task_type: t.task_type === 'leaving' || T.stepType(like) === 'leaving' ? t.task_type : T.stepType(like), // never onto Before you leave by itself
         sort_order: await placeAfter(store.tasks.filter((x) => x.id !== t.id && (x.parent_task_id || null) === (to ? to.id : null))),
       };
       if (await save(fields, 'Could not move it')) await again();
@@ -598,18 +627,26 @@
       await again();
       if (bad) say(friendlyError(bad.error));
     }
-    const addSubsOrSay = async (list) => { const why = await addSubs(list); if (why) say(why); return why; };
+    const addSubsOrSay = async (list, to) => { const why = await fly(addSubs(list, to)); if (why) say(why); };
+    // A try can land with its answer lost: the ids are kept with the words, so trying again adds nothing twice.
+    const tried = new Map();
     // Returns why they were not added, or ''
-    async function addSubs(list) {
-      const store = getStore(), t = task();
+    async function addSubs(list, to = id) {
+      const store = getStore(), t = store.tasks.find((x) => x.id === to);
       if (!list.length || !t) return '';
       const gearFirst = T.stepType(t) === 'onsite'; // under work on site a new one is gear until it is tapped
       const from = await placeAfter(T.kidsOf(store, t.id));
-      const { error } = await supabaseClient.from('job_tasks').insert(list.map((x, i) => ({
-        project_id: t.project_id, parent_task_id: t.id, description: x.text, for_next_visit: !!t.for_next_visit, sort_order: from + i, created_by: store.userId,
-        task_type: x.list === 'leaving' || (!x.list && gearFirst) ? 'leaving' : T.stepType(t),
-      })));
+      const rows = list.map((x, i) => {
+        const key = `${t.id} ${x.text}`, kept = tried.get(key) || [];
+        return {
+          id: kept.shift() || crypto.randomUUID(), project_id: t.project_id, parent_task_id: t.id, description: x.text, for_next_visit: !!t.for_next_visit, sort_order: from + i, created_by: store.userId,
+          task_type: x.list === 'leaving' || (!x.list && gearFirst) ? 'leaving' : T.stepType(t),
+        };
+      });
+      const { error } = await supabaseClient.from('job_tasks').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
+      if (error) rows.forEach((x) => { const key = `${t.id} ${x.description}`; tried.set(key, [...(tried.get(key) || []), x.id]); });
       if (error) return friendlyError(error);
+      changed = true;
       await again();
       return '';
     }
@@ -632,6 +669,8 @@
       const { error } = await supabaseClient.from('job_tasks').delete().eq('id', t.id);
       if (error) { say(`Could not delete that: ${friendlyError(error)}`); return; }
       if (t.project_id) await logActivity('project', t.project_id, 'task_deleted', `Task deleted: ${t.description || ''}`);
+      const store = getStore();
+      store.tasks = store.tasks.filter((x) => x.id !== t.id && x.parent_task_id !== t.id);
       showToast('Deleted');
       await again();
     }
@@ -648,7 +687,7 @@
       else if (b.dataset.move) move(Number(b.dataset.move));
       else if (b.dataset.flip) {
         const store = getStore(), k = store.tasks.find((x) => x.id === b.dataset.flip);
-        T.save(store, k, { task_type: k.task_type === 'leaving' ? T.stepType(task()) : 'leaving' }, 'Could not change the list').then((ok) => { if (ok) { edited(); return; } const why = takeErr(store); draw(); say(why); });
+        T.save(store, k, { task_type: k.task_type === 'leaving' ? stepUnder(task()) : 'leaving' }, 'Could not change the list').then((ok) => { if (ok) { edited(); return; } const why = takeErr(store); draw(); say(why); });
         draw();
       }
     });
@@ -683,9 +722,8 @@
       if (e.target === f('title')) { e.preventDefault(); e.target.blur(); }
       if (e.target !== f('sub')) return;
       e.preventDefault();
-      const text = f('sub').value;
-      f('sub').value = '';
-      if (await addSubsOrSay(T.splitLines(text).map((x) => ({ text: x }))) && f('sub') && !f('sub').value) f('sub').value = text; // kept for another try
+      const why = await fly(takeSub());
+      if (why) say(why);
     });
     draw();
   }

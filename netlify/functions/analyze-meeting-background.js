@@ -35,7 +35,7 @@ exports.handler = async (event) => {
         .select('id, name, job_number, quote_number, client_name, client_address, pipeline_stage, notes, installer_summary, sow_text')
         .in('id', projectIds);
       jobs = projectIds.map(id => (rows || []).find(r => r.id === id)).filter(Boolean);
-      const { data: tasks } = await supabaseAdmin.from('job_tasks').select('project_id, description').in('project_id', projectIds).eq('completed', false).is('parent_task_id', null);
+      const { data: tasks } = await supabaseAdmin.from('job_tasks').select('project_id, description').in('project_id', projectIds).eq('completed', false).is('parent_task_id', null).neq('task_type', 'leaving');
       jobs.forEach(j => { j.open_tasks = (tasks || []).filter(t => t.project_id === j.id).slice(0, 15).map(t => t.description); });
     }
     const { data: staff } = await supabaseAdmin.from('profiles').select('id, full_name').eq('active', true).order('full_name');

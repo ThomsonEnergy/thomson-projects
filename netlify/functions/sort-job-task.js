@@ -1,6 +1,6 @@
 // POST { action, ... }   (any active staff login)
 //
-// The Add task screen's helper (backlog item 201, js/job-tasks.js). Saves nothing: the person checks
+// The Add task screen's helper (backlog item 201, js/task-panel.js). Saves nothing: the person checks
 // what comes back and the page saves the task.
 //   { action: 'sort', said, list }   what was said or typed, sorted into the task, its subtasks and
 //       things to bring. list is the one the screen is on: 'leaving' | 'onsite' | 'other'.

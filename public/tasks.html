@@ -110,7 +110,7 @@
       ]));
       const msg = document.getElementById('tasks-msg');
       msg.innerHTML = error ? `<div class="error-box">${escapeHtml(friendlyError(error))}</div>` : '';
-      if (error) return;
+      if (error) { if (!store) document.querySelectorAll('[data-group]').forEach((el) => { el.innerHTML = ''; }); return; }
       store = { tasks, staff: staff || [], photos: [], userId: session.user.id, role, canBook: isPricingRole(role), blocked: store && store.blocked, err: store && store.err, redraw: draw, after: loadTasks }; // after a tick: a repeating task has its next one by now
       draw();
     }
@@ -128,7 +128,8 @@
         const [panel] = await Promise.all([T.loadPanel(), read(t.project_id)]);
         panel.open(id, {
           getStore: () => mine, pickJob: true, edited: loadTasks,
-          reload: async (projectId = mine.projectId) => { await Promise.all([read(projectId), loadTasks()]); },
+          // what was saved is saved: a list that could not be read again only says so
+          reload: (projectId = mine.projectId) => Promise.all([read(projectId), loadTasks()]).catch((err) => showToast(friendlyError(err), { error: true })),
         });
       } catch (err) { showToast(friendlyError(err), { error: true }); }
     }

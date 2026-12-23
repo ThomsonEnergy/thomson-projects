@@ -38,8 +38,8 @@
   const titleOf = (t) => (t.source_task_id ? String(t.description || '').replace(FROM, '') : t.description || '');
   const fromOf = (t) => ((t.source_task_id && String(t.description || '').match(FROM)) || [])[1] || '';
   const withFrom = (t, title) => (fromOf(t) ? `From ${fromOf(t)}: ${title}` : title);
-  // "shed key, silicone" is two lines; the comma in "1,000 screws" is not a break
-  const splitLines = (text) => String(text || '').split(/,(?!\d)|\n/).map((s) => s.trim()).filter(Boolean);
+  // "shed key,2 brackets" is two lines; the comma in "1,000 screws" is not a break
+  const splitLines = (text) => String(text || '').split(/,(?!(?<=\d,)\d{3}(?!\d))|\n/).map((s) => s.trim()).filter(Boolean);
   const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
   const today = () => sydneyDateKey(new Date());
   const isLate = (t) => !!t.due_date && !t.completed && t.due_date < today();
@@ -108,20 +108,33 @@
       return error || null;
     } catch (err) { return err; }
   }
-  const snap = (t, fields) => Object.fromEntries(Object.keys(fields).map((k) => [k, t[k]]));
+  // What the database last had for each box with a save under way, and which save of it is the newest. A save
+  // that fails goes back to that, never to something on screen that was itself not saved.
+  const under = new WeakMap();
+  function begin(t, fields) {
+    const u = under.get(t) || { real: {}, newest: {} }, mark = {};
+    under.set(t, u);
+    Object.keys(fields).forEach((k) => { if (!(k in u.newest)) u.real[k] = t[k]; u.newest[k] = mark; });
+    Object.assign(t, fields);
+    return (err) => Object.keys(fields).forEach((k) => {
+      if (!err) u.real[k] = fields[k];
+      if (u.newest[k] !== mark) return; // a newer one is on its way
+      if (err) t[k] = u.real[k];
+      delete u.newest[k];
+    });
+  }
   function fail(store, id, text) {
     store.err = { id, text };
     store.redraw();
   }
   // On screen first, saved behind it, put back with a red note if the save fails. Returns true when saved.
   async function save(store, t, fields, failText = 'Could not save that') {
-    const before = snap(t, fields);
-    Object.assign(t, fields);
+    const landed = begin(t, fields);
     store.err = null;
     store.redraw();
     const err = await queued(t, () => write(t.id, fields));
+    landed(err);
     if (!err) return true;
-    Object.assign(t, before);
     fail(store, t.id, `${failText}: ${friendlyError(err)}`);
     return false;
   }
@@ -138,24 +151,20 @@
     const fields = done ? { completed: true, completed_by: store.userId, completed_at: new Date().toISOString() } : { completed: false, completed_by: null, completed_at: null };
     const parent = done ? null : parentOf(store, t);
     const reopened = parent && parent.completed ? parent : null;
-    const before = snap(t, fields), parentBefore = reopened && snap(reopened, fields);
-    Object.assign(t, fields);
-    if (reopened) Object.assign(reopened, fields);
+    const landed = begin(t, fields), parentLanded = reopened && begin(reopened, fields);
     if (store.blocked === t.id) store.blocked = null;
     store.redraw();
     const err = await queued(t, () => write(t.id, fields));
+    landed(err);
     if (err) {
-      Object.assign(t, before);
-      if (reopened) Object.assign(reopened, parentBefore);
+      if (reopened) parentLanded(err);
       fail(store, t.id, `${done ? 'Could not tick that off' : 'Could not reopen that'}: ${friendlyError(err)}`);
       return false;
     }
     if (reopened) {
       const err2 = await queued(reopened, () => write(reopened.id, fields));
-      if (err2) {
-        Object.assign(reopened, parentBefore);
-        fail(store, reopened.id, `Could not reopen the main task: ${friendlyError(err2)}`);
-      }
+      parentLanded(err2);
+      if (err2) fail(store, reopened.id, `Could not reopen the main task: ${friendlyError(err2)}`);
     }
     if (t.project_id) await logActivity('project', t.project_id, done ? 'task_completed' : 'task_reopened', `Task ${done ? 'completed' : 'reopened'}: ${t.description || ''}`);
     if (store.after) await store.after(t, done);
@@ -215,10 +224,10 @@
   // The Add task screen and an opened task: fetched on the first tap
   const loadPanel = () => Promise.all([
     loadJsOnce('/js/task-panel.js?v=1', () => !!window.taskPanel),
-    loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function'),
+    loadJsOnce('/js/grow-box.js?v=4', () => typeof growBoxes === 'function'),
     loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function'),
     loadUrgent(),
   ]).then(() => window.taskPanel);
 
-  window.teTasks = { LISTS, KINDS, ROLES, listOf, kindOf, stepType, kidsOf, parentOf, isApart, sort, titleOf, fromOf, withFrom, splitLines, plural, today, isLate, dayOf, nameOf, doneToday, bits, row, blockedHtml, save, setDone, fail, steady, wire, loadStore, loadPanel };
+  window.teTasks = { LISTS, KINDS, ROLES, listOf, kindOf, stepType, kidsOf, parentOf, isApart, sort, titleOf, fromOf, withFrom, splitLines, plural, today, isLate, dayOf, nameOf, doneToday, bits, row, blockedHtml, save, steady, wire, loadStore, loadPanel };
 })();

@@ -1,10 +1,31 @@
 # 201. Tasks: two crew lists and one way tasks work, on the job and the Tasks page
 
-**Status:** Building in `claude/friendly-cerf-gaqniy`. Approved 23 Dec 2026 (Cooper), build 2 of 4.
+**Status:** Built, on `staging` (PR 1239), live at the next release with item 197. The AI parts have not run for real yet (no key on the test site).
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
+
+**As built, where it differs from the plan or fills a gap (24 Dec 2026):** how it works is in spec A13.
+- A line ticked today stays where it is, crossed out, and folds into Completed (N) the next day (Cooper: nothing jumps around).
+- Commas make several lines on Before you leave and in the subtask box. A task typed on On site is kept whole ("Label board, isolator and meter" is one task).
+- A subtask chooses between Before you leave and its own task's list, not Other.
+- Gear copied to a next visit job always starts unpacked, even if it was packed last time.
+- Urgent goes off when a task is given to yourself or to anyone, because it is only ever for someone else.
+- Say it, the label photo and "Is this something to bring?" were tested with made-up answers only.
+- The Quote type is offered on quotes only (it was on every job).
+- The Tasks page's Add task and panel can also change the job, as the old Edit could.
+
+**Going live:** migration 20270216000000 (no table is rewritten, safe to run twice), then the one-off sort below. Items 201 and 197 go live in the same release.
+
+**Sort the open tasks once, at the release, only after Cooper says yes to the lines.** Read from production on 23 Dec 2026 (read only, nothing changed); read it again on the day. It changes the list only, never the words, person or date. These would move to **Before you leave**:
+- J7041 "Prep for job... Bring mc4's and dc cable"; J7087 "contact Tom when going to the job"; J7098 "logger 1000s", "omadas"
+- J7099 "Grab gear on job shelf", "Bring SMA crimper...", "You may need a little bracket or saddle..."; J7101 "pack sigenergy inverter"
+- J7103 "Air con exhaust fan, main switch for switch board"; J7111 "Bring wall bracket"; J7112 "Bring c54 archer modem"
+- J7127 "Bring 2 powerpoints", "Bring multimeter and IR tester", "Bring back a new high bay"; J7144 "grab voltex 1 gang WP light switch on job shelf"
+- J7058, under "Jobs to finish": fan inlet, tile bit, steel plate, led strips, single gang black x3, GPO usb black x3, 4 gang black, right angle bit
+- To **On site**: the one open "From J..." copy made before this, saved under Office.
+- From ServiceM8 checklists, to Before you leave: J7002 (32mm conduit, mains cable, 1.5 twin, 2.5mm 3 phase), J7047 (Bring more DC), J7049 (3 phase 50 amp breaker, fresh roll underground data), J7058 "Bring a 92mm hole saw"
 
 **Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: every task feature on the live page today, what reads the task type (invoice words, job stages, reports), and the next visit copy. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
 
@@ -84,7 +105,7 @@ Mock-ups, on the real test site page: `docs/mockups/201/tasks-phone.webp` and `t
 
 Overlaps: items 199 and 200 (`supabase-client.js`, another part: can be built at the same time). `my-day.html` and `ai-actions.js` are left to item 197. Items 197 and 202 come after this one. Draft PRs 936, 935 and 607 change `project.html`.
 
-Touches: `public/project.html` (the task code moves out), new `public/js/job-tasks.js`, `public/tasks.html`, `netlify/functions/generate-invoice-notes.js` (leaves the gear list out of the words), new `netlify/functions/sort-job-task.js` with `agents/prompts/sort-job-task.js` and an eval set, one migration (`job_tasks_task_type_check` takes `leaving`, `offer_next_visit_task` copies the gear)
+Touches: `public/project.html` (the task code moves out), new `public/js/job-tasks.js`, `public/js/task-core.js`, `public/js/task-panel.js`, `public/js/say-it.js` and `public/css/tasks.css`, `public/tasks.html`, `public/js/supabase-client.js`, `public/js/urgent.js`, `public/js/job-tiles.js`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `netlify/functions/_shared/job-task-sort.js`, `netlify/functions/generate-invoice-notes.js` (leaves the gear list out of the words), new `netlify/functions/sort-job-task.js` with `agents/prompts/sort-job-task.js` and an eval set, one migration (`job_tasks_task_type_check` takes `leaving`, `offer_next_visit_task` copies the gear)
 
 Kind: feature into `staging`; migration yes; money, stock and payroll no; no new table.
 
