@@ -1,6 +1,6 @@
 # 154. Crew scorecard: KPIs from what the app already records
 
-**Status:** Idea 17 Dec 2026; team and roles in 21 Dec 2026, numbers set per person. Waiting on three answers.
+**Status:** Idea 17 Dec 2026; team, roles and numbers in. Waiting on three answers.
 
 **Stage:** waiting on you
 
