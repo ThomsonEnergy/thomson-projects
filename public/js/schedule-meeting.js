@@ -72,7 +72,7 @@ const ScheduleMeeting = (() => {
     const move = starts.length === 1 ? `Start them at ${timeText(starts[0])}` : 'Start them after it';
     await choose(`<h2 style="margin-top:0;">Already on a job then</h2>
       <ul style="margin:4px 0 0; padding-left:18px; max-height:40vh; overflow-y:auto;">${jobs.map((j) => `<li style="margin:3px 0;"><strong>${escapeHtml(j.name)}</strong>, ${escapeHtml(dayKeyLabel(j.date))}: ${escapeHtml(j.label)}, ${escapeHtml(timeSpan(j.start, j.end))}${
-        j.after ? '' : ' <span class="subtitle">(already started, stays)</span>'}${j.after && j.informed ? ', <span style="color:var(--amber);">the client was told this time</span>' : ''}</li>`).join('')}</ul>
+        j.after ? '' : ' <span class="subtitle">(stays as it is)</span>'}${j.after && j.informed ? ', <span style="color:var(--amber);">the client was told this time</span>' : ''}</li>`).join('')}</ul>
       ${can.some((j) => j.informed) ? '<p class="subtitle" style="margin:8px 0 0;">A job that moves goes back to "client not told", so tell them the new time.</p>' : ''}`,
     can.length ? [['move', move], ['', 'Leave them']] : [['', 'OK']],
     async () => { const n = await call('schedule_meeting_start_jobs', { p_meeting: meetingId, p_jobs: can.map((j) => j.id) }); showToast(`${n} job booking${n === 1 ? '' : 's'} moved.`); });

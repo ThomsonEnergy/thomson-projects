@@ -689,8 +689,8 @@
     }
 
     async function openMobileAddPanel(staffId, staffName, dateStr) {
-      let kind;
-      try { kind = await startingKind(staffId); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
+      const kind = await startingKind(staffId);
+      if (!kind) return;
       const overlay = openModal(`
           <h2>Add to ${escapeHtml(staffName)}'s day</h2>
           <label style="margin-top:0">Job (leave blank for training/office time)</label>
@@ -891,8 +891,8 @@
           if (e.target.closest('.day-block')) return;
           const rect = timeline.getBoundingClientRect();
           const startMin = minutesFromX(e.clientX - rect.left, timeline);
-          let kind;
-          try { kind = await startingKind(timeline.dataset.staffId); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
+          const kind = await startingKind(timeline.dataset.staffId);
+          if (!kind) return;
           const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(lastDropMin(), startMin + 240)), kind);
           if (!category) return;
           const booking = {
@@ -1001,16 +1001,23 @@
     }
     // A group booked at once (item 205, js/schedule-meeting.js): what is add, edit, takeOff, takeOffOne or moved.
     async function groupBooking(what, assignment = null) {
+      if (what === 'add' && opening) return;
+      opening = what === 'add';
       try {
         await loadJsOnce('/js/schedule-meeting.js?v=1', () => typeof ScheduleMeeting !== 'undefined');
         return await ScheduleMeeting[what](assignment, { staffList, date: dateToStr(dayViewDate), onSaved: reloadView });
-      } catch (err) { showToast(friendlyError(err), { error: true }); return false; }
+      } catch (err) { showToast(friendlyError(err), { error: true }); return false; } finally { opening = false; }
     }
+    let opening = false; // a second tap while a box is still being read does not open another
     const loadRepeat = () => loadJsOnce('/js/schedule-repeat.js?v=2', () => typeof scheduleRepeatRemove === 'function');
     // Before a box for time with no job: its fields, and the kind it opens on, Maintenance for an apprentice (js/time-kind.js)
     async function startingKind(staffId) {
-      await Promise.all([loadRepeat(), loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function')]);
-      return startingTimeKind(staffId);
+      if (opening) return null;
+      opening = true;
+      try {
+        await Promise.all([loadRepeat(), loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function')]);
+        return await startingTimeKind(staffId);
+      } catch (err) { showToast(friendlyError(err), { error: true }); return null; } finally { opening = false; }
     }
     function openDayView(dateStr) { dayViewDate = new Date(dateStr + 'T00:00:00'); setView('day'); }
 

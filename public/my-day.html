@@ -442,7 +442,7 @@
         <div style="margin-bottom:16px;">
           ${data.map(a => `
             <button type="button" class="quick-clock-btn" data-project-id="${escapeHtml(a.project_id || '')}" data-kind="${escapeHtml(a.block_type)}" style="margin:0 8px 8px 0;">
-              ${escapeHtml(a.projects ? projectRef(a.projects) : noJobLabel(a))}
+              ${escapeHtml(a.projects ? projectRef(a.projects) : labelForAssignment(a))}
             </button>`).join('')}
         </div>`;
 
