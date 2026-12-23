@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197 brings the job's one Notes field from Details to the job page: anyone edits it in place, it saves by itself and keeps old copies. Mock-ups sent. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 Gear used puts the text box, Say it and Photo first; the tiles are one closed line under them. Only what is unclear is asked, as buttons. Mock-ups sent. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 cable tile asks kind, then cores (4C+E marked 3 phase) or colour, then size; breakers and isolators ask poles. Mock-ups sent. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 gear tiles take lengths or metres (cable metres or whole roll), turned into the unit Stock counts in. Found: 18 m typed against a 100 m roll item takes 18 rolls today. Backlog 197.

@@ -22,6 +22,10 @@ Part A, the job page on a phone:
 1. **Header in three lines:** J number and name, client and address, then Directions and Call. The stage is a small chip for the office. Email, search and the rest go in "...".
 2. **Checklists are never folded while something is open.** "Before you leave" is first, amber with its count, until every box is ticked. Then it is one green line and "On site checklist" takes the top. Ticks right there.
 3. **What we are doing** (installer summary, included and not included) is open under the checklist, "Read it all" for the rest.
+   - **Job notes sit straight under it (Cooper, 23 Dec 2026, mock-ups 15 and 16):** one note per job that stays put and anyone can change, for things like the tenant's wifi, not a list of posts like the Feed. It is the Notes field that is there now (`projects.notes`, Details tab, any active login can already save it), moved to the job page, phone and laptop, and taken off Details so there is one place. An empty one shows "+ Add a job note".
+   - Tap the writing or Edit and type; it saves by itself, the way Knowledge entries do (item 186). The cursor starts on a new line at the top, because notes from the lead or ServiceM8 can be long (71 of 143 open jobs have one, about 700 characters on average) and the newest thing must not be folded away. A long one shows its first lines and "Read it all".
+   - "Changed by ..." and Old copies, so a note wiped by mistake can be put back. Two people at once: the second save never writes over the first, it shows both. One small migration for the copies.
+   - Never shown to the client, the portal or an invoice. Passwords typed here can be read by every staff login: fine for a wifi password, not for bank or email logins. Check in the build that no AI step that writes to the client reads a job's note.
 4. **A bar at the bottom under the thumb on every tab:** Photo, Gear used, Clock in or out, with today's counts, and Sparky in its own place so it covers nothing. It replaces the six button row. Post moves to Feed.
 5. **Clocked in:** a card with the time so far and Packing, Travelling, On site (today only on Home and My Day).
 6. **Photos today and Gear used today** show on the page. All the rest is one short list, not tiles. The office gets the same page, with what needs attention at the top and its own lines in the list.
@@ -64,6 +68,7 @@ Part D, the laptop:
 - Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value), a small function and prompt, and an eval set made from real lines.
 
 **Done means:**
+- As staff on a phone, add "Wifi: ..." to Job notes: it shows on the job page for another login, on top, and stays there after ten feed posts. Delete it all, open Old copies, put it back.
 - Gear used, Say it: "18 metres of 6 mil 4 core and two 20 amp RCBOs": two lines come back, 18 m and 2. Later type "two more 20 amp RCBOs": the line says 4. At clock-out say "used four RCBOs": it still says 4.
 - Cable, Orange circular, 4C+E, 6: only 4 core items are offered from Stock, never the 2 core one.
 - Conduit 25 solar, Metres, 6: the report says 6 m and 1.5 comes off a 4 m item in Stock. Cable 2.5 flat, Metres, 18: 0.18 of a 100 m roll is taken and costed, not 18 rolls.
@@ -76,13 +81,13 @@ Part D, the laptop:
 - A shift over 6 hours saves the same hours and break as it does today.
 - On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling.
 
-Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/gear-tiles.js` (new), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js`, `agents/evals/site-report/`, `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
+Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-note.js` (new), `public/js/gear-tiles.js` (new), `netlify/functions/site-report-read.js`, `netlify/functions/_shared/site-report-sort.js`, `agents/prompts/site-report-sort.js`, `agents/evals/site-report/`, `public/js/job-today.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
 
 Overlaps: item 169 (Jasper, on `staging`) changes `site-report.js`: this only adds the tiles and an option to open it at part 2, so build on top of 169's copy. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is the office side of the same problem and is best built after this one.
 
-Kind: feature into `staging`; migration yes (one check constraint). Stock and job costs yes, through the lengths and metres sum (the Site report's own save is untouched): backup before release. No RLS or payroll, clock-out is untouched.
+Kind: feature into `staging`; migration yes (one check constraint, and a table for a note's old copies with RLS). Stock and job costs yes, through the lengths and metres sum (the Site report's own save is untouched): backup before release. No payroll, clock-out is untouched.
 
-Size: large, about 8 hours of chat build time over 2 PRs (A, B and C, then D).
+Size: large, about 9 hours of chat build time over 2 PRs (A, B and C, then D).
 
 Test on staging: staff@staging.test on a phone: Home, tick the list, open the job, Gear used, clock out. Then sales@staging.test on a laptop: the same job. Say it needs an AI key on the staging site; typing works without.
 
