@@ -1,6 +1,6 @@
-# 205. Standing meetings and group time: book a group once, every week
+# 205. Group meetings on the Schedule
 
-**Status:** Planned 23 Dec 2026, being finalised with Cooper (his answers of 24 Dec 2026 are in), waiting on his yes.
+**Status:** Waiting on Cooper's yes.
 
 **Stage:** waiting on you
 
