@@ -90,7 +90,7 @@
     <div id="mt-detail-view" style="display:none;"></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=188"></script>
+  <script src="/js/supabase-client.js?v=189"></script>
   <script src="/js/urgent.js?v=3"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/meeting-recorder.js?v=2"></script>
@@ -358,8 +358,9 @@
             note: `Follow up: ${t.description}`.slice(0, 200), assignment_date: t.due_date,
             start_time: `${pad2(h)}:${pad2(m)}`, end_time: `${pad2(endH)}:${pad2(m)}`,
           };
-          if (!(await confirmClearOfAway([booking]))) return false; // on their grey "Not available" time (item 145): asked first
-          const { data, error } = await supabaseClient.from('schedule_assignments').insert(booking).select('id').single();
+          const clear = await clearOfAway([booking]); // on their grey "Not available" time (item 145): asked first
+          if (!clear) return false;
+          const { data, error } = await supabaseClient.from('schedule_assignments').insert(clear[0]).select('id').single();
           if (error) throw error;
           await supabaseClient.from('job_tasks').update({ schedule_assignment_id: data.id }).eq('id', t.id);
           await refresh();

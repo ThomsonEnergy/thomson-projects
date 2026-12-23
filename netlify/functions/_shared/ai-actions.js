@@ -110,7 +110,12 @@ async function bookingsOn(client, staffId, date, exceptId) {
     .eq('staff_id', staffId).eq('assignment_date', date);
   return (data || []).filter(a => a.id !== exceptId);
 }
-const overlaps = (a, b) => hhmm(a.start_time) < hhmm(b.end_time) && hhmm(b.start_time) < hhmm(a.end_time);
+// a: what they already have, b: the new booking. Grey "Not available" time that is a late start covers
+// everything before it, an early finish everything after it (scheduleAwayOverlaps in the browser).
+const overlaps = (a, b) => {
+  const away = a.block_type === 'unavailable';
+  return ((away && hhmm(a.start_time) <= '07:00') || hhmm(a.start_time) < hhmm(b.end_time)) && ((away && hhmm(a.end_time) >= '15:30') || hhmm(b.start_time) < hhmm(a.end_time));
+};
 const describeBooking = (a) => `${hhmm(a.start_time)}-${hhmm(a.end_time)} ${a.projects ? jobLabel(a.projects) : a.block_type === 'unavailable' ? `not available${a.note ? ` (${a.note})` : ''}` : (a.note || KIND_LABEL[a.block_type] || 'booking')}`;
 
 // ---------- prepare: check + describe one action (no changes made) ----------

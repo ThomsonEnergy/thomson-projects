@@ -26,6 +26,18 @@ const listNames = (names) => {
 
 // "Tue 21 Oct, 7:00am to 3:30pm", or "Tue 21 Oct to Fri 24 Oct, 7:00am to 3:30pm" for a run of
 // days at the same times (weekends in between are skipped the way bookings skip them).
+// For the client: each day once, from the first start to the last finish. The people on it can have
+// different hours (item 204), which is ours to know. The portal's list does the same.
+function clientWhen(rows) {
+  const days = new Map();
+  for (const r of rows) {
+    const d = days.get(r.assignment_date), start = String(r.start_time).slice(0, 5), end = String(r.end_time).slice(0, 5);
+    if (!d) days.set(r.assignment_date, { assignment_date: r.assignment_date, start_time: start, end_time: end });
+    else { if (start < d.start_time) d.start_time = start; if (end > d.end_time) d.end_time = end; }
+  }
+  return whenLines([...days.values()]);
+}
+
 function whenLines(rows) {
   const days = new Map();
   for (const r of rows) {
@@ -141,7 +153,7 @@ function bookingConfirmedBody({ first, project, rows, who, phone }) {
     '',
     `We've booked you in for ${jobTitle(project)}.`,
     '',
-    `When: ${whenLines(rows).join('\n      ')}`,
+    `When: ${clientWhen(rows).join('\n      ')}`,
     `Where: ${project.client_address || '[site address]'}`,
     who.length ? `Who: ${listNames(who)}` : null,
     '',
@@ -155,8 +167,8 @@ function bookingMovedBody({ first, project, oldRows, newRows, who, phone }) {
     '',
     `We've had to move your booking for ${jobTitle(project)}.`,
     '',
-    `New time: ${whenLines(newRows).join('\n          ')}`,
-    `Was: ${whenLines(oldRows).join('\n     ')}`,
+    `New time: ${clientWhen(newRows).join('\n          ')}`,
+    `Was: ${clientWhen(oldRows).join('\n     ')}`,
     `Where: ${project.client_address || '[site address]'}`,
     who.length ? `Who: ${listNames(who)}` : null,
     '',
@@ -169,7 +181,7 @@ function bookingCancelledBody({ first, project, oldRows, phone, withOptions }) {
   return [
     `Hi ${first},`,
     '',
-    `We've had to cancel your booking for ${jobTitle(project)} on ${whenLines(oldRows).join(' and ')}.`,
+    `We've had to cancel your booking for ${jobTitle(project)} on ${clientWhen(oldRows).join(' and ')}.`,
     '',
     withOptions
       ? 'Sorry about that. Below are some times that work for us, pick whichever suits you and we will lock it in.'
@@ -215,7 +227,7 @@ function timeOfferPickedBody({ first, project, rows, who, phone }) {
     '',
     `Thanks, you're booked in for ${jobTitle(project)}.`,
     '',
-    `When: ${whenLines(rows).join('\n      ')}`,
+    `When: ${clientWhen(rows).join('\n      ')}`,
     `Where: ${project.client_address || '[site address]'}`,
     who.length ? `Who: ${listNames(who)}` : null,
     '',
@@ -232,10 +244,11 @@ const subjectFor = (kind, project) => ({
 }[kind] || jobTitle(project));
 
 // Staff see bookings in My Day; a move or cancel still deserves a phone notification.
+// body: the words, or a function of the row for a person's own words
 async function notifyStaff(admin, rows, { title, body, actorId }) {
   for (const r of rows) {
     await admin.rpc('create_notification', {
-      p_user: r.staff_id, p_kind: 'scheduled', p_title: title, p_body: body, p_link: '/my-day.html', p_actor: actorId || null,
+      p_user: r.staff_id, p_kind: 'scheduled', p_title: title, p_body: typeof body === 'function' ? body(r) : body, p_link: '/my-day.html', p_actor: actorId || null,
       p_dedupe: `sched-change:${r.id}:${Date.now()}`,
     });
   }

@@ -228,7 +228,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### schedule.html: Schedule - TEops
 
 - Loads: `supabase-client.js`, `leave-hours.js`, `schedule-repeat.js`, `schedule-menu.js`, `motion.js`, `schedule-week.js`, `theme.js`
-- Loads when needed: `plan-calc.js`, `plan-chart.js`
+- Loads when needed: `regular-hours.js`, `plan-calc.js`, `plan-chart.js`
 
 ### service-prices.html: Price list - Thomson Energy
 
@@ -257,7 +257,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### staff.html: Staff profile - TEops
 
 - Loads: `supabase-client.js`, `theme.js`, `hr-templates.js`, `hr-shared.js`, `staff-editor.js`, `staff-xero-link.js`
-- Loads when needed: `tafe-days.js`
+- Loads when needed: `tafe-days.js`, `regular-hours.js`
 - Calls functions: `list-staff-emails`, `sync-leave-balances-now`
 
 ### statement.html: Your statement
@@ -325,6 +325,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **app-tour.js**: The "how to use TEops" tour (backlog item 134): seven short cards a new hire sees once, on the first Home page after onboarding, so nobody has to ... Loaded by: home.html.
 - **assets.js**: Customer assets (customer_assets / asset_reminder_log): what we've installed for whom, with warranty and servicing dates. Loaded by: assets.html, project.html. Calls: `send-gmail`.
 - **book-people.js**: Book people: the panel that books staff onto a job (work) or a quote (a site visit) from the job page, moved out of project.html on 15 Dec 2026 (bug ... Loaded by: supabase-client.js.
+- **booking-check.js**: The check before anyone is booked (items 145 and 204). Loaded by clearOfAway (js/supabase-client.js), which every screen that makes or moves a ... Loaded by: supabase-client.js.
 - **booking-notes-banner.js**: Booking notes on the job Summary (bug fix 15 Dec 2026, Bugs & Updates "make booking notes obvious"): a note typed when someone is booked to a job ... Loaded by: project.html.
 - **build-map-list.js**: Build board list, cards, search and phone switch (backlog item 164). Loaded by: build-board.html.
 - **build-map.js**: Build board map (backlog item 164). Draws every build item, every report with no plan yet and every page, script, function and table on one canvas ... Loaded by: build-board.html.
@@ -437,6 +438,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **rate-cards.js**: Charge rate levels and commercial agreements in the browser (items 46 and 48, spec D1a): a quote or job is charged at its level, a percent of the ... Loaded by: clients.html, project.html.
 - **refer.js**: The referral link page (backlog item 74b, step 3a): refer.html?r=<token>. Loaded by: refer.html. Calls: `refer`.
 - **referral-chip.js**: Quote step 3, a quote from a referred lead (item 74b): "Referred by ABC Homes: $200 credit to them if won". Loaded by: project.html.
+- **regular-hours.js**: Regular hours (backlog item 204; Cooper, 23 Dec 2026): a person's late starts and early finishes, set once with the reason and grey on the Schedule ... Loaded by: schedule.html, staff.html.
 - **report-replies.js**: The reply box under each report on Updates and ideas (item 187): who the reply is for, and the Urgent tick (js/urgent.js). Loaded by: bugs.html.
 - **save-app-step.js**: "Save the app" step at the start of first-time onboarding (backlog item 131), so a new hire has TEops on their home screen from day one. Loaded by: onboarding.html.
 - **say-it.js**: Say it (item 201): one tap records, the next stops it and turns it into words. Loaded by: task-panel.js. Calls: `site-report-read`.
@@ -725,10 +727,10 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - setStockCount
     - timeCategoryLabel
     - timeCategoryOptionsHtml
+    - scheduleAwayReach
     - scheduleAwayLabel
     - scheduleAwayOn
     - scheduleAwayOverlaps
-    - confirmClearOfAway
     - pipelineStageLabel
     - projectRef
     - projectNumberOnly
@@ -759,6 +761,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - loadInvoiceClaim
     - loadInvoiceActions
     - scheduleAwayLower
+    - clearOfAway
 - **supplier-bill-actions.js**: Move to another PO, Remove bill and Refunded on a supplier bill or credit note (items 82 and 83 part B). Loaded by: purchase-order.html, supplier-detail.html. Calls: `run-supplier-payments`, `supplier-bill-inbox`, `supplier-bill-move`, `supplier-checks`.
 - **supplier-quotes.js**: Supplier quotes tab on a quote or a job (backlog item 81). Loaded by: project.html. Calls: `generate-client-document-pdf`, `read-supplier-quote`.
 - **tafe-day.js**: A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid break at 12:00, saved as ONE entry with break_minutes on it (paid hours ... Loaded by: my-day.html, timesheets.html.
@@ -768,6 +771,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
 - **tiles.js**: Slim tiles on a phone (items 180 and 193): a section shows as one closed row (title, count, one line, a button at the side) that opens on a tap. Loaded by: home.html, job-quick-bar.js, page-tiles.js.
+- **time-list.js**: Times as am and pm (Cooper, 24 Dec 2026: "use am and pm not 24hr time"). Loaded by: booking-check.js, regular-hours.js.
 - **timesheet-tiles.js**: Timesheets on a phone as slim tiles (item 193): the person's own week and anything that needs fixing stay open at the top; the rest is one closed row ... Loaded by: nothing found.
 - **urgent.js**: Urgent messages (items 162 and 187): the Urgent tick on a feed post or comment, a chat message, a task, a meeting action or a reply on Updates and ... Loaded by: bugs.html, chat.html, home.html, meetings.html, supabase-client.js.
 - **variation-fixed-editor.js**: The fixed-price (quoted price) variation editor, also the estimate on a schedule of rates one (item 147) (backlog item 43, docs/PROJECT_SPEC.md ... Loaded by: project.html. Calls: `approval-actions`, `create-variation`.
@@ -1202,6 +1206,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **routing_replies**: writes: _shared/routing-replies
 - **schedule_assignments**: writes: _shared/ai-actions, fn pick-time, fn schedule-client, js/book-people.js, js/job-schedule.js, js/schedule-menu.js, js/supabase-client.js, js/task-panel.js, meetings.html, schedule.html; reads: _shared/job-plan, _shared/portal-data, _shared/schedule-emails, fn remind-client-bookings, home.html, js/booking-notes-banner.js, js/my-week.js, js/plan-chart.js, js/schedule-week.js, my-day.html
 - **schedule_emails**: writes: fn pick-time, fn schedule-client; reads: js/job-schedule.js
+- **schedule_repeats**: reads: js/regular-hours.js
 - **schedule_time_offers**: writes: fn get-time-offer, fn pick-time, fn schedule-client; reads: _shared/portal-data, js/job-schedule.js
 - **service_price_items**: writes: js/service-prices.js; reads: _shared/portal-requests, _shared/service-jobs
 - **site_inspection_answers**: writes: js/site-inspection.js
@@ -1349,6 +1354,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **quote_option_on_proposal**: fn accept-quote
 - **rate_card_set_default**: js/settings-rate-cards.js
 - **register_ios_push_device**: js/native.js
+- **regular_hours_day**: js/regular-hours.js
 - **report_incident**: my-day.html
 - **request_licence_update**: staff.html, team.html
 - **save_quote_stages**: js/quote-autosave.js
@@ -1370,6 +1376,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **staff_invite_finish**: fn join-claim
 - **staff_lead_check**: _shared/referrals
 - **staff_lead_stats**: js/my-link.js
+- **staff_regular_hours_save**: js/regular-hours.js
 - **staff_review_bonus_pay**: reviews.html
 - **stock_clear_low**: stock.html
 - **stock_flag_low**: js/site-report.js, vehicle-stock.html
