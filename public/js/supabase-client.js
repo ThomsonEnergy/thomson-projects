@@ -6783,7 +6783,7 @@ function loadJsOnce(src, isLoaded) {
   }).finally(() => { delete coming[src]; }));
 }
 // js/urgent.js. No signal: the page draws without the Urgent parts.
-const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).catch(() => {
+const loadUrgent = () => loadJsOnce('/js/urgent.js?v=3', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
 // js/feed.js: the feed, photo posts and tag boxes.
