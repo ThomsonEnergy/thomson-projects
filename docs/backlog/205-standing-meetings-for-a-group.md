@@ -16,7 +16,10 @@ Cooper, 23 Dec 2026: "Is there a way we can book meetings like a standing Wednes
 
 **The plan**
 
-1. **"+ Group" at the top of the Schedule**, every view and on the phone. One panel: what it is (Meeting to begin with, or Maintenance, Training, Admin), name, day, start, finish, where, who, and Every week (ticked to begin with) or just once. One Book puts it on everyone.
+Mock-ups on the test site page, made-up names: `docs/mockups/205/week.webp`, `group-and-pop-up.webp`.
+
+1. **"+ Group" at the top of the Schedule**, every view and on the phone. One panel: what it is (Meeting to begin with, or Maintenance, Training, Admin), name, day, start, finish, where, how often and who. One Book puts it on everyone.
+   - **How often is two buttons, Just once and Recurring** (Cooper, 24 Dec 2026). It opens on Just once. Recurring reads the day from the date, "Every Wednesday until I stop it", and tapping "I stop it" picks a last date instead. The Book button says what it will do, "Book Wed 6 Jan" or "Book every Wednesday", so nothing repeats by accident.
 2. **Who:** three buttons, Everyone, Tradesmen, Apprentices, then a tick for each person. The groups come from the job title on the staff card (an apprentice or trade assistant title is Apprentices, any other electrician title is Tradesmen, office titles are in neither), so a new starter joins by themselves, someone who leaves drops off, and an apprentice who finishes their time moves across when their title changes. People ticked or unticked by hand on top of a group stay that way.
 3. **People who cannot be there are left out by themselves and named.** A public holiday, approved leave or a TAFE day skips that week for that person. Someone whose regular hours are grey then (item 204: "not in till 9am, school drop off") starts unticked with the reason beside their name, and can still be ticked.
 4. **Change it once.** Click the meeting on anyone's row, Edit meeting: the same panel, filled in. A new time, place or person changes this week's and every later one for everybody; past ones stay as they were.
@@ -39,14 +42,14 @@ Cooper, 23 Dec 2026: "Is there a way we can book meetings like a standing Wednes
 
 **Done means**
 
-1. Sales or Admin, Schedule, + Group: "Toolbox", Friday, 7:00 to 7:30, Everyone, Book. It is on every row for the next 8 Fridays, public holidays left out.
+1. Sales or Admin, Schedule, + Group: "Toolbox", Friday, 7:00 to 7:30, Recurring, Everyone: the button reads "Book every Friday". Tap it: it is on every row for the next 8 Fridays, public holidays left out.
 2. A person on leave one of those Fridays, or at TAFE, does not have it that week and has it the next.
 3. Click it on one row, Edit meeting, 7:30 to 8:00, Save: every person's moves, this week and after, last week's does not.
 4. Untick one person, Save: it goes from their row only. Take off, Just this week: gone for everyone that Friday and still there the next.
 5. Log in as a crew member: one notification, and it shows on Home. No + Group button.
 6. On the day, Meetings shows it at the top; one tap opens it with the name and people filled in.
 7. Drag a 7:00 job onto someone in the 7:00 meeting: it asks. Start at 7:30 books it 7:30 to its own finish, Keep 7:00 books both, Cancel does nothing. A three day job from Tuesday offered to a client can still be picked with the Wednesday meeting in it.
-8. Wednesday: + Group, Meeting, "Operations meeting", Tradesmen; then + Group, Maintenance, "Clean vehicles", Apprentices, same time. Each person has only their own. An apprentice's My Day has a "Maintenance: Clean vehicles" button that clocks Maintenance.
+8. Wednesday: + Group, Meeting, "Operations meeting", Tradesmen; then + Group, Maintenance, "Clean vehicles", Apprentices, same time, both Recurring. Each person has only their own. An apprentice's My Day has a "Maintenance: Clean vehicles" button that clocks Maintenance.
 9. As an apprentice with nothing booked, My Day's kind of time and a missed entry on Timesheets both start on Maintenance; as an electrician they start on Admin.
 
 **For the build chat:** new table `schedule_meetings` (kind, title, place, first date, times, group, people added or left out by hand, repeats, last date, dates left out), read by active staff, written only by two functions, `schedule_meeting_save` and `schedule_meeting_remove` (`is_pricing_role()`, all or nothing). `schedule_repeats` and `schedule_assignments` get `meeting_id` (indexed); each person keeps their own repeat row, so the nightly `schedule_repeat_fill` does the work and first brings the people of each group up to date. A once only meeting is bookings with no repeat. `time_offer_person_busy` and `book_time_offer` are changed once, for this and item 204 together. Who counts as an apprentice is one function used by the group buttons and the starting kind of time. An entry already saved never has its kind changed. The panel is a new `js/schedule-meeting.js`, loaded with `loadJsOnce` (`schedule.html` has a page budget). A single Meeting made from the double-click box still works as now; its box points to + Group for more than one person. Take the next free migration number after item 204's.
