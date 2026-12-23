@@ -1,8 +1,8 @@
 # 193. Slim tiles on the job card (and the quote) on a phone
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. All three parts: A the job card, B building a quote, C Settings My Profile and Timesheets.
+**Status:** Building in `claude/adoring-pascal-ykf1n9` (approved 23 Dec 2026, Cooper, all three parts).
 
-**Stage:** ready to build
+**Stage:** building
 **By:** Cooper
 
 **The ask (Cooper, 23 Dec 2026):** use the Home page's small closed tiles on the job card on a phone, so it is not a really long scroll. Phone only, the laptop has the space. Say where else it should go. Mockups: https://claude.ai/artifact/Y7nfBTkEW3R8rWJR6r56V2 (private to the `sales@` Claude account).
