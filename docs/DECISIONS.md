@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197 laptop mock-ups redrawn on the real pages: the job header stays as it is, Home gets one closed line. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197, Home stays as it is and gets one card (today's Before you leave list), only when booked. On site list is one line until packed. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197, the job page keeps all its tabs in view (no More), and the phone keeps closed tiles for all but the crew lists and summary. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 compared with the live site line by line: what was missing (booking notes, two jobs a day, Switch, photo sending) is now in the plan. Backlog 197.
@@ -71,4 +72,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Jasper): item 165 (subcontract install rate card) claimed, building in `claude/vigilant-cannon-x955i5`, not waiting for item 157 on Jasper's say: the overlap is one script tag on two pages. Backlog 165.
 - 23 Dec 2026 (Jasper): item 165 approved and on the ready to build pile: the subcontract solar install rate card, billed by itself from the card. Held until item 157 (PR 935) is on staging. NETCC warranty years to check before the link goes out. Backlog 165.
 - 23 Dec 2026 (Jasper): WA fly-in fly-out camp work offered, start July 2027, walk-through 17 Feb 2027. Jasper leans to a separate WA company. What it needs and the get-ready list: `docs/WA_FIFO_WORK.md`, steps in `docs/OWNER_TODOS.md`. No names while the repo is public.
-- 23 Dec 2026 (Cooper): backlog 186: no to a new add form and to the note beside the list; the "+ Add new" button there now is only made easy to see (blue, top right, always in view). Ready to build again, 5 to 6 hours.
