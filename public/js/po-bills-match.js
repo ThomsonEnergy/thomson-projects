@@ -3,7 +3,8 @@
 // purchase-order.html, purchase-orders.html, project.html and supplier-bills.html.
 //
 // A bill emailed to invoice@ whose supplier is known but whose PO is not sure (no PO number on it,
-// or a number that is not that supplier's) shows on every open PO of that supplier; one whose PO is
+// or a number that is not that supplier's) shows on the page of every open PO of that supplier, and
+// once above a list of POs (item 191); one whose PO is
 // sure (our PO number is on it) shows on that PO only, waiting for its one tap. Reads
 // supplier_bill_inbox (pricing roles). "This bill is for PO2009" is the same save as the Emailed
 // bills page (supplier-bill-inbox 'save', the total confirmed first). Writes nothing itself.
@@ -35,7 +36,7 @@ function billHasNoPo(row) {
 // opens Emailed bills showing just these suppliers' ones, where the PO is picked.
 function billsWithNoPoLine(rows) {
   const suppliers = [...new Set(rows.map(r => r.supplier_id))];
-  return `<a class="po-no-po" href="/supplier-bills.html?no_po=${suppliers.map(encodeURIComponent).join(',')}"><strong>${rows.length} supplier bill${rows.length === 1 ? ' needs' : 's need'} a PO</strong> <span class="subtitle">Pick the PO &rarr;</span></a>`;
+  return `<a class="po-no-po" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:2px 10px; margin-bottom:8px; padding:10px 14px; border-radius:var(--radius); background:var(--amber-dim); color:var(--amber); text-decoration:none;" href="/supplier-bills.html?no_po=${suppliers.map(encodeURIComponent).join(',')}"><strong>${rows.length} supplier bill${rows.length === 1 ? ' needs' : 's need'} a PO</strong> <span class="subtitle" style="margin:0;">Pick the PO &rarr;</span></a>`;
 }
 
 // The bills that belong on one PO's page: sure ones for this PO, unsure ones from its supplier.
@@ -44,9 +45,14 @@ function billsToMatchFor(rows, po) {
   return (rows || []).filter(r => r.supplier_id === po.supplier_id && (billHasNoPo(r) || r.po_id === po.id));
 }
 
+// The ones sure for this PO. A list of POs shows only these on a row; the rest are in the one line above it.
+function sureBillsFor(rows, po) {
+  return billsToMatchFor(rows, po).filter(r => !billHasNoPo(r));
+}
+
 // "1 bill to match" for a PO row on a list, or '' when none.
 function billsToMatchNote(rows, po) {
-  const n = billsToMatchFor(rows, po).length;
+  const n = sureBillsFor(rows, po).length;
   return n ? `<span style="color:var(--amber); font-weight:600;">${n} bill${n === 1 ? '' : 's'} to match</span>` : '';
 }
 

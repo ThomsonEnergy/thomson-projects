@@ -135,8 +135,6 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 .job-pos-head h2, .job-pos-head .subtitle { margin: 0; }
 .job-pos-btns { display: flex; gap: 8px; }
 .job-pos .po-fold summary { padding: 8px 2px; }
-.po-no-po { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 10px; margin-bottom: 8px; padding: 10px 14px; border-radius: var(--radius); background: var(--amber-dim); color: var(--amber); text-decoration: none; }
-.po-no-po .subtitle { margin: 0; }
 @media (max-width: 900px) {
   .job-pos-head { position: static; }
   .job-pos-btns { flex-flow: row-reverse wrap-reverse; width: 100%; }

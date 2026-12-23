@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): the "supplier bills need a PO" line is on the main Purchase Orders page too, in place of a note on every order from that supplier (added to built 191). Spec A10.
 - 23 Dec 2026 (Cooper): built 191: Create purchase order at the top of a job's Purchase Orders tab, orders that need someone first, closed ones folded, one line for supplier bills with no PO; add buttons moved up on six more lists. On `staging`. Spec A10.
 - 23 Dec 2026 (Jasper): item 192 planned, waiting on yes: the job's Variations tab becomes a full page worksheet (list left, time, materials, markup, discounts and notes changed in place, prices saved). Mockup sent. Backlog 192.
 - 23 Dec 2026 (Cooper): yes to item 191 (add buttons at the top of a list) with one "supplier bills need a PO" line on a job's Purchase Orders tab; building now in `claude/sweet-mendel-q6lj07`, ahead of item 174. Backlog 191.

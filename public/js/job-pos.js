@@ -85,14 +85,13 @@ async function loadPurchaseOrders(projectId, centres) {
   // sure about is noted on its own PO; the rest are counted once, in one line above the orders.
   const openSuppliers = [...new Set(pos.filter(po => !po.closed_at).map(po => po.supplier_id).filter(Boolean))];
   const toMatch = openSuppliers.length && isPricingRole(await getMyRole()) ? await loadBillsToMatch(openSuppliers) : [];
-  const sure = toMatch.filter(r => !billHasNoPo(r));
   const noPo = toMatch.filter(billHasNoPo);
 
   const stageName = (id) => (centres.find(c => c.id === id) || {}).name || '';
   const rowHtml = (po) => {
     const share = shares.get(po);
     const stage = stageName(po.cost_centre_id);
-    const note = [stage ? `<span class="subtitle">${escapeHtml(stage)}</span>` : '', billsToMatchNote(sure, po)].filter(Boolean).join(' ');
+    const note = [stage ? `<span class="subtitle">${escapeHtml(stage)}</span>` : '', billsToMatchNote(toMatch, po)].filter(Boolean).join(' ');
     if (share.whole) return renderPoRow(po, { showWhere: false, note });
     return renderPoRow(po, { showWhere: false, note: share.note + note, progress: share.progress, total: share.amount, totalNote: `of PO ${money(poTotalAmount(po))}` });
   };
