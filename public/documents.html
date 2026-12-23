@@ -13,6 +13,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
+<style>
+  #cd-add-col { flex: 0 0 360px; }
+  /* stacked on a phone: Add a document first, not under the whole library */
+  @media (max-width: 900px) {
+    .page-cols { display: flex; flex-direction: column; gap: 0; }
+    .page-cols > .page-col { flex: none; }
+    .page-cols > #cd-add-col { flex: none; order: -1; }
+  }
+</style>
 </head>
 <body>
   <div class="topbar">
@@ -41,7 +50,7 @@
           <div id="cd-list-msg"></div>
         </div>
       </div>
-      <div class="page-col" style="flex: 0 0 360px">
+      <div class="page-col" id="cd-add-col">
         <div class="card">
           <h2>Add a document</h2>
           <label style="margin-top:0">Title</label>

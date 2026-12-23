@@ -34,7 +34,7 @@
   <script src="/js/supabase-client.js?v=182"></script>
   <script src="/js/email-compose.js?v=20"></script>
   <script src="/js/po-bills.js?v=8"></script>
-  <script src="/js/po-bills-match.js?v=2"></script>
+  <script src="/js/po-bills-match.js?v=3"></script>
   <script src="/js/supplier-bill-actions.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -116,7 +116,7 @@
         <div class="card" id="po-lines-card">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <h2 style="margin:0;">Lines${c.total ? ` <span class="subtitle" style="font-size:14px; font-weight:400;">${c.received} of ${c.total} received</span>` : ''}</h2>
-            <span style="display:flex; gap:10px; align-items:center;">${open && !po.stock_source && po.supplier_id ? '<button type="button" class="btn-sm" id="po-gear-btn">Gear arrived</button>' : ''}${open && c.toReceive + c.backordered > 0 ? '<a href="#" class="link-quiet" id="po-select-all" style="font-size:14px;">Tick all</a>' : ''}</span>
+            <span style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">${open && !po.stock_source ? '<button type="button" class="secondary btn-sm" id="po-add-item-btn">+ Add an item</button>' : ''}${open && !po.stock_source && po.supplier_id ? '<button type="button" class="btn-sm" id="po-gear-btn">Gear arrived</button>' : ''}${open && c.toReceive + c.backordered > 0 ? '<a href="#" class="link-quiet" id="po-select-all" style="font-size:14px;">Tick all</a>' : ''}</span>
           </div>
           ${open && c.toReceive + c.backordered > 0 ? '<p class="subtitle" style="margin:4px 0 8px; font-size:13px;">Each line shows how many went where and what they cost there. Tick what arrived, then Receive. Split sends some of a line to another job or Stock.</p>' : '<div style="height:8px;"></div>'}
           <div id="po-lines">${renderPoTickLines(po, true)}</div>
@@ -124,7 +124,6 @@
             <button type="button" class="po-receive-btn">Receive</button>
             <button type="button" class="secondary po-send-btn">Send to...</button>
           </div>
-          ${open && !po.stock_source ? '<div style="margin-top:12px;"><button type="button" class="secondary btn-sm" id="po-add-item-btn">+ Add an item</button></div>' : ''}
           ${budgetPercent !== null ? `
             <div style="margin-top:14px;">
               <div style="display:flex; justify-content:space-between; margin-bottom:4px;"><span class="subtitle">Budget used</span><span style="font-weight:600; color:${budgetPercent > 100 ? 'var(--red)' : 'var(--green)'};">${budgetPercent}% of ${money(po.budget_cap)}</span></div>

@@ -27,22 +27,12 @@ async function renderSm8Invoiced(project) {
   const today = sydneyDateKey(new Date());
 
   el.innerHTML = `
-    <h3 style="font-size:14px; margin:18px 0 6px;">Invoiced in ServiceM8</h3>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin:18px 0 6px;">
+      <h3 style="font-size:14px; margin:0;">Invoiced in ServiceM8</h3>
+      <button type="button" class="secondary" id="sm8i-open" style="font-size:12px; padding:6px 10px;">+ Add a ServiceM8 invoice</button>
+    </div>
     <p class="subtitle" style="margin:0 0 8px;">An invoice that went out from ServiceM8 after this job came across. Add it so Invoiced, Left to invoice and Profit are right. It is not sent to Xero: ServiceM8 already did that.</p>
-    ${added.length ? `
-    <table class="responsive-stack" style="margin-bottom:8px;">
-      <thead><tr><th>ServiceM8 invoice</th><th class="num">Amount ex GST</th><th>Date</th><th></th></tr></thead>
-      <tbody>${added.map((ic) => `
-        <tr>
-          <td data-label="ServiceM8 invoice">${escapeHtml(ic.number || '')}</td>
-          <td class="num" data-label="Amount ex GST">${money(Number(ic.amount) || 0)}</td>
-          <td data-label="Date">${escapeHtml(day(ic.date))}${ic.paid ? ` <span class="subtitle" style="font-size:11px;">paid ${escapeHtml(day(ic.paid))}</span>` : ''}${ic.covers_to ? ' <span class="subtitle" style="font-size:11px;">covers the work up to then</span>' : ''}</td>
-          <td><button type="button" class="secondary sm8i-remove" data-number="${escapeHtml(ic.number || '')}" style="font-size:12px; padding:4px 10px;">Remove</button></td>
-        </tr>`).join('')}
-      </tbody>
-    </table>` : ''}
-    <button type="button" class="secondary" id="sm8i-open" style="font-size:12px; padding:6px 10px;">+ Add a ServiceM8 invoice</button>
-    <div id="sm8i-form" style="display:none; margin-top:10px; padding:10px; background:var(--surface-2); border-radius:8px;">
+    <div id="sm8i-form" style="display:none; margin-bottom:10px; padding:10px; background:var(--surface-2); border-radius:8px;">
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
         <div><label style="margin-top:0;">Amount ex GST</label><input type="number" id="sm8i-amount" min="0" step="0.01" inputmode="decimal" /></div>
         <div><label style="margin-top:0;">Invoice date</label><input type="date" id="sm8i-date" value="${today}" max="${today}" /></div>
@@ -55,7 +45,19 @@ async function renderSm8Invoiced(project) {
         <button type="button" class="secondary" id="sm8i-cancel">Cancel</button>
       </div>
     </div>
-    <div id="sm8i-msg"></div>`;
+    <div id="sm8i-msg"></div>
+    ${added.length ? `
+    <table class="responsive-stack" style="margin-bottom:8px;">
+      <thead><tr><th>ServiceM8 invoice</th><th class="num">Amount ex GST</th><th>Date</th><th></th></tr></thead>
+      <tbody>${added.map((ic) => `
+        <tr>
+          <td data-label="ServiceM8 invoice">${escapeHtml(ic.number || '')}</td>
+          <td class="num" data-label="Amount ex GST">${money(Number(ic.amount) || 0)}</td>
+          <td data-label="Date">${escapeHtml(day(ic.date))}${ic.paid ? ` <span class="subtitle" style="font-size:11px;">paid ${escapeHtml(day(ic.paid))}</span>` : ''}${ic.covers_to ? ' <span class="subtitle" style="font-size:11px;">covers the work up to then</span>' : ''}</td>
+          <td><button type="button" class="secondary sm8i-remove" data-number="${escapeHtml(ic.number || '')}" style="font-size:12px; padding:4px 10px;">Remove</button></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` : ''}`;
 
   const msg = el.querySelector('#sm8i-msg');
   const fail = (err) => { msg.innerHTML = `<div class="error-box" style="margin-top:8px;">${escapeHtml(friendlyError(err))}</div>`; };

@@ -127,3 +127,21 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 @media (prefers-reduced-motion: reduce) {
   .jqb-sheet > div, .job-head #job-search-wrap.jqb-open { animation: none; }
 }
+
+/* Purchase Orders tab (item 191, js/job-pos.js): on a laptop the heading and its buttons stay put
+   while the orders scroll under them. On a phone the quick buttons already hold the top of the screen. */
+.job-pos { padding-top: 0; }
+.job-pos-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; position: sticky; top: 0; z-index: 5; padding: 12px 0 10px; background: var(--surface); }
+.job-pos-head h2, .job-pos-head .subtitle { margin: 0; }
+.job-pos-btns { display: flex; gap: 8px; }
+.job-pos .po-fold summary { padding: 8px 2px; }
+.po-no-po { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 10px; margin-bottom: 8px; padding: 10px 14px; border-radius: var(--radius); background: var(--amber-dim); color: var(--amber); text-decoration: none; }
+.po-no-po .subtitle { margin: 0; }
+@media (max-width: 900px) {
+  .job-pos-head { position: static; }
+  .job-pos-btns { flex-direction: row-reverse; width: 100%; }
+  .job-pos-btns button { flex: 1 1 auto; min-height: 44px; padding: 8px; font-size: 13px; white-space: nowrap; justify-content: center; text-align: center; }
+}
+
+/* One column (a phone): Upload comes before the files, not under all of them */
+@media (max-width: 700px) { #doc-upload-card { order: -1; } }

@@ -524,12 +524,24 @@
     }
 
     // ---------- Corrective actions ----------
-    function renderActions() {
+    function renderActions(addAnother = false) {
       const el = document.getElementById('panel-actions');
       el.innerHTML = `
         <div class="card">
-          <h2>Corrective actions</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <h2 style="margin:0;">Corrective actions</h2>
+            <button type="button" id="a-open">+ Add action</button>
+          </div>
           <p class="subtitle" style="margin-bottom:12px;">What will stop it happening again: training, a changed procedure, new equipment, a toolbox talk. Fixing the system matters as much as any letter.</p>
+          <div id="a-form" style="display:none; margin-bottom:14px;">
+            <label style="margin-top:6px;">Action</label><input id="a-desc" placeholder="e.g. Toolbox talk on test before you touch; issue proven voltage testers to every van" />
+            <div class="grid cols-3">
+              <div><label>Who</label><select id="a-who"><option value="">--</option>${HR.staff.filter(s => s.active).map(s => `<option value="${s.id}">${escapeHtml(s.full_name)}</option>`).join('')}</select></div>
+              <div><label>Due</label><input type="date" id="a-due" /></div>
+              <div><label>Notes</label><input id="a-notes" /></div>
+            </div>
+            <div style="margin-top:10px; display:flex; gap:8px;"><button type="button" id="a-add">Save action</button><button type="button" class="secondary" id="a-cancel">Close</button></div>
+          </div>
           <div id="a-list">${actions.length ? actions.map(a => `
             <div class="project-list-item" data-id="${a.id}">
               <label style="display:flex; gap:10px; align-items:flex-start; margin:0; flex:1; color:var(--text);">
@@ -539,15 +551,15 @@
               </label>
               <div class="row-actions"><button type="button" class="secondary a-del">Delete</button></div>
             </div>`).join('') : '<p class="subtitle">None yet.</p>'}</div>
-          <div class="form-section">Add an action</div>
-          <label style="margin-top:6px;">Action</label><input id="a-desc" placeholder="e.g. Toolbox talk on test before you touch; issue proven voltage testers to every van" />
-          <div class="grid cols-3">
-            <div><label>Who</label><select id="a-who"><option value="">--</option>${HR.staff.filter(s => s.active).map(s => `<option value="${s.id}">${escapeHtml(s.full_name)}</option>`).join('')}</select></div>
-            <div><label>Due</label><input type="date" id="a-due" /></div>
-            <div><label>Notes</label><input id="a-notes" /></div>
-          </div>
-          <button type="button" id="a-add" style="margin-top:10px;">Add action</button>
         </div>`;
+      const showForm = (open) => {
+        document.getElementById('a-form').style.display = open ? '' : 'none';
+        document.getElementById('a-open').style.display = open ? 'none' : '';
+        if (open) document.getElementById('a-desc').focus();
+      };
+      document.getElementById('a-open').addEventListener('click', () => showForm(true));
+      document.getElementById('a-cancel').addEventListener('click', () => showForm(false));
+      if (addAnother) showForm(true); // one just saved: ready for the next
       el.querySelectorAll('.a-done').forEach(c => c.addEventListener('change', async () => {
         const id = c.closest('[data-id]').dataset.id;
         const { data, error } = await supabaseClient.from('incident_actions').update({ done_at: c.checked ? hrToday() : null }).eq('id', id).select().single();
@@ -566,11 +578,11 @@
         const btn = document.getElementById('a-add');
         const label = btn.textContent;
         btn.disabled = true;
-        btn.textContent = 'Adding...';
+        btn.textContent = 'Saving...';
         try {
         const { data, error } = await supabaseClient.from('incident_actions').insert({ incident_id: incidentId, description, assigned_to: gn('a-who'), due_date: gn('a-due'), notes: gn('a-notes') }).select().single();
         if (error) { alert(error.message); return; }
-        actions.push(data); renderActions(); renderHeader();
+        actions.push(data); renderActions(true); renderHeader();
         } finally {
           btn.disabled = false;
           btn.textContent = label;

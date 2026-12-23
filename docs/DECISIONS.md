@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): built 191: Create purchase order at the top of a job's Purchase Orders tab, orders that need someone first, closed ones folded, one line for supplier bills with no PO; add buttons moved up on six more lists. On `staging`. Spec A10.
 - 23 Dec 2026 (Cooper): yes to item 191 (add buttons at the top of a list) with one "supplier bills need a PO" line on a job's Purchase Orders tab; building now in `claude/sweet-mendel-q6lj07`, ahead of item 174. Backlog 191.
 - 23 Dec 2026 (Cooper): item 191 planned, waiting on yes: add buttons go to the top of a list (job Purchase Orders first, then the PO page, Settings lists, Incident actions, Documents on a phone). Mockups made. Backlog 191.
 - 23 Dec 2026 (Cooper): batch 181 built, into `staging`: Urgent on comments, meeting actions and report replies (migration 20270214000000), last 5 jobs in search, quick buttons on a job on a phone with photos that wait for signal. Spec A20, A48, A49.

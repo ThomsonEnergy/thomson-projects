@@ -1,6 +1,6 @@
 // Emailed bills waiting to be matched to a PO, shown where the people who know the job are: on the
 // PO page (item 83, owner 13 Nov 2026: sales staff know which bill is for which PO). Loaded by
-// purchase-order.html, purchase-orders.html and project.html.
+// purchase-order.html, purchase-orders.html, project.html and supplier-bills.html.
 //
 // A bill emailed to invoice@ whose supplier is known but whose PO is not sure (no PO number on it,
 // or a number that is not that supplier's) shows on every open PO of that supplier; one whose PO is
@@ -18,13 +18,30 @@ async function loadBillsToMatch(supplierIds) {
   if (supplierIds && supplierIds.length) q = q.in('supplier_id', supplierIds);
   const { data, error } = await q;
   if (error) { console.error('bills to match:', error.message); return []; }
-  return (data || []).filter(r => r.extracted && r.extracted.bill_number !== undefined && (r.extracted.document_type || 'invoice') === 'invoice');
+  return (data || []).filter(billCanBeMatched);
+}
+
+// Read, and an invoice.
+function billCanBeMatched(row) {
+  return !!row.extracted && row.extracted.bill_number !== undefined && (row.extracted.document_type || 'invoice') === 'invoice';
+}
+
+// No PO is sure for this bill: a person says which one it is for.
+function billHasNoPo(row) {
+  return row.match_confidence !== 'confident';
+}
+
+// One line for the bills on a list of POs that have no sure PO, each counted once (item 191). It
+// opens Emailed bills showing just these suppliers' ones, where the PO is picked.
+function billsWithNoPoLine(rows) {
+  const suppliers = [...new Set(rows.map(r => r.supplier_id))];
+  return `<a class="po-no-po" href="/supplier-bills.html?no_po=${suppliers.map(encodeURIComponent).join(',')}"><strong>${rows.length} supplier bill${rows.length === 1 ? ' needs' : 's need'} a PO</strong> <span class="subtitle">Pick the PO &rarr;</span></a>`;
 }
 
 // The bills that belong on one PO's page: sure ones for this PO, unsure ones from its supplier.
 function billsToMatchFor(rows, po) {
   if (!po || !po.supplier_id || po.closed_at) return [];
-  return (rows || []).filter(r => r.supplier_id === po.supplier_id && (r.match_confidence === 'confident' ? r.po_id === po.id : true));
+  return (rows || []).filter(r => r.supplier_id === po.supplier_id && (billHasNoPo(r) || r.po_id === po.id));
 }
 
 // "1 bill to match" for a PO row on a list, or '' when none.
