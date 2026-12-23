@@ -6,6 +6,8 @@
 
 **By:** Cooper
 
+**Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: that hours, breaks, leave and pay come out the same as today, and that a past day cannot save as still clocked in. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
+
 **Summary:** A missed day stands out with one button to add it, the week's hours are at the top, and quiet days are one line
 
 Cooper, 23 Dec 2026: "Should this UI update be carried through any other areas ... like the timesheets that could be made more user friendly?"
@@ -73,4 +75,4 @@ Test on staging: log in as admin@staging.test and book staff@staging.test on a j
 
 Simpler: nobody has to read seven "No entry" days to find the one they missed, or look up which job it was. The finish time is still typed by hand, because only the person knows it.
 
-Best model: Opus 5.5, effort high, because it is a page people's pay starts from, though the pay side is not touched.
+Best model: Opus 5.6, effort high, because it is a page people's pay starts from, though the pay side is not touched.

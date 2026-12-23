@@ -6,6 +6,8 @@
 
 **By:** Cooper
 
+**Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: every place hours are saved (the pop-up must be on each), days cut into pieces, and shifts over midnight. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
+
 **Summary:** Saving more than 12 hours for a day asks "Is that right?" first, so a forgotten clock-out or a wrong time is caught by the person who knows
 
 Cooper, 23 Dec 2026: "if someone is booking a time that is over 12 hours then send a little pop to confirm their hours are correct".
@@ -41,4 +43,4 @@ Test on staging: log in as staff@staging.test, Timesheets, tap a day, put 5:00 a
 
 Simpler: nobody has to spot a wrong long day at payroll. It adds one tap on a real long day; it cannot be automatic because only the person knows if the hours are true.
 
-Best model: Opus 5.5, effort high, because it sits in front of every place hours are saved.
+Best model: Opus 5.6, effort high, because it sits in front of every place hours are saved.

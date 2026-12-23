@@ -6,6 +6,8 @@
 
 **By:** Cooper
 
+**Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: every task feature on the live page today, what reads the task type (invoice words, job stages, reports), and the next visit copy. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
+
 **Summary:** Before you leave and On site checklist on every job, one Add task screen, one task panel, and the Tasks page one line per task
 
 The part items 197 and 202 lean on, so it is built first: it moves the task code out of `project.html` into `job-tasks.js`. The build order is in item 197. Mock-ups: `docs/mockups/197/` (`final-1`, `final-2`, `final-4`). The job page around the lists stays as it is until item 197: here the two lists and Other tasks take the place of today's Tasks card.
@@ -92,4 +94,4 @@ Test on staging: staff@staging.test on a phone: a job, + Add on On site with two
 
 Simpler: nobody works out which list or which kind of task to use, and gear is in one place in the morning. Adds no switch.
 
-Best model: Opus 5.5, effort high, because it mostly moves what exists; the migration at max (Fable first if the account has it).
+Best model: Opus 5.6, effort high, because it mostly moves what exists; the migration at max (Fable first if the account has it).
