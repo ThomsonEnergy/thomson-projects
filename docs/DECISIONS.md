@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): Add buttons go at the top of a list, beside the heading; the bottom only where it makes more sense (line by line forms). Rule in CLAUDE.md, mock-ups in backlog 197 redrawn.
 - 23 Dec 2026 (Cooper): new item 200, a pop-up asks "is that right?" before more than 12 hours is saved for a day. Backlog 200, waiting on yes.
 - 23 Dec 2026 (Cooper): item 199 keeps every function each page has today; anything touching money or how hours are saved goes to Jasper on Fable. Backlog 199.
 - 23 Dec 2026 (Cooper): new idea, item 199: Timesheets, My Day clock in, Tasks and Stock in the same style as the new job page. Pay run side is Jasper's. Backlog 199.
