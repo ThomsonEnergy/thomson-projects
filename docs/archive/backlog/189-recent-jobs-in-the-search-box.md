@@ -1,8 +1,9 @@
 # 189. Last 5 jobs in search
 
-**Status:** Built 23 Dec 2026, on `staging` for release night. What was built: spec A49. No migration.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A49. No migration.
 
-**Stage:** on staging
+**Stage:** live
+
 **By:** Cooper
 
 **Build with:** items 181 and 187 in one chat (batch 181, Cooper, 23 Dec 2026), all from `staging`. Order: 187, 189, then 181. All three move the `supabase-client.js` version number, so change it once.

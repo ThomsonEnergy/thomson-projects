@@ -1,8 +1,9 @@
 # 191. Add buttons at the top of a list, not the bottom
 
-**Status:** Built 23 Dec 2026 (Cooper), on `staging`, live at the next release. Spec A10.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A10. No migration.
 
-**Stage:** on staging
+**Stage:** live
+
 **By:** Cooper
 
 **The problem (Cooper, 23 Dec 2026):** on a job's Purchase Orders tab, Create purchase order is under the last order, so a job with a lot of orders means scrolling to the end every time. Bring it to the top, and do the same wherever else it happens.

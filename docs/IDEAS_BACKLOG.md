@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **193**.
+64 open items. Next free item number: **194**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -70,10 +70,12 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | building | Jasper | Building in `claude/vigilant-cannon-x955i5` (approved 23 Dec 2026, Jasper). | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
 | 167 | [Job page small things: contact roles, photo zoom, invoice sent date](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | planned | Cooper | Parts A and B live 21 Dec 2026. Part C (photo zoom) after Jasper's PRs 935 and 936. | `project.html`, `supabase-client.js`, `job-contacts.js`, `projects.html` +3 more |
 | 168 | [Leads: ignore spam, merge a double enquiry, delete](backlog/168-leads-ignore-merge-delete.md) | waiting on you |  | Planned 21 Dec 2026 (Cooper asked). Waiting on the yes; Jasper builds it on Fable (Cooper, 22 Dec 2026). | `leads.html`, `leads-tidy.js`, `hold-confirm.js`, `20270203000000_lead_ignore_merge.sql` |
+| 169 | [Site report double ups](backlog/169-site-report-double-ups.md) | on staging | Jasper | Built, on `staging` (PR 1128), held out of the 23 Dec 2026 release: the AI read has never run (no key on the test site). Test it there first. | `project.html`, `supabase-client.js`, `my-day.html`, `site-report.js` +5 more |
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until Jasper's item 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`; may join batch 171. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
 | 174 | [Move PO items off a credited invoice, and credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Item 173 folded in; Ask Finance yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
 | 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | idea |  | Saved for later 22 Dec 2026 (Cooper). | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | waiting on you |  | Planned 23 Dec 2026, waiting on yes. | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |
+| 193 | [Slim tiles on the job card (and the quote) on a phone](backlog/193-job-card-tiles-on-a-phone.md) | building | Cooper | Building in `claude/adoring-pascal-ykf1n9` (approved 23 Dec 2026, Cooper, all three parts). | `project.html`, `settings.html`, `job.css`, `tiles.css` +7 more |
 <!-- index:end -->

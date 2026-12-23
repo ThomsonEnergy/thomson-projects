@@ -1,8 +1,9 @@
 # 180. A short Home page on a phone: slim tiles that open
 
-**Status:** Built 22 Dec 2026, on `staging` for release night. What was built: spec A45. No migration.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A45. No migration.
 
-**Stage:** on staging
+**Stage:** live
+
 **By:** Cooper
 
 **The problem (Cooper, 7 Dec 2026, record 9a702b7c):** on a phone Home stacks every section, so the company feed is a long scroll away; "Needs attention" is the main cause. He asked for: a small tile by default with the number and the top one or two, tap to open, tap again to close; the same for the company feed with the latest post or two; everything in reach with little or no scrolling.
