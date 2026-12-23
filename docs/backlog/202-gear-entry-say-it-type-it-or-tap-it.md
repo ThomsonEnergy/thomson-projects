@@ -38,9 +38,9 @@ Item 197 puts the Gear used button on the job page. This item changes what part 
 - **Do not use the Stock page's own switch for these:** `material_set_kind` divides the price by the drum size, which is wrong for a price that is already per metre. One migration sets each item from a checked list, and logs every change.
 - Priced per metre, counted in rolls (count x 100, price kept): 1.5 flat L100M (6), 2.5 flat L100M (8), 6 mm 2C+E flat 100 m (2), RC2C4-100 solar (2).
 - Already in metres (price and count kept): 50mm Aluminium XLPE (600), IDEAL-BSG4MMDCTWINSOLAR (142), and the other "Per Metre" items.
-- Priced per roll (price divided by the roll): CBL16XLPE ($477 is about $4.77 a metre, near the $4.05 of the same cable from another supplier; the count, 51.3, looks like metres already, so today 18 typed would charge $8,586), ELNF8TUV4B100 ($171.48 a 100 m roll), APSBEL601 Cat 6 ($305.54 a 305 m box).
-- Tonglin 4 mm solar is in Stock twice: one has 8 at $1.84 with a sell price per roll ($266.80), the other 800 at $0. Most likely the same 800 m: one item, 800 m, $1.84 cost, $2.67 sell.
-- 10 mm 2C+E circular L100M says 26: rolls or metres is checked in the shed.
+- Priced per roll (price divided by the roll): CBL16XLPE ($477 is about $4.77 a metre, near the $4.05 of the same cable from another supplier; today 18 typed would charge $8,586). Its count, 51.3, is not clear: the one job that used it took 0.7 of a roll off it, so it may be 52 metres that lost 0.7 by mistake, or 52 rolls. Counted in the shed. Also, ELNF8TUV4B100 ($171.48 a 100 m roll), APSBEL601 Cat 6 ($305.54 a 305 m box).
+- Tonglin 4 mm solar is in Stock twice from one PO received 22 Dec 2026, same part number: 8 rolls at $184, and 800 (metres) at $0. One delivery counted twice: one item, 800 m, $1.84 cost, $2.67 sell.
+- 10 mm 2C+E circular L100M says 26: metres, going by the job that took 15 at $12.87. Checked in the shed.
 - **Cooper, 23 Dec 2026:** solar cable is 100 m a roll; the rest are worked in metres. "40mm duct with divider" is counted in metres, with no price yet.
 - Conduit and duct are priced and counted by the length already, no change.
 - The build lists every cable, conduit and duct item, before and after (price, count, unit). Cooper checks it against the shed, and nothing changes on production before his yes and a backup.
