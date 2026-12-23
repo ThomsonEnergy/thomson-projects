@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-57 open items. Next free item number: **196**.
+58 open items. Next free item number: **197**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -22,7 +22,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 7 | [SMS and calls via Twilio](backlog/007-sms-and-calls-via-twilio.md) | waiting on you |  | Planned 25 Nov 2026 in five PRs, waiting on yes and the owner's answers. | `project.html`, `supabase-client.js`, `settings.html`, `inbox.html` +15 more |
 | 9 | [Staff policy set (gaps and fixes)](backlog/009-staff-policy-set-gaps-and-fixes.md) | waiting on you |  | Planned, waiting on the owner's pick and adviser review. | not listed |
 | 15 | [Security sweep and hardening](backlog/015-security-sweep-and-hardening.md) | building | Jasper | Parts 1 and 2 live (PRs 922, 934). Part 3 approved 21 Dec 2026 (Jasper). Building in `claude/tender-shannon-v32azg`. | `20270131000000_security_sweep.sql`, `login.html`, `logs.html`, `record-login.js` +7 more |
-| 17 | [Ease of use: last two rounds (login, chat, crew details, office pages)](backlog/017-user-friendliness-upgrades-whole-app-review.md) | waiting on you |  | 28 small fixes left, rechecked 23 Dec 2026. Waiting on yes. The money ones are item 195. | `supabase-client.js`, `settings.html`, `style.css`, `login.html` +15 more |
+| 17 | [Ease of use: crew details, chat, incidents and office pages](backlog/017-user-friendliness-upgrades-whole-app-review.md) | waiting on you |  | Planned 23 Dec 2026 (Cooper): 16 fixes, one PR. Waiting on yes to the plan. The other 10 are item 196. | `supabase-client.js`, `settings.html`, `style.css`, `incident.html` +16 more |
 | 35 | [Wholesale plan estimates](backlog/035-wholesale-plan-estimates.md) | idea |  | Backlogged 23 Oct 2026, to do later. | not listed |
 | 37 | [One brain, many workers: My Plan, event routing, enquiry to draft quote](backlog/037-one-brain-many-workers.md) | planned | Jasper | 1 of 9 parts built, 2 partly there. The rest is left for Jasper to continue planning (Cooper, 23 Dec 2026). | `settings.html`, `email-agent.js`, `sparky-tools.js`, `chat-ai.js` +7 more |
 | 38 | [Support links on the Team page](backlog/038-support-links-on-the-team-page.md) | waiting on you |  | Idea 28 Oct 2026, waiting on yes. | `settings.html`, `team.html` |
@@ -71,4 +71,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | waiting on you |  | Planned 23 Dec 2026, waiting on yes. | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |
 | 195 | [Money fixes from the ease of use list](backlog/195-money-fixes-from-the-ease-of-use-list.md) | planned |  | For Jasper, on Fable. Split from item 17 on 23 Dec 2026, not planned in detail yet. | `project.html`, `timesheets.html`, `stcs.html`, `overheads.html` +3 more |
+| 196 | [Ease of use: login, policies, signatures and dates](backlog/196-ease-of-use-login-and-policies.md) | waiting on you |  | Planned 23 Dec 2026 (Cooper): 10 fixes, one PR, after Jasper's items 15 and 157. Waiting on yes. | `project.html`, `supabase-client.js`, `style.css`, `login.html` +21 more |
 <!-- index:end -->
