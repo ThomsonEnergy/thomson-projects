@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-70 open items. Next free item number: **211**.
+71 open items. Next free item number: **212**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -84,4 +84,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 206 | [Tags wait until answered](backlog/206-tags-wait-until-answered.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `home.html`, `home-tags.js`, `home-attention.js`, `home-feed.js` +5 more |
 | 207 | [Drag a job into free time](backlog/207-drag-a-job-on.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `schedule.html`, `schedule-find-job.js`, `schedule-week.js`, `schedule-menu.js` +2 more |
 | 208 | [Like a comment](backlog/208-like-a-comment.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
+| 211 | [Every notification lands on the thing it is about](backlog/211-every-notification-lands-on-its-thing.md) | waiting on you | Cooper | Planned 24 Dec 2026 (Cooper). Waiting on his yes. | `project.html`, `supabase-client.js`, `land-on.js`, `job-tasks.js` +16 more |
 <!-- index:end -->
