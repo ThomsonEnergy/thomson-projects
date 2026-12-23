@@ -39,12 +39,15 @@ Part D, the laptop:
 12. Four columns: checklist, the job (summary, notes, key people), today on site (clock, photos, gear, site reports), the office (needs attention, then one line each for the rest, latest activity). Empty groups and explanations go. 15 tabs become 8 and More. The money strip is not touched.
 
 **What goes in "Before you leave" (Cooper asked, 23 Dec 2026):** not the whole Prejob / office group. About 170 of those were made in 60 days: a big share are "Follow up PO ..." lines, plus ordering, paying and booking. The crew's own ones sit among them, mostly given to nobody ("Bring SMA crimper", "Grab gear on job shelf", "Bring multimeter and IR tester", "contact Tom when going to the job"). Suggested, waiting on Cooper's yes:
-- A group of its own on the job, **Before leaving**, next to Prejob / office, On site and Handover. Only that group shows in amber to the crew.
-- A task typed into Prejob / office that starts with bring, grab, pack, load, take or pick up, or says "when going" or "on job shelf", goes to Before leaving by itself, and the screen says so with one tap to put it back. PO follow-ups and the tasks the app makes stay in Prejob / office.
-- Anything can be moved between groups (Move to). Open Prejob tasks are sorted once by the same rule, and Cooper sees that list before it runs.
-- Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value).
+- On site hides gear too (Cooper, 23 Dec 2026): "3 pole busbar", "2 x 50A 3 pole cb", "4 gang black", "F connectors and tool" sit beside work like "Label all switchboards". Most have no word like "bring", so a word rule alone would miss them.
+- A group of its own, **Before leaving**: gear to bring and things to do before driving off. It is the amber list. Prejob / office stays for the office, On site is only work done there.
+- **One box to type in, sorted by itself.** The AI reads each new line (and each line of a pasted list) as gear or leaving, on-site work, or office, and puts it in that group, with one tap to move it. The app's own tasks and PO follow-ups are never sorted: they stay where they are.
+- **Not sure, or no signal or key: a line typed for the crew goes in Before leaving.** An extra line in the morning costs a glance, a missed one costs a drive back.
+- Open tasks in Prejob and On site are sorted once the same way. Cooper sees that list before it runs.
+- Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value), a small function and prompt, and an eval set made from real lines.
 
 **Done means:**
+- Type "3 pole busbar", "label all switchboards" and "order the inverter" in the one box: they land in Before leaving, On site and Prejob / office.
 - As staff on a phone at a job with "Before leaving" tasks: the list is open and amber at the top; tick them all and it is one green line with On site checklist on top.
 - As staff with a booking today: Home shows that job and its list first, and ticking there ticks it on the job.
 - Tap Gear used at 10 am, add a part, close the app, clock out later: the part is already on the clock-out screen, and is costed to the job once.
@@ -52,13 +55,13 @@ Part D, the laptop:
 - A shift over 6 hours saves the same hours and break as it does today.
 - On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling.
 
-Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (clock-out), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-today.js` (new), `public/js/clock-out.js` (new), one scheduled function for the notification, one migration
+Touches: `public/project.html` (mounts only), `public/js/supabase-client.js` (clock-out), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/site-report.js`, `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/js/job-today.js` (new), `public/js/clock-out.js` (new), `netlify/functions/sort-job-task.js` (new), `agents/prompts/sort-job-task.js` (new), one scheduled function for the notification, one migration
 
 Overlaps: item 169 (Jasper, on `staging`) changes `site-report.js`: part C waits for it or is built on top of it. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is the office side of the same problem and is best built after this one.
 
-Kind: feature into `staging`; migration yes (one check constraint, if the answer is yes). Part C touches clock-out, which feeds payroll, and stock through the site report: no rule changes, checked against today's hours.
+Kind: feature into `staging`; migration yes (one check constraint). Part C touches clock-out, which feeds payroll, and stock through the site report: no rule changes, checked against today's hours.
 
-Size: large, 5 to 6 hours of chat build time over 3 PRs (A with B, C, D).
+Size: very large for one day, 6 to 7 hours of chat build time over 3 PRs (A with B, C, D).
 
 Test on staging: staff@staging.test on a phone: Home, tick the list, open the job, Gear used, clock out. Then sales@staging.test on a laptop: the same job. Say it needs an AI key on the staging site; typing works without.
 
