@@ -1,6 +1,6 @@
 # 197. Job page built around the crew's day: checklist, scope, photos, gear, times
 
-**Status:** Planned 23 Dec 2026 (Cooper), job page and Home drawn. Waiting on My Day and Stock mock-ups, then his yes. Build 3 of 4, after item 201.
+**Status:** Planned 23 Dec 2026 (Cooper), every page drawn. Waiting on his yes to My Day and Stock. Build 3 of 4, after item 201.
 
 **Stage:** waiting on you
 
@@ -20,7 +20,7 @@ Cooper: "identify the most efficient and effective way to build it", then "I'll 
 | 4 | 202, 198 | Gear entry, and editing a saved Site report | 6 to 7 |
 
 - **All four go to `staging` and the test site first (Cooper, 23 Dec 2026),** migrations included, whatever day they are finished, weekends too. Nothing goes to `main` or the live database until Cooper has tested it there and says release.
-- **1 and 2 at the same time** in two chats: they share only `ai-actions.js` and `supabase-client.js`, in different parts, so the second to merge takes in the first.
+- **1 and 2 at the same time** in two chats: they share only `supabase-client.js`, in different parts, so the second to merge takes in the first. The small changes build 2 needed on My Day and in Sparky moved to build 3, because Jasper is in `my-day.html` (item 165) and build 1 is in `ai-actions.js`. Builds 2 and 3 go live in the same release.
 - **3 starts once 2 is on `staging`:** the job page, Home and My Day all draw the lists build 2 makes. The job page (one agent) and Home with My Day (another) share no page, so they go side by side.
 - **4 starts once 3 is on `staging`,** because both change `site-report.js`. Item 169 is already on `staging`, so all four are built on top of it and nothing waits for Jasper.
 - **Item 169 has to be tested before anything here can go live:** a release takes everything on `staging`. It needs the `anthropic` key on the test site. Anyone can do its test (its Done means).
@@ -68,8 +68,16 @@ Part C, gear and clock-out:
 11. **Clock-out and the rest of the Site report stay exactly as they are.** The one-screen clock-out (mock-up 5) and the new gear screen (mock-up 4) are dropped.
 
 Part E, from the old item 201:
-- **My Day clock in.** With no job picked it is set to Admin today, so a quick tap logs a job day as Admin. Booked today: today's job is already picked. No booking: the person has to choose. Not drawn yet.
-- **Stock on a phone.** Scan a part and search first, the office buttons (Suggest restock PO, Upload pricelist) after them. Order on the page only: costs, prices, POs and counts are not touched. Not drawn yet.
+- **My Day clock in.** With no job picked it is set to Admin today, so a quick tap logs a job day as Admin. Booked today: today's job is already picked. No booking: the person has to choose. Mock-ups `docs/mockups/197/my-day-phone.webp` and `my-day-laptop.webp`:
+  - Booked jobs are a list with the first one that has no time on it today already picked, its stages under it, and the button says "Clock in to J5014". The other booked jobs and Something else are one tap. Picking a job never clocks in by itself.
+  - Something else, and a day with no booking, show the search with recent jobs, + New job (no quote), and Quoting, Admin, Maintenance, TAFE and Training as buttons with none picked. The button stays grey ("Pick a job, or what this time is for") until one is. TAFE still asks the day and logs 8 hours.
+  - Before you leave sits straight under Clock in; job briefs and Report an incident move under it. On a laptop it is the one closed line, as on Home.
+  - Stage chips, the "split across" words, General / Office bookings, the red "Site report needed" bars, the clocked in card, schedule, your tasks and free tasks stay as they are. The top words shrink to "Timesheets and leave" on a phone.
+- **From item 201:** My Day's task lists get a Before leaving group, and Sparky (`ai-actions.js`) knows the `leaving` list.
+- **Stock on a phone.** Scan a part and search first, the office buttons (Suggest restock PO, Upload pricelist) after them. Order on the page only: costs, prices, POs and counts are not touched. The laptop stays exactly as it is. Mock-up `docs/mockups/197/stock-phone.webp`:
+  - Each part is one line (name, category, where it is, how many, red when low) in place of a card of eight rows; 121 parts are in stock (production, 23 Dec 2026). A tap opens the same Edit panel, which has supplier, cost, sell and minimum. Needs a price and Count corrected stay as small words on the line. Drum cable still shows metres and each drum.
+  - Total cost and below minimum are one line beside the heading. Stock checks (what is low, needs a price, count corrections) and Stock purchase orders move from under the whole list to one closed line each above it.
+  - + Create PO, Stocktake and + Add material (office only, as now) stay as buttons; Suggest restock PO and Upload pricelist are one tap away.
 
 Part D, the laptop:
 12. Four columns: all the tasks together (Before you leave, On site checklist, then Other tasks straight under them, each its own card; Cooper, 23 Dec 2026: "keep all the tasks together instead of splitting them on the left and right"), the job (summary, notes, key people), today on site (clock, photos, gear, site reports), the office (needs attention, then one line each for the rest, latest activity). Gear used today fills in when a report is saved: until then the gear is only on that person's phone, and the box says so. Empty groups and explanations go. The tabs do not change. The money strip is not touched.
@@ -121,9 +129,9 @@ Part D, the laptop:
 - A shift over 6 hours saves the same hours and break as it does today.
 - On a laptop at 1440 wide the checklist, scope, photos, gear and needs attention are all on screen without scrolling on a job with short lists.
 
-Touches: `public/project.html` (mounts only), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/job-tasks.js` (from item 201), `public/js/site-report.js` (opens at part 2, its two buttons), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/stock.html`, `public/js/project-money.js`, `public/js/quote-tiles.js`, `public/js/clock-activity.js`, `public/js/booking-notes-banner.js`, `public/js/job-activity.js`, new `public/js/job-note.js`, new `public/js/job-today.js` (the card on Home and My Day), a new scheduled function for the phone notification, `scripts/steps/keep/job-tiles-phone.js`, `scripts/steps/keep/home-phone.js`, one migration (old copies of a job note, with RLS)
+Touches: `public/project.html` (mounts only), `public/css/job.css`, `public/css/job-tiles.css`, `public/js/job-quick-bar.js`, `public/js/job-tiles.js`, `public/js/job-tasks.js` (from item 201), `public/js/site-report.js` (opens at part 2, its two buttons), `public/js/supabase-client.js` (`?v=` of `site-report.js`), `public/home.html`, `public/js/home-tiles.js`, `public/css/home.css`, `public/my-day.html`, `public/stock.html`, `public/js/project-money.js`, `public/js/quote-tiles.js`, `public/js/clock-activity.js`, `public/js/booking-notes-banner.js`, `public/js/job-activity.js`, `netlify/functions/_shared/ai-actions.js` (Sparky knows the new list), new `public/js/job-note.js`, new `public/js/job-today.js` (the card on Home and My Day), a new scheduled function for the phone notification, `scripts/steps/keep/job-tiles-phone.js`, `scripts/steps/keep/home-phone.js`, one migration (old copies of a job note, with RLS)
 
-Overlaps: item 201 first. Item 169 (Jasper, on `staging`) changes `site-report.js`: this adds a way to open it at part 2, on top of 169's copy. Items 202 and 198 come after. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is best built after this one.
+Overlaps: item 201 first. Item 165 (Jasper, building) changes `my-day.html`: start once it is on `staging`. Item 169 (Jasper, on `staging`) changes `site-report.js`: this adds a way to open it at part 2, on top of 169's copy. Items 202 and 198 come after. Draft PRs 1158, 877 and 629 also change `home.html`, `my-day.html` and `supabase-client.js`; 936, 935 and 607 change `project.html`. Item 182 (paperwork follow-ups) is best built after this one.
 
 Kind: feature into `staging`; migration yes (one new table with RLS). Money, stock and payroll no: clock-out and the report's own save are untouched.
 
