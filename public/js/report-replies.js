@@ -62,7 +62,5 @@ function showLinkedReport() {
   const card = id && document.querySelector(`.report-card[data-id="${CSS.escape(id)}"]`);
   if (!card) return;
   // the last reply, which is what the notification was about
-  (card.querySelector('.report-reply') || card).scrollIntoView({ block: 'center' });
-  card.style.outline = '2px solid var(--accent)';
-  setTimeout(() => { card.style.outline = ''; }, 2500);
+  loadJsOnce('/js/land-on.js?v=1', () => typeof landOn === 'function').then(() => landOn(card.querySelector('.report-reply') || card), () => {});
 }
