@@ -6,6 +6,8 @@
 
 **By:** Cooper
 
+**My Day's clock-in box is item 197's (Cooper, 24 Dec 2026):** this item leaves it alone. With nothing booked everyone chooses there, apprentices included, so point 7 and Done means 9 hold for Timesheets and the Schedule only.
+
 **Summary:** Book a group once: tradesmen in the Wednesday meeting, apprentices on Maintenance, everyone at the Friday toolbox, on their Schedules every week
 
 Cooper, 23 Dec 2026: "Is there a way we can book meetings like a standing Wednesday morning meeting and a Friday morning toolbox? It doesn't have to be those specifically but they are an example. We would want to be able to schedule people to them also."

@@ -64,5 +64,5 @@ function showLinkedReport() {
   // the last reply, which is what the notification was about
   const box = card.querySelector('.report-reply'); // the box for a new reply, right under the last one
   const last = box && box.previousElementSibling;
-  loadJsOnce('/js/land-on.js?v=1', () => typeof landOn === 'function').then(() => landOn(last && last.matches('div') ? last : card), () => {});
+  loadJsOnce('/js/land-on.js?v=2', () => typeof landOn === 'function').then(() => landOn(last && last.matches('div') ? last : card), () => {});
 }
