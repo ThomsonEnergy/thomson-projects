@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): the Schedule no longer deletes past bookings nobody clocked on to: they stay, marked "no time yet", so the day stays amber on Timesheets. On `staging`. Spec A52.
 - 24 Dec 2026 (Cooper): items 199 and 200 built, on `staging`, live only on release. A missed booked day is amber with + Add, a past day needs a finish time, over 12 hours asks "Is that right?" everywhere hours are saved. Spec A52.
 
 ## 23 Dec 2026
