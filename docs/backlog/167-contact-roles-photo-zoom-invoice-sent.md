@@ -1,8 +1,10 @@
-# 167. Job page small things: contact roles, photo zoom, invoice sent date
+# 167. Photo zoom on job photos
 
-**Status:** Parts A and B live 21 Dec 2026. Part C (photo zoom) after Jasper's PRs 935 and 936.
+**Status:** Part C to build, after Jasper's PRs 935 and 936.
 
 **Stage:** planned
+
+**Title until 23 Dec 2026:** Job page small things: contact roles, photo zoom, invoice sent date (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **By:** Cooper
 

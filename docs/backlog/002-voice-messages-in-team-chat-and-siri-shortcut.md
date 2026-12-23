@@ -1,8 +1,10 @@
-# 2. Voice messages in team chat and Siri Shortcut
+# 2. Siri Shortcut for team chat and Sparky
 
-**Status:** Voice messages built with team chat (spec A19a); Siri Shortcut not started.
+**Status:** Not started. Needs a personal token per person.
 
 **Stage:** planned
+
+**Title until 23 Dec 2026:** Voice messages in team chat and Siri Shortcut (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **Summary:** Voice messages in team chat + Siri Shortcut
 

@@ -1,8 +1,8 @@
 # 112. Statement email button and history; site inspections that suggest
 
-**Status:** Part A live 24 Nov 2026; parts B and C on `staging` (PR 624), waiting for release.
+**Status:** Live. Part A 24 Nov 2026; parts B and C (PR 624), migration 20261222000000 on production.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Jasper
 

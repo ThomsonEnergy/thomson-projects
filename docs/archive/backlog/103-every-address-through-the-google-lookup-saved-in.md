@@ -1,8 +1,8 @@
 # 103. Every address through the Google lookup, saved in parts
 
-**Status:** Part 1 built 20 Nov 2026 (migration 20261218000000 waiting on yes); part 2 on `staging`.
+**Status:** Live. Parts 1 and 2 built 20 Nov 2026, migration 20261218000000 on production.
 
-**Stage:** on staging
+**Stage:** live
 
 **By:** Jasper
 

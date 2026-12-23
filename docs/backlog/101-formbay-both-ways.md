@@ -1,8 +1,10 @@
-# 101. Formbay both ways
+# 101. Formbay forms for hot water and PV-only jobs
 
-**Status:** Battery and solar forms live 20 Nov 2026; hot water and PV-only forms wait for a first form to map from.
+**Status:** Waits for a first real form of each kind to map from.
 
 **Stage:** planned
+
+**Title until 23 Dec 2026:** Formbay both ways (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **Was headed:** Formbay both ways: create the form, follow its stage, bring back serials, photos and equipment (owner's "Yes let's build", 20 Nov 2026)
 
