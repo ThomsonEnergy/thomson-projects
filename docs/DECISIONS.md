@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): batch 193 (closed tiles on a phone: job card, quote steps, Settings My Profile, Timesheets) claimed, building in `claude/adoring-pascal-ykf1n9`, ahead of Jasper's item 15 on Cooper's yes (version numbers only). Backlog 193.
 - 23 Dec 2026 (Cooper): yes to item 193, all three parts, ready to build: closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets. Tiles stay open until tapped closed; Home stays one at a time. Backlog 193.
 - 23 Dec 2026 (Cooper): item 193 planned, waiting on yes: Home's closed tiles on the job card on a phone (6 screens to about 1.4), then the quote steps (12.8 screens), Settings My Profile and Timesheets. Mockups made. Backlog 193.
 - 23 Dec 2026 (Cooper): release live without item 169: items 179, 180, 181, 186, 187, 189 and 191, migrations 20270211000000 and 20270214000000 on production. 169 (site report double ups) stays on `staging` until its AI read is tested; how it goes live later: backlog 169.
