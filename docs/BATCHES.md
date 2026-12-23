@@ -13,7 +13,7 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 
 | Batch | Items | Shared files | Hours | Model | Hold | Could join |
 |---|---|---|---|---|---|---|
-| 17 | 17, 196, 197, 205, 206, 207, 208 | `ai-actions.js`, `feed.js`, `home-attention.js`, `home-tags.js`, `home.css`, `home.html` +5 more | 18.5 to 26 h, long | Opus high | 15 (Jasper) on `login.html`; 157 (Jasper) on `assets.html`; 165 (Jasper) on `my-day.html`; 204 (Cooper) on `booking-check.js` | 3, 4, 7, 38, 74, 84 +13 more |
+| 17 | 17, 196, 197, 205, 206, 207, 208 | `ai-actions.js`, `feed.js`, `home-attention.js`, `home-tags.js`, `home.css`, `home.html` +5 more | 18.5 to 26 h, long | Opus high | 15 (Jasper) on `login.html`; 157 (Jasper) on `assets.html`; 165 (Jasper) on `my-day.html` | 3, 4, 7, 38, 74, 84 +13 more |
 | 167 | 167 |  | about 1 h | Opus high |  |  |
 | 171 | 171, 172 | `quote.html` | 8 to 9.5 h, long | Fable xhigh | 157 (Jasper) on `quote.html` | 58, 74, 113, 114, 137, 153 |
 | 174 | 174 |  | about 5 h | Fable xhigh |  | 1, 49, 74, 150 |

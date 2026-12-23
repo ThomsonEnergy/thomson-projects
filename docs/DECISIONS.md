@@ -12,6 +12,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - 24 Dec 2026 (Cooper): item 197 (job page, Home, My Day, Stock) is ready to build, on its own and next. It does not wait for item 165; items 205, 206 and 208 come after it.
 - 24 Dec 2026 (Cooper): item 209 built (PR 1282, migration 20270218000000): one notification per comment, it opens at the comment with an amber ring flashing for 2 seconds, and the top bar windows swap. Spec A19.
+- 24 Dec 2026 (Cooper): item 204 built: regular hours per person, grey every week, and one pop-up on every booking screen that fixes the time in a tap. Book more people now lets you tick someone with grey time and asks. Migration 20270217000000. Spec A41.
 - 24 Dec 2026 (Cooper): item 208 approved, ready to build: Like on feed comments, a like answers the tag, Like on the Tags to answer tile. Built in batch 17, after item 206.
 - 24 Dec 2026 (Cooper): liking the post or comment that tagged you answers the tag (off the Home tile, green tick); taking the like back brings it back. Like also sits on the tile. Items 206 and 208; 208 waits on his yes.
 - 24 Dec 2026 (Cooper): new item 208: a Like button on feed comments, the same as on posts (count, take it back, who liked it). A like no longer wipes a half typed comment. Waiting on his yes. Backlog 208.
@@ -29,3 +30,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 24 Dec 2026 (Cooper): a job booked over a meeting asks, with "Start at 7:30" as the main button (items 204, 205). Apprentices start on Maintenance, never Admin, wherever the app picks the kind of time. Still being finalised. Backlog 205.
 - 24 Dec 2026 (Cooper): new item 206, waiting on yes: a tag stays on Home until the person replies or ticks it. Today opening it takes it off Home (the bell keeps it, marked read); 25 of 29 questions to apprentices have no reply. Backlog 206.
 - 24 Dec 2026 (Cooper): items 199 and 200 built, on `staging`, live only on release. A missed booked day is amber with + Add, a past day needs a finish time, over 12 hours asks "Is that right?" everywhere hours are saved. Spec A52.
+
+## 23 Dec 2026
+
+- 23 Dec 2026 (Cooper): item 205 covers any group time: on Wednesdays tradesmen in the operations meeting, apprentices on Maintenance (cleaning vehicles). Groups come from the job title. Still waiting on yes. Backlog 205.

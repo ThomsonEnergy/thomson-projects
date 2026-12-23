@@ -75,6 +75,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A49. Last 5 jobs in search (backlog item 189, built 23 Dec 2026, no migration)](spec/A49-last-5-jobs-in-search.md)
 - [A50. Slim tiles on a phone: job card, quote, My Profile, Timesheets (backlog item 193, built 23 Dec 2026, no migration)](spec/A50-slim-tiles-on-a-phone.md)
 - [A51. Show password eye in every password box (backlog item 194, built 23 Dec 2026, no migration)](spec/A51-show-password-eye.md)
+- [A52. Timesheets: your own week made plain, and a check on days over 12 hours (backlog items 199 and 200, built 24 Dec 2026, no migration)](spec/A52-own-week-and-over-12-hours.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 
