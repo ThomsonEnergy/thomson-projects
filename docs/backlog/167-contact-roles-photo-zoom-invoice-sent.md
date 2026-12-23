@@ -1,12 +1,14 @@
 # 167. Photo zoom on job photos
 
-**Status:** Part C to build, after Jasper's PRs 935 and 936.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. Part C (photo zoom) only, when Cooper says go; no wait for PRs 935 and 936.
 
-**Stage:** planned
+**Stage:** ready to build
 
 **Title until 23 Dec 2026:** Job page small things: contact roles, photo zoom, invoice sent date (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **By:** Cooper
+
+**Only part C is left to build (Cooper's yes, 23 Dec 2026).** It no longer waits for Jasper's PRs 935 and 936: `supabase-client.js` has gone from `?v=172` on their branches to `?v=182` on `staging`, so those lines are already theirs to redo. Leave a note on PR 935 when this merges. `wirePinchZoom` in `supabase-client.js` (the PDF viewer's pinch and wheel) is there to reuse before writing a new helper. No migration in part C.
 
 Parts A and B: release PR 1001, migration 20270202000000, spec A17 and A06.
 
@@ -27,11 +29,11 @@ Part B, Jobs page (`js/jobs-columns.js`, `projects.html`):
 4. New column "Invoice sent": the day the job's latest invoice was emailed or marked "Sent another way"; hover gives the SI number and days since. No send on record (older or ServiceM8 invoices): the invoice's own date in grey, hover "invoice date, no send recorded". No invoice: a dash. Joins everyone's columns once, after Partial invoiced (`JOBS_COLUMNS_ADDED`); can be unticked in Columns. Read only while it shows, 100 jobs a request, like the Quote column. Invoices stay pricing roles only, so others see a dash, as with the money columns.
 5. Titles stay put: on a laptop the table box fills the rest of the window and scrolls on its own both ways, the title row stuck to its top and the J number to its left. A phone already shows each job as a card with labels. CSS in `projects.html`, not `style.css`.
 
-Part C, photo zoom (own PR, after Jasper's PRs 935 and 936 reach staging):
+Part C, photo zoom (own PR):
 6. In the one viewer, so every photo place gets it. Laptop: the wheel zooms where the pointer is (up to 5 times), double click zooms in or back to fit, drag moves the photo when zoomed, small minus, plus and Fit buttons in a corner. Phone and iPhone app: pinch zooms the photo (not the page), double tap zooms, drag moves; swipe changes photo only when not zoomed. Next photo or close resets. Transform only (smooth in the Capacitor WebView); reduced motion skips the easing.
 7. New `js/photo-zoom.js`, loaded by the viewer the first time it opens (`loadJsOnce`), so no page gets heavier (the Pipeline page has 3 KB of budget left). The PDF viewer and Mark up keep their own controls.
 
-Why C waits: the viewer is in `supabase-client.js`, whose `?v=` line is on 61 pages, 12 of them in PR 935 or 936. In `assets.html`, `purchase-order.html` and `purchase-orders.html` it sits next to PR 935's own change: a real merge clash (`git merge-file`). None once both are on staging.
+(C no longer waits, see the top.)
 
 **Migration (part A, next free number above 20270131000000):** `job_contacts.role_label text`, 40 character check, safe to run twice. No RLS change.
 
@@ -46,16 +48,16 @@ Why C waits: the viewer is in `supabase-client.js`, whose `?v=` line is on 61 pa
 1. Which "invoice sent tab": taken as the Jobs page's "Invoice Sent - Awaiting Payment" tab, since Cooper's report was filed against "job page invoice sent tab". Explained in chat 21 Dec; Cooper to confirm.
 2. Rename Renter to Tenant: yes (old contacts follow, no data moves).
 
-Touches: `public/project.html` (`?v=` only: `job-contacts.js` line 57; part C `supabase-client.js` line 34), `public/js/supabase-client.js` (part C), the `supabase-client.js` `?v=` line on all 61 pages (part C), `public/js/job-contacts.js`, `public/projects.html`, `public/js/jobs-columns.js`, new `public/js/photo-zoom.js`, `netlify/functions/_shared/create-job-from-quote.js`, one migration.
+Touches: `public/js/supabase-client.js` (the photo viewer, and its `?v=` line on every page that loads it), new `public/js/photo-zoom.js`
 
-Overlaps: Jasper's PRs 935 (item 157) and 936 (item 116) change `project.html`; parts A and B change one line there (line 57, `job-contacts.js?v=7` to `v=8`), which merges with both cleanly (checked); part C clashes as above. `projects.html`, `jobs-columns.js`: item 100 (waiting on yes), item 113 (draft PR 629), item 1 (draft PR 877, a `?v=` line). `create-job-from-quote.js`: item 150 (waiting on yes), PR 629. None building.
+Overlaps: Jasper's PRs 935 (item 157) and 936 (item 116) carry the same `?v=` lines and already have to redo them.
 
-Kind: feature into `staging`; migration yes (one column); no money, stock, RLS or payroll.
+Kind: feature into `staging`; migration no; no money, stock, RLS or payroll.
 
-Size: medium, about 2 hours of chat build time, two PRs: PR 1 parts A and B (about 1 hour), PR 2 part C (about 1 hour, after PRs 935 and 936).
+Size: small, about 1 hour of chat build time, one PR.
 
-Test on staging: admin@staging.test (the `scripts/staging-demo/` jobs put two at Invoice Sent with emailed invoices); a phone for the pinch. No keys needed.
+Test on staging: admin@staging.test, any job with Site Photos on a laptop; a phone for the pinch. No keys needed.
 
-Simpler: one word for a tenant; the real role instead of "Other" plus Notes; no opening each job to see when its invoice went; no scrolling back up to read a column; no zooming the whole browser. No new setting.
+Simpler: no zooming the whole browser, no saving a photo to look closer. No new setting.
 
-Best model: Opus 5.5, effort high, because it is three small builds of known shape with a one-column migration (no money or stock).
+Best model: Opus 5.5, effort high, because it is one small build in the viewer every photo uses, with no money or database change.
