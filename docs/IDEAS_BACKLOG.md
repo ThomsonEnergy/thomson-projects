@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-67 open items. Next free item number: **206**.
+68 open items. Next free item number: **207**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -79,6 +79,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 201 | [Tasks: two crew lists and one way tasks work, on the job and the Tasks page](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | ready to build | Cooper | Approved 23 Dec 2026 (Cooper). Ready to build. Build 2 of 4, Tasks page mock-ups approved. | `project.html`, `job-tasks.js`, `tasks.html`, `generate-invoice-notes.js` +1 more |
 | 202 | [Gear entry: say it, type it or tap it, in the Site report](backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | planned | Cooper | Approved 23 Dec 2026 (Cooper), screens only. Build 4 of 4: goes to ready to build once item 197 is on `staging`. | `site-report.js`, `gear-tiles.js`, `job-tasks.js` |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), handed to Jasper: money and stock, on Fable. Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
-| 204 | [Regular hours on the staff page: late starts and early finishes, set once](backlog/204-regular-hours-on-the-staff-page.md) | waiting on you | Cooper | Planned 23 Dec 2026, waiting on Cooper's yes. | `supabase-client.js`, `staff.html`, `regular-hours.js`, `book-people.js` +3 more |
-| 205 | [Standing meetings and group time: book a group once, every week](backlog/205-standing-meetings-for-a-group.md) | waiting on you | Cooper | Planned 23 Dec 2026, waiting on Cooper's yes and one answer (a job over a meeting, below). | `schedule.html`, `schedule-meeting.js`, `schedule-menu.js`, `schedule-repeat.js` +5 more |
+| 204 | [Regular hours on the staff page: late starts and early finishes, set once](backlog/204-regular-hours-on-the-staff-page.md) | waiting on you | Cooper | Planned 23 Dec 2026, waiting on Cooper's yes. | `supabase-client.js`, `staff.html`, `regular-hours.js`, `booking-check.js` +8 more |
+| 205 | [Standing meetings and group time: book a group once, every week](backlog/205-standing-meetings-for-a-group.md) | waiting on you | Cooper | Planned 23 Dec 2026, being finalised with Cooper (his answers of 24 Dec 2026 are in), waiting on his yes. | `supabase-client.js`, `schedule.html`, `schedule-meeting.js`, `schedule-menu.js` +9 more |
+| 206 | [Tags in comments wait until they are answered](backlog/206-tags-wait-until-answered.md) | waiting on you | Cooper | Planned 24 Dec 2026, waiting on Cooper's yes. | `feed.js`, `home-attention.js`, `home-feed.js`, `my-day.html` +2 more |
 <!-- index:end -->
