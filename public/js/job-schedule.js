@@ -87,6 +87,8 @@
     for (const r of rows) { if (!map.has(r.assignment_date)) map.set(r.assignment_date, []); map.get(r.assignment_date).push(r); }
     return [...map.entries()].map(([date, list]) => ({ date, rows: list })).sort((a, b) => a.date.localeCompare(b.date));
   }
+  // The day as the client sees it: the first start to the last finish (people can have different hours, item 204)
+  const daySpan = (rows) => ({ start: rows.map((r) => hhmm(r.start_time)).sort()[0], end: rows.map((r) => hhmm(r.end_time)).sort().pop() });
   const badgeFor = (dayRows, isPast) => {
     const informed = dayRows.filter((r) => r.client_informed_at);
     if (informed.length === dayRows.length) return `<span class="badge accepted" title="Every booking that day">Client informed ${esc(fmtDate(informed[0].client_informed_at))}</span>`;
@@ -327,7 +329,7 @@
     const ov = overlay(`<h2>Email the booking to the client</h2>
       <p class="subtitle" style="margin-bottom:10px;">Goes from sales@ in your name with your signature, and is kept on the job. Those days are then marked "Client informed".</p>
       <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Days to include</p>
-      ${groups.map((g) => `<label style="display:flex; align-items:center; gap:8px; margin:0 0 4px; font-weight:400; font-size:13px;"><input type="checkbox" class="js-day" value="${g.date}" ${tick(g) ? 'checked' : ''} style="width:auto;" /> ${esc(fmtDay(g.date))}, ${esc(fmt12(g.rows[0].start_time))} to ${esc(fmt12(g.rows[0].end_time))}: ${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}${g.rows.every((r) => r.client_informed_at) ? ' <span class="badge accepted" style="font-size:9px;">informed</span>' : ''}</label>`).join('')}
+      ${groups.map((g) => `<label style="display:flex; align-items:center; gap:8px; margin:0 0 4px; font-weight:400; font-size:13px;"><input type="checkbox" class="js-day" value="${g.date}" ${tick(g) ? 'checked' : ''} style="width:auto;" /> ${esc(fmtDay(g.date))}, ${esc(fmt12(daySpan(g.rows).start))} to ${esc(fmt12(daySpan(g.rows).end))}: ${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}${g.rows.every((r) => r.client_informed_at) ? ' <span class="badge accepted" style="font-size:9px;">informed</span>' : ''}</label>`).join('')}
       ${emailFields('', 'Tick the days and the email is written from them.')}
       <div class="js-msg"></div>
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-send">Send</button><button type="button" class="secondary js-close">Cancel</button></div>`);
@@ -365,8 +367,8 @@
       <p class="subtitle" style="margin-bottom:10px;">${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}. Everyone booked that day moves together; the staff get a phone notification.</p>
       <div class="grid cols-3">
         <div><label style="margin-top:0;">New date</label><input type="date" class="js-date" value="${g.date}" min="${today()}" /></div>
-        <div><label style="margin-top:0;">Start</label><input type="time" class="js-start" value="${hhmm(g.rows[0].start_time)}" /></div>
-        <div><label style="margin-top:0;">Finish</label><input type="time" class="js-end" value="${hhmm(g.rows[0].end_time)}" /></div>
+        <div><label style="margin-top:0;">Start</label><input type="time" class="js-start" value="${daySpan(g.rows).start}" /></div>
+        <div><label style="margin-top:0;">Finish</label><input type="time" class="js-end" value="${daySpan(g.rows).end}" /></div>
       </div>
       <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px;"><input type="checkbox" class="js-email" ${informed ? 'checked' : ''} style="width:auto;" /> Email the client the new time${informed ? ' (they were told the old one)' : ' (they have not been told about this day, so it reads as a first confirmation)'}</label>
       <div class="js-email-box">${emailFields('', 'Pick the new day and the email is written from it.')}</div>
@@ -375,6 +377,8 @@
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-go">Move</button><button type="button" class="secondary js-close">Keep as is</button></div>`);
     const ids = g.rows.map((r) => r.id);
     const move = () => ({ date: ov.querySelector('.js-date').value, start: ov.querySelector('.js-start').value, end: ov.querySelector('.js-end').value });
+    // each person's own times, kept while the boxes still say the day they add up to; date: only for that day
+    let own = { ...daySpan(g.rows), rows: g.rows, date: null };
     const refresh = draftKeeper(ov, () => ({ kind: informed ? 'booking_moved' : 'booking_confirmed', assignmentIds: ids, move: move() }));
     const emailBox = ov.querySelector('.js-email-box');
     const emailTick = ov.querySelector('.js-email');
@@ -390,12 +394,14 @@
       if (!m.date || !m.start || !m.end || m.end <= m.start) { errBox(msg, 'Pick the day and a finish after the start.'); return; }
       if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
       // the new day or times landing on someone's grey "Not available" time (item 145) asks first
-      const clear = await clearOfAway(g.rows.map((r) => ({ ...r, assignment_date: m.date, start_time: m.start, end_time: m.end })));
+      const keep = m.start === own.start && m.end === own.end && (!own.date || own.date === m.date);
+      const clear = await clearOfAway((keep ? own.rows : g.rows).map((r) => ({ ...r, assignment_date: m.date, start_time: keep ? hhmm(r.start_time) : m.start, end_time: keep ? hhmm(r.end_time) : m.end })));
       if (!clear) return;
       // the fix can move one person's times: the client is told when the first starts and the last finishes
-      const first = clear.map((r) => r.start_time).sort()[0], last = clear.map((r) => r.end_time).sort().pop();
+      const { start: first, end: last } = daySpan(clear);
       if (emailTick.checked && (first !== m.start || last !== m.end)) {
         ov.querySelector('.js-start').value = first; ov.querySelector('.js-end').value = last;
+        own = { start: first, end: last, rows: clear, date: m.date };
         await refresh(false);
         errBox(msg, `The times are now ${fmt12(first)} to ${fmt12(last)}. Check the email says so, then press Move.`);
         return;

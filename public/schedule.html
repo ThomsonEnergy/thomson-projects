@@ -188,7 +188,7 @@
   .wk-scroll { overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 8px; }
   .wk-grid { display: grid; grid-template-columns: 132px repeat(var(--wk-days), minmax(120px, 1fr)); min-width: calc(132px + var(--wk-days) * 120px); }
   .wk-grid > * { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-width: 0; }
-  @media (max-width: 700px) { #regular-hours-btn { order: 1; } } /* a phone: under the views, so Next stays on screen */
+  @media (max-width: 700px) { #regular-hours-btn { order: 1; } } /* so Next stays on screen */
   .wk-corner, .wk-head { position: sticky; top: 0; z-index: 3; background: var(--surface-2); padding: 6px 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .wk-corner { left: 0; z-index: 4; cursor: default; color: var(--muted); font-weight: 500; }
   .wk-head.today { color: var(--accent); }

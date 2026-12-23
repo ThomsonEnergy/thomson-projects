@@ -55,13 +55,14 @@ const ScheduleMenu = (() => {
 
   // Move or re-time one booking. patch: any of staff_id, assignment_date, start_time, end_time.
   // The client was told the old day and times, so a new day or time is tentative again until they
-  // hear it (job page Schedule tab). Returns true when saved.
+  // hear it (job page Schedule tab). Returns true when saved, or when the fix left it where it was.
   async function change(a, patch, opts) {
     const before = { staff_id: a.staff_id, assignment_date: a.assignment_date, start_time: a.start_time, end_time: a.end_time, client_informed_at: a.client_informed_at, client_informed_email_id: a.client_informed_email_id };
     const differs = (n) => n.staff_id !== a.staff_id || n.assignment_date !== a.assignment_date || hhmm(n.start_time) !== hhmm(a.start_time) || hhmm(n.end_time) !== hhmm(a.end_time);
     if (!differs({ ...a, ...patch })) return false;
     const clear = await clearOfAway([{ ...a, ...patch }]); // on their grey time: asked first, and the times may come back moved
-    if (!clear || !differs(clear[0])) return false;
+    if (!clear) return false;
+    if (!differs(clear[0])) return true;
     const next = { ...patch, start_time: clear[0].start_time, end_time: clear[0].end_time };
     const retimed = (next.assignment_date && next.assignment_date !== a.assignment_date)
       || (next.start_time && hhmm(next.start_time) !== hhmm(a.start_time))
@@ -138,9 +139,10 @@ const ScheduleMenu = (() => {
       const greyFor = (id) => grey.find(g => scheduleAwayOverlaps(g, { ...a, id: null, staff_id: id })); // their grey time over these hours (item 145)
       list.innerHTML = (opts.staffList || []).map(s => {
         const g = greyFor(s.id);
+        const off = booked.has(s.id) || away.has(s.id); // grey time can still be ticked: Book asks (item 204)
         const state = booked.has(s.id) ? 'already booked' : (away.has(s.id) ? 'on leave' : g ? scheduleAwayLower({ ...g, note: null }) : '');
-        return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin:0; padding:5px 0; ${state ? 'opacity:0.5;' : ''}">
-          <input type="checkbox" value="${escapeHtml(s.id)}" style="width:auto;" ${state ? 'disabled' : ''} />
+        return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin:0; padding:5px 0; ${off ? 'opacity:0.5;' : ''}">
+          <input type="checkbox" value="${escapeHtml(s.id)}" style="width:auto;" ${off ? 'disabled' : ''} />
           <span>${escapeHtml(s.full_name || 'Unnamed')}${state ? ` (${state})` : ''}</span></label>`;
       }).join('') || '<p class="subtitle">No staff found.</p>';
       list.addEventListener('change', () => { book.disabled = !list.querySelector('input:checked'); });
@@ -152,10 +154,12 @@ const ScheduleMenu = (() => {
       const ids = [...list.querySelectorAll('input:checked')].map(i => i.value);
       if (!ids.length || book.disabled) return;
       book.disabled = true;
-      const { error } = await supabaseClient.from('schedule_assignments').insert(ids.map(staff_id => ({
+      const clear = await clearOfAway(ids.map(staff_id => ({
         staff_id, project_id: a.project_id, block_type: a.block_type, note: a.note, notes: a.notes, site_inspection_id: a.site_inspection_id,
         assignment_date: a.assignment_date, start_time: a.start_time, end_time: a.end_time,
       })));
+      if (!clear) { book.disabled = false; return; }
+      const { error } = await supabaseClient.from('schedule_assignments').insert(clear);
       if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; book.disabled = false; return; }
       overlay.remove();
       await opts.onChanged();

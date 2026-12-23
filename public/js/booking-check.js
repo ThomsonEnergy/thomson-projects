@@ -7,11 +7,19 @@
 // Grey time itself is never checked, and a failed read does not stop the booking.
 // The main button fixes it: a late start moves the booking's start, an early finish its finish, for that
 // person only. Someone away for all of it, or in the middle of it, can only be booked as typed.
+// One check at a time: a second tap while the first is still reading or asking is let go (null).
 // Writes nothing. Needs from supabase-client.js: openModal, escapeHtml, SCHEDULE_AWAY,
 // scheduleAwayOn, scheduleAwayLabel, scheduleAwayLower, scheduleAwayOverlaps, scheduleAwayReach,
 // loadJsOnce; js/time-list.js.
 
-async function checkBookings(bookings, { booked = [] } = {}) {
+let checkingBookings = false;
+async function checkBookings(bookings, more) {
+  if (checkingBookings) return null;
+  checkingBookings = true;
+  try { return await runBookingCheck(bookings, more); } finally { checkingBookings = false; }
+}
+
+async function runBookingCheck(bookings, { booked = [] } = {}) {
   const want = bookings.filter((b) => b.staff_id && b.block_type !== SCHEDULE_AWAY);
   let grey = [];
   if (want.length) {

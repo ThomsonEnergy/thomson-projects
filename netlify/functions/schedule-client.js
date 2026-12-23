@@ -206,14 +206,17 @@ exports.handler = async (event) => {
       }
       const { error } = await admin.from('schedule_assignments').update(patch).in('id', ids);
       if (error) throw new Refused(`${sent ? 'The client was emailed the new time but the bookings could not be moved' : 'The bookings could not be moved'}: ${error.message}. Reload and try again.`, 500);
+      let ownFailed = null; // said at the end: the bookings have moved, so the crew and the log come first
+      const saved = [];
       for (const { id, ...t } of own) {
         const { error: ownErr } = await admin.from('schedule_assignments').update(t).eq('id', id);
-        if (ownErr) throw new Refused(`The bookings were moved, but one person's own times could not be saved: ${ownErr.message}. Set them on the Schedule.`, 500);
+        if (ownErr) ownFailed = ownErr; else saved.push({ id, ...t });
       }
-      const newRows = rows.map((r) => ({ ...r, ...patch, ...(own.find((t) => t.id === r.id) || {}) }));
+      const newRows = rows.map((r) => ({ ...r, ...patch, ...(saved.find((t) => t.id === r.id) || {}) }));
       if (sent) await remember(admin, project, to);
-      await E.notifyStaff(admin, rows, { title: `Booking moved: ${E.jobTitle(project)}`, body: `Now ${E.whenLines(newRows).join('; ')} (was ${E.whenLines(rows).join('; ')})`, actorId: user.id });
+      await E.notifyStaff(admin, rows, { title: `Booking moved: ${E.jobTitle(project)}`, body: (r) => `Now ${E.whenLines([newRows.find((n) => n.id === r.id)])[0]} (was ${E.whenLines([r])[0]})`, actorId: user.id });
       await log(admin, project.id, 'booking_moved', `Booking moved to ${E.whenLines(newRows).join('; ')} (was ${E.whenLines(rows).join('; ')})${sent ? `, client emailed (${to})` : wasInformed ? ', client not yet told' : ''}`, user.id);
+      if (ownFailed) throw new Refused(`The bookings were moved, but one person's own times could not be saved: ${ownFailed.message}. Set them on the Schedule.`, 500);
       return json(200, { ok: true });
     }
 

@@ -7556,18 +7556,17 @@ async function scheduleAwayOn(staffIds, dates) {
   if (error) throw error;
   return data || [];
 }
-// Does grey time cover any of a booking. A late start covers everything before it and an early finish
-// everything after it (item 204; schedule_away_covers in the database is the same rule).
+// A late start covers everything before it, an early finish everything after it (item 204; the same
+// rule as schedule_away_covers in the database).
 function scheduleAwayOverlaps(g, b) {
   const hm = (t) => String(t || '').slice(0, 5), { fromStart, toEnd } = scheduleAwayReach(g);
   return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date
     && (fromStart || hm(g.start_time) < hm(b.end_time)) && (toEnd || hm(b.start_time) < hm(g.end_time));
 }
-// The one check before a booking is made or moved, used by every screen that books someone: resolves to
-// the bookings to save (a person's times moved when they took the fix) or null on Cancel. Save what it
-// hands back. The how, and booked, are in js/booking-check.js; if that cannot load, the booking goes on.
+// Before any booking is made or moved: resolves to the bookings to save, or null on Cancel. The how is
+// in js/booking-check.js; if that cannot load, a plain question.
 const clearOfAway = (bookings, more) => loadJsOnce('/js/booking-check.js?v=1', () => typeof checkBookings === 'function')
-  .then(() => checkBookings(bookings, more)).catch(() => bookings);
+  .then(() => checkBookings(bookings, more)).catch(() => (confirm('Could not check who is available. Book anyway?') ? bookings : null));
 
 // Pipeline stages: board columns in order (dashboard.html) and the stage badge on the job page.
 const PIPELINE_STAGES = [
