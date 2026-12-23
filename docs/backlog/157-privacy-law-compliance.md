@@ -1,6 +1,6 @@
 # 157. Privacy law: policy, notices, unsubscribe, private photos
 
-**Status:** Planned 20 Dec 2026 (owner asked for a privacy law check of TEops and the website). Four answers in, 20 Dec 2026. Waiting on the owner's yes to the plan.
+**Status:** Building: PR 935, draft, waits on the yes to the SQL.
 
 **Stage:** building
 
