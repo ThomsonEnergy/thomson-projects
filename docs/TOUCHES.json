@@ -197,5 +197,6 @@
 "199": {"files":["public/timesheets.html","public/js/my-week.js"],"size":"1 to 2 hours of chat build time, one PR."},
 "200": {"files":["public/js/supabase-client.js","public/timesheets.html","public/js/job-time.js","netlify/functions/_shared/ai-actions.js","public/js/long-day-check.js"],"size":"small, under an hour of chat build time, one PR."},
 "201": {"files":["public/project.html","public/js/job-tasks.js","public/tasks.html","netlify/functions/generate-invoice-notes.js","netlify/functions/sort-job-task.js","agents/prompts/sort-job-task.js"],"size":"5 to 6 hours of chat build time, one PR."},
-"202": {"files":["public/js/site-report.js","public/js/gear-tiles.js","public/js/job-tasks.js","netlify/functions/site-report-read.js","netlify/functions/_shared/site-report-sort.js","agents/prompts/site-report-sort.js"],"size":"4 to 5 hours of chat build time, one PR, plus item 198's 3."}
+"202": {"files":["public/js/site-report.js","public/js/gear-tiles.js","public/js/job-tasks.js"],"size":"2 to 3 hours of chat build time, one PR."},
+"203": {"files":["public/js/gear-tiles.js","public/js/site-report.js"],"size":"2 to 3 hours of chat build time, one PR."}
 }

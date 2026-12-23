@@ -10,18 +10,19 @@
 
 **Summary:** The job page on a phone and a laptop around photos, gear, times, scope and checklists, one card on Home and My Day, and Stock in order on a phone
 
-## Build order for items 197 to 202 (Cooper, 23 Dec 2026)
+## Build order for items 197 to 203 (Cooper, 23 Dec 2026)
 
-Cooper: "identify the most efficient and effective way to build it", then "I'll probably beat Jasper and he can build on top of what I've done", and gear entry is his too, on Opus (item 202 says how). Each big file is opened once, and what others lean on is built first.
+Cooper: "identify the most efficient and effective way to build it", then "I'll probably beat Jasper and he can build on top of what I've done", and gear entry is his too, as screens only (item 202). What changes stock or job costs is Jasper's on Fable: items 203 and 198. Each big file is opened once, and what others lean on is built first.
 
 | Build | Items | What | Hours |
 |---|---|---|---|
 | 1 | 199, 200 | Timesheets, and the over 12 hours pop-up | 2 to 3 |
 | 2 | 201 | Tasks: the two crew lists, one Add task, the Tasks page | 5 to 6 |
 | 3 | 197 | The job page, Home and My Day, Stock's order on a phone | 6 to 8 |
-| 4 | 202, 198 | Gear entry, and editing a saved Site report | 7 to 8 |
+| 4 | 202 | Gear entry, screens only | 2 to 3 |
+| Jasper | 203, 198 | Cable by the metre in Stock, and editing a saved Site report | 5 to 6 |
 
-- **All four are approved (Cooper, 23 Dec 2026).** Only 1 and 2 are marked ready to build. The pile puts plans that share a file into one chat, so marking all four now would make one batch of about 23 hours. The chat that merges 201 into `staging` marks 197 ready (once 165 is there too), and the chat that merges 197 marks 202 and 198 ready.
+- **All four are approved (Cooper, 23 Dec 2026).** Only 1 and 2 are marked ready to build. The pile puts plans that share a file into one chat, so marking all four now would make one long batch. The chat that merges 201 into `staging` marks 197 ready (once 165 is there too), and the chat that merges 197 marks 202 ready.
 - **All four go to `staging` and the test site first (Cooper, 23 Dec 2026),** migrations included, whatever day they are finished, weekends too. Nothing goes to `main` or the live database until Cooper has tested it there and says release.
 - **1 and 2 at the same time** in two chats: they share only `supabase-client.js`, in different parts, so the second to merge takes in the first. The small changes build 2 needed on My Day and in Sparky moved to build 3, because Jasper is in `my-day.html` (item 165) and build 1 is in `ai-actions.js`. Builds 2 and 3 go live in the same release.
 - **3 starts once 2 is on `staging`:** the job page, Home and My Day all draw the lists build 2 makes. The job page (one agent) and Home with My Day (another) share no page, so they go side by side.
@@ -67,7 +68,7 @@ Part C, gear and clock-out:
 10. **Gear used is a second door to Jasper's Site report, nothing more** (Cooper, 23 Dec 2026: "I don't want to change the work flow Jasper has implemented"). The button opens the same Site report screen (built 151, spec A43) at part 2, What did you use. Add the part, tap Save and keep adding. The report already keeps itself on that phone for the day, so at clock-out it opens as it does now with those parts in it. Same screen, same questions, same Save, same stock and costing.
     **Opened from Gear used (Cooper, 23 Dec 2026, mock-up 21):** parts 1 and 3 are folded to one line each, and the two buttons say what they do: **Save and keep adding** (big, blue; what Later does now: kept on this phone, back to the job) and **Save and complete report** (what Save report does now). It says "report" so nobody thinks it completes the job. Completing is a **one second hold** (Cooper, 23 Dec 2026, mock-up 22: "so it can't be accidentally hit"): `holdToConfirm(btn, fn, 1000)` from `js/hold-confirm.js`, reads "Hold to save and complete report", let go early and nothing happens. A quick tap shows "Hold for one second". Hold, not undo: completing takes the stock, costs the job and makes the left-to-do tasks, so an undo would have to reverse all three. Part 1 empty still stops it, as now, and opens part 1. Changing a report after it is saved is item 198. At clock-out the screen keeps Jasper's layout and its own Save report and Later.
 
-    Typing it, saying it, quick tiles, cable cores and lengths or metres are item 202. Until it is built, part 2 opens as Jasper built it.
+    Typing it, saying it, quick tiles and cable cores are item 202, lengths or metres item 203. Until it is built, part 2 opens as Jasper built it.
 11. **Clock-out and the rest of the Site report stay exactly as they are.** The one-screen clock-out (mock-up 5) and the new gear screen (mock-up 4) are dropped.
 
 Part E, from the old item 201:
