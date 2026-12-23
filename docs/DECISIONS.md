@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197 shows the crew two lists, the rest in one Other tasks line; next visit tasks turn up in Before you leave, and work among them moves to On site when ticked. Mock-ups 30, 31. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 keeps everything today's Tasks do, as a checked list in the plan; Before leaving ticks are kept off the invoice's work note. Mock-ups 25 to 29. Backlog 197.
 - 23 Dec 2026 (Cooper): a saved Site report should be editable, stock and job cost following the change. New item 198, for Jasper to confirm, after item 169 is live. Backlog 198.
 - 23 Dec 2026 (Cooper): item 197 Save and complete report (from Gear used) is a one second hold, not an undo, because completing takes stock and costs the job. Backlog 197.
@@ -70,4 +71,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Cooper): backlog 186 also gets a Close button that stays in view on a long Knowledge entry, one open at a time, and a PDF's title opens the PDF. Still ready to build.
 - 23 Dec 2026 (Cooper): yes to backlog 187, ready to build: the Urgent tick on feed comments, meeting actions and replies on Updates and ideas (replies there also start notifying people).
 - 23 Dec 2026 (Cooper): Knowledge: Edit shows the writing again and every login can edit (Delete as before), straight to the site, no migration. Yes to the rest of backlog 186, ready to build. Spec A32.
-- 23 Dec 2026 (Cooper): client portal sign-in tightened, straight to the site, no migration (built 185, spec A35): tries limited per person and place, a code works only on the device that asked, longer temporary passwords. Clients log in as before.
