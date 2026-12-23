@@ -261,7 +261,7 @@ function drawAttention(el, items, onChange) {
   el._items = items;
   const groups = attentionGroups(items);
   if (!groups.length) { el.innerHTML = '<p class="subtitle">Nothing needs your attention right now.</p>'; return; }
-  const tile = el.closest('.home-tile');
+  const tile = el.closest('.te-tile');
   const open = (tile.dataset.inner || '').split(' ');
   el.innerHTML = groups.map(g => {
     const isOpen = groups.length === 1 || open.includes(g.key);

@@ -30,10 +30,10 @@ async function renderSiteReportsCard(project, el) {
   const { data, error } = await supabaseClient.from('site_reports')
     .select('id, report_date, work_done, left_to_do, used, created_at, profiles(full_name)')
     .eq('project_id', project.id).order('report_date', { ascending: false }).order('created_at', { ascending: false });
-  if (error) { el.innerHTML = ''; return; }
+  if (error) { cardUnread(el, error); return; }
   const usedText = (used) => (used || []).map(u => `${poQty(u.quantity)}${u.unit === 'm' ? 'm' : ' x'} ${escapeHtml(u.name)} <span class="subtitle">(${escapeHtml(u.source === 'bought' ? 'bought' : u.place || '')}${u.po_number ? ', ' + escapeHtml(u.po_number) : ''})</span>`).join(', ');
   const rows = (data || []).map(r => `
-    <div style="padding:8px 0; border-top:1px solid var(--border); font-size:14px;">
+    <div class="sr-day" style="padding:8px 0; border-top:1px solid var(--border); font-size:14px;">
       <div class="subtitle" style="font-size:12px;">${escapeHtml(siteReportDay(r.report_date))}, ${escapeHtml((r.profiles && r.profiles.full_name) || 'Someone')}</div>
       <div style="white-space:pre-wrap;">${escapeHtml(r.work_done)}</div>
       ${(r.used || []).length ? `<div style="margin-top:2px;"><strong>Used:</strong> ${usedText(r.used)}</div>` : '<div class="subtitle" style="margin-top:2px;">No parts used</div>'}

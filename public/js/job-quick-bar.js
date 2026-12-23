@@ -7,6 +7,10 @@
 // Photos go through js/photo-outbox.js, which keeps them on the phone until they are on the job, and
 // show greyed on Site Photos while they wait. Call and Email read job_contacts on the tap, so they are
 // always current. A button with nothing behind it is not shown.
+//   jobTilesReady(), drawJobTiles(view)   the job's slim tiles (item 193): only a phone fetches them, and
+//                                 the first draw waits up to 3 seconds for them, so the long page is not
+//                                 seen; later than that the plain cards show, and fold when they land
+//   cardUnread(el, error)         a card on the job whose read failed says so instead of looking empty
 // Who calls it: project.html, on every draw of the job. Uses its openJobEmailComposer and loadSitePhotos,
 // and supabase-client.js (the clock windows, loadFeed, loadPhotoOutbox). Reads time_entries, job_contacts.
 (function () {
@@ -50,11 +54,18 @@
     drawClockButton(canClock && label, press);
     if (!project.job_number && !here.length) { el.innerHTML = ''; return; }
 
+    if (phone.matches) { // one line, only when it says something
+      const people = here.map((r) => `<b>${escapeHtml(r.staff_id === user.id ? 'You' : (r.full_name || 'Someone'))}</b> since ${clockSinceText(r.clock_in)}`).join(', ');
+      const elsewhere = mine && !mineHere ? `You are clocked in to ${escapeHtml(mine.projects ? projectRef(mine.projects) : timeCategoryLabel(mine.time_category) || 'General')} since ${clockSinceText(mine.clock_in)}.` : '';
+      el.innerHTML = people || elsewhere ? `<p class="jqb-here">${people ? `<span class="on">On site now: ${people}</span>` : ''}${elsewhere ? `<span>${elsewhere}</span>` : ''}</p>` : '';
+      return;
+    }
+
     el.innerHTML = `
-      <div class="card${here.length || (mine && !mineHere) ? '' : ' jqb-laptop'}">
+      <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <h2 style="margin:0;">${here.length ? 'On this job now' : 'Nobody clocked in here'}</h2>
-          ${canClock ? `<button type="button" class="${mineHere ? 'danger ' : ''}jqb-laptop" id="clock-here-btn">${label === 'Switch' ? 'Switch to this job' : label}</button>` : ''}
+          ${canClock ? `<button type="button" ${mineHere ? 'class="danger" ' : ''}id="clock-here-btn">${label === 'Switch' ? 'Switch to this job' : label}</button>` : ''}
         </div>
         ${here.map((r) => `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:8px 0; border-top:1px solid var(--border); margin-top:8px;">
@@ -281,7 +292,7 @@
   // ---------- the "..." menu and the search icon ----------
   // The buttons themselves stay where a laptop shows them; on a phone css/job.css hides them and the
   // menu presses them.
-  const MENU = [['edit-toggle-btn', 'Edit stages'], ['schedule-staff-btn', 'Schedule staff'], ['job-address-email-btn', 'Change address, phone or email']];
+  const MENU = [['go-quote-link', 'Go to quote'], ['edit-toggle-btn', 'Edit stages'], ['schedule-staff-btn', 'Schedule staff'], ['job-address-email-btn', 'Change address, phone or email']];
   function headIcons() {
     const el = byId('jqb-icons');
     const items = MENU.filter(([id]) => byId(id));
@@ -303,6 +314,33 @@
     menu.hidden = !on;
     byId('jqb-more').setAttribute('aria-expanded', String(on));
   });
+
+  // ---------- the slim tiles (js/tiles.js, js/job-tiles.js, js/quote-tiles.js) ----------
+  let view = null;
+  let coming = null;
+  function jobTilesReady() {
+    if (!phone.matches) return Promise.resolve();
+    coming ||= loadTiles()
+      .then(() => { if (view) drawJobTiles(view); })
+      .catch((err) => { coming = null; console.error('Tiles:', err); });
+    return Promise.race([coming, new Promise((ok) => setTimeout(ok, 3000))]);
+  }
+  async function loadTiles() {
+    const css = (href) => new Promise((ok, no) => {
+      const look = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok, onerror: () => no(new Error(`no signal for ${href}`)) });
+      document.head.append(look);
+    });
+    await Promise.all([css('/css/tiles.css?v=1'), css('/css/job-tiles.css?v=1'), loadJsOnce('/js/tiles.js?v=1', () => typeof makeTiles === 'function')]);
+    await loadJsOnce('/js/quote-tiles.js?v=1', () => !!window.quoteTiles);
+    await loadJsOnce('/js/job-tiles.js?v=1', () => !!window.jobTiles);
+  }
+  function drawJobTiles(next) {
+    view = next;
+    if (window.jobTiles) jobTiles.draw(view);
+  }
+  function cardUnread(el, error) {
+    el.innerHTML = `<div class="card load-error"><div class="error-box">${escapeHtml(friendlyError(error))}</div></div>`;
+  }
 
   // ---------- the row ----------
   let watched = null;
@@ -346,9 +384,15 @@
   window.addEventListener('te-photo-outbox', onOutbox);
   window.addEventListener('online', () => { if (job) loadClockHereCard(job); });
   // a tablet turned around
-  phone.addEventListener('change', () => { if (job) { initJobQuickBar(job); loadClockHereCard(job); } });
+  phone.addEventListener('change', () => {
+    if (job) { initJobQuickBar(job); loadClockHereCard(job); }
+    if (window.jobTiles) drawJobTiles(view); else jobTilesReady();
+  });
 
   window.initJobQuickBar = initJobQuickBar;
   window.feedReady = feedReady;
+  window.jobTilesReady = jobTilesReady;
+  window.drawJobTiles = drawJobTiles;
+  window.cardUnread = cardUnread;
   window.loadClockHereCard = loadClockHereCard;
 })();

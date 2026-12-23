@@ -61,6 +61,7 @@ async function loadPurchaseOrders(projectId, centres) {
     if (summaryEl) summaryEl.innerHTML = box;
     return;
   }
+  if (summaryEl) summaryEl._pos = pos; // Needs attention on a phone names the ones to act on (js/job-tiles.js)
   if (!pos.length) {
     headEl.textContent = '';
     listEl.innerHTML = '<p class="subtitle">No purchase orders logged yet.</p>';
