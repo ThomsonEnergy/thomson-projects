@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 205 covers any group time: on Wednesdays tradesmen in the operations meeting, apprentices on Maintenance (cleaning vehicles). Groups come from the job title. Still waiting on yes. Backlog 205.
 - 23 Dec 2026 (Cooper): item 205 planned, waiting on yes: standing meetings (Wednesday meeting, Friday toolbox) booked once for a group on the Schedule. Built in one chat with 204. One question open: a job booked over a meeting. Backlog 205.
 - 23 Dec 2026 (Cooper): item 204 planned, waiting on yes: Regular hours on the staff page (late starts, early finishes, the reason), set once and grey every week. The grey time and pop-up are already live (spec A41) but nobody has used them. Backlog 204.
 - 23 Dec 2026 (Cooper): gear entry (202) is now screens only, no money or stock, so his exception to the money rule is gone. Cable by the metre (new 203) and editing a saved report (198) go to Jasper on Fable.
@@ -74,4 +75,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Cooper): item 190 (Email owners) goes ahead of Jasper's PR 935 after all, as a bug fix straight to `main`, building in `claude/blissful-bell-aid6ts`. A note goes on PR 935.
 - 23 Dec 2026 (Cooper): yes to backlog 190, ready to build: after a failed Email owners run, the button sends only to the ones that failed. Goes into `staging` after Jasper's PR 935.
 - 23 Dec 2026 (Cooper): item 179 (every job on the client card) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/fervent-rubin-tnjugy`. The overlap on `clients.html` is small, settled in PR 935 when it next takes in `main`.
-- 23 Dec 2026 (Cooper): batch 181 (187 Urgent everywhere, 189 last 5 jobs in search, 181 quick buttons on a job on a phone) claimed, building in `claude/confident-brahmagupta-bhxaf9`.
