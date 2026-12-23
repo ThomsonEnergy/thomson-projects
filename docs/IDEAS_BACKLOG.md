@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-70 open items. Next free item number: **210**.
+71 open items. Next free item number: **211**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -84,4 +84,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 206 | [Tags wait until answered](backlog/206-tags-wait-until-answered.md) | ready to build | Cooper | Approved 24 Dec 2026 (Cooper). Ready to build. | `home.html`, `home-tags.js`, `home-attention.js`, `home-feed.js` +5 more |
 | 207 | [Drag a job into free time](backlog/207-drag-a-job-on.md) | ready to build | Cooper | Approved 24 Dec 2026 (Cooper). Ready to build. | `schedule.html`, `schedule-find-job.js`, `schedule-week.js`, `schedule-menu.js` +2 more |
 | 208 | [Like a comment](backlog/208-like-a-comment.md) | ready to build | Cooper | Approved 24 Dec 2026 (Cooper). Ready to build. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
+| 210 | [A spark runs around the comment you land on](backlog/210-spark-runs-around-the-comment.md) | waiting on you | Cooper | Mockup sent 24 Dec 2026 (Cooper), waiting on yes. | `supabase-client.js`, `land-on.js`, `feed.js`, `report-replies.js` +3 more |
 <!-- index:end -->
