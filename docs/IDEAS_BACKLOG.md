@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-63 open items. Next free item number: **194**.
+64 open items. Next free item number: **195**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -77,4 +77,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 182 | [Job paperwork: ask for what is missing, and a "first time" score](backlog/182-paperwork-follow-ups-and-first-time-score.md) | idea |  | Saved for later 22 Dec 2026 (Cooper). | `project.html`, `invoice-claim.js`, `project-invoice-actuals.js`, `my-day.html` +4 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | waiting on you |  | Planned 23 Dec 2026, waiting on yes. | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |
+| 194 | [Show password eye in every password box](backlog/194-show-password-eye.md) | waiting on you | Cooper | Planned 23 Dec 2026, waiting on yes. | `settings.html`, `show-password.js`, `portal.js`, `portal.html` +2 more |
 <!-- index:end -->
