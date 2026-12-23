@@ -31,8 +31,8 @@ Part A, the job page on a phone:
    - Never shown to the client, the portal or an invoice. Passwords typed here can be read by every staff login: fine for a wifi password, not for bank or email logins. Check in the build that no AI step that writes to the client reads a job's note.
 4. **A bar at the bottom under the thumb on every tab:** Photo, Gear used, Post, Clock in or out, with today's counts, and Sparky in its own place so it covers nothing. All six of today's quick buttons stay one tap away (Cooper asked, 23 Dec 2026, mock-ups 19 and 20): Directions (was Map), Call and Email sit under the job name.
 5. **Clocked in:** a card with the time so far and Packing, Travelling, On site (today only on Home and My Day).
-6. **Photos today** shows on the page. No Gear used box on the phone (Cooper, 23 Dec 2026, mock-up 20): the button and its count are enough. The laptop keeps its box, it has no bottom bar. All the rest is one short list, not tiles. The office gets the same page, with what needs attention at the top and its own lines in the list.
-7. **Tabs:** Job, Photos, Documents, Feed, More.
+6. **Closed tiles stay (Cooper, 23 Dec 2026: "I don't want to have to scroll forever again").** Only these are open on a phone: booking notes, the clocked in card, the two crew lists and Installer summary. Everything else is a closed tile, one line high with what is in it, that opens where it is, as item 193 does now: Job notes (its first line), Photos today (how many), Key people, Site reports, CCEW, Labour, Other jobs, Activity log. A new card is a closed tile unless it is on that open list. No Gear used box on the phone (Cooper, 23 Dec 2026, mock-up 20): the button and its count are enough. The laptop keeps its box, it has no bottom bar. The office gets the same page, with what needs attention at the top and its own lines in the list.
+7. **Tabs stay exactly as they are now (Cooper, 23 Dec 2026: "just keep them all visible instead of hiding under more").** Same names, same order, same roles, no More. All 15 fit on one row at 1440 wide; on a phone the row slides sideways, crew tabs first, as now. "Job tab" in this plan means Summary.
 
 Part B, the morning:
 8. **Home and My Day** open with today's booked job, its "Before you leave" list to tick there, Directions, and Clock in to that job. From the afternoon, tomorrow's job shows with how many are left.
@@ -62,7 +62,7 @@ Part C, gear and clock-out:
 11. **Clock-out and the rest of the Site report stay exactly as they are.** The one-screen clock-out (mock-up 5) and the new gear screen (mock-up 4) are dropped.
 
 Part D, the laptop:
-12. Four columns: all the tasks together (Before you leave, On site checklist, then Other tasks straight under them, each its own card; Cooper, 23 Dec 2026: "keep all the tasks together instead of splitting them on the left and right"), the job (summary, notes, key people), today on site (clock, photos, gear, site reports), the office (needs attention, then one line each for the rest, latest activity). Gear used today fills in when a report is saved: until then the gear is only on that person's phone, and the box says so. Empty groups and explanations go. 15 tabs become 8 and More. The money strip is not touched.
+12. Four columns: all the tasks together (Before you leave, On site checklist, then Other tasks straight under them, each its own card; Cooper, 23 Dec 2026: "keep all the tasks together instead of splitting them on the left and right"), the job (summary, notes, key people), today on site (clock, photos, gear, site reports), the office (needs attention, then one line each for the rest, latest activity). Gear used today fills in when a report is saved: until then the gear is only on that person's phone, and the box says so. Empty groups and explanations go. The tabs do not change. The money strip is not touched.
 
 **What goes in "Before you leave" (Cooper asked, 23 Dec 2026):** not the whole Prejob / office group. About 170 of those were made in 60 days: a big share are "Follow up PO ..." lines, plus ordering, paying and booking. The crew's own ones sit among them, mostly given to nobody ("Bring SMA crimper", "Grab gear on job shelf", "Bring multimeter and IR tester", "contact Tom when going to the job"). Suggested, waiting on Cooper's yes:
 - On site hides gear too (Cooper, 23 Dec 2026): "3 pole busbar", "2 x 50A 3 pole cb", "4 gang black", "F connectors and tool" sit beside work like "Label all switchboards". Most have no word like "bring", so a word rule alone would miss them.
@@ -113,7 +113,7 @@ Part D, the laptop:
 - **Phone, under the summary, one line each, opening as now:** Key people; Site reports with + Report and possible double ups; CCEW and equipment (certificate, equipment, electrical schedule, NMI and serials, handover check); Costs and labour (crew: hours only); Other jobs, meetings, warranty (Create, Close out); Job settings (rates, job type, merge; crew keep merge as now); Activity log. A warranty job's original scope and the pre-quote answers (9 open jobs) sit under Installer summary.
 - **Needs attention (office):** the same checks as now, on phone and laptop: CCEW, required and overdue tasks, purchase orders to receive or decide, double ups, labour over budget. Each line still jumps to the fix.
 - **Laptop, office column:** Progress, Estimated vs accrued, Quoted split and Job split open from the Costs and labour line. The Activity log stays on the right of every other tab; the Job tab shows the latest with See it all.
-- **Tabs under More:** Contacts, Cost Centres, Supplier quotes, STCs, Details, Schedule, Time (laptop), plus Emails, Purchase Orders, Variations and Invoices on a phone. Same roles see the same tabs as now. Only the names on screen change (Summary is Job, Site Photos is Photos): the `?tab=` addresses stay, because notifications, emails and other pages link to them. The open tab always shows its name, also when it is one from More.
+- **Tabs:** all of them, unchanged, so every `?tab=` link in notifications, emails and other pages still works.
 - **Details keeps** Needs a site visit, the client quote link and PDF, LAHA, and changes to stages. Only Notes moves.
 - **Back** returns to the same place on the page, and reading a card's failure still says so, never "none".
 
@@ -122,7 +122,7 @@ Part D, the laptop:
 - **My Day:** Site report button and its red "Site report needed" bars, incident report, day and week schedule, job briefs, your tasks, free tasks with search and I can do this, meeting links and reminders all stay.
 - **Tasks page:** Assigned to you, Urgent given by you, your role, up for grabs, Pick up, Edit, Done all stay.
 
-*Changed on purpose:* the closed tiles on a phone (item 193) become open lists plus lines; the quick buttons move from the top to the bottom; Notes is edited on the Job tab only; the type-and-Enter box on each list becomes Add task.
+*Changed on purpose:* on a phone Tasks and the Installer summary come out of their closed tiles and are open, the rest stay closed and get slimmer; the quick buttons move from the top to the bottom; Notes is edited on the Job tab only; the type-and-Enter box on each list becomes Add task.
 
 **What the new `leaving` value must be added to, or it goes wrong:**
 - The invoice's "Work completed" note (`generate-invoice-notes.js`) reads every ticked task: leave `leaving` out, or "Long ladder" can land on a client's invoice.

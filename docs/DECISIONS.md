@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197, the job page keeps all its tabs in view (no More), and the phone keeps closed tiles for all but the crew lists and summary. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 compared with the live site line by line: what was missing (booking notes, two jobs a day, Switch, photo sending) is now in the plan. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197, all tasks sit together: Other tasks goes straight under the two crew lists, laptop and phone. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 final mock-ups, phone and laptop, are in `docs/mockups/197/`. Backlog 197.
