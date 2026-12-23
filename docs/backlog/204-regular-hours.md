@@ -1,8 +1,8 @@
-# 204. Regular hours on the staff page and Schedule
+# 204. Regular hours
 
-**Status:** Waiting on Cooper's yes.
+**Status:** Approved 24 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 

@@ -1,8 +1,8 @@
 # 206. Tags wait until answered
 
-**Status:** Waiting on Cooper's yes.
+**Status:** Approved 24 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 

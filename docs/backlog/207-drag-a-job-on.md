@@ -1,8 +1,8 @@
 # 207. Drag a job into free time
 
-**Status:** Waiting on Cooper's yes.
+**Status:** Approved 24 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -17,7 +17,7 @@ Cooper, 24 Dec 2026: "a box that we can search jobs then drag them onto the sche
 Mock-ups on the test site page, made-up jobs and names: `docs/mockups/207/drag.webp`, `booked.webp`, `hover-menu.webp`.
 
 1. **A Find a job box at the top of the Schedule**, on Week and Day, for everyone who can change the Schedule. It searches by job number, name, client or address. Tapping it with nothing typed shows the jobs that are Ready to Book, so often there is nothing to type. Results are one row of cards under the box, gone when it is cleared. The side panel on Day goes, so the board gets the full width.
-2. **Drag a job onto a person's day and it fills their free time.** The usual day is 7:00 am to 3:00 pm (8 hours, what a dropped job books today).
+2. **Drag a job onto a person's day and it fills their free time.** The usual day is 7:00 am to 3:00 pm (8 hours, what a dropped job books today; 3:00 pm confirmed by Cooper, 24 Dec 2026).
    - Nothing on: 7:00 am to 3:00 pm.
    - A job 6:30 to 10:00: it books 10:00 am to 3:00 pm.
    - A meeting to 7:30, or not in till 9:00: it starts when that ends. A 2:30 finish: it ends at 2:30.
