@@ -198,7 +198,7 @@
         const role = myRole || await getMyRole();
         const [shortcuts] = await Promise.all([
           homeShortcutsFor(role),
-          loadJsOnce('/js/motion.js?v=2', () => typeof dragTilt === 'function'),
+          loadJsOnce('/js/motion.js?v=3', () => typeof dragTilt === 'function'),
           loadJsOnce('/js/home-edit.js?v=1', () => typeof openHomeEdit === 'function'),
         ]);
         openHomeEdit({ items: navItemsForRole(role), shortcuts, onShortcuts: () => renderQuickNav(role) });

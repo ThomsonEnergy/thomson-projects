@@ -482,8 +482,7 @@
           <div class="card">
             <h2>Rate tiers</h2>
             <p class="subtitle" style="margin-bottom:10px;">Sell rates only - what's charged to clients for labour. Used when "Labour" is picked as a quote line item. Each employee's own cost rate is set on their profile under Users & Roles, since actual wages don't map cleanly to these tiers.</p>
-            <div id="rate-tiers-list"><p class="subtitle">Loading...</p></div>
-            <div style="margin-top:14px; display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
               <div>
                 <label style="margin-top:0">New tier name</label>
                 <input id="new-tier-name" placeholder="e.g. Leading Hand" />
@@ -495,12 +494,12 @@
               <button id="add-tier-btn">Add tier</button>
             </div>
             <div id="rate-tiers-msg"></div>
+            <div id="rate-tiers-list" style="margin-top:14px;"><p class="subtitle">Loading...</p></div>
           </div>
           <div class="card">
             <h2>Commercial agreements</h2>
             <p class="subtitle" style="margin-bottom:10px;">An efficiency agreement with a builder who uses us a lot: a percent off the rate tiers above, given in writing from the Clients page and withdrawn there when they stop being efficient. Standard rates is the default. Pick the agreement on a client (Clients page) or on a job (Summary). Changing one does not reprice lines already saved.</p>
-            <div id="rate-cards-list"><p class="subtitle">Loading...</p></div>
-            <div style="margin-top:14px; display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
               <div>
                 <label style="margin-top:0">New agreement</label>
                 <input id="new-rate-card-name" placeholder="e.g. ABC Homes" />
@@ -512,6 +511,7 @@
               <button id="add-rate-card-btn">Add agreement</button>
             </div>
             <div id="rate-cards-msg"></div>
+            <div id="rate-cards-list" style="margin-top:14px;"><p class="subtitle">Loading...</p></div>
           </div>
           <div class="card">
             <h2>Schedule of Rates review</h2>
@@ -527,8 +527,7 @@
           <div class="card">
             <h2>Inspection &amp; document checklist templates</h2>
             <p class="subtitle" style="margin-bottom:10px;"><strong>Site inspection</strong> checklists are lists of suggested photos and questions, one per proposal type: booking an inspection from a quote picks the right one by itself and nothing on it is required. A question can suggest a task and fill a pre-quote answer on the quote. <strong>Quote compliance</strong> checklists are the documents to gather on a solar quote. <strong>Job sheets</strong> are the photo list a crew fills on a price list job.</p>
-            <div id="insp-templates-list"><p class="subtitle">Loading...</p></div>
-            <div style="margin-top:14px; display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
               <div style="flex:1; min-width:160px;">
                 <label style="margin-top:0">New template name</label>
                 <input id="new-template-name" placeholder="e.g. Heat Pump Install" />
@@ -543,6 +542,7 @@
               <button id="add-template-btn">Add template</button>
             </div>
             <div id="insp-templates-msg"></div>
+            <div id="insp-templates-list" style="margin-top:14px;"><p class="subtitle">Loading...</p></div>
           </div>
         </div>
 
@@ -624,10 +624,12 @@
         <!-- Onboarding Documents -->
         <div class="settings-panel" id="panel-onboarding-docs" data-admin-only="1">
           <div class="card">
-            <h2>Documents new staff review &amp; sign</h2>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+              <h2 style="margin:0;">Documents new staff review &amp; sign</h2>
+              <button type="button" id="add-onboarding-doc-btn">+ Add document</button>
+            </div>
             <p class="subtitle" style="margin-bottom:10px;">The employment contract is a template with placeholders - it's auto-filled per new hire and reviewed on the person's staff profile (Team &gt; their card &gt; Edit employee) before they see it, rather than edited directly. Everything else here is shown to staff exactly as written below.</p>
             <div id="onboarding-docs-list"><p class="subtitle">Loading...</p></div>
-            <button type="button" class="secondary" id="add-onboarding-doc-btn" style="margin-top:10px;">+ Add document</button>
           </div>
         </div>
 
@@ -2139,8 +2141,10 @@
     }
 
     document.getElementById('add-onboarding-doc-btn').addEventListener('click', () => {
-      document.getElementById('onboarding-docs-list').insertAdjacentHTML('beforeend', onboardingDocRowHtml({ is_required: true }));
+      const listEl = document.getElementById('onboarding-docs-list');
+      listEl.insertAdjacentHTML('afterbegin', onboardingDocRowHtml({ is_required: true }));
       wireOnboardingDocRows();
+      listEl.querySelector('.od-title').focus();
     });
 
     // --- API Keys ---
