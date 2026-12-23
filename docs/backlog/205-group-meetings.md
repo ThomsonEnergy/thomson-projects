@@ -1,6 +1,6 @@
 # 205. Group meetings on the Schedule
 
-**Status:** Building in `claude/amazing-bell-713nkd`, ahead of item 165 (Cooper's call, 24 Dec 2026).
+**Status:** Building in `claude/amazing-bell-713nkd`.
 
 **Stage:** building
 
