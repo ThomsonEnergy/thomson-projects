@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 197 (job page, Home, My Day, Stock) is ready to build, on its own and next. It does not wait for item 165; items 205, 206 and 208 come after it.
 - 24 Dec 2026 (Cooper): item 209 built (PR 1282, migration 20270218000000): one notification per comment, it opens at the comment with an amber ring flashing for 2 seconds, and the top bar windows swap. Spec A19.
 - 24 Dec 2026 (Cooper): item 208 approved, ready to build: Like on feed comments, a like answers the tag, Like on the Tags to answer tile. Built in batch 17, after item 206.
 - 24 Dec 2026 (Cooper): liking the post or comment that tagged you answers the tag (off the Home tile, green tick); taking the like back brings it back. Like also sits on the tile. Items 206 and 208; 208 waits on his yes.
