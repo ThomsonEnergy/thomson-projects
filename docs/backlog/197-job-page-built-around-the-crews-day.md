@@ -6,6 +6,8 @@
 
 **By:** Cooper
 
+**Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: the list of everything on the live site (the code will have moved on since), items 165, 169 and 201 as they were really built, and that nobody loses a button. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
+
 **Summary:** The job page on a phone and a laptop around photos, gear, times, scope and checklists, one card on Home and My Day, and Stock in order on a phone
 
 ## Build order for items 197 to 202 (Cooper, 23 Dec 2026)
@@ -143,4 +145,4 @@ Test on staging: staff@staging.test on a phone: Home, tick the list, open the jo
 
 Simpler: nobody has to remember to look for the checklist, scroll for the scope, or remember at the end of the day what they used in the morning. Adds no switch.
 
-Best model: Opus 5.5, effort high, because it is mostly moving what exists.
+Best model: Opus 5.6, effort high, because it is mostly moving what exists.

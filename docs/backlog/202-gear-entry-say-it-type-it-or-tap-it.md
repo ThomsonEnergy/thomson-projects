@@ -6,6 +6,8 @@
 
 **By:** Cooper
 
+**Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: the cable prices and counts (the first plan had this sum wrong by 100 times), the unit a line is saved in, and that stock and cost move once. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
+
 **Summary:** Part 2 of the Site report takes plain words, voice, label photos or quick tiles, asks for cores and sizes, and turns metres into the unit Stock counts in
 
 **Cooper builds this one, on Opus (Cooper, 23 Dec 2026: "could I complete the gear entry build. Jasper is busy and if opus can handle it then I'll get it done").** This is his own exception, for items 202 and 198 only, to the rule in `CLAUDE.md` that money work is Jasper's on Fable. It sets what comes off stock and what a job is charged, so:
@@ -69,4 +71,4 @@ Test on staging: staff@staging.test on a phone, a job, Gear used: type "18 metre
 
 Simpler: nobody has to know what Stock calls a part, or how it is counted. Adds no switch.
 
-Best model: Opus 5.5, effort max, because it sets stock and job costs (Cooper chose Opus; the screens alone are high).
+Best model: Opus 5.6, effort max, because it sets stock and job costs (Cooper chose Opus; the screens alone are high).
