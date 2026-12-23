@@ -142,7 +142,8 @@
     const place = history.state && history.state.home;
     if (!place || !tiles[place.tile] || !nav || nav.type !== 'back_forward' || !isPhone()) {
       if (place) history.replaceState({ ...history.state, home: null }, '');
-      if (location.hash === '#feed-list' && isPhone()) openFeed();
+      // a link to a post (js/feed.js goes to it once the feed is open)
+      if (isPhone() && (location.hash === '#feed-list' || new URLSearchParams(location.search).has('post'))) openFeed();
       return;
     }
     history.scrollRestoration = 'manual';

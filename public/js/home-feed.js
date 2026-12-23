@@ -8,13 +8,7 @@
 //     onTagsSeen(postIds)      runs when the feed has marked the person's tags on these posts as seen
 // Who calls it: home.html. Needs supabase-client.js, js/home-tiles.js and js/feed.js (fetched here).
 // Reads feed_posts. Remembers on this device, per person, the newest post they have had on screen.
-let _homeFeedScript = null;
-function homeFeedScript() {
-  _homeFeedScript = _homeFeedScript || loadJsOnce('/js/feed.js?v=14', () => typeof renderFeedList === 'function')
-    .catch((err) => { _homeFeedScript = null; throw err; });
-  return _homeFeedScript;
-}
-if (!homeTiles.isPhone()) homeFeedScript().catch(() => {}); // a laptop needs it, so it comes with the page
+if (!homeTiles.isPhone()) loadFeed().catch(() => {}); // a laptop needs it, so it comes with the page
 
 function homeFeed({ myUserId, isAdmin, onTagsSeen }) {
   const SEEN_KEY = 'te-home-feed-seen';
@@ -35,7 +29,7 @@ function homeFeed({ myUserId, isAdmin, onTagsSeen }) {
     tile(posts[0]);
   }
   async function open(again) {
-    const script = homeFeedScript();
+    const script = loadFeed();
     if (!composer) {
       composer = script.then(() => mountFeedComposer(document.getElementById('feed-composer'), { myUserId, onPosted: () => load() }));
       composer.catch(() => { composer = null; });

@@ -5,6 +5,9 @@
 // session, so RLS still decides what each person can see - a table they
 // can't read just comes back empty instead of breaking the rest.
 //
+// With nothing typed it shows Recent (item 189): the last 5 jobs or quotes this person opened from here,
+// kept as ids in profiles.ui_prefs.recent_jobs (their own row, the only thing this file writes).
+//
 // On a wide screen it's a text box; when the bar runs out of room
 // (see fitTopbar() in supabase-client.js) it shrinks to an icon that opens
 // the box across the full width of the bar.
@@ -13,6 +16,8 @@
   window.__globalSearchLoaded = true;
 
   const PER_GROUP = 5;
+  const JOB_COLUMNS = 'id, name, job_number, quote_number, client_name, client_address, merged_into_project_id';
+  const jobRow = (p) => ({ jobId: p.id, title: projectRef(p), sub: [p.client_name, p.client_address].filter(Boolean).join(' · '), href: `/project.html?id=${p.id}` });
 
   // Strips characters that would break a PostgREST or() filter string
   const clean = (s) => s.replace(/[,()*%\\:"']/g, ' ').replace(/\s+/g, ' ').trim();
@@ -33,11 +38,13 @@
         const ors = [ilikeOr(['name', 'client_name', 'client_address'], q)];
         if (num) ors.push(`job_number.eq.${num}`, `quote_number.eq.${num}`, `sm8_job_number.eq.${num}`);
         const data = must(await supabaseClient.from('projects')
-          .select('id, name, job_number, quote_number, client_name, client_address, merged_into_project_id')
+          .select(JOB_COLUMNS)
           .is('alternative_of', null) // an alternative (item 133) is reached from its quote, not found on its own
           .or(ors.join(',')).order('created_at', { ascending: false }).limit(PER_GROUP));
         // a merged job's J number opens the job it was merged into (item 47)
-        return data.map(p => ({ title: projectRef(p) + (p.merged_into_project_id ? ' (merged)' : ''), sub: [p.client_name, p.client_address].filter(Boolean).join(' · '), href: `/project.html?id=${p.merged_into_project_id || p.id}${p.merged_into_project_id ? '&merged_from=' + p.id : ''}` }));
+        return data.map(p => (!p.merged_into_project_id ? jobRow(p) : {
+          ...jobRow(p), jobId: p.merged_into_project_id, title: projectRef(p) + ' (merged)', href: `/project.html?id=${p.merged_into_project_id}&merged_from=${p.id}`,
+        }));
       },
     },
     {
@@ -187,7 +194,7 @@
   const input = box.querySelector('#gsearch-input');
   let seq = 0, timer = null, activeIndex = -1;
 
-  const openOverlay = () => { topbar.classList.add('gsearch-open'); input.focus(); if (input.value.trim()) showPanel(); };
+  const openOverlay = () => { topbar.classList.add('gsearch-open'); input.focus(); reopen(); };
   const closeAll = () => { topbar.classList.remove('gsearch-open'); panel.classList.remove('open'); activeIndex = -1; };
   const showPanel = () => panel.classList.add('open');
   const resultLinks = () => Array.from(panel.querySelectorAll('a.gsearch-result'));
@@ -199,10 +206,67 @@
     links.forEach((a, n) => a.classList.toggle('active', n === activeIndex));
     links[activeIndex].scrollIntoView({ block: 'nearest' });
   }
+  const rowHtml = (r) => `<a class="gsearch-result" href="${r.href}"${r.jobId ? ` data-job="${r.jobId}"` : ''}${r.thumb ? ' style="display:flex; gap:10px; align-items:center;"' : ''}>${r.thumb ? `<img src="${escapeHtml(supaImageVariant(r.thumb, 96, 60))}" alt="" loading="lazy" style="width:44px; height:44px; object-fit:cover; border-radius:6px; flex:none;" />` : ''}<div><div class="gsearch-title">${escapeHtml(r.title || '')}</div>${r.sub ? `<div class="gsearch-sub">${escapeHtml(r.sub)}</div>` : ''}</div></a>`;
+
+  // ---------- Recent: the last 5 jobs opened from here ----------
+  // Opening one leaves the page straight away, so the pick is held on the device (under the person's
+  // id) and goes onto their profile when the next page loads.
+  const RECENT = 5;
+  const session = supabaseClient.auth.getSession().then(({ data }) => (data.session ? data.session.user.id : null), () => null);
+  let me = null;
+  const heldKey = () => `te-recent-jobs:${me}`;
+  const held = () => (me && lsGet(heldKey(), null)) || [];
+  const newestFirst = (...lists) => [...new Set(lists.flat())].slice(0, RECENT);
+  const readPrefs = async () => must(await supabaseClient.from('profiles').select('ui_prefs').eq('id', me).maybeSingle()).ui_prefs || {};
+  function hold(id) { if (me) lsSet(heldKey(), newestFirst([id], held())); }
+  async function saveHeld() {
+    me = await session;
+    const ids = held();
+    if (!ids.length) return;
+    const prefs = await readPrefs(); // read again, so nothing else kept in ui_prefs is lost
+    must(await supabaseClient.from('profiles').update({ ui_prefs: { ...prefs, recent_jobs: newestFirst(ids, prefs.recent_jobs || []) } }).eq('id', me));
+    if (String(held()) === String(ids)) lsSet(heldKey(), []); // not if another tab has picked one since
+  }
+  const saved = saveHeld().catch((err) => console.error('Recent jobs not saved:', err.message));
+
+  async function readRecent() {
+    await saved;
+    const prefs = me ? await readPrefs() : {};
+    const ids = newestFirst(held(), prefs.recent_jobs || []);
+    const read = async (list) => (list.length ? must(await supabaseClient.from('projects').select(JOB_COLUMNS).in('id', list)) : []);
+    const jobs = await read(ids);
+    // merged since: the job it went into
+    const into = await read(jobs.map(p => p.merged_into_project_id).filter(Boolean));
+    const byId = new Map([...into, ...jobs].map(p => [p.id, p]));
+    return [...new Set(ids.map(id => byId.get(id)).map(p => (p && p.merged_into_project_id ? byId.get(p.merged_into_project_id) : p)))].filter(Boolean);
+  }
+  let reading = null; // a click asks twice (focus, then click): one read does for both
+  async function showRecent() {
+    const mySeq = ++seq;
+    clearTimeout(timer);
+    if (!panel.dataset.recent) { panel.dataset.recent = '1'; panel.innerHTML = ''; panel.classList.remove('open'); activeIndex = -1; } // the last search's results
+    try {
+      const rows = await (reading ||= readRecent().finally(() => { reading = null; }));
+      if (mySeq !== seq || input.value.trim()) return;
+      activeIndex = -1;
+      panel.innerHTML = rows.length ? '<div class="gsearch-group">Recent</div>' + rows.map(p => rowHtml(jobRow(p))).join('') : '';
+      panel.classList.toggle('open', rows.length > 0 && document.activeElement === input);
+    } catch (err) { /* no signal: no list */ }
+  }
+  // The box was clicked or opened: what was found last time, or Recent when it is empty
+  function reopen() {
+    if (!input.value.trim()) showRecent();
+    else if (panel.innerHTML && !panel.dataset.recent) showPanel();
+  }
+  const pick = (e) => { const a = e.target.closest('a[data-job]'); if (a) hold(a.dataset.job); };
+  panel.addEventListener('click', pick);
+  panel.addEventListener('auxclick', pick); // opened in a new tab
 
   async function runSearch(raw) {
     const q = clean(raw);
     const mySeq = ++seq;
+    if (!raw.trim()) { showRecent(); return; }
+    panel.dataset.recent = '';
     if (q.length < 2) { panel.innerHTML = ''; panel.classList.remove('open'); return; }
     const numMatch = q.match(/^[jqJQ]?(\d+)$/);
     const num = numMatch ? numMatch[1] : null;
@@ -221,8 +285,7 @@
       return;
     }
     panel.innerHTML = filled.length
-      ? filled.map(g => `<div class="gsearch-group">${escapeHtml(g.label)}</div>` + g.rows.map(r =>
-          `<a class="gsearch-result" href="${r.href}"${r.thumb ? ' style="display:flex; gap:10px; align-items:center;"' : ''}>${r.thumb ? `<img src="${escapeHtml(supaImageVariant(r.thumb, 96, 60))}" alt="" loading="lazy" style="width:44px; height:44px; object-fit:cover; border-radius:6px; flex:none;" />` : ''}<div><div class="gsearch-title">${escapeHtml(r.title || '')}</div>${r.sub ? `<div class="gsearch-sub">${escapeHtml(r.sub)}</div>` : ''}</div></a>`).join('')).join('')
+      ? filled.map(g => `<div class="gsearch-group">${escapeHtml(g.label)}</div>` + g.rows.map(rowHtml).join('')).join('')
       : `<div class="gsearch-empty">Nothing found for "${escapeHtml(q)}"</div>`;
   }
 
@@ -230,14 +293,16 @@
     clearTimeout(timer);
     timer = setTimeout(() => runSearch(input.value), 250);
   });
-  input.addEventListener('focus', () => { if (input.value.trim() && panel.innerHTML) showPanel(); });
+  input.addEventListener('focus', reopen);
+  input.addEventListener('click', () => { if (!panel.classList.contains('open')) reopen(); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(activeIndex + 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(activeIndex - 1); }
     else if (e.key === 'Enter') {
       const links = resultLinks();
-      const target = links[activeIndex] || links[0];
-      if (target) window.location.href = target.href;
+      // Enter opens the first result, but on Recent only one that was picked with the arrows
+      const target = links[activeIndex] || (panel.dataset.recent ? null : links[0]);
+      if (target) target.click();
     } else if (e.key === 'Escape') { closeAll(); input.blur(); }
   });
   box.querySelector('#gsearch-icon').addEventListener('click', openOverlay);

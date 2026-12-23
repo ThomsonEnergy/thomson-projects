@@ -10,7 +10,7 @@ const NOTIF_VAPID_PUBLIC = 'BPWaE-Nk0X9vEeR7Lq3MEtE8U7e7yDNu2DwyKFAdJAJFiWnPfmvO
 // 'finance' = Admin and Finance, 'ops' = the ops manager people set in Settings.
 const NOTIF_GROUPS = [
   { name: 'Bell', note: 'Counted on the bell and sent to your phone. Urgent messages always come through.', kinds: [
-    ['tag', 'Tagged in a post or comment'],
+    ['tag', 'Tagged in a post or comment, or a reply to me on Updates and ideas'],
     ['comment', 'Comments on my posts'],
     ['task_assigned', 'Tasks given to me'],
     ['task_reminder', 'Task reminders'],
