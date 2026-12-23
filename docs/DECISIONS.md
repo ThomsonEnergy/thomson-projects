@@ -10,7 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
-- 24 Dec 2026 (Cooper): new item 209, a bug fix being built: a comment on your post that also tags you tells you once, and tapping a notification or tag lands on the comment, which flashes for a few seconds.
+- 24 Dec 2026 (Cooper): item 209 built (PR 1282, migration 20270218000000): one notification per comment, it opens at the comment with an amber ring flashing for 2 seconds, and the top bar windows swap. Spec A19.
 - 24 Dec 2026 (Cooper): item 208 approved, ready to build: Like on feed comments, a like answers the tag, Like on the Tags to answer tile. Built in batch 17, after item 206.
 - 24 Dec 2026 (Cooper): liking the post or comment that tagged you answers the tag (off the Home tile, green tick); taking the like back brings it back. Like also sits on the tile. Items 206 and 208; 208 waits on his yes.
 - 24 Dec 2026 (Cooper): new item 208: a Like button on feed comments, the same as on posts (count, take it back, who liked it). A like no longer wipes a half typed comment. Waiting on his yes. Backlog 208.

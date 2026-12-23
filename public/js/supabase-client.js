@@ -2824,7 +2824,8 @@ function loadChatBadge() {
     `;
     document.head.appendChild(st);
   }
-  const toggle = (which) => (e) => { e.preventDefault(); e.stopPropagation(); if (_msgOpen === which) closeMessagesPanel(); else openMessagesPanel(which); };
+  // the click carries on to the page, so an open Notifications window closes (item 209)
+  const toggle = (which) => (e) => { e.preventDefault(); if (_msgOpen === which) closeMessagesPanel(); else openMessagesPanel(which); };
   link.addEventListener('click', toggle('chat'));
   mailLink.addEventListener('click', toggle('mail'));
   document.addEventListener('click', (e) => { if (_msgOpen && e.target.isConnected && !panel.contains(e.target) && !link.contains(e.target) && !mailLink.contains(e.target)) closeMessagesPanel(); });
@@ -2930,7 +2931,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  loadJsOnce('/js/notifications.js?v=20', () => false).catch(() => {});
+  loadJsOnce('/js/notifications.js?v=21', () => false).catch(() => {});
 }
 
 // Floating "Ask AI" widget - piggybacks on renderMainNav() so it shows up
@@ -6787,7 +6788,7 @@ const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
 // js/feed.js: the feed, photo posts and tag boxes.
-const loadFeed = () => loadJsOnce('/js/feed.js?v=15', () => typeof renderFeedList === 'function');
+const loadFeed = () => loadJsOnce('/js/feed.js?v=16', () => typeof renderFeedList === 'function');
 // Site photos waiting for signal: any page sends them.
 const loadPhotoOutbox = () => loadJsOnce('/js/photo-outbox.js?v=1', () => window.photoOutbox);
 if (!onLoginPage && lsGet('te-photos-waiting', 0)) loadPhotoOutbox().catch(() => {});

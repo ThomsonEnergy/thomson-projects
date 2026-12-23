@@ -1,6 +1,6 @@
 # 209. One notification per comment, opening at the comment
 
-**Status:** Building in `claude/great-sagan-9ut093`.
+**Status:** Built 24 Dec 2026, live on `main` (PR 1282). Spec A19.
 
 **Stage:** building
 
@@ -19,7 +19,7 @@ Cooper, 24 Dec 2026: "im getting double ups on notifications", then "when i am c
 **The fix**
 1. When the tag notification is made, the same person's "commented on your post" for that comment goes. Not when they have tags turned off. The old pairs are cleared once.
 2. "Commented on your post" links to the comment. Old tag and comment notifications get the full link once. View on Home does the same.
-3. The feed scrolls to the comment and holds it in the middle while the page finishes loading, until the person scrolls or taps. A thick amber ring flashes around the comment for about 4 seconds (a steady ring for people who have motion turned off).
+3. The feed scrolls to the comment and holds it in the middle while the page finishes loading, until the person scrolls or taps. A thick amber ring flashes around the comment for 2 seconds (a steady ring for people who have motion turned off).
 4. Opening Notifications, Messages or Mail closes whichever of the others is open.
 
 **Done means**
