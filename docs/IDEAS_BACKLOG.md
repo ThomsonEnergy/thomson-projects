@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-67 open items. Next free item number: **206**.
+65 open items. Next free item number: **206**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -74,11 +74,9 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 196 | [Ease of use: login, policies, signatures and dates](backlog/196-ease-of-use-login-and-policies.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. 10 fixes, one PR, after items 15, 157 and 17. | `project.html`, `supabase-client.js`, `style.css`, `login.html` +20 more |
 | 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](backlog/197-job-page-built-around-the-crews-day.md) | planned | Cooper | Approved 23 Dec 2026 (Cooper), mock-ups too. Build 3 of 4: item 201 is on `staging` (24 Dec 2026), so it goes to ready to build once item 165 is too. | `project.html`, `supabase-client.js`, `job.css`, `job-tiles.css` +19 more |
 | 198 | [Edit a saved Site report](backlog/198-edit-a-saved-site-report.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), handed to Jasper: money and stock, on Fable. Who and how long are settled. Waiting on his yes. | `project.html`, `supabase-client.js`, `site-report.js`, `site-reports-list.js` +2 more |
-| 199 | [Timesheets: your own week made plain](backlog/199-timesheets-your-own-week-made-plain.md) | building | Cooper | Building in `claude/loving-goodall-iw3eiq`. | `timesheets.html`, `my-week.js` |
-| 200 | [Check with the person when a day goes over 12 hours](backlog/200-check-a-day-over-12-hours.md) | building | Cooper | Building in `claude/loving-goodall-iw3eiq`. | `supabase-client.js`, `timesheets.html`, `job-time.js`, `ai-actions.js` +1 more |
 | 201 | [Tasks: two crew lists and one way tasks work, on the job and the Tasks page](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | Built, on `staging` (PR 1239), live at the next release with item 197. The AI parts have not run for real yet (no key on the test site). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
 | 202 | [Gear entry: say it, type it or tap it, in the Site report](backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | planned | Cooper | Approved 23 Dec 2026 (Cooper), screens only. Build 4 of 4: goes to ready to build once item 197 is on `staging`. | `site-report.js`, `gear-tiles.js`, `job-tasks.js` |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), handed to Jasper: money and stock, on Fable. Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 204 | [Regular hours on the staff page: late starts and early finishes, set once](backlog/204-regular-hours-on-the-staff-page.md) | waiting on you | Cooper | Planned 23 Dec 2026, waiting on Cooper's yes. | `supabase-client.js`, `staff.html`, `regular-hours.js`, `book-people.js` +3 more |
-| 205 | [Standing meetings: book a group once, every week](backlog/205-standing-meetings-for-a-group.md) | waiting on you | Cooper | Planned 23 Dec 2026, waiting on Cooper's yes and one answer (a job over a meeting, below). | `schedule.html`, `schedule-meeting.js`, `schedule-menu.js`, `schedule-repeat.js` +4 more |
+| 205 | [Standing meetings and group time: book a group once, every week](backlog/205-standing-meetings-for-a-group.md) | waiting on you | Cooper | Planned 23 Dec 2026, waiting on Cooper's yes and one answer (a job over a meeting, below). | `schedule.html`, `schedule-meeting.js`, `schedule-menu.js`, `schedule-repeat.js` +5 more |
 <!-- index:end -->

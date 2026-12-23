@@ -3410,6 +3410,7 @@ function splitAtSydneyMidnight(clockInIso, clockOutIso) {
 // reported on their own). staffId = one person; omit it for everyone the
 // caller's role is allowed to see. Returns { overlaps: [{ a, b, date, staffId }],
 // stale: [entry] } with entries as { id, staff_id, clock_in, clock_out, projects }.
+const STALE_SHIFT_MS = 16 * 3600000; // still clocked in after this long is a forgotten clock-out
 async function findTimesheetProblems({ staffId = null, days = 45 } = {}) {
   const since = new Date(Date.now() - days * 86400000).toISOString();
   let q = supabaseClient.from('time_entries')
@@ -3419,11 +3420,10 @@ async function findTimesheetProblems({ staffId = null, days = 45 } = {}) {
   if (staffId) q = q.eq('staff_id', staffId);
   const { data } = await q;
   const now = Date.now();
-  const STALE_MS = 16 * 3600000;
   const entries = data || [];
-  const stale = entries.filter(e => !e.clock_out && now - new Date(e.clock_in).getTime() > STALE_MS);
+  const stale = entries.filter(e => !e.clock_out && now - new Date(e.clock_in).getTime() > STALE_SHIFT_MS);
   const live = entries
-    .filter(e => e.clock_out || now - new Date(e.clock_in).getTime() <= STALE_MS)
+    .filter(e => e.clock_out || now - new Date(e.clock_in).getTime() <= STALE_SHIFT_MS)
     .map(e => ({ e, start: new Date(e.clock_in).getTime(), end: e.clock_out ? new Date(e.clock_out).getTime() : now }));
   const byStaff = {};
   live.forEach(x => { (byStaff[x.e.staff_id] = byStaff[x.e.staff_id] || []).push(x); });
@@ -3489,6 +3489,15 @@ async function insertTimeEntriesOnce(staffId, rows) {
   return { error: error || null };
 }
 
+// Over 12 hours for a day asks "Is that right?" before a finish time is saved (js/long-day-check.js, item
+// 200). True to save, false to go back. If that file is not here in 5 seconds the save carries on.
+async function longDayOk(check) {
+  try {
+    await Promise.race([loadJsOnce('/js/long-day-check.js?v=1', () => typeof askLongDay === 'function'), new Promise((_, no) => setTimeout(no, 5000, new Error('slow')))]);
+    return await askLongDay(check);
+  } catch (err) { console.error('The 12 hour check did not run:', err); return true; }
+}
+
 async function clockOutActiveEntry(entry, opts = {}) {
   const clockOutIso = opts.clockOutIso || new Date().toISOString();
   const carryFields = opts.carryFields || {};
@@ -3548,7 +3557,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     : (entry.cost_centre_id ? [entry.cost_centre_id] : []);
   let splitPercentages = [];
   try {
-    await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftRunRows === 'function');
+    await loadJsOnce('/js/clock-activity.js?v=2', () => typeof shiftRunRows === 'function');
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }] = await Promise.all([
         supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason, proposal_template').eq('id', entry.project_id).maybeSingle(),
@@ -3743,13 +3752,13 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       state.breakTaken = false;
       overlay.querySelector('#cko-break-no').style.borderColor = 'var(--accent)';
       overlay.querySelector('#cko-break-yes').style.borderColor = '';
-      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" />`;
+      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason)}" />`;
     });
     // Back forgets the default answer below: a shift shortened to 6 hours or less on step 1 is never
     // asked again, and must not carry a break it was never asked about.
     overlay.querySelector('#cko-back-btn').addEventListener('click', () => { state.breakTaken = null; state.breakStart = ''; renderStep1(); });
-    // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap.
-    if (state.breakTaken !== false) overlay.querySelector('#cko-break-yes').click();
+    // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap (and stays picked after "Change the times").
+    overlay.querySelector(state.breakTaken === false ? '#cko-break-no' : '#cko-break-yes').click();
     overlay.querySelector('#cko-break-continue-btn').addEventListener('click', () => {
       const msg = overlay.querySelector('#cko-msg');
       if (state.breakTaken === null) { msg.innerHTML = `<div class="error-box">Let us know if you took a break.</div>`; return; }
@@ -3797,6 +3806,15 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     overlay.querySelectorAll('button').forEach(b => { b.disabled = true; });
     const savingMsg = overlay.querySelector('#cko-msg');
     if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
+    // asked once for each clock-out time; no goes back to step 1 with everything still picked
+    if (state.longDayOkFor !== state.outIso && !(await longDayOk({ staffId: entry.staff_id, added: [{ clock_in: entry.clock_in, clock_out: state.outIso }], replaced: [entry.id] }))) {
+      state.saving = false;
+      if (state.breakStart && state.breakStart === defaultBreakStart()) state.breakStart = ''; // not typed: worked out again for the new times
+      renderStep1();
+      overlay.querySelector('#cko-msg').innerHTML = LongDay.earlierHtml(entry);
+      return;
+    }
+    state.longDayOkFor = state.outIso;
 
     const onceFields = {};
     // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
@@ -7485,7 +7503,7 @@ async function setStockCount(materialId, locationType, vehicleId, newQuantity, r
 // convention already used for POs (PO2000) and invoices (SI3000).
 // Timesheet time that isn't on a job. Each is its own cost in Xero (see
 // push-timesheets-to-xero.js). TAFE is the odd one out: not clocked in and
-// out, it's a fixed 8 hour day (createTafeDay below). 'office' and 'other'
+// out, it's a fixed 8 hour day (js/tafe-day.js). 'office' and 'other'
 // are old values kept readable but no longer offered.
 const NONJOB_TIME_CATEGORIES = [
   { value: 'quoting', label: 'Quoting' },
@@ -7512,7 +7530,7 @@ function timeCategoryOptionsHtml(selected) {
 // not at work. Drawn grey, never clocked, nobody is told about it, and booking over it asks first.
 // Its words say what it means: "Not in till 9am", "Gone from 2pm", "Not available all day" or "Not
 // available 11am to 1pm", then the note. Starting by 7am counts from the start of the working day and
-// finishing from 3:30pm to the end of it (the day TAFE_DAY below keeps). Used by the Schedule, Home,
+// finishing from 3:30pm to the end of it (the day TAFE_DAY in js/tafe-day.js keeps). Used by the Schedule, Home,
 // My Day and the job's Book people and time offers.
 const SCHEDULE_AWAY = 'unavailable';
 function scheduleAwayLabel(a) {
@@ -7552,26 +7570,6 @@ async function confirmClearOfAway(bookings) {
   const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
   const lines = [...new Set(hits.map(g => `${(g.profiles && g.profiles.full_name) || 'This person'} on ${day(g.assignment_date)}: ${scheduleAwayLower(g)}`))];
   return confirm(`${lines.slice(0, 8).join('\n')}${lines.length > 8 ? '\n...' : ''}\n\nBook anyway?`);
-}
-
-// A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid
-// break at 12:00, saved as ONE entry with break_minutes on it (paid hours are
-// clock-out minus clock-in minus the break, the same as a clock-out), so the
-// day adds up to exactly 8 hours, which is what payroll counts (bug M9).
-// Refuses to double up on time already logged that day. Throws on any problem.
-const TAFE_DAY = { start: '07:00', breakStart: '12:00', end: '15:30' };
-async function createTafeDay(staffId, dateStr) {
-  const t = (hhmm) => new Date(`${dateStr}T${hhmm}:00`);
-  const { data: clash, error: clashErr } = await supabaseClient.from('time_entries').select('id')
-    .eq('staff_id', staffId).lt('clock_in', t(TAFE_DAY.end).toISOString()).or(`clock_out.is.null,clock_out.gt.${t(TAFE_DAY.start).toISOString()}`);
-  if (clashErr) throw clashErr;
-  if (clash && clash.length) throw new Error('You already have time logged during that day. Open the day from your week list to change it, or remove it first.');
-  const { error } = await supabaseClient.from('time_entries').insert({
-    staff_id: staffId, project_id: null, time_category: 'tafe', notes: 'TAFE',
-    clock_in: t(TAFE_DAY.start).toISOString(), clock_out: t(TAFE_DAY.end).toISOString(),
-    break_taken: true, break_start: t(TAFE_DAY.breakStart).toISOString(), break_minutes: 30, break_skip_reason: null,
-  });
-  if (error) throw error;
 }
 
 // Pipeline stages: board columns in order (dashboard.html) and the stage badge on the job page.

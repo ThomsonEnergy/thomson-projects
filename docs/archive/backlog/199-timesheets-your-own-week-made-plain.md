@@ -1,12 +1,14 @@
 # 199. Timesheets: your own week made plain
 
-**Status:** Building in `claude/loving-goodall-iw3eiq`.
+**Status:** On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
 **Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: that hours, breaks, leave and pay come out the same as today, and that a past day cannot save as still clocked in. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
+
+**Found when the plan was checked against the code (24 Dec 2026):** a day whose time came in from ServiceM8 has time, though the page does not list it, so it is never amber. The length of each shift was on the page and missing from the table: kept on a day with more than one. With two jobs in the editor the finish check has to run before the overlap check, or two blank finishes read as an overlap.
 
 **Summary:** A missed day stands out with one button to add it, the week's hours are at the top, and quiet days are one line
 
