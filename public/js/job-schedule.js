@@ -285,17 +285,18 @@
     const bodyEl = ov.querySelector('.js-body');
     const subjEl = ov.querySelector('.js-subject');
     const msgEl = ov.querySelector('.js-msg');
-    let edited = false, subjectEdited = false, ready = false, seq = 0;
+    let edited = false, subjectEdited = false, ready = false, writing = false, seq = 0;
     const fixGreeting = greetingFollowsTicks(ov);
     bodyEl.addEventListener('input', () => { edited = true; ready = !!bodyEl.value.trim(); });
     subjEl.addEventListener('input', () => { subjectEdited = true; });
     const refresh = async (force) => {
       if (edited && !force) return;
       const mine = ++seq;
-      ready = false; // the old text must not go out while the new one is written
+      ready = false; writing = true; // the old text must not go out while the new one is written
       try {
         const d = await call({ action: 'draft', ...getDraftBody() });
         if (mine !== seq) return; // a later draft is on its way
+        writing = false;
         bodyEl.value = d.body;
         if (!subjectEdited || force) subjEl.value = d.subject;
         edited = false; subjectEdited = subjectEdited && !force; ready = true;
@@ -303,15 +304,16 @@
         if (msgEl) msgEl.innerHTML = '';
       } catch (err) {
         if (mine !== seq) return;
-        ready = false;
+        writing = false;
         if (msgEl) errBox(msgEl, `Could not write the email: ${err.message}. Press "Rewrite from the booking details" to try again.`);
       }
     };
     refresh.isReady = () => ready && !!bodyEl.value.trim();
+    refresh.isWriting = () => writing;
     ov.querySelector('.js-refresh').addEventListener('click', () => refresh(true));
     return refresh;
   }
-  const notReady = (msg) => errBox(msg, 'The email has not been written yet. Press "Rewrite from the booking details", or type it.');
+  const notReady = (msg, refresh) => errBox(msg, refresh.isWriting() ? 'Still writing the email. Try again in a moment.' : 'The email has not been written yet. Press "Rewrite from the booking details", or type it.');
   const readEmail = (ov) => ({ to: toList(ov).join(', '), subject: ov.querySelector('.js-subject').value.trim(), body: ov.querySelector('.js-body').value });
 
   // Email client booking: pick the days, check the text, send. `preselect` are booking ids just made.
@@ -344,7 +346,7 @@
       const btn = ov.querySelector('.js-send');
       const picked = ids();
       if (!picked.length) { errBox(msg, 'Tick at least one day.'); return; }
-      if (!refresh.isReady()) { notReady(msg); return; }
+      if (!refresh.isReady()) { notReady(msg, refresh); return; }
       btn.disabled = true; btn.textContent = 'Sending...';
       try {
         await call({ action: 'email_booking', assignmentIds: picked, ...readEmail(ov) });
@@ -400,7 +402,7 @@
       const btn = ov.querySelector('.js-go');
       const m = move();
       if (!m.date || !m.start || !m.end || m.end <= m.start) { errBox(msg, 'Pick the day and a finish after the start.'); return; }
-      if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
+      if (emailTick.checked && !refresh.isReady()) { notReady(msg, refresh); return; }
       // the new day or times landing on someone's grey "Not available" time (item 145) asks first
       const was = daySpan(own), keep = m.start === was.start && m.end === was.end;
       const clear = await clearOfAway(own.map((r) => ({ ...r, assignment_date: m.date, start_time: keep ? hhmm(r.start_time) : m.start, end_time: keep ? hhmm(r.end_time) : m.end })));
@@ -557,7 +559,7 @@
       if (problem) { errBox(msg, problem); return; }
       const { clashes } = await checkOfferAvailability(ov);
       if (clashes) { errBox(msg, 'One of the dates clashes with a booking or leave. Change or remove it.'); return; }
-      if (!refresh.isReady()) { notReady(msg); return; }
+      if (!refresh.isReady()) { notReady(msg, refresh); return; }
       btn.disabled = true; btn.textContent = 'Sending...';
       try {
         await call({ action: 'offer', offer: o, ...readEmail(ov), toName: S.recipient.name || '' });
@@ -608,7 +610,7 @@
         const { clashes } = await checkOfferAvailability(ov, going);
         if (clashes) { errBox(msg, 'One of the dates clashes with a booking or leave. Change or remove it.'); return; }
       } else if (!emailTick.checked && !confirm(`Cancel ${fmtDay(g.date)} without telling the client?`)) return;
-      if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
+      if (emailTick.checked && !refresh.isReady()) { notReady(msg, refresh); return; }
       btn.disabled = true; btn.textContent = 'Cancelling...';
       try {
         await call({ action: 'cancel', assignmentIds: ids, email: emailTick.checked, ...(emailTick.checked ? readEmail(ov) : {}), offer, toName: S.recipient ? S.recipient.name : '' });
