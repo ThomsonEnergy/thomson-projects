@@ -1,6 +1,6 @@
-# 204. Regular hours on the staff page: late starts and early finishes, set once
+# 204. Regular hours on the staff page and Schedule
 
-**Status:** Planned 23 Dec 2026, waiting on Cooper's yes.
+**Status:** Waiting on Cooper's yes.
 
 **Stage:** waiting on you
 
