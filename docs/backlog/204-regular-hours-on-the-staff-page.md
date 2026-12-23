@@ -14,13 +14,15 @@ Cooper, 23 Dec 2026: "some guys on the crew who have kids and on particular days
 
 **The plan**
 
+Mock-ups on the test site page: `docs/mockups/204/staff-card.webp`, `edit-hours.webp`.
+
 1. **A Regular hours card on the staff page's Overview tab**, near Leave. Monday to Friday, one line each: Starts, Finishes, Reason. A normal day reads "7:00 to 3:30" in the muted colour, so only the different days stand out: "Tue: from 9:00, school drop off". Admin and Finance (who can open the page) get Edit at the top of the card; it opens the five lines filled in and one Save does the whole week. The person sees their own card, read only.
 2. **Reason is needed** on any day that is not normal, because it is what the pop-up says. A line under the boxes says the crew can see it on the Schedule, so "School drop off" is enough.
 3. **Save does the rest, all or nothing** (one database function, `staff_regular_hours_save`): each different day is a weekly Not available repeat, the same rows the Schedule makes now, kept 8 weeks ahead every night, public holidays and approved leave skipped. A changed day stops the old repeat from today and starts the new one; a day set back to normal clears from today; a day not touched is left alone, dates taken off by hand included. Past days stay as they were.
 4. **One truth.** The card reads the live repeats, so grey time set on the Schedule shows on the card and the other way round. Something that is not a late start or early finish (Wednesday 11:00 to 1:00) is listed under the five lines as it is, and is changed on the Schedule as now.
 5. **Jobs already booked over it are named when it is saved** (as the TAFE sheet does): "Already booked in this time, nothing was moved: Tue 6 Jan, J1234, 7:00 to 3:30", each opening that day on the Schedule.
 6. **A late start covers everything before it and an early finish everything after it.** Today grey ends at 3:30, so a 3:30 to 5:00 booking for someone who leaves at 2:30 is not asked about. The one overlap check (`scheduleAwayOverlaps`) treats "Not in till" and "Gone from" as open ended. The same rule goes in the job's Book people, Sparky's booking card and the times offered to a client.
-7. **The Add task hole closes:** "Also put this on their Schedule" asks like every other booking. It goes in the one Add task screen item 201 is building, so this waits for 201 to be on `staging`.
+7. **The Add task hole closes:** "Also put this on their Schedule" asks like every other booking. It goes in the one Add task screen item 201 built (on `staging` since 24 Dec 2026).
 
 **The pop-up offers the fix (24 Dec 2026).** Today it is OK or Cancel: "Dave on Tue 5 Jan: not in till 9am - School drop off. Book anyway?" It becomes one box with three buttons, the same one item 205 uses for a job over a meeting:
 - **Start at 9:00** (or **Finish at 2:30** for an early finish), the main button: the booking is made with that person's time moved, the others on it as typed.
@@ -46,7 +48,7 @@ Someone away for all of the booking's hours, or in the middle of it, gets Book a
 
 Touches: `public/staff.html`, new `public/js/regular-hours.js`, new `public/js/booking-check.js` (the pop-up), `public/js/supabase-client.js`, `public/schedule.html`, `public/js/schedule-menu.js`, `public/js/job-schedule.js`, `public/meetings.html`, `public/js/book-people.js`, `public/js/job-tasks.js` (new in item 201), `netlify/functions/_shared/ai-actions.js`, one migration (`staff_regular_hours_save` new, `time_offer_person_busy` changed), `docs/spec/A41-schedule-not-available.md`
 
-Overlaps: item 201 (Cooper, PR 1239, building) makes `js/job-tasks.js`: build after it is on `staging`. Batch 199 is on `staging` since 24 Dec 2026. PR 1158 (item 15, Jasper) only changes a version number in `staff.html`. Item 205 (standing meetings, Cooper) is built in the same chat straight after this one.
+Overlaps: item 201 (Cooper, PR 1239) made `js/job-tasks.js` and is on `staging` since 24 Dec 2026: branch from there. Batch 199 is on `staging` since 24 Dec 2026. PR 1158 (item 15, Jasper) only changes a version number in `staff.html`. Item 205 (standing meetings, Cooper) is built in the same chat straight after this one.
 
 Kind: feature into `staging`; migration yes (two functions, no new table, no data changed); money, stock, RLS and payroll no.
 

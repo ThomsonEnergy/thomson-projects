@@ -16,6 +16,8 @@ Cooper, 23 Dec 2026: "Is there a way we can book meetings like a standing Wednes
 
 **The plan**
 
+Mock-ups on the test site page, made-up names: `docs/mockups/205/week.webp`, `group-and-pop-up.webp`.
+
 1. **"+ Group" at the top of the Schedule**, every view and on the phone. One panel: what it is (Meeting to begin with, or Maintenance, Training, Admin), name, day, start, finish, where, who, and Every week (ticked to begin with) or just once. One Book puts it on everyone.
 2. **Who:** three buttons, Everyone, Tradesmen, Apprentices, then a tick for each person. The groups come from the job title on the staff card (an apprentice or trade assistant title is Apprentices, any other electrician title is Tradesmen, office titles are in neither), so a new starter joins by themselves, someone who leaves drops off, and an apprentice who finishes their time moves across when their title changes. People ticked or unticked by hand on top of a group stay that way.
 3. **People who cannot be there are left out by themselves and named.** A public holiday, approved leave or a TAFE day skips that week for that person. Someone whose regular hours are grey then (item 204: "not in till 9am, school drop off") starts unticked with the reason beside their name, and can still be ticked.
