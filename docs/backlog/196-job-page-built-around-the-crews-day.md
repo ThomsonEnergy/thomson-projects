@@ -1,6 +1,6 @@
 # 196. Job page built around the crew's day: checklist, scope, photos, gear, times
 
-**Status:** Planned 23 Dec 2026 (Cooper), mock-ups sent, waiting on yes and one answer (below).
+**Status:** Planned 23 Dec 2026 (Cooper), mock-ups sent, waiting on yes, with the Before leaving rule below.
 
 **Stage:** waiting on you
 
@@ -38,7 +38,11 @@ Part C, gear and clock-out:
 Part D, the laptop:
 12. Four columns: checklist, the job (summary, notes, key people), today on site (clock, photos, gear, site reports), the office (needs attention, then one line each for the rest, latest activity). Empty groups and explanations go. 15 tabs become 8 and More. The money strip is not touched.
 
-**Question for Cooper:** today "Prejob / office" mixes office jobs (order the inverter) with crew jobs (load the cable). Suggested: a group of its own, "Before leaving for site", so the crew's morning list holds only what is theirs. Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value). Without it the crew see every Prejob task that is not given to an office role.
+**What goes in "Before you leave" (Cooper asked, 23 Dec 2026):** not the whole Prejob / office group. About 170 of those were made in 60 days: a big share are "Follow up PO ..." lines, plus ordering, paying and booking. The crew's own ones sit among them, mostly given to nobody ("Bring SMA crimper", "Grab gear on job shelf", "Bring multimeter and IR tester", "contact Tom when going to the job"). Suggested, waiting on Cooper's yes:
+- A group of its own on the job, **Before leaving**, next to Prejob / office, On site and Handover. Only that group shows in amber to the crew.
+- A task typed into Prejob / office that starts with bring, grab, pack, load, take or pick up, or says "when going" or "on job shelf", goes to Before leaving by itself, and the screen says so with one tap to put it back. PO follow-ups and the tasks the app makes stay in Prejob / office.
+- Anything can be moved between groups (Move to). Open Prejob tasks are sorted once by the same rule, and Cooper sees that list before it runs.
+- Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value).
 
 **Done means:**
 - As staff on a phone at a job with "Before leaving" tasks: the list is open and amber at the top; tick them all and it is one green line with On site checklist on top.
