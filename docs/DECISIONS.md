@@ -10,8 +10,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 210 built, straight to the live site on his word: an amber spark runs once around the comment a notification opens, in 2 seconds, with a trail and sparks, in place of the flashing ring. Spec A19.
 - 24 Dec 2026 (Cooper): item 197 is being built on its own. It owns My Day's clock-in box (205 leaves it alone): nothing booked, everyone chooses, apprentices too. Clock-out asks again when gear is unsaved on the phone. Backlog 197.
-- 24 Dec 2026 (Cooper): new item 210: an amber spark runs around the comment you land on, once in 2 seconds, with a trail and sparks, in place of the flashing ring. Mockup in `docs/mockups/210/`. Approved, being built for `staging`.
 - 24 Dec 2026 (Cooper): items 205, 206 and 207 are built now, ahead of Jasper's 165. Notes for Jasper on what changed, and that 165's migration needs a new number, are at the bottom of item 165's file.
 - 24 Dec 2026 (Cooper): item 197 (job page, Home, My Day, Stock) is ready to build, on its own and next. It does not wait for item 165; items 205, 206 and 208 come after it.
 - 24 Dec 2026 (Cooper): item 209 built (PR 1282, migration 20270218000000): one notification per comment, it opens at the comment with an amber ring flashing for 2 seconds, and the top bar windows swap. Spec A19.

@@ -14,7 +14,7 @@
 // (supabaseClient, escapeHtml, friendlyError, showToast, loadJsOnce) first.
 // A post or comment with someone tagged can be Urgent (items 162 and 187, js/urgent.js, loadUrgent).
 // A link with ?post=<id> (and &comment=<id>) opens the feed at that post with its comments showing,
-// an amber ring flashing around it (js/land-on.js).
+// an amber spark running around it (js/land-on.js).
 // Writes feed_posts (create_feed_post, edit_feed_post, delete), feed_likes,
 // feed_comments (insert, edit_feed_comment), feed_mentions (comment tags,
 // seen_at) and project_photos (photos added from the composer).
@@ -401,7 +401,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
   const onDrawn = opts.onDrawn || (() => {});
   if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn({ posts, seenIds: [] }); return; }
 
-  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadJsOnce('/js/land-on.js?v=1', () => typeof landOn === 'function').catch(() => {})]);
+  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadJsOnce('/js/land-on.js?v=2', () => typeof landOn === 'function').catch(() => {})]);
   const staff = people.filter(p => p.id !== opts.myUserId);
   const postIds = posts.map(p => p.id);
   const [{ data: likes }, { data: comments }, { data: mentions }, { data: postPhotos }] = await Promise.all([
