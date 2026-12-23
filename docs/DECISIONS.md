@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197, all tasks sit together: Other tasks goes straight under the two crew lists, laptop and phone. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 final mock-ups, phone and laptop, are in `docs/mockups/197/`. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 has one kind of task: gear is an ordinary task or subtask on the Before you leave list, with one Add task screen and one opened panel everywhere, ticking rules as now. Mock-ups 40 to 42. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 adds tasks on one screen, What needs doing and What do they need to bring; leave the first empty to just bring gear, no heading. Gear is entered like Gear used and takes no stock. Mock-ups 33 to 35. Backlog 197.
