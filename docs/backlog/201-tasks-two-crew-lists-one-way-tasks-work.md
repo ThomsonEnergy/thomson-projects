@@ -94,4 +94,4 @@ Test on staging: staff@staging.test on a phone: a job, + Add on On site with two
 
 Simpler: nobody works out which list or which kind of task to use, and gear is in one place in the morning. Adds no switch.
 
-Best model: Opus 5.6, effort high, because it mostly moves what exists; the migration at max (Fable first if the account has it).
+Best model: Opus 5.6, effort high, because it mostly moves what exists; the migration at xhigh. Cooper's builds stop at `xhigh` (Extra), never `max` (23 Dec 2026), agents included.

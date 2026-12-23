@@ -42,6 +42,7 @@ Fable is the first choice wherever the table says Fable. Some subscriptions (Coo
 
 - **Planning:** plan on Fable. If the chat cannot switch to Fable, or the account has no Fable left, plan on Opus at `high` (`max` for money, stock, RLS or migrations) and say so in the `Best model:` line.
 - **Agents:** call the Fable parts with Fable. If that agent call fails because the model is not available on the account (no access, no credits, usage limit), check `git status` for anything it half wrote, keep or undo it, then run the same part again with `model: opus` and `effort: max`. Never stop the build over it.
+- **Cooper's chats never use `max` (Cooper, 23 Dec 2026):** wherever this page, a plan or an agent file says `max`, his chats use `xhigh` (Extra), agents included.
 - **Say so:** the final reply names any part that ran on Opus instead of Fable, so the owner can ask for a Fable review of it later.
 
 ## Why
