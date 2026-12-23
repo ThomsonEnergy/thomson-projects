@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): items 204, 205, 206 and 207 approved as drawn, ready to build. Build order 204, 205, 206, 207. A job dragged onto the Schedule finishes at 3:00 pm; the other booking forms keep 3:30.
 - 24 Dec 2026 (Cooper): item 207 also opens a booking's right click menu when the mouse rests on it for about half a second, never while passing over. Right click stays. Waiting on his yes.
 - 24 Dec 2026 (Cooper): new item 207: a Find a job box at the top of the Schedule, drag a job onto a person's day and it fills their free time (to 3:00 pm), client not told unless Inform client is tapped. Mock-ups done. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 204 also gets a "Regular hours" button at the top of the Schedule: the crew's odd days in one list, tap a person to change theirs. Mock-up added. Waiting on his yes.
