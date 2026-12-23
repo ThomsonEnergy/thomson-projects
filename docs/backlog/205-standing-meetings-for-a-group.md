@@ -1,6 +1,6 @@
 # 205. Standing meetings and group time: book a group once, every week
 
-**Status:** Planned 23 Dec 2026, waiting on Cooper's yes and one answer (a job over a meeting, below).
+**Status:** Planned 23 Dec 2026, being finalised with Cooper (his answers of 24 Dec 2026 are in), waiting on his yes.
 
 **Stage:** waiting on you
 
@@ -12,7 +12,7 @@ Cooper, 23 Dec 2026: "Is there a way we can book meetings like a standing Wednes
 
 **What is there now.** Meeting is a kind of booking on the Schedule and can repeat every week (item 125, live since 4 Dec 2026), but for one person at a time: a toolbox for 11 people is 11 double-clicks, and moving it to 7:30 is 11 more. The Meetings page (`meetings.html`) is a separate thing, for recording and notes, and puts nothing on the Schedule. Read-only count from production, 23 Dec 2026: no meetings and no weekly repeats of any kind on the Schedule.
 
-**Wednesday is two groups at once (Cooper, 23 Dec 2026):** "it will be common for the tradesman to have an operations meeting and the apprentices will be expected to catch up on cleaning vehicles and their tags on TEops. Should they be scheduled to maintenance or something like that?" Yes, Maintenance: it is already a kind of booking and of clocked time (169 shifts by 6 people in the last 90 days), it goes to Xero as Maintenance and never on a job's cost. So the panel books any group time, not only a meeting: two bookings on a Wednesday, set once each. "Tags" is to be confirmed with Cooper (test and tag on tools, or tasks); it only changes the words on the booking. The Tools page has 1 tool and no test and tag dates on 23 Dec 2026.
+**Wednesday is two groups at once (Cooper, 23 Dec 2026):** "it will be common for the tradesman to have an operations meeting and the apprentices will be expected to catch up on cleaning vehicles and their tags on TEops. Should they be scheduled to maintenance or something like that?" Yes, Maintenance: it is already a kind of booking and of clocked time (169 shifts by 6 people in the last 90 days), it goes to Xero as Maintenance and never on a job's cost. So the panel books any group time, not only a meeting: two bookings on a Wednesday, set once each. By "tags" he means comments they were tagged in that need a follow-up or an answer (24 Dec 2026): that is item 206.
 
 **The plan**
 
@@ -22,12 +22,20 @@ Cooper, 23 Dec 2026: "Is there a way we can book meetings like a standing Wednes
 4. **Change it once.** Click the meeting on anyone's row, Edit meeting: the same panel, filled in. A new time, place or person changes this week's and every later one for everybody; past ones stay as they were.
 5. **Take it off:** Just this week (no toolbox this Friday), or This and all after, for everyone. Taking one person off one week is Delete on their row, as now.
 6. **Told once:** "You are booked every Friday: Toolbox, 7:00 to 7:30", not once a week, and once more if the time changes. It shows on Home and My Day.
-7. **Clocking in to it is right by itself.** Today My Day's quick button for any booking with no job reads "General / Office" and clocks Admin, whatever was booked, so an apprentice booked on Maintenance would be down as Admin unless they changed the box. The button reads what was booked ("Maintenance: Clean vehicles") and picks that kind; a meeting is still clocked as Admin. The pay is the same either way.
+7. **Apprentices clock Maintenance, not Admin (Cooper, 24 Dec 2026: "I don't want to allocate their time to it unless they are actually doing admin").** Wherever the app picks the kind of time before anyone has chosen, someone with an apprentice or trade assistant title starts on Maintenance: My Day's clock-in, a missed entry on Timesheets, and time with no job added to their row on the Schedule. Admin is still in the list for the odd time it is true. Tradesmen and the office start on Admin, as now. Last 90 days, that group: 130 Maintenance shifts, 3 Admin.
+   - What was booked comes first: today My Day's quick button for any booking with no job reads "General / Office" and picks Admin whatever was booked. It reads "Maintenance: Clean vehicles" and picks that.
+   - A meeting is clocked as Admin for tradesmen, as now, and as Maintenance for apprentices, so the Friday toolbox does not put them on Admin.
 8. **On the day, the Meetings page has it ready:** today's meeting sits at the top with its name and people filled in, so notes or a recording start with one tap.
 
-**Waiting on Cooper: a job booked over a meeting.** With a 7:00 meeting every Wednesday, a 7:00 job that day overlaps it for everybody. Suggested: the job keeps its time, both show side by side, and nothing asks, or a pop-up would come up on every Wednesday booking and people would stop reading it. The other way is to ask each time, like grey time. Either way a client's time offer stops counting a meeting as busy: today a 7:00 Wednesday meeting would take every Wednesday morning off the times a client can pick.
+**A job booked over a meeting asks (Cooper, 24 Dec 2026: "yes, I want it to show a pop-up because if I have booked a meeting then a job should start half an hour or an hour after that").** The same box as item 204: "Dave and Sam on Wed 6 Jan: Operations meeting, 7:00 to 7:30. Start the job after it?"
+- **Start at 7:30** (main button): those in the meeting start when it finishes, the job's finish time stays, and anyone on the job who is not in the meeting keeps 7:00.
+- **Keep 7:00**, or **Cancel**.
+- The job starts when the meeting finishes, so a meeting that needs an hour is booked for an hour.
+- It asks for any time with no job: Meeting, Maintenance, Training, Admin and TAFE. Booking a job for a week asks once, and only the days with a meeting move.
+- **The other way round:** booking or moving a meeting onto jobs already there names them, with one button, "Start them at 7:30". A job whose client was already told a time is marked, and goes back to not informed if moved, as any change of time does now.
+- **Times offered to a client:** the first day still shows red with the reason, as now, so the office offers 7:30 or another day. A meeting on a later day of a longer job no longer blocks it: that day starts after the meeting by itself.
 
-**Not changed:** a meeting is clocked as Admin, as now. Pay, timesheets and Xero are not touched. Weekly or once only; fortnightly or monthly can come later if one is needed.
+**Not changed:** a tradesman's meeting is clocked as Admin, as now. How hours, pay and the Xero push work. Weekly or once only; fortnightly or monthly can come later if one is needed.
 
 **Done means**
 
@@ -37,18 +45,19 @@ Cooper, 23 Dec 2026: "Is there a way we can book meetings like a standing Wednes
 4. Untick one person, Save: it goes from their row only. Take off, Just this week: gone for everyone that Friday and still there the next.
 5. Log in as a crew member: one notification, and it shows on Home. No + Group button.
 6. On the day, Meetings shows it at the top; one tap opens it with the name and people filled in.
-7. A client time offer still has that Friday morning to pick.
+7. Drag a 7:00 job onto someone in the 7:00 meeting: it asks. Start at 7:30 books it 7:30 to its own finish, Keep 7:00 books both, Cancel does nothing. A three day job from Tuesday offered to a client can still be picked with the Wednesday meeting in it.
 8. Wednesday: + Group, Meeting, "Operations meeting", Tradesmen; then + Group, Maintenance, "Clean vehicles", Apprentices, same time. Each person has only their own. An apprentice's My Day has a "Maintenance: Clean vehicles" button that clocks Maintenance.
+9. As an apprentice with nothing booked, My Day's kind of time and a missed entry on Timesheets both start on Maintenance; as an electrician they start on Admin.
 
-**For the build chat:** new table `schedule_meetings` (kind, title, place, first date, times, group, people added or left out by hand, repeats, last date, dates left out), read by active staff, written only by two functions, `schedule_meeting_save` and `schedule_meeting_remove` (`is_pricing_role()`, all or nothing). `schedule_repeats` and `schedule_assignments` get `meeting_id` (indexed); each person keeps their own repeat row, so the nightly `schedule_repeat_fill` does the work and first brings the people of each group up to date. A once only meeting is bookings with no repeat. `time_offer_person_busy` is changed once, for this and item 204 together. The panel is a new `js/schedule-meeting.js`, loaded with `loadJsOnce` (`schedule.html` has a page budget). A single Meeting made from the double-click box still works as now; its box points to + Group for more than one person. Take the next free migration number after item 204's.
+**For the build chat:** new table `schedule_meetings` (kind, title, place, first date, times, group, people added or left out by hand, repeats, last date, dates left out), read by active staff, written only by two functions, `schedule_meeting_save` and `schedule_meeting_remove` (`is_pricing_role()`, all or nothing). `schedule_repeats` and `schedule_assignments` get `meeting_id` (indexed); each person keeps their own repeat row, so the nightly `schedule_repeat_fill` does the work and first brings the people of each group up to date. A once only meeting is bookings with no repeat. `time_offer_person_busy` and `book_time_offer` are changed once, for this and item 204 together. Who counts as an apprentice is one function used by the group buttons and the starting kind of time. An entry already saved never has its kind changed. The panel is a new `js/schedule-meeting.js`, loaded with `loadJsOnce` (`schedule.html` has a page budget). A single Meeting made from the double-click box still works as now; its box points to + Group for more than one person. Take the next free migration number after item 204's.
 
-Touches: `public/schedule.html`, new `public/js/schedule-meeting.js`, `public/js/schedule-menu.js`, `public/js/schedule-repeat.js`, `public/js/book-people.js`, `public/meetings.html`, `public/my-day.html` (the quick clock-in button), `netlify/functions/_shared/ai-actions.js`, one migration (`schedule_meetings`, `meeting_id` on two tables, two new functions, `schedule_repeat_fill` and `time_offer_person_busy` changed), `docs/spec/A37-schedule-week-view-and-booking-menu.md`
+Touches: `public/schedule.html`, new `public/js/schedule-meeting.js`, `public/js/schedule-menu.js`, `public/js/schedule-repeat.js`, `public/js/book-people.js`, `public/meetings.html`, `public/my-day.html` (the quick clock-in button, the starting kind), `public/timesheets.html` (the starting kind of a missed entry), `public/js/supabase-client.js`, `public/js/booking-check.js` (from item 204), `public/js/job-schedule.js`, `netlify/functions/_shared/ai-actions.js`, one migration (`schedule_meetings`, `meeting_id` on two tables, two new functions, `schedule_repeat_fill`, `time_offer_person_busy` and `book_time_offer` changed), `docs/spec/A37-schedule-week-view-and-booking-menu.md`
 
-Overlaps: item 204 (Cooper, same yes: one chat, 204 first, because the people list reads the grey hours). Batch 199 (Cooper, PR 1241, building) changes `ai-actions.js`: first. Item 17 (ready, Cooper) changes another part of `meetings.html`. Item 197 (Cooper, not started) and item 165 (Jasper) change other parts of `my-day.html`. PR 1158 (item 15, Jasper) only changes a version number.
+Overlaps: item 204 (Cooper, same yes: one chat, 204 first, because the people list reads the grey hours and the pop-up is made there). Item 206 follows (`my-day.html`). Batch 199 is on `staging` since 24 Dec 2026. Item 17 (ready, Cooper) changes another part of `meetings.html`. Item 197 (Cooper, not started) and item 165 (Jasper) change other parts of `my-day.html`. PR 1158 (item 15, Jasper) only changes a version number.
 
-Kind: feature into `staging`; migration yes; RLS yes, only for the one new table (read only for active staff, no existing rule changed); money, stock and payroll no (My Day only picks the kind already booked; hours and pay save as now).
+Kind: feature into `staging`; migration yes; RLS yes, only for the one new table (read only for active staff, no existing rule changed); money, stock and payroll no (only which kind of time is picked to begin with; hours, pay and the Xero push save as now).
 
-Size: medium, 3 to 4 hours of chat build time, one PR (with item 204 about 4.5 to 6.5 hours).
+Size: medium, 3.5 to 5 hours of chat build time, one PR.
 
 Test on staging: admin@staging.test, Schedule, + Group, Friday, Everyone, Book, then Week view on the next Friday. No outside keys needed.
 
