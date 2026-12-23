@@ -904,6 +904,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **sm8-import-lines** [requireAdmin]: Admin only. Second half of the ServiceM8 import dry run: after sm8-import-preview.js lists the open jobs, the review screen sends them here a few at ... Called by: sm8-import.html. Shared: get-integration-key, require-admin, sm8-import.
 - **sm8-import-preview** [requireAdmin]: Admin only. The dry run for the ServiceM8 open-jobs import: reads every active Work Order job (and recent open quotes) from ServiceM8 and shows how ... Called by: sm8-import.html. Shared: require-admin, sm8-import.
 - **sm8-staff** [requireAdmin]: Admin only. Matches each ServiceM8 staff member to a TEops person, so the ServiceM8 import (sm8-copy-attachments-background.js) can put their ... Called by: sm8-import.html. Shared: auth-users, get-integration-key, require-admin, sm8-import.
+- **sort-job-task** [requireActiveUser]: The Add task screen's helper (backlog item 201, js/job-tasks.js). Called by: nothing found. Shared: get-integration-key, job-task-sort, require-active-user.
 - **submit-review**: an emailed "Ask for a review" link. Called by: review.html. Shared: require-admin.
 - **suggest-prebuild-components** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Guesses the labour and material components a prebuild needs from its name and client description ... Called by: js/prebuild-form.js. Shared: claude-json, get-integration-key, require-pricing-role.
 - **suggest-quote-option** [requirePricingRole]: The option pick (backlog item 133 part 3): drafts which option on a quote's proposal suits this job and why. Called by: js/quote-option-advice.js. Shared: agent-log, claude-json, get-integration-key, meeting-ai, require-pricing-role.
@@ -957,7 +958,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **calc**: A small, safe calculator for the AI assistant. It parses the expression itself (no eval / Function), so all it can ever do is arithmetic. Used by: _shared/sparky-tools.
 - **chat-ai**: Sparky in team chat (docs/AI_AGENTS_PLAN.md "Chat agents"): - Tagger: every new message is matched to a job. Used by: chat-ai-background.
 - **check-caller**: Is the person calling a Netlify function a real, active staff member, and what is their role? The one staff check behind requireActiveUser ... Used by: 7 files.
-- **claude-json**: The request body for every Claude call. Text cut by character count (clip, slice) can end on half an emoji: JavaScript strings are UTF-16, an emoji ... Used by: 29 files.
+- **claude-json**: The request body for every Claude call. Text cut by character count (clip, slice) can end on half an emoji: JavaScript strings are UTF-16, an emoji ... Used by: 30 files.
 - **client-abns**: The background ABN search for clients (backlog item 110 point 8). Used by: client-cleanup, client-cleanup-background.
 - **client-duplicates**: The client duplicate scan (backlog item 110). Rules first put likely pairs side by side (same ABN, email, phone or name, or one name inside the ... Used by: client-cleanup, client-cleanup-background.
 - **client-ip**: The caller's address as Netlify reports it (its own header first, which a visitor cannot set, then the forwarded-for list). Used by: portal-login, record-login.
@@ -974,7 +975,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **fixed-variation-lines**: A fixed-price variation's lines (job_variation_entries.fixed_lines), priced the way a quote stage is (backlog item 43, 4 Nov 2026): labour hours x ... Used by: _shared/approve-variation, create-variation.
 - **formbay-sync**: Formbay forms (solar PV, battery BSTC, and the two together) and the job they belong to (item 101). Used by: formbay-create-form, formbay-poll-background, formbay-sync.
 - **formbay**: Formbay (STC forms): the one place that talks to Formbay's Server API (trading.formbay.com.au). Used by: _shared/formbay-sync, formbay-create-form, formbay-poll-background, formbay-sync.
-- **get-integration-key**: Fetches a third-party integration key (ServiceM8, Anthropic, Pylon, ...) from the api_keys table instead of a baked-in environment variable, so an ... Used by: 50 files.
+- **get-integration-key**: Fetches a third-party integration key (ServiceM8, Anthropic, Pylon, ...) from the api_keys table instead of a baked-in environment variable, so an ... Used by: 51 files.
 - **github-docs**: Reads this repo on GitHub for the Build board (backlog items 149, 155 and 164): one file on a branch, and the open pull requests with their "check" ... Used by: get-build-board.
 - **gmail-sync**: Gmail -> email_threads / emails sync, shared by sync-gmail.js (the every-5-minutes schedule) and sync-gmail-now.js (the "Sync now" buttons). Used by: 11 files. Calls: `mailbox-work-background`.
 - **google-client**: Gmail API client. sales@thomsonenergy.com.au (the shared Sales inbox) is connected via a normal Google OAuth consent screen (log into sales@ once ... Used by: 17 files.
@@ -984,6 +985,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **invoice-items**: Stock materials and prebuilds added straight onto an invoice while it's being built (do-and-charge jobs, see openInvoiceActualCostsPanel in ... Used by: create-invoice, update-invoice-lines.
 - **job-actuals**: What a job has actually cost and what it should be invoiced for, per cost centre: the hours clocked (at each person's sell rate, split into Schedule ... Used by: _shared/portal-data, get-invoiceable-actuals, jobs-left-to-invoice.
 - **job-plan**: The job plan's server side (backlog item 92). One place for: placeJobWindow a quote was approved: the job goes in the first gap that fits and the ... Used by: _shared/approve-variation, _shared/create-job-from-quote, create-variation, plan-email, remind-client-bookings.
+- **job-task-sort**: The Add task helper (backlog item 201). Two small questions to the AI: sortJobTask(apiKey, { said, list }) what a person said or typed on the Add ... Used by: sort-job-task.
 - **knowledge-reader**: Knowledge Base background reader (docs/PROJECT_SPEC.md A26, migration 20261104010000). Used by: read-knowledge-background. Calls: `read-knowledge-background`.
 - **labour-bands**: Schedule of Rates bands for billing a clocked shift to a client on a no-quote job (not wages: that is compute-labour-cost.js). Used by: _shared/job-actuals, _shared/portal-data.
 - **lead-rewards**: Lead rewards as Xero credit notes (backlog item 74b, step 3b part 2; credits only, owner 20 Nov 2026). Used by: 7 files.
@@ -1013,7 +1015,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **rate-cards**: Charge rate levels and commercial agreements (items 46 and 48): a quote or job has a level (rate_cards, projects.rate_card_id), a percent of the ... Used by: 7 files.
 - **referrals**: The referral link (backlog item 74b, step 3a: no money). A client's private link refer.html?r=<clients.referral_token> sends us work with no login ... Used by: _shared/portal-data, refer.
 - **regenerate-invoice-pdf**: Asks generate-client-document-pdf to remake an invoice's PDF, so a PDF that was made while the invoice was unpaid gets its PAID stamp as soon as the ... Used by: _shared/lead-rewards, airwallex-webhook, update-invoice-details, xero-webhook. Calls: `generate-client-document-pdf`.
-- **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. running AI extraction on a ... Used by: 41 files.
+- **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. running AI extraction on a ... Used by: 42 files.
 - **require-admin**: Shared helper for admin-only Netlify functions. Used by: 74 files.
 - **require-finance-role**: Like requirePricingRole, but narrower - Admin/Finance only, no Sales. Used by: 13 files.
 - **require-internal**: Server-to-server calls between this site's own functions (a sync starting a background worker, the PDF warmer, the chat sweep, the invoice PDF ... Used by: 28 files.
