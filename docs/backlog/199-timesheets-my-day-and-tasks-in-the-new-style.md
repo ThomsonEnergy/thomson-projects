@@ -19,7 +19,13 @@ Looked at on the test site on a phone and a laptop, with read-only counts from p
 
 Leave alone: Schedule (redone in item 158), and Home.
 
-**For Jasper:** the team side of Timesheets that pay runs from (Team timesheets, the "Timesheets need fixing" list, leave approvals, the Xero push). One suggestion for it: list a booked day with no time under "Timesheets need fixing", which today covers overlaps, a clock left running and LAHA answers. Goes with items 108 and 195.
+**Rules for this item (Cooper, 23 Dec 2026: "keep all the original functionality for everything and if it touches financials then leave it to Jasper and fable").**
+
+- Every button, field, filter, link and message on each page today still works after. The plan lists them page by page against the live page before any mock-up, as item 197 does, and the build checks the same list.
+- Cooper's part is how the pages look and what is filled in to start with. How hours, breaks, stages, rates, leave and LAHA are worked out or saved does not change. Anything that needs that to change moves to Jasper's part.
+- Stock is order on the page only: costs, prices, POs, pricelists and stock counts are not touched.
+
+**For Jasper, on Fable:** the team side of Timesheets that pay runs from (Team timesheets, the "Timesheets need fixing" list, leave approvals, the Xero push). One suggestion for it: list a booked day with no time under "Timesheets need fixing", which today covers overlaps, a clock left running and LAHA answers. Goes with items 108 and 195.
 
 Overlaps: item 197 (My Day and the task panel, build that first), 108 and 195 (`timesheets.html`), 169 (`my-day.html`, on `staging`).
 
