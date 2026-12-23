@@ -1,12 +1,29 @@
-# 17. Ease of use: last two rounds (invoicing, office, public pages, login, HR)
+# 17. Ease of use: last two rounds (login, chat, crew details, office pages)
 
-**Status:** Deliveries 5 and 6 to build. Check the October list again first (`docs/UX_REVIEW.md`).
+**Status:** 28 small fixes left, rechecked 23 Dec 2026. Waiting on yes. The money ones are item 195.
 
-**Stage:** planned
+**Stage:** waiting on you
 
 **Title until 23 Dec 2026:** User-friendliness upgrades (whole-app review) (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
 **Summary:** User-friendliness upgrades (whole-app review)
+
+## What is left (checked against the code 23 Dec 2026, for Cooper)
+
+Of the 47 still to build from deliveries 5 and 6 (numbers from `docs/UX_REVIEW.md`):
+
+- **Fixed since by other work, 10:** 110, 111, 112, 113, 120, 124, 133, 144, 153, 168.
+- **Money, moved to item 195 for Jasper, 9:** 114, 115, 116, 117, 118, 119, 127, 138, 145.
+- **Left here, 28:**
+  - Everyone: 147, 151, 152 (login), 150, 154, 155 (policies), 157, 166, 167 (chat), 158 (notifications), 165 (dates).
+  - The crew: 160, 161, 162, and the incident form half of 122 (the quote half is done, item 99).
+  - Office: 129, 130, 131, 132, 141, 142, 143, 148, 149, 156, 159, 163, 164.
+- Part done already: 161 (phone field type), 164 (the Photo Categories tab has gone, Job Defaults has not), 129 (no search box, and "0% invoiced" still shows).
+- 130 and 131 change `leads.html`, the page of item 168: suggested to build with it.
+
+Touches: `public/login.html`, `public/policy-update.html`, `public/incident.html`, `public/quotes.html`, `public/leads.html`, `public/clients.html`, `public/assets.html`, `public/share-licences.html`, `public/meetings.html`, `public/inbox.html`, `public/settings.html`, `public/js/document-signing.js`, `public/js/chat.js`, `public/js/feed.js`, `public/js/notifications.js`, `public/js/email-compose.js`, `public/js/hr-templates.js`, `public/js/supabase-client.js`, `public/css/style.css`
+
+Size: large, 3 to 4 hours of chat build time over 2 PRs (a guess until it is planned).
 
 **Status in full (as written 3 Dec 2026):** Owner said build all 168 in six deliveries; deliveries 1 to 4 (items 1 to 109) LIVE 19 to 20 Oct 2026, next delivery 5 (`docs/UX_REVIEW.md`)
 
