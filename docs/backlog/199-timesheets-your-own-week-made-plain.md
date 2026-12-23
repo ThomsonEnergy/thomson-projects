@@ -1,8 +1,8 @@
 # 199. Timesheets: your own week made plain
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build.
+**Status:** Building in `claude/loving-goodall-iw3eiq`.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
