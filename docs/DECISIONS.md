@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197 keeps Jasper's clock-out and Site report exactly as they are: Gear used on the job only opens that same report early. Mock-ups 4 and 5 dropped. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 planned, waiting on yes: the job page built around the crew's day (checklist and scope open at the top, gear lines sorted into Before leaving, Photo, Gear used and Clock at the thumb, one clock-out screen). Mock-ups sent. Backlog 197.
 - 23 Dec 2026 (Cooper): yes to items 17 (with its one trigger) and 196, both ready to build. Not yet: Cooper says when. 196 waits for Jasper's items 15 and 157, then 17. Backlog 17, 196.
 - 23 Dec 2026 (Cooper): item 17 planned in full: 16 fixes in one PR (crew details, incidents, chat, office), and new item 196 for the 10 on pages Jasper is changing. UX 130 and 131 moved to item 168. Waiting on yes. Backlog 17, 196.
