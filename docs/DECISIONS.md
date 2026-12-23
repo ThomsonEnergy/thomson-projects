@@ -10,7 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
-- 23 Dec 2026 (Cooper): item 197 shows the crew two lists, the rest in one Other tasks line; next visit tasks turn up in Before you leave, and work among them moves to On site when ticked. Mock-ups 30, 31. Backlog 197.
+- 23 Dec 2026 (Cooper): item 197 shows the crew two lists and nothing moves between them: work is a task on On site, its gear sits under it and is ticked in Before you leave. Next visit tasks carry with their gear. Mock-ups 30 to 32. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 keeps everything today's Tasks do, as a checked list in the plan; Before leaving ticks are kept off the invoice's work note. Mock-ups 25 to 29. Backlog 197.
 - 23 Dec 2026 (Cooper): a saved Site report should be editable, stock and job cost following the change. New item 198, for Jasper to confirm, after item 169 is live. Backlog 198.
 - 23 Dec 2026 (Cooper): item 197 Save and complete report (from Gear used) is a one second hold, not an undo, because completing takes stock and costs the job. Backlog 197.
