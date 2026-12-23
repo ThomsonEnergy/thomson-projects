@@ -65,25 +65,30 @@ Part D, the laptop:
 **What goes in "Before you leave" (Cooper asked, 23 Dec 2026):** not the whole Prejob / office group. About 170 of those were made in 60 days: a big share are "Follow up PO ..." lines, plus ordering, paying and booking. The crew's own ones sit among them, mostly given to nobody ("Bring SMA crimper", "Grab gear on job shelf", "Bring multimeter and IR tester", "contact Tom when going to the job"). Suggested, waiting on Cooper's yes:
 - On site hides gear too (Cooper, 23 Dec 2026): "3 pole busbar", "2 x 50A 3 pole cb", "4 gang black", "F connectors and tool" sit beside work like "Label all switchboards". Most have no word like "bring", so a word rule alone would miss them.
 - A group of its own, **Before leaving**: gear to bring and things to do before driving off. It is the amber list. Prejob / office stays for the office, On site is only work done there.
-- **One box to type in, sorted by itself.** The AI reads each new line (and each line of a pasted list) as gear or leaving, on-site work, or office, and puts it in that group, with one tap to move it. The app's own tasks and PO follow-ups are never sorted: they stay where they are.
-- **Not sure, or no signal or key: a line typed for the crew goes in Before leaving.** An extra line in the morning costs a glance, a missed one costs a drive back.
+- **The person says which it is by where they type** (mock-ups 33 and 34, below), so nothing they add has to be guessed. The app's own tasks and PO follow-ups are never sorted: they stay where they are.
+- **Something to bring typed as a task** ("3 pole busbar" in What needs doing, with no gear) is asked about there and then: "Is this something to bring?", one tap. With no signal or key it is not asked and stays as typed.
 - Open tasks in Prejob and On site are sorted once the same way. Cooper sees that list before it runs.
 - Needs one small migration (`job_tasks_task_type_check` takes a new `leaving` value), a small function and prompt, and an eval set made from real lines.
 
-**Two lists for the crew, and nothing moves (Cooper, 23 Dec 2026: "I don't want items to jump around on lists. People will lose track of it", mock-ups 30 to 32).** This is the layout; it replaces the five groups of mock-up 28 and the moving tick of an earlier draft.
+**Two lists for the crew, and nothing moves (Cooper, 23 Dec 2026: "I don't want items to jump around on lists. People will lose track of it", mock-ups 31 and 33 to 35).** This is the layout; it replaces the five groups of mock-up 28 and the moving tick of an earlier draft.
 - **The work is the task, its gear sits under it.** "Fix the gutter bracket" is a task on the **On site checklist** and stays there; "Long ladder" and "2 gutter brackets" are its gear. Gear is ticked in the morning, the task is ticked on site when it is done.
-- **Before you leave** is all the job's gear in one list, under "For: Fix the gutter bracket". Gear for no task in particular, and things to do before driving off, sit under "For: The whole job". The task on On site only says "Gear: 1 of 2 packed", so each line shows in one place with one tick.
-- Then one Add box and one closed line, **Other tasks (5)**: Office, Handover paperwork, Saved for next visit. Open for Admin, Finance and Sales.
-- **Adding:** "Fix the gutter bracket, need the long ladder and 2 brackets" makes the task with its gear under it. A line that is only gear goes under The whole job. On a task: "+ Gear" and, as now, "+ Subtask" for the steps of the work, which stay under it on On site.
+- **Before you leave** is all the job's gear in one list, under "For: Fix the gutter bracket". Gear for no task sits first with no heading at all. The task on On site only says "Gear: 1 of 2 packed", so each line shows in one place with one tick.
+- Each list has its own add line, "+ Bring something" and "+ Add a task", then one closed line, **Other tasks (5)**: Office, Handover paperwork, Saved for next visit. Open for Admin, Finance and Sales.
+- **Adding (Cooper, 23 Dec 2026: "the heading is the task that needs completing and the subtasks are gear needed to complete it", and "when people just need to bring materials"):** one screen, two questions.
+  - **What needs doing?** is the task, the heading. **What do they need to bring?** is its gear: add one after another, each shows as a line with an x, then Done.
+  - **Just bringing something:** leave the first box empty (it reads "Nothing, just bring gear"). The gear goes on Before you leave as plain lines, no heading, no subtasks. "+ Bring something" opens with the cursor in the gear box, "+ Add a task" in the task box, and "+ Gear" on a task opens with that task filled in.
+  - The gear box is entered the same way as Gear used: type, Say it, Photo (reads the label), or pick from a list with the same tiles, sizes, cores and lengths or metres. Same code (`gear-tiles.js`). "shed key, silicone, 1 roll of purple cable" splits at the commas on the phone, so typing works with no signal. Saying "fix the gutter bracket, need the long ladder" fills both boxes.
+  - A bring list only reminds: it never takes stock or costs the job. Only the Site report does.
+  - "+ Subtask" for the steps of the work stays as now, on On site. For next visit, who and due are under More choices.
 - **Next visit:** mark a task "For next visit" and it turns up on the next job at that address in the same two places, its gear in Before you leave and the work in On site, marked "From last visit, J...". Marking one asks what gear it needs. Today only the main task is copied (`offer_next_visit_task` takes tasks with no parent), so its gear must be copied too. Gear is ticked per job; ticking the work ticks every copy, as now.
 - Gear left unticked never stops the work being ticked: the "tick its subtasks first" rule (`job_tasks_block_parent_tick`) leaves gear out, and gear still open closes with its task.
-- After adding, one tap puts a line on the other list if the app got it wrong. It never moves again by itself. A task opened shows title, gear, notes, photo, for and due first; the rest is under More.
+- A line can be put on the other list from inside it; it never moves by itself. A task opened shows title, gear, notes, photo, for and due first; the rest is under More.
 
 **Nothing lost from today's Tasks (Cooper, 23 Dec 2026: "make sure with this plan you don't lose any of that functionality", mock-ups 25 to 29).** Read from the code; the build ticks each line off with a screenshot. In 90 days on jobs: 881 tasks, 546 of them subtasks, 559 from ServiceM8 checklists, 85 given to a person, 71 with a due date, 47 handover, 23 required before booking, 21 repeating.
 - **Groups:** Before you leave and On site are open. Office (quote and prejob), Handover paperwork and Saved for next visit are inside Other tasks, with the count on its line. The closed line says in red when something in it is required before booking, overdue or urgent, and opens by itself when a task in it is given to the person looking. For Admin, Finance and Sales they open by themselves when anything is open.
 - **On each row:** tick, star, who, due (red when late), subtasks done, who ticked it and when, photo count, Has notes, Repeats, On calendar, Required, Urgent with its seen line. Subtasks sit under their task. Completed (N) per list.
 - **Task opened:** title, notes, for, due, urgent, star, photos (take and view), subtasks, move to or out of another task, move up and down, delete, Required (Admin, Finance, Sales only). New: which list it is on, and Repeats.
-- **Adding:** Enter adds, as now. "More choices" by the Add box opens today's Add task panel, unchanged: type, a person or a role, due, on their Schedule, repeats, required, urgent. Other also offers Office, Handover and For next visit.
+- **Adding:** Enter adds, as now. "More choices" on the add screen opens today's Add task panel, unchanged: type, a person or a role, due, on their Schedule, repeats, required, urgent. Other also offers Office, Handover and For next visit.
 - **By itself, as now:** a parent cannot be ticked with a subtask open; reopening a subtask reopens its parent; required tasks move the job's stage; Next visit copies onto other jobs at the address and ticks every copy; repeats make the next one; the person given a task is told; ticks go in the activity log and change on screen at once, flipping back if the save fails.
 - **Long lists** (11 jobs have more than 10 open lines, the longest 55, ServiceM8 checklists): the first 8 open lines show, then "Show all 55". The count is always the full one.
 
@@ -94,7 +99,7 @@ Part D, the laptop:
 - Sorting only sets the list: it never changes the words, person, date, order or required tick, and sends no notification.
 
 **Done means:**
-- Add "Fix the gutter bracket, need the long ladder and 2 brackets": the task is on On site, the two pieces are in Before you leave under its name. Tick the gear: the task has not moved and is still open. Tick it on site: done.
+- Say "Fix the gutter bracket, need the long ladder and 2 brackets": the task and both pieces are filled in; Done puts the task on On site and the gear in Before you leave under its name. Tick the gear: the task has not moved and is still open. Tick it on site: done.
 - Mark it For next visit on a finished job: a new job at that address has the gear in Before you leave and the task in On site. Ticking the gear there changes nothing on the first job; ticking the task finishes it on both.
 - On a job with a task of every kind (subtasks, photo, star, urgent, late, repeating, required, handover, next visit), every line of "Nothing lost" works on a phone and a laptop, before and after screenshots side by side.
 - Tick "Long ladder" in Before you leave and "Label the board" on site, then write the invoice's Work completed note: only the label is in it.
@@ -104,7 +109,8 @@ Part D, the laptop:
 - Cable, Orange circular, 4C+E, 6: only 4 core items are offered from Stock, never the 2 core one.
 - Conduit 25 solar, Metres, 6: the report says 6 m and 1.5 comes off a 4 m item in Stock. Cable 2.5 flat, Metres, 18: 0.18 of a 100 m roll is taken and costed, not 18 rolls.
 - Gear used, Conduit, 25, Solar, 2, Add: the Stock item is on the report. Conduit, Custom, 63: "63 mm conduit" is on it as New. Remove a tile on the phone: it is gone on the laptop too, and only for that person.
-- Type "3 pole busbar", "label all switchboards" and "order the inverter" in the one box: they land in Before leaving, On site and Prejob / office.
+- "+ Bring something", type "shed key, silicone": two plain lines in Before you leave with no heading. "+ Add a task", "Fix the gutter bracket", gear "long ladder", then Conduit, 25, 6 metres from the list, Done: the task is on On site and both pieces are under its name in Before you leave. Stock has not changed.
+- Type "3 pole busbar" as a task with no gear: it asks if it is something to bring; Yes puts it in Before you leave.
 - As staff on a phone at a job with "Before leaving" tasks: the list is open and amber at the top; tick them all and it is one green line with On site checklist on top.
 - As staff with a booking today: Home shows that job and its list first, and ticking there ticks it on the job.
 - Tap Gear used at 10 am, add a part, tap Save and keep adding, close the app, clock out on the same phone: the Site report opens as today with the part in it, and it is costed to the job once.
