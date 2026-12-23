@@ -1,8 +1,8 @@
 # 199. Timesheets: your own week made plain
 
-**Status:** Mock-ups approved by Cooper, 23 Dec 2026. Plan finished, waiting on the yes to build.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -10,7 +10,7 @@
 
 Cooper, 23 Dec 2026: "Should this UI update be carried through any other areas ... like the timesheets that could be made more user friendly?"
 
-The other pages from that answer (My Day, Tasks, Stock) are item 201.
+The other pages from that answer (My Day, Tasks, Stock) are items 201 and 197.
 
 Looked at on the test site on a phone and a laptop, with read-only counts from production (last 30 days): 412 time entries by 11 people; 122 saved more than 15 minutes after their start time (typed in later, or saved again after a change); 25 added on a later day; 5 of 83 booked person-days (3 people) with no time and no leave.
 
@@ -61,7 +61,7 @@ A day is amber only when it is over, had a job booking, and has no time, no appr
 - Every line of the "Now" table is there after, on a phone and a laptop. The admin page's other cards look and work the same before and after.
 - The week's total equals the sum of the days, and matches Team timesheets for the same person and week.
 
-Overlaps: item 200 (same page, one batch), item 15 (Jasper, building on `timesheets.html`: wait for it), items 108 and 195 (Jasper, the pay side of the page).
+Overlaps: item 200 (same page, one batch), item 15 (Jasper) changes only a version number on this page, no need to wait, items 108 and 195 (Jasper, the pay side of the page).
 
 Touches: `public/timesheets.html`, a new `public/js/my-week.js` for the week list
 

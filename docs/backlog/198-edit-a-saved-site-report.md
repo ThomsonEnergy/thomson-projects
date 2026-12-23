@@ -1,8 +1,10 @@
 # 198. Edit a saved Site report
 
-**Status:** Asked for by Cooper, 23 Dec 2026, mock-ups 23 and 24 sent. Waiting on Jasper (stock and job costs), after item 169 is live.
+**Status:** Asked for by Cooper, 23 Dec 2026, who builds it with item 202 on Opus. Waiting on two answers (below), then his yes. Build 4 of 4.
 
 **Stage:** waiting on you
+
+**By:** Cooper
 
 **From Cooper, 23 Dec 2026:** "I would still like the option to edit a report after it has been saved. Someone might remember something later on and want to change something."
 
@@ -19,7 +21,7 @@
 7. **What stays put:** a part already invoiced to the client cannot be changed here. The words still can, and the office gets a notification with what was asked for. The same when the Stock PO line was changed by hand. Cable off a drum asks the metres left on that drum again.
 8. With two reports on one job and day, a save runs item 169's combine again. A double up the office already settled is not reopened.
 
-**To confirm (Jasper and Cooper):**
+**To confirm (Cooper):**
 
 1. Who can edit. Suggested: the person who wrote it, and the office (Admin, Finance, Sales).
 2. For how long. Suggested: two weeks for the crew, the same as writing one late; the office any time until it is invoiced.
@@ -35,7 +37,7 @@
 
 Touches: `public/js/site-report.js`, `public/js/site-reports-list.js`, `public/js/supabase-client.js` (`?v=` only), `public/project.html` (`?v=` only), `public/my-day.html` (`?v=` only), `netlify/functions/site-report-combine-background.js`, a new migration (`site_report_edit`, a table for old copies with RLS).
 
-Overlaps: item 169 (Jasper, on `staging`): build after it is live, on its copy of `site-report.js` and `site_report_save`. Item 197 (Cooper) also changes `site-report.js`: one after the other. 197 does not wait for this.
+Overlaps: item 169 (Jasper, on `staging`): build on its copy on `staging` of `site-report.js` and `site_report_save`. Item 197 (Cooper) also changes `site-report.js`: one after the other. 197 does not wait for this.
 
 Kind: feature into `staging`; migration yes; stock and job costs yes, RLS yes: backup before the production migration.
 
@@ -45,4 +47,4 @@ Test on staging: tech login, open a job, Site reports, Edit, change an amount; t
 
 Simpler: nobody has to write a second report or ask the office to fix a PO when they remember something later. Adds no switch.
 
-Best model: Fable 5.2, effort xhigh, because it moves stock and job costs in one database function.
+Best model: Opus 5.5, effort max, because it moves stock and job costs in one database function (Cooper chose Opus, 23 Dec 2026; item 202 has the extra checks).
