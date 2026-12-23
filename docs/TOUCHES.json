@@ -200,5 +200,5 @@
 "202": {"files":["public/js/site-report.js","public/js/gear-tiles.js","public/js/job-tasks.js"],"size":"2 to 3 hours of chat build time, one PR."},
 "203": {"files":["public/js/gear-tiles.js","public/js/site-report.js"],"size":"2 to 3 hours of chat build time, one PR."},
 "204": {"files":["public/staff.html","public/js/regular-hours.js","public/js/supabase-client.js","public/js/book-people.js","public/js/job-tasks.js","netlify/functions/_shared/ai-actions.js","docs/spec/A41-schedule-not-available.md"],"size":"medium, 1.5 to 2.5 hours of chat build time, one PR."},
-"205": {"files":["public/schedule.html","public/js/schedule-meeting.js","public/js/schedule-menu.js","public/js/schedule-repeat.js","public/js/book-people.js","public/meetings.html","netlify/functions/_shared/ai-actions.js","docs/spec/A37-schedule-week-view-and-booking-menu.md"],"size":"medium, 2.5 to 3.5 hours of chat build time, one PR (with item 204 about 4 to 6 hours)."}
+"205": {"files":["public/schedule.html","public/js/schedule-meeting.js","public/js/schedule-menu.js","public/js/schedule-repeat.js","public/js/book-people.js","public/meetings.html","public/my-day.html","netlify/functions/_shared/ai-actions.js","docs/spec/A37-schedule-week-view-and-booking-menu.md"],"size":"medium, 3 to 4 hours of chat build time, one PR (with item 204 about 4.5 to 6.5 hours)."}
 }
