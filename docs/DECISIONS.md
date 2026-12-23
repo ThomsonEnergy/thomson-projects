@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197 keeps all six quick buttons plus Gear used, drops the Gear used box on the phone, and its buttons say Save and keep adding / Save and complete report. Mock-ups 19 to 21. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 Installer summary uses headings, Included green, Not included red, Watch for amber, no ticks or crosses. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 brings the job's one Notes field from Details to the job page: anyone edits it in place, it saves by itself and keeps old copies. Mock-ups sent. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 Gear used puts the text box, Say it and Photo first; the tiles are one closed line under them. Only what is unclear is asked, as buttons. Mock-ups sent. Backlog 197.
