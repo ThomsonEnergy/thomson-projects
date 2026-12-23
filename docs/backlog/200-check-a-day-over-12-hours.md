@@ -1,6 +1,6 @@
 # 200. Check with the person when a day goes over 12 hours
 
-**Status:** On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration.
+**Status:** On `staging` 24 Dec 2026, waiting on Cooper's test. Built: spec A52.
 
 **Stage:** on staging
 
