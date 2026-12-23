@@ -1777,6 +1777,7 @@
 ["_shared/interest-invoice","_shared/compute-due-date","u"],
 ["_shared/create-job-from-quote","_shared/compute-labour-cost","u"],
 ["_shared/job-actuals","_shared/compute-labour-cost","u"],
+["_shared/job-plan","_shared/compute-labour-cost","u"],
 ["_shared/portal-data","_shared/compute-labour-cost","u"],
 ["_shared/variation-lines","_shared/compute-labour-cost","u"],
 ["_shared/create-job-from-quote","_shared/create-default-job-tasks","u"],

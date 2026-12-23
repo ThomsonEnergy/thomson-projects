@@ -525,8 +525,8 @@
         // times. Not found: the booking stays and says so (Cooper, 24 Dec 2026; it used to be deleted,
         // which also hid the day the person still had to put in on Timesheets). "No time yet" when they
         // have nothing in that day, "no time on this" when their time is on something else. Only said
-        // about people whose time this login can read, when it loaded, and never on whole day leave or a
-        // public holiday. Site inspections, site visits and the rest of neverClocked are never clocked.
+        // about people whose time this login can read, when it loaded, and never on whole day leave, a
+        // public holiday or inside "Not available" time. Site inspections, site visits and the rest of neverClocked are never clocked.
         const reconciledById = {}, noTimeById = {};
         const sameCategory = (x) => (x === 'office' ? 'admin' : x); // both show as Admin
         const neverClocked = ['site_inspection', 'site_visit', 'tafe', 'training', 'meeting', SCHEDULE_AWAY]; // kept on a past day without a matching clock-in
@@ -545,7 +545,8 @@
               reconciledById[a.id] = { start: starts.sort()[0], end: ends.sort().slice(-1)[0] };
             } else if (!matches.length && !neverClocked.includes(a.block_type) && !a.site_inspection_id
               && (canEditSchedule() || a.staff_id === myId) && !isHoliday
-              && !(leave || []).some(l => l.staff_id === a.staff_id && !LeaveHours.isPartDay(l))) {
+              && !(leave || []).some(l => l.staff_id === a.staff_id && !LeaveHours.isPartDay(l))
+              && !liveAssignments.some(g => greyCovers(g, a))) {
               noTimeById[a.id] = (dayTimeEntries || []).some(te => te.staff_id === a.staff_id && sydneyDateStr(te.clock_in) === dateStr) ? 'no time on this' : 'no time yet';
             }
           });
@@ -633,6 +634,9 @@
       }
     }
 
+    // the same rule as js/my-week.js: a job booked inside someone's "Not available" time was not worked
+    const greyCovers = (g, a) => g.block_type === SCHEDULE_AWAY && g.staff_id === a.staff_id
+      && ((g.start_time <= '07:00:00' && g.end_time >= '15:30:00') || (g.start_time <= a.start_time && g.end_time >= a.end_time));
     const noTimeClass = (words) => (!words ? '' : words === 'no time yet' ? 'no-time' : 'elsewhere');
 
     function fmtTime12(hhmm) {

@@ -21,7 +21,8 @@ The TAFE day moved out of `js/supabase-client.js` into `js/tafe-day.js` (Timeshe
 
 **Past bookings stay on the Schedule (Cooper, 24 Dec 2026).** Opening a past day in the Day view used to delete every booking nobody had clocked on to, which also took the amber off that person's Timesheets. Now nothing is deleted:
 
-- **"(no time yet)", amber:** the person has no time in at all that day. **"(no time on this)", quiet grey:** their time that day is on something else. Neither is said on whole day leave, a public holiday, or when the time could not be read. Admin, Finance and Sales see it for everyone, others only on their own bookings. Time put in later turns it green with its real times by itself.
+- **"(no time yet)", amber:** the person has no time in at all that day. **"(no time on this)", quiet grey:** their time that day is on something else. Neither is said on whole day leave, a public holiday, inside "Not available" time, or when the time could not be read. Admin, Finance and Sales see it for everyone, others only on their own bookings. Time put in later turns it green with its real times by itself.
 - These bookings cannot be dragged or stretched (Timesheets reads them). Right click, Delete still takes off one that was never going to happen.
 - **Client portal, "Earlier visits" and the plan's booked days:** a past job booking counts only for people with time on that job that day, so a client never sees a visit nobody made.
-- **"Did not start" reminder (7am run):** a past booking with no time on the job does not count as a start.
+- **"Did not start" reminder (7am run):** a past booking with no time on the job does not count as a start; one from today on does, wherever it falls.
+- **Also follows from keeping them:** a job with such a booking cannot be deleted or changed to a quote until the booking is taken off, and the automatic site manager (`_fill_job_site_manager`) still counts it, as it always did until the office opened that day.

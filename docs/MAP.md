@@ -966,7 +966,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **client-ip**: The caller's address as Netlify reports it (its own header first, which a visitor cannot set, then the forwarded-for list). Used by: portal-login, record-login.
 - **client-sites**: Server-side twin of resolveClientSite() in public/js/supabase-client.js. Used by: sm8-import-jobs.
 - **compute-due-date**: Turns a client's payment_terms ('cod'  'net_7'  'net_14'  'net_30') into a due date, N days after the invoice date - COD (cash/card on delivery) is ... Used by: _shared/create-job-from-quote, _shared/interest-invoice, create-invoice.
-- **compute-labour-cost**: Computes real accrued labour cost per stage (and per project) from time_entries, using each employee's actual pay rates. Used by: 7 files.
+- **compute-labour-cost**: Computes real accrued labour cost per stage (and per project) from time_entries, using each employee's actual pay rates. Used by: 8 files.
 - **create-default-job-tasks**: Called from create-job-from-quote.js right after a job's cost centres are copied over from its source quote. Used by: _shared/create-job-from-quote.
 - **create-job-from-quote**: Shared by accept-quote.js (client approves online) and manually-approve-quote.js (staff records a verbal/email/phone approval) - both need to do ... Used by: accept-quote, manually-approve-quote.
 - **credit-room**: A variation that comes out below $0 is a credit (item 136). It comes off an invoice, so it can only be as big as what the job still has to invoice ... Used by: _shared/approve-variation, bill-variations, create-invoice, create-variation.
