@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 197 adds tasks on one screen, What needs doing and What do they need to bring; leave the first empty to just bring gear, no heading. Gear is entered like Gear used and takes no stock. Mock-ups 33 to 35. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 shows the crew two lists and nothing moves between them: work is a task on On site, its gear sits under it and is ticked in Before you leave. Next visit tasks carry with their gear. Mock-ups 30 to 32. Backlog 197.
 - 23 Dec 2026 (Cooper): item 197 keeps everything today's Tasks do, as a checked list in the plan; Before leaving ticks are kept off the invoice's work note. Mock-ups 25 to 29. Backlog 197.
 - 23 Dec 2026 (Cooper): a saved Site report should be editable, stock and job cost following the change. New item 198, for Jasper to confirm, after item 169 is live. Backlog 198.
@@ -69,5 +70,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Cooper): item 177 straight to the site, no migration: Inbox > Mine shows real conversations only, one row per job, search is an icon on a phone (spec A18). The Follow up button with an AI chase is held back as backlog 188 until staging has an AI key.
 - 23 Dec 2026 (Jasper): yes to making the TEops repo private (Free plan). Only the owner can flip it: clicks in `docs/OWNER_TODOS.md`; a chat then changes the staging test password. History searched, no keys. `CLAUDE.md`: GitHub does not enforce `check`, chats wait for the tick.
 - 23 Dec 2026 (Cooper): backlog 186 also gets a Close button that stays in view on a long Knowledge entry, one open at a time, and a PDF's title opens the PDF. Still ready to build.
-- 23 Dec 2026 (Cooper): yes to backlog 187, ready to build: the Urgent tick on feed comments, meeting actions and replies on Updates and ideas (replies there also start notifying people).
-- 23 Dec 2026 (Cooper): Knowledge: Edit shows the writing again and every login can edit (Delete as before), straight to the site, no migration. Yes to the rest of backlog 186, ready to build. Spec A32.
