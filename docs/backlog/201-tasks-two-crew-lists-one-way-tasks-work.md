@@ -1,8 +1,8 @@
 # 201. Tasks: two crew lists and one way tasks work, on the job and the Tasks page
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. Build 2 of 4, Tasks page mock-ups approved.
+**Status:** Building in `claude/friendly-cerf-gaqniy`. Approved 23 Dec 2026 (Cooper), build 2 of 4.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
