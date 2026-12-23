@@ -1,6 +1,6 @@
 # 201. Tasks: two crew lists and one way tasks work, on the job and the Tasks page
 
-**Status:** Planned 23 Dec 2026 (Cooper), split from item 197. Waiting on mock-ups of the Tasks page, then his yes. Build 2 of 4.
+**Status:** Planned 23 Dec 2026 (Cooper), split from item 197. Tasks page mock-ups sent, waiting on his yes. Build 2 of 4.
 
 **Stage:** waiting on you
 
@@ -43,7 +43,20 @@ The part items 197 and 202 lean on, so it is built first: it moves the task code
 - **By itself, as now:** a parent cannot be ticked with a subtask open; reopening a subtask reopens its parent; required tasks move the job's stage; Next visit copies onto other jobs at the address and ticks every copy; repeats make the next one; the person given a task is told; ticks go in the activity log and change on screen at once, flipping back if the save fails.
 - **Long lists** (11 jobs have more than 10 open lines, the longest 55, ServiceM8 checklists): the first 8 open lines show, then "Show all 55". The count is always the full one.
 
-**The Tasks page:** each task takes three buttons today. After: one line per task with a tick box; a tap opens the same panel as on the job; empty groups are one line. Assigned to you, Urgent given by you, your role, up for grabs, Pick up, Edit and Done all stay. Not drawn yet.
+**The Tasks page:** each task takes three buttons today. After: one line per task with a tick box; a tap opens the same panel as on the job; empty groups are one line. Assigned to you, Urgent given by you, your role, up for grabs, Pick up, Edit and Done all stay.
+
+Mock-ups, on the real test site page: `docs/mockups/201/tasks-phone.webp` and `tasks-laptop.webp`. Read from `tasks.html` on 23 Dec 2026:
+
+| Now | After |
+|---|---|
+| Done | The tick box |
+| Edit | Tap the row: the same panel as on the job, with Delete under More |
+| Pick up | The same button, on Unassigned only, as now |
+| A tap on the words opens the job | The J number opens the job |
+| Overdue, due today, due date, Office / General, meeting link, Reminder due, repeats, Required before scheduling, Urgent and who has seen it | All kept on the row |
+| "Nothing assigned to you right now" boxes | One line, "None" |
+| Add task: job search, words, type, a person or a role, due, repeats, required | All in the one Add task screen; the job box is only there when it is opened from the Tasks page |
+| (new) | A count on each group; "2 subtasks open", and ticking follows the same rule as on the job |
 
 **Pick from a list** in the task and subtask boxes arrives with item 202, which makes the tiles. Until then the boxes take typing, Say it and a label photo.
 
