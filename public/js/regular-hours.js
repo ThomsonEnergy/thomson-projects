@@ -20,9 +20,9 @@ const RegularHours = (() => {
 
   const css = `<style>
     .rh-line { display:flex; gap:4px 14px; align-items:baseline; padding:5px 0; border-top:1px solid var(--border); font-size:14px; }
-    .rh-line b { flex:0 0 34px; } .rh-line span { white-space:nowrap; } .rh-line i { font-style:normal; min-width:0; overflow-wrap:anywhere; }
+    .rh-line b { flex:0 0 34px; } .rh-line.normal span { white-space:nowrap; } .rh-line i { font-style:normal; min-width:0; overflow-wrap:anywhere; }
     .rh-line.normal, .rh-line.normal b { color:var(--muted); font-weight:400; }
-    .rh-line:not(.normal) span { font-weight:600; }
+    .rh-line:not(.normal) span { font-weight:600; margin-right:6px; }
     .rh-grid { display:grid; grid-template-columns:40px 116px 116px 1fr; gap:6px 10px; align-items:center; }
     .rh-grid label, .rh-grid select, .rh-grid input { margin:0; }
     .rh-head { font-size:12px; color:var(--muted); }
@@ -79,6 +79,9 @@ const RegularHours = (() => {
   }
   const reasonOf = (d) => [d.reason, d.dates && `(${d.dates})`].filter(Boolean).join(' ');
   const spanOf = (d) => `${timeText(d.start)} to ${timeText(d.end)}`;
+  // an odd day in words: only the end that is different, or both
+  const whenOf = (d) => [d.start !== normal.start && `Doesn't start until ${timeText(d.start)}`, d.end !== normal.end && `Must be finished by ${timeText(d.end)}`]
+    .filter(Boolean).join(', ').replace(', M', ', m').replace(/ (am|pm)/g, '&nbsp;$1');
   const otherHtml = (other) => other.map((r) => `<div class="rh-line"><b>${ALL_DAYS[r.weekday]}</b><i>${escapeHtml(scheduleAwayLabel(r))} <small class="subtitle">(change it on the Schedule)</small></i></div>`).join('');
 
   async function card(el, person, { canEdit = false } = {}) {
@@ -89,7 +92,7 @@ const RegularHours = (() => {
           <h2 style="margin:0;">Regular hours</h2>
           ${canEdit ? '<button type="button" class="secondary" data-edit style="font-size:12px; padding:4px 10px;">Edit</button>' : ''}
         </div>
-        ${days.map((d) => `<div class="rh-line${d.odd ? '' : ' normal'}"><b>${d.name}</b><span>${spanOf(d)}</span>${d.odd ? `<i>${escapeHtml(reasonOf(d))}</i>` : ''}</div>`).join('')}
+        ${days.map((d) => `<div class="rh-line${d.odd ? '' : ' normal'}"><b>${d.name}</b>${d.odd ? `<i><span>${whenOf(d)}</span> ${escapeHtml(reasonOf(d))}</i>` : `<span>${spanOf(d)}</span>`}</div>`).join('')}
         ${otherHtml(other)}`;
       if (canEdit) el.querySelector('[data-edit]').addEventListener('click', () => edit(person, { onSaved: draw }));
     };
@@ -105,10 +108,10 @@ const RegularHours = (() => {
       <h2 style="margin-top:0;">Regular hours: ${escapeHtml(person.full_name || '')}</h2>
       <p class="subtitle" style="margin:0 0 10px;">Set once, grey on the Schedule every week. The crew can see the reason.</p>
       <div class="rh-grid">
-        <span></span><span class="rh-head">Starts</span><span class="rh-head">Finishes</span><span class="rh-head why">Reason</span>
+        <span></span><span class="rh-head">Doesn't start until</span><span class="rh-head">Must be finished by</span><span class="rh-head why">Reason</span>
         ${days.map((d) => `<div class="rh-row" data-day="${d.weekday}"><b>${d.name}</b>
-          <select data-f="start" aria-label="${d.name} starts">${timeOptionsHtml(d.start, normal.start, '15:15')}</select>
-          <select data-f="end" aria-label="${d.name} finishes">${timeOptionsHtml(d.end, '07:15', normal.end)}</select>
+          <select data-f="start" aria-label="${d.name} doesn't start until">${timeOptionsHtml(d.start, normal.start, '15:15')}</select>
+          <select data-f="end" aria-label="${d.name} must be finished by">${timeOptionsHtml(d.end, '07:15', normal.end)}</select>
           <input data-f="reason" maxlength="120" aria-label="${d.name} reason" value="${escapeHtml(d.reason)}" />${d.dates ? `<small class="subtitle rh-dates">${d.name} ${escapeHtml(d.dates)}</small>` : ''}</div>`).join('')}
       </div>
       ${other.length ? `<div style="margin-top:10px;">${otherHtml(other)}</div>` : ''}
@@ -168,11 +171,7 @@ const RegularHours = (() => {
       <div data-list><p class="subtitle">Loading...</p></div>`, { maxWidth: 560, zIndex: 200, closeOnBackdrop: true });
     const list = overlay.querySelector('[data-list]');
     overlay.querySelector('[data-close]').addEventListener('click', () => overlay.remove());
-    const chip = (d) => {
-      const late = d.start !== normal.start, early = d.end !== normal.end;
-      const when = late && early ? spanOf(d) : late ? `from ${timeText(d.start)}` : `until ${timeText(d.end)}`;
-      return `<span class="rh-chip"><strong>${d.name}</strong> ${when} <span class="subtitle">${escapeHtml(reasonOf(d))}</span></span>`;
-    };
+    const chip = (d) => `<span class="rh-chip"><strong>${d.name}</strong> ${whenOf(d)} <span class="subtitle">${escapeHtml(reasonOf(d))}</span></span>`;
     const draw = async () => {
       const rows = await read();
       const people = staff.map((p) => { const w = weekOf(rows.filter((r) => r.staff_id === p.id)); return { p, odd: w.days.filter((d) => d.odd), other: w.other }; })
