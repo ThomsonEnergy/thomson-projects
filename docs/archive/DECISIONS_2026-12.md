@@ -4,6 +4,8 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): item 205 planned, waiting on yes: standing meetings (Wednesday meeting, Friday toolbox) booked once for a group on the Schedule. Built in one chat with 204. One question open: a job booked over a meeting. Backlog 205.
+- 23 Dec 2026 (Cooper): item 204 planned, waiting on yes: Regular hours on the staff page (late starts, early finishes, the reason), set once and grey every week. The grey time and pop-up are already live (spec A41) but nobody has used them. Backlog 204.
 - 23 Dec 2026 (Cooper): gear entry (202) is now screens only, no money or stock, so his exception to the money rule is gone. Cable by the metre (new 203) and editing a saved report (198) go to Jasper on Fable.
 - 23 Dec 2026 (Cooper): his chats and their agents use `xhigh` (Extra) at most, never `max`. Items 198, 201 and 202 changed; rule in `BUILD_ORCHESTRATION.md`.
 - 23 Dec 2026 (Cooper): items 197 to 202 were planned at medium effort, so the chat that builds each one checks its plan against the live code before writing any (the note is at the top of each item).
