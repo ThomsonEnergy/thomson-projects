@@ -14,7 +14,7 @@
 // Who calls it: home.html and my-day.html (the buttons), timesheets.html and js/job-time.js (the
 // names and the tag), and openClockOutModal, which fetches this file itself on pages without it.
 // Needs supabase-client.js (supabaseClient, escapeHtml, friendlyError, loadClockableCostCentres,
-// longDayOk, finishedEarlierHtml, roundToQuarterHour).
+// longDayOk, roundToQuarterHour) and LongDay (js/long-day-check.js, which longDayOk fetches).
 // Reads the job's stages; writes time_entries (the switch_open_shift RPC, and at clock-out the
 // break fields and a missing stage of an earlier piece).
 
@@ -64,7 +64,7 @@ function renderClockActivityButtons(el, entry, onChanged) {
     const ends = new Date(at) > new Date(entry.clock_in) && !(noStage && (args.p_activity || current) === current);
     if (ends && !(await longDayOk({ staffId: entry.staff_id, added: [{ clock_in: entry.clock_in, clock_out: at }], replaced: [entry.id] }))) {
       controls().forEach(c => { c.disabled = false; });
-      el.querySelector('.clock-activity-msg').innerHTML = finishedEarlierHtml(entry) || '<div class="error-box">Not changed. If you finished earlier, tap Clock out and put in the time.</div>';
+      el.querySelector('.clock-activity-msg').innerHTML = LongDay.earlierHtml(entry) || '<div class="error-box">Not changed. If you finished earlier, tap Clock out and put in the time.</div>';
       return false;
     }
     const { error } = await supabaseClient.rpc('switch_open_shift', args);

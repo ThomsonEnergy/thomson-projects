@@ -13,6 +13,8 @@
 //     staffId, added [{ clock_in, clock_out }], replaced (ids this save writes over or removes), name
 //     (when it is someone else's day), sm8 (a ServiceM8 shift: counted with that person's other ones,
 //     never with their own timesheet), timeZone (when the screen shows Sydney times, not the device's)
+//   LongDay.earlierHtml(shift)   after "Change the times" on a shift that began on an earlier day: a link to
+//     that day on Timesheets, because the clock-out window only takes a time today. Empty when it began today.
 // Who calls it: longDayOk in js/supabase-client.js, which every place that saves a finish time goes
 // through: clock-out and Switch job, a TAFE day, the Timesheets day editor, the Packing, Travelling, On
 // site and stage buttons (js/clock-activity.js) and the job's Time tab. Reads time_entries, writes nothing.
@@ -63,6 +65,13 @@ var LongDay = {
     const run = found.runs[0];
     if (found.overnight) return { title: `${hours} in one go`, times: `${day(run.from)}, ${time(run.from)} to ${day(run.to)}, ${time(run.to)}` };
     return { title: `${hours} on ${day(run.from)}`, times: found.runs.map((r) => `${time(r.from)} to ${time(r.to)}`).join(' and ') };
+  },
+
+  earlierHtml(shift) {
+    const began = sydneyDateKey(new Date(shift.clock_in));
+    if (began === sydneyDateKey(new Date())) return '';
+    const day = new Date(`${began}T12:00:00`).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+    return `<div class="error-box">Finished on ${day}? <a href="/timesheets.html?fix=${began}">Put the finish time in on Timesheets</a>.</div>`;
   },
 };
 
