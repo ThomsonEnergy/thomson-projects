@@ -1,8 +1,8 @@
 # 17. Ease of use: crew details, chat, incidents and office pages
 
-**Status:** Planned 23 Dec 2026 (Cooper): 16 fixes, one PR. Waiting on yes to the plan. The other 10 are item 196.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. 16 fixes, one PR. Cooper says when.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **Title until 23 Dec 2026:** User-friendliness upgrades (whole-app review) (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
@@ -38,7 +38,7 @@ Of the 47 fixes still to build from deliveries 5 and 6 (numbers and full wording
 11. **Inbox reply is kept (148).** What is typed in a reply is kept on that device per conversation as it is typed, the way Chat does, and is there on coming back. It clears when the reply is sent, saved as a draft or discarded.
 12. **Set a password in the page (149).** Users in Settings: a small panel with a box and Save, then the new password with a Copy button. No pop-ups. Match all shows its result in the page too. (The Push rates result is pay, so it stays with item 195.)
 13. **Ask AI (156).** Enter twice sends once. The round button sits clear of the bar at the bottom of an iPhone.
-14. **Record a meeting (159).** The microphone is asked for first; a meeting is only made once it is recording. Saying no leaves nothing in the list.
+14. **Record a meeting (159).** The microphone is asked for first; a meeting is only made once it is recording. Saying no leaves nothing in the list. The one date in `js/meeting-recorder.js` (Approved on) reads "19 Oct 2026" while it is open, so item 196 does not touch that file.
 15. **Job Defaults (164)** goes from Settings, tab and panel. An old link to it opens My Profile.
 
 ### Database (one small migration, `20270216000000_staff_details_notice.sql`, number re-checked at build time)
