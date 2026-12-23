@@ -660,11 +660,7 @@
       overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:150; padding:16px; overflow-y:auto;';
       overlay.innerHTML = `<div class="card" style="max-width:640px; width:100%;"><p class="subtitle" style="margin:0;">Loading ${dayKeyLabel(dateStr)}...</p></div>`;
       document.body.appendChild(overlay);
-      dayStartKind = 'admin';
-      try {
-        await loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function');
-        dayStartKind = await startingTimeKind(staffId);
-      } catch (err) { /* no signal: Admin, as before */ }
+      const kindRead = loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function').then(() => startingTimeKind(staffId)).catch(() => 'admin');
       const windowStart = combineDateTime(dateStr, '00:00');
       const windowEnd = new Date(windowStart); windowEnd.setDate(windowEnd.getDate() + 1);
       const { data: existing, error } = await supabaseClient
@@ -681,6 +677,7 @@
         return;
       }
 
+      dayStartKind = await kindRead;
       dayBlockKeySeq = 0;
       dayBlocks = (existing || []).map(dayBlockFromEntry);
       // The overnight answer is once per job per day (the same as clock-out): a block with no

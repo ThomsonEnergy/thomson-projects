@@ -465,11 +465,10 @@
   // A meeting, or other time with no job, that someone starts a later day in: the job starts after it
   // that day, by two hours at most (the same rule as time_offer_start in the database, item 205).
   function startAfterMeetings(bookings, start, end) {
-    const kinds = ['meeting', 'maintenance', 'training', 'admin', 'office', 'quoting', 'other'];
     const mins = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
     let from = start, next;
     do {
-      next = bookings.find((e) => !e.project_id && kinds.includes(e.block_type) && mins(e.start_time) <= mins(from) && mins(e.end_time) > mins(from));
+      next = bookings.find((e) => isNoJobTime(e) && !['tafe', SCHEDULE_AWAY].includes(e.block_type) && mins(e.start_time) <= mins(from) && mins(e.end_time) > mins(from));
       if (next) from = next.end_time;
     } while (next);
     return mins(from) > mins(start) + 120 || mins(from) >= mins(end) ? toSec(start) : toSec(from);
@@ -507,7 +506,7 @@
         const why = hits.length && hits[0].block_type === SCHEDULE_AWAY // grey "Not available" time (item 145)
           ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'}: ${scheduleAwayLower({ ...hits[0], note: null })} on ${fmtDay(hits[0].assignment_date)}`
           : hits.length
-          ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'} is booked ${hhmm(hits[0].start_time)} to ${hhmm(hits[0].end_time)} on ${fmtDay(hits[0].assignment_date)}${hits[0].projects ? ' (' + (hits[0].projects.job_number ? 'J' + hits[0].projects.job_number + ' ' : '') + (hits[0].projects.name || '') + ')' : !hits[0].project_id && hits[0].block_type !== 'site_inspection' ? ` (${noJobLabel(hits[0])})` : ''}`
+          ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'} is booked ${hhmm(hits[0].start_time)} to ${hhmm(hits[0].end_time)} on ${fmtDay(hits[0].assignment_date)}${hits[0].projects ? ' (' + (hits[0].projects.job_number ? 'J' + hits[0].projects.job_number + ' ' : '') + (hits[0].projects.name || '') + ')' : isNoJobTime(hits[0]) ? ` (${noJobLabel(hits[0])})` : ''}`
           : `${(away[0].profiles && away[0].profiles.full_name) || 'Someone'} is on leave ${fmtDay(away[0].start_date)}${away[0].end_date !== away[0].start_date ? ' to ' + fmtDay(away[0].end_date) : ''}`;
         st.innerHTML = `<span style="color:var(--red);">${esc(why)}</span>`;
       } else {

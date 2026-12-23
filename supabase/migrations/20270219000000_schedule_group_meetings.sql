@@ -23,10 +23,11 @@ $$;
 revoke all on function public.staff_group(text) from public, anon;
 grant execute on function public.staff_group(text) to authenticated, service_role;
 
--- Every active person and their group (null: neither). Reads profiles as the caller.
+-- Every active person, their group (null: neither) and the kind of time theirs starts on. Reads profiles as the caller.
 create or replace function public.staff_groups()
-returns table (staff_id uuid, staff_group text) language sql stable set search_path = public as $$
-  select p.id, staff_group(p.job_title) from profiles p where p.active;
+returns table (staff_id uuid, staff_group text, start_kind text) language sql stable set search_path = public as $$
+  select p.id, g, case when g = 'apprentices' then 'maintenance' else 'admin' end
+    from profiles p cross join lateral staff_group(p.job_title) g where p.active;
 $$;
 revoke all on function public.staff_groups() from public, anon;
 grant execute on function public.staff_groups() to authenticated, service_role;
@@ -42,7 +43,7 @@ create table if not exists public.schedule_meetings (
   starts_on date not null,                      -- the first date it is as it is now: a change moves it to the week changed
   start_time time without time zone not null,
   end_time time without time zone not null,
-  who text check (who in ('everyone', 'tradesmen', 'apprentices')), -- null: only the people in added
+  who text not null default 'everyone' check (who in ('everyone', 'tradesmen', 'apprentices')),
   added uuid[] not null default '{}',           -- ticked by hand on top of the group
   left_out uuid[] not null default '{}',        -- unticked by hand from the group
   repeats boolean not null default false,       -- every week; false is one day (until = that day)
@@ -71,9 +72,26 @@ create index if not exists schedule_repeats_meeting_id_idx on public.schedule_re
 alter table public.schedule_assignments add column if not exists meeting_id uuid references public.schedule_meetings(id) on delete set null;
 create index if not exists schedule_assignments_meeting_id_idx on public.schedule_assignments (meeting_id);
 
+-- The day's notes or recording on the Meetings page belong to the group booking, whatever either is called:
+-- one per day, however many people tap Open at once.
+alter table public.meetings add column if not exists schedule_meeting_id uuid references public.schedule_meetings(id) on delete set null;
+create unique index if not exists meetings_schedule_meeting_day_idx on public.meetings (schedule_meeting_id, meeting_date);
+
 -- ---------------------------------------------------------------------------------------------------
 -- 3. Keeping the people and the weeks right
 -- ---------------------------------------------------------------------------------------------------
+-- Why nothing is booked for someone that day, or null: a public holiday, a full day of leave, or (for a
+-- group booking, p_tafe) their TAFE day.
+create or replace function public.schedule_day_off(p_staff uuid, p_day date, p_tafe boolean)
+returns text language sql stable security definer set search_path = public as $$
+  select case
+    when exists (select 1 from public_holidays h where h.holiday_date = p_day) then 'public holiday'
+    when exists (select 1 from leave_requests l where l.staff_id = p_staff and l.status = 'approved' and l.hours is null and p_day between l.start_date and l.end_date) then 'on leave'
+    when p_tafe and exists (select 1 from schedule_assignments t where t.staff_id = p_staff and t.assignment_date = p_day and t.block_type = 'tafe') then 'at TAFE' end;
+$$;
+revoke all on function public.schedule_day_off(uuid, date, boolean) from public, anon, authenticated;
+grant execute on function public.schedule_day_off(uuid, date, boolean) to service_role;
+
 -- Who a group booking is for right now.
 create or replace function public.schedule_meeting_people(p_meeting uuid)
 returns setof uuid language sql stable security definer set search_path = public as $$
@@ -161,7 +179,6 @@ declare
   v_last date;
   v_added integer := 0;
   v_meeting uuid;                       -- item 205
-  v_joined jsonb := '{}';               -- item 205: who tonight's run added to which group booking
   v_new uuid[];                         -- item 205
 begin
   if auth.uid() is not null and not is_pricing_role() then raise exception 'Only Admin, Finance or Sales can change the schedule.'; end if;
@@ -171,8 +188,7 @@ begin
   -- item 205: a new starter, a new title or someone who left: each group is brought up to date first
   if p_repeat_id is null then
     for v_meeting in select id from schedule_meetings where until is null or until >= v_today loop
-      v_new := schedule_meeting_sync(v_meeting);
-      if cardinality(v_new) > 0 then v_joined := v_joined || jsonb_build_object(v_meeting, to_jsonb(v_new)); end if;
+      perform schedule_meeting_sync(v_meeting);
     end loop;
   end if;
 
@@ -183,10 +199,7 @@ begin
    using schedule_repeats r2
    where a.repeat_id = r2.id and (p_repeat_id is null or r2.id = p_repeat_id) and a.assignment_date >= v_today
      and (r2.meeting_id is not null or a.assignment_date <> r2.starts_on) and a.staff_id = r2.staff_id
-     and (exists (select 1 from public_holidays h where h.holiday_date = a.assignment_date)
-       or exists (select 1 from leave_requests l where l.staff_id = a.staff_id and l.status = 'approved' and l.hours is null
-                   and a.assignment_date between l.start_date and l.end_date)
-       or (r2.meeting_id is not null and exists (select 1 from schedule_assignments t where t.staff_id = a.staff_id and t.assignment_date = a.assignment_date and t.block_type = 'tafe')));
+     and schedule_day_off(a.staff_id, a.assignment_date, r2.meeting_id is not null) is not null;
 
   for r in select * from schedule_repeats where (p_repeat_id is null or id = p_repeat_id) and (until is null or until >= v_today) loop
     if not exists (select 1 from profiles p where p.id = r.staff_id and p.active) then continue; end if;
@@ -199,10 +212,7 @@ begin
     while d <= v_last loop
       if not (d = any (r.skipped))
          and not exists (select 1 from schedule_assignments a where a.repeat_id = r.id and a.assignment_date = d)
-         and not exists (select 1 from public_holidays h where h.holiday_date = d)
-         and not exists (select 1 from leave_requests l where l.staff_id = r.staff_id and l.status = 'approved' and l.hours is null and d between l.start_date and l.end_date)
-         -- item 205
-         and not (r.meeting_id is not null and exists (select 1 from schedule_assignments t where t.staff_id = r.staff_id and t.assignment_date = d and t.block_type = 'tafe')) then
+         and schedule_day_off(r.staff_id, d, r.meeting_id is not null) is null then
         insert into schedule_assignments (staff_id, project_id, assignment_date, start_time, end_time, block_type, note, repeat_id, created_by, meeting_id)
         values (r.staff_id, null, d, r.start_time, r.end_time, r.block_type, r.note, r.id, r.created_by, r.meeting_id);
         v_added := v_added + 1;
@@ -211,10 +221,12 @@ begin
     end loop;
   end loop;
 
-  -- item 205: whoever joined a group tonight hears it, once
-  for v_meeting in select k::uuid from jsonb_object_keys(v_joined) k loop
-    perform schedule_meeting_tell(v_meeting, array(select x::uuid from jsonb_array_elements_text(v_joined -> v_meeting::text) x));
-  end loop;
+  -- item 205: whoever this run added to a group hears it, once
+  if p_repeat_id is null then
+    for v_meeting, v_new in select meeting_id, array_agg(staff_id) from schedule_repeats where meeting_id is not null and created_at = now() group by 1 loop
+      perform schedule_meeting_tell(v_meeting, v_new);
+    end loop;
+  end if;
   return v_added;
 end;
 $$;
@@ -258,12 +270,33 @@ grant execute on function public.schedule_repeat_remove(uuid, text) to authentic
 -- ---------------------------------------------------------------------------------------------------
 -- 4. Booking, changing and taking off a group
 -- ---------------------------------------------------------------------------------------------------
+-- The jobs that sit under a group booking from p_from on (p_booking: under one person's only):
+-- [{ id, name, date, start, end, label, informed, after }]. after: when that job can start, null when it
+-- cannot just start later. The one place that decides it: the box that asks, and the move itself.
+create or replace function public.schedule_meeting_jobs(p_meeting uuid, p_from date default null, p_booking uuid default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null or not is_pricing_role() then raise exception 'Only Admin, Finance or Sales can change the schedule.'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', j.id, 'name', p.full_name, 'date', j.assignment_date,
+        'start', to_char(j.start_time, 'HH24:MI'), 'end', to_char(j.end_time, 'HH24:MI'), 'label', notif_job_label(j.project_id),
+        'informed', j.client_informed_at is not null,
+        'after', case when a.start_time <= j.start_time and a.end_time < j.end_time then to_char(a.end_time, 'HH24:MI') end)
+        order by j.assignment_date, p.full_name), '[]'::jsonb)
+    from schedule_assignments a
+    join schedule_assignments j on j.staff_id = a.staff_id and j.assignment_date = a.assignment_date and j.project_id is not null
+      and j.start_time < a.end_time and a.start_time < j.end_time
+    join profiles p on p.id = j.staff_id
+    where a.meeting_id = p_meeting and a.assignment_date >= greatest(p_from, sydney_today()) and (p_booking is null or a.id = p_booking));
+end;
+$$;
+revoke all on function public.schedule_meeting_jobs(uuid, date, uuid) from public, anon;
+grant execute on function public.schedule_meeting_jobs(uuid, date, uuid) to authenticated;
+
 -- p: { id (a change), from (the week that was opened), kind, title, place, date, start, end, who,
 --      added [ids], left_out [ids], repeats, until }. A change counts from the week that was opened: that
 -- one and every later one, for everybody; earlier ones stay. A booking one person had moved or re-timed by
 -- hand keeps its own day and times unless the group's day changes. All or nothing.
--- Returns { id, away: [{ name, why }] on the first date, jobs: [{ id, name, date, start, end, label,
---   informed, after }] already booked over it; after: when that job can start, null when it cannot just start later }.
+-- Returns { id, away: [{ name, why }] on the first date, jobs: as schedule_meeting_jobs }.
 create or replace function public.schedule_meeting_save(p jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
@@ -296,7 +329,7 @@ begin
   if v_date is null or m.start_time is null or m.end_time is null then raise exception 'Pick the day and both times.'; end if;
   if m.end_time <= m.start_time then raise exception 'The finish time has to be after the start time.'; end if;
   if v_date < v_today then raise exception 'Pick today or a later day.'; end if;
-  if m.who is not null and m.who not in ('everyone', 'tradesmen', 'apprentices') then raise exception 'Pick Everyone, Tradesmen or Apprentices.'; end if;
+  if m.who is null or m.who not in ('everyone', 'tradesmen', 'apprentices') then raise exception 'Pick Everyone, Tradesmen or Apprentices.'; end if;
   if not v_repeats then v_until := v_date; end if;
   if v_until is not null and v_until < v_date then raise exception 'The last date is before the first one.'; end if;
 
@@ -354,24 +387,10 @@ begin
     perform schedule_meeting_tell(m.id, array(select x from unnest(v_were) x where exists (select 1 from schedule_assignments a where a.meeting_id = m.id and a.staff_id = x and a.assignment_date >= v_low)), true);
   end if;
 
-  select jsonb_build_object('id', m.id,
-    'away', coalesce((select jsonb_agg(jsonb_build_object('name', p2.full_name, 'why', w.why) order by p2.full_name)
+  select jsonb_build_object('id', m.id, 'jobs', schedule_meeting_jobs(m.id, v_low),
+    'away', coalesce((select jsonb_agg(jsonb_build_object('name', p2.full_name, 'why', w) order by p2.full_name)
       from schedule_meeting_people(m.id) s join profiles p2 on p2.id = s
-      cross join lateral (select case
-          when exists (select 1 from public_holidays h where h.holiday_date = v_date) then 'public holiday'
-          when exists (select 1 from leave_requests l where l.staff_id = s and l.status = 'approved' and l.hours is null and v_date between l.start_date and l.end_date) then 'on leave'
-          when exists (select 1 from schedule_assignments t where t.staff_id = s and t.assignment_date = v_date and t.block_type = 'tafe') then 'at TAFE' end as why) w
-      where w.why is not null), '[]'::jsonb),
-    'jobs', coalesce((select jsonb_agg(jsonb_build_object('id', j.id, 'name', p3.full_name, 'date', j.assignment_date,
-          'start', to_char(j.start_time, 'HH24:MI'), 'end', to_char(j.end_time, 'HH24:MI'), 'label', notif_job_label(j.project_id),
-          'informed', j.client_informed_at is not null,
-          'after', case when a.start_time <= j.start_time and a.end_time < j.end_time then to_char(a.end_time, 'HH24:MI') end)
-          order by j.assignment_date, p3.full_name)
-      from schedule_assignments a
-      join schedule_assignments j on j.staff_id = a.staff_id and j.assignment_date = a.assignment_date and j.project_id is not null
-        and j.start_time < a.end_time and a.start_time < j.end_time
-      join profiles p3 on p3.id = j.staff_id
-      where a.meeting_id = m.id and a.assignment_date >= v_low), '[]'::jsonb))
+      cross join lateral schedule_day_off(s, v_date, true) w where w is not null), '[]'::jsonb))
     into v_out;
   return v_out;
 end;
@@ -388,11 +407,9 @@ declare v_n integer;
 begin
   if auth.uid() is null or not is_pricing_role() then raise exception 'Only Admin, Finance or Sales can change the schedule.'; end if;
   update schedule_assignments j
-     set start_time = a.end_time, client_informed_at = null, client_informed_email_id = null
-    from schedule_assignments a
-   where j.id = any (p_jobs) and j.project_id is not null and j.assignment_date >= sydney_today()
-     and a.meeting_id = p_meeting and a.staff_id = j.staff_id and a.assignment_date = j.assignment_date
-     and a.start_time <= j.start_time and a.end_time > j.start_time and a.end_time < j.end_time;
+     set start_time = x.after, client_informed_at = null, client_informed_email_id = null
+    from jsonb_to_recordset(schedule_meeting_jobs(p_meeting)) x(id uuid, after time)
+   where j.id = x.id and j.id = any (p_jobs) and x.after is not null;
   get diagnostics v_n = row_count;
   return v_n;
 end;
@@ -453,7 +470,7 @@ begin
     loop
       select max(s.end_time) into v_next from schedule_assignments s
        where s.staff_id = p_staff and s.assignment_date = p_day and s.project_id is null
-         and s.block_type in ('meeting', 'maintenance', 'training', 'admin', 'office', 'quoting', 'other')
+         and s.block_type not in ('job', 'site_visit', 'site_inspection', 'tafe', 'unavailable')
          and s.start_time <= v_start and s.end_time > v_start;
       exit when v_next is null;
       v_start := v_next;

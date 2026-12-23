@@ -11,13 +11,12 @@
 // starters, public holidays, leave and TAFE days left out, one notification each. Writes through
 // schedule_meeting_save, schedule_meeting_remove, schedule_meeting_start_jobs and schedule_repeat_remove.
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, showToast,
-// sydneyDateKey, dayKeyLabel, timeCategoryLabel, noJobLabel, projectRef, SCHEDULE_AWAY, scheduleAwayOn,
-// scheduleAwayLower, scheduleAwayOverlaps, loadJsOnce; LeaveHours; js/time-list.js.
+// sydneyDateKey, dayKeyLabel, timeCategoryLabel, scheduleAwayOn,
+// scheduleAwayLower, scheduleAwayOverlaps, loadJsOnce; ScheduleMenu.onLeave; js/time-list.js.
 
 const ScheduleMeeting = (() => {
   const KINDS = { meeting: 'e.g. Toolbox', maintenance: 'e.g. Clean vehicles', training: 'e.g. First aid', admin: 'e.g. Stocktake' };
   const GROUPS = { everyone: 'Everyone', tradesmen: 'Tradesmen', apprentices: 'Apprentices' };
-  const hm = (t) => String(t || '').slice(0, 5);
   const at = (day) => new Date(`${day}T12:00:00Z`);
   const addDays = (day, n) => { const d = at(day); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const weekday = (day) => at(day).toLocaleDateString('en-AU', { weekday: 'long', timeZone: 'UTC' });
@@ -56,7 +55,7 @@ const ScheduleMeeting = (() => {
       buttons.forEach((btn) => btn.addEventListener('click', async () => {
         if (!btn.dataset.value) { overlay.remove(); resolve(false); return; }
         buttons.forEach((b) => { b.disabled = true; });
-        try { const done = await run(btn.dataset.value); overlay.remove(); resolve(done === undefined ? true : done); } catch (err) {
+        try { await run(btn.dataset.value); overlay.remove(); resolve(true); } catch (err) {
           errorBox(overlay.querySelector('[data-msg]'), err);
           buttons.forEach((b) => { b.disabled = false; });
         }
@@ -64,13 +63,13 @@ const ScheduleMeeting = (() => {
     });
   }
 
-  // Jobs already booked over the group booking: named, with one button that starts them after it
+  // Jobs already booked over the group booking: named, with one button that starts them after it. True when they moved.
   async function askJobs(meetingId, jobs) {
-    if (!jobs.length) return;
+    if (!jobs.length) return false;
     await times();
     const can = jobs.filter((j) => j.after), starts = [...new Set(can.map((j) => j.after))];
     const move = starts.length === 1 ? `Start them at ${timeText(starts[0])}` : 'Start them after it';
-    await choose(`<h2 style="margin-top:0;">Already on a job then</h2>
+    return choose(`<h2 style="margin-top:0;">Already on a job then</h2>
       <ul style="margin:4px 0 0; padding-left:18px; max-height:40vh; overflow-y:auto;">${jobs.map((j) => `<li style="margin:3px 0;"><strong>${escapeHtml(j.name)}</strong>, ${escapeHtml(dayKeyLabel(j.date))}: ${escapeHtml(j.label)}, ${escapeHtml(timeSpan(j.start, j.end))}${
         j.after ? '' : ' <span class="subtitle">(stays as it is)</span>'}${j.after && j.informed ? ', <span style="color:var(--amber);">the client was told this time</span>' : ''}</li>`).join('')}</ul>
       ${can.some((j) => j.informed) ? '<p class="subtitle" style="margin:8px 0 0;">A job that moves goes back to "client not told", so tell them the new time.</p>' : ''}`,
@@ -80,13 +79,12 @@ const ScheduleMeeting = (() => {
 
   async function panel(a, { staffList = [], date, onSaved = () => {} }) {
     const today = sydneyDateKey(new Date());
-    await times();
     const [m, groupRows] = await Promise.all([
       a ? read(supabaseClient.from('schedule_meetings').select('*').eq('id', a.meeting_id).single()) : null,
-      call('staff_groups'),
+      call('staff_groups'), times(),
     ]);
     const groupOf = new Map((groupRows || []).map((g) => [g.staff_id, g.staff_group]));
-    const inGroup = (id, who) => who === 'everyone' || (!!who && groupOf.get(id) === who);
+    const inGroup = (id, who) => who === 'everyone' || groupOf.get(id) === who;
 
     let from = m && groupDay(m, a.assignment_date); // the week being changed
     if (from && from < today) from = addDays(from, 7);
@@ -98,21 +96,21 @@ const ScheduleMeeting = (() => {
     const hand = new Map(); // ticked or unticked by hand
     if (m) { m.added.forEach((id) => hand.set(id, true)); m.left_out.forEach((id) => hand.set(id, false)); }
 
-    const pick = (name, options, value) => `<div class="sg-pick" data-pick="${name}">${Object.entries(options).map(([v, label]) => `<button type="button" class="btn-sm${v === value ? '' : ' secondary'}" aria-pressed="${v === value}" data-v="${v}">${label}</button>`).join('')}</div>`;
+    const pick = (name, options) => `<div class="sg-pick" data-pick="${name}">${Object.entries(options).map(([v, label]) => `<button type="button" class="btn-sm" data-v="${v}">${label}</button>`).join('')}</div>`;
     const overlay = openModal(`${css}<div class="sg-panel">
       <h2 style="margin:0 0 10px;">${m ? `Edit ${escapeHtml(m.title)}` : 'Book a group'}</h2>
-      ${pick('kind', Object.fromEntries(Object.keys(KINDS).map((k) => [k, timeCategoryLabel(k)])), s.kind)}
+      ${pick('kind', Object.fromEntries(Object.keys(KINDS).map((k) => [k, timeCategoryLabel(k)])))}
       <div class="sg-line name"><div><label>Name</label><input data-f="title" maxlength="120" value="${escapeHtml(m ? m.title : '')}" /></div>
         <div><label>Where (optional)</label><input data-f="place" maxlength="120" value="${escapeHtml((m && m.place) || '')}" /></div></div>
       <div class="sg-line when"><div><label>Day</label><input type="date" data-f="date" min="${today}" value="${day}" /></div>
         <div><label>Start</label><select data-f="start">${timeOptionsHtml(m ? m.start_time : '07:00', '05:00', '20:00')}</select></div>
         <div><label>Finish</label><select data-f="end">${timeOptionsHtml(m ? m.end_time : '07:30', '05:00', '20:00')}</select></div></div>
       <label>How often</label>
-      ${pick('repeats', { once: 'Just once', weekly: '&#8635; Recurring' }, s.repeats ? 'weekly' : 'once')}
+      ${pick('repeats', { false: 'Just once', true: '&#8635; Recurring' })}
       <div class="sg-until"><strong data-every></strong><span class="subtitle" style="margin:0;">until</span>
         <button type="button" class="secondary" data-until-open title="Pick a last date">I stop it</button><input type="date" data-f="until" aria-label="Last date" /></div>
       <label>Who</label>
-      ${pick('who', GROUPS, s.who)}
+      ${pick('who', GROUPS)}
       <div class="sg-people" data-people></div>
       ${m && m.repeats ? '<p class="subtitle" data-from style="margin:10px 0 0;"></p>' : ''}
       <div data-msg></div>
@@ -129,11 +127,11 @@ const ScheduleMeeting = (() => {
       reasonsFor = d;
       const [grey, leave, tafe] = await Promise.all([
         scheduleAwayOn(ids, [d]),
-        read(supabaseClient.from('leave_requests').select('staff_id, hours').eq('status', 'approved').lte('start_date', d).gte('end_date', d)),
+        ScheduleMenu.onLeave(d),
         read(supabaseClient.from('schedule_assignments').select('staff_id').eq('assignment_date', d).eq('block_type', 'tafe')),
-      ]).catch(() => [[], [], []]); // no signal: Save will say so
+      ]).catch(() => [[], new Set(), []]); // no signal: Save will say so
       if (reasonsFor !== d) return; // the day was changed again while this was read
-      reasons = { grey, leave: new Set(leave.filter((l) => !LeaveHours.isPartDay(l)).map((l) => l.staff_id)), tafe: new Set(tafe.map((t) => t.staff_id)) };
+      reasons = { grey, leave, tafe: new Set(tafe.map((t) => t.staff_id)) };
       drawPeople();
     }
     const greyOf = (id) => reasons.grey.find((g) => scheduleAwayOverlaps(g, { staff_id: id, assignment_date: f('date').value, start_time: f('start').value, end_time: f('end').value }));
@@ -157,15 +155,14 @@ const ScheduleMeeting = (() => {
       save.textContent = m ? 'Save' : s.repeats ? `Book every ${weekday(d)}` : `Book ${dayKeyLabel(d)}`;
       if ($('[data-from]')) $('[data-from]').textContent = s.repeats ? `Changes ${dayKeyLabel(from)} and every one after it, for everybody.` : `Keeps ${dayKeyLabel(d)} only. Every one after it comes off, for everybody.`;
       overlay.querySelectorAll('[data-pick]').forEach((box) => {
-        const value = box.dataset.pick === 'repeats' ? (s.repeats ? 'weekly' : 'once') : s[box.dataset.pick];
-        box.querySelectorAll('button').forEach((b) => { const on = b.dataset.v === value; b.classList.toggle('secondary', !on); b.setAttribute('aria-pressed', on); });
+        box.querySelectorAll('button').forEach((b) => { const on = b.dataset.v === String(s[box.dataset.pick]); b.classList.toggle('secondary', !on); b.setAttribute('aria-pressed', on); });
       });
     }
 
     overlay.querySelectorAll('[data-pick]').forEach((box) => box.addEventListener('click', (e) => {
       const v = e.target.closest('button') && e.target.closest('button').dataset.v;
       if (!v) return;
-      if (box.dataset.pick === 'repeats') s.repeats = v === 'weekly'; else s[box.dataset.pick] = v;
+      s[box.dataset.pick] = box.dataset.pick === 'repeats' ? v === 'true' : v;
       if (box.dataset.pick === 'who') { hand.clear(); drawPeople(); }
       drawWords();
     }));
@@ -175,14 +172,13 @@ const ScheduleMeeting = (() => {
       const id = e.target.value;
       hand.set(id, e.target.checked);
     });
-    const mins = (t) => { const [h, x] = t.split(':').map(Number); return h * 60 + x; };
-    let length = mins(f('end').value) - mins(f('start').value);
+    let length = timeMins(f('end').value) - timeMins(f('start').value);
     f('start').addEventListener('change', () => { // the finish follows, as long as it was
-      const to = Math.min(mins(f('start').value) + length, 20 * 60);
-      f('end').value = `${String(Math.floor(to / 60)).padStart(2, '0')}:${String(to % 60).padStart(2, '0')}`;
+      const to = Math.min(timeMins(f('start').value) + length, 20 * 60);
+      f('end').value = minsTime(to);
       drawPeople();
     });
-    f('end').addEventListener('change', () => { length = Math.max(15, mins(f('end').value) - mins(f('start').value)); drawPeople(); });
+    f('end').addEventListener('change', () => { length = Math.max(15, timeMins(f('end').value) - timeMins(f('start').value)); drawPeople(); });
     f('date').addEventListener('change', () => { drawWords(); readDay(); });
     $('[data-cancel]').addEventListener('click', () => overlay.remove());
     ['input', 'change', 'click'].forEach((ev) => $('.sg-panel').addEventListener(ev, (e) => { if (e.target !== save) msg.innerHTML = ''; }));
@@ -210,7 +206,7 @@ const ScheduleMeeting = (() => {
       overlay.remove();
       const out = done.away.length ? ` Left out ${dayKeyLabel(v.date)}: ${[...new Set(done.away.map((x) => x.why))].map((why) => (why === 'public holiday' ? 'everyone, public holiday' : `${done.away.filter((x) => x.why === why).map((x) => x.name).join(', ')} (${why})`)).join('; ')}.` : '';
       showToast(`${v.title} ${m ? 'saved' : `booked ${s.repeats ? `every ${weekday(v.date)}` : dayKeyLabel(v.date)}`}.${out}`, { ms: out ? 7000 : undefined });
-      try { await onSaved(); await askJobs(done.id, done.jobs); if (done.jobs.length) await onSaved(); } catch (err) { showToast(friendlyError(err), { error: true }); }
+      try { if ((await Promise.all([askJobs(done.id, done.jobs), onSaved()]))[0]) await onSaved(); } catch (err) { showToast(friendlyError(err), { error: true }); }
     });
 
     drawWords(); drawPeople();
@@ -238,15 +234,7 @@ const ScheduleMeeting = (() => {
     async (scope) => { await call('schedule_repeat_remove', { p_assignment_id: a.id, p_scope: scope }); });
   }
 
-  async function moved(a) {
-    const rows = await read(supabaseClient.from('schedule_assignments').select('id, start_time, end_time, client_informed_at, projects(name, job_number, quote_number)')
-      .eq('staff_id', a.staff_id).eq('assignment_date', a.assignment_date).not('project_id', 'is', null).lt('start_time', a.end_time).gt('end_time', a.start_time));
-    await askJobs(a.meeting_id, rows.map((r) => ({
-      id: r.id, name: (a.profiles && a.profiles.full_name) || 'This person', date: a.assignment_date, start: hm(r.start_time), end: hm(r.end_time),
-      label: r.projects ? projectRef(r.projects) : 'a job', informed: !!r.client_informed_at,
-      after: hm(a.start_time) <= hm(r.start_time) && hm(a.end_time) < hm(r.end_time) ? hm(a.end_time) : null,
-    })));
-  }
+  const moved = async (a) => askJobs(a.meeting_id, await call('schedule_meeting_jobs', { p_meeting: a.meeting_id, p_booking: a.id }));
 
   return { add: panel, edit: panel, takeOff, takeOffOne, moved };
 })();

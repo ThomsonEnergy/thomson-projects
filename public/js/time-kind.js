@@ -11,6 +11,6 @@ async function startingTimeKind(staffId) {
   staffGroupsRead ||= supabaseClient.rpc('staff_groups').then(({ data, error }) => { if (error) throw error; return data; });
   try {
     const mine = (await staffGroupsRead).find((g) => g.staff_id === staffId);
-    return mine && mine.staff_group === 'apprentices' ? 'maintenance' : 'admin';
+    return mine ? mine.start_kind : 'admin';
   } catch (err) { staffGroupsRead = null; return 'admin'; }
 }

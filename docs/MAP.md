@@ -764,6 +764,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - loadStockPicker
     - loadInvoiceClaim
     - loadInvoiceActions
+    - isNoJobTime
     - scheduleAwayLower
     - clearOfAway
 - **supplier-bill-actions.js**: Move to another PO, Remove bill and Refunded on a supplier bill or credit note (items 82 and 83 part B). Loaded by: purchase-order.html, supplier-detail.html. Calls: `run-supplier-payments`, `supplier-bill-inbox`, `supplier-bill-move`, `supplier-checks`.
@@ -1159,7 +1160,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **lead_rewards**: writes: _shared/lead-rewards; reads: _shared/portal-data, js/clients-portal.js
 - **leads**: writes: _shared/referrals, js/job-type.js, leads.html, new-project.html; reads: fn remind-leads, js/global-search.js, js/referral-chip.js, quotes.html
 - **leave_balances**: writes: fn sync-leave-balances; reads: settings.html, staff.html, timesheets.html
-- **leave_requests**: writes: fn push-timesheets-to-xero, timesheets.html; reads: js/home-attention.js, js/job-schedule.js, js/leave-form.js, js/my-week.js, js/schedule-meeting.js, js/schedule-menu.js, js/schedule-week.js, js/supabase-client.js, my-day.html, schedule.html
+- **leave_requests**: writes: fn push-timesheets-to-xero, timesheets.html; reads: js/home-attention.js, js/job-schedule.js, js/leave-form.js, js/my-week.js, js/schedule-menu.js, js/schedule-week.js, js/supabase-client.js, my-day.html, schedule.html
 - **licence_shares**: writes: fn get-licence-share, team.html
 - **mailbox_cleanup_senders**: writes: _shared/mailbox-cleanup, fn email-actions; reads: fn mailbox-work-background, js/inbox-cleanup.js
 - **mailbox_tokens**: writes: fn email-actions, fn google-oauth-callback; reads: _shared/google-client

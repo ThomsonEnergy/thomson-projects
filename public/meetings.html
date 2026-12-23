@@ -213,13 +213,13 @@
 
     // ---------- list view ----------
     async function loadMeetings() {
+      showMeetingsToday(document.getElementById('mt-today'), { me, open: openMeeting }).catch(() => {}); // the list is what matters
       const { data, error } = await supabaseClient.from('meetings')
         .select('id, title, meeting_date, meeting_time, location, project_id, project_ids, notes, created_by, created_at, projects(id, name, job_number, quote_number), job_tasks(id, completed, followed_up_at)')
         .order('meeting_date', { ascending: false }).order('created_at', { ascending: false });
       if (error) { document.getElementById('mt-meetings').innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
       meetings = data || [];
       renderMeetingList();
-      showMeetingsToday(document.getElementById('mt-today'), { me, open: openMeeting }).catch(() => {}); // the list is what matters
     }
     function renderMeetingList() {
       const q = document.getElementById('mt-search').value.trim().toLowerCase();

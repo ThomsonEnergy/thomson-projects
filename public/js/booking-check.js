@@ -12,7 +12,7 @@
 // it (a TAFE day) can only be booked as typed.
 // One check at a time: a second tap while the first is still reading or asking is let go (null).
 // Writes nothing. Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, SCHEDULE_AWAY,
-// scheduleAwayLabel, scheduleAwayLower, scheduleAwayOverlaps, scheduleAwayReach, noJobLabel, projectRef,
+// scheduleAwayLabel, scheduleAwayLower, scheduleAwayOverlaps, scheduleAwayReach, isNoJobTime, noJobLabel, projectRef,
 // dayKeyLabel, loadJsOnce; js/time-list.js.
 
 let checkingBookings = false;
@@ -24,17 +24,15 @@ async function checkBookings(bookings, more) {
 
 async function runBookingCheck(bookings, { booked = [] } = {}) {
   const hm = (t) => String(t || '').slice(0, 5);
-  const onSite = (b) => !!b.project_id || ['job', 'site_visit', 'site_inspection'].includes(b.block_type);
   const want = bookings.filter((b) => b.staff_id && b.block_type !== SCHEDULE_AWAY);
   let there = [];
   if (want.length) {
-    const kinds = want.some(onSite) ? [SCHEDULE_AWAY, 'meeting', 'maintenance', 'training', 'admin', 'office', 'tafe', 'quoting', 'other'] : [SCHEDULE_AWAY];
     const { data } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name)')
-      .is('project_id', null).in('block_type', kinds).in('staff_id', [...new Set(want.map((b) => b.staff_id))]).in('assignment_date', [...new Set(want.map((b) => b.assignment_date))]);
-    there = data || []; // no signal: the booking itself will say so
+      .is('project_id', null).in('staff_id', [...new Set(want.map((b) => b.staff_id))]).in('assignment_date', [...new Set(want.map((b) => b.assignment_date))]);
+    there = (data || []).filter(isNoJobTime); // no signal: the booking itself will say so
   }
   const inTheWay = (g, b) => (g.block_type === SCHEDULE_AWAY ? scheduleAwayOverlaps(g, b)
-    : onSite(b) && g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date && hm(g.start_time) < hm(b.end_time) && hm(b.start_time) < hm(g.end_time));
+    : !isNoJobTime(b) && g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date && hm(g.start_time) < hm(b.end_time) && hm(b.start_time) < hm(g.end_time));
   const asked = bookings.map((b) => ({ b, hits: b.block_type === SCHEDULE_AWAY ? [] : there.filter((g) => inTheWay(g, b)) }));
   return booked.length || asked.some((x) => x.hits.length) ? askAboutBookings(bookings, asked, booked) : bookings;
 }
@@ -42,9 +40,8 @@ async function runBookingCheck(bookings, { booked = [] } = {}) {
 async function askAboutBookings(bookings, asked, booked) {
   await loadJsOnce('/js/time-list.js?v=2', () => typeof timeSpan === 'function');
   const hm = (t) => String(t || '').slice(0, 5);
-  const mins = (t) => { const [h, m] = hm(t).split(':').map(Number); return h * 60 + m; };
   const isGrey = (g) => g.block_type === SCHEDULE_AWAY;
-  const span = (a) => `${timeText(hm(a.start_time))} to ${timeText(hm(a.end_time))}`;
+  const span = (a) => timeSpan(a.start_time, a.end_time);
   const lower = (g) => (isGrey(g) ? scheduleAwayLower(g) : `${noJobLabel(g)}, ${timeSpan(g.start_time, g.end_time)}`);
 
   // What the booking becomes when it is fitted around what is in the way, or null when it cannot be
@@ -65,7 +62,7 @@ async function askAboutBookings(bookings, asked, booked) {
     }
     if (left.length || start >= end) return null;
     // a TAFE or training day leaves an hour either side of it: that is not the job fitted around a meeting
-    if (!hits.every(isGrey) && (mins(end) - mins(start)) * 2 < mins(b.end_time) - mins(b.start_time)) return null;
+    if (!hits.every(isGrey) && (timeMins(end) - timeMins(start)) * 2 < timeMins(b.end_time) - timeMins(b.start_time)) return null;
     return { ...b, start_time: start, end_time: end };
   }
 
@@ -110,7 +107,7 @@ async function askAboutBookings(bookings, asked, booked) {
     : `<h2 style="margin-top:0;">${hits.some(isGrey) ? 'Not available' : 'Already booked'} for some of this</h2>
        ${list(clashing.map((x) => li(`<strong>${escapeHtml(nameOf(x))}</strong>, ${escapeHtml(dayKeyLabel(x.b.assignment_date))}: ${escapeHtml(x.hits.map(lower).join('; '))}${canFit.length && !x.fit ? ' <span class="subtitle">(booked as typed)</span>' : ''}`)))}`;
   const bookedHtml = !booked.length ? '' : `<h2 style="margin:${clashing.length ? '14px' : '0'} 0 0;">Already on a job in this time</h2>
-    ${list(booked.map((x) => li(`<strong>${escapeHtml(x.name)}</strong>, ${escapeHtml(dayKeyLabel(x.date))}: ${escapeHtml(timeText(hm(x.start)))} to ${escapeHtml(timeText(hm(x.end)))}${x.label ? `, ${escapeHtml(x.label)}` : ''}`)))}`;
+    ${list(booked.map((x) => li(`<strong>${escapeHtml(x.name)}</strong>, ${escapeHtml(dayKeyLabel(x.date))}: ${escapeHtml(timeSpan(x.start, x.end))}${x.label ? `, ${escapeHtml(x.label)}` : ''}`)))}`;
 
   return new Promise((resolve) => {
     const overlay = openModal(`${awayHtml}${bookedHtml}

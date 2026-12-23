@@ -171,7 +171,7 @@ async function prepare(client, type, input, ctx = {}) {
       let kind = input.kind && BLOCK_KINDS.includes(input.kind) ? input.kind : (project ? 'job' : null);
       if (!kind) { // an apprentice's time with no job is Maintenance to begin with, not Admin (item 205)
         const { data: groups } = await client.rpc('staff_groups');
-        kind = (groups || []).some(g => g.staff_id === staff.id && g.staff_group === 'apprentices') ? 'maintenance' : 'admin';
+        kind = ((groups || []).find(g => g.staff_id === staff.id) || { start_kind: 'admin' }).start_kind;
       }
       if ((kind === 'job' || kind === 'site_visit') && !project) return { ok: false, error: `A ${kind === 'job' ? 'job booking' : 'site visit'} needs a job. Which job?` };
       if (kind === 'job' && project) {

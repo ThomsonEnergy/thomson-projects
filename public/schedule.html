@@ -1011,12 +1011,15 @@
     let opening = false; // a second tap while a box is still being read does not open another
     const loadRepeat = () => loadJsOnce('/js/schedule-repeat.js?v=2', () => typeof scheduleRepeatRemove === 'function');
     // Before a box for time with no job: its fields, and the kind it opens on, Maintenance for an apprentice (js/time-kind.js)
+    async function readKind(staffId) {
+      await Promise.all([loadRepeat(), loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function')]);
+      return startingTimeKind(staffId);
+    }
     async function startingKind(staffId) {
       if (opening) return null;
       opening = true;
       try {
-        await Promise.all([loadRepeat(), loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function')]);
-        return await startingTimeKind(staffId);
+        return await readKind(staffId);
       } catch (err) { showToast(friendlyError(err), { error: true }); return null; } finally { opening = false; }
     }
     function openDayView(dateStr) { dayViewDate = new Date(dateStr + 'T00:00:00'); setView('day'); }
@@ -1346,7 +1349,7 @@
         document.getElementById('schedule-subtitle').textContent = 'View only: who is on which job, and who is on leave. Approved leave shows automatically, grey is time someone is not available. Only admin, finance and sales can change the schedule.';
       }
       document.body.classList.toggle('schedule-can-edit', canEditSchedule());
-      if (canEditSchedule()) document.querySelectorAll('.group-btn').forEach(b => { b.style.display = ''; });
+      if (canEditSchedule()) { document.querySelectorAll('.group-btn').forEach(b => { b.style.display = ''; }); setTimeout(() => readKind(null).catch(() => {}), 2000); } // ready before the first + Add
       const [ty, tm, td] = sydneyDateKey(new Date()).split('-').map(Number);
       viewYear = ty;
       viewMonth = tm - 1;

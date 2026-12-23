@@ -7547,6 +7547,8 @@ function scheduleAwayLabel(a) {
         : `Not available ${t12(a.start_time)} to ${t12(a.end_time)}`;
   return words + (a.note ? ' - ' + a.note : '');
 }
+// Time with no job: a meeting, maintenance, training, admin, TAFE, grey time. An inspection is a visit even before it has a job.
+const isNoJobTime = (a) => !a.project_id && !['job', 'site_visit', 'site_inspection'].includes(a.block_type);
 // Any time with no job in words: "Operations meeting", "Maintenance: Clean vehicles", "Not in till 9am"
 function noJobLabel(a) {
   if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a);

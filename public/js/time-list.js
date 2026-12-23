@@ -4,6 +4,7 @@
 // js/meeting-today.js.
 //   timeText('14:30')  "2:30 pm"
 //   timeSpan('07:00', '07:30')  "7:00 to 7:30 am", and "11:30 am to 1:00 pm" when it crosses noon
+//   timeMins('07:30')  450, and minsTime(450)  '07:30'
 //   timeOptionsHtml(selected, from, to)  <option>s every 15 minutes; a saved time that is not on a
 //                                        quarter hour, or is outside from and to, is still in the list
 
@@ -17,12 +18,14 @@ function timeSpan(from, to) {
   return `${a.slice(-2) === b.slice(-2) ? a.slice(0, -3) : a} to ${b}`;
 }
 
+function timeMins(t) { const [h, m] = String(t || '').split(':').map(Number); return h * 60 + m; }
+function minsTime(n) { return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; }
+
 function timeOptionsHtml(selected, from, to) {
-  const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
   const at = String(selected || '').slice(0, 5);
   const times = at ? [at] : [];
-  for (let n = mins(from); n <= mins(to); n += 15) {
-    const t = `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+  for (let n = timeMins(from); n <= timeMins(to); n += 15) {
+    const t = minsTime(n);
     if (t !== at) times.push(t);
   }
   return times.sort().map((t) => `<option value="${t}"${t === at ? ' selected' : ''}>${timeText(t)}</option>`).join('');
