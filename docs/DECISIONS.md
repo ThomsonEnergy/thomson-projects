@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): new item 211: task, booking, lead, chat, licence and variation notifications land on the exact thing with the amber spark, as comments do (209, 210). Built after 197. Waiting on his yes. Backlog 211.
 - 24 Dec 2026 (Cooper): item 210 built, straight to the live site on his word: an amber spark runs once around the comment a notification opens, in 2 seconds, with a trail and sparks, in place of the flashing ring. Spec A19.
 - 24 Dec 2026 (Cooper): item 197 is being built on its own. It owns My Day's clock-in box (205 leaves it alone): nothing booked, everyone chooses, apprentices too. Clock-out asks again when gear is unsaved on the phone. Backlog 197.
 - 24 Dec 2026 (Cooper): items 205, 206 and 207 are built now, ahead of Jasper's 165. Notes for Jasper on what changed, and that 165's migration needs a new number, are at the bottom of item 165's file.
