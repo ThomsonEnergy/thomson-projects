@@ -1,7 +1,7 @@
 // The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed"
 // badges, Move and Cancel per day, Email client booking, Ask client to pick a time, the time
 // options sent and every schedule email. Loaded by project.html; needs supabase-client.js
-// (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule, SCHEDULE_AWAY, scheduleAwayLower, confirmClearOfAway) and the page's own
+// (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule, SCHEDULE_AWAY, scheduleAwayLower, scheduleAwayOverlaps, clearOfAway) and the page's own
 // openScheduleStaffPanel(project) for Book people (js/book-people.js, loadBookPeople). Writes go through
 // /.netlify/functions/schedule-client (Admin, Finance, Sales), reads straight from the tables.
 (function () {
@@ -390,10 +390,21 @@
       if (!m.date || !m.start || !m.end || m.end <= m.start) { errBox(msg, 'Pick the day and a finish after the start.'); return; }
       if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
       // the new day or times landing on someone's grey "Not available" time (item 145) asks first
-      if (!(await confirmClearOfAway(g.rows.map((r) => ({ ...r, assignment_date: m.date, start_time: m.start, end_time: m.end }))))) return;
+      const clear = await clearOfAway(g.rows.map((r) => ({ ...r, assignment_date: m.date, start_time: m.start, end_time: m.end })));
+      if (!clear) return;
+      // the fix can move one person's times: the client is told when the first starts and the last finishes
+      const first = clear.map((r) => r.start_time).sort()[0], last = clear.map((r) => r.end_time).sort().pop();
+      if (emailTick.checked && (first !== m.start || last !== m.end)) {
+        ov.querySelector('.js-start').value = first; ov.querySelector('.js-end').value = last;
+        await refresh(false);
+        errBox(msg, `The times are now ${fmt12(first)} to ${fmt12(last)}. Check the email says so, then press Move.`);
+        return;
+      }
+      const times = {};
+      clear.forEach((r) => { if (r.start_time !== m.start || r.end_time !== m.end) times[r.id] = { start: r.start_time, end: r.end_time }; });
       btn.disabled = true; btn.textContent = 'Moving...';
       try {
-        await call({ action: 'move', assignmentIds: ids, ...m, email: emailTick.checked, ...(emailTick.checked ? readEmail(ov) : {}) });
+        await call({ action: 'move', assignmentIds: ids, ...m, times, email: emailTick.checked, ...(emailTick.checked ? readEmail(ov) : {}) });
         ov.remove(); loadJobSchedule(S.project);
       } catch (err) { errBox(msg, err.message); btn.disabled = false; btn.textContent = 'Move'; }
     });
@@ -454,7 +465,9 @@
       const st = row.querySelector('.js-ostatus');
       if (!d) { st.textContent = ''; return; }
       const ds = optionDates(d, o.days, o.weekdaysOnly);
-      const hits = existing.filter((e) => ds.includes(e.assignment_date) && toSec(e.start_time) < toSec(o.end) && toSec(o.start) < toSec(e.end_time));
+      const hits = existing.filter((e) => ds.includes(e.assignment_date) && (e.block_type === SCHEDULE_AWAY
+        ? scheduleAwayOverlaps(e, { staff_id: e.staff_id, assignment_date: e.assignment_date, start_time: o.start, end_time: o.end })
+        : toSec(e.start_time) < toSec(o.end) && toSec(o.start) < toSec(e.end_time)));
       const away = (leave || []).filter((l) => ds.some((day) => l.start_date <= day && l.end_date >= day));
       if (hits.length || away.length) {
         clashes += 1;

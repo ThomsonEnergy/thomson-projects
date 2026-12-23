@@ -223,7 +223,7 @@
 
   // The Add task screen and an opened task: fetched on the first tap
   const loadPanel = () => Promise.all([
-    loadJsOnce('/js/task-panel.js?v=1', () => !!window.taskPanel),
+    loadJsOnce('/js/task-panel.js?v=2', () => !!window.taskPanel),
     loadJsOnce('/js/grow-box.js?v=4', () => typeof growBoxes === 'function'),
     loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function'),
     loadUrgent(),

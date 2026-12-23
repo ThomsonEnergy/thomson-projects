@@ -6,14 +6,15 @@
 //                                         opts.at (a tap on a phone), the same choices as a card
 //   ScheduleMenu.change(assignment, patch, opts)  move or re-time a booking, with Undo
 //   ScheduleMenu.toast(message, onUndo)   the Undo toast
+//   ScheduleMenu.time12('14:30')     '2:30pm'
 //   ScheduleMenu.edgeScroller(boxes, onScrolled)  scrolls the boxes while a drag is held near an edge
 // opts: { canEdit, locked (a past day or paid hours: no Adjust time or Book more people),
 //         paid (confirmed clocked hours: Delete asks first), readOnly (no Delete either),
-//         staffList, onChanged(), remove(assignment) }
+//         staffList, onChanged(), remove(assignment), regularHours(staffId) (js/regular-hours.js) }
 // Writes schedule_assignments (RLS: admin, finance and sales only; everyone else gets Open and Clock in).
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, projectRef,
 // sydneyDateKey, SCHEDULE_AWAY, scheduleAwayLabel, scheduleAwayLower, scheduleAwayOn,
-// scheduleAwayOverlaps, confirmClearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
+// scheduleAwayOverlaps, scheduleAwayReach, clearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
 
 const ScheduleMenu = (() => {
   const hhmm = (t) => String(t || '').slice(0, 5);
@@ -57,14 +58,15 @@ const ScheduleMenu = (() => {
   // hear it (job page Schedule tab). Returns true when saved.
   async function change(a, patch, opts) {
     const before = { staff_id: a.staff_id, assignment_date: a.assignment_date, start_time: a.start_time, end_time: a.end_time, client_informed_at: a.client_informed_at, client_informed_email_id: a.client_informed_email_id };
-    const next = { ...patch };
+    const differs = (n) => n.staff_id !== a.staff_id || n.assignment_date !== a.assignment_date || hhmm(n.start_time) !== hhmm(a.start_time) || hhmm(n.end_time) !== hhmm(a.end_time);
+    if (!differs({ ...a, ...patch })) return false;
+    const clear = await clearOfAway([{ ...a, ...patch }]); // on their grey time: asked first, and the times may come back moved
+    if (!clear || !differs(clear[0])) return false;
+    const next = { ...patch, start_time: clear[0].start_time, end_time: clear[0].end_time };
     const retimed = (next.assignment_date && next.assignment_date !== a.assignment_date)
       || (next.start_time && hhmm(next.start_time) !== hhmm(a.start_time))
       || (next.end_time && hhmm(next.end_time) !== hhmm(a.end_time));
-    const moved = retimed || (next.staff_id && next.staff_id !== a.staff_id);
-    if (!moved) return false;
     if (retimed && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
-    if (!(await confirmClearOfAway([{ ...a, ...next }]))) return false;
     const { error } = await supabaseClient.from('schedule_assignments').update(next).eq('id', a.id);
     if (error) { alert(friendlyError(error)); return false; }
     const after = { ...a, ...next };
@@ -174,6 +176,10 @@ const ScheduleMenu = (() => {
       out.push({ label: 'Adjust time', run: () => adjustTime(a, opts) });
       out.push({ label: 'Book more people', run: () => bookMorePeople(a, opts) });
     }
+    // grey that is someone's late start or early finish: change it for every week (item 204)
+    if (opts.canEdit && opts.regularHours && a.block_type === SCHEDULE_AWAY && a.repeat_id && scheduleAwayReach(a).fromStart !== scheduleAwayReach(a).toEnd) {
+      out.push({ label: 'Regular hours', run: () => opts.regularHours(a.staff_id) });
+    }
     if (opts.canEdit && !opts.readOnly) {
       out.push({ label: opts.paid ? 'Delete these paid hours' : 'Delete', danger: true, run: async () => {
         if (opts.paid && !confirm('This reflects real clocked hours the employee was paid for. Remove it anyway?')) return;
@@ -261,5 +267,5 @@ const ScheduleMenu = (() => {
     };
   }
 
-  return { open, close, change, toast, edgeScroller, title, onLeave };
+  return { time12, open, close, change, toast, edgeScroller, title, onLeave };
 })();

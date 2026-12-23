@@ -186,6 +186,9 @@ exports.handler = async (event) => {
       if (!TIME.test(body.start || '') || !TIME.test(body.end || '') || hhmm(body.end) <= hhmm(body.start)) throw new Refused('Finish time must be after the start time.');
       const patch = { assignment_date: body.date, start_time: hhmm(body.start), end_time: hhmm(body.end) };
       const ids = rows.map((r) => r.id);
+      // times: { bookingId: { start, end } } for a person whose own hours differ that day (item 204)
+      const own = Object.entries(body.times || {}).map(([id, t]) => ({ id, start_time: hhmm((t || {}).start), end_time: hhmm((t || {}).end) }));
+      if (own.some((t) => !ids.includes(t.id) || !TIME.test(t.start_time) || !TIME.test(t.end_time) || t.end_time <= t.start_time)) throw new Refused('Finish time must be after the start time.');
       const wasInformed = rows.some((r) => r.client_informed_at);
       let sent = null;
       let to = null;
@@ -203,7 +206,11 @@ exports.handler = async (event) => {
       }
       const { error } = await admin.from('schedule_assignments').update(patch).in('id', ids);
       if (error) throw new Refused(`${sent ? 'The client was emailed the new time but the bookings could not be moved' : 'The bookings could not be moved'}: ${error.message}. Reload and try again.`, 500);
-      const newRows = rows.map((r) => ({ ...r, ...patch }));
+      for (const { id, ...t } of own) {
+        const { error: ownErr } = await admin.from('schedule_assignments').update(t).eq('id', id);
+        if (ownErr) throw new Refused(`The bookings were moved, but one person's own times could not be saved: ${ownErr.message}. Set them on the Schedule.`, 500);
+      }
+      const newRows = rows.map((r) => ({ ...r, ...patch, ...(own.find((t) => t.id === r.id) || {}) }));
       if (sent) await remember(admin, project, to);
       await E.notifyStaff(admin, rows, { title: `Booking moved: ${E.jobTitle(project)}`, body: `Now ${E.whenLines(newRows).join('; ')} (was ${E.whenLines(rows).join('; ')})`, actorId: user.id });
       await log(admin, project.id, 'booking_moved', `Booking moved to ${E.whenLines(newRows).join('; ')} (was ${E.whenLines(rows).join('; ')})${sent ? `, client emailed (${to})` : wasInformed ? ', client not yet told' : ''}`, user.id);

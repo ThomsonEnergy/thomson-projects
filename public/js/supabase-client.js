@@ -4804,7 +4804,14 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     const startTime = overlay.querySelector('#si-start').value;
     const endTime = overlay.querySelector('#si-end').value;
     if (!startTime || !endTime || endTime <= startTime) { msg.innerHTML = `<div class="error-box">Pick a valid start/end time.</div>`; return; }
-    if (!(await confirmClearOfAway([{ staff_id: overlay.querySelector('#si-staff').value, assignment_date: overlay.querySelector('#si-date').value, start_time: startTime, end_time: endTime, block_type: 'site_inspection' }]))) return; // grey time (item 145)
+    const clear = await clearOfAway([{
+      staff_id: overlay.querySelector('#si-staff').value,
+      project_id: kind === 'project' ? record.id : null,
+      assignment_date: overlay.querySelector('#si-date').value,
+      start_time: startTime, end_time: endTime,
+      block_type: 'site_inspection',
+    }]); // grey time (item 145)
+    if (!clear) return;
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'Scheduling...';
     try {
@@ -4817,14 +4824,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
       }).select('id').single();
       if (error) throw error;
 
-      const { error: schedErr } = await supabaseClient.from('schedule_assignments').insert({
-        staff_id: overlay.querySelector('#si-staff').value,
-        project_id: kind === 'project' ? record.id : null,
-        assignment_date: overlay.querySelector('#si-date').value,
-        start_time: startTime, end_time: endTime,
-        block_type: 'site_inspection',
-        site_inspection_id: inspection.id,
-      });
+      const { error: schedErr } = await supabaseClient.from('schedule_assignments').insert({ ...clear[0], site_inspection_id: inspection.id });
       if (schedErr) throw schedErr;
 
       overlay.remove();
@@ -6829,7 +6829,7 @@ async function addressColumnsFor(input, was, has = false) {
     return !cols.address_parts && same ? {} : cols;
   } catch (err) { return {}; }   // no lookup: the text still saves
 }
-const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=3', () => typeof openScheduleStaffPanel === 'function');
+const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=4', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
 const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=2', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
@@ -7533,10 +7533,13 @@ function timeCategoryOptionsHtml(selected) {
 // finishing from 3:30pm to the end of it (the day TAFE_DAY in js/tafe-day.js keeps). Used by the Schedule, Home,
 // My Day and the job's Book people and time offers.
 const SCHEDULE_AWAY = 'unavailable';
+function scheduleAwayReach(a) {
+  return { fromStart: String(a.start_time || '').slice(0, 5) <= '07:00', toEnd: String(a.end_time || '').slice(0, 5) >= '15:30' };
+}
 function scheduleAwayLabel(a) {
   const hm = (t) => String(t || '').slice(0, 5);
   const t12 = (t) => { const [h, m] = hm(t).split(':').map(Number); return `${h % 12 === 0 ? 12 : h % 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h >= 12 ? 'pm' : 'am'}`; };
-  const fromStart = hm(a.start_time) <= '07:00', toEnd = hm(a.end_time) >= '15:30';
+  const { fromStart, toEnd } = scheduleAwayReach(a);
   const words = fromStart && toEnd ? 'Not available all day'
     : fromStart ? `Not in till ${t12(a.end_time)}`
       : toEnd ? `Gone from ${t12(a.start_time)}`
@@ -7546,31 +7549,25 @@ function scheduleAwayLabel(a) {
 // The same words lower case to sit inside a sentence: only the first letter, so a typed note keeps its own.
 const scheduleAwayLower = (a) => { const t = scheduleAwayLabel(a); return t.charAt(0).toLowerCase() + t.slice(1); };
 
-// The one overlap check for grey time, used wherever a booking is made or moved (Schedule, job page
-// Move, inspections, Meetings follow-ups). bookings: [{ id?, staff_id, assignment_date, start_time,
-// end_time, block_type }]. Grey time itself is never checked. Asks once for all of them; true when
-// nothing lands on grey time or the person said Book anyway. A failed read does not stop the booking.
+// Grey "Not available" time for these people on these days.
 async function scheduleAwayOn(staffIds, dates) {
   const { data, error } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, note, profiles(full_name)')
     .eq('block_type', SCHEDULE_AWAY).in('staff_id', [...new Set(staffIds)]).in('assignment_date', [...new Set(dates)]);
   if (error) throw error;
   return data || [];
 }
+// Does grey time cover any of a booking. A late start covers everything before it and an early finish
+// everything after it (item 204; schedule_away_covers in the database is the same rule).
 function scheduleAwayOverlaps(g, b) {
-  const hm = (t) => String(t || '').slice(0, 5);
-  return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date && hm(g.start_time) < hm(b.end_time) && hm(b.start_time) < hm(g.end_time);
+  const hm = (t) => String(t || '').slice(0, 5), { fromStart, toEnd } = scheduleAwayReach(g);
+  return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date
+    && (fromStart || hm(g.start_time) < hm(b.end_time)) && (toEnd || hm(b.start_time) < hm(g.end_time));
 }
-async function confirmClearOfAway(bookings) {
-  const want = (bookings || []).filter(b => b.staff_id && b.block_type !== SCHEDULE_AWAY);
-  if (!want.length) return true;
-  let grey;
-  try { grey = await scheduleAwayOn(want.map(b => b.staff_id), want.map(b => b.assignment_date)); } catch (e) { return true; }
-  const hits = grey.filter(g => want.some(b => scheduleAwayOverlaps(g, b)));
-  if (!hits.length) return true;
-  const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-  const lines = [...new Set(hits.map(g => `${(g.profiles && g.profiles.full_name) || 'This person'} on ${day(g.assignment_date)}: ${scheduleAwayLower(g)}`))];
-  return confirm(`${lines.slice(0, 8).join('\n')}${lines.length > 8 ? '\n...' : ''}\n\nBook anyway?`);
-}
+// The one check before a booking is made or moved, used by every screen that books someone: resolves to
+// the bookings to save (a person's times moved when they took the fix) or null on Cancel. Save what it
+// hands back. The how, and booked, are in js/booking-check.js; if that cannot load, the booking goes on.
+const clearOfAway = (bookings, more) => loadJsOnce('/js/booking-check.js?v=1', () => typeof checkBookings === 'function')
+  .then(() => checkBookings(bookings, more)).catch(() => bookings);
 
 // Pipeline stages: board columns in order (dashboard.html) and the stage badge on the job page.
 const PIPELINE_STAGES = [
