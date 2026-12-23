@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): the four builds (items 197 to 202) all go to the test site first, weekends too, live only when he says release. Tasks page mock-ups drawn (201).
 - 23 Dec 2026 (Cooper): items 197 to 202 sorted into four builds, all Cooper's, none waiting on Jasper. Item 199 ready with 200. Gear entry (202) and report edits (198) are his own exception to the money rule, on Opus max. Backlog 197.
 - 23 Dec 2026 (Cooper): suggested build order for items 197 to 201: four builds, three Cooper's and one (gear entry and report edits) Jasper's. Waiting on yes. Backlog 197.
 - 23 Dec 2026 (Cooper): item 199 is now Timesheets only, mock-ups approved: a missed day opens filled in with the finish time blank, and a past day needs one to save. My Day, Tasks and Stock moved to item 201.
@@ -74,4 +75,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Jasper): WA company liability written up: a claim stops at the WA company unless a guarantee is signed, the director is personally on the hook (tax, super, safety) or the paperwork blurs the two companies. What protects it: `docs/WA_FIFO_WORK.md`.
 - 23 Dec 2026 (Jasper): item 169 on staging (PR 1128, migration 20270210000000, yes to the SQL): a day's site reports read together, doubles counted once or flagged. Production starts flag only (`site_report_doubles_auto` off). Spec A43.
 - 23 Dec 2026 (Jasper): WA company name still open. Payroll tax grouping follows control, not the name, so a different name does not avoid it. Using the Thomson Energy logo with the WA company's own legal name on everything is allowed. Options in `docs/WA_FIFO_WORK.md`.
-- 23 Dec 2026 (Jasper): WA company plan: a sister company under the Thomson Energy brand, own ABN, Xero file, workers comp and licence; east coast stand-ins invoiced across; TEops shared for roster and paperwork first, WA money by hand in its Xero. `docs/WA_FIFO_WORK.md`.

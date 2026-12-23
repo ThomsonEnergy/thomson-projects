@@ -19,6 +19,7 @@ Cooper: "identify the most efficient and effective way to build it", then "I'll 
 | 3 | 197 | The job page, Home and My Day, Stock's order on a phone | 6 to 8 |
 | 4 | 202, 198 | Gear entry, and editing a saved Site report | 6 to 7 |
 
+- **All four go to `staging` and the test site first (Cooper, 23 Dec 2026),** migrations included, whatever day they are finished, weekends too. Nothing goes to `main` or the live database until Cooper has tested it there and says release.
 - **1 and 2 at the same time** in two chats: they share only `ai-actions.js` and `supabase-client.js`, in different parts, so the second to merge takes in the first.
 - **3 starts once 2 is on `staging`:** the job page, Home and My Day all draw the lists build 2 makes. The job page (one agent) and Home with My Day (another) share no page, so they go side by side.
 - **4 starts once 3 is on `staging`,** because both change `site-report.js`. Item 169 is already on `staging`, so all four are built on top of it and nothing waits for Jasper.
