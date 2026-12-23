@@ -122,10 +122,11 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=187"></script>
+  <script src="/js/supabase-client.js?v=189"></script>
   <script src="/js/leave-hours.js?v=3"></script>
-  <script src="/js/clock-activity.js?v=1"></script>
-  <script src="/js/site-reports-list.js?v=2"></script>
+  <script src="/js/clock-activity.js?v=2"></script>
+  <script src="/js/tafe-day.js?v=1"></script>
+  <script src="/js/site-reports-list.js?v=3"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -678,8 +679,8 @@
         const btn = document.getElementById('clock-in-btn');
         btn.disabled = true;
         try {
-          await createTafeDay(myUserId, dateStr);
-          msg.innerHTML = `<div class="success-box">TAFE day logged for ${new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })} (8 hours).</div>`;
+          msg.innerHTML = '';
+          if (await createTafeDay(myUserId, dateStr)) msg.innerHTML = `<div class="success-box">TAFE day logged for ${new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })} (8 hours).</div>`;
         } catch (err) {
           msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
         }

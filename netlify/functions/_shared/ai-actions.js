@@ -10,6 +10,7 @@
 // can make tasks, only admin / finance / sales can change the Schedule).
 
 const { prepareOps, executeOps, OPS_TOOLS, OPS_TOOL_NAMES } = require('./ops-actions');
+const LongDay = require('../../../public/js/long-day-check.js'); // the 12 hour question, the same one the pages ask
 
 const TASK_TYPES = ['prejob', 'onsite', 'handover', 'quote'];
 const BLOCK_KINDS = ['job', 'site_visit', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'meeting', 'other'];
@@ -109,7 +110,12 @@ async function bookingsOn(client, staffId, date, exceptId) {
     .eq('staff_id', staffId).eq('assignment_date', date);
   return (data || []).filter(a => a.id !== exceptId);
 }
-const overlaps = (a, b) => hhmm(a.start_time) < hhmm(b.end_time) && hhmm(b.start_time) < hhmm(a.end_time);
+// a: what they already have, b: the new booking. Grey "Not available" time that is a late start covers
+// everything before it, an early finish everything after it (scheduleAwayOverlaps in the browser).
+const overlaps = (a, b) => {
+  const away = a.block_type === 'unavailable';
+  return ((away && hhmm(a.start_time) <= '07:00') || hhmm(a.start_time) < hhmm(b.end_time)) && ((away && hhmm(a.end_time) >= '15:30') || hhmm(b.start_time) < hhmm(a.end_time));
+};
 const describeBooking = (a) => `${hhmm(a.start_time)}-${hhmm(a.end_time)} ${a.projects ? jobLabel(a.projects) : a.block_type === 'unavailable' ? `not available${a.note ? ` (${a.note})` : ''}` : (a.note || KIND_LABEL[a.block_type] || 'booking')}`;
 
 // ---------- prepare: check + describe one action (no changes made) ----------
@@ -249,6 +255,14 @@ async function prepare(client, type, input, ctx = {}) {
       const worked = spanMins - breakMins;
       if (forSomeoneElse) warnings.push(`This goes straight onto ${who.name}'s timesheet. Only admin and finance can add time for other people.`);
       if (category === 'job') warnings.push('No stage is set on it. Choose one in Timesheets if the hours should count against a stage.');
+      // over 12 hours for the day, with what is already on it (item 200): the card asks, Confirm is the yes
+      const added = [{ clock_in: startUtc.toISOString(), clock_out: endUtc.toISOString() }];
+      const { data: nearby } = await LongDay.nearby(client, who.id, added);
+      const longDay = LongDay.find(nearby, added);
+      if (longDay) {
+        const { title, times } = LongDay.words(longDay, 'Australia/Sydney');
+        warnings.push(`${title}${forSomeoneElse ? ` for ${who.name}` : ''}, ${times}. Is that right?`);
+      }
       const note = input.note ? String(input.note).trim().slice(0, 150) : null;
       return {
         ok: true, type,
