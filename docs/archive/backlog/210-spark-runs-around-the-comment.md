@@ -1,6 +1,6 @@
 # 210. A spark runs around the comment you land on
 
-**Status:** Building in `claude/great-sagan-9ut093`, to `staging`. Approved 24 Dec 2026 (Cooper).
+**Status:** Built 24 Dec 2026, live on `main`. Spec A19.
 
 **Stage:** building
 
