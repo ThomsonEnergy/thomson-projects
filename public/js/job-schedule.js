@@ -462,6 +462,18 @@
       optionDates: [...ov.querySelectorAll('.js-odate')].map((i) => i.value).filter(Boolean),
     };
   }
+  // A meeting, or other time with no job, that someone starts a later day in: the job starts after it
+  // that day, by two hours at most (the same rule as time_offer_start in the database, item 205).
+  function startAfterMeetings(bookings, start, end) {
+    const kinds = ['meeting', 'maintenance', 'training', 'admin', 'office', 'quoting', 'other'];
+    const mins = (t) => Number(String(t).slice(0, 2)) * 60 + Number(String(t).slice(3, 5));
+    let from = start, next;
+    do {
+      next = bookings.find((e) => !e.project_id && kinds.includes(e.block_type) && mins(e.start_time) <= mins(from) && mins(e.end_time) > mins(from));
+      if (next) from = next.end_time;
+    } while (next);
+    return mins(from) > mins(start) + 120 || mins(from) >= mins(end) ? toSec(start) : toSec(from);
+  }
   // greys out an option when someone chosen is already booked, or on approved leave, on one of its
   // days (the same rule as time_offer_person_busy in the database). excludeIds: bookings about to go.
   async function checkOfferAvailability(ov, excludeIds) {
@@ -474,7 +486,7 @@
     const from = all.reduce((a, b) => (a < b ? a : b));
     const to = all.reduce((a, b) => (a > b ? a : b));
     const [{ data: existingAll }, { data: leave }] = await Promise.all([
-      supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name), projects(name, job_number)').in('staff_id', o.staffIds).gte('assignment_date', from).lte('assignment_date', to),
+      supabaseClient.from('schedule_assignments').select('id, staff_id, project_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name), projects(name, job_number)').in('staff_id', o.staffIds).gte('assignment_date', from).lte('assignment_date', to),
       supabaseClient.from('leave_requests').select('staff_id, start_date, end_date, profiles!leave_requests_staff_id_fkey(full_name)').in('staff_id', o.staffIds).eq('status', 'approved').lte('start_date', to).gte('end_date', from),
     ]);
     const existing = (existingAll || []).filter((e) => !(excludeIds && excludeIds.has(e.id)));
@@ -484,9 +496,10 @@
       const st = row.querySelector('.js-ostatus');
       if (!d) { st.textContent = ''; return; }
       const ds = optionDates(d, o.days, o.weekdaysOnly);
+      const startOn = (e) => (e.assignment_date === ds[0] ? toSec(o.start) : startAfterMeetings(existing.filter((x) => x.staff_id === e.staff_id && x.assignment_date === e.assignment_date), o.start, o.end));
       const hits = existing.filter((e) => ds.includes(e.assignment_date) && (e.block_type === SCHEDULE_AWAY
-        ? scheduleAwayOverlaps(e, { staff_id: e.staff_id, assignment_date: e.assignment_date, start_time: o.start, end_time: o.end })
-        : toSec(e.start_time) < toSec(o.end) && toSec(o.start) < toSec(e.end_time)));
+        ? scheduleAwayOverlaps(e, { staff_id: e.staff_id, assignment_date: e.assignment_date, start_time: startOn(e), end_time: o.end })
+        : toSec(e.start_time) < toSec(o.end) && startOn(e) < toSec(e.end_time)));
       const away = (leave || []).filter((l) => ds.some((day) => l.start_date <= day && l.end_date >= day));
       if (hits.length || away.length) {
         clashes += 1;
@@ -494,7 +507,7 @@
         const why = hits.length && hits[0].block_type === SCHEDULE_AWAY // grey "Not available" time (item 145)
           ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'}: ${scheduleAwayLower({ ...hits[0], note: null })} on ${fmtDay(hits[0].assignment_date)}`
           : hits.length
-          ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'} is booked ${hhmm(hits[0].start_time)} to ${hhmm(hits[0].end_time)} on ${fmtDay(hits[0].assignment_date)}${hits[0].projects ? ' (' + (hits[0].projects.job_number ? 'J' + hits[0].projects.job_number + ' ' : '') + (hits[0].projects.name || '') + ')' : ''}`
+          ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'} is booked ${hhmm(hits[0].start_time)} to ${hhmm(hits[0].end_time)} on ${fmtDay(hits[0].assignment_date)}${hits[0].projects ? ' (' + (hits[0].projects.job_number ? 'J' + hits[0].projects.job_number + ' ' : '') + (hits[0].projects.name || '') + ')' : !hits[0].project_id && hits[0].block_type !== 'site_inspection' ? ` (${noJobLabel(hits[0])})` : ''}`
           : `${(away[0].profiles && away[0].profiles.full_name) || 'Someone'} is on leave ${fmtDay(away[0].start_date)}${away[0].end_date !== away[0].start_date ? ' to ' + fmtDay(away[0].end_date) : ''}`;
         st.innerHTML = `<span style="color:var(--red);">${esc(why)}</span>`;
       } else {

@@ -122,7 +122,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=192"></script>
+  <script src="/js/supabase-client.js?v=193"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/clock-activity.js?v=2"></script>
   <script src="/js/tafe-day.js?v=1"></script>
@@ -420,9 +420,17 @@
 
     async function loadTodaysSchedule() {
       const container = document.getElementById('todays-schedule');
+      // An apprentice starts on Maintenance, everyone else on Admin (item 205, js/time-kind.js)
+      const kindEl = document.getElementById('clock-category');
+      let kind = 'admin';
+      try {
+        await loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function');
+        kind = await startingTimeKind(myUserId);
+      } catch (err) { /* no signal: Admin, as before */ }
+      if (!kindEl.dataset.picked) kindEl.value = kind;
       const { data, error } = await supabaseClient
         .from('schedule_assignments')
-        .select('id, project_id, projects(name, job_number, quote_number)')
+        .select('id, project_id, block_type, note, projects(name, job_number, quote_number)')
         .eq('staff_id', myUserId)
         .eq('assignment_date', todayStr())
         .neq('block_type', SCHEDULE_AWAY); // grey "Not available" time is never clocked into (item 145)
@@ -433,14 +441,18 @@
         <p class="subtitle" style="margin-bottom:8px;">You're scheduled for today:</p>
         <div style="margin-bottom:16px;">
           ${data.map(a => `
-            <button type="button" class="quick-clock-btn" data-project-id="${escapeHtml(a.project_id || '')}" style="margin:0 8px 8px 0;">
-              ${escapeHtml(a.projects ? projectRef(a.projects) : 'General / Office')}
+            <button type="button" class="quick-clock-btn" data-project-id="${escapeHtml(a.project_id || '')}" data-kind="${escapeHtml(a.block_type)}" style="margin:0 8px 8px 0;">
+              ${escapeHtml(a.projects ? projectRef(a.projects) : noJobLabel(a))}
             </button>`).join('')}
         </div>`;
 
       container.querySelectorAll('.quick-clock-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          selectClockJob(btn.dataset.projectId || null, btn.textContent.trim());
+          if (btn.dataset.projectId) { selectClockJob(btn.dataset.projectId, btn.textContent.trim()); return; }
+          // time with no job: clocked as what was booked, a meeting as this person's starting kind
+          selectClockJob(null, '');
+          kindEl.value = typeof clockedTimeKind === 'function' ? clockedTimeKind(btn.dataset.kind, kind) : 'admin';
+          kindEl.dispatchEvent(new Event('change'));
         });
       });
 
@@ -470,8 +482,7 @@
     function labelForAssignment(a) {
       if (a.block_type === 'site_inspection') return 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '');
       if (a.projects) return `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`;
-      if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a); // grey "Not available" time (item 145)
-      return `${{ training: 'Training', tafe: 'TAFE', meeting: 'Meeting', office: 'Office / admin', other: 'Other' }[a.block_type] || 'Office / admin'}${a.note ? ' - ' + a.note : ''}`;
+      return noJobLabel(a);
     }
     function linkForAssignment(a) {
       if (a.site_inspection_id) return `/site-inspection.html?id=${a.site_inspection_id}`;
@@ -665,7 +676,7 @@
       document.getElementById('clock-tafe-row').style.display = isTafe ? 'block' : 'none';
       document.getElementById('clock-in-btn').textContent = isTafe ? 'Log TAFE day (8 hours)' : 'Clock in';
     }
-    clockCategoryEl.addEventListener('change', refreshClockCategoryUi);
+    clockCategoryEl.addEventListener('change', () => { clockCategoryEl.dataset.picked = '1'; refreshClockCategoryUi(); });
     // Picking or clearing a job changes whether the category applies at all.
     new MutationObserver(refreshClockCategoryUi).observe(document.getElementById('clock-category-row'), { attributes: true, attributeFilter: ['style'] });
 

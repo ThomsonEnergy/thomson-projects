@@ -188,7 +188,7 @@
   .wk-scroll { overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 8px; }
   .wk-grid { display: grid; grid-template-columns: 132px repeat(var(--wk-days), minmax(120px, 1fr)); min-width: calc(132px + var(--wk-days) * 120px); }
   .wk-grid > * { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-width: 0; }
-  @media (max-width: 700px) { #regular-hours-btn { order: 1; } } /* so Next stays on screen */
+  @media (max-width: 700px) { .group-btn { order: 1; } } /* so Next stays on screen */
   .wk-corner, .wk-head { position: sticky; top: 0; z-index: 3; background: var(--surface-2); padding: 6px 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .wk-corner { left: 0; z-index: 4; cursor: default; color: var(--muted); font-weight: 500; }
   .wk-head.today { color: var(--accent); }
@@ -285,7 +285,8 @@
         </div>
         <h2 style="margin:0;"><span class="period-jump" title="Jump to a date"><span id="period-label"></span> &#9662;<input type="date" id="period-jump" aria-label="Jump to a date" /></span> <span id="period-badges"></span></h2>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-          <button class="secondary" id="regular-hours-btn" title="Late starts and early finishes, grey every week" style="display:none;">Regular hours</button>
+          <button class="group-btn" id="group-btn" title="A meeting, maintenance or training for a group" style="display:none;">+ Group</button>
+          <button class="secondary group-btn" id="regular-hours-btn" title="Late starts and early finishes, grey every week" style="display:none;">Regular hours</button>
           <button class="secondary" id="view-month-btn">Month</button>
           <button class="secondary" id="view-week-btn">Week</button>
           <button class="secondary" id="view-day-btn">Day</button>
@@ -312,7 +313,7 @@
             <div class="job-search-card">
               <label style="margin-top:0">Find a job</label>
               <input id="job-search-input" placeholder="Job number, name, client, address..." autocomplete="off" />
-              <p class="subtitle" style="margin:8px 0 0;">Drag a job onto a staff member's timeline to schedule them. Double-click an empty spot on a timeline to add admin, TAFE, training or a meeting with no job, once or every week. Click a booking to open the job, right click it to delete it, adjust its time or book more people. Drag a booking to another time or row, or off the board to remove it (with Undo). On mobile, use the + Add button under each person instead.</p>
+              <p class="subtitle" style="margin:8px 0 0;">Drag a job onto someone's row. Double-click an empty spot for time with no job, once or every week. Right click a booking to change or delete it. Drag it to another time or row, or off the board to remove it.</p>
               <div id="job-search-results" style="margin-top:10px;"></div>
             </div>
           </div>
@@ -322,10 +323,9 @@
   </div>
 
 
-  <script src="/js/supabase-client.js?v=192"></script>
+  <script src="/js/supabase-client.js?v=193"></script>
   <script src="/js/leave-hours.js?v=3"></script>
-  <script src="/js/schedule-repeat.js?v=2"></script>
-  <script src="/js/schedule-menu.js?v=4"></script>
+  <script src="/js/schedule-menu.js?v=5"></script>
   <script src="/js/motion.js?v=3"></script>
   <script src="/js/schedule-week.js?v=5"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -385,8 +385,6 @@
       document.getElementById('cal-dow-row').innerHTML = days.map(d => `<div class="cal-dow">${d}</div>`).join('');
     }
 
-    const BLOCK_LABELS = { site_inspection: 'Inspection', site_visit: 'Site visit', training: 'Training', tafe: 'TAFE', meeting: 'Meeting', quoting: 'Quoting', maintenance: 'Maintenance', admin: 'Admin', office: 'Admin', other: 'Other', [SCHEDULE_AWAY]: 'Not available' };
-
     async function loadMonth() {
       const seq = ++loadSeq;
       document.getElementById('period-label').textContent = new Date(viewYear, viewMonth, 1).toLocaleString('en-AU', { month: 'long', year: 'numeric' });
@@ -431,8 +429,8 @@
           // One chip per job per day (names listed on it), leave stays per person.
           const groups = new Map();
           dayAssignments.forEach(a => {
-            const label = a.projects ? projectRef(a.projects) : (BLOCK_LABELS[a.block_type] || 'Job');
-            const key = (a.project_id || '') + '|' + (a.project_id ? '' : (a.block_type || ''));
+            const label = a.projects || a.meeting_id ? ScheduleMenu.title(a) : ({ site_inspection: 'Inspection', site_visit: 'Site visit', [SCHEDULE_AWAY]: 'Not available' }[a.block_type] || timeCategoryLabel(a.block_type));
+            const key = a.project_id || a.meeting_id || a.block_type;
             if (!groups.has(key)) groups.set(key, { label, names: [], away: a.block_type === SCHEDULE_AWAY });
             const first = (((a.profiles && a.profiles.full_name) || 'Staff').split(' ')[0]);
             const g = groups.get(key);
@@ -690,7 +688,9 @@
       });
     }
 
-    function openMobileAddPanel(staffId, staffName, dateStr) {
+    async function openMobileAddPanel(staffId, staffName, dateStr) {
+      let kind;
+      try { kind = await startingKind(staffId); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
       const overlay = openModal(`
           <h2>Add to ${escapeHtml(staffName)}'s day</h2>
           <label style="margin-top:0">Job (leave blank for training/office time)</label>
@@ -700,7 +700,7 @@
           <div id="mobile-add-category-row" style="margin-top:10px;">
             <label style="margin-top:0">Category</label>
             <select id="mobile-add-category">
-              ${scheduleCategoryOptionsHtml('admin')}
+              ${scheduleCategoryOptionsHtml(kind)}
             </select>
             <label>Note (optional)</label>
             <input id="mobile-add-note" placeholder="e.g. TAFE - Cert III, or school drop off" />
@@ -891,7 +891,9 @@
           if (e.target.closest('.day-block')) return;
           const rect = timeline.getBoundingClientRect();
           const startMin = minutesFromX(e.clientX - rect.left, timeline);
-          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(lastDropMin(), startMin + 240)));
+          let kind;
+          try { kind = await startingKind(timeline.dataset.staffId); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
+          const category = await promptCategory(minutesToTimeStr(startMin), minutesToTimeStr(Math.min(lastDropMin(), startMin + 240)), kind);
           if (!category) return;
           const booking = {
             staff_id: timeline.dataset.staffId, project_id: null, block_type: category.type, note: category.note,
@@ -909,14 +911,15 @@
 
     // start, end: 'HH:MM' from where the board was double-clicked, changeable here (a grey "Not in till
     // 9am" wants exact times).
-    function promptCategory(start, end) {
+    function promptCategory(start, end, kind) {
       return new Promise((resolve) => {
         const overlay = openModal(`
             <h2>Time with no job</h2>
             <label style="margin-top:0">Category</label>
             <select id="category-select">
-              ${scheduleCategoryOptionsHtml('admin')}
+              ${scheduleCategoryOptionsHtml(kind)}
             </select>
+            <p class="subtitle" style="margin:4px 0 0;">More than one person? Use + Group.</p>
             <div class="grid cols-2" style="margin-top:10px;">
               <div><label style="margin-top:0">Start time</label><input type="time" id="category-start" value="${escapeHtml(start)}" /></div>
               <div><label style="margin-top:0">Finish time</label><input type="time" id="category-end" value="${escapeHtml(end)}" /></div>
@@ -968,7 +971,8 @@
 
     async function deleteBooking(assignment, label) {
       // one of a weekly repeat: just this one, or this and all after (item 125)
-      if (assignment.repeat_id) return scheduleRepeatRemove(assignment);
+      if (assignment.meeting_id) return groupBooking('takeOffOne', assignment);
+      if (assignment.repeat_id) { await loadRepeat(); return scheduleRepeatRemove(assignment); }
       const { error } = await supabaseClient.from('schedule_assignments').delete().eq('id', assignment.id);
       if (error) { alert(friendlyError(error)); return false; }
       ScheduleMenu.toast(`${label} removed`, async () => {
@@ -984,16 +988,29 @@
 
     // What the booking menu needs from this page, the same on the Week view and the Day board.
     function bookingMenuOpts(extra) {
-      return { canEdit: canEditSchedule(), staffList, onChanged: reloadView, regularHours: openRegularHours, remove: (a) => deleteBooking(a, ScheduleMenu.title(a)), ...extra };
+      return { canEdit: canEditSchedule(), staffList, onChanged: reloadView, regularHours: openRegularHours, group: groupBooking, remove: (a) => deleteBooking(a, ScheduleMenu.title(a)), ...extra };
     }
     function reloadView() { return { month: loadMonth, week: loadWeek, day: loadDay, plan: showPlan }[currentView](); }
     // Late starts and early finishes (item 204, js/regular-hours.js): everyone's, or one person's from their grey block.
     async function openRegularHours(staffId) {
       try {
-        await loadJsOnce('/js/regular-hours.js?v=1', () => typeof RegularHours !== 'undefined');
+        await loadJsOnce('/js/regular-hours.js?v=2', () => typeof RegularHours !== 'undefined');
         const opts = { onSaved: reloadView, openDay: openDayView }, person = staffId && staffList.find(p => p.id === staffId);
         await (person ? RegularHours.edit(person, opts) : RegularHours.crew(staffList, opts));
       } catch (err) { showToast(friendlyError(err), { error: true }); }
+    }
+    // A group booked at once (item 205, js/schedule-meeting.js): what is add, edit, takeOff, takeOffOne or moved.
+    async function groupBooking(what, assignment = null) {
+      try {
+        await loadJsOnce('/js/schedule-meeting.js?v=1', () => typeof ScheduleMeeting !== 'undefined');
+        return await ScheduleMeeting[what](assignment, { staffList, date: dateToStr(dayViewDate), onSaved: reloadView });
+      } catch (err) { showToast(friendlyError(err), { error: true }); return false; }
+    }
+    const loadRepeat = () => loadJsOnce('/js/schedule-repeat.js?v=2', () => typeof scheduleRepeatRemove === 'function');
+    // Before a box for time with no job: its fields, and the kind it opens on, Maintenance for an apprentice (js/time-kind.js)
+    async function startingKind(staffId) {
+      await Promise.all([loadRepeat(), loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function')]);
+      return startingTimeKind(staffId);
     }
     function openDayView(dateStr) { dayViewDate = new Date(dateStr + 'T00:00:00'); setView('day'); }
 
@@ -1288,6 +1305,7 @@
       dayViewDate = new Date(y, m - 1, d);
       if (currentView === 'plan') PlanChart.goTo(dateKey); else reloadView();
     }
+    document.getElementById('group-btn').addEventListener('click', () => groupBooking('add'));
     document.getElementById('regular-hours-btn').addEventListener('click', () => openRegularHours());
     document.getElementById('today-btn').addEventListener('click', () => goToDate(sydneyDateKey(new Date())));
     const periodJump = document.getElementById('period-jump');
@@ -1321,7 +1339,7 @@
         document.getElementById('schedule-subtitle').textContent = 'View only: who is on which job, and who is on leave. Approved leave shows automatically, grey is time someone is not available. Only admin, finance and sales can change the schedule.';
       }
       document.body.classList.toggle('schedule-can-edit', canEditSchedule());
-      if (canEditSchedule()) document.getElementById('regular-hours-btn').style.display = '';
+      if (canEditSchedule()) document.querySelectorAll('.group-btn').forEach(b => { b.style.display = ''; });
       const [ty, tm, td] = sydneyDateKey(new Date()).split('-').map(Number);
       viewYear = ty;
       viewMonth = tm - 1;
