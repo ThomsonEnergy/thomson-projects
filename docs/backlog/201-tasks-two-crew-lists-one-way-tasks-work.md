@@ -18,14 +18,36 @@
 
 **Going live:** migration 20270216000000 (no table is rewritten, safe to run twice), then the one-off sort below. Items 201 and 197 go live in the same release.
 
-**Sort the open tasks once, at the release, only after Cooper says yes to the lines.** Read from production on 23 Dec 2026 (read only, nothing changed); read it again on the day. It changes the list only, never the words, person or date. These would move to **Before you leave**:
+**Sort the open tasks once, at the release: Cooper said yes to these lines on 24 Dec 2026.** The release chat runs the SQL under the list on production, straight after migration 20270216000000. It changes the list only, never the words, person or date, and skips any ticked by then. A gear line added since is not on this list: show Cooper first. These 31 move to **Before you leave**:
 - J7041 "Prep for job... Bring mc4's and dc cable"; J7087 "contact Tom when going to the job"; J7098 "logger 1000s", "omadas"
 - J7099 "Grab gear on job shelf", "Bring SMA crimper...", "You may need a little bracket or saddle..."; J7101 "pack sigenergy inverter"
 - J7103 "Air con exhaust fan, main switch for switch board"; J7111 "Bring wall bracket"; J7112 "Bring c54 archer modem"
 - J7127 "Bring 2 powerpoints", "Bring multimeter and IR tester", "Bring back a new high bay"; J7144 "grab voltex 1 gang WP light switch on job shelf"
 - J7058, under "Jobs to finish": fan inlet, tile bit, steel plate, led strips, single gang black x3, GPO usb black x3, 4 gang black, right angle bit
-- To **On site**: the one open "From J..." copy made before this, saved under Office.
+- To **On site**: the one open "From J..." copy made before this (J7132, from J7084), saved under Office.
 - From ServiceM8 checklists, to Before you leave: J7002 (32mm conduit, mains cable, 1.5 twin, 2.5mm 3 phase), J7047 (Bring more DC), J7049 (3 phase 50 amp breaker, fresh roll underground data), J7058 "Bring a 92mm hole saw"
+
+Changing a task's list makes the database look at the job's stage again, which would move J7041 and J7047 from Awaiting Our Action to Ready to Book. So that one trigger is off while it runs (tried on staging 24 Dec 2026: the stage stays, nobody is notified). All or nothing, and safe to run twice:
+
+```sql
+do $$ begin
+  alter table public.job_tasks disable trigger job_tasks_sync_stage;
+  update public.job_tasks set task_type = 'leaving' where not completed and task_type in ('prejob', 'onsite') and id in (
+    'ad6f8509-36e0-4516-bafb-88bc2ca8b76a', '364124f4-d734-4c6c-8223-527150778a52', 'de37d653-0741-4eaa-87c0-e6bf802a4347',
+    '4c5d11fb-c885-4197-b2d9-0432fda2ba6e', '2b9cbdca-7044-4cd9-97fd-760b1ba16640', 'd71bf8d4-400f-41ff-bb84-2872569ab8ba',
+    'fe42b0fb-13e2-4c56-a72c-68e7dec54f36', 'bfc10cee-246a-4b78-b49a-f7668bef8ef1', '08e45f82-fe2f-4cc5-a0ec-0e5ad1aa98b4',
+    '20221634-8dff-46aa-b008-794d307fcb54', '3aaff30f-ae16-4963-8617-746d055e9d78', 'a27455c8-8c54-4913-8522-11f5bc42fc6a',
+    '7270415d-6ad8-4697-99e3-01e423353b26', '2357b8b0-4b3b-43ef-8e38-57ae6e28c271', 'f23e1b70-56c5-4b61-ac09-78f3ca4e4ef2',
+    '2b9bceec-2de2-4f52-8821-a188e2bd2826', '2ef89452-4bd4-434f-b2b1-d605f693a5d7', 'e46ce95f-acb8-4f88-9f97-235e1eff03ed',
+    'f013766c-85eb-40a8-ae59-aad2fd39c38d', '924e26ab-dd20-4dde-84e5-1a8022fa21a7', 'f45340e0-6bcb-4f3c-a587-54a370b420d8',
+    'fdb8609a-9e39-4df8-98c1-cf6f9dd1982f', 'fe580f8f-e7ab-43c1-9a02-a0653fcc9eb0', '53d3eebc-9bc6-4e4d-8f98-e74fe89eaf45',
+    'cbcf1797-5454-4794-badd-1ef7ea61324a', '4386a132-6df6-4e9c-aea4-029f4cac7de0', 'a49f3d3e-3088-48be-9922-c617a0c23ad3',
+    'e6212821-f050-4477-80f9-c8290c578124', '9a86b8d0-b331-45a4-8755-2b6553091256', '8d6ca15b-25b3-4a39-add4-b6f2a8bb8f87',
+    'a55a6aaf-09b3-4b61-bb94-6d7d27bf0b24');
+  update public.job_tasks set task_type = 'onsite' where not completed and task_type = 'prejob' and id = '4774d9ee-ab33-4fc4-873e-a6f95342c583';
+  alter table public.job_tasks enable trigger job_tasks_sync_stage;
+end $$;
+```
 
 **Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: every task feature on the live page today, what reads the task type (invoice words, job stages, reports), and the next visit copy. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
 
