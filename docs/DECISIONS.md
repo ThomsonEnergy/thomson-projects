@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Jasper): item 192 planned, waiting on yes: the job's Variations tab becomes a full page worksheet (list left, time, materials, markup, discounts and notes changed in place, prices saved). Mockup sent. Backlog 192.
 - 23 Dec 2026 (Cooper): yes to item 191 (add buttons at the top of a list) with one "supplier bills need a PO" line on a job's Purchase Orders tab; building now in `claude/sweet-mendel-q6lj07`, ahead of item 174. Backlog 191.
 - 23 Dec 2026 (Cooper): item 191 planned, waiting on yes: add buttons go to the top of a list (job Purchase Orders first, then the PO page, Settings lists, Incident actions, Documents on a phone). Mockups made. Backlog 191.
 - 23 Dec 2026 (Cooper): item 190 built, straight to `main`: after a failed Email owners run the button sends only to the ones that failed, and one that may have gone is named, not sent again. Spec A28.
