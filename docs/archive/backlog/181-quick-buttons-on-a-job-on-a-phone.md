@@ -1,8 +1,9 @@
 # 181. Quick buttons at the top of a job on a phone
 
-**Status:** Built 23 Dec 2026, on `staging` for release night. What was built: spec A48. No migration.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A48. No migration.
 
-**Stage:** on staging
+**Stage:** live
+
 **By:** Cooper
 
 **Build with:** item 189 as well (last 5 jobs in the search box), one chat, order 187, 189, 181 (Cooper, 23 Dec 2026). All three move the `supabase-client.js` version number: change it once.

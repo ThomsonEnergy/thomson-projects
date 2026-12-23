@@ -1,10 +1,12 @@
 # 169. Site report double ups
 
-**Status:** Built 23 Dec 2026, on `staging` (PR 1128, migration 20270210000000; Jasper's yes to the SQL 23 Dec 2026). Flag only on production to start. Spec A43.
+**Status:** Built, on `staging` (PR 1128), held out of the 23 Dec 2026 release: the AI read has never run (no key on the test site). Test it there first.
 
 **Stage:** on staging
 
 **By:** Jasper
+
+**Going live later:** its code is on `staging` only (`main` was released without it on 23 Dec 2026, Cooper). Production already has later migrations, so `supabase db push` needs `--include-all` for 20270210000000 (backup first: stock and job costs), and `supabase-client.js` needs a new `?v=`.
 
 **From the report (Jasper, 21 Dec 2026, record 1395fbd1):** when two crew write a Site report (built 151) on the same job, the same work and parts can be counted twice. Wanted: an AI reads all the reports together and goes by the wording. "I did x" from one and "we did x and y" from another is x and y once. "I did x" from one and "I did x and y" from another is 2 x and y. Anything it is not sure of is flagged for the office to check, and one overview report is written from all of them.
 

@@ -1,8 +1,9 @@
 # 179. Every job on the client card
 
-**Status:** Built 23 Dec 2026, on `staging` for release night. What was built: spec A47. No migration.
+**Status:** Live 23 Dec 2026 (release). What was built: spec A47. No migration.
 
-**Stage:** on staging
+**Stage:** live
+
 **By:** Cooper
 
 **Order:** ahead of Jasper's PR 935 on Cooper's yes, 23 Dec 2026.
