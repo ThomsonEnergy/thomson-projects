@@ -72,7 +72,7 @@ module.exports = async (page, { base, shot }) => {
     await page.click('.js-result:has-text("Tile check")');
     await page.waitForTimeout(900);
     must(await isOpen('tasks'), 'the search opens the Tasks tile');
-    const at = await topOf('.jt-item.js-flash');
+    const at = await topOf('.tk-item.js-flash');
     must(at > 60 && at < 800, 'and the task is on screen');
 
     // 5. two stay open; Back comes back to both at the same place; an open head stays under the buttons

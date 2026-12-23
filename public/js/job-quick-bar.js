@@ -330,9 +330,9 @@
       const look = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok, onerror: () => no(new Error(`no signal for ${href}`)) });
       document.head.append(look);
     });
-    await Promise.all([css('/css/tiles.css?v=1'), css('/css/job-tiles.css?v=1'), loadJsOnce('/js/tiles.js?v=1', () => typeof makeTiles === 'function')]);
+    await Promise.all([css('/css/tiles.css?v=1'), css('/css/job-tiles.css?v=2'), loadJsOnce('/js/tiles.js?v=1', () => typeof makeTiles === 'function')]);
     await loadJsOnce('/js/quote-tiles.js?v=1', () => !!window.quoteTiles);
-    await loadJsOnce('/js/job-tiles.js?v=1', () => !!window.jobTiles);
+    await loadJsOnce('/js/job-tiles.js?v=2', () => !!window.jobTiles);
   }
   function drawJobTiles(next) {
     view = next;

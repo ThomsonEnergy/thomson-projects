@@ -13,10 +13,8 @@
   .job-activity-sidebar .te-tile .activity-log-scroll { max-height: none; overflow: visible; }
   .job-side:not(:has(.ht-slot)):has(> #clock-here-card:empty) { margin: 0; }
   /* a tile of one card: the tile's own head says its title, and has its button */
-  .te-tile[data-tile="tasks"] .ht-slot > .card > div:first-child, #site-reports-card > div:first-of-type,
+  #site-reports-card > div:first-of-type,
   .te-tile[data-tile="activity"] h2, #job-key-people h2 { display: none !important; }
-  .te-tile[data-tile="tasks"] .jt-group:not(:has(.jt-item, .jt-done-toggle)) { display: none; } /* a group with nothing in it */
-  #job-tasks-list:has(.jt-group):not(:has(.jt-item, .jt-done-toggle))::before { content: 'No tasks yet. + Add makes one.'; font-size: 13px; color: var(--muted); }
   .ht-slot [data-fold]:not(#site-reports-card *) { max-height: none; -webkit-mask-image: none; mask-image: none; } /* opened to be read: all of it */
   .ht-slot [data-fold]:not(#site-reports-card *) + .fold-btn { display: none; }
   .ht-slot:has(> :empty) { display: none; } /* nothing in that card */
@@ -40,3 +38,5 @@
   #qt-steps .done b { color: var(--green); }
   #qt-steps [aria-current="step"] { background: var(--accent-dim); }
 }
+/* open, each list in the Tasks tile has its own + Add beside its heading */
+.te-tile[data-tile="tasks"].open > .ht-head .ht-side { display: none; }
