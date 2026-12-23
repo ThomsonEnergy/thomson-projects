@@ -1,12 +1,14 @@
 # 200. Check with the person when a day goes over 12 hours
 
-**Status:** Building in `claude/loving-goodall-iw3eiq`.
+**Status:** On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
 **Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: every place hours are saved (the pop-up must be on each), days cut into pieces, and shifts over midnight. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
+
+**Found when the plan was checked against the code (24 Dec 2026):** three things the plan missed or had wrong. (1) The Packing, Travelling, On site and Stage buttons also end a shift (`switch_open_shift`), and so does a TAFE day added beside other time: both ask now. (2) Edit on the job's Time tab only changes the times of ServiceM8 shifts; our own are changed in the Timesheets day editor, which is where a manager sees the person's name. (3) A shift from an earlier day cannot be finished on that day in the clock-out window, so Change the times gives a link to that day on Timesheets.
 
 **Summary:** Saving more than 12 hours for a day asks "Is that right?" first, so a forgotten clock-out or a wrong time is caught by the person who knows
 
