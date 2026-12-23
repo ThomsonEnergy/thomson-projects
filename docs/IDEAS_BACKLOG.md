@@ -10,7 +10,7 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 - Built items, and the plan each was built from, are in `docs/archive/backlog/` (same numbers). Only read them when the history matters.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-60 open items. Next free item number: **199**.
+61 open items. Next free item number: **200**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -74,4 +74,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 196 | [Ease of use: login, policies, signatures and dates](backlog/196-ease-of-use-login-and-policies.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. 10 fixes, one PR, after items 15, 157 and 17. | `project.html`, `supabase-client.js`, `style.css`, `login.html` +20 more |
 | 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](backlog/197-job-page-built-around-the-crews-day.md) | waiting on you | Cooper | Planned 23 Dec 2026 (Cooper), mock-ups sent, waiting on yes, with the Before leaving rule below. | `project.html`, `supabase-client.js`, `site-report.js`, `job.css` +24 more |
 | 198 | [Edit a saved Site report](backlog/198-edit-a-saved-site-report.md) | waiting on you |  | Asked for by Cooper, 23 Dec 2026, mock-ups 23 and 24 sent. Waiting on Jasper (stock and job costs), after item 169 is live. | `project.html`, `supabase-client.js`, `site-report.js`, `site-reports-list.js` +2 more |
+| 199 | [Timesheets, My Day and Tasks in the same style as the new job page](backlog/199-timesheets-my-day-and-tasks-in-the-new-style.md) | idea | Cooper | Idea from Cooper, 23 Dec 2026. Suggestions sent, no mock-ups yet. | `timesheets.html`, `my-day.html`, `tasks.html`, `stock.html` |
 <!-- index:end -->
