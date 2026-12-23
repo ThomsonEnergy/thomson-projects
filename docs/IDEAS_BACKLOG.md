@@ -80,5 +80,5 @@ Open work only: planned, waiting on yes, partly built, or built with something s
 | 205 | [Group meetings on the Schedule](backlog/205-group-meetings.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `schedule.html`, `schedule-meeting.js`, `schedule-menu.js` +9 more |
 | 206 | [Tags wait until answered](backlog/206-tags-wait-until-answered.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `home.html`, `home-tags.js`, `home-attention.js`, `home-feed.js` +5 more |
 | 207 | [Drag a job into free time](backlog/207-drag-a-job-on.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `schedule.html`, `schedule-find-job.js`, `schedule-week.js`, `schedule-menu.js` +2 more |
-| 208 | [Like a comment](backlog/208-like-a-comment.md) | ready to build | Cooper | Approved 24 Dec 2026 (Cooper). Ready to build. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
+| 208 | [Like a comment](backlog/208-like-a-comment.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
 <!-- index:end -->
