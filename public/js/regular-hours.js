@@ -10,15 +10,12 @@
 // Writes through staff_regular_hours_save (Admin, Finance, Sales), only the days that were changed; it
 // moves no booking and hands back what was already booked in the new grey time.
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, showToast,
-// sydneyDateKey, SCHEDULE_AWAY, scheduleAwayLabel, scheduleAwayReach, loadJsOnce; js/time-list.js.
+// sydneyDateKey, SCHEDULE_AWAY, scheduleAwayLabel, scheduleAwayReach, dayKeyLabel, poShortDay, loadJsOnce; js/time-list.js.
 
 const RegularHours = (() => {
   const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri']];
   const ALL_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const hm = (t) => String(t || '').slice(0, 5);
-  const shortDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
-  const longDay = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-  const isHours = (a) => { const { fromStart, toEnd } = scheduleAwayReach(a); return fromStart !== toEnd; };
   let normal = null; // the ordinary day { start, end }, from the database: kept in one place there
 
   const css = `<style>
@@ -29,7 +26,7 @@ const RegularHours = (() => {
     .rh-grid { display:grid; grid-template-columns:40px 116px 116px 1fr; gap:6px 10px; align-items:center; }
     .rh-grid label, .rh-grid select, .rh-grid input { margin:0; }
     .rh-head { font-size:12px; color:var(--muted); }
-    .rh-row { display:contents; }
+    .rh-row { display:contents; } .rh-dates { grid-column:2 / -1; margin:0; }
     .rh-person { display:flex; width:100%; gap:4px 12px; align-items:center; text-align:left; padding:8px 2px; min-height:42px; border:none; border-top:1px solid var(--border); border-radius:0; background:none; color:var(--text); font:inherit; }
     .rh-person .subtitle { margin:0; }
     .rh-person:hover { background:var(--surface-2); }
@@ -54,13 +51,18 @@ const RegularHours = (() => {
       loadJsOnce('/js/time-list.js?v=1', () => typeof timeOptionsHtml === 'function')]);
     if (rows.error || day.error) throw rows.error || day.error;
     normal = normal || day.data;
-    return rows.data || [];
+    // one with no day left before its last date ("This and all after" was deleted) is over, as in the save
+    return (rows.data || []).filter((r) => {
+      const next = new Date(`${r.starts_on > today ? r.starts_on : today}T12:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + ((r.weekday - next.getUTCDay() + 7) % 7));
+      return !r.until || r.until >= next.toISOString().slice(0, 10);
+    });
   }
 
   // One person's week: five days, and any other grey time (the middle of a day, a weekend) as it is
   function weekOf(rows) {
     const today = sydneyDateKey(new Date());
-    const other = rows.filter((r) => !isHours(r) || r.weekday < 1 || r.weekday > 5);
+    const other = rows.filter((r) => !scheduleAwayReach(r).isHours || r.weekday < 1 || r.weekday > 5);
     const days = DAYS.map(([weekday, name]) => {
       const mine = rows.filter((r) => r.weekday === weekday && !other.includes(r));
       const late = mine.filter((r) => scheduleAwayReach(r).fromStart), early = mine.filter((r) => scheduleAwayReach(r).toEnd);
@@ -70,7 +72,7 @@ const RegularHours = (() => {
         start: late.map((r) => hm(r.end_time)).sort().pop() || normal.start,
         end: early.map((r) => hm(r.start_time)).sort()[0] || normal.end,
         reason: [...new Set(mine.map((r) => r.note).filter(Boolean))].join(', '),
-        dates: [from > today && `from ${shortDay(from)}`, until && `until ${shortDay(until)}`].filter(Boolean).join(' '),
+        dates: [from > today && `from ${poShortDay(from)}`, until && `until ${poShortDay(until)}`].filter(Boolean).join(' '),
       };
     });
     return { days, other };
@@ -107,7 +109,7 @@ const RegularHours = (() => {
         ${days.map((d) => `<div class="rh-row" data-day="${d.weekday}"><b>${d.name}</b>
           <select data-f="start" aria-label="${d.name} starts">${timeOptionsHtml(d.start, normal.start, '15:15')}</select>
           <select data-f="end" aria-label="${d.name} finishes">${timeOptionsHtml(d.end, '07:15', normal.end)}</select>
-          <input data-f="reason" maxlength="120" aria-label="${d.name} reason" value="${escapeHtml(d.reason)}" /></div>`).join('')}
+          <input data-f="reason" maxlength="120" aria-label="${d.name} reason" value="${escapeHtml(d.reason)}" />${d.dates ? `<small class="subtitle rh-dates">${d.name} is ${escapeHtml(d.dates)}</small>` : ''}</div>`).join('')}
       </div>
       ${other.length ? `<div style="margin-top:10px;">${otherHtml(other)}</div>` : ''}
       <div data-msg></div>
@@ -151,7 +153,7 @@ const RegularHours = (() => {
     overlay.querySelectorAll('.rh-grid select, .rh-grid input').forEach((x) => { x.disabled = true; });
     overlay.querySelector('[data-msg]').innerHTML = `<div class="rh-clash" style="margin-top:12px; padding:10px 12px; border:1px solid var(--amber); border-radius:8px; font-size:14px;">
         <strong>Saved. Already booked in this time, nothing was moved:</strong>
-        <ul style="margin:4px 0 0; padding-left:18px; max-height:26vh; overflow-y:auto;">${clashes.map((c) => `<li style="margin:3px 0;"><a href="/schedule.html?day=${escapeHtml(c.date)}" data-date="${escapeHtml(c.date)}">${escapeHtml(longDay(c.date))}</a>, ${escapeHtml(c.label)}, ${timeText(c.start)} to ${timeText(c.end)}</li>`).join('')}</ul>
+        <ul style="margin:4px 0 0; padding-left:18px; max-height:26vh; overflow-y:auto;">${clashes.map((c) => `<li style="margin:3px 0;"><a href="/schedule.html?day=${escapeHtml(c.date)}" data-date="${escapeHtml(c.date)}">${escapeHtml(dayKeyLabel(c.date))}</a>, ${escapeHtml(c.label)}, ${timeText(c.start)} to ${timeText(c.end)}</li>`).join('')}</ul>
       </div>`;
     overlay.querySelector('[data-buttons]').innerHTML = '<button type="button" data-done>Done</button>';
     overlay.querySelector('[data-done]').addEventListener('click', () => overlay.remove());

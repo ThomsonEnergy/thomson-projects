@@ -40,7 +40,8 @@ grant execute on function public.schedule_away_covers(time, time, time, time) to
 -- start (grey from the ordinary start to it), a finish before the ordinary one is an early finish (grey
 -- from it to the ordinary finish), and a day can have both with the one reason. An ordinary day clears
 -- that weekday from today. A part that is already set exactly so is left alone; a changed one stops from
--- today and the new one takes its place, keeping its last date and any dates taken off by hand. Past days
+-- today and the new one takes its place, keeping its last date, any dates taken off by hand and any week
+-- moved or re-timed by hand. A repeat with no day left before its last date counts as not set. Past days
 -- stay. Grey time in the middle of the day is not a late start or an early finish and is never touched.
 -- Returns { changed, clashes: [{ date, start, end, label }] }: what the person is already booked on in the
 -- new grey time of those days. Nothing is moved.
@@ -96,7 +97,9 @@ begin
              case when bool_or(r.until is null) then null else max(r.until) end
         into v_ids, v_same, v_from, v_until
         from schedule_repeats r
-       where r.staff_id = p_staff and r.weekday = d.weekday and r.block_type = 'unavailable' and (r.until is null or r.until >= v_today)
+       where r.staff_id = p_staff and r.weekday = d.weekday and r.block_type = 'unavailable'
+         -- its next day is on or before its last one
+         and (r.until is null or r.until >= greatest(r.starts_on, v_today) + ((r.weekday - extract(dow from greatest(r.starts_on, v_today))::integer + 7) % 7))
          and case when part.is_late then r.start_time <= time '07:00' and r.end_time < time '15:30'
                   else r.start_time > time '07:00' and r.end_time >= time '15:30' end;
       if v_ids is null and not part.wanted then continue; end if;
@@ -104,7 +107,10 @@ begin
 
       if v_ids is not null then
         select coalesce(array_agg(distinct s), '{}') into v_skipped from schedule_repeats r, unnest(r.skipped) s where r.id = any (v_ids) and s >= v_today;
-        delete from schedule_assignments a where a.repeat_id = any (v_ids) and a.staff_id = p_staff and a.block_type = 'unavailable' and a.assignment_date >= v_today;
+        -- a week moved to another day or re-timed by hand stays, unless the day goes back to normal
+        delete from schedule_assignments a using schedule_repeats r
+         where r.id = a.repeat_id and r.id = any (v_ids) and a.staff_id = p_staff and a.block_type = 'unavailable' and a.assignment_date >= v_today
+           and (not part.wanted or (a.start_time = r.start_time and a.end_time = r.end_time and extract(dow from a.assignment_date)::integer = r.weekday));
         update schedule_repeats set until = v_today - 1 where id = any (v_ids);
       else
         v_skipped := '{}';
@@ -113,6 +119,7 @@ begin
         insert into schedule_repeats (staff_id, weekday, start_time, end_time, block_type, note, starts_on, until, skipped, created_by)
         values (p_staff, d.weekday, part.grey_start, part.grey_end, 'unavailable', d.reason, greatest(coalesce(v_from, v_today), v_today), v_until, v_skipped, auth.uid())
         returning id into v_new;
+        update schedule_assignments set repeat_id = v_new where repeat_id = any (v_ids) and staff_id = p_staff and block_type = 'unavailable' and assignment_date >= v_today;
         perform schedule_repeat_fill(v_new, 8);
       end if;
       v_changed := v_changed + 1;

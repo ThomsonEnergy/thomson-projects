@@ -7534,7 +7534,8 @@ function timeCategoryOptionsHtml(selected) {
 // My Day and the job's Book people and time offers.
 const SCHEDULE_AWAY = 'unavailable';
 function scheduleAwayReach(a) {
-  return { fromStart: String(a.start_time || '').slice(0, 5) <= '07:00', toEnd: String(a.end_time || '').slice(0, 5) >= '15:30' };
+  const s = String(a.start_time || '').slice(0, 5), e = String(a.end_time || '').slice(0, 5), fromStart = s <= '07:00', toEnd = e >= '15:30';
+  return { fromStart, toEnd, from: fromStart ? '00:00' : s, to: toEnd ? '24:00' : e, isHours: fromStart !== toEnd };
 }
 function scheduleAwayLabel(a) {
   const hm = (t) => String(t || '').slice(0, 5);
@@ -7559,9 +7560,9 @@ async function scheduleAwayOn(staffIds, dates) {
 // A late start covers everything before it, an early finish everything after it (item 204; the same
 // rule as schedule_away_covers in the database).
 function scheduleAwayOverlaps(g, b) {
-  const hm = (t) => String(t || '').slice(0, 5), { fromStart, toEnd } = scheduleAwayReach(g);
+  const hm = (t) => String(t || '').slice(0, 5), { from, to } = scheduleAwayReach(g);
   return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date
-    && (fromStart || hm(g.start_time) < hm(b.end_time)) && (toEnd || hm(b.start_time) < hm(g.end_time));
+    && from < hm(b.end_time) && hm(b.start_time) < to;
 }
 // Before any booking is made or moved: resolves to the bookings to save, or null on Cancel. The how is
 // in js/booking-check.js; if that cannot load, a plain question.

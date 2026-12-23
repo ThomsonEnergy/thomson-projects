@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 204 built: regular hours per person, grey every week, and one pop-up on every booking screen that fixes the time in a tap. Book more people now lets you tick someone with grey time and asks. Migration 20270217000000. Spec A41.
 - 24 Dec 2026 (Cooper): liking the post or comment that tagged you answers the tag (off the Home tile, green tick); taking the like back brings it back. Like also sits on the tile. Items 206 and 208; 208 waits on his yes.
 - 24 Dec 2026 (Cooper): new item 208: a Like button on feed comments, the same as on posts (count, take it back, who liked it). A like no longer wipes a half typed comment. Waiting on his yes. Backlog 208.
 - 24 Dec 2026 (Cooper): yes to moving 31 open gear lines to Before you leave at the release, once. The release chat runs the SQL in item 201 after migration 20270216000000; it keeps job stages where they are.

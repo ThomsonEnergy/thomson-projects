@@ -377,8 +377,8 @@
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-go">Move</button><button type="button" class="secondary js-close">Keep as is</button></div>`);
     const ids = g.rows.map((r) => r.id);
     const move = () => ({ date: ov.querySelector('.js-date').value, start: ov.querySelector('.js-start').value, end: ov.querySelector('.js-end').value });
-    // each person's own times, kept while the boxes still say the day they add up to; date: only for that day
-    let own = { ...daySpan(g.rows), rows: g.rows, date: null };
+    // each person's own times, kept while the boxes still say what they add up to; ones fitted to a day are for that day only
+    let own = g.rows;
     const refresh = draftKeeper(ov, () => ({ kind: informed ? 'booking_moved' : 'booking_confirmed', assignmentIds: ids, move: move() }));
     const emailBox = ov.querySelector('.js-email-box');
     const emailTick = ov.querySelector('.js-email');
@@ -394,14 +394,14 @@
       if (!m.date || !m.start || !m.end || m.end <= m.start) { errBox(msg, 'Pick the day and a finish after the start.'); return; }
       if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
       // the new day or times landing on someone's grey "Not available" time (item 145) asks first
-      const keep = m.start === own.start && m.end === own.end && (!own.date || own.date === m.date);
-      const clear = await clearOfAway((keep ? own.rows : g.rows).map((r) => ({ ...r, assignment_date: m.date, start_time: keep ? hhmm(r.start_time) : m.start, end_time: keep ? hhmm(r.end_time) : m.end })));
+      const was = daySpan(own), keep = m.start === was.start && m.end === was.end && (own === g.rows || own[0].assignment_date === m.date);
+      const clear = await clearOfAway(own.map((r) => ({ ...r, assignment_date: m.date, start_time: keep ? hhmm(r.start_time) : m.start, end_time: keep ? hhmm(r.end_time) : m.end })));
       if (!clear) return;
       // the fix can move one person's times: the client is told when the first starts and the last finishes
       const { start: first, end: last } = daySpan(clear);
       if (emailTick.checked && (first !== m.start || last !== m.end)) {
         ov.querySelector('.js-start').value = first; ov.querySelector('.js-end').value = last;
-        own = { start: first, end: last, rows: clear, date: m.date };
+        own = clear;
         await refresh(false);
         errBox(msg, `The times are now ${fmt12(first)} to ${fmt12(last)}. Check the email says so, then press Move.`);
         return;

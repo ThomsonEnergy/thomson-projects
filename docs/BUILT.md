@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-137 built items, newest number first.
+138 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
 | 200 | [Check with the person when a day goes over 12 hours](archive/backlog/200-check-a-day-over-12-hours.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration. |
 | 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration. |
 | 194 | [Show password eye in every password box](archive/backlog/194-show-password-eye.md) | Cooper | Live 23 Dec 2026, straight to the site (Cooper). What was built: spec A51. No migration. |

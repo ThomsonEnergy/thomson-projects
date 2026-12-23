@@ -10,7 +10,7 @@
 // One check at a time: a second tap while the first is still reading or asking is let go (null).
 // Writes nothing. Needs from supabase-client.js: openModal, escapeHtml, SCHEDULE_AWAY,
 // scheduleAwayOn, scheduleAwayLabel, scheduleAwayLower, scheduleAwayOverlaps, scheduleAwayReach,
-// loadJsOnce; js/time-list.js.
+// dayKeyLabel, loadJsOnce; js/time-list.js.
 
 let checkingBookings = false;
 async function checkBookings(bookings, more) {
@@ -23,25 +23,22 @@ async function runBookingCheck(bookings, { booked = [] } = {}) {
   const want = bookings.filter((b) => b.staff_id && b.block_type !== SCHEDULE_AWAY);
   let grey = [];
   if (want.length) {
-    try {
-      grey = (await scheduleAwayOn(want.map((b) => b.staff_id), want.map((b) => b.assignment_date))).filter((g) => want.some((b) => scheduleAwayOverlaps(g, b)));
-    } catch (err) { /* no signal: the booking itself will say so */ }
+    try { grey = await scheduleAwayOn(want.map((b) => b.staff_id), want.map((b) => b.assignment_date)); } catch (err) { /* no signal: the booking itself will say so */ }
   }
-  return grey.length || booked.length ? askAboutBookings(bookings, grey, booked) : bookings;
+  const asked = bookings.map((b) => ({ b, hits: b.block_type === SCHEDULE_AWAY ? [] : grey.filter((g) => scheduleAwayOverlaps(g, b)) }));
+  return booked.length || asked.some((x) => x.hits.length) ? askAboutBookings(bookings, asked, booked) : bookings;
 }
 
-async function askAboutBookings(bookings, grey, booked) {
+async function askAboutBookings(bookings, asked, booked) {
   await loadJsOnce('/js/time-list.js?v=1', () => typeof timeOptionsHtml === 'function');
   const hm = (t) => String(t || '').slice(0, 5);
-  const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
   const span = (a) => `${timeText(hm(a.start_time))} to ${timeText(hm(a.end_time))}`;
 
   // What the booking becomes when it is fitted around the grey time, or null when nothing is left
   function fitted(b, hits) {
     let start = hm(b.start_time), end = hm(b.end_time);
     for (const g of hits) {
-      const { fromStart, toEnd } = scheduleAwayReach(g);
-      const from = fromStart ? '00:00' : hm(g.start_time), to = toEnd ? '24:00' : hm(g.end_time);
+      const { from, to } = scheduleAwayReach(g);
       if (from <= start && to < end) start = to > start ? to : start;
       else if (from > start && to >= end) end = from < end ? from : end;
       else return null;
@@ -49,33 +46,30 @@ async function askAboutBookings(bookings, grey, booked) {
     return start < end ? { ...b, start_time: start, end_time: end } : null;
   }
 
-  const asked = bookings.map((b) => {
-    const hits = b.block_type === SCHEDULE_AWAY ? [] : grey.filter((g) => scheduleAwayOverlaps(g, b));
-    return { b, hits, fit: hits.length ? fitted(b, hits) : null };
-  });
   const clashing = asked.filter((x) => x.hits.length);
+  clashing.forEach((x) => {
+    x.fit = fitted(x.b, x.hits);
+    x.later = !!x.fit && x.fit.start_time !== hm(x.b.start_time);
+    x.sooner = !!x.fit && x.fit.end_time !== hm(x.b.end_time);
+  });
   const canFit = clashing.filter((x) => x.fit);
-  const words = ({ b, fit }) => {
-    const later = fit.start_time !== hm(b.start_time), sooner = fit.end_time !== hm(b.end_time);
-    return later && sooner ? `Book ${span(fit)}` : later ? `Start at ${timeText(fit.start_time)}` : `Finish at ${timeText(fit.end_time)}`;
-  };
+  const words = ({ fit, later, sooner }) => (later && sooner ? `Book ${span(fit)}` : later ? `Start at ${timeText(fit.start_time)}` : `Finish at ${timeText(fit.end_time)}`);
   const one = clashing.length === 1 ? clashing[0] : null;
   const same = canFit.length && canFit.length === clashing.length && new Set(canFit.map(words)).size === 1;
   const fixText = !canFit.length ? '' : same ? words(canFit[0]) : 'Fit around their hours';
-  const later = one && one.fit && one.fit.start_time !== hm(one.b.start_time), sooner = one && one.fit && one.fit.end_time !== hm(one.b.end_time);
-  const keepText = !canFit.length ? 'Book anyway' : later && !sooner ? `Keep ${timeText(hm(one.b.start_time))}` : sooner && !later ? `Keep ${timeText(hm(one.b.end_time))}` : 'Keep as typed';
+  const keepText = !canFit.length ? 'Book anyway' : !one || one.later === one.sooner ? 'Keep as typed' : one.later ? `Keep ${timeText(hm(one.b.start_time))}` : `Keep ${timeText(hm(one.b.end_time))}`;
 
   const nameOf = (x) => (x.hits[0].profiles && x.hits[0].profiles.full_name) || 'This person';
   const li = (text) => `<li style="margin:2px 0;">${text}</li>`;
   const list = (items) => `<ul style="margin:4px 0 0; padding-left:18px; max-height:34vh; overflow-y:auto;">${items.join('')}</ul>`;
   const awayHtml = !clashing.length ? '' : one
-    ? `<h2 style="margin-top:0;">${escapeHtml(nameOf(one))}, ${escapeHtml(day(one.b.assignment_date))}</h2>
+    ? `<h2 style="margin-top:0;">${escapeHtml(nameOf(one))}, ${escapeHtml(dayKeyLabel(one.b.assignment_date))}</h2>
        ${one.hits.map((g) => `<p style="margin:0 0 4px; font-weight:600;">${escapeHtml(scheduleAwayLabel(g))}</p>`).join('')}
        <p class="subtitle" style="margin:0;">This booking is ${escapeHtml(span(one.b))}.</p>`
     : `<h2 style="margin-top:0;">Not available for some of this</h2>
-       ${list(clashing.map((x) => li(`<strong>${escapeHtml(nameOf(x))}</strong>, ${escapeHtml(day(x.b.assignment_date))}: ${escapeHtml(x.hits.map(scheduleAwayLower).join(', '))}${canFit.length && !x.fit ? ' <span class="subtitle">(booked as typed)</span>' : ''}`)))}`;
+       ${list(clashing.map((x) => li(`<strong>${escapeHtml(nameOf(x))}</strong>, ${escapeHtml(dayKeyLabel(x.b.assignment_date))}: ${escapeHtml(x.hits.map(scheduleAwayLower).join(', '))}${canFit.length && !x.fit ? ' <span class="subtitle">(booked as typed)</span>' : ''}`)))}`;
   const bookedHtml = !booked.length ? '' : `<h2 style="margin:${clashing.length ? '14px' : '0'} 0 0;">Already booked in this time</h2>
-    ${list(booked.map((x) => li(`<strong>${escapeHtml(x.name)}</strong>, ${escapeHtml(day(x.date))}: ${escapeHtml(timeText(hm(x.start)))} to ${escapeHtml(timeText(hm(x.end)))}${x.label ? `, ${escapeHtml(x.label)}` : ''}`)))}`;
+    ${list(booked.map((x) => li(`<strong>${escapeHtml(x.name)}</strong>, ${escapeHtml(dayKeyLabel(x.date))}: ${escapeHtml(timeText(hm(x.start)))} to ${escapeHtml(timeText(hm(x.end)))}${x.label ? `, ${escapeHtml(x.label)}` : ''}`)))}`;
 
   return new Promise((resolve) => {
     const overlay = openModal(`${awayHtml}${bookedHtml}

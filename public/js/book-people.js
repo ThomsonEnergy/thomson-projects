@@ -168,13 +168,13 @@ async function openScheduleStaffPanel(project) {
           if (blocking.length) throw new Error(`This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done: ${blocking.join('; ')}`);
         }
         const { data: existing } = await supabaseClient.from('schedule_assignments')
-          .select('staff_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name), projects(name, job_number)')
+          .select('staff_id, assignment_date, start_time, end_time, profiles(full_name), projects(name)').neq('block_type', SCHEDULE_AWAY)
           .in('staff_id', staffIds).gte('assignment_date', dates[0]).lte('assignment_date', dates[dates.length - 1]);
         // someone else's booking in the same time is named in the one question about grey time (item 204)
         const booked = [], rows = [];
         staffIds.forEach(sid => dates.forEach(d => {
           rows.push({ staff_id: sid, project_id: project.id, block_type: isJob ? 'job' : 'site_visit', assignment_date: d, start_time: start, end_time: end, note });
-          (existing || []).filter(e => e.block_type !== SCHEDULE_AWAY && e.staff_id === sid && e.assignment_date === d && toSec(e.start_time) < toSec(end) && toSec(start) < toSec(e.end_time))
+          (existing || []).filter(e => e.staff_id === sid && e.assignment_date === d && toSec(e.start_time) < toSec(end) && toSec(start) < toSec(e.end_time))
             .forEach(e => booked.push({ name: (e.profiles && e.profiles.full_name) || 'Someone', date: d, start: e.start_time, end: e.end_time, label: e.projects ? e.projects.name || 'job' : '' }));
         }));
         const clear = await clearOfAway(rows, { booked });

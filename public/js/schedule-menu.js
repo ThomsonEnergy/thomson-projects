@@ -58,16 +58,14 @@ const ScheduleMenu = (() => {
   // hear it (job page Schedule tab). Returns true when saved, or when the fix left it where it was.
   async function change(a, patch, opts) {
     const before = { staff_id: a.staff_id, assignment_date: a.assignment_date, start_time: a.start_time, end_time: a.end_time, client_informed_at: a.client_informed_at, client_informed_email_id: a.client_informed_email_id };
-    const differs = (n) => n.staff_id !== a.staff_id || n.assignment_date !== a.assignment_date || hhmm(n.start_time) !== hhmm(a.start_time) || hhmm(n.end_time) !== hhmm(a.end_time);
+    const retimed = (n) => n.assignment_date !== a.assignment_date || hhmm(n.start_time) !== hhmm(a.start_time) || hhmm(n.end_time) !== hhmm(a.end_time);
+    const differs = (n) => n.staff_id !== a.staff_id || retimed(n);
     if (!differs({ ...a, ...patch })) return false;
     const clear = await clearOfAway([{ ...a, ...patch }]); // on their grey time: asked first, and the times may come back moved
     if (!clear) return false;
     if (!differs(clear[0])) return true;
     const next = { ...patch, start_time: clear[0].start_time, end_time: clear[0].end_time };
-    const retimed = (next.assignment_date && next.assignment_date !== a.assignment_date)
-      || (next.start_time && hhmm(next.start_time) !== hhmm(a.start_time))
-      || (next.end_time && hhmm(next.end_time) !== hhmm(a.end_time));
-    if (retimed && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
+    if (retimed(clear[0]) && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
     const { error } = await supabaseClient.from('schedule_assignments').update(next).eq('id', a.id);
     if (error) { alert(friendlyError(error)); return false; }
     const after = { ...a, ...next };
@@ -181,7 +179,7 @@ const ScheduleMenu = (() => {
       out.push({ label: 'Book more people', run: () => bookMorePeople(a, opts) });
     }
     // grey that is someone's late start or early finish: change it for every week (item 204)
-    if (opts.canEdit && opts.regularHours && a.block_type === SCHEDULE_AWAY && a.repeat_id && scheduleAwayReach(a).fromStart !== scheduleAwayReach(a).toEnd) {
+    if (opts.canEdit && opts.regularHours && a.block_type === SCHEDULE_AWAY && a.repeat_id && scheduleAwayReach(a).isHours) {
       out.push({ label: 'Regular hours', run: () => opts.regularHours(a.staff_id) });
     }
     if (opts.canEdit && !opts.readOnly) {
