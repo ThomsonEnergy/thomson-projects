@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 23 Dec 2026
 
+- 23 Dec 2026 (Cooper): gear entry (202) is now screens only, no money or stock, so his exception to the money rule is gone. Cable by the metre (new 203) and editing a saved report (198) go to Jasper on Fable.
 - 23 Dec 2026 (Cooper): his chats and their agents use `xhigh` (Extra) at most, never `max`. Items 198, 201 and 202 changed; rule in `BUILD_ORCHESTRATION.md`.
 - 23 Dec 2026 (Cooper): items 197 to 202 were planned at medium effort, so the chat that builds each one checks its plan against the live code before writing any (the note is at the top of each item).
 - 23 Dec 2026 (Cooper): builds 3 (197) and 4 (202, 198) approved, each marked ready when the one before is on `staging`. Cable in Stock is priced per metre but counted in rolls: build 4 sets it up as Cable from a list he checks (202).
@@ -75,4 +76,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 23 Dec 2026 (Cooper): item 178 part B built, straight to `main`: an email Gmail has taken never shows as failed, and the Gmail sync finishes the job and sender. Item 190 noted: Email owners resends to everyone after a failure. Spec A18.
 - 23 Dec 2026 (Cooper): batch 186 (Knowledge: edit in place, history, photos) claimed, building in `claude/ecstatic-knuth-omer30`.
 - 23 Dec 2026 (Cooper): item 178 part B (no double sent emails) goes ahead of Jasper's PR 935 on Cooper's yes, building in `claude/blissful-bell-aid6ts`. The overlap is a few lines, settled in PR 935 when it next takes in `main`.
-- 23 Dec 2026 (Cooper): yes to backlog 189, ready to build: click the empty Search everything box and your last 5 jobs opened from it are there, on laptop and phone. No migration. Built with 181 and 187 in one chat (batch 181).

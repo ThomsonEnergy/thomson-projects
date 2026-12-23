@@ -1,12 +1,12 @@
 # 198. Edit a saved Site report
 
-**Status:** Approved 23 Dec 2026 (Cooper). Build 4 of 4, with item 202: goes to ready to build once item 197 is on `staging`.
+**Status:** Planned 23 Dec 2026 (Cooper), handed to Jasper: money and stock, on Fable. Who and how long are settled. Waiting on his yes.
 
-**Stage:** planned
+**Stage:** waiting on you
 
-**By:** Cooper
+**By:** Jasper
 
-**Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: putting stock back and re-costing a line, twice-tapped saves, lines already invoiced, and item 169's save as it was really built. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
+**Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: putting stock back and re-costing a line, twice-tapped saves, lines already invoiced, and item 169's save as it was really built. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, ask Jasper or Cooper in plain words and wait for the answer. What he decided stands.
 
 **From Cooper, 23 Dec 2026:** "I would still like the option to edit a report after it has been saved. Someone might remember something later on and want to change something."
 
@@ -49,4 +49,4 @@ Test on staging: tech login, open a job, Site reports, Edit, change an amount; t
 
 Simpler: nobody has to write a second report or ask the office to fix a PO when they remember something later. Adds no switch.
 
-Best model: Opus 5.6, effort xhigh, because it moves stock and job costs in one database function (Cooper chose Opus, 23 Dec 2026; item 202 has the extra checks).
+Best model: Fable 5.2, effort xhigh, because it moves stock and job costs in one database function.
