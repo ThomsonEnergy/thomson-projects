@@ -1,8 +1,8 @@
 # 191. Add buttons at the top of a list, not the bottom
 
-**Status:** Planned 23 Dec 2026 (Cooper), waiting on yes and one answer (bills to match line).
+**Status:** Building in `claude/sweet-mendel-q6lj07`. Approved 23 Dec 2026 (Cooper), ahead of item 174.
 
-**Stage:** waiting on you
+**Stage:** building
 **By:** Cooper
 
 **The problem (Cooper, 23 Dec 2026):** on a job's Purchase Orders tab, Create purchase order is under the last order, so a job with a lot of orders means scrolling to the end every time. Bring it to the top, and do the same wherever else it happens.
@@ -22,7 +22,7 @@
 
 How: `project.html` takes no new inline code, so `loadPurchaseOrders` and the tab's markup move out into new `public/js/job-pos.js` and the page gets smaller. The sticky heading is a few lines in `public/css/job.css`. `settings.html` only has lines moved. Nothing about how a PO is made, received or costed changes.
 
-**Question for Cooper:** a bill with no clear PO is counted on every open order from that supplier (`billsToMatchNote`), so the same bill shows several times on the tab. Replace those with one line at the top, "5 bills to match", opening them? A bill whose PO is sure keeps its note on that order. Suggested: yes, in this build.
+**Settled (Cooper, 23 Dec 2026: yes):** a bill with no clear PO is counted today on every open order from that supplier (`billsToMatchNote`), so the same bill shows several times on the tab. One line at the top of the tab, "5 supplier bills need a PO", counts each bill once and opens the list to pick the PO. A bill whose PO is sure keeps its note on that order. How bills are matched, approved or paid does not change.
 
 **Later, not here:** Save always in view on the client card (`clients.html`, Save client is under every contact and site): after items 179 and 181 are in. The Products list in Settings (`settings-products.js`, its add row is last in the table): with item 171, which changes that card. Overheads: item 100 rebuilds it.
 
@@ -31,6 +31,7 @@ How: `project.html` takes no new inline code, so `loadPurchaseOrders` and the ta
 **Done means:**
 - Open a job with ten or more orders, Purchase Orders tab: + Create purchase order is on screen without scrolling. Scroll to the end: it is still there. Tap it: the same Create panel opens.
 - On that tab an order whose bill needs a decision is first, and "Closed" at the end opens to show the closed ones. The total by the heading matches the total shown before.
+- A supplier with bills TEops cannot place: one line at the top with each bill counted once, no orange note on the orders; tapping it lists them. A bill with our PO number on it keeps its note on that order.
 - A job with no orders shows both buttons and "No purchase orders logged yet".
 - Open a PO with lines: + Add an item is beside Gear arrived and adds a line.
 - Settings, Onboarding Documents, + Add document: a blank one opens at the top. Billable Rates and Inspection Checklists: the add row is above the list and still adds.
