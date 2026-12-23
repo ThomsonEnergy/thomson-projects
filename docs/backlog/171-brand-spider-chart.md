@@ -1,6 +1,6 @@
 # 171. Brand spider chart: Settings, the quote and the proposal
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until Jasper's item 157 is on staging.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until 157 is on staging.
 
 **Stage:** ready to build
 
