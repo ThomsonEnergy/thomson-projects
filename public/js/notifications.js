@@ -288,7 +288,8 @@ const NOTIF_GROUPS = [
     document.body.appendChild(panel);
     wirePanel();
 
-    bell.addEventListener('click', async (e) => { e.preventDefault(); e.stopPropagation(); if (open) closePanel(); else await openPanel(); });
+    bell.addEventListener('click', async (e) => { e.preventDefault(); if (open) closePanel(); else await openPanel(); });
+    // the click carries on to the page, so an open Messages or Mail window closes (item 209)
     document.addEventListener('click', (e) => { if (open && !panel.contains(e.target) && !bell.contains(e.target)) closePanel(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
 

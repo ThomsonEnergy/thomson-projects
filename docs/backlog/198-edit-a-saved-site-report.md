@@ -1,6 +1,6 @@
 # 198. Edit a saved Site report
 
-**Status:** Planned 23 Dec 2026 (Cooper), handed to Jasper: money and stock, on Fable. Who and how long are settled. Waiting on his yes.
+**Status:** Planned 23 Dec 2026 (Cooper), handed to Jasper: money and stock, on Fable. Waiting on his yes.
 
 **Stage:** waiting on you
 

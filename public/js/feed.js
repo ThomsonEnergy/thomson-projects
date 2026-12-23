@@ -13,7 +13,8 @@
 // Updates and ideas. Needs supabase-client.js
 // (supabaseClient, escapeHtml, friendlyError, showToast, loadJsOnce) first.
 // A post or comment with someone tagged can be Urgent (items 162 and 187, js/urgent.js, loadUrgent).
-// A link with ?post=<id> (and &comment=<id>) opens the feed at that post with its comments showing.
+// A link with ?post=<id> (and &comment=<id>) opens the feed at that post with its comments showing,
+// an amber ring flashing around it (js/land-on.js).
 // Writes feed_posts (create_feed_post, edit_feed_post, delete), feed_likes,
 // feed_comments (insert, edit_feed_comment), feed_mentions (comment tags,
 // seen_at) and project_photos (photos added from the composer).
@@ -80,8 +81,6 @@ function ensureFeedStyles() {
     .fd-pending > div { position:relative; }
     .fd-pending img { width:64px; height:64px; object-fit:cover; border-radius:6px; display:block; border:1px solid var(--border); }
     .fd-pending button { position:absolute; top:-6px; right:-6px; width:22px; height:22px; padding:0; border-radius:50%; font-size:13px; line-height:20px; margin:0; }
-    .fd-here { animation:fd-here 2.5s ease-out; }
-    @keyframes fd-here { from { outline:3px solid var(--accent); } to { outline:3px solid transparent; } }
     .fd-tag-panel { padding:10px; border:1px solid var(--border); border-radius:8px; max-height:160px; overflow-y:auto; }
   `;
   document.head.appendChild(st);
@@ -363,9 +362,7 @@ function feedShow(el, postId, commentId) {
   if (commentId && !words) return false;
   if (words) post.querySelector('.feed-comments').style.display = '';
   const target = words ? words.closest('.fd-bubble') : post;
-  target.scrollIntoView({ block: 'center' });
-  target.classList.add('fd-here');
-  setTimeout(() => target.classList.remove('fd-here'), 2500);
+  if (typeof landOn === 'function') landOn(target); else target.scrollIntoView({ block: 'center' });
   return true;
 }
 
@@ -404,7 +401,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
   const onDrawn = opts.onDrawn || (() => {});
   if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn({ posts, seenIds: [] }); return; }
 
-  const [people] = await Promise.all([feedStaff(), loadUrgent()]);
+  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadJsOnce('/js/land-on.js?v=1', () => typeof landOn === 'function').catch(() => {})]);
   const staff = people.filter(p => p.id !== opts.myUserId);
   const postIds = posts.map(p => p.id);
   const [{ data: likes }, { data: comments }, { data: mentions }, { data: postPhotos }] = await Promise.all([

@@ -4,8 +4,8 @@
 // laptop css/tiles.css hides the tile heads and every section shows, as before. window.homeTiles:
 //   isPhone(), fill(key, parts), whenOpened(key, fn)   as js/tiles.js has them
 //   openKey()                 the open tile, or ''
-//   openFeed(postId)          opens the feed, at that post when it is given (fn(true): read it again,
-//                             the post is newer than the list)
+//   openFeed(postId, commentId)   opens the feed, at that post or comment when it is given (fn(true): read
+//                             it again, the post is newer than the list). false when it is not on the list
 //   back(cards)               after Back: the tile that was open, at the same place. A fresh visit starts closed
 //   refresh({ always, tiles, first })   what to read again when the person comes back to the app, or signal
 //                             comes back, and what is on screen is over a minute old. always() is what
@@ -35,30 +35,34 @@
   // A tablet turned around to the phone layout: the closed tiles get their lines.
   matchMedia('(max-width: 900px)').addEventListener('change', () => { if (isPhone()) run(true); });
 
-  const postIn = (tile, id) => tile.querySelector(`[data-post-id="${CSS.escape(id)}"]`);
-  async function openFeed(postId) {
+  async function openFeed(postId, commentId) {
     if (openKey() !== 'feed') await open('feed');
-    const find = () => postId && postIn(tiles.feed, postId);
-    if (postId && !find() && onOpen.feed) await onOpen.feed(true);
-    const post = find();
-    (post || tiles.feed).scrollIntoView({ block: post ? 'center' : 'start', behavior: 'smooth' });
+    if (postId) {
+      const show = () => typeof feedShow === 'function' && feedShow(tiles.feed, postId, commentId);
+      if (show()) return true;
+      if (onOpen.feed) await onOpen.feed(true);
+      return show();
+    }
+    if (!tiles.feed.querySelector('.land-ring')) tiles.feed.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    return true;
   }
-  // Links to the feed on this page (data-post: the post it is about), and an urgent company post in the red strip (js/urgent.js jumps to
+  // A tag on a company post (js/home-attention.js), and an urgent company post in the red strip (js/urgent.js jumps to
   // a post that is on the page; on a phone the feed is closed, so it is opened first).
   document.addEventListener('click', (e) => {
-    const a = isPhone() && e.target.closest('a[href="#feed-list"], #urgent-strip a[href^="/home.html"]');
+    const a = isPhone() && e.target.closest('#action-items a[href^="/home.html?post="], #urgent-strip a[href^="/home.html"]');
     if (!a) return;
     const key = a.dataset.key || '';
     if (a.closest('#urgent-strip') && !key.startsWith('urgent-post:')) return;
     e.preventDefault();
     e.stopPropagation();
-    openFeed(a.dataset.post || key.replace('urgent-post:', ''));
+    const to = new URL(a.href).searchParams;
+    openFeed(to.get('post') || key.replace('urgent-post:', ''), to.get('comment')).then((shown) => { if (!shown) location.href = a.href; });
   }, true);
 
   function back(cards) {
     if (set.back(cards)) return;
     // a link to a post (js/feed.js goes to it once the feed is open)
-    if (isPhone() && (location.hash === '#feed-list' || new URLSearchParams(location.search).has('post'))) openFeed();
+    if (isPhone() && new URLSearchParams(location.search).has('post')) openFeed();
   }
 
   // ---------- refresh when the person comes back to the app ----------
