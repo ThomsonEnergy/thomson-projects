@@ -188,6 +188,7 @@
   .wk-scroll { overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: 8px; }
   .wk-grid { display: grid; grid-template-columns: 132px repeat(var(--wk-days), minmax(120px, 1fr)); min-width: calc(132px + var(--wk-days) * 120px); }
   .wk-grid > * { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); min-width: 0; }
+  @media (max-width: 700px) { #regular-hours-btn { order: 1; } } /* so Next stays on screen */
   .wk-corner, .wk-head { position: sticky; top: 0; z-index: 3; background: var(--surface-2); padding: 6px 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .wk-corner { left: 0; z-index: 4; cursor: default; color: var(--muted); font-weight: 500; }
   .wk-head.today { color: var(--accent); }
@@ -283,7 +284,8 @@
           <button class="secondary" id="today-btn">Today</button>
         </div>
         <h2 style="margin:0;"><span class="period-jump" title="Jump to a date"><span id="period-label"></span> &#9662;<input type="date" id="period-jump" aria-label="Jump to a date" /></span> <span id="period-badges"></span></h2>
-        <div style="display:flex; gap:8px; align-items:center;">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button class="secondary" id="regular-hours-btn" title="Late starts and early finishes, grey every week" style="display:none;">Regular hours</button>
           <button class="secondary" id="view-month-btn">Month</button>
           <button class="secondary" id="view-week-btn">Week</button>
           <button class="secondary" id="view-day-btn">Day</button>
@@ -320,10 +322,10 @@
   </div>
 
 
-  <script src="/js/supabase-client.js?v=184"></script>
+  <script src="/js/supabase-client.js?v=185"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/schedule-repeat.js?v=2"></script>
-  <script src="/js/schedule-menu.js?v=3"></script>
+  <script src="/js/schedule-menu.js?v=4"></script>
   <script src="/js/motion.js?v=3"></script>
   <script src="/js/schedule-week.js?v=5"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -639,13 +641,6 @@
       && ((g.start_time <= '07:00:00' && g.end_time >= '15:30:00') || (g.start_time <= a.start_time && g.end_time >= a.end_time));
     const noTimeClass = (words) => (!words ? '' : words === 'no time yet' ? 'no-time' : 'elsewhere');
 
-    function fmtTime12(hhmm) {
-      const [h, m] = hhmm.split(':').map(Number);
-      const period = h >= 12 ? 'pm' : 'am';
-      const h12 = h % 12 === 0 ? 12 : h % 12;
-      return `${h12}:${String(m).padStart(2, '0')}${period}`;
-    }
-
     function renderMobileDayList(activeStaff, liveAssignments, leave, reconciledById, noTimeById, dateStr) {
       const container = document.getElementById('mobile-day-list');
       container.innerHTML = activeStaff.map(staff => {
@@ -670,7 +665,7 @@
           entriesHtml += `
             <div class="mobile-entry ${cls}${tentative} ${noTimeClass(noTime)}" data-id="${a.id}">
               <span>${escapeHtml(label)}${reconciled ? ' &#10003;' : ''}${tentative ? ' (tentative)' : ''}${noTime ? ` (${noTime})` : ''}</span>
-              <span class="me-time">${fmtTime12(displayStart)} - ${fmtTime12(displayEnd)}</span>
+              <span class="me-time">${ScheduleMenu.time12(displayStart)} - ${ScheduleMenu.time12(displayEnd)}</span>
             </div>`;
         });
 
@@ -696,10 +691,7 @@
     }
 
     function openMobileAddPanel(staffId, staffName, dateStr) {
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:16px;';
-      overlay.innerHTML = `
-        <div class="card" style="max-width:420px; width:100%; max-height:85vh; overflow-y:auto;">
+      const overlay = openModal(`
           <h2>Add to ${escapeHtml(staffName)}'s day</h2>
           <label style="margin-top:0">Job (leave blank for training/office time)</label>
           <input id="mobile-add-job-search" placeholder="Job number, name, client..." autocomplete="off" />
@@ -728,9 +720,7 @@
             <button id="mobile-add-save-btn">Add</button>
             <button type="button" class="secondary" id="mobile-add-cancel-btn">Cancel</button>
           </div>
-          <div id="mobile-add-msg"></div>
-        </div>`;
-      document.body.appendChild(overlay);
+          <div id="mobile-add-msg"></div>`, { maxWidth: 420, zIndex: 200 });
 
       let selectedProject = null;
       let searchTimeout;
@@ -793,9 +783,10 @@
             insert.block_type = overlay.querySelector('#mobile-add-category').value;
             insert.note = overlay.querySelector('#mobile-add-note').value.trim() || null;
           }
-          if (!(await confirmClearOfAway([insert]))) return; // on their grey "Not available" time: asked first
+          const clear = await clearOfAway([insert]); // on their grey "Not available" time: asked first
+          if (!clear) return;
 
-          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(insert).select('id').single();
+          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(clear[0]).select('id').single();
           if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
           // time with no job can repeat every week (item 125, js/schedule-repeat.js)
           if (!selectedProject) {
@@ -885,8 +876,9 @@
             block_type: isSiteVisit ? 'site_visit' : 'job',
             assignment_date: dateToStr(dayViewDate), start_time: startTime, end_time: endTime,
           };
-          if (!(await confirmClearOfAway([booking]))) return; // on their grey "Not available" time: asked first
-          const { error } = await supabaseClient.from('schedule_assignments').insert(booking);
+          const clear = await clearOfAway([booking]); // on their grey "Not available" time: asked first
+          if (!clear) return;
+          const { error } = await supabaseClient.from('schedule_assignments').insert(clear[0]);
           if (error) { alert(friendlyError(error)); return; }
           // The database moves Ready to Book to Job Booked on this booking (migration 20261023000000).
           await loadDay();
@@ -905,8 +897,9 @@
             staff_id: timeline.dataset.staffId, project_id: null, block_type: category.type, note: category.note,
             assignment_date: dateToStr(dayViewDate), start_time: category.start, end_time: category.end,
           };
-          if (!(await confirmClearOfAway([booking]))) return;
-          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(booking).select('id').single();
+          const clear = await clearOfAway([booking]);
+          if (!clear) return;
+          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(clear[0]).select('id').single();
           if (error) { alert(friendlyError(error)); return; }
           try { await makeBookingRepeat(added.id, category.repeat); } catch (err) { alert(`Booked for the day, but it could not be made to repeat: ${friendlyError(err)}`); }
           await loadDay();
@@ -991,9 +984,18 @@
 
     // What the booking menu needs from this page, the same on the Week view and the Day board.
     function bookingMenuOpts(extra) {
-      return { canEdit: canEditSchedule(), staffList, onChanged: reloadView, remove: (a) => deleteBooking(a, ScheduleMenu.title(a)), ...extra };
+      return { canEdit: canEditSchedule(), staffList, onChanged: reloadView, regularHours: openRegularHours, remove: (a) => deleteBooking(a, ScheduleMenu.title(a)), ...extra };
     }
-    function reloadView() { return currentView === 'week' ? loadWeek() : loadDay(); }
+    function reloadView() { return { month: loadMonth, week: loadWeek, day: loadDay, plan: showPlan }[currentView](); }
+    // Late starts and early finishes (item 204, js/regular-hours.js): everyone's, or one person's from their grey block.
+    async function openRegularHours(staffId) {
+      try {
+        await loadJsOnce('/js/regular-hours.js?v=1', () => typeof RegularHours !== 'undefined');
+        const opts = { onSaved: reloadView, openDay: openDayView }, person = staffId && staffList.find(p => p.id === staffId);
+        await (person ? RegularHours.edit(person, opts) : RegularHours.crew(staffList, opts));
+      } catch (err) { showToast(friendlyError(err), { error: true }); }
+    }
+    function openDayView(dateStr) { dayViewDate = new Date(dateStr + 'T00:00:00'); setView('day'); }
 
     function beginBlockDrag(e, block, assignment) {
       if (e.button !== undefined && e.button !== 0) return;
@@ -1114,6 +1116,7 @@
         document.body.classList.remove('schedule-dragging', 'schedule-delete-zone');
         document.querySelectorAll('.staff-timeline.drag-over').forEach(t => t.classList.remove('drag-over'));
         hideDragTip();
+        block.style.zIndex = '1'; // under any question asked next
         if (ghost) ghost.remove();
       }
       function onKey(ev) { if (ev.key === 'Escape') onCancel(); }
@@ -1225,7 +1228,7 @@
       });
       document.body.classList.toggle('plan-mode', view === 'plan');
       try { localStorage.setItem('schedule-view', view); } catch (e) { /* private window: the page opens on Week */ }
-      if (view === 'month') loadMonth(); else if (view === 'week') loadWeek(); else if (view === 'day') loadDay(); else showPlan();
+      reloadView();
     }
     // The Week view is its own file (js/schedule-week.js); this page only says which week and who.
     async function loadWeek() {
@@ -1238,7 +1241,7 @@
         await ScheduleWeek.show({
           el: document.getElementById('week-view'), date: dayViewDate, staffList, myId, canEdit: canEditSchedule(), menuOpts: bookingMenuOpts,
           onLabel: (text, start) => { if (seq !== loadSeq) return; document.getElementById('period-label').textContent = text; document.getElementById('period-jump').value = start; },
-          openDay: (dateStr) => { dayViewDate = new Date(dateStr + 'T00:00:00'); setView('day'); },
+          openDay: openDayView,
         });
       } catch (e) {
         if (seq === loadSeq) showScheduleError(e, loadWeek);
@@ -1265,32 +1268,17 @@
     document.getElementById('view-week-btn').addEventListener('click', () => setView('week'));
     document.getElementById('view-day-btn').addEventListener('click', () => setView('day'));
 
-    document.getElementById('prev-btn').addEventListener('click', () => {
-      if (currentView === 'plan') { PlanChart.shift(-4); return; }
+    // Prev and Next: a month, a week or a day; the Plan moves four weeks
+    function step(by) {
+      if (currentView === 'plan') { PlanChart.shift(4 * by); return; }
       if (currentView === 'month') {
-        viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-        loadMonth();
-      } else if (currentView === 'week') {
-        dayViewDate.setDate(dayViewDate.getDate() - 7);
-        loadWeek();
-      } else {
-        dayViewDate.setDate(dayViewDate.getDate() - 1);
-        loadDay();
-      }
-    });
-    document.getElementById('next-btn').addEventListener('click', () => {
-      if (currentView === 'plan') { PlanChart.shift(4); return; }
-      if (currentView === 'month') {
-        viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-        loadMonth();
-      } else if (currentView === 'week') {
-        dayViewDate.setDate(dayViewDate.getDate() + 7);
-        loadWeek();
-      } else {
-        dayViewDate.setDate(dayViewDate.getDate() + 1);
-        loadDay();
-      }
-    });
+        const to = new Date(viewYear, viewMonth + by, 1);
+        viewYear = to.getFullYear(); viewMonth = to.getMonth();
+      } else dayViewDate.setDate(dayViewDate.getDate() + by * (currentView === 'week' ? 7 : 1));
+      reloadView();
+    }
+    document.getElementById('prev-btn').addEventListener('click', () => step(-1));
+    document.getElementById('next-btn').addEventListener('click', () => step(1));
 
     // Today and the date jump (tap the period label for the native date picker)
     function goToDate(dateKey) {
@@ -1298,8 +1286,9 @@
       if (!y || !m || !d) return;
       viewYear = y; viewMonth = m - 1;
       dayViewDate = new Date(y, m - 1, d);
-      if (currentView === 'plan') PlanChart.goTo(dateKey); else if (currentView === 'month') loadMonth(); else reloadView();
+      if (currentView === 'plan') PlanChart.goTo(dateKey); else reloadView();
     }
+    document.getElementById('regular-hours-btn').addEventListener('click', () => openRegularHours());
     document.getElementById('today-btn').addEventListener('click', () => goToDate(sydneyDateKey(new Date())));
     const periodJump = document.getElementById('period-jump');
     periodJump.addEventListener('change', () => goToDate(periodJump.value));
@@ -1332,6 +1321,7 @@
         document.getElementById('schedule-subtitle').textContent = 'View only: who is on which job, and who is on leave. Approved leave shows automatically, grey is time someone is not available. Only admin, finance and sales can change the schedule.';
       }
       document.body.classList.toggle('schedule-can-edit', canEditSchedule());
+      if (canEditSchedule()) document.getElementById('regular-hours-btn').style.display = '';
       const [ty, tm, td] = sydneyDateKey(new Date()).split('-').map(Number);
       viewYear = ty;
       viewMonth = tm - 1;
@@ -1343,6 +1333,7 @@
       // a link from a task, a notification or the quote's When card opens the Plan on that job or quote
       const params = new URLSearchParams(window.location.search);
       planFocus = params.get('job') || params.get('quote');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('day') || '')) { openDayView(params.get('day')); return; } // a link to one day
       // opens on Week, or on the view this device used last
       let last = null;
       try { last = localStorage.getItem('schedule-view'); } catch (e) { /* private window */ }

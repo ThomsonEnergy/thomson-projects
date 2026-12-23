@@ -6,14 +6,15 @@
 //                                         opts.at (a tap on a phone), the same choices as a card
 //   ScheduleMenu.change(assignment, patch, opts)  move or re-time a booking, with Undo
 //   ScheduleMenu.toast(message, onUndo)   the Undo toast
+//   ScheduleMenu.time12('14:30')     '2:30pm'
 //   ScheduleMenu.edgeScroller(boxes, onScrolled)  scrolls the boxes while a drag is held near an edge
 // opts: { canEdit, locked (a past day or paid hours: no Adjust time or Book more people),
 //         paid (confirmed clocked hours: Delete asks first), readOnly (no Delete either),
-//         staffList, onChanged(), remove(assignment) }
+//         staffList, onChanged(), remove(assignment), regularHours(staffId) (js/regular-hours.js) }
 // Writes schedule_assignments (RLS: admin, finance and sales only; everyone else gets Open and Clock in).
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, projectRef,
 // sydneyDateKey, SCHEDULE_AWAY, scheduleAwayLabel, scheduleAwayLower, scheduleAwayOn,
-// scheduleAwayOverlaps, confirmClearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
+// scheduleAwayOverlaps, scheduleAwayReach, clearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
 
 const ScheduleMenu = (() => {
   const hhmm = (t) => String(t || '').slice(0, 5);
@@ -54,17 +55,17 @@ const ScheduleMenu = (() => {
 
   // Move or re-time one booking. patch: any of staff_id, assignment_date, start_time, end_time.
   // The client was told the old day and times, so a new day or time is tentative again until they
-  // hear it (job page Schedule tab). Returns true when saved.
+  // hear it (job page Schedule tab). Returns true when saved, or when the fix left it where it was.
   async function change(a, patch, opts) {
     const before = { staff_id: a.staff_id, assignment_date: a.assignment_date, start_time: a.start_time, end_time: a.end_time, client_informed_at: a.client_informed_at, client_informed_email_id: a.client_informed_email_id };
-    const next = { ...patch };
-    const retimed = (next.assignment_date && next.assignment_date !== a.assignment_date)
-      || (next.start_time && hhmm(next.start_time) !== hhmm(a.start_time))
-      || (next.end_time && hhmm(next.end_time) !== hhmm(a.end_time));
-    const moved = retimed || (next.staff_id && next.staff_id !== a.staff_id);
-    if (!moved) return false;
-    if (retimed && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
-    if (!(await confirmClearOfAway([{ ...a, ...next }]))) return false;
+    const retimed = (n) => n.assignment_date !== a.assignment_date || hhmm(n.start_time) !== hhmm(a.start_time) || hhmm(n.end_time) !== hhmm(a.end_time);
+    const differs = (n) => n.staff_id !== a.staff_id || retimed(n);
+    if (!differs({ ...a, ...patch })) return false;
+    const clear = await clearOfAway([{ ...a, ...patch }]); // on their grey time: asked first, and the times may come back moved
+    if (!clear) return false;
+    if (!differs(clear[0])) return true;
+    const next = { ...patch, start_time: clear[0].start_time, end_time: clear[0].end_time };
+    if (retimed(clear[0]) && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
     const { error } = await supabaseClient.from('schedule_assignments').update(next).eq('id', a.id);
     if (error) { alert(friendlyError(error)); return false; }
     const after = { ...a, ...next };
@@ -136,9 +137,10 @@ const ScheduleMenu = (() => {
       const greyFor = (id) => grey.find(g => scheduleAwayOverlaps(g, { ...a, id: null, staff_id: id })); // their grey time over these hours (item 145)
       list.innerHTML = (opts.staffList || []).map(s => {
         const g = greyFor(s.id);
+        const off = booked.has(s.id) || away.has(s.id); // grey time can still be ticked: Book asks (item 204)
         const state = booked.has(s.id) ? 'already booked' : (away.has(s.id) ? 'on leave' : g ? scheduleAwayLower({ ...g, note: null }) : '');
-        return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin:0; padding:5px 0; ${state ? 'opacity:0.5;' : ''}">
-          <input type="checkbox" value="${escapeHtml(s.id)}" style="width:auto;" ${state ? 'disabled' : ''} />
+        return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin:0; padding:5px 0; ${off ? 'opacity:0.5;' : ''}">
+          <input type="checkbox" value="${escapeHtml(s.id)}" style="width:auto;" ${off ? 'disabled' : ''} />
           <span>${escapeHtml(s.full_name || 'Unnamed')}${state ? ` (${state})` : ''}</span></label>`;
       }).join('') || '<p class="subtitle">No staff found.</p>';
       list.addEventListener('change', () => { book.disabled = !list.querySelector('input:checked'); });
@@ -150,10 +152,12 @@ const ScheduleMenu = (() => {
       const ids = [...list.querySelectorAll('input:checked')].map(i => i.value);
       if (!ids.length || book.disabled) return;
       book.disabled = true;
-      const { error } = await supabaseClient.from('schedule_assignments').insert(ids.map(staff_id => ({
+      const clear = await clearOfAway(ids.map(staff_id => ({
         staff_id, project_id: a.project_id, block_type: a.block_type, note: a.note, notes: a.notes, site_inspection_id: a.site_inspection_id,
         assignment_date: a.assignment_date, start_time: a.start_time, end_time: a.end_time,
       })));
+      if (!clear) { book.disabled = false; return; }
+      const { error } = await supabaseClient.from('schedule_assignments').insert(clear);
       if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; book.disabled = false; return; }
       overlay.remove();
       await opts.onChanged();
@@ -173,6 +177,10 @@ const ScheduleMenu = (() => {
     if (opts.canEdit && !opts.locked) {
       out.push({ label: 'Adjust time', run: () => adjustTime(a, opts) });
       out.push({ label: 'Book more people', run: () => bookMorePeople(a, opts) });
+    }
+    // grey that is someone's late start or early finish: change it for every week (item 204)
+    if (opts.canEdit && opts.regularHours && a.block_type === SCHEDULE_AWAY && a.repeat_id && scheduleAwayReach(a).isHours) {
+      out.push({ label: 'Regular hours', run: () => opts.regularHours(a.staff_id) });
     }
     if (opts.canEdit && !opts.readOnly) {
       out.push({ label: opts.paid ? 'Delete these paid hours' : 'Delete', danger: true, run: async () => {
@@ -261,5 +269,5 @@ const ScheduleMenu = (() => {
     };
   }
 
-  return { open, close, change, toast, edgeScroller, title, onLeave };
+  return { time12, open, close, change, toast, edgeScroller, title, onLeave };
 })();

@@ -358,9 +358,11 @@
     }
     async function bookIt(taskId, staffId, day) {
       const { data: project } = await supabaseClient.from('projects').select('job_number').eq('id', s.projectId).maybeSingle();
-      const { data: made, error } = await supabaseClient.from('schedule_assignments').insert({
+      const clear = await clearOfAway([{
         staff_id: staffId, project_id: s.projectId, block_type: project && project.job_number ? 'job' : 'site_visit', assignment_date: day, start_time: '07:00', end_time: '15:00',
-      }).select('id').single();
+      }]); // on their grey "Not available" time: asked first (item 204)
+      if (!clear) { showToast('Task added. It was left off the Schedule.'); return null; }
+      const { data: made, error } = await supabaseClient.from('schedule_assignments').insert(clear[0]).select('id').single();
       if (error) return error;
       return (await supabaseClient.from('job_tasks').update({ schedule_assignment_id: made.id }).eq('id', taskId)).error;
     }

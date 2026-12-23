@@ -1,8 +1,8 @@
 # 204. Regular hours
 
-**Status:** Building in `claude/amazing-bell-713nkd`.
+**Status:** Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
@@ -49,7 +49,7 @@ Someone away for all of the booking's hours, or in the middle of it, gets Book a
 
 **For the build chat:** the am and pm time list is one small shared function (item 205 uses it too), and it still shows a saved time that is not on a quarter hour. the 6:00 and 4:00 live once, in one place both the card and the function read. A day left at 6:00 to 4:00 stores nothing. Only a start after 6:00 or a finish before 4:00 makes grey. `scheduleAwayLabel` already reads a 6:00 grey as "Not in till". `confirmClearOfAway` becomes one check that hands back the bookings to save (times moved or not) or nothing on Cancel, in its own small file loaded when needed, and every caller saves what it hands back: `schedule.html`, `js/schedule-menu.js`, `js/job-schedule.js`, `js/book-people.js` (its own clash question goes), `js/supabase-client.js` (inspections), `meetings.html`, `js/job-tasks.js`. New `js/regular-hours.js`, loaded by the page with `loadJsOnce` like `tafe-days.js` (`staff.html` gets the empty card and one call). The function checks `is_pricing_role()` and an active person, takes the same lock as `schedule_repeat_fill`, sets `teops.repeat_fill` before stopping a repeat (as `tafe_days_save`), checks start before finish and a reason, and returns the clashes. A late start is stored 6:00 to the start, an early finish from the finish to 4:00. Crew load (`plan_capacity`) is changed to count only the part of a Not available block inside 7:00 to 3:30, the usual job day, so a 9:00 start takes off 2 hours, not 3. A day can have both, with the one reason. `time_offer_person_busy` is recreated with the open ended rule. Next free migration number on 23 Dec 2026 is 20270217000000: look again before naming it.
 
-Touches: `public/staff.html`, new `public/js/regular-hours.js`, new `public/js/booking-check.js` (the pop-up), `public/js/supabase-client.js`, `public/schedule.html`, `public/js/schedule-menu.js`, `public/js/job-schedule.js`, `public/meetings.html`, `public/js/book-people.js`, `public/js/job-tasks.js` (new in item 201), `netlify/functions/_shared/ai-actions.js`, one migration (`staff_regular_hours_save` new, `time_offer_person_busy` and `plan_capacity` changed), `docs/spec/A41-schedule-not-available.md`
+Touches: `public/staff.html`, new `public/js/regular-hours.js`, new `public/js/booking-check.js` (the pop-up), `public/js/supabase-client.js`, `public/schedule.html`, `public/js/schedule-menu.js`, `public/js/job-schedule.js`, `public/meetings.html`, `public/js/book-people.js`, `public/js/task-panel.js` (item 201), `netlify/functions/_shared/ai-actions.js`, one migration (`staff_regular_hours_save` new, `time_offer_person_busy` and `plan_capacity` changed), `docs/spec/A41-schedule-not-available.md`
 
 Overlaps: item 201 (Cooper, PR 1239) made `js/job-tasks.js` and is on `staging` since 24 Dec 2026: branch from there. Batch 199 is on `staging` since 24 Dec 2026. PR 1158 (item 15, Jasper) only changes a version number in `staff.html`. Item 205 (standing meetings, Cooper) is built in the same chat straight after this one.
 
