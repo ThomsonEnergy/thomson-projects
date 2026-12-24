@@ -1,12 +1,14 @@
 # 219. Swap between jobs at the same site
 
-**Status:** Approved 24 Dec 2026 (Cooper). Ready to build. Goes live only with 220.
+**Status:** Building in `feat/batch-219-swap-same-site`. Live only with 220.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
 **Summary:** The clocked in card lists the other open jobs at this site, a one second hold swaps the clock, and clock-out asks about them so a forgotten swap is fixed on the spot
+
+**Build it now, ahead of the Hold (Cooper, 24 Dec 2026):** items 165 and 217 are still being built, but this only changes version numbers in `my-day.html` and `home.html`. Build 219 alone, leave their lines as they are, and take in the latest `staging` before merging. If a real clash turns up in the clock-out steps, stop and ask.
 
 **The problem (Cooper, 24 Dec 2026):** several jobs for one client on one site. The crew are meant to swap as they go, forget, clock everything onto one and have to fix it later. "I don't want them to accidentally bump it and swap jobs."
 
