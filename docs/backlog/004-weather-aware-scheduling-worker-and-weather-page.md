@@ -1,6 +1,6 @@
 # 4. Weather-aware scheduling worker and Weather page
 
-**Status:** Design agreed 28 Oct 2026, not started, waiting on yes.
+**Status:** Design agreed, not started, waiting on yes.
 
 **Stage:** waiting on you
 

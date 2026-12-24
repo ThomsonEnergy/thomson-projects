@@ -1,6 +1,6 @@
 # 148. Sigenergy sites live on Customer equipment (Sigen Cloud API)
 
-**Status:** Researched 15 Dec 2026, owner to apply for Sigenergy developer access.
+**Status:** Owner to apply for Sigenergy developer access.
 
 **Stage:** waiting on you
 
