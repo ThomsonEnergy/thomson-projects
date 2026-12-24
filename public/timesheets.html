@@ -12,6 +12,42 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/motion.css?v=2" />
+<style>
+  /* The person's own week (js/my-week.js) and the page top, item 199. */
+  .ts-week { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ts-phone { display: none; }
+  .mw-total { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 8px; }
+  .mw-total strong { font-size: 18px; }
+  .my-week-day { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); cursor: pointer; }
+  .my-week-day:not(.mw-missed)::after { content: "\203A"; color: var(--muted); font-size: 18px; line-height: 1; }
+  .mw-main { flex: 1; min-width: 0; }
+  .mw-head, .mw-line { display: flex; justify-content: space-between; gap: 8px; }
+  .mw-line { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .mw-line b { color: var(--text); }
+  .mw-line .subtitle { margin: 0; }
+  .mw-missed .mw-line { display: block; }
+  .mw-length { flex: none; }
+  .mw-red { color: var(--red); }
+  .mw-quiet { justify-content: space-between; color: var(--muted); }
+  .mw-said { flex: 1; text-align: right; font-size: 13px; }
+  .my-week-day.mw-missed, .day-booked { border: 2px solid var(--amber); border-radius: var(--radius); background: var(--amber-dim); }
+  .my-week-day.mw-missed { margin: 6px 0; padding: 9px 12px; }
+  .mw-missed + .my-week-day { border-top-color: transparent; }
+  .mw-none { color: var(--amber); }
+  .day-booked { padding: 10px 12px; margin-bottom: 12px; }
+  .day-block-end.needed { border: 2px solid var(--amber); }
+  @media (max-width: 900px) {
+    .ts-wide { display: none; }
+    .ts-phone { display: inline; }
+    .ts-title { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ts-week { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+    #week-today { order: 1; white-space: nowrap; }
+    #week-prev, #week-next { min-width: 44px; justify-content: center; }
+    #week-range { white-space: nowrap; }
+    .my-week-day { min-height: 44px; }
+  }
+</style>
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -28,16 +64,16 @@
 
   <div class="wrap fill">
     <div class="page-head">
-      <div>
+      <div class="ts-title">
         <h1>Timesheets</h1>
-        <p class="subtitle">Your timesheet history, leave, and pay-week overview. Clock in/out from <a href="/my-day.html" class="link-quiet">My Day</a>.</p>
+        <p class="subtitle"><span class="ts-wide">Your timesheet history, leave, and pay-week overview. Clock in/out from <a href="/my-day.html" class="link-quiet">My Day</a>.</span><a href="/my-day.html" class="link-quiet ts-phone">Clock in/out: My Day</a></p>
       </div>
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;" title="Pay week runs Friday to Thursday">
-        <strong style="font-size:13px;">Pay week</strong>
-        <button type="button" class="secondary" id="week-prev">&larr; Previous</button>
+      <div class="ts-week" title="Pay week runs Friday to Thursday">
+        <strong class="ts-wide" style="font-size:13px;">Pay week</strong>
+        <button type="button" class="secondary" id="week-prev" aria-label="Previous week"><span class="ts-wide">&larr; Previous</span><span class="ts-phone">&lsaquo;</span></button>
         <span class="subtitle" id="week-range" style="margin:0; font-weight:600;"></span>
         <button type="button" class="secondary" id="week-today" title="Back to the current pay week">This week</button>
-        <button type="button" class="secondary" id="week-next">Next &rarr;</button>
+        <button type="button" class="secondary" id="week-next" aria-label="Next week"><span class="ts-wide">Next &rarr;</span><span class="ts-phone">&rsaquo;</span></button>
       </div>
     </div>
 
@@ -52,8 +88,7 @@
             <button type="button" class="secondary" id="add-today-entry-btn">+ Add missed entry</button>
           </div>
         </div>
-        <p class="subtitle" style="margin:0 0 10px;">Click any day to edit it - you can be logged against more than one job in a day, each with its own stage split, all in the one place.</p>
-        <div id="my-week-days"><p class="subtitle">Loading...</p></div>
+        <div id="my-week-days"></div>
       </div>
       </div>
       <div class="page-col" style="flex-grow:1.4;">
@@ -195,12 +230,14 @@
     </div>
   </div>
 
-  <script src="/js/page-tiles.js?v=1" data-lines="/js/timesheet-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
-  <script src="/js/supabase-client.js?v=193"></script>
-  <script src="/js/clock-activity.js?v=1"></script>
+  <script src="/js/page-tiles.js?v=2" data-lines="/js/timesheet-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
+  <script src="/js/supabase-client.js?v=199"></script>
+  <script src="/js/clock-activity.js?v=2"></script>
+  <script src="/js/tafe-day.js?v=1"></script>
   <script src="/js/split-sliders.js?v=2"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/leave-form.js?v=2"></script>
+  <script src="/js/my-week.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let myUserId = null;
@@ -213,6 +250,9 @@
       const m = totalMin % 60;
       return `${h}h ${m}m`;
     }
+
+    // Paid time on one shift: start to finish, the unpaid break off. Nothing until it is finished.
+    const paidMs = (e) => (e.clock_out ? Math.max(0, new Date(e.clock_out) - new Date(e.clock_in) - (e.break_taken && e.break_minutes ? e.break_minutes * 60000 : 0)) : 0);
 
     function fmtDateTime(iso) {
       return new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -343,97 +383,11 @@
     document.getElementById('week-next').addEventListener('click', () => { weekStart = addDays(weekStart, 7); refreshWeekViews(); });
     document.getElementById('week-today').addEventListener('click', () => { weekStart = getPayWeekStart(new Date()); refreshWeekViews(); });
 
-    async function loadMyWeek() {
-      const el = document.getElementById('my-week-days');
-      el.innerHTML = '<p class="subtitle">Loading...</p>';
-
-      const rangeStart = weekStart;
-      const rangeEndExclusive = addDays(weekStart, 7);
-
-      const { data: entries, error } = await supabaseClient
-        .from('time_entries')
-        .select('id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, clock_out, xero_pushed_at, break_taken, break_start, break_minutes, break_skip_reason, projects(name, job_number, quote_number)')
-        .eq('staff_id', myUserId)
-        .is('sm8_activity_uuid', null) // ServiceM8 imports show on the job only
-        .gte('clock_in', sydneyMidnightUtc(localDateStr(rangeStart)).toISOString())
-        .lt('clock_in', sydneyMidnightUtc(localDateStr(rangeEndExclusive)).toISOString())
-        .order('clock_in');
-      if (error) { el.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-
-      const { data: leave } = await supabaseClient
-        .from('leave_requests')
-        .select('start_date, end_date, leave_type, hours')
-        .eq('staff_id', myUserId)
-        .eq('status', 'approved')
-        .lte('start_date', localDateStr(addDays(weekStart, 6)))
-        .gte('end_date', localDateStr(weekStart));
-
-      // Batch-fetch the names of every stage referenced this week, rather
-      // than a query per entry.
-      const ccIds = new Set();
-      (entries || []).forEach(e => {
-        if (e.cost_centre_id) ccIds.add(e.cost_centre_id);
-        (e.selected_cost_centre_ids || []).forEach(id => ccIds.add(id));
-      });
-      let ccMap = {};
-      if (ccIds.size) {
-        const { data: centres } = await supabaseClient.from('cost_centres').select('id, name').in('id', [...ccIds]);
-        (centres || []).forEach(c => { ccMap[c.id] = c.name; });
-      }
-
-      const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-      el.innerHTML = days.map(day => {
-        const dStr = localDateStr(day);
-        const dayEntries = (entries || []).filter(e => sydneyDateKey(new Date(e.clock_in)) === dStr);
-        const onLeave = (leave || []).find(l => dStr >= l.start_date && dStr <= l.end_date);
-        // paid time: the unpaid break on the row comes off (one row per shift carries break_minutes)
-        const totalMs = dayEntries.reduce((s, e) => s + (e.clock_out ? Math.max(0, new Date(e.clock_out) - new Date(e.clock_in) - (e.break_taken && e.break_minutes ? e.break_minutes * 60000 : 0)) : 0), 0);
-
-        let bodyHtml;
-        if (dayEntries.length) {
-          bodyHtml = dayEntries.map(e => {
-            const jobLabel = e.projects ? projectRef(e.projects) : 'General / Office';
-            const timesLabel = `${fmtTime(e.clock_in)} &rarr; ${e.clock_out ? fmtTime(e.clock_out) : 'now'}`;
-            const dur = e.clock_out ? fmtDuration(new Date(e.clock_out) - new Date(e.clock_in)) : 'In progress';
-            let splitNote = '';
-            if (e.project_id) {
-              if (e.selected_cost_centre_ids && e.selected_cost_centre_ids.length > 1) {
-                splitNote = `<span class="subtitle small">Split: ${e.selected_cost_centre_ids.map(id => escapeHtml(ccMap[id] || '?')).join(', ')}</span>`;
-              } else if (e.cost_centre_id) {
-                splitNote = `<span class="subtitle small">${escapeHtml(ccMap[e.cost_centre_id] || 'Stage selected')}</span>`;
-              } else if (e.clock_out) {
-                splitNote = `<span class="small" style="color:var(--red);">No stage selected</span>`;
-              }
-            }
-            return `<div class="week-entry-row" style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; margin:4px 0; font-size:13px; border-radius:6px; background:var(--surface-2);">
-              <span><strong>${timesLabel}</strong> &middot; ${escapeHtml(jobLabel)}${splitNote ? ' &middot; ' + splitNote : ''} ${shiftActivityTagHtml(e)}</span>
-              <span class="subtitle">${dur}</span>
-            </div>`;
-          }).join('');
-          const breakNote = breakNoteHtml(breakInfoFor(dayEntries));
-          if (breakNote) bodyHtml += `<div style="margin-top:2px;">${breakNote}</div>`;
-          if (LeaveHours.isPartDay(onLeave)) bodyHtml += `<p class="subtitle" style="margin:4px 0 0;">${LeaveHours.label(onLeave)} ${escapeHtml(onLeave.leave_type)} leave</p>`;
-        } else if (onLeave) {
-          bodyHtml = `<p class="subtitle" style="margin:4px 0 0;">${LeaveHours.isPartDay(onLeave) ? LeaveHours.label(onLeave) + ' ' : 'On '}${escapeHtml(onLeave.leave_type)} leave</p>`;
-        } else {
-          bodyHtml = `<p class="subtitle" style="margin:4px 0 0;">No entry</p>`;
-        }
-
-        const status = dayEntries.length ? 'accepted' : (onLeave ? 'in_progress' : 'draft');
-        const statusLabel = dayEntries.length ? fmtDuration(totalMs) : (onLeave ? 'Leave' : 'No entry');
-
-        return `
-          <div class="my-week-day" data-date="${dStr}" style="padding:10px 0; border-bottom:1px solid var(--border); cursor:pointer;" title="Click to edit this day's timesheet">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>${fmtDayLabel(day)}</strong>
-              <span class="badge ${status}">${statusLabel}</span>
-            </div>
-            ${bodyHtml}
-          </div>`;
-      }).join('');
-
-      el.querySelectorAll('.my-week-day').forEach(dayEl => {
-        dayEl.addEventListener('click', () => openDayEditPanel(dayEl.dataset.date));
+    // The person's own week is drawn by js/my-week.js; a missed day opens filled in from its booking.
+    function loadMyWeek() {
+      return MyWeek.load({
+        el: document.getElementById('my-week-days'), userId: myUserId, weekStart,
+        openDay: (dateStr, fills) => openDayEditPanel(dateStr, myUserId, myProfileName, fills),
       });
     }
 
@@ -462,7 +416,7 @@
       const spanHoursFor = (staffId, dStr) => entriesFor(staffId, dStr)
         .reduce((s, e) => s + (new Date(e.clock_out) - new Date(e.clock_in)), 0) / 3600000;
       const hoursFor = (staffId, dStr) => entriesFor(staffId, dStr)
-        .reduce((s, e) => s + Math.max(0, new Date(e.clock_out) - new Date(e.clock_in) - (e.break_taken && e.break_minutes ? e.break_minutes * 60000 : 0)), 0) / 3600000;
+        .reduce((s, e) => s + paidMs(e), 0) / 3600000;
 
       el.innerHTML = `
         <div style="overflow-x:auto;">
@@ -658,12 +612,13 @@
     let dayBlockKeySeq = 0;
     let dayBlocks = [];
     let dayRemovedBlocks = [];
+    let dayStartKind = 'admin'; // the kind of time picked to begin with: Maintenance for an apprentice (js/time-kind.js)
 
     function blankDayBlock() {
       return {
         key: dayBlockKeySeq++, id: null, projectId: null, projectLabel: '', projectLahaApproved: false, ccIds: [],
         clockInTime: '', clockOutTime: '', xeroPushed: false, centres: [], splitPercentages: [],
-        origClockIn: null, origClockOut: null, origProjectId: null, origProjectLabel: '', timeCategory: 'admin', stayedOvernight: null,
+        origClockIn: null, origClockOut: null, origProjectId: null, origProjectLabel: '', timeCategory: dayStartKind, stayedOvernight: null,
         activity: 'onsite', // packing, travel or onsite: only kept for a block on a job (item 141)
       };
     }
@@ -677,7 +632,7 @@
         xeroPushed: !!e.xero_pushed_at, centres: [], splitPercentages: [],
         origClockIn: e.clock_in, origClockOut: e.clock_out, origProjectId: e.project_id,
         origProjectLabel: e.projects ? projectRef(e.projects) : '',
-        timeCategory: (e.time_category && e.time_category !== 'job') ? e.time_category : 'admin',
+        timeCategory: (e.time_category && e.time_category !== 'job') ? e.time_category : e.project_id ? dayStartKind : 'admin',
         stayedOvernight: e.stayed_overnight !== null && e.stayed_overnight !== undefined ? e.stayed_overnight : null,
         activity: e.activity || 'onsite',
       };
@@ -705,6 +660,7 @@
       overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:150; padding:16px; overflow-y:auto;';
       overlay.innerHTML = `<div class="card" style="max-width:640px; width:100%;"><p class="subtitle" style="margin:0;">Loading ${dayKeyLabel(dateStr)}...</p></div>`;
       document.body.appendChild(overlay);
+      const kindRead = loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function').then(() => startingTimeKind(staffId)).catch(() => 'admin');
       const windowStart = combineDateTime(dateStr, '00:00');
       const windowEnd = new Date(windowStart); windowEnd.setDate(windowEnd.getDate() + 1);
       const { data: existing, error } = await supabaseClient
@@ -721,6 +677,7 @@
         return;
       }
 
+      dayStartKind = await kindRead;
       dayBlockKeySeq = 0;
       dayBlocks = (existing || []).map(dayBlockFromEntry);
       // The overnight answer is once per job per day (the same as clock-out): a block with no
@@ -729,27 +686,31 @@
       if (!dayBlocks.length) dayBlocks.push(blankDayBlock());
       dayRemovedBlocks = [];
 
-      // From the AI assistant: fill a block with what it knew. The person checks it and saves.
+      // From the AI assistant (one block, what it knew) or a missed day's booking (a block for each job,
+      // js/my-week.js, the finish left blank). The person checks it and saves.
       let prefillBreak = null;
-      if (prefill && staffId === myUserId) {
+      const fills = prefill && staffId === myUserId ? [].concat(prefill) : [];
+      for (const fill of fills) {
+        if (fill.booked_until && existing.length) continue; // time went in since the week was drawn
         const isTime = (t) => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
         const free = dayBlocks.find(b => !b.id && !b.clockInTime && !b.clockOutTime);
         const blk = free || blankDayBlock();
         if (!free) dayBlocks.push(blk);
-        if (isTime(prefill.start_time)) blk.clockInTime = prefill.start_time;
-        if (isTime(prefill.end_time)) blk.clockOutTime = prefill.end_time;
-        if (typeof prefill.project_id === 'string' && /^[0-9a-f-]{36}$/i.test(prefill.project_id)) {
-          blk.projectId = prefill.project_id; blk.projectLabel = String(prefill.project_label || '').slice(0, 120);
-          // The assistant only passes the job: look up whether it is LAHA approved so the overnight question is asked.
+        if (isTime(fill.start_time)) blk.clockInTime = fill.start_time;
+        if (isTime(fill.end_time)) blk.clockOutTime = fill.end_time;
+        if (isTime(fill.booked_until)) blk.bookedUntil = fill.booked_until;
+        if (typeof fill.project_id === 'string' && /^[0-9a-f-]{36}$/i.test(fill.project_id)) {
+          blk.projectId = fill.project_id; blk.projectLabel = String(fill.project_label || '').slice(0, 120);
+          // Only the job is passed: look up whether it is LAHA approved so the overnight question is asked.
           const known = cachedProjects.find(p => p.id === blk.projectId)
             || (await supabaseClient.from('projects').select('laha_approved').eq('id', blk.projectId).maybeSingle()).data;
           blk.projectLahaApproved = !!(known && known.laha_approved);
           blk.stayedOvernight = lahaAnswerFor(blk.projectId, blk);
-        } else if (['quoting', 'admin', 'maintenance', 'tafe', 'training', 'other'].includes(prefill.category)) {
-          blk.timeCategory = prefill.category;
+        } else if (['quoting', 'admin', 'maintenance', 'tafe', 'training', 'other'].includes(fill.category)) {
+          blk.timeCategory = fill.category;
         }
-        const bm = Number(prefill.break_minutes);
-        if (Number.isInteger(bm) && bm > 0 && bm <= 120) prefillBreak = { taken: true, start: isTime(prefill.break_start) ? prefill.break_start : '12:00', minutes: bm, skipReason: '' };
+        const bm = Number(fill.break_minutes);
+        if (Number.isInteger(bm) && bm > 0 && bm <= 120) prefillBreak = { taken: true, start: isTime(fill.break_start) ? fill.break_start : '12:00', minutes: bm, skipReason: '' };
       }
 
       // Break is a once-per-day question (same as clock-out) - pick up
@@ -762,11 +723,19 @@
       if (prefillBreak) dayBreak = prefillBreak;
       const isSelf = staffId === myUserId;
 
+      function bookedNoteHtml() {
+        const booked = dayBlocks.filter(b => b.bookedUntil);
+        if (!booked.length) return '';
+        const until = booked.map(b => `${booked.length > 1 ? `${escapeHtml(shortRef(b.projectLabel))} ` : ''}until ${fmtTime(`${dateStr}T${b.bookedUntil}`)}`).join(', ');
+        return `<div class="day-booked"><strong>Filled in from your booking.</strong> Put in when you finished (booked ${until}), then Save.</div>`;
+      }
+
       async function renderAll() {
         overlay.innerHTML = `
           <div class="card" style="max-width:640px; width:100%; max-height:90vh; overflow-y:auto;">
             <h2>Edit timesheet${isSelf ? '' : ` - ${escapeHtml(staffName || 'staff member')}`} - ${new Date(dateStr + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })}</h2>
             <p class="subtitle" style="margin-bottom:14px;">You can be logged against more than one job in a day - add a block per job and split each one across its own stages.</p>
+            ${bookedNoteHtml()}
             <div id="day-blocks"></div>
             <div id="day-waterfall" style="display:none; padding:14px; background:var(--surface-2); border-radius:8px; margin-bottom:12px;"></div>
             <button type="button" class="secondary" id="day-add-block-btn" style="margin-top:6px;">+ Add another job for this day</button>
@@ -803,7 +772,7 @@
           await renderAll();
         });
         overlay.querySelector('#day-cancel-btn').addEventListener('click', () => overlay.remove());
-        overlay.querySelector('#day-save-btn').addEventListener('click', () => saveDayBlocks(overlay, dateStr, staffId, isSelf));
+        overlay.querySelector('#day-save-btn').addEventListener('click', () => saveDayBlocks(overlay, dateStr, staffId, isSelf, staffName));
       }
 
       function renderBreakSection() {
@@ -883,7 +852,7 @@
             </div>
             <div style="flex:1;">
               <label>Finish time</label>
-              <input type="time" class="day-block-end" value="${block.clockOutTime}" ${(block.xeroPushed || block.timeCategory === 'tafe') ? 'disabled' : ''} />
+              <input type="time" class="day-block-end${block.bookedUntil && !block.clockOutTime ? ' needed' : ''}" value="${block.clockOutTime}" ${(block.xeroPushed || block.timeCategory === 'tafe') ? 'disabled' : ''} />
             </div>
           </div>
           <div class="day-block-split" style="display:none; margin-top:10px;"></div>`;
@@ -971,7 +940,7 @@
           });
         });
         el.querySelector('.day-block-start').addEventListener('input', (e) => { block.clockInTime = e.target.value; refreshBlockSplit(block, el); refreshDayWaterfall(); });
-        el.querySelector('.day-block-end').addEventListener('input', (e) => { block.clockOutTime = e.target.value; refreshBlockSplit(block, el); refreshDayWaterfall(); });
+        el.querySelector('.day-block-end').addEventListener('input', (e) => { block.clockOutTime = e.target.value; e.target.classList.toggle('needed', !!block.bookedUntil && !block.clockOutTime); refreshBlockSplit(block, el); refreshDayWaterfall(); });
         el.querySelector('.day-block-remove').addEventListener('click', async () => {
           if (block.id) dayRemovedBlocks.push(block);
           dayBlocks = dayBlocks.filter(b => b.key !== block.key);
@@ -1069,13 +1038,23 @@
       await renderAll();
     }
 
-    async function saveDayBlocks(overlay, dateStr, staffId, isSelf) {
+    async function saveDayBlocks(overlay, dateStr, staffId, isSelf, staffName) {
       const msg = overlay.querySelector('#day-msg');
       const btn = overlay.querySelector('#day-save-btn');
       btn.disabled = true;
       msg.innerHTML = '';
 
       try {
+        // A day that is over needs a finish time: without one it would save as still clocked in (item 199).
+        // Not a shift left as it was that really is still running past midnight: the rest of the day can be corrected without ending it.
+        const stillOn = (b) => b.id && !b.origClockOut && b.clockInTime === isoToTimePart(b.origClockIn) && Date.now() - new Date(b.origClockIn) < STALE_SHIFT_MS;
+        const unfinished = dateStr < sydneyDateKey(new Date()) ? dayBlocks.filter(b => b.clockInTime && !b.clockOutTime && !stillOn(b)) : [];
+        if (unfinished.length) {
+          unfinished.forEach(b => b.el.querySelector('.day-block-end').classList.add('needed'));
+          const which = dayBlocks.length > 1 ? ` on ${unfinished.map(b => (b.projectId ? shortRef(b.projectLabel) : timeCategoryLabel(b.timeCategory))).join(' and ')}` : '';
+          throw new Error(`Put in when ${isSelf ? 'you' : 'they'} finished${which}.`);
+        }
+
         // Break is a once-per-day question, same as clock-out - attached to
         // whichever block is first for the day, and only actually required
         // once the day's total worked hours pass 6 (same threshold
@@ -1166,6 +1145,13 @@
           if (block.projectLahaApproved && block.stayedOvernight === null) throw new Error(`${block.projectLabel ? shortRef(block.projectLabel) : 'This job'} is LAHA approved: tap Yes or No for stayed overnight.`);
           plans.push({ block, clockIn, clockOut });
         }
+
+        // Over 12 hours for the day asks "Is that right?" first (item 200). No goes back with everything as typed.
+        const right = await longDayOk({
+          staffId, name: isSelf ? '' : (staffName || 'this person'), replaced: [...ownIds],
+          added: plans.filter(p => p.clockOut).map(p => ({ clock_in: p.clockIn.toISOString(), clock_out: p.clockOut.toISOString() })),
+        });
+        if (!right) { btn.disabled = false; return; }
 
         for (const removed of dayRemovedBlocks) {
           const { error } = await supabaseClient.from('time_entries').delete().eq('id', removed.id);
@@ -1299,7 +1285,7 @@
         if (!dateStr) { msg.innerHTML = '<div class="error-box">Pick a day.</div>'; return; }
         btn.disabled = true;
         try {
-          await createTafeDay(myUserId, dateStr);
+          if (!(await createTafeDay(myUserId, dateStr))) { btn.disabled = false; return; }
           overlay.remove();
           await refreshWeekViews();
           await loadTimesheetIssues();
@@ -1367,7 +1353,7 @@
           supabaseClient.from('public_holidays').select('holiday_date').eq('holiday_date', start),
         ]);
         if (error) return { hours: null, problem: friendlyError(error) };
-        worked = (entries || []).reduce((s, e) => s + Math.max(0, new Date(e.clock_out) - new Date(e.clock_in) - (e.break_taken && e.break_minutes ? e.break_minutes * 60000 : 0)), 0) / 3600000;
+        worked = (entries || []).reduce((s, e) => s + paidMs(e), 0) / 3600000;
         isHoliday = !!(holiday && holiday.length);
       }
       const problem = LeaveHours.problem({ start, end, hours: typed, worked, isHoliday });

@@ -300,4 +300,4 @@ async function computeAccruedLabourCost(supabaseAdmin, projectIds, { rates: prel
   return byProject;
 }
 
-module.exports = { computeAccruedLabourCost, computeEntryLabourCosts, computeEntryOverheads, loadOverheadRates, loadLabourMarkup, dayBands, localDateKey, entryHours, entryCentreIds };
+module.exports = { computeAccruedLabourCost, computeEntryLabourCosts, computeEntryOverheads, loadOverheadRates, loadLabourMarkup, dayBands, localDateKey, entryHours, entryCentreIds, fetchAllRows };

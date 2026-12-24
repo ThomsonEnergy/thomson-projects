@@ -1,8 +1,8 @@
 # 167. Photo zoom on job photos
 
-**Status:** Building in `claude/vibrant-dirac-drggwn`. Approved 23 Dec 2026 (Cooper). Part C (photo zoom) only.
+**Status:** Built 24 Dec 2026, on `staging` for the next release. Photo zoom (part C): spec A04. Parts A and B went live with release PR 1001.
 
-**Stage:** building
+**Stage:** on staging
 **By:** Cooper
 
 **Title until 23 Dec 2026:** Job page small things: contact roles, photo zoom, invoice sent date (the title now names only what is left; the live parts are below and in `docs/spec/`)

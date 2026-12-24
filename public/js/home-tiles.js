@@ -46,10 +46,10 @@
     if (!tiles.feed.querySelector('.land-ring')) tiles.feed.scrollIntoView({ block: 'start', behavior: 'smooth' });
     return true;
   }
-  // A tag on a company post (js/home-attention.js), and an urgent company post in the red strip (js/urgent.js jumps to
+  // A tag on a company post (js/home-tags.js), and an urgent company post in the red strip (js/urgent.js jumps to
   // a post that is on the page; on a phone the feed is closed, so it is opened first).
   document.addEventListener('click', (e) => {
-    const a = isPhone() && e.target.closest('#action-items a[href^="/home.html?post="], #urgent-strip a[href^="/home.html"]');
+    const a = isPhone() && e.target.closest('#home-tags a[href^="/home.html?post="], #urgent-strip a[href^="/home.html"]');
     if (!a) return;
     const key = a.dataset.key || '';
     if (a.closest('#urgent-strip') && !key.startsWith('urgent-post:')) return;

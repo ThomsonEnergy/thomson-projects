@@ -1,8 +1,8 @@
 # 205. Group meetings on the Schedule
 
-**Status:** Building in `claude/amazing-bell-713nkd`.
+**Status:** Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
@@ -15,6 +15,8 @@ Cooper, 23 Dec 2026: "Is there a way we can book meetings like a standing Wednes
 **What is there now.** Meeting is a kind of booking on the Schedule and can repeat every week (item 125, live since 4 Dec 2026), but for one person at a time: a toolbox for 11 people is 11 double-clicks, and moving it to 7:30 is 11 more. The Meetings page (`meetings.html`) is a separate thing, for recording and notes, and puts nothing on the Schedule. Read-only count from production, 23 Dec 2026: no meetings and no weekly repeats of any kind on the Schedule.
 
 **Wednesday is two groups at once (Cooper, 23 Dec 2026):** "it will be common for the tradesman to have an operations meeting and the apprentices will be expected to catch up on cleaning vehicles and their tags on TEops. Should they be scheduled to maintenance or something like that?" Yes, Maintenance: it is already a kind of booking and of clocked time (169 shifts by 6 people in the last 90 days), it goes to Xero as Maintenance and never on a job's cost. So the panel books any group time, not only a meeting: two bookings on a Wednesday, set once each. By "tags" he means comments they were tagged in that need a follow-up or an answer (24 Dec 2026): that is item 206.
+
+**Built differently from the plan:** a just once booking is a repeat that ends the same day, not bookings with no repeat, so leave, TAFE and new starters need no second set of rules; `time_offer_person_busy` is unchanged and `time_offer_start` sits in front of it; `pick-time.js` now tells the client each day's own start. My Day's clock-in box was left to item 197: `noJobLabel(a)` in `supabase-client.js` gives it the words ("Maintenance: Clean vehicles"), and a meeting is not a kind of clocked time, so an apprentice's needs `startingTimeKind` in `js/time-kind.js`.
 
 **The plan**
 

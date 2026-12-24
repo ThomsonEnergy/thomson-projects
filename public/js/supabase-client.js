@@ -1280,42 +1280,45 @@ function ensureDarkOverlayStyles() {
 // onDelete(index) adds a Delete button: it resolves once the photo is gone, the viewer then
 // drops that entry from urls and captions and the caller drops it from its own list.
 // canDelete(index) (optional) returning false hides Delete for that photo.
+// Zoom (wheel, double click, pinch, drag) is js/photo-zoom.js, loaded when a photo is first opened.
 function openPhotoLightbox(urls, startIndex = 0, opts = null) {
   let index = startIndex;
+  let zoom = null; // stays null if photo-zoom.js cannot be fetched (no signal): the viewer works without it
   ensureDarkOverlayStyles();
   const overlay = document.createElement('div');
   overlay.className = 'te-dark-overlay';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:300; display:flex; align-items:center; justify-content:center; touch-action:pan-y pinch-zoom;';
-  const navBtnStyle = 'position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.1); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:20px; cursor:pointer;';
+  const btnStyle = 'position:absolute; padding:0; justify-content:center; background:rgba(51,65,85,0.8); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:22px; cursor:pointer;';
+  const navBtnStyle = `${btnStyle} top:50%; transform:translateY(-50%);`;
 
   function close() {
     overlay.remove();
     if (opts && opts.onClose) opts.onClose();
   }
+  const step = (by) => { if (urls.length > 1) { index = (index + by + urls.length) % urls.length; render(); } };
 
   function render() {
     const editable = opts && (opts.onRename || opts.onMarkup || opts.onDelete || opts.onPostToFeed);
     const canDel = !!(opts && opts.onDelete && (!opts.canDelete || opts.canDelete(index)));
+    // the photo comes first, so the buttons stay on top of it when it is zoomed
     overlay.innerHTML = `
-      <button type="button" id="lb-close" aria-label="Close" style="position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); right:12px; background:rgba(255,255,255,0.1); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:24px; cursor:pointer;">&times;</button>
-      ${urls.length > 1 ? `<button type="button" id="lb-prev" style="${navBtnStyle} left:16px;">&larr;</button>` : ''}
       <img src="${escapeHtml(urls[index])}" draggable="false" style="max-width:88vw; max-height:${editable ? '74vh' : '85vh'}; object-fit:contain; border-radius:8px; user-select:none; -webkit-user-drag:none;${editable ? ' margin-bottom:60px;' : ''}" />
-      ${urls.length > 1 ? `<button type="button" id="lb-next" style="${navBtnStyle} right:16px;">&rarr;</button>` : ''}
-      ${urls.length > 1 ? `<div style="position:absolute; bottom:${editable ? '70px' : '20px'}; left:0; right:0; text-align:center; color:#fff; font-size:13px;">${index + 1} / ${urls.length}</div>` : ''}
+      <button type="button" id="lb-close" aria-label="Close" style="${btnStyle} top:calc(env(safe-area-inset-top, 0px) + 12px); right:12px;">&times;</button>
+      ${urls.length > 1 ? `<button type="button" data-step="-1" style="${navBtnStyle} left:16px;">&larr;</button>
+      <button type="button" data-step="1" style="${navBtnStyle} right:16px;">&rarr;</button>
+      <div style="position:absolute; bottom:${editable ? '70px' : '20px'}; left:0; right:0; text-align:center; color:#fff; font-size:13px; text-shadow:0 0 4px #000; pointer-events:none;">${index + 1} / ${urls.length}</div>` : ''}
       ${editable ? `
-        <div style="position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; width:min(560px, 92vw);">
+        <div style="position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; width:min(560px, 92vw); white-space:nowrap;">
           ${opts.onRename ? `<input id="lb-name" placeholder="Name this photo..." value="${escapeHtml((opts.captions && opts.captions[index]) || '')}" style="flex:1; min-width:150px; margin:0;" />` : '<span style="flex:1;"></span>'}
-          ${opts.onPostToFeed ? `<button type="button" class="secondary" id="lb-post" style="white-space:nowrap;">Post to feed</button>` : ''}
-          ${opts.onMarkup ? `<button type="button" id="lb-markup" style="white-space:nowrap;">Mark up</button>` : ''}
-          ${canDel ? `<span id="lb-del-wrap" style="display:flex; gap:6px; align-items:center;"><button type="button" class="secondary" id="lb-delete" style="white-space:nowrap;">Delete</button></span>` : ''}
+          ${opts.onPostToFeed ? `<button type="button" class="secondary" id="lb-post">Post to feed</button>` : ''}
+          ${opts.onMarkup ? `<button type="button" id="lb-markup">Mark up</button>` : ''}
+          ${canDel ? `<span id="lb-del-wrap" style="display:flex; gap:6px; align-items:center;"><button type="button" class="secondary" id="lb-delete">Delete</button></span>` : ''}
         </div>
         <div id="lb-msg" style="position:absolute; top:calc(env(safe-area-inset-top, 0px) + 64px); left:16px; right:16px; text-align:center; color:#fca5a5; font-size:13px;"></div>` : ''}
     `;
+    zoom?.photo();
     overlay.querySelector('#lb-close').addEventListener('click', close);
-    if (urls.length > 1) {
-      overlay.querySelector('#lb-prev').addEventListener('click', (e) => { e.stopPropagation(); index = (index - 1 + urls.length) % urls.length; render(); });
-      overlay.querySelector('#lb-next').addEventListener('click', (e) => { e.stopPropagation(); index = (index + 1) % urls.length; render(); });
-    }
+    overlay.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); step(+b.dataset.step); }));
     const nameEl = overlay.querySelector('#lb-name');
     if (nameEl) {
       nameEl.addEventListener('change', async () => {
@@ -1344,7 +1347,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
       deleteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const wrap = overlay.querySelector('#lb-del-wrap');
-        wrap.innerHTML = `<span style="color:#fff; font-size:13px; white-space:nowrap;">Really delete?</span><button type="button" class="danger" id="lb-del-yes">Yes</button><button type="button" class="secondary" id="lb-del-no">No</button>`;
+        wrap.innerHTML = `<span style="color:#fff; font-size:13px; text-shadow:0 0 4px #000;">Really delete?</span><button type="button" class="danger" id="lb-del-yes">Yes</button><button type="button" class="secondary" id="lb-del-no">No</button>`;
         const yesBtn = wrap.querySelector('#lb-del-yes');
         const noBtn = wrap.querySelector('#lb-del-no');
         noBtn.addEventListener('click', (ev) => { ev.stopPropagation(); render(); });
@@ -1380,24 +1383,25 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
     if (downX === null) return;
     const dx = e.clientX - downX, dy = e.clientY - downY;
     downX = null;
-    const zoomed = window.visualViewport && window.visualViewport.scale > 1.01;
-    if (urls.length > 1 && !zoomed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-      index = dx < 0 ? (index + 1) % urls.length : (index - 1 + urls.length) % urls.length;
-      render();
-    }
+    const zoomed = zoom?.used() || (window.visualViewport && window.visualViewport.scale > 1.01);
+    if (!zoomed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
   });
   overlay.addEventListener('pointercancel', () => { downX = null; moved = true; });
-  overlay.addEventListener('click', (e) => { if (e.target === overlay && !moved) close(); });
+  overlay.addEventListener('click', (e) => { if (e.target === overlay && !moved && !zoom?.used()) close(); });
   document.addEventListener('keydown', function onKey(e) {
     if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (document.querySelector('.photo-markup-overlay, .feed-photo-post-overlay')) return; // markup editor or post form is on top
     if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
-    else if (e.key === 'ArrowLeft' && urls.length > 1) { index = (index - 1 + urls.length) % urls.length; render(); }
-    else if (e.key === 'ArrowRight' && urls.length > 1) { index = (index + 1) % urls.length; render(); }
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
   });
   render();
   document.body.appendChild(overlay);
+  loadJsOnce('/js/photo-zoom.js?v=1', () => typeof wirePhotoZoom === 'function').then(() => {
+    zoom = wirePhotoZoom(overlay);
+    zoom.photo();
+  }).catch(() => {});
 }
 
 // Draw-on-a-photo editor: freehand pen, arrow, box and text in a few
@@ -2931,7 +2935,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  loadJsOnce('/js/notifications.js?v=22', () => false).catch(() => {});
+  loadJsOnce('/js/notifications.js?v=23', () => false).catch(() => {});
 }
 
 // Floating "Ask AI" widget - piggybacks on renderMainNav() so it shows up
@@ -2942,7 +2946,7 @@ function loadNotificationBell() {
 // with real numbers instead of guessing.
 // Item 77: run an innerHTML redraw and keep each scrolling column where it was.
 function keepColumnScroll(root, redraw) {
-  const sel = '.page-col, .job-side, .job-tab-main, .job-activity-sidebar';
+  const sel = '.page-col, .job-col, .job-tab-main, .job-activity-sidebar';
   const before = root ? [...root.querySelectorAll(sel)].map((el) => [el.className, el.scrollTop]) : [];
   redraw();
   if (!before.length) return;
@@ -3411,6 +3415,7 @@ function splitAtSydneyMidnight(clockInIso, clockOutIso) {
 // reported on their own). staffId = one person; omit it for everyone the
 // caller's role is allowed to see. Returns { overlaps: [{ a, b, date, staffId }],
 // stale: [entry] } with entries as { id, staff_id, clock_in, clock_out, projects }.
+const STALE_SHIFT_MS = 16 * 3600000; // still clocked in after this long is a forgotten clock-out
 async function findTimesheetProblems({ staffId = null, days = 45 } = {}) {
   const since = new Date(Date.now() - days * 86400000).toISOString();
   let q = supabaseClient.from('time_entries')
@@ -3420,11 +3425,10 @@ async function findTimesheetProblems({ staffId = null, days = 45 } = {}) {
   if (staffId) q = q.eq('staff_id', staffId);
   const { data } = await q;
   const now = Date.now();
-  const STALE_MS = 16 * 3600000;
   const entries = data || [];
-  const stale = entries.filter(e => !e.clock_out && now - new Date(e.clock_in).getTime() > STALE_MS);
+  const stale = entries.filter(e => !e.clock_out && now - new Date(e.clock_in).getTime() > STALE_SHIFT_MS);
   const live = entries
-    .filter(e => e.clock_out || now - new Date(e.clock_in).getTime() <= STALE_MS)
+    .filter(e => e.clock_out || now - new Date(e.clock_in).getTime() <= STALE_SHIFT_MS)
     .map(e => ({ e, start: new Date(e.clock_in).getTime(), end: e.clock_out ? new Date(e.clock_out).getTime() : now }));
   const byStaff = {};
   live.forEach(x => { (byStaff[x.e.staff_id] = byStaff[x.e.staff_id] || []).push(x); });
@@ -3490,6 +3494,15 @@ async function insertTimeEntriesOnce(staffId, rows) {
   return { error: error || null };
 }
 
+// Over 12 hours for a day asks "Is that right?" before a finish time is saved (js/long-day-check.js, item
+// 200). True to save, false to go back. If that file is not here in 5 seconds the save carries on.
+async function longDayOk(check) {
+  try {
+    await Promise.race([loadJsOnce('/js/long-day-check.js?v=1', () => typeof askLongDay === 'function'), new Promise((_, no) => setTimeout(no, 5000, new Error('slow')))]);
+    return await askLongDay(check);
+  } catch (err) { console.error('The 12 hour check did not run:', err); return true; }
+}
+
 async function clockOutActiveEntry(entry, opts = {}) {
   const clockOutIso = opts.clockOutIso || new Date().toISOString();
   const carryFields = opts.carryFields || {};
@@ -3549,7 +3562,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     : (entry.cost_centre_id ? [entry.cost_centre_id] : []);
   let splitPercentages = [];
   try {
-    await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftRunRows === 'function');
+    await loadJsOnce('/js/clock-activity.js?v=2', () => typeof shiftRunRows === 'function');
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }] = await Promise.all([
         supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason, proposal_template').eq('id', entry.project_id).maybeSingle(),
@@ -3744,13 +3757,13 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       state.breakTaken = false;
       overlay.querySelector('#cko-break-no').style.borderColor = 'var(--accent)';
       overlay.querySelector('#cko-break-yes').style.borderColor = '';
-      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" />`;
+      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason)}" />`;
     });
     // Back forgets the default answer below: a shift shortened to 6 hours or less on step 1 is never
     // asked again, and must not carry a break it was never asked about.
     overlay.querySelector('#cko-back-btn').addEventListener('click', () => { state.breakTaken = null; state.breakStart = ''; renderStep1(); });
-    // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap.
-    if (state.breakTaken !== false) overlay.querySelector('#cko-break-yes').click();
+    // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap (and stays picked after "Change the times").
+    overlay.querySelector(state.breakTaken === false ? '#cko-break-no' : '#cko-break-yes').click();
     overlay.querySelector('#cko-break-continue-btn').addEventListener('click', () => {
       const msg = overlay.querySelector('#cko-msg');
       if (state.breakTaken === null) { msg.innerHTML = `<div class="error-box">Let us know if you took a break.</div>`; return; }
@@ -3798,6 +3811,15 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     overlay.querySelectorAll('button').forEach(b => { b.disabled = true; });
     const savingMsg = overlay.querySelector('#cko-msg');
     if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
+    // asked once for each clock-out time; no goes back to step 1 with everything still picked
+    if (state.longDayOkFor !== state.outIso && !(await longDayOk({ staffId: entry.staff_id, added: [{ clock_in: entry.clock_in, clock_out: state.outIso }], replaced: [entry.id] }))) {
+      state.saving = false;
+      if (state.breakStart && state.breakStart === defaultBreakStart()) state.breakStart = ''; // not typed: worked out again for the new times
+      renderStep1();
+      overlay.querySelector('#cko-msg').innerHTML = LongDay.earlierHtml(entry);
+      return;
+    }
+    state.longDayOkFor = state.outIso;
 
     const onceFields = {};
     // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
@@ -4772,8 +4794,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     }
     const labelFor = (a) => a.block_type === 'site_inspection' ? 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '')
       : a.projects ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`
-      : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a)
-      : `${{ training: 'Training', tafe: 'TAFE', meeting: 'Meeting', office: 'Office / admin', other: 'Other' }[a.block_type] || 'Office / admin'}${a.note ? ' - ' + a.note : ''}`;
+      : noJobLabel(a);
     previewEl.innerHTML = existing.map(a => `<p style="margin:2px 0;">${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)} &middot; ${escapeHtml(labelFor(a))}</p>`).join('');
   }
   overlay.querySelector('#si-staff').addEventListener('change', refreshDayPreview);
@@ -4787,7 +4808,14 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     const startTime = overlay.querySelector('#si-start').value;
     const endTime = overlay.querySelector('#si-end').value;
     if (!startTime || !endTime || endTime <= startTime) { msg.innerHTML = `<div class="error-box">Pick a valid start/end time.</div>`; return; }
-    if (!(await confirmClearOfAway([{ staff_id: overlay.querySelector('#si-staff').value, assignment_date: overlay.querySelector('#si-date').value, start_time: startTime, end_time: endTime, block_type: 'site_inspection' }]))) return; // grey time (item 145)
+    const clear = await clearOfAway([{
+      staff_id: overlay.querySelector('#si-staff').value,
+      project_id: kind === 'project' ? record.id : null,
+      assignment_date: overlay.querySelector('#si-date').value,
+      start_time: startTime, end_time: endTime,
+      block_type: 'site_inspection',
+    }]); // grey time (item 145)
+    if (!clear) return;
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'Scheduling...';
     try {
@@ -4800,14 +4828,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
       }).select('id').single();
       if (error) throw error;
 
-      const { error: schedErr } = await supabaseClient.from('schedule_assignments').insert({
-        staff_id: overlay.querySelector('#si-staff').value,
-        project_id: kind === 'project' ? record.id : null,
-        assignment_date: overlay.querySelector('#si-date').value,
-        start_time: startTime, end_time: endTime,
-        block_type: 'site_inspection',
-        site_inspection_id: inspection.id,
-      });
+      const { error: schedErr } = await supabaseClient.from('schedule_assignments').insert({ ...clear[0], site_inspection_id: inspection.id });
       if (schedErr) throw schedErr;
 
       overlay.remove();
@@ -5979,8 +6000,9 @@ function wirePanelJobSearch(overlay, ids, onPick) {
     if (q.length < 2) { resultsEl.innerHTML = ''; return; }
     timer = setTimeout(async () => {
       const results = await searchProjects(q);
+      if (!results.length) { resultsEl.innerHTML = '<p class="subtitle">No matches.</p>'; return; }
       resultsEl.innerHTML = `<div style="border:1px solid var(--border); border-radius:8px; margin-top:6px;">
-        ${results.map(p => `<div class="pjs-pick" data-id="${p.id}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))}</div>`).join('')}
+        ${results.map(p => `<div class="pjs-pick" data-id="${p.id}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))}${p.client_name ? ` <span style="color:var(--muted);">${escapeHtml(p.client_name)}</span>` : ''}</div>`).join('')}
       </div>`;
       resultsEl.querySelectorAll('.pjs-pick').forEach(row => {
         row.addEventListener('click', () => {
@@ -6784,18 +6806,17 @@ function loadJsOnce(src, isLoaded) {
   }).finally(() => { delete coming[src]; }));
 }
 // js/urgent.js. No signal: the page draws without the Urgent parts.
-const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).catch(() => {
+const loadUrgent = () => loadJsOnce('/js/urgent.js?v=3', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
 const loadLandOn = () => loadJsOnce('/js/land-on.js?v=3', () => typeof landOn === 'function');
 // js/feed.js: the feed, photo posts and tag boxes.
-const loadFeed = () => loadJsOnce('/js/feed.js?v=18', () => typeof renderFeedList === 'function');
+const loadFeed = () => loadJsOnce('/js/feed.js?v=20', () => typeof renderFeedList === 'function');
 // Site photos waiting for signal: any page sends them.
 const loadPhotoOutbox = () => loadJsOnce('/js/photo-outbox.js?v=1', () => window.photoOutbox);
 if (!onLoginPage && lsGet('te-photos-waiting', 0)) loadPhotoOutbox().catch(() => {});
-// Address boxes (item 103): any <input data-address> gets Google's address suggestions the first
-// time it is focused, on every page, and addressColumnsFor(input) gives the parts to save beside
-// its text ({ address_parts, lat, lng }). The how is in /js/address-box.js.
+// Address boxes (item 103): any <input data-address> gets Google's suggestions when first focused;
+// addressColumnsFor(input) gives the parts to save beside it. See /js/address-box.js.
 const loadAddressBox = () => loadJsOnce('/js/address-box.js?v=3', () => typeof wireAddressBox === 'function');
 document.addEventListener('focusin', (e) => {
   if (e.target && e.target.matches && e.target.matches('input[data-address]')) loadAddressBox().then(() => wireAddressBox(e.target)).catch(() => {});
@@ -6812,9 +6833,9 @@ async function addressColumnsFor(input, was, has = false) {
     return !cols.address_parts && same ? {} : cols;
   } catch (err) { return {}; }   // no lookup: the text still saves
 }
-const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=3', () => typeof openScheduleStaffPanel === 'function');
+const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=5', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=1', () => typeof openSiteReportPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=3', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
@@ -7486,7 +7507,7 @@ async function setStockCount(materialId, locationType, vehicleId, newQuantity, r
 // convention already used for POs (PO2000) and invoices (SI3000).
 // Timesheet time that isn't on a job. Each is its own cost in Xero (see
 // push-timesheets-to-xero.js). TAFE is the odd one out: not clocked in and
-// out, it's a fixed 8 hour day (createTafeDay below). 'office' and 'other'
+// out, it's a fixed 8 hour day (js/tafe-day.js). 'office' and 'other'
 // are old values kept readable but no longer offered.
 const NONJOB_TIME_CATEGORIES = [
   { value: 'quoting', label: 'Quoting' },
@@ -7513,67 +7534,52 @@ function timeCategoryOptionsHtml(selected) {
 // not at work. Drawn grey, never clocked, nobody is told about it, and booking over it asks first.
 // Its words say what it means: "Not in till 9am", "Gone from 2pm", "Not available all day" or "Not
 // available 11am to 1pm", then the note. Starting by 7am counts from the start of the working day and
-// finishing from 3:30pm to the end of it (the day TAFE_DAY below keeps). Used by the Schedule, Home,
+// finishing from 3:30pm to the end of it (the day TAFE_DAY in js/tafe-day.js keeps). Used by the Schedule, Home,
 // My Day and the job's Book people and time offers.
 const SCHEDULE_AWAY = 'unavailable';
+function scheduleAwayReach(a) {
+  const s = String(a.start_time || '').slice(0, 5), e = String(a.end_time || '').slice(0, 5), fromStart = s <= '07:00', toEnd = e >= '15:30';
+  return { fromStart, toEnd, from: fromStart ? '00:00' : s, to: toEnd ? '24:00' : e, isHours: fromStart !== toEnd };
+}
 function scheduleAwayLabel(a) {
   const hm = (t) => String(t || '').slice(0, 5);
   const t12 = (t) => { const [h, m] = hm(t).split(':').map(Number); return `${h % 12 === 0 ? 12 : h % 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h >= 12 ? 'pm' : 'am'}`; };
-  const fromStart = hm(a.start_time) <= '07:00', toEnd = hm(a.end_time) >= '15:30';
+  const { fromStart, toEnd } = scheduleAwayReach(a);
   const words = fromStart && toEnd ? 'Not available all day'
     : fromStart ? `Not in till ${t12(a.end_time)}`
       : toEnd ? `Gone from ${t12(a.start_time)}`
         : `Not available ${t12(a.start_time)} to ${t12(a.end_time)}`;
   return words + (a.note ? ' - ' + a.note : '');
 }
+// Time with no job: a meeting, maintenance, training, admin, TAFE, grey time. An inspection is a visit even before it has a job.
+const isNoJobTime = (a) => !a.project_id && !['job', 'site_visit', 'site_inspection'].includes(a.block_type);
+// Any time with no job in words: "Operations meeting", "Maintenance: Clean vehicles", "Not in till 9am"
+function noJobLabel(a) {
+  if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a);
+  const kind = timeCategoryLabel(a.block_type);
+  return !a.note ? kind : a.block_type === 'meeting' ? a.note : `${kind}: ${a.note}`;
+}
 // The same words lower case to sit inside a sentence: only the first letter, so a typed note keeps its own.
 const scheduleAwayLower = (a) => { const t = scheduleAwayLabel(a); return t.charAt(0).toLowerCase() + t.slice(1); };
 
-// The one overlap check for grey time, used wherever a booking is made or moved (Schedule, job page
-// Move, inspections, Meetings follow-ups). bookings: [{ id?, staff_id, assignment_date, start_time,
-// end_time, block_type }]. Grey time itself is never checked. Asks once for all of them; true when
-// nothing lands on grey time or the person said Book anyway. A failed read does not stop the booking.
+// Grey "Not available" time for these people on these days.
 async function scheduleAwayOn(staffIds, dates) {
   const { data, error } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, note, profiles(full_name)')
     .eq('block_type', SCHEDULE_AWAY).in('staff_id', [...new Set(staffIds)]).in('assignment_date', [...new Set(dates)]);
   if (error) throw error;
   return data || [];
 }
+// A late start covers everything before it, an early finish everything after it (item 204; the same
+// rule as schedule_away_covers in the database).
 function scheduleAwayOverlaps(g, b) {
-  const hm = (t) => String(t || '').slice(0, 5);
-  return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date && hm(g.start_time) < hm(b.end_time) && hm(b.start_time) < hm(g.end_time);
+  const hm = (t) => String(t || '').slice(0, 5), { from, to } = scheduleAwayReach(g);
+  return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date
+    && from < hm(b.end_time) && hm(b.start_time) < to;
 }
-async function confirmClearOfAway(bookings) {
-  const want = (bookings || []).filter(b => b.staff_id && b.block_type !== SCHEDULE_AWAY);
-  if (!want.length) return true;
-  let grey;
-  try { grey = await scheduleAwayOn(want.map(b => b.staff_id), want.map(b => b.assignment_date)); } catch (e) { return true; }
-  const hits = grey.filter(g => want.some(b => scheduleAwayOverlaps(g, b)));
-  if (!hits.length) return true;
-  const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-  const lines = [...new Set(hits.map(g => `${(g.profiles && g.profiles.full_name) || 'This person'} on ${day(g.assignment_date)}: ${scheduleAwayLower(g)}`))];
-  return confirm(`${lines.slice(0, 8).join('\n')}${lines.length > 8 ? '\n...' : ''}\n\nBook anyway?`);
-}
-
-// A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid
-// break at 12:00, saved as ONE entry with break_minutes on it (paid hours are
-// clock-out minus clock-in minus the break, the same as a clock-out), so the
-// day adds up to exactly 8 hours, which is what payroll counts (bug M9).
-// Refuses to double up on time already logged that day. Throws on any problem.
-const TAFE_DAY = { start: '07:00', breakStart: '12:00', end: '15:30' };
-async function createTafeDay(staffId, dateStr) {
-  const t = (hhmm) => new Date(`${dateStr}T${hhmm}:00`);
-  const { data: clash, error: clashErr } = await supabaseClient.from('time_entries').select('id')
-    .eq('staff_id', staffId).lt('clock_in', t(TAFE_DAY.end).toISOString()).or(`clock_out.is.null,clock_out.gt.${t(TAFE_DAY.start).toISOString()}`);
-  if (clashErr) throw clashErr;
-  if (clash && clash.length) throw new Error('You already have time logged during that day. Open the day from your week list to change it, or remove it first.');
-  const { error } = await supabaseClient.from('time_entries').insert({
-    staff_id: staffId, project_id: null, time_category: 'tafe', notes: 'TAFE',
-    clock_in: t(TAFE_DAY.start).toISOString(), clock_out: t(TAFE_DAY.end).toISOString(),
-    break_taken: true, break_start: t(TAFE_DAY.breakStart).toISOString(), break_minutes: 30, break_skip_reason: null,
-  });
-  if (error) throw error;
-}
+// Before any booking is made or moved: resolves to the bookings to save, or null on Cancel. The how is
+// in js/booking-check.js; if that cannot load, a plain question.
+const clearOfAway = (bookings, more) => loadJsOnce('/js/booking-check.js?v=2', () => typeof checkBookings === 'function')
+  .then(() => checkBookings(bookings, more)).catch(() => (confirm('Could not check who is available. Book anyway?') ? bookings : null));
 
 // Pipeline stages: board columns in order (dashboard.html) and the stage badge on the job page.
 const PIPELINE_STAGES = [

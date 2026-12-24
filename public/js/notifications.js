@@ -11,7 +11,7 @@ const NOTIF_VAPID_PUBLIC = 'BPWaE-Nk0X9vEeR7Lq3MEtE8U7e7yDNu2DwyKFAdJAJFiWnPfmvO
 const NOTIF_GROUPS = [
   { name: 'Bell', note: 'Counted on the bell and sent to your phone. Urgent messages always come through.', kinds: [
     ['tag', 'Tagged in a post or comment, or a reply to me on Updates and ideas'],
-    ['comment', 'Comments on my posts'],
+    ['comment', 'Comments on my posts, and replies to my tags'],
     ['task_assigned', 'Tasks given to me'],
     ['task_reminder', 'Task reminders'],
     ['call_reminder', 'Call requests I have claimed (5 minutes before)'],

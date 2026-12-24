@@ -11,7 +11,8 @@
 //     started(back)   after the first draw; back is true when Back has put the page as it was
 //   It gives back { reveal(el) }: opens the tile el is in, before a jump to it.
 // A card the page hides (style display none until the role is known) has no tile until the page shows it.
-// Who calls it: settings.html with js/profile-tiles.js, and timesheets.html with js/timesheet-tiles.js.
+// Who calls it: settings.html with js/profile-tiles.js, timesheets.html with js/timesheet-tiles.js, stock.html
+// with js/stock-phone.js.
 // Loaded before supabase-client.js, so the tiles are drawn while that big file is still coming.
 (function () {
   const linesFile = document.currentScript.dataset.lines;
@@ -29,7 +30,7 @@
     if (ready || !phone.matches) return;
     ready = Promise.all([
       add('link', { rel: 'stylesheet', href: '/css/tiles.css?v=1' }),
-      add('script', { src: '/js/tiles.js?v=1' }),
+      add('script', { src: '/js/tiles.js?v=2' }),
     ]);
     add('style', { textContent: LOOK });
     add('script', { src: linesFile });
