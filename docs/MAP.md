@@ -1369,6 +1369,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_pack_save**: _shared/job-pack-read
 - **job_pack_tick**: js/job-pack.js
 - **job_ready_state**: js/job-ready-pill.js
+- **job_reasons_ok**: js/signoff-office.js
 - **job_seen**: js/job-seen.js
 - **job_tasks_order**: js/task-core.js, js/task-panel.js
 - **job_wrapup_ask**: js/signoff-office.js
