@@ -28,6 +28,7 @@
 3. **Reasons are still counted and shown beside the score,** with what gets missed most and tasks that keep being moved, so someone who always has an excuse stands out without anyone marking it.
 4. One job day is one chase, however many times they are asked. A small "Don't count this" on the ask takes it out of the score, for the rare ask that was not fair; nobody has to use it. A phone call does not count, because the app cannot know about it.
 5. **Only the person who was asked at clock-out is counted,** never the rest of the crew on that job. An ask on an older job with no sign-off is not counted.
+   A CCEW is never counted on an apprentice's or trade assistant's record: only a tradesman is asked for it (item 218).
 
 **On the employee card, KPIs tab, at the top**
 6. **Job sign-off:** the score, the three figures behind it, and month by month, for the last three months (or any dates).
