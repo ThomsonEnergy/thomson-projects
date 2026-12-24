@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 217: subtasks and a task's description show on the list without a tap (three each, then more), and who it is for is a chip, blue "You" for your own. Mock-up added. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 216 built, live: when the signal drops as a meeting recording lands or its write-up starts, the app checks the meeting instead of deleting the file or marking it failed. No migration. Spec A19.
 - 24 Dec 2026 (Cooper): item 217 redrawn: an amber bubble on every list and no amber rings, a long list scrolls inside its tile, a tick on Before you leave marks the checklist line Packed but leaves it open. Waiting on his yes.
 - 24 Dec 2026 (Cooper): new item 217, waiting on his yes: Before you leave becomes an AI suggestion nobody edits, three lines a list, done lines drop down, Handover on its own card, drag to reorder. Items 201 and 197 wait for it. Backlog 217.
