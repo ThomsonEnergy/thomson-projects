@@ -27,6 +27,15 @@ As planned. What is left, in this order:
 2. The adviser reads the notice with the rest of item 9, it goes to the crew, and 14 days pass.
 3. Tell the crew at a Monday meeting (point 17), then merge the draft PR into `staging`. Counting starts the day after its database change runs live.
 
+**Changed while building (Cooper, 25 Dec 2026):**
+
+- **"No materials used" is an answer, not a miss.** With the photos and the report in, it counts as All done and is not in What gets missed. The words still show, and the office can still Ask. (Only one person a job is asked anyway, and parts in anyone's site report that day count.)
+- **"Reason given" is plain, not amber,** so a good reason never looks like a mark. It never lowers the score.
+- He asked if AI should read the reasons and sort the good ones. Not built: no reason costs anything, so there is nothing to sort, and the staff notice and the AI consent form both say AI is not used to score staff.
+- An Ask only counts for a line that person was asked at that sign-off. A task given to someone else, or something that went missing on a later day, is no mark against them.
+
+**Waiting on a yes (item 218's screens, already on the test site):** the same for the clock-out screen, the pill and Home, where "no materials" with a reason is still amber and still listed under Not done as expected.
+
 **Worth deciding before then:** someone who never signs off (hours typed in later, the red bar left there, or the office clocked them out) has no sign-off, so nothing is counted for that day, good or bad. They show on Home as not signed off. If that turns out to be common, count those days too.
 
 ## Plan
