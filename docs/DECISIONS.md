@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 206 built: tags wait on a yellow tile on Home, with a light by working days, until answered; reply in place, and the asker is told. Migration 20270224000000. Spec A45 and A19.
 - 24 Dec 2026 (Cooper): item 205 built: + Group on the Schedule books a meeting, maintenance or training for everyone, tradesmen or apprentices, once or every week; a job booked over it asks to start after it; apprentices start on Maintenance, not Admin. Spec A37.
 - 24 Dec 2026 (Cooper): item 167 is being built: photo zoom in the one photo viewer (wheel, double click, drag, pinch). Backlog 167.
 - 24 Dec 2026 (Cooper): item 197 is built and on `staging`: the job page around the crew's day, Before you leave on Home and My Day, Stock on a phone, a reminder half an hour before a booked start. Migration 20270221000000 is on staging only, he has said yes to that. Spec A53.
