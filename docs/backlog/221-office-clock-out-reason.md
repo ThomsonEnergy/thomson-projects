@@ -1,6 +1,6 @@
 # 221. Office gives a reason to clock someone out
 
-**Status:** Building in `claude/practical-knuth-udu7w6`.
+**Status:** Building.
 
 **Stage:** building
 
