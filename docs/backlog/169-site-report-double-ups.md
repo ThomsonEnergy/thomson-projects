@@ -1,6 +1,6 @@
 # 169. Site report double ups
 
-**Status:** Built, on `staging` (PR 1128), held out of the 23 Dec release until the AI read is tested there (no key yet).
+**Status:** Built, on `staging` (PR 1128), held until the AI read is tested there (no key yet).
 
 **Stage:** on staging
 
