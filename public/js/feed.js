@@ -401,7 +401,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
   const onDrawn = opts.onDrawn || (() => {});
   if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn({ posts, seenIds: [] }); return; }
 
-  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadJsOnce('/js/land-on.js?v=2', () => typeof landOn === 'function').catch(() => {})]);
+  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadLandOn().catch(() => {})]);
   const staff = people.filter(p => p.id !== opts.myUserId);
   const postIds = posts.map(p => p.id);
   const [{ data: likes }, { data: comments }, { data: mentions }, { data: postPhotos }] = await Promise.all([

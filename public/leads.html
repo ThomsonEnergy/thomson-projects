@@ -72,7 +72,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=195"></script>
+  <script src="/js/supabase-client.js?v=196"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/leads-staff.js?v=2"></script>
   <script src="/js/lead-client.js?v=2"></script>
@@ -127,6 +127,7 @@
       const overlay = document.createElement('div');
       // Laptop: the lead opens in the right-hand column (item 77). Phone: a popup as before.
       const dock = window.matchMedia('(min-width: 901px)').matches ? document.getElementById('lead-detail') : null;
+      overlay.id = 'lead-open';
       if (dock) overlay.className = 'lead-dock';
       else overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:16px;';
       const attachments = (lead.details && lead.details.attachments) || [];
@@ -575,6 +576,8 @@
       ]);
       if (!lead) { showToast('That lead could not be found', { error: true }); return; }
       openLeadDetail(lead, linked ? linked.id : null);
+      // not after a refresh: the lead opens again, the spark does not
+      if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') loadLandOn().then(() => landOn(document.querySelector('#lead-open > .card')), () => {});
     }
   </script>
 </body>

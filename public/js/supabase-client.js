@@ -2935,7 +2935,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  loadJsOnce('/js/notifications.js?v=21', () => false).catch(() => {});
+  loadJsOnce('/js/notifications.js?v=22', () => false).catch(() => {});
 }
 
 // Floating "Ask AI" widget - piggybacks on renderMainNav() so it shows up
@@ -6809,14 +6809,14 @@ function loadJsOnce(src, isLoaded) {
 const loadUrgent = () => loadJsOnce('/js/urgent.js?v=3', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
+const loadLandOn = () => loadJsOnce('/js/land-on.js?v=3', () => typeof landOn === 'function');
 // js/feed.js: the feed, photo posts and tag boxes.
-const loadFeed = () => loadJsOnce('/js/feed.js?v=17', () => typeof renderFeedList === 'function');
+const loadFeed = () => loadJsOnce('/js/feed.js?v=18', () => typeof renderFeedList === 'function');
 // Site photos waiting for signal: any page sends them.
 const loadPhotoOutbox = () => loadJsOnce('/js/photo-outbox.js?v=1', () => window.photoOutbox);
 if (!onLoginPage && lsGet('te-photos-waiting', 0)) loadPhotoOutbox().catch(() => {});
-// Address boxes (item 103): any <input data-address> gets Google's address suggestions the first
-// time it is focused, on every page, and addressColumnsFor(input) gives the parts to save beside
-// its text ({ address_parts, lat, lng }). The how is in /js/address-box.js.
+// Address boxes (item 103): any <input data-address> gets Google's suggestions when first focused;
+// addressColumnsFor(input) gives the parts to save beside it. See /js/address-box.js.
 const loadAddressBox = () => loadJsOnce('/js/address-box.js?v=3', () => typeof wireAddressBox === 'function');
 document.addEventListener('focusin', (e) => {
   if (e.target && e.target.matches && e.target.matches('input[data-address]')) loadAddressBox().then(() => wireAddressBox(e.target)).catch(() => {});

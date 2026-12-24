@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-67 open items. Next free item number: **214**.
+66 open items. Next free item number: **214**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -76,7 +76,6 @@ Open work only. This page is the index: read it, then only the item file being w
 | 206 | [Tags wait until answered](backlog/206-tags-wait-until-answered.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `home.html`, `home-tags.js`, `home-attention.js`, `home-feed.js` +5 more |
 | 207 | [Drag a job into free time](backlog/207-drag-a-job-on.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `schedule.html`, `schedule-find-job.js`, `schedule-week.js`, `schedule-menu.js` +2 more |
 | 208 | [Like a comment](backlog/208-like-a-comment.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
-| 211 | [Every notification lands on the thing it is about](backlog/211-every-notification-lands-on-its-thing.md) | building | Cooper | Building in `claude/stoic-carson-z0gnr1`, straight to the live site on Cooper's word (24 Dec 2026). | `project.html`, `supabase-client.js`, `settings.html`, `land-on.js` +8 more |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
 | 213 | [Price list job: a typed invoice price sticks](backlog/213-price-sticks.md) | building | Jasper | Building in `claude/peaceful-bell-7aw2hz` (bug fix). | `supabase-client.js`, `project-invoice-actuals.js`, `service-invoice-prices.js`, `job-actuals.js` +2 more |
 <!-- index:end -->
