@@ -276,6 +276,8 @@ const NOTIF_GROUPS = [
     const { data: { session } } = await supabaseClient.auth.getSession();
     if (!session) return;
     me = session.user.id;
+    // this page was opened by a link to one thing on it
+    if (/[?&](task|booking|variation|callback|licence)=/.test(location.search)) loadLandOn().then(() => landOnLink(), () => {});
     await loadNative();
     addStyles();
 
