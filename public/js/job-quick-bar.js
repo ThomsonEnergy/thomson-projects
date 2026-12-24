@@ -12,8 +12,6 @@
 // Photos go through js/photo-outbox.js, which keeps them on the phone until they are on the job, and
 // show greyed on Site Photos while they wait. Call and Email read job_contacts on the tap, so they are
 // always current. A button with nothing behind it is not shown.
-// Fires 'te-job-clock' on document when the clock has been read: { onSite } (js/job-tasks.js opens the On
-// site checklist on it).
 // Who calls it: project.html, on every draw of the job. Uses its openJobEmailComposer and loadSitePhotos,
 // and supabase-client.js (the clock windows, loadFeed, loadPhotoOutbox). Reads time_entries, job_contacts.
 (function () {
@@ -70,7 +68,6 @@
     const swap = canClock && label === 'Switch' && (await atSite).some((j) => j.id === mine.project_id) && await swapHere(project, mine, refresh);
     if (job !== project) return;
     drawClockButton(canClock && label, press, swap);
-    document.dispatchEvent(new CustomEvent('te-job-clock', { detail: { onSite: !!mineHere && (mine.activity || 'onsite') === 'onsite' } }));
     if (!project.job_number && !here.length) { el.innerHTML = ''; return; }
 
     const others = here.filter((r) => r.staff_id !== user.id);

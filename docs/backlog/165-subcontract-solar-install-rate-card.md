@@ -6,7 +6,7 @@
 
 **By:** Jasper
 
-**Note for Jasper from Cooper's chat (24 Dec 2026, item 217):** Cooper asked for 217 (task lists) to be built ahead of this one. Both change `my-day.html`: yours is the `supabase-client.js` number, `service_list` in the project read, and the sheet button's words. 217 leaves those lines as they are, so when you merge `staging` in, keep both sides. 217 also changes the shared task files and adds one migration; nothing in the price list code is touched.
+**Note for Jasper from Cooper's chat (24 Dec 2026, item 217):** Cooper asked for 217 (task lists) to be built ahead of this one. Both change `my-day.html`: yours is the `supabase-client.js` number, `service_list` in the project read, and the sheet button's words. 217 leaves those lines as they are, so when you merge `staging` in, keep both sides. 217 also changes the shared task files and adds one migration; nothing in the price list code is touched. **Now built, PR 1374 (migration 20270228100000, so yours needs a higher number).** What else you will meet: `task_type` `leaving` and the star are gone, `project.html` loads `assets.js` only when its card does, `motion.js` is `?v=4`, and dragging a list uses `js/task-drag.js`.
 
 **The ask (owner, 21 Dec 2026):** a rate card for installing solar for other solar companies. They supply panels, inverters, rail and batteries; we use our own cable and conduit. A charge for extra rail, mids and ends when they do not supply enough.
 

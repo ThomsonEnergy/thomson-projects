@@ -57,7 +57,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### home.html: Home - Thomson Energy
 
 - Loads: `tiles.js`, `home-tiles.js`, `supabase-client.js`, `home-attention.js`, `tag-light.js`, `home-tags.js`, `home-feed.js`, `inbox-mine.js`, `urgent.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
-- Loads when needed: `motion.js`, `home-edit.js`, `job-today.js`, `my-link.js`
+- Loads when needed: `motion.js`, `task-drag.js`, `home-edit.js`, `job-today.js`, `my-link.js`
 
 ### inbox.html: Inbox - TEops
 
@@ -129,7 +129,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### my-day.html: My Day - Thomson Energy
 
-- Loads: `supabase-client.js`, `leave-hours.js`, `clock-activity.js`, `tafe-day.js`, `site-reports-list.js`, `template-questions.js`, `theme.js`
+- Loads: `supabase-client.js`, `leave-hours.js`, `task-core.js`, `clock-activity.js`, `tafe-day.js`, `site-reports-list.js`, `template-questions.js`, `theme.js`
 - Loads when needed: `my-day-clock.js`, `job-today.js`, `home-tags.js`
 
 ### new-project.html: New quote - TEops
@@ -177,15 +177,15 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### project.html: Job - TEops
 
-- Loads: `supabase-client.js`, `job-seen.js`, `template-questions.js`, `solar-roi.js`, `solar-roi-staff.js`, `solar-sizing.js`, `quote-plan-list.js`, `left-to-invoice.js`, `project-money.js`, `prebuild-form.js`, `email-view.js`, `email-compose.js`, `po-bills-match.js`, `job-pos.js`, `job-schedule.js`, `job-contacts.js`, `task-core.js`, `job-tasks.js`, `job-quick-bar.js`, `share-with-client.js`, `rate-cards.js`, `stage-order.js`, `assets.js`, `electrical-symbols.js`, `card-fold.js`, `variation-sign.js`, `theme.js`
-- Loads when needed: `job-time.js`, `quote-system-products.js`, `quote-savings-assumptions.js`, `site-sun.js`, `quote-autosave.js`, `quote-pictures.js`, `supplier-quotes.js`, `sm8-invoiced.js`, `photo-tags.js`, `job-address-email.js`, `job-merge.js`, `job-type.js`, `job-stage.js`, `client-due.js`, `referral-chip.js`, `site-reports-list.js`, `booking-notes-banner.js`, `job-window.js`, `quote-duplicate.js`, `quote-options.js`, `feed-client.js`, `formbay-card.js`, `variation-fixed-editor.js`
+- Loads: `supabase-client.js`, `job-seen.js`, `template-questions.js`, `solar-roi.js`, `solar-roi-staff.js`, `solar-sizing.js`, `quote-plan-list.js`, `left-to-invoice.js`, `project-money.js`, `prebuild-form.js`, `email-view.js`, `email-compose.js`, `po-bills-match.js`, `job-pos.js`, `job-schedule.js`, `job-contacts.js`, `task-core.js`, `job-tasks.js`, `job-quick-bar.js`, `share-with-client.js`, `rate-cards.js`, `stage-order.js`, `electrical-symbols.js`, `card-fold.js`, `variation-sign.js`, `theme.js`
+- Loads when needed: `job-time.js`, `quote-system-products.js`, `quote-savings-assumptions.js`, `site-sun.js`, `quote-autosave.js`, `quote-pictures.js`, `supplier-quotes.js`, `sm8-invoiced.js`, `photo-tags.js`, `job-address-email.js`, `job-merge.js`, `job-type.js`, `job-stage.js`, `client-due.js`, `referral-chip.js`, `site-reports-list.js`, `booking-notes-banner.js`, `job-window.js`, `quote-duplicate.js`, `quote-options.js`, `feed-client.js`, `formbay-card.js`, `assets.js`, `variation-fixed-editor.js`
 - Calls functions: `approval-actions`, `create-invoice`, `create-variation`, `delete-variation`, `generate-client-document-pdf`, `generate-scope`, `generate-sow`, `get-accrued-labour-cost`, `get-invoiceable-actuals`, `manually-approve-quote`, `push-to-pylon`, `pylon-sync`, `read-electricity-bill`, `sync-sm8-deposits-to-xero`
 - Landmarks in its inline code, in order (search the page for the words): Full quote editor · payment milestones · shared wiring for the quote editor and the quote steps · Electricity bill on step 1 · the quote in steps · Valid until / Extend · Emails tab: conversations tagged to this job, and emailing from the job · STCs · Search within a job
 
 ### projects.html: Jobs - TEops
 
 - Loads: `supabase-client.js`, `job-activity.js`, `jobs-columns.js`, `left-to-invoice.js`, `theme.js`
-- Loads when needed: `jobs-columns-panel.js`
+- Loads when needed: `motion.js`, `task-drag.js`, `jobs-columns-panel.js`
 - Calls functions: `get-accrued-labour-cost`
 
 ### purchase-order.html: Purchase Order - TEops
@@ -357,9 +357,9 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **gear-words.js**: What a gear part is (item 202): reads plain words ("18 metres of 6 mil 4 core") and Stock's own names into the same few choices (size, cores ... Loaded by: gear-tiles.js.
 - **global-search.js**: Search box in the top bar that looks across the whole database (jobs, quotes, clients, leads, suppliers, POs, invoices, stock, staff, vehicles ... Loaded by: supabase-client.js.
 - **grow-box.js**: One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a <textarea class="grow-box" rows="1"> grows to fit, never a cut-off ... Loaded by: task-core.js.
-- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: 10 pages, scripts and functions.
+- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: 11 pages, scripts and functions.
 - **home-attention.js**: Home > Needs attention (moved out of home.html for item 180): everything waiting on this person, as one list for the card on a laptop and the slim ... Loaded by: home.html.
-- **home-edit.js**: The Edit Home panel (item 180), opened by the pencil on Home: the order of the sections (on a phone only: a laptop shows them all side by side) and ... Loaded by: gear-tiles.js, home.html.
+- **home-edit.js**: The Edit Home panel (item 180), opened by the pencil on Home: the order of the sections (on a phone only: a laptop shows them all side by side) and ... Loaded by: home.html.
 - **home-feed.js**: Home > Company feed (item 180). On a laptop the feed shows straight away. Loaded by: home.html.
 - **home-tags.js**: "Tags to answer" (item 206): the yellow tile at the top of Home, there only while a tag is waiting for this person's answer. Loaded by: home.html, my-day.html.
 - **home-tiles.js**: Home on a phone (item 180): each section is a slim tile that opens, one at a time (js/tiles.js, where what a tile is and does lives). Loaded by: home.html.
@@ -383,6 +383,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **job-merge.js**: Merge a client's jobs into one job (docs/IDEAS_BACKLOG.md item 47, spec A13e). Loaded by: project.html.
 - **job-note.js**: Job notes (item 197): one note per job that stays put and anyone on staff can change (the tenant's wifi, where the key is). Loaded by: job-quick-bar.js.
 - **job-onsite.js**: Today on this job (item 197): the photos added today and the gear used today, on the job page. Loaded by: job-quick-bar.js.
+- **job-pack.js**: Before you leave (item 217): the gear the AI finds on a job's checklists, the parts the job page (js/job-tasks.js) and Home and My Day ... Loaded by: job-tasks.js, job-today.js. Calls: `job-pack`.
 - **job-pos.js**: The Purchase Orders tab on a job (backlog item 191): the heading with the count, the total and the two buttons, one line for supplier bills with no ... Loaded by: project.html.
 - **job-quick-bar.js**: The buttons a job has under the thumb (items 181 and 197). On a phone: Directions, Call and Email under the job's name; a bar at the bottom of the ... Loaded by: project.html.
 - **job-schedule.js**: The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed" badges, Move and Cancel per day, Email client booking ... Loaded by: project.html, schedule-find-job.js. Calls: `schedule-client`.
@@ -390,10 +391,10 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **job-service.js**: The card on a disconnect and reconnect job's Summary (backlog item 109), under Job type: the roofer's booking answers, the two sheets, what the job ... Loaded by: job-type.js. Calls: `service-job`.
 - **job-stage.js**: Pipeline stage picker in the job page header (20 Nov 2026): for pricing roles the read-only stage badge becomes a dropdown, so a job is moved along ... Loaded by: project.html.
 - **job-summary.js**: The Installer summary on the job page (item 197): what is and is not included, in plain words for whoever is on site, in #installer-summary-card. Loaded by: job-quick-bar.js.
-- **job-tasks.js**: The tasks on a job (item 201): Before you leave (gear to pack), On site checklist (the work) and Other tasks (Office, Handover paperwork, Saved for ... Loaded by: project.html.
+- **job-tasks.js**: The tasks on a job (items 201 and 217), in #job-tasks-list on project.html, phone and laptop the same: Before you leave the gear the AI finds on the ... Loaded by: project.html.
 - **job-tiles.js**: The job Summary's closed lines (items 193 and 197): one line per thing with what is in it, that opens where it is on a tap. Loaded by: job-quick-bar.js.
 - **job-time.js**: The job page's Time tab and its accrued cost pop-up (backlog item 42, docs/PROJECT_SPEC.md A13d). Loaded by: project.html. Calls: `admin-update-time-entry`, `get-itemised-labour-cost`.
-- **job-today.js**: "Before you leave" for the jobs a person is booked on today (item 197): the same list as on the job page, on Home and My Day, so it is seen in the ... Loaded by: home.html, my-day.html.
+- **job-today.js**: "Before you leave" on Home and My Day (items 197 and 217): the gear for every job a person is booked on today, in one tile, because all of it is ... Loaded by: home.html, my-day.html.
 - **job-type.js**: Job type switch on the job page Summary (5 Nov 2026): a job that did not come from a TEops quote (brought across from ServiceM8, or made with "+ New ... Loaded by: project.html. Calls: `service-job`.
 - **job-window.js**: The "When" card on a quote (backlog item 92), in step 3 of the quote steps on project.html. Loaded by: project.html.
 - **jobs-columns-panel.js**: The Jobs list's Columns panel (backlog item 85): tick, untick and reorder the columns. Loaded by: projects.html.
@@ -411,7 +412,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **long-day-check.js**: "Is that right?" before more than 12 hours is saved for a day (backlog item 200, spec A01), so a forgotten clock-out or a wrong time is caught by the ... Loaded by: _shared/ai-actions, job-time.js, supabase-client.js.
 - **meeting-recorder.js**: Meeting recording + AI write-up (used by meetings.html). Loaded by: meetings.html. Calls: `analyze-meeting-background`, `transcribe-meeting`.
 - **meeting-today.js**: Today's meetings from the Schedule, ready at the top of the Meetings page (backlog item 205): the name, time, place and people are already there, so ... Loaded by: meetings.html.
-- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: build-board.html, gear-tiles.js, home.html, job-pos.js, my-day-clock.js, schedule.html.
+- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: 9 pages, scripts and functions.
 - **my-day-clock.js**: The Clock in box on My Day (item 197). Booked today: the bookings as a list, the first one with no time on it today already picked (all have time ... Loaded by: my-day.html.
 - **my-details.js**: Settings, My Profile (item 17): a person's own details with one Save. Loaded by: settings.html. Calls: `preview-email-signature`.
 - **my-link.js**: Home > My link (backlog item 74b, point 7a): a staff member's personal link to send to people they bring in. Loaded by: home.html.
@@ -795,7 +796,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **tafe-day.js**: A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid break at 12:00, saved as ONE entry with break_minutes on it (paid hours ... Loaded by: my-day.html, timesheets.html.
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.
 - **tag-light.js**: The traffic light on a tag (item 206): green today, yellow after 1 working day, red from 2. Loaded by: feed.js, home.html.
-- **task-core.js**: Tasks, the parts the job page and the Tasks page share (item 201): which list a task is on, how one row looks, and the one way a task is ticked and ... Loaded by: _shared/ai-actions, fn remind-before-leaving, job-today.js, project.html, tasks.html.
+- **task-core.js**: Tasks, the parts the job page and the Tasks page share (item 201): which list a task is on, how one row looks, and the one way a task is ticked and ... Loaded by: _shared/job-pack-read, job-today.js, my-day.html, project.html, tasks.html.
+- **task-drag.js**: Drag to reorder, the one row drag for every list (item 217): task lists and their subtasks, Edit Home and its shortcuts, the gear tiles editor, the ... Loaded by: gear-tiles.js, home.html, projects.html, task-core.js.
 - **task-panel.js**: The one Add task screen and the one panel any task opens in (item 201), on the job and on the Tasks page: full screen under the top bar on a phone ... Loaded by: task-core.js. Calls: `sort-job-task`.
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
 - **theme.js**: Theme handling for Navy Pro / Dark Trade. Loaded by: 52 pages, scripts and functions.
@@ -879,6 +881,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **google-oauth-callback**: The redirect target Google sends the browser back to after the consent screen. Called by: fn google-oauth-start. Shared: get-integration-key, gmail-sync, google-client, mailboxes, require-admin, site-url.
 - **google-oauth-start** [requireActiveUser, requireAdmin]: sales@ (admin only, Settings) your own work Gmail (any staff, Inbox > My inbox) Returns the Google consent-screen URL to send the browser to; the ... Called by: js/inbox-connect.js, settings.html. Calls: `google-oauth-callback`. Shared: require-active-user, require-admin, site-url.
 - **job-client-message** [requireActiveUser]: Staff side of the client portal: { action: 'reply', projectId, body, email } a message on the job's thread with the client (the Emails tab's Client ... Called by: js/client-due.js, js/feed-client.js. Shared: check-caller, portal-mail, require-active-user, schedule-emails, send-recorded-email.
+- **job-pack** [requireActiveUser]: Reads the checklist lines of these jobs that the AI has not seen yet, for Before you leave on the job, Home and My Day (backlog item 217 ... Called by: js/job-pack.js. Shared: get-integration-key, job-pack-read, require-active-user.
 - **jobs-left-to-invoice** [requirePricingRole]: Pricing roles only (it answers in sell prices). Called by public/js/left-to-invoice.js for the Jobs list's Left to invoice column and the job page's ... Called by: js/left-to-invoice.js. Shared: job-actuals, require-pricing-role.
 - **join-claim**: A new hire sets their password on the join page (join.html, backlog item 131). Called by: join.html. Shared: require-admin, staff-invites.
 - **join-lookup**: What the join page (join.html, backlog item 131) shows a new hire before they set a password. Called by: join.html. Shared: require-admin, staff-invites.
@@ -926,7 +929,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **read-tafe-sheet** [requirePricingRole]: Admin, Finance and Sales only. Body: { file: the .xlsx or .xls as base64 }. Called by: js/tafe-days.js. Shared: require-pricing-role, tafe-sheet.
 - **record-login** [requireActiveUser]: Records staff sign-ins and wrong passwords on the server (backlog item 15). Called by: login.html. Shared: auth-users, client-ip, require-active-user, require-admin.
 - **refer**: The referral link's server side (backlog item 74b, step 3a). Body { r: <token>, action }: info -> { client: first word of the company name, rewards ... Called by: js/refer.js. Shared: referrals, require-admin.
-- **remind-before-leaving** (*/15 0-8,17-23 * * *): Every 15 minutes from 4am to 7pm Sydney (netlify.toml): half an hour before a person's booked start on a job today, one notification (bell and phone) ... Called by: nothing found. Shared: agent-log, require-admin.
+- **remind-before-leaving** (*/15 0-8,17-23 * * *): Every 15 minutes from 4am to 7pm Sydney (netlify.toml): half an hour before a person's first booked start on a job today, one notification (bell and ... Called by: nothing found. Shared: agent-log, get-integration-key, job-pack-read, require-admin.
 - **remind-client-bookings** (5 20,21 * * *): 7am Sydney, every day (netlify.toml runs it at 20:05 and 21:05 UTC; only the 7am one works): a phone notification about a booking that starts within ... Called by: nothing found. Shared: agent-log, job-plan, require-admin, schedule-emails.
 - **remind-leads** (20 20,21 * * *): 7am Sydney, every day (netlify.toml runs it at 20:20 and 21:20 UTC; only the 7am one works): backlog item 39, so no lead gets lost. Called by: nothing found. Shared: agent-log, require-admin.
 - **run-supplier-payments** [requireFinanceRole]: Supplier payments (docs/PO_REVIEW.md Delivery 1). Admin / Finance only. Called by: js/po-scan.js, js/supplier-bill-actions.js, supplier-detail.html, suppliers.html. Shared: require-finance-role.
@@ -947,7 +950,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **sm8-import-lines** [requireAdmin]: Admin only. Second half of the ServiceM8 import dry run: after sm8-import-preview.js lists the open jobs, the review screen sends them here a few at ... Called by: sm8-import.html. Shared: get-integration-key, require-admin, sm8-import.
 - **sm8-import-preview** [requireAdmin]: Admin only. The dry run for the ServiceM8 open-jobs import: reads every active Work Order job (and recent open quotes) from ServiceM8 and shows how ... Called by: sm8-import.html. Shared: require-admin, sm8-import.
 - **sm8-staff** [requireAdmin]: Admin only. Matches each ServiceM8 staff member to a TEops person, so the ServiceM8 import (sm8-copy-attachments-background.js) can put their ... Called by: sm8-import.html. Shared: auth-users, get-integration-key, require-admin, sm8-import.
-- **sort-job-task** [requireActiveUser]: The Add task screen's helper (backlog item 201, js/task-panel.js). Called by: js/task-panel.js. Shared: get-integration-key, job-task-sort, require-active-user.
+- **sort-job-task** [requireActiveUser]: The Add task screen's helper (backlog item 201, js/task-panel.js): what was said, sorted into the task, its subtasks and things to bring. Called by: js/task-panel.js. Shared: get-integration-key, job-task-sort, require-active-user.
 - **submit-review**: an emailed "Ask for a review" link. Called by: review.html. Shared: require-admin.
 - **suggest-prebuild-components** [requirePricingRole]: Pricing roles only (spends the Anthropic key). Guesses the labour and material components a prebuild needs from its name and client description ... Called by: js/prebuild-form.js. Shared: claude-json, get-integration-key, require-pricing-role.
 - **suggest-quote-option** [requirePricingRole]: The option pick (backlog item 133 part 3): drafts which option on a quote's proposal suits this job and why. Called by: js/quote-option-advice.js. Shared: agent-log, claude-json, get-integration-key, meeting-ai, require-pricing-role.
@@ -1001,7 +1004,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **calc**: A small, safe calculator for the AI assistant. It parses the expression itself (no eval / Function), so all it can ever do is arithmetic. Used by: _shared/sparky-tools.
 - **chat-ai**: Sparky in team chat (docs/AI_AGENTS_PLAN.md "Chat agents"): - Tagger: every new message is matched to a job. Used by: chat-ai-background.
 - **check-caller**: Is the person calling a Netlify function a real, active staff member, and what is their role? The one staff check behind requireActiveUser ... Used by: 7 files.
-- **claude-json**: The request body for every Claude call. Text cut by character count (clip, slice) can end on half an emoji: JavaScript strings are UTF-16, an emoji ... Used by: 30 files.
+- **claude-json**: The request body for every Claude call. Text cut by character count (clip, slice) can end on half an emoji: JavaScript strings are UTF-16, an emoji ... Used by: 31 files.
 - **client-abns**: The background ABN search for clients (backlog item 110 point 8). Used by: client-cleanup, client-cleanup-background.
 - **client-duplicates**: The client duplicate scan (backlog item 110). Rules first put likely pairs side by side (same ABN, email, phone or name, or one name inside the ... Used by: client-cleanup, client-cleanup-background.
 - **client-ip**: The caller's address as Netlify reports it (its own header first, which a visitor cannot set, then the forwarded-for list). Used by: portal-login, record-login.
@@ -1018,7 +1021,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **fixed-variation-lines**: A fixed-price variation's lines (job_variation_entries.fixed_lines), priced the way a quote stage is (backlog item 43, 4 Nov 2026): labour hours x ... Used by: _shared/approve-variation, create-variation.
 - **formbay-sync**: Formbay forms (solar PV, battery BSTC, and the two together) and the job they belong to (item 101). Used by: formbay-create-form, formbay-poll-background, formbay-sync.
 - **formbay**: Formbay (STC forms): the one place that talks to Formbay's Server API (trading.formbay.com.au). Used by: _shared/formbay-sync, formbay-create-form, formbay-poll-background, formbay-sync.
-- **get-integration-key**: Fetches a third-party integration key (ServiceM8, Anthropic, Pylon, ...) from the api_keys table instead of a baked-in environment variable, so an ... Used by: 51 files.
+- **get-integration-key**: Fetches a third-party integration key (ServiceM8, Anthropic, Pylon, ...) from the api_keys table instead of a baked-in environment variable, so an ... Used by: 53 files.
 - **github-docs**: Reads this repo on GitHub for the Build board (backlog items 149, 155 and 164): one file on a branch, and the open pull requests with their "check" ... Used by: get-build-board.
 - **gmail-sync**: Gmail -> email_threads / emails sync, shared by sync-gmail.js (the every-5-minutes schedule) and sync-gmail-now.js (the "Sync now" buttons). Used by: 11 files. Calls: `mailbox-work-background`.
 - **google-client**: Gmail API client. sales@thomsonenergy.com.au (the shared Sales inbox) is connected via a normal Google OAuth consent screen (log into sales@ once ... Used by: 17 files.
@@ -1027,8 +1030,9 @@ In square brackets: the caller checks the file names (none means it is public by
 - **invoice-events**: Invoice history (item 61): one line in invoice_events for each thing the server does to an invoice, so the Invoices page can show who did what and ... Used by: 15 files.
 - **invoice-items**: Stock materials and prebuilds added straight onto an invoice while it's being built (do-and-charge jobs, see openInvoiceActualCostsPanel in ... Used by: _shared/service-invoice-prices, create-invoice, update-invoice-lines.
 - **job-actuals**: What a job has actually cost and what it should be invoiced for, per cost centre: the hours clocked (at each person's sell rate, split into Schedule ... Used by: _shared/portal-data, get-invoiceable-actuals, jobs-left-to-invoice.
+- **job-pack-read**: Before you leave (backlog item 217): the gear the AI finds on a job's checklists. Used by: job-pack, remind-before-leaving.
 - **job-plan**: The job plan's server side (backlog item 92). One place for: placeJobWindow a quote was approved: the job goes in the first gap that fits and the ... Used by: _shared/approve-variation, _shared/create-job-from-quote, create-variation, plan-email, remind-client-bookings.
-- **job-task-sort**: The Add task helper (backlog item 201). Two small questions to the AI: sortJobTask(apiKey, { said, list }) what a person said or typed on the Add ... Used by: sort-job-task.
+- **job-task-sort**: The Add task helper (backlog item 201). sortJobTask(apiKey, { said, list }) what a person said or typed on the Add task screen, sorted into { task ... Used by: _shared/job-pack-read, sort-job-task.
 - **knowledge-reader**: Knowledge Base background reader (docs/PROJECT_SPEC.md A26, migration 20261104010000). Used by: read-knowledge-background. Calls: `read-knowledge-background`.
 - **labour-bands**: Schedule of Rates bands for billing a clocked shift to a client on a no-quote job (not wages: that is compute-labour-cost.js). Used by: _shared/job-actuals, _shared/portal-data.
 - **lead-rewards**: Lead rewards as Xero credit notes (backlog item 74b, step 3b part 2; credits only, owner 20 Nov 2026). Used by: 7 files.
@@ -1058,7 +1062,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **rate-cards**: Charge rate levels and commercial agreements (items 46 and 48): a quote or job has a level (rate_cards, projects.rate_card_id), a percent of the ... Used by: 7 files.
 - **referrals**: The referral link (backlog item 74b, step 3a: no money). A client's private link refer.html?r=<clients.referral_token> sends us work with no login ... Used by: _shared/portal-data, refer.
 - **regenerate-invoice-pdf**: Asks generate-client-document-pdf to remake an invoice's PDF, so a PDF that was made while the invoice was unpaid gets its PAID stamp as soon as the ... Used by: _shared/lead-rewards, airwallex-webhook, update-invoice-details, xero-webhook. Calls: `generate-client-document-pdf`.
-- **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. running AI extraction on a ... Used by: 42 files.
+- **require-active-user**: Like requireAdmin/requirePricingRole, but for actions any active logged-in staff member should be able to trigger - e.g. running AI extraction on a ... Used by: 43 files.
 - **require-admin**: Shared helper for admin-only Netlify functions. Used by: 75 files.
 - **require-finance-role**: Like requirePricingRole, but narrower - Admin/Finance only, no Sales. Used by: 14 files.
 - **require-internal**: Server-to-server calls between this site's own functions (a sync starting a background worker, the PDF warmer, the chat sweep, the invoice PDF ... Used by: 28 files.
@@ -1169,10 +1173,11 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_client_messages**: writes: _shared/portal-requests, fn job-client-message; reads: _shared/portal-data, js/feed-client.js
 - **job_contacts**: writes: _shared/create-job-from-quote, _shared/schedule-emails, _shared/service-jobs, js/job-contacts.js, js/quote-duplicate.js; reads: _shared/portal-data, _shared/portal-requests, _shared/portal-session, fn portal-write, js/job-quick-bar.js
 - **job_material_usage**: writes: fn bill-variations, fn create-invoice, fn delete-variation; reads: _shared/invoice-items, _shared/job-actuals, fn update-invoice-lines, project.html
+- **job_pack_reads**: reads: _shared/job-pack-read, js/job-pack.js
 - **job_service_lines**: writes: _shared/service-jobs
 - **job_sheet_answers**: writes: _shared/service-jobs
 - **job_stcs**: writes: _shared/formbay-sync, project.html, stcs.html
-- **job_tasks**: writes: _shared/ai-actions, _shared/create-default-job-tasks, _shared/formbay-sync, _shared/job-plan, _shared/service-jobs, _shared/sm8-labour, fn send-notifications, js/meeting-recorder.js, js/supabase-client.js, js/task-core.js, js/task-panel.js, meetings.html, my-day.html; reads: _shared/advance-job-stage, _shared/create-job-from-quote, clients.html, fn analyze-meeting-background, fn generate-invoice-notes, fn remind-before-leaving, js/home-attention.js, js/job-today.js, project.html, tasks.html
+- **job_tasks**: writes: _shared/ai-actions, _shared/create-default-job-tasks, _shared/formbay-sync, _shared/job-plan, _shared/service-jobs, _shared/sm8-labour, fn send-notifications, js/meeting-recorder.js, js/supabase-client.js, js/task-core.js, js/task-panel.js, meetings.html, my-day.html; reads: _shared/advance-job-stage, _shared/create-job-from-quote, _shared/job-pack-read, clients.html, fn analyze-meeting-background, fn generate-invoice-notes, js/home-attention.js, js/job-today.js, project.html, tasks.html
 - **job_variation_entries**: writes: _shared/approve-variation, fn approval-actions, fn bill-variations, fn create-invoice, fn create-variation, fn decline-by-client, fn delete-variation, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sweep-quote-expiry, fn variation-sign, project.html; reads: _shared/portal-data, _shared/variation-lines, fn accept-variation, js/home-attention.js, js/supabase-client.js
 - **job_variation_hours**: writes: fn create-variation, project.html; reads: _shared/variation-lines
 - **job_variation_materials**: writes: project.html; reads: _shared/variation-lines, fn delete-variation
@@ -1218,7 +1223,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **product_pictures**: writes: js/settings-product-pictures.js; reads: js/photo-compose.js
 - **products**: writes: js/settings-products.js; reads: js/quote-system-products.js
 - **profile_licences**: writes: js/my-details.js, js/supabase-client.js, team.html; reads: _shared/create-default-job-tasks, fn check-solar-compliance, fn get-licence-share, fn sweep-licence-expiry, js/home-attention.js, js/staff-editor.js, staff.html
-- **profiles**: writes: fn link-employee-to-xero, fn push-pay-rates-to-xero, fn sm8-staff, fn toggle-user-active, js/gear-tiles.js, js/global-search.js, js/home-tiles.js, js/jobs-columns.js, js/my-details.js, js/notifications.js, js/staff-editor.js, js/supabase-client.js, js/theme.js, onboarding.html, settings.html, team.html, timesheets.html; reads: _shared/ai-actions, _shared/build-email-signature, _shared/chat-ai, _shared/check-caller, _shared/compute-labour-cost, _shared/email-agent, _shared/invoice-items, _shared/job-actuals, _shared/job-plan, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/send-recorded-email, _shared/sm8-labour, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/variation-lines, _shared/writing-style, bugs.html, fleet.html, fn ai-chat-background, fn analyze-meeting-background, fn approval-actions, fn client-cleanup, fn client-cleanup-background, fn create-variation, fn delete-variation, fn email-actions, fn job-client-message, fn list-users, fn pick-time, fn portal-write, fn push-timesheets-to-xero, fn record-login, fn remind-client-bookings, fn remind-leads, fn send-gmail, fn send-notifications, fn sm8-copy-attachments-background, fn sweep-licence-expiry, fn sync-bugs-to-repo, fn sync-leave-balances, home.html, inbox.html, js/app-tour.js, js/book-people.js, js/chat.js, js/feed.js, js/home-attention.js, js/hr-shared.js, js/job-contacts.js, js/job-schedule.js, js/knowledge-list.js, js/leads-staff.js, js/plan-chart.js, js/referral-chip.js, js/settings-email-rules.js, js/task-core.js, js/task-panel.js, js/writing-help.js, letter.html, logs.html, meetings.html, policy-update.html, project.html, schedule.html, staff.html, tasks.html
+- **profiles**: writes: fn link-employee-to-xero, fn push-pay-rates-to-xero, fn sm8-staff, fn toggle-user-active, js/gear-tiles.js, js/global-search.js, js/home-tiles.js, js/jobs-columns.js, js/my-details.js, js/notifications.js, js/staff-editor.js, js/supabase-client.js, js/theme.js, onboarding.html, settings.html, team.html, timesheets.html; reads: _shared/ai-actions, _shared/build-email-signature, _shared/chat-ai, _shared/check-caller, _shared/compute-labour-cost, _shared/email-agent, _shared/invoice-items, _shared/job-actuals, _shared/job-plan, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/send-recorded-email, _shared/sm8-labour, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/variation-lines, _shared/writing-style, bugs.html, fleet.html, fn ai-chat-background, fn analyze-meeting-background, fn approval-actions, fn client-cleanup, fn client-cleanup-background, fn create-variation, fn delete-variation, fn email-actions, fn job-client-message, fn list-users, fn pick-time, fn portal-write, fn push-timesheets-to-xero, fn record-login, fn remind-client-bookings, fn remind-leads, fn send-gmail, fn send-notifications, fn sm8-copy-attachments-background, fn sweep-licence-expiry, fn sync-bugs-to-repo, fn sync-leave-balances, home.html, inbox.html, js/app-tour.js, js/book-people.js, js/chat.js, js/feed.js, js/home-attention.js, js/hr-shared.js, js/job-contacts.js, js/job-pack.js, js/job-schedule.js, js/knowledge-list.js, js/leads-staff.js, js/plan-chart.js, js/referral-chip.js, js/settings-email-rules.js, js/task-core.js, js/task-panel.js, js/writing-help.js, letter.html, logs.html, meetings.html, policy-update.html, project.html, schedule.html, staff.html, tasks.html
 - **profiles_pay_rates_secure**: reads: js/my-details.js, js/staff-editor.js, onboarding.html
 - **profiles_sensitive_secure**: reads: js/hr-shared.js, js/incident-details.js, js/my-details.js, js/staff-editor.js, onboarding.html, staff.html
 - **project_documents**: writes: _shared/create-job-from-quote, _shared/formbay-sync, _shared/portal-requests, _shared/supplier-quote-intake, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sm8-copy-attachments-background, js/supabase-client.js, js/supplier-quotes.js, project.html; reads: _shared/portal-data, fn check-solar-compliance, fn read-electricity-bill, js/email-job-files.js
@@ -1273,7 +1278,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **supplier_statements**: writes: _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-email, fn supplier-checks, supplier-detail.html; reads: _shared/routing-replies, fn ops-digest, ops.html, supplier-checks.html
 - **suppliers**: writes: _shared/push-bill-to-xero, _shared/supplier-verify, fn price-list-inbox, js/supabase-client.js, supplier-detail.html, suppliers.html; reads: _shared/bill-check, _shared/ops-actions, _shared/po-delivery, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-email, fn supplier-checks, js/global-search.js, js/po-delivery.js, js/po-lines.js, js/stock-picker.js, js/supplier-quotes.js, price-lists.html, project.html, stock.html, supplier-bills.html, supplier-checks.html, tools.html
 - **tech_support_contacts**: writes: support.html
-- **time_entries**: writes: _shared/ai-actions, _shared/create-job-from-quote, _shared/sm8-labour, _shared/time-entry-moves, fn admin-update-time-entry, fn push-timesheets-to-xero, js/my-day-clock.js, js/site-swap.js, js/supabase-client.js, js/tafe-day.js, projects.html, timesheets.html; reads: _shared/compute-labour-cost, _shared/job-actuals, _shared/job-plan, _shared/portal-data, _shared/variation-lines, fn create-invoice, fn delete-variation, fn get-itemised-labour-cost, fn get-review-request, fn remind-before-leaving, fn update-invoice-lines, home.html, js/clock-activity.js, js/job-quick-bar.js, js/job-time.js, js/long-day-check.js, js/my-week.js, js/switch-job.js, my-day.html, project.html, schedule.html, staff.html
+- **time_entries**: writes: _shared/ai-actions, _shared/create-job-from-quote, _shared/sm8-labour, _shared/time-entry-moves, fn admin-update-time-entry, fn push-timesheets-to-xero, js/my-day-clock.js, js/site-swap.js, js/supabase-client.js, js/tafe-day.js, projects.html, timesheets.html; reads: _shared/compute-labour-cost, _shared/job-actuals, _shared/job-plan, _shared/portal-data, _shared/variation-lines, fn create-invoice, fn delete-variation, fn get-itemised-labour-cost, fn get-review-request, fn remind-before-leaving, fn update-invoice-lines, home.html, js/clock-activity.js, js/job-quick-bar.js, js/job-time.js, js/job-today.js, js/long-day-check.js, js/my-week.js, js/switch-job.js, my-day.html, project.html, schedule.html, staff.html
 - **tools**: writes: tools.html
 - **variations**: writes: _shared/approve-variation, project.html
 - **xero_account_mapping**: writes: settings.html; reads: _shared/build-xero-credit-note-payload, _shared/build-xero-invoice-payload, _shared/lead-rewards, _shared/push-bill-to-xero, fn sync-sm8-deposits-to-xero, js/clients-portal.js, js/invoice-actions.js, project.html
@@ -1348,7 +1353,10 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_email_recipients**: _shared/schedule-emails, js/email-compose.js
 - **job_material_costs**: project.html
 - **job_note_save**: js/job-note.js
+- **job_pack_save**: _shared/job-pack-read
+- **job_pack_tick**: js/job-pack.js
 - **job_seen**: js/job-seen.js
+- **job_tasks_order**: js/task-core.js, js/task-panel.js
 - **jobs_at_this_site**: js/site-swap.js
 - **jobs_list_facts**: js/clients-jobs.js, projects.html
 - **kb_add_line**: js/knowledge-drafts.js

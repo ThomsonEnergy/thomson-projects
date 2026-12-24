@@ -1,53 +1,36 @@
-// The Add task helper (backlog item 201). Two small questions to the AI:
+// The Add task helper (backlog item 201).
 //   sortJobTask(apiKey, { said, list })  what a person said or typed on the Add task screen, sorted into
-//                                        { task, subtasks: [{ text, list }], bring: [text] }. There is
-//                                        either a task (with any gear as 'leaving' subtasks) or a bring
-//                                        list, never both.
-//   isGear(apiKey, text)                 is one typed line a thing to bring, not work? true or false.
+//                                        { task, subtasks: [text], bring: [text] }. There is either a task
+//                                        (gear for it is among its subtasks) or a bring list, never both.
+//   askClaude(apiKey, schema, prompt)    one question with a structured answer (also _shared/job-pack-read.js)
 // Used by netlify/functions/sort-job-task.js and the eval set in agents/evals/sort-job-task/.
-// Reads nothing and writes nothing itself. Prompts: agents/prompts/sort-job-task.js.
+// Reads nothing and writes nothing itself. Prompt: agents/prompts/sort-job-task.js.
 
 const fetch = require('node-fetch');
 const { quickJson, claudeText, safeSlice } = require('./claude-json');
-const { JOB_TASK_SORT_PROMPT, JOB_TASK_GEAR_PROMPT } = require('../../../agents/prompts/sort-job-task.js');
+const { JOB_TASK_SORT_PROMPT } = require('../../../agents/prompts/sort-job-task.js');
 
 const SAID_CHARS = 6000; // three minutes of talking, the same as the site report
 const TASK_CHARS = 300;
 const LINE_CHARS = 200;
 const MAX_LINES = 30;
-const LIST_NAMES = { leaving: 'Before you leave', onsite: 'On site checklist', other: 'Other tasks (office, handover)' };
+const LIST_NAMES = { onsite: 'On site checklist', handover: 'Handover paperwork', next: 'Saved for next visit', prejob: 'Office' };
 
 const SORT_SCHEMA = {
   type: 'object',
   properties: {
     task: { type: 'string' },
-    subtasks: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { text: { type: 'string' }, list: { type: 'string', enum: ['leaving', 'onsite'] } },
-        required: ['text', 'list'],
-        additionalProperties: false,
-      },
-    },
+    subtasks: { type: 'array', items: { type: 'string' } },
     bring: { type: 'array', items: { type: 'string' } },
   },
   required: ['task', 'subtasks', 'bring'],
   additionalProperties: false,
 };
-const GEAR_SCHEMA = {
-  type: 'object',
-  properties: { bring: { type: 'boolean' } },
-  required: ['bring'],
-  additionalProperties: false,
-};
-
 // The person's words, cut to size, unable to close the quotes they sit in. Put in with a function so a
 // "$&" in them is only text.
 const fill = (prompt, name, words, max) => prompt.replace(`{{${name}}}`, () => safeSlice(String(words || '').trim(), max).replace(/"{3,}/g, '"'));
 
-const sortPrompt = ({ said, list }) => fill(JOB_TASK_SORT_PROMPT.replace('{{list}}', LIST_NAMES[list] || LIST_NAMES.other), 'said', said, SAID_CHARS);
-const gearPrompt = (text) => fill(JOB_TASK_GEAR_PROMPT, 'text', text, TASK_CHARS);
+const sortPrompt = ({ said, list }) => fill(JOB_TASK_SORT_PROMPT.replace('{{list}}', LIST_NAMES[list] || LIST_NAMES.prejob), 'said', said, SAID_CHARS);
 
 // One line: spaces tidied, no em dash, first letter a capital, cut to size. Anything but text is ''.
 function tidy(s, max) {
@@ -59,26 +42,16 @@ function tidy(s, max) {
 function cleanSort(raw) {
   const answer = raw || {};
   const seen = new Set();
-  const lines = (a, toLine) => (Array.isArray(a) ? a : []).map(toLine).filter((l) => {
-    const key = l.text.toLowerCase();
+  const lines = (a) => (Array.isArray(a) ? a : []).map((l) => tidy(l, LINE_CHARS)).filter((l) => {
+    const key = l.toLowerCase();
     if (!key || seen.has(key)) return false;
     seen.add(key);
     return true;
   });
-  let task = tidy(answer.task, TASK_CHARS);
-  let subtasks = lines(answer.subtasks, (s) => ({ text: tidy(s && s.text, LINE_CHARS), list: s && s.list === 'leaving' ? 'leaving' : 'onsite' }));
-  const bring = lines(answer.bring, (b) => ({ text: tidy(b, LINE_CHARS), list: 'leaving' }));
-  if (!task) {
-    // Steps with no task over them: the first one is the task, so no work is lost.
-    const step = subtasks.find((s) => s.list === 'onsite');
-    if (step) { task = step.text; subtasks = subtasks.filter((s) => s !== step); }
-  }
-  const all = [...subtasks, ...bring].slice(0, MAX_LINES);
-  return task ? { task, subtasks: all, bring: [] } : { task: '', subtasks: [], bring: all.map((l) => l.text) };
+  const task = tidy(answer.task, TASK_CHARS);
+  const all = [...lines(answer.subtasks), ...lines(answer.bring)].slice(0, MAX_LINES);
+  return task ? { task, subtasks: all, bring: [] } : { task: '', subtasks: [], bring: all };
 }
-
-// Only a clear yes is a yes: a wrong one nags the person.
-const cleanGear = (raw) => !!raw && raw.bring === true;
 
 async function askClaude(apiKey, schema, prompt) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -98,6 +71,5 @@ async function askClaude(apiKey, schema, prompt) {
 }
 
 const sortJobTask = async (apiKey, { said, list }) => cleanSort(await askClaude(apiKey, SORT_SCHEMA, sortPrompt({ said, list })));
-const isGear = async (apiKey, text) => cleanGear(await askClaude(apiKey, GEAR_SCHEMA, gearPrompt(text)));
 
-module.exports = { sortJobTask, isGear, sortPrompt, gearPrompt, cleanSort, cleanGear };
+module.exports = { sortJobTask, askClaude, sortPrompt, cleanSort };

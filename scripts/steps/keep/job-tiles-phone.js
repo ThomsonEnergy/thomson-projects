@@ -1,5 +1,5 @@
 // The job page (items 193 and 197) and a quote on a phone, as clicks: the four columns on a laptop, the closed
-// lines, the crew's two lists, the bottom bar, job notes and Gear used. The smoke run opens the steps on its
+// lines, the crew's lists, the bottom bar, job notes and Gear used. The smoke run opens the steps on its
 // desktop view, so this one makes the window phone sized itself. Runs as admin@staging.test on J5007 and quote
 // Q5017. Leaves nothing changed: the tasks it adds are deleted, the CCEW reason is taken off and the job note
 // is put back (its old copies stay, as they do for anyone).
@@ -42,23 +42,21 @@ module.exports = async (page, { base, shot }) => {
   await page.setViewportSize({ width: 390, height: 844 });
 
   try {
-    // 1. a task to pack and one for on site: the first is open at the top, the other one closed line until it is packed
+    // 1. the task lists are open at the top, with Handover paperwork as its own card
     note = await page.evaluate(async (id) => {
       const { data: { user } } = await supabaseClient.auth.getUser();
       const one = (description, task_type) => ({ project_id: id, description, task_type, created_by: user.id });
-      await supabaseClient.from('job_tasks').insert([one('Tile check, delete me', 'leaving'), one('Tile check on site, delete me', 'onsite')]);
+      await supabaseClient.from('job_tasks').insert([one('Tile check, delete me', 'handover'), one('Tile check on site, delete me', 'onsite')]);
       return (await supabaseClient.from('projects').select('notes').eq('id', id).single()).data.notes;
     }, JOB);
     await page.goto(`${base}/project.html?id=${JOB}`, { waitUntil: 'load' });
     await filled();
     const line1 = (text) => page.getByText(text, { exact: true }).first();
+    await page.waitForSelector('#job-tasks-list .tk-item');
     must(!(await page.$('.te-tile.open')), 'every line should start closed');
     must(await topOf('#job-tabs') < 844, 'the tabs should be on the first screen');
-    must(await isShown('.tk-list.amber') && await line1('Tile check, delete me').isVisible() && !(await line1('Tile check on site, delete me').isVisible()), 'Before you leave is open, On site checklist is one line');
+    must(await line1('Tile check, delete me').isVisible() && await line1('Tile check on site, delete me').isVisible(), 'On site checklist and Handover paperwork are both open');
     await shot('phone-job');
-    for (const box of await page.$$('.tk-list.amber .tk-box:not(:checked)')) { await box.click(); await page.waitForTimeout(500); }
-    await page.waitForSelector('.tk-list.packed');
-    must(await line1('Tile check on site, delete me').isVisible(), 'all packed: one green line, and On site checklist opens');
     await tap('money');
     must(await page.locator(`${tile('money')} .stat:visible`).count() === 7, 'Money opens to the seven figures');
     await tap('money');

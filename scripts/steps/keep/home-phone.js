@@ -57,9 +57,9 @@ module.exports = async (page, { base, shot }) => {
   // 5. the pencil: Company feed to the top, then Back to standard
   await page.click('#edit-quick-nav-btn');
   await page.waitForSelector('#he-sections .he-row');
-  const from = await page.locator('#he-sections .he-row[data-key="feed"] .he-grip').boundingBox();
+  const from = await page.locator('#he-sections .he-row[data-key="feed"] .drag-grip').boundingBox();
   const to = await page.locator('#he-sections .he-row').first().boundingBox();
-  await page.mouse.move(from.x + 8, from.y + from.height / 2);
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x + 8, to.y + 4, { steps: 12 });
   await shot('phone-edit-home');

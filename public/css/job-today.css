@@ -1,34 +1,33 @@
-/* The Before you leave card on Home and My Day (item 197, js/job-today.js), on top of the task lists'
-   own look (css/tasks.css). Both are fetched only when there is something to pack. */
-.jt-job { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.jt-job a, .jt-job a:visited { flex: 1; min-width: 0; padding: 4px 0; color: var(--text); font-size: 15px; line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
-.jt-job a b, .tk-fold u { color: var(--link); text-decoration: none; }
-.jt-job small { flex: none; font-size: 13px; color: var(--muted); }
-.jt-note { margin: 4px 0 8px; font-size: 14px; line-height: 1.4; }
-.jt-note b, .tk-fold em { color: var(--amber); }
-.jt-note p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.tk-fold em { margin-right: 10px; font-style: normal; font-weight: 600; }
-.tk-fold i { margin-right: 10px; font-style: normal; }
-#job-today button.tk-fold { font-family: inherit; }
+/* The Before you leave tile on Home and My Day (items 197 and 217, js/job-today.js), on top of the task lists'
+   own look (css/tasks.css). Both are fetched only when a booked job has something to pack. */
+#job-today .ring { border: 2px solid var(--amber); } /* the only ring in the app: it must not be missed first thing */
 #job-today button.tk-fold > b { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 #job-today button.tk-fold > span { flex: none; }
-#job-today .tk-item:last-child { border-bottom: 0; }
+#job-today .tk-fold small { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--muted); }
+#job-today .tk-fold i { margin-right: 8px; font-style: normal; }
+#job-today .tk-item { border: 0; }
+#job-today .tk-row { min-height: 44px; }
+.jt-in { padding: 0 14px 8px; }
+#job-today .jt-in .tk-say-so { margin-top: -4px; }
+
+/* a job: one line, its booking note, then the things */
+.jt-job { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+.jt-head { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.jt-head a, .jt-head a:visited { flex: 1; min-width: 0; padding: 9px 0; font-size: 14px; color: var(--text); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jt-head a b { color: var(--link); }
+.jt-head small { flex: none; font-size: 12.5px; color: var(--muted); }
+.jt-note { margin: 0 0 2px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jt-say { margin: 0 0 6px; font-size: 13px; color: var(--muted); }
+#job-today .jt-job.packed > button.tk-fold { padding: 0; min-height: 44px; font-size: 14px; }
+#job-today .jt-job.packed > button.tk-fold, #job-today .jt-job.packed > button.tk-fold > span { color: var(--green); }
+
+/* held for half a second it opens the line it came from; a thumb can still scroll the tile from it */
+.jt-hold.hold-confirm { touch-action: pan-y; border-radius: 8px; }
+.jt-hold.hold-confirm::before { background: var(--accent); }
 
 #job-today.jt-still { pointer-events: none; }
-
-/* the next job, one line under the open one */
-.jt-then { border-top: 1px solid var(--border); }
-.jt-then > button.tk-fold { padding: 8px 0; min-height: 44px; }
-#job-today .jt-then > button.tk-fold > b { font-weight: 400; }
-#job-today .jt-then:last-child { margin-bottom: -6px; }
-button.tk-fold.jt-top { padding: 0 0 6px; min-height: 36px; }
-
-.jt-in { padding: 0 14px 6px; }
-.jt-in > div + div { margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--border); }
 #job-today .jt-open { animation: jt-in .2s ease-out; }
 @keyframes jt-in { from { opacity: 0; transform: translateY(-6px); } }
-@media (max-width: 900px) {
-  .jt-job a { padding: 6px 0; min-height: 32px; }
-  #job-today > .card + .card { margin-top: 8px; }
-}
+#job-today > .card + .card { margin-top: 8px; }
+@media (max-width: 900px) { .home > #job-today { margin-bottom: 8px; } }
 @media (prefers-reduced-motion: reduce) { #job-today .jt-open { animation: none; } }

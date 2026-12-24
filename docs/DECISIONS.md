@@ -10,4 +10,5 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
+- 25 Dec 2026 (Cooper): item 217 is built (PR 1374, migration 20270228100000): fewer, shorter task lists, drag to reorder, and Before you leave read by the AI from the checklists. Spec A13, A53. Item 201's one-off sort was rewritten for it.
 - 25 Dec 2026 (Cooper): item 219 built (PR 1376, migration 20270228000000): Other jobs at this site, hold one second to swap, one set of questions a job, and a forgotten swap put right at clock-out. Not live before item 220. Spec A56.

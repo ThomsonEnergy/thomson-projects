@@ -95,11 +95,18 @@ Suggests electricity plans for a quote's address from the AER's Consumer Data Ri
 - **Code:** prompt `agents/prompts/site-report-combine.js`; `netlify/functions/_shared/site-report-combine.js`; `site-report-combine-background.js` (any active login). Model: Opus 5.5, medium effort, structured output.
 - **Evals:** `agents/evals/site-report-combine/` (code checks run with no key; six made-up crews run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session.
 
-## Add task sorter (built 23 Dec 2026, backlog item 201)
+## Add task sorter (built 23 Dec 2026, backlog items 201 and 217)
 
-- **What it does:** on request only, from the Add task screen. Say it: sorts what a person said into the task, its gear (Before you leave) and its steps (On site), or just a list of things to bring. A line typed on the On site list with no subtasks: is it a thing to bring? In doubt it says no, so nobody is nagged. It reads no tables and saves nothing: the person checks and adds.
-- **Code:** prompts `agents/prompts/sort-job-task.js`; `netlify/functions/_shared/job-task-sort.js`; `sort-job-task.js` (any active login). Model: Sonnet 5.5, structured output.
-- **Evals:** `agents/evals/sort-job-task/` (code checks run with no key; 13 said cases and 51 lines from the crew's lists run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session.
+- **What it does:** on request only, from the Add task screen. Say it: sorts what a person said into the task and its subtasks, or just a list of things to bring. It reads no tables and saves nothing: the person checks and adds.
+- **Code:** prompt `agents/prompts/sort-job-task.js`; `netlify/functions/_shared/job-task-sort.js`; `sort-job-task.js` (any active login). Model: Sonnet 5.5, structured output.
+- **Evals:** `agents/evals/sort-job-task/` (code checks run with no key; 13 said cases run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session.
+
+## Before you leave reader (built 24 Dec 2026, backlog item 217)
+
+- **What it does:** by itself, when a job page, Home or My Day opens or the morning reminder runs: reads the open lines of On site checklist and Saved for next visit and lists only the gear they name (spec A13). Each line is read once, and again when its words change, up to 40 in one question. It writes only its own table, `job_pack_reads`: never a task, stock or a cost.
+- **Kept in check:** a thing with a word that is not on its line is dropped, a line left out of the answer counts as not read, and the page always says it is a suggestion that can miss some.
+- **Code:** prompt `agents/prompts/job-pack.js`; `netlify/functions/_shared/job-pack-read.js`; `job-pack.js` (any active login). Model: Sonnet 5.5, structured output.
+- **Evals:** `agents/evals/job-pack/` (code checks run with no key; 78 lines run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session. **Before it goes live** Cooper marks what it picks from the real open jobs (item 217).
 
 ## Picture tagger (built 11 Nov 2026, backlog item 73b, live 12 Nov 2026, off until the owner switches it on)
 
