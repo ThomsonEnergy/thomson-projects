@@ -13,6 +13,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
 <link rel="stylesheet" href="/css/plan.css?v=3" />
+<link rel="stylesheet" href="/css/motion.css?v=2" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -80,14 +81,7 @@
     #plan-view .plan-main { flex: 1; min-height: 0; }
   }
 
-  .day-board { display: flex; gap: 16px; align-items: flex-start; }
-  .day-board-main { flex: 1; overflow-x: auto; min-width: 0; }
-  .day-board-sidebar { width: 280px; flex-shrink: 0; }
-  .schedule-view-only .day-board-sidebar { display: none; }
-  @media (max-width: 900px) {
-    .day-board { flex-direction: column; }
-    .day-board-sidebar { width: 100%; }
-  }
+  .day-board-main { overflow-x: auto; min-width: 0; }
 
   .day-time-header { display: flex; border-bottom: 1px solid var(--border); }
   .day-time-header .staff-col-spacer { flex-shrink: 0; }
@@ -137,15 +131,6 @@
   }
   .mobile-entry.away { border-left-color: var(--border); color: var(--muted); font-style: italic; }
 
-  .job-search-card { position: sticky; top: 12px; }
-  .job-card {
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 10px; margin-bottom: 8px; cursor: grab; font-size: 12px;
-  }
-  .job-card:active { cursor: grabbing; }
-  .job-card .jc-title { font-weight: 600; margin-bottom: 2px; }
-  .job-card .jc-meta { color: var(--muted); font-size: 11px; }
-
   .mobile-day-list { display: none; }
   .mobile-staff-block {
     border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
@@ -176,10 +161,11 @@
     box-shadow: 0 4px 14px rgba(0,0,0,0.35);
   }
   .undo-toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1200;
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1200; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box;
     background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 10px; display: flex; gap: 14px; align-items: center;
     box-shadow: 0 8px 24px rgba(0,0,0,0.4); font-size: 14px;
   }
+  .undo-toast button[data-do="action"] { background: var(--btn-bg); color: var(--btn-text, #fff); }
   .undo-toast button { background: #38bdf8; color: #0f172a; border: none; padding: 6px 12px; border-radius: 6px; font-weight: 700; cursor: pointer; }
   .day-block[data-id]:not([data-reconciled="1"]):not(.no-time):not(.elsewhere) { cursor: grab; }
 
@@ -234,6 +220,12 @@
   .sm-menu .sm-item { display: block; width: 100%; text-align: left; background: none; color: var(--text); border: none; border-radius: 5px; padding: 7px 10px; font-size: 13px; font-weight: 500; cursor: pointer; }
   .sm-menu .sm-item:hover { background: var(--surface-2); }
   .sm-item.danger { color: var(--red); }
+  .sm-head { max-width: 320px; font-size: 13px; }
+  .sm-head .subtitle { display: block; margin: 2px 0 0; font-size: 12px; }
+  .sm-menu .sm-head { padding: 6px 10px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+  .sm-menu .sm-head:last-child { margin: 0; border: none; }
+  .sm-card .sm-head { font-size: 16px; max-width: none; }
+  .sm-card .sm-head .subtitle { font-size: 13px; }
   .sm-card-back { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .sm-card { max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 8px; }
   .sm-card h2, .sm-card p { margin-bottom: 0; }
@@ -248,7 +240,6 @@
     #schedule-card > div:first-child button { padding-left: 9px; padding-right: 9px; white-space: nowrap; }
     .wk-mobile { display: block; }
     .day-board-main { display: none; }
-    .day-board-sidebar { display: none; }
     .mobile-day-list { display: block; }
   }
   /* The period label doubles as a date jump: an invisible native date input sits over it */
@@ -272,7 +263,7 @@
     <div class="page-head">
     <div>
     <h1>Schedule</h1>
-    <p class="subtitle" id="schedule-subtitle">Who's on which job, and who's on leave. Approved leave shows automatically, grey is time someone is not available. <span class="desk-tip">Click a booking to open the job, right click it for more, click and hold to move it.</span><span class="touch-tip">Tap a booking for what you can do with it.</span></p>
+    <p class="subtitle" id="schedule-subtitle">Who's on which job, and who's on leave. Approved leave shows automatically, grey is time someone is not available. <span class="desk-tip">Click a booking to open the job, rest on it for more, hold to move it.</span><span class="touch-tip">Tap a booking for what you can do with it.</span></p>
     </div>
     <div id="clocked-in-now"></div>
     </div>
@@ -294,6 +285,7 @@
           <button class="secondary" id="next-btn">Next &rarr;</button>
         </div>
       </div>
+      <div id="find-job" hidden></div>
       <div id="schedule-msg"></div>
       <div id="month-view">
         <div class="cal-grid" id="cal-dow-row"></div>
@@ -302,21 +294,10 @@
       <div id="week-view" style="display:none;"></div>
       <div id="plan-view" style="display:none;"></div>
       <div id="day-view" style="display:none;">
-        <div id="day-board-notice"></div>
         <div id="mobile-day-list" class="mobile-day-list"></div>
-        <div class="day-board">
-          <div class="day-board-main">
-            <div id="day-time-header"></div>
-            <div id="day-staff-rows"></div>
-          </div>
-          <div class="day-board-sidebar">
-            <div class="job-search-card">
-              <label style="margin-top:0">Find a job</label>
-              <input id="job-search-input" placeholder="Job number, name, client, address..." autocomplete="off" />
-              <p class="subtitle" style="margin:8px 0 0;">Drag a job onto someone's row. Double-click an empty spot for time with no job, once or every week. Right click a booking to change or delete it. Drag it to another time or row, or off the board to remove it.</p>
-              <div id="job-search-results" style="margin-top:10px;"></div>
-            </div>
-          </div>
+        <div class="day-board-main">
+          <div id="day-time-header"></div>
+          <div id="day-staff-rows"></div>
         </div>
       </div>
     </div>
@@ -325,9 +306,10 @@
 
   <script src="/js/supabase-client.js?v=199"></script>
   <script src="/js/leave-hours.js?v=3"></script>
-  <script src="/js/schedule-menu.js?v=5"></script>
+  <script src="/js/time-list.js?v=2"></script>
+  <script src="/js/schedule-menu.js?v=6"></script>
   <script src="/js/motion.js?v=3"></script>
-  <script src="/js/schedule-week.js?v=5"></script>
+  <script src="/js/schedule-week.js?v=6"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let viewYear, viewMonth; // month view state (0-indexed month)
@@ -370,7 +352,7 @@
     }
     function showScheduleError(err, retry) {
       // Clear whatever is under the label so a failed fetch never reads as an empty day
-      ['cal-grid', 'week-view', 'day-time-header', 'day-staff-rows', 'mobile-day-list', 'period-badges', 'day-board-notice'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+      ['cal-grid', 'week-view', 'day-time-header', 'day-staff-rows', 'mobile-day-list', 'period-badges'].forEach(id => { document.getElementById(id).innerHTML = ''; });
       const msg = document.getElementById('schedule-msg');
       msg.innerHTML = `<div class="error-box">Couldn't load the schedule: ${escapeHtml(friendlyError(err))} <button class="secondary" id="schedule-retry" style="margin-left:8px; padding:6px 12px;">Retry</button></div>`;
       document.getElementById('schedule-retry').addEventListener('click', retry);
@@ -496,7 +478,6 @@
         const dateStr = dateToStr(dayViewDate);
         const todayStr = sydneyDateKey(new Date());
         const isPastDay = dateStr < todayStr;
-        document.getElementById('day-board-notice').innerHTML = '';
 
         // Wide UTC window either side of the viewed day, to safely catch
         // anything near the Sydney midnight boundary - filtered precisely
@@ -595,9 +576,9 @@
             const left = startMin / 60 * pxPerHour;
             const width = Math.max(20, (endMin - startMin) / 60 * pxPerHour);
             const label = a.block_type === 'site_inspection'
-              ? `${displayStart} - Inspection${a.projects?.name ? ': ' + a.projects.name : ''}`
+              ? `${timeText(displayStart)} - Inspection${a.projects?.name ? ': ' + a.projects.name : ''}`
               : a.project_id
-                ? `${displayStart} - ${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects?.name || 'Job'}${a.projects?.job_number ? ' #' + a.projects.job_number : ''}`
+                ? `${timeText(displayStart)} - ${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects?.name || 'Job'}${a.projects?.job_number ? ' #' + a.projects.job_number : ''}`
                 : ScheduleMenu.title(a); // time with no job, grey "Not available" time included
             const away = a.block_type === SCHEDULE_AWAY ? 'away' : ''; // grey, striped (item 145)
             const isNote = !a.project_id && a.block_type !== 'site_inspection' && !away;
@@ -625,7 +606,7 @@
         if (scrolledTo !== null) board.scrollLeft = (scrolledTo - dayStartHour) * pxPerHour;
 
         wireStaffTimelines();
-        wireDayBlocks(liveAssignments);
+        wireDayBlocks(liveAssignments, reconciledById);
         renderMobileDayList(activeStaff, liveAssignments, leave || [], reconciledById, noTimeById, dateStr);
       } catch (e) {
         if (seq === loadSeq) showScheduleError(e, loadDay);
@@ -663,7 +644,7 @@
           entriesHtml += `
             <div class="mobile-entry ${cls}${tentative} ${noTimeClass(noTime)}" data-id="${a.id}">
               <span>${escapeHtml(label)}${reconciled ? ' &#10003;' : ''}${tentative ? ' (tentative)' : ''}${noTime ? ` (${noTime})` : ''}</span>
-              <span class="me-time">${ScheduleMenu.time12(displayStart)} - ${ScheduleMenu.time12(displayEnd)}</span>
+              <span class="me-time">${timeSpan(displayStart, displayEnd)}</span>
             </div>`;
         });
 
@@ -676,7 +657,8 @@
       }).join('');
 
       container.querySelectorAll('.mobile-add-btn').forEach(btn => {
-        btn.addEventListener('click', () => openMobileAddPanel(btn.dataset.staffId, btn.dataset.staffName, dateStr));
+        btn.addEventListener('click', () => loadJsOnce('/js/schedule-add.js?v=1', () => typeof openMobileAddPanel === 'function')
+          .then(() => openMobileAddPanel(btn.dataset.staffId, btn.dataset.staffName, dateStr)).catch(err => showToast(friendlyError(err), { error: true })));
       });
       container.querySelectorAll('.mobile-entry[data-id]').forEach(entry => {
         entry.addEventListener('click', () => {
@@ -685,126 +667,6 @@
           const paid = reconciledById[assignment.id];
           ScheduleMenu.open(assignment, bookingMenuOpts({ paid: !!paid, locked: !!paid || dateStr < sydneyDateKey(new Date()), shownStart: paid && paid.start, shownEnd: paid && paid.end }));
         });
-      });
-    }
-
-    async function openMobileAddPanel(staffId, staffName, dateStr) {
-      const kind = await startingKind(staffId);
-      if (!kind) return;
-      const overlay = openModal(`
-          <h2>Add to ${escapeHtml(staffName)}'s day</h2>
-          <label style="margin-top:0">Job (leave blank for training/office time)</label>
-          <input id="mobile-add-job-search" placeholder="Job number, name, client..." autocomplete="off" />
-          <div id="mobile-add-job-results"></div>
-          <div id="mobile-add-job-selected" class="subtitle" style="margin-top:4px;"></div>
-          <div id="mobile-add-category-row" style="margin-top:10px;">
-            <label style="margin-top:0">Category</label>
-            <select id="mobile-add-category">
-              ${scheduleCategoryOptionsHtml(kind)}
-            </select>
-            <label>Note (optional)</label>
-            <input id="mobile-add-note" placeholder="e.g. TAFE - Cert III, or school drop off" />
-            ${scheduleRepeatFieldsHtml('mobile-add', dateStr)}
-          </div>
-          <div class="grid cols-2" style="margin-top:10px;">
-            <div>
-              <label style="margin-top:0">Start time</label>
-              <input type="time" id="mobile-add-start" value="07:00" />
-            </div>
-            <div>
-              <label style="margin-top:0">Finish time</label>
-              <input type="time" id="mobile-add-end" value="15:30" />
-            </div>
-          </div>
-          <div style="margin-top:14px;">
-            <button id="mobile-add-save-btn">Add</button>
-            <button type="button" class="secondary" id="mobile-add-cancel-btn">Cancel</button>
-          </div>
-          <div id="mobile-add-msg"></div>`, { maxWidth: 420, zIndex: 200 });
-
-      let selectedProject = null;
-      let searchTimeout;
-      overlay.querySelector('#mobile-add-job-search').addEventListener('input', (e) => {
-        clearTimeout(searchTimeout);
-        const q = e.target.value.trim();
-        selectedProject = null;
-        overlay.querySelector('#mobile-add-job-selected').textContent = '';
-        overlay.querySelector('#mobile-add-category-row').style.display = 'block';
-        if (q.length < 2) { overlay.querySelector('#mobile-add-job-results').innerHTML = ''; return; }
-        searchTimeout = setTimeout(async () => {
-          const results = await searchProjects(q);
-          const resultsEl = overlay.querySelector('#mobile-add-job-results');
-          if (!results.length) { resultsEl.innerHTML = `<p class="subtitle" style="margin-top:4px;">No matches.</p>`; return; }
-          resultsEl.innerHTML = `<div style="border:1px solid var(--border); border-radius:8px; margin-top:6px;">
-            ${results.map(p => `<div class="mob-job-pick" data-id="${escapeHtml(p.id)}" data-name="${escapeHtml(p.name)}" data-job-number="${escapeHtml(p.job_number || '')}" data-quote-number="${escapeHtml(p.quote_number || '')}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))}</div>`).join('')}
-          </div>`;
-          resultsEl.querySelectorAll('.mob-job-pick').forEach(row => {
-            row.addEventListener('click', () => {
-              selectedProject = { id: row.dataset.id, name: row.dataset.name, job_number: row.dataset.jobNumber || null, quote_number: row.dataset.quoteNumber || null };
-              overlay.querySelector('#mobile-add-job-search').value = row.dataset.name;
-              overlay.querySelector('#mobile-add-job-selected').textContent = `Selected: ${projectRef(selectedProject)}`;
-              overlay.querySelector('#mobile-add-category-row').style.display = 'none';
-              resultsEl.innerHTML = '';
-            });
-          });
-        }, 250);
-      });
-
-      wireScheduleRepeatFields(overlay, 'mobile-add');
-      overlay.querySelector('#mobile-add-cancel-btn').addEventListener('click', () => overlay.remove());
-      overlay.querySelector('#mobile-add-save-btn').addEventListener('click', async () => {
-        const msg = overlay.querySelector('#mobile-add-msg');
-        const saveBtn = overlay.querySelector('#mobile-add-save-btn');
-        const startTime = overlay.querySelector('#mobile-add-start').value;
-        const endTime = overlay.querySelector('#mobile-add-end').value;
-        if (!startTime || !endTime) { msg.innerHTML = `<div class="error-box">Pick both times.</div>`; return; }
-        if (endTime <= startTime) { msg.innerHTML = `<div class="error-box">The finish time has to be after the start time.</div>`; return; }
-
-        // Double tap guard: one booking per tap while the request is in flight.
-        if (saveBtn.disabled) return;
-        saveBtn.disabled = true;
-        try {
-          if (selectedProject) {
-            const blocking = await requiredTasksBlockingSchedule(selectedProject.id);
-            if (blocking.length) {
-              msg.innerHTML = `<div class="error-box">This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done: ${escapeHtml(blocking.join('; '))}</div>`;
-              return;
-            }
-          }
-
-          const insert = {
-            staff_id: staffId, assignment_date: dateStr, start_time: startTime, end_time: endTime,
-          };
-          if (selectedProject) {
-            insert.project_id = selectedProject.id;
-            insert.block_type = selectedProject.job_number ? 'job' : 'site_visit';
-          } else {
-            insert.project_id = null;
-            insert.block_type = overlay.querySelector('#mobile-add-category').value;
-            insert.note = overlay.querySelector('#mobile-add-note').value.trim() || null;
-          }
-          const clear = await clearOfAway([insert]); // on their grey "Not available" time: asked first
-          if (!clear) return;
-
-          const { data: added, error } = await supabaseClient.from('schedule_assignments').insert(clear[0]).select('id').single();
-          if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-          // time with no job can repeat every week (item 125, js/schedule-repeat.js)
-          if (!selectedProject) {
-            try { await makeBookingRepeat(added.id, readScheduleRepeat(overlay, 'mobile-add')); }
-            catch (err) {
-              // the booking itself is saved: close and redraw, so a second tap cannot book it twice
-              overlay.remove();
-              await loadDay();
-              alert(`Booked for the day, but it could not be made to repeat: ${friendlyError(err)}`);
-              return;
-            }
-          }
-        } finally {
-          saveBtn.disabled = false;
-        }
-        // The database moves Ready to Book to Job Booked on this booking (migration 20261023000000).
-        overlay.remove();
-        await loadDay();
       });
     }
 
@@ -820,70 +682,9 @@
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    // Dashed preview of where a job dragged in from the sidebar will land.
-    let currentSidebarDrag = null;
-    let sidebarGhost = null;
-    function sidebarDropStart(timeline, clientX) {
-      const dur = currentSidebarDrag && currentSidebarDrag.job_number ? 8 * 60 : 60;
-      const left = clientX - timeline.getBoundingClientRect().left;
-      const start = Math.min(lastDropMin() - dur, minutesFromX(Math.max(0, left), timeline));
-      return { start, dur };
-    }
-    function showSidebarDropGhost(timeline, clientX) {
-      const { start, dur } = sidebarDropStart(timeline, clientX);
-      if (!sidebarGhost) { sidebarGhost = document.createElement('div'); sidebarGhost.className = 'day-block drag-ghost'; }
-      if (sidebarGhost.parentElement !== timeline) timeline.appendChild(sidebarGhost);
-      sidebarGhost.style.left = ((start - dayStartHour * 60) / 60 * pxPerHour) + 'px';
-      sidebarGhost.style.width = (dur / 60 * pxPerHour) + 'px';
-    }
-    function clearSidebarDropGhost() {
-      if (sidebarGhost) { sidebarGhost.remove(); sidebarGhost = null; }
-    }
-
     function wireStaffTimelines() {
       if (!canEditSchedule()) return; // read-only for Staff - nothing here would be allowed to write anyway
       document.querySelectorAll('.staff-timeline').forEach(timeline => {
-        timeline.addEventListener('dragover', (e) => { e.preventDefault(); timeline.classList.add('drag-over'); showSidebarDropGhost(timeline, e.clientX); });
-        timeline.addEventListener('dragleave', (e) => {
-          if (e.relatedTarget && timeline.contains(e.relatedTarget)) return;
-          timeline.classList.remove('drag-over');
-          clearSidebarDropGhost();
-        });
-        timeline.addEventListener('drop', async (e) => {
-          e.preventDefault();
-          timeline.classList.remove('drag-over');
-          clearSidebarDropGhost();
-          const projectData = e.dataTransfer.getData('text/plain');
-          if (!projectData) return;
-          const project = JSON.parse(projectData);
-          // who must be on site for the Formbay photos, as an FYI above the board (item 101d)
-          loadFormbayNote().then(() => formbayInstallerNote(project.id, document.getElementById('day-board-notice'))).catch(() => {});
-          const blocking = await requiredTasksBlockingSchedule(project.id);
-          if (blocking.length) {
-            alert(`This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done:\n${blocking.map(d => '- ' + d).join('\n')}`);
-            return;
-          }
-          const startMin = sidebarDropStart(timeline, e.clientX).start;
-          const startTime = minutesToTimeStr(startMin);
-          // No job number yet means this is a lead/draft quote, not an
-          // approved job - scheduling time against it means visiting the
-          // site to assess/quote, not doing actual job work. A shorter
-          // default duration suits a visit better than a full work day.
-          const isSiteVisit = !project.job_number;
-          const endTime = minutesToTimeStr(startMin + (isSiteVisit ? 60 : 8 * 60));
-          const booking = {
-            staff_id: timeline.dataset.staffId, project_id: project.id,
-            block_type: isSiteVisit ? 'site_visit' : 'job',
-            assignment_date: dateToStr(dayViewDate), start_time: startTime, end_time: endTime,
-          };
-          const clear = await clearOfAway([booking]); // on their grey "Not available" time: asked first
-          if (!clear) return;
-          const { error } = await supabaseClient.from('schedule_assignments').insert(clear[0]);
-          if (error) { alert(friendlyError(error)); return; }
-          // The database moves Ready to Book to Job Booked on this booking (migration 20261023000000).
-          await loadDay();
-        });
-
         // Double-click empty timeline space to add a non-billable block
         // (Training/Office/Other) - a real category, not free text, so
         // it can actually be summed and costed later, not just labelled.
@@ -988,7 +789,7 @@
 
     // What the booking menu needs from this page, the same on the Week view and the Day board.
     function bookingMenuOpts(extra) {
-      return { canEdit: canEditSchedule(), staffList, onChanged: reloadView, regularHours: openRegularHours, group: groupBooking, remove: (a) => deleteBooking(a, ScheduleMenu.title(a)), ...extra };
+      return { canEdit: canEditSchedule(), staffList, onChanged: reloadView, regularHours: openRegularHours, group: groupBooking, inform: (a) => findJob().then(f => f.inform(a.projects, [a.id])), remove: (a) => deleteBooking(a, ScheduleMenu.title(a)), ...extra };
     }
     function reloadView() { return { month: loadMonth, week: loadWeek, day: loadDay, plan: showPlan }[currentView](); }
     // Late starts and early finishes (item 204, js/regular-hours.js): everyone's, or one person's from their grey block.
@@ -1183,7 +984,7 @@
       block._wasDragged = () => dragging;
     }
 
-    function wireDayBlocks(assignments) {
+    function wireDayBlocks(assignments, reconciledById) {
       const isPastDay = dateToStr(dayViewDate) < sydneyDateKey(new Date());
       document.querySelectorAll('.day-block[data-id]').forEach(block => {
         const isReconciled = block.dataset.reconciled === '1';
@@ -1207,8 +1008,11 @@
         }
 
         // Click opens the job (or the inspection); time with no job has nothing to open, so its
-        // click is the menu. Right click is the menu for every booking (js/schedule-menu.js).
-        const menu = (e) => ScheduleMenu.open(assignment, bookingMenuOpts({ at: { x: e.clientX, y: e.clientY }, paid: isReconciled, locked: isReconciled || isPastDay }));
+        // click is the menu. Right click, or the mouse resting on it, is the menu for every booking (js/schedule-menu.js).
+        const paid = reconciledById[block.dataset.id];
+        const opts = (extra) => bookingMenuOpts({ paid: isReconciled, locked: isReconciled || isPastDay, shownStart: paid && paid.start, shownEnd: paid && paid.end, ...extra });
+        const menu = (e) => ScheduleMenu.open(assignment, opts({ at: { x: e.clientX, y: e.clientY } }));
+        ScheduleMenu.rest(block, () => assignment && [assignment, opts()]);
         block.addEventListener('click', (e) => {
           if (suppressClick || !assignment) return; // the end of a drag is not a click
           if (assignment.project_id) window.location.href = `/project.html?id=${assignment.project_id}`;
@@ -1223,28 +1027,15 @@
       });
     }
 
-    async function runJobSearch(query) {
-      const resultsEl = document.getElementById('job-search-results');
-      const results = await searchProjects(query);
-      if (!results.length) { resultsEl.innerHTML = query.trim().length >= 2 ? `<p class="subtitle">No matches.</p>` : ''; return; }
-      resultsEl.innerHTML = results.map(p => `
-        <div class="job-card" draggable="true" data-project="${escapeHtml(JSON.stringify({ id: p.id, name: p.name, job_number: p.job_number }))}">
-          <div class="jc-title">${escapeHtml(p.name)}</div>
-          <div class="jc-meta">${p.job_number ? 'J' + p.job_number : (p.quote_number ? 'Q' + p.quote_number : '')} ${p.client_address ? '- ' + mapsLink(p.client_address) : ''}</div>
-        </div>`).join('');
-      resultsEl.querySelectorAll('.job-card').forEach(card => {
-        card.addEventListener('dragstart', (e) => {
-          e.dataTransfer.setData('text/plain', card.dataset.project.replace(/&apos;/g, "'"));
-          currentSidebarDrag = JSON.parse(card.dataset.project.replace(/&apos;/g, "'"));
-        });
-        card.addEventListener('dragend', () => { currentSidebarDrag = null; clearSidebarDropGhost(); });
-      });
+    // Find a job (item 207, js/schedule-find-job.js): only for those who can change the Schedule.
+    async function findJob() {
+      await loadJsOnce('/js/schedule-find-job.js?v=1', () => typeof ScheduleFindJob !== 'undefined');
+      const el = document.getElementById('find-job');
+      if (el.hasChildNodes()) return ScheduleFindJob;
+      ScheduleFindJob.init({ el, staffList: () => staffList, date: () => dayViewDate, board: () => ({ startHour: dayStartHour, pxPerHour }), onChanged: reloadView });
+      ScheduleFindJob.view(currentView);
+      return ScheduleFindJob;
     }
-    let jobSearchTimeout;
-    document.getElementById('job-search-input').addEventListener('input', (e) => {
-      clearTimeout(jobSearchTimeout);
-      jobSearchTimeout = setTimeout(() => runJobSearch(e.target.value), 250);
-    });
 
     function setView(view) {
       currentView = view;
@@ -1254,6 +1045,7 @@
         document.getElementById(`view-${v}-btn`).style.borderColor = v === view ? 'var(--accent)' : '';
       });
       document.body.classList.toggle('plan-mode', view === 'plan');
+      if (canEditSchedule()) findJob().then(f => f.view(currentView)).catch(() => {});
       try { localStorage.setItem('schedule-view', view); } catch (e) { /* private window: the page opens on Week */ }
       reloadView();
     }
@@ -1345,7 +1137,6 @@
 
       myRole = await getMyRole();
       if (!canEditSchedule()) {
-        document.getElementById('day-view').classList.add('schedule-view-only');
         document.getElementById('schedule-subtitle').textContent = 'View only: who is on which job, and who is on leave. Approved leave shows automatically, grey is time someone is not available. Only admin, finance and sales can change the schedule.';
       }
       document.body.classList.toggle('schedule-can-edit', canEditSchedule());

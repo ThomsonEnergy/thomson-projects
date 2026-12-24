@@ -5,24 +5,23 @@
 //   ScheduleMenu.open(assignment, opts)   the menu at the mouse (opts.at = { x, y }) or, with no
 //                                         opts.at (a tap on a phone), the same choices as a card
 //   ScheduleMenu.change(assignment, patch, opts)  move or re-time a booking, with Undo
-//   ScheduleMenu.toast(message, onUndo)   the Undo toast
-//   ScheduleMenu.time12('14:30')     '2:30pm'
+//   ScheduleMenu.rest(el, () => [assignment, opts])   the same menu, beside the booking `el`, once the
+//                                         mouse has rested on it (item 207). Never on a touch screen.
+//   ScheduleMenu.toast(message, onUndo, { lead, action, onAction, ms })   the Undo toast; lead: bold words
+//                                         first; action: a second button
 //   ScheduleMenu.edgeScroller(boxes, onScrolled)  scrolls the boxes while a drag is held near an edge
 // opts: { canEdit, locked (a past day or paid hours: no Adjust time or Book more people),
 //         paid (confirmed clocked hours: Delete asks first), readOnly (no Delete either),
 //         staffList, onChanged(), remove(assignment), regularHours(staffId) (js/regular-hours.js),
-//         group(what, assignment) (js/schedule-meeting.js: one of a group booking, item 205) }
+//         group(what, assignment) (js/schedule-meeting.js: one of a group booking, item 205),
+//         inform(assignment) (js/schedule-find-job.js: the booking email to the client) }
 // Writes schedule_assignments (RLS: admin, finance and sales only; everyone else gets Open and Clock in).
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, projectRef,
-// sydneyDateKey, SCHEDULE_AWAY, noJobLabel, scheduleAwayLower, scheduleAwayOn,
-// scheduleAwayOverlaps, scheduleAwayReach, clearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
+// sydneyDateKey, dayKeyLabel, SCHEDULE_AWAY, noJobLabel, scheduleAwayLower, scheduleAwayOn,
+// scheduleAwayOverlaps, scheduleAwayReach, clearOfAway (grey "Not available" time, item 145); LeaveHours; js/time-list.js; growFrom from motion.js.
 
 const ScheduleMenu = (() => {
   const hhmm = (t) => String(t || '').slice(0, 5);
-  function time12(t) {
-    const [h, m] = hhmm(t).split(':').map(Number);
-    return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}${h >= 12 ? 'pm' : 'am'}`;
-  }
   const dayLabel = (dateStr) => new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
 
   function title(a) {
@@ -31,17 +30,19 @@ const ScheduleMenu = (() => {
     return noJobLabel(a);
   }
 
-  function toast(message, onUndo) {
+  function toast(message, onUndo, { lead = '', action = '', onAction, ms = 9000 } = {}) {
     document.querySelectorAll('.undo-toast').forEach(t => t.remove());
     const el = document.createElement('div');
     el.className = 'undo-toast';
-    el.innerHTML = `<span>${escapeHtml(message)}</span><button type="button">Undo</button>`;
+    el.innerHTML = `<span>${lead ? `<strong>${escapeHtml(lead)}</strong>` : ''}${escapeHtml(message)}</span>${action ? `<button type="button" data-do="action">${escapeHtml(action)}</button>` : ''}<button type="button" data-do="undo">Undo</button>`;
     document.body.appendChild(el);
-    const timer = setTimeout(() => el.remove(), 9000);
-    el.querySelector('button').addEventListener('click', async () => {
+    const timer = setTimeout(() => el.remove(), ms);
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-do]');
+      if (!b) return;
       clearTimeout(timer);
       el.remove();
-      await onUndo();
+      await (b.dataset.do === 'undo' ? onUndo : onAction)();
     });
   }
 
@@ -165,6 +166,19 @@ const ScheduleMenu = (() => {
     });
   }
 
+  // Whether the client has been told, for a job or a visit; nothing to say about any other time
+  const NOT_TOLD = 'Client not told';
+  function clientLine(a) {
+    if (!a.project_id || a.block_type === 'site_inspection') return '';
+    if (a.client_informed_at) return `Client told ${new Date(a.client_informed_at).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short' })}`;
+    return a.assignment_date >= sydneyDateKey(new Date()) ? NOT_TOLD : '';
+  }
+  function headHtml(a, opts) {
+    const who = a.profiles && a.profiles.full_name;
+    return `<strong>${escapeHtml((a.block_type === 'site_visit' ? 'Site visit: ' : '') + title(a))}</strong>
+      ${[`${who ? `${who}, ` : ''}${dayKeyLabel(a.assignment_date)}, ${timeSpan(opts.shownStart || a.start_time, opts.shownEnd || a.end_time)}`, opts.paid ? 'Confirmed clocked hours the employee was paid for.' : clientLine(a)].filter(Boolean).map(l => `<span class="subtitle">${escapeHtml(l)}</span>`).join('')}`;
+  }
+
   function choices(a, opts, asCard) {
     const today = sydneyDateKey(new Date());
     const out = [];
@@ -183,6 +197,7 @@ const ScheduleMenu = (() => {
       out.push({ label: 'Adjust time', run: () => adjustTime(a, opts) });
       out.push({ label: 'Book more people', run: () => bookMorePeople(a, opts) });
     }
+    if (opts.canEdit && opts.inform && clientLine(a) === NOT_TOLD) out.push({ label: 'Inform client', run: () => opts.inform(a) });
     // grey that is someone's late start or early finish: change it for every week (item 204)
     if (opts.canEdit && opts.regularHours && a.block_type === SCHEDULE_AWAY && a.repeat_id && scheduleAwayReach(a).isHours) {
       out.push({ label: 'Regular hours', run: () => opts.regularHours(a.staff_id) });
@@ -198,7 +213,14 @@ const ScheduleMenu = (() => {
   }
 
   let openEl = null;
+  let restedOn = null; // the booking whose menu the mouse opened; null for one opened by a click
+  let resting = null, leaving = null;
   function close() {
+    clearTimeout(leaving);
+    leaving = null; restedOn = null;
+    document.removeEventListener('pointermove', onNear);
+    document.removeEventListener('pointerout', onNear);
+    document.removeEventListener('scroll', onScroll, true);
     if (openEl) { openEl.remove(); openEl = null; }
     document.removeEventListener('pointerdown', onAway, true);
     document.removeEventListener('keydown', onKey);
@@ -207,29 +229,65 @@ const ScheduleMenu = (() => {
   function onAway(e) { if (openEl && !openEl.querySelector('.sm-box').contains(e.target)) close(); }
   function onKey(e) { if (e.key === 'Escape') close(); }
 
+  const REST = 500, GRACE = 300; // ms still before it opens; ms to cross from the booking to its menu
+  // The mouse still on a booking for a moment: its menu, beside it. Moving on in time opens nothing.
+  function rest(el, get) {
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || !(e.movementX || e.movementY)) return; // the page moving under a still mouse is not a mouse
+      clearTimeout(resting);
+      if (e.buttons || restedOn === el || (openEl && !restedOn)) return; // one menu at a time: a clicked one stays
+      const x = e.clientX;
+      resting = setTimeout(() => {
+        if (!el.isConnected || !el.matches(':hover') || (openEl && !restedOn) || document.body.classList.contains('schedule-dragging')) return;
+        const got = get();
+        if (got) open(got[0], { ...got[1], beside: { el, x } });
+      }, REST);
+    });
+    ['pointerleave', 'pointerdown'].forEach(t => el.addEventListener(t, () => clearTimeout(resting)));
+  }
+  function onNear(e) {
+    const inside = e.type === 'pointermove' && (restedOn.contains(e.target) || openEl.contains(e.target));
+    if (inside) { clearTimeout(leaving); leaving = null; }
+    else if ((e.type === 'pointermove' || !e.relatedTarget) && !leaving) leaving = setTimeout(close, GRACE); // no relatedTarget: out of the window
+  }
+  function onScroll(e) { if (!openEl.contains(e.target)) close(); }
+
   function open(a, opts) {
     close();
-    const asCard = !opts.at;
+    clearTimeout(resting);
+    const asCard = !opts.at && !opts.beside;
     const items = choices(a, opts, asCard);
-    if (!items.length) return;
+    if (asCard && !items.length) return; // beside the mouse the heading alone still says what it is
     const el = document.createElement('div');
     const buttons = items.map((it, i) => `<button type="button" class="sm-item${it.danger ? ' danger' : ''}" data-i="${i}">${escapeHtml(it.label)}</button>`).join('');
     if (asCard) {
       el.className = 'sm-card-back';
       el.innerHTML = `<div class="card sm-box sm-card">
-        <h2 style="margin-top:0;">${escapeHtml(title(a))}</h2>
-        <p class="subtitle">${escapeHtml(dayLabel(a.assignment_date))}, ${time12(opts.shownStart || a.start_time)} - ${time12(opts.shownEnd || a.end_time)}</p>
-        ${opts.paid ? '<p class="subtitle">Confirmed clocked hours the employee was paid for.</p>' : ''}
+        <div class="sm-head">${headHtml(a, opts)}</div>
         ${buttons}<button type="button" class="sm-item" data-close>Close</button></div>`;
     } else {
-      el.innerHTML = `<div class="sm-box sm-menu">${buttons}</div>`;
+      el.innerHTML = `<div class="sm-box sm-menu te-grow"><div class="sm-head">${headHtml(a, opts)}</div>${buttons}</div>`;
     }
     document.body.appendChild(el);
     openEl = el;
     if (!asCard) {
       const box = el.firstElementChild, r = box.getBoundingClientRect();
-      box.style.left = Math.max(4, Math.min(opts.at.x, window.innerWidth - r.width - 4)) + 'px';
-      box.style.top = Math.max(4, Math.min(opts.at.y, window.innerHeight - r.height - 4)) + 'px';
+      let { x, y } = opts.at || {};
+      if (opts.beside) { // under the booking, over it when there is no room, else at its side: never on it
+        const b = opts.beside.el.getBoundingClientRect(), GAP = 4;
+        x = opts.beside.x - 24; y = b.bottom + GAP;
+        if (y + r.height > window.innerHeight - 4) y = b.top - GAP - r.height;
+        if (y < 4) { x = b.right + GAP + r.width < window.innerWidth - 4 ? b.right + GAP : b.left - GAP - r.width; y = b.top; }
+        restedOn = opts.beside.el;
+        document.addEventListener('pointermove', onNear);
+        document.addEventListener('pointerout', onNear);
+        document.addEventListener('scroll', onScroll, true);
+      }
+      const left = Math.max(4, Math.min(x, window.innerWidth - r.width - 4)), top = Math.max(4, Math.min(y, window.innerHeight - r.height - 4));
+      box.style.left = left + 'px';
+      box.style.top = top + 'px';
+      const from = opts.beside || opts.at;
+      growFrom(box, from.x, opts.at ? opts.at.y : top < opts.beside.el.getBoundingClientRect().top ? top + r.height : top);
     }
     el.addEventListener('click', (e) => {
       if (asCard && e.target === el) { close(); return; } // a tap on the dark area
@@ -275,5 +333,5 @@ const ScheduleMenu = (() => {
     };
   }
 
-  return { time12, open, close, change, toast, edgeScroller, title, onLeave };
+  return { open, rest, change, toast, edgeScroller, title, onLeave };
 })();
