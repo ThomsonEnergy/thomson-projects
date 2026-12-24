@@ -34,7 +34,8 @@ From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-ups: `docs/mo
 
 - A tick means packed, with who and when. The line it came from on the checklist then says "Packed by Sam, 6:41 am" in green under its words, and stays open with its own box empty (Cooper, 24 Dec 2026: people may think they had ticked it, but it is not a full tick). Taking the tick off takes the mark off. The mark goes when the words of the line change.
 - All packed folds to one green line. Nothing found: one quiet line, "AI suggestion: nothing on the lists to pack". Not read (no signal, no key): "Could not check the lists for gear, read the checklist", never "nothing to pack".
-- Same list on Home, My Day and in the reminder half an hour before a booked start, which also says it is an AI suggestion.
+- **Home and My Day, several jobs booked** (Cooper asked, 24 Dec 2026; mock-ups `home-3-jobs-phone.webp` and `home-3-jobs-laptop.webp`, on the real Home page): one card for the whole day, because all of it is packed at the workshop in the morning. As built only the first job is open, so the gear for the others is easy to drive off without. Every job is its own section in booked order, all open: one line with J number, name, time and an amber count, the booking note on one line, then the things to pack in 44 px rows. No boxes inside the card and no "From:" line here (the job page has it), so three jobs, Clock in and Gear arrived fit about one phone screen. The heading has the total. Three things show a job, then "1 more to pack". A packed job folds to one green line; all packed is one green line, "All 3 jobs packed". A booked job with nothing found is one quiet line, so it does not look forgotten. A laptop starts as one closed line with the total, as now, and tomorrow still shows from noon.
+- **One reminder a day, not one a job:** half an hour before the person's first booked start, with the gear for all of the day's jobs ("7 to pack for 3 jobs"), and it says it is an AI suggestion. As built, the reminder for the second and third job comes after they have left the workshop. A tap opens Home on the card.
 - Each line is read once and again only when its words change, so it costs next to nothing and opens at once.
 
 **On site checklist:** plain, never amber, always there (today a phone hides it behind one line until packing is done).
@@ -76,6 +77,7 @@ From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-ups: `docs/mo
 - A job with handover tasks: the Handover paperwork card is open, with its amber bubble, under On site, for staff and office, without a tap.
 - A task with a long description and five subtasks: three lines of the description, three subtasks and the count show without a tap; "more" and "2 more subtasks" open the rest there.
 - Give one task to yourself, one to someone else, one to Anyone in Sales: a blue You chip, a grey name chip, a role chip.
+- Book one person on three jobs with gear: Home shows all three open with 2, 4 and 1 to pack and 7 at the top. Pack the first: it folds to a green line and the top says 5. They get one reminder, before the first start.
 - Drag a line to the top on a phone and reload on a laptop: same order.
 - Tick "Silicone" and "Label the board", then write the invoice's Work completed note: only the label is in it.
 
