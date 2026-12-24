@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-148 built items, newest number first.
+149 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -18,6 +18,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 206 | [Tags wait until answered](archive/backlog/206-tags-wait-until-answered.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A45 and A19. |
 | 205 | [Group meetings on the Schedule](archive/backlog/205-group-meetings.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37. |
 | 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
+| 202 | [Gear entry: say it, type it or tap it, in the Site report](archive/backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A54. Waiting for Cooper's test and his release. |
 | 200 | [Check with the person when a day goes over 12 hours](archive/backlog/200-check-a-day-over-12-hours.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. Built: spec A52. |
 | 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration. |
 | 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](archive/backlog/197-job-page-built-around-the-crews-day.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release. |
