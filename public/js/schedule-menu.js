@@ -6,14 +6,16 @@
 //                                         opts.at (a tap on a phone), the same choices as a card
 //   ScheduleMenu.change(assignment, patch, opts)  move or re-time a booking, with Undo
 //   ScheduleMenu.toast(message, onUndo)   the Undo toast
+//   ScheduleMenu.time12('14:30')     '2:30pm'
 //   ScheduleMenu.edgeScroller(boxes, onScrolled)  scrolls the boxes while a drag is held near an edge
 // opts: { canEdit, locked (a past day or paid hours: no Adjust time or Book more people),
 //         paid (confirmed clocked hours: Delete asks first), readOnly (no Delete either),
-//         staffList, onChanged(), remove(assignment) }
+//         staffList, onChanged(), remove(assignment), regularHours(staffId) (js/regular-hours.js),
+//         group(what, assignment) (js/schedule-meeting.js: one of a group booking, item 205) }
 // Writes schedule_assignments (RLS: admin, finance and sales only; everyone else gets Open and Clock in).
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, projectRef,
-// sydneyDateKey, SCHEDULE_AWAY, scheduleAwayLabel, scheduleAwayLower, scheduleAwayOn,
-// scheduleAwayOverlaps, confirmClearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
+// sydneyDateKey, SCHEDULE_AWAY, noJobLabel, scheduleAwayLower, scheduleAwayOn,
+// scheduleAwayOverlaps, scheduleAwayReach, clearOfAway (grey "Not available" time, item 145); from leave-hours.js: LeaveHours.
 
 const ScheduleMenu = (() => {
   const hhmm = (t) => String(t || '').slice(0, 5);
@@ -26,9 +28,7 @@ const ScheduleMenu = (() => {
   function title(a) {
     if (a.site_inspection_id || a.block_type === 'site_inspection') return `Inspection${a.projects && a.projects.name ? ': ' + a.projects.name : ''}`;
     if (a.projects) return projectRef(a.projects);
-    if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a);
-    const kinds = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', meeting: 'Meeting', office: 'Admin', other: 'Other' };
-    return (kinds[a.block_type] || 'Booking') + (a.note ? ' - ' + a.note : '');
+    return noJobLabel(a);
   }
 
   function toast(message, onUndo) {
@@ -54,22 +54,24 @@ const ScheduleMenu = (() => {
 
   // Move or re-time one booking. patch: any of staff_id, assignment_date, start_time, end_time.
   // The client was told the old day and times, so a new day or time is tentative again until they
-  // hear it (job page Schedule tab). Returns true when saved.
+  // hear it (job page Schedule tab). Returns true when saved, or when the fix left it where it was.
   async function change(a, patch, opts) {
     const before = { staff_id: a.staff_id, assignment_date: a.assignment_date, start_time: a.start_time, end_time: a.end_time, client_informed_at: a.client_informed_at, client_informed_email_id: a.client_informed_email_id };
-    const next = { ...patch };
-    const retimed = (next.assignment_date && next.assignment_date !== a.assignment_date)
-      || (next.start_time && hhmm(next.start_time) !== hhmm(a.start_time))
-      || (next.end_time && hhmm(next.end_time) !== hhmm(a.end_time));
-    const moved = retimed || (next.staff_id && next.staff_id !== a.staff_id);
-    if (!moved) return false;
-    if (retimed && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
-    if (!(await confirmClearOfAway([{ ...a, ...next }]))) return false;
+    const retimed = (n) => n.assignment_date !== a.assignment_date || hhmm(n.start_time) !== hhmm(a.start_time) || hhmm(n.end_time) !== hhmm(a.end_time);
+    const differs = (n) => n.staff_id !== a.staff_id || retimed(n);
+    if (!differs({ ...a, ...patch })) return false;
+    const clear = await clearOfAway([{ ...a, ...patch }]); // on their grey time: asked first, and the times may come back moved
+    if (!clear) return false;
+    if (!differs(clear[0])) return true;
+    const next = { ...patch, start_time: clear[0].start_time, end_time: clear[0].end_time };
+    if (retimed(clear[0]) && a.client_informed_at) { next.client_informed_at = null; next.client_informed_email_id = null; }
     const { error } = await supabaseClient.from('schedule_assignments').update(next).eq('id', a.id);
     if (error) { alert(friendlyError(error)); return false; }
     const after = { ...a, ...next };
+    const jobs = a.meeting_id && opts && opts.group ? await opts.group('moved', after) || [] : []; // onto a job of theirs: asked if it starts after
     toast(`${title(a)} moved to ${dayLabel(after.assignment_date)}, ${hhmm(after.start_time)} - ${hhmm(after.end_time)}`, async () => {
-      const { error: undoErr } = await supabaseClient.from('schedule_assignments').update(before).eq('id', a.id);
+      const undone = await Promise.all([before, ...jobs].map(({ id = a.id, ...was }) => supabaseClient.from('schedule_assignments').update(was).eq('id', id)));
+      const undoErr = undone.map((x) => x.error).find(Boolean);
       if (undoErr) alert(`Could not undo: ${friendlyError(undoErr)}`);
       if (opts && opts.onChanged) await opts.onChanged();
     });
@@ -136,9 +138,10 @@ const ScheduleMenu = (() => {
       const greyFor = (id) => grey.find(g => scheduleAwayOverlaps(g, { ...a, id: null, staff_id: id })); // their grey time over these hours (item 145)
       list.innerHTML = (opts.staffList || []).map(s => {
         const g = greyFor(s.id);
+        const off = booked.has(s.id) || away.has(s.id); // grey time can still be ticked: Book asks (item 204)
         const state = booked.has(s.id) ? 'already booked' : (away.has(s.id) ? 'on leave' : g ? scheduleAwayLower({ ...g, note: null }) : '');
-        return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin:0; padding:5px 0; ${state ? 'opacity:0.5;' : ''}">
-          <input type="checkbox" value="${escapeHtml(s.id)}" style="width:auto;" ${state ? 'disabled' : ''} />
+        return `<label style="display:flex; align-items:center; gap:8px; font-weight:400; margin:0; padding:5px 0; ${off ? 'opacity:0.5;' : ''}">
+          <input type="checkbox" value="${escapeHtml(s.id)}" style="width:auto;" ${off ? 'disabled' : ''} />
           <span>${escapeHtml(s.full_name || 'Unnamed')}${state ? ` (${state})` : ''}</span></label>`;
       }).join('') || '<p class="subtitle">No staff found.</p>';
       list.addEventListener('change', () => { book.disabled = !list.querySelector('input:checked'); });
@@ -150,10 +153,12 @@ const ScheduleMenu = (() => {
       const ids = [...list.querySelectorAll('input:checked')].map(i => i.value);
       if (!ids.length || book.disabled) return;
       book.disabled = true;
-      const { error } = await supabaseClient.from('schedule_assignments').insert(ids.map(staff_id => ({
+      const clear = await clearOfAway(ids.map(staff_id => ({
         staff_id, project_id: a.project_id, block_type: a.block_type, note: a.note, notes: a.notes, site_inspection_id: a.site_inspection_id,
         assignment_date: a.assignment_date, start_time: a.start_time, end_time: a.end_time,
       })));
+      if (!clear) { book.disabled = false; return; }
+      const { error } = await supabaseClient.from('schedule_assignments').insert(clear);
       if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; book.disabled = false; return; }
       overlay.remove();
       await opts.onChanged();
@@ -170,12 +175,21 @@ const ScheduleMenu = (() => {
     if (jobUrl) out.push({ label: asCard ? 'Open job' : 'Open job in a new tab', run: go(jobUrl) });
     if (inspUrl) out.push({ label: asCard ? 'Open inspection' : 'Open inspection in a new tab', run: go(inspUrl) });
     if (a.project_id && !opts.paid && a.assignment_date === today) out.push({ label: 'Clock in', run: () => { window.location.href = `/my-day.html?clockin_project=${a.project_id}`; } });
-    if (opts.canEdit && !opts.locked) {
+    // one of a group booking (item 205): changed or taken off once, for everybody in it
+    const group = a.meeting_id && opts.group;
+    const who = (((a.profiles && a.profiles.full_name) || 'this person').split(' ')[0]);
+    if (opts.canEdit && !opts.locked && group) out.push({ label: a.block_type === 'meeting' ? 'Edit meeting' : 'Edit group booking', run: () => opts.group('edit', a) });
+    else if (opts.canEdit && !opts.locked) {
       out.push({ label: 'Adjust time', run: () => adjustTime(a, opts) });
       out.push({ label: 'Book more people', run: () => bookMorePeople(a, opts) });
     }
+    // grey that is someone's late start or early finish: change it for every week (item 204)
+    if (opts.canEdit && opts.regularHours && a.block_type === SCHEDULE_AWAY && a.repeat_id && scheduleAwayReach(a).isHours) {
+      out.push({ label: 'Regular hours', run: () => opts.regularHours(a.staff_id) });
+    }
     if (opts.canEdit && !opts.readOnly) {
-      out.push({ label: opts.paid ? 'Delete these paid hours' : 'Delete', danger: true, run: async () => {
+      if (group && !opts.locked) out.push({ label: 'Take off for everyone', danger: true, run: () => opts.group('takeOff', a) });
+      out.push({ label: opts.paid ? 'Delete these paid hours' : group ? `Delete for ${who} only` : 'Delete', danger: true, run: async () => {
         if (opts.paid && !confirm('This reflects real clocked hours the employee was paid for. Remove it anyway?')) return;
         if (await opts.remove(a)) await opts.onChanged();
       } });
@@ -261,5 +275,5 @@ const ScheduleMenu = (() => {
     };
   }
 
-  return { open, close, change, toast, edgeScroller, title, onLeave };
+  return { time12, open, close, change, toast, edgeScroller, title, onLeave };
 })();

@@ -13,7 +13,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
 <link rel="stylesheet" href="/css/motion.css?v=2" />
-<link rel="stylesheet" href="/css/job.css?v=7" />
+<link rel="stylesheet" href="/css/job.css?v=8" />
+<link rel="stylesheet" href="/css/tasks.css?v=2" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -32,7 +33,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=192"></script>
+  <script src="/js/supabase-client.js?v=195"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -54,9 +55,11 @@
   <script src="/js/email-compose.js?v=20"></script>
   <script src="/js/po-bills-match.js?v=4"></script>
   <script src="/js/job-pos.js?v=3"></script>
-  <script src="/js/job-schedule.js?v=9"></script>
+  <script src="/js/job-schedule.js?v=11"></script>
   <script src="/js/job-contacts.js?v=9"></script>
-  <script src="/js/job-quick-bar.js?v=3"></script>
+  <script src="/js/task-core.js?v=3"></script>
+  <script src="/js/job-tasks.js?v=2"></script>
+  <script src="/js/job-quick-bar.js?v=5"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
@@ -76,7 +79,7 @@
     function withJobTime(fn) {
       if (window.initJobTime) return fn();
       const s = document.createElement('script');
-      s.src = '/js/job-time.js?v=3';
+      s.src = '/js/job-time.js?v=4';
       s.onload = fn;
       s.onerror = () => showToast('Could not load the Time tab. Check the connection and try again.', { error: true });
       document.head.appendChild(s);
@@ -318,6 +321,7 @@
         let html;
         if (tab === 'summary') {
           const lines = groupJobActivity(entries);
+          containerEl._lines = lines;
           html = lines.length ? lines.map(l => activityEntryHtml(l.text, l.entry)).join('') : `<p class="subtitle">No activity logged yet.</p>`;
         } else {
           const mine = entries.filter(e => jobActivityTab(e.action) === tab);
@@ -3467,8 +3471,8 @@
 
       keepColumnScroll(content, () => { content.innerHTML = `
         <div class="job-head"><div class="job-head-main">
-        <div class="job-title"><h1>${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
-        <p class="subtitle">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
+        <div class="job-title"><h1>${project.job_number ? `<span class="job-no">J${escapeHtml(String(project.job_number))} </span>` : ''}${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
+        <p class="subtitle job-line${project.job_number && !editMode ? ' for-job' : ''}">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
         ${!editMode ? '<div id="job-quick-bar"></div>' : '' /* js/job-quick-bar.js, phones only */}
         ${isFrozenQuote && project.approved_at ? `<p class="subtitle" style="margin-top:2px;">Approved ${new Date(project.approved_at).toLocaleDateString('en-AU')}${project.approval_note ? ' - ' + escapeHtml(project.approval_note) : ' - approved online by the client'}${project.approval_email_thread_id ? ` &middot; <a class="link-quiet" href="/inbox.html?thread=${project.approval_email_thread_id}">View the email</a>` : ''}</p>` : ''}
         ${!project.job_number && project.status === 'declined' ? `<div class="error-box" style="margin:6px 0 12px;">${approvalProofHtml(project)}${pricingVisible ? (project.expired ? ' <button type="button" class="secondary vu-extend" data-key="quote" style="font-size:12px; padding:4px 10px; margin-left:6px;">Extend...</button>' : ' <button type="button" class="secondary" id="quote-reopen-btn" style="font-size:12px; padding:4px 10px; margin-left:6px;">Reopen quote</button>') : ''}</div>` : ''}
@@ -3505,57 +3509,19 @@
         </div>
 
         <div class="job-tab-layout">
-          ${!editMode ? `<div class="job-side">
-            <div id="clock-here-card"></div>
-            <div class="card" id="job-key-people" data-in="people" style="display:none;"></div>
-            <div class="card" data-in="tasks">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h2 style="margin:0;">Tasks</h2>
-                <button type="button" id="add-task-btn" class="secondary">+ Add task</button>
-              </div>
-              <div id="job-tasks-list"><p class="subtitle">Loading...</p></div>
-            </div>
-          </div>` : ''}
           <div class="job-tab-main">
 
             ${isStepQuote ? quoteStepsPanelHtml(project, centres) : ''}
 
-            <div class="settings-panel${isStepQuote ? '' : ' active'}${!editMode ? ' job-card-grid' : ''}" id="panel-summary">
-              ${project.job_number && !editMode ? '<div id="booking-notes-banner" style="grid-column:1 / -1; column-span:all;"></div>' : ''}
-              ${!editMode && !isStepQuote && (project.notes || Object.keys(project.template_answers || {}).length) ? `
-              <div class="card job-shell">
-                ${project.notes ? `<div data-in="job">
-                  <h2>Notes</h2>
-                  <p data-fold style="white-space:pre-wrap; margin:0 0 ${Object.keys(project.template_answers || {}).length ? '18px' : '0'};">${escapeHtml(project.notes)}</p></div>` : ''}
-                ${Object.keys(project.template_answers || {}).length ? `<div data-in="job" data-at="1">
-                  <h2>Pre-quote information</h2>
-                  ${templateAnswersSummaryHtml(project.proposal_template, project.template_answers)}</div>` : ''}
-              </div>` : ''}
-              ${project.job_number && !editMode ? '<div id="site-reports-mount" data-in="reports"></div>' : ''}
-              ${project.job_number && !editMode ? `
-              <div class="card" id="installer-summary-card" data-in="job">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-                  <h2 style="margin:0;">Installer summary</h2>
-                  <button type="button" class="secondary" id="installer-summary-btn" style="font-size:12px; padding:6px 10px;">${project.installer_summary ? 'Regenerate' : 'Generate summary'}</button>
-                </div>
-                <p class="subtitle" style="margin:0 0 8px;">What is and is not included, in plain language for whoever is doing the job on site. Written by AI from the scope of works and kept up to date when the scope changes. It also shows on My Day when you clock in.</p>
-                <div id="installer-summary-text" data-fold style="white-space:pre-wrap; font-size:14px;">${project.installer_summary ? escapeHtml(project.installer_summary) : (project.sow_text && project.sow_text.trim() ? '<span class="subtitle">Writing the summary...</span>' : '<span class="subtitle">No scope of works on this job yet, so there is nothing to summarise.</span>')}</div>
-                <p id="installer-summary-stamp" class="subtitle" style="margin-top:8px; font-size:11px;">${project.installer_summary && project.installer_summary_generated_at ? 'Generated ' + new Date(project.installer_summary_generated_at).toLocaleString('en-AU') : ''}</p>
-                <div id="installer-summary-msg"></div>
-              </div>
-              ` : ''}
-              ${!editMode ? '<div id="meetings-card" data-in="linked"></div><div id="assets-card" data-in="ccew"></div>' : ''}
-              ${project.job_number && !editMode ? `
-              <div class="card" data-in="ccew" data-at="-1">
-                <h2>Compliance - CCEW</h2>
-                <p class="subtitle" style="margin-bottom:10px;">Submitted through the Building and Energy Commission's own website - upload the resulting certificate here for the record, or state why one isn't needed.</p>
-                <div id="ccew-section"></div>
-              </div>
-              ` : ''}
-              ${!editMode ? '<div id="related-jobs-card" data-in="linked" data-at="-1"></div><div id="plan-schedule-card" data-in="ccew"></div>' : ''}
-              ${pricingVisible && !isQuoteFree && project.job_number ? jobCostBarsHtml(m) : ''}
-
-              ${project.warranty_of_project_id && !editMode ? `
+            <div class="settings-panel${isStepQuote ? '' : ' active'}" id="panel-summary">
+              ${project.job_number && !editMode ? '<div id="booking-notes-banner"></div><div id="job-merged-note"></div>' : ''}
+              <div class="job-cols"><!-- item 197: tasks, the job, today on site, the office. A phone: js/job-tiles.js -->
+              ${!editMode ? `
+              <div class="job-col"><div id="job-tasks-list"></div></div>
+              <div class="job-col">
+              ${project.job_number ? '<div class="card" id="installer-summary-card"></div>' : ''}
+              ${project.service_price_job ? '<div class="card" id="job-type-area" data-in="sheets"></div>' : ''}
+              ${project.warranty_of_project_id ? `
               <div class="card" data-in="job" data-at="-1" style="border-color:#eab308;">
                 <h2 style="margin:0 0 8px;">Warranty job</h2>
                 <p class="subtitle" style="margin:0 0 8px;">This is a warranty job for ${project.warranty_original ? `<a class="link-quiet" href="/project.html?id=${escapeHtml(project.warranty_original.id)}">${escapeHtml(projectRef(project.warranty_original))}</a>` : 'a closed-out job'}.</p>
@@ -3567,7 +3533,56 @@
                 ${project.warranty_outcome ? `<p class="subtitle" style="margin-top:10px;">Closed out ${new Date(project.warranty_closed_at).toLocaleDateString('en-AU')} - ${{ no_bill: 'absorbed, no bill', manufacturer: 'billed to manufacturer', client: 'partly billed to client' }[project.warranty_outcome]}.</p>` : ''}
               </div>
               ` : ''}
-
+              ${!isStepQuote && Object.keys(project.template_answers || {}).length ? `<div class="card" id="pre-quote-card" data-in="job"><h2>Pre-quote information</h2>${templateAnswersSummaryHtml(project.proposal_template, project.template_answers)}</div>` : ''}
+              ${isStepQuote ? '' : '<div class="card" id="job-note-card" data-in="note"></div>'}
+              <div class="card" id="job-key-people" data-in="people" style="display:none;"></div>
+              </div>
+              <div class="job-col">
+              <div id="clock-here-card"></div>
+              ${project.job_number ? '<div class="card" id="job-photos-today" data-in="photos"></div><div class="card" id="job-gear-today"></div><div id="site-reports-mount" data-in="reports"></div>' : ''}
+              </div>` : ''}
+              <div class="job-col" id="job-office">
+              <div class="card job-shell">
+                <h2>Needs attention</h2>
+                ${project.service_price_job ? '' : '<div id="job-type-area" data-in="settings" style="margin:6px 0;"></div>'}
+                <div id="job-merge-area" data-in="settings" style="margin:6px 0;"></div>
+                <div id="summary-rate-card" data-in="settings" data-at="-1" style="margin:6px 0;"></div>
+                <div id="summary-ccew-line"></div>
+                <div id="summary-po-line">${project.job_number ? `<p class="subtitle">Loading purchase orders...</p>` : `<p class="subtitle">Purchase orders start once this quote is approved and becomes a job.</p>`}</div>
+              </div>
+              ${pricingVisible && !isQuoteFree && project.job_number ? jobCostBarsHtml(m) : ''}
+              ${pricingVisible ? jobSplitCardsHtml(m) : ''}
+              ${jobLabourCardHtml(m, pricingVisible)}
+              ${project.job_number && !editMode ? `
+              <div class="card" data-in="ccew" data-at="-1">
+                <h2>Compliance - CCEW</h2>
+                <p class="subtitle" style="margin-bottom:10px;">Submitted through the Building and Energy Commission's own website - upload the resulting certificate here for the record, or state why one isn't needed.</p>
+                <div id="ccew-section"></div>
+              </div>
+              ` : ''}
+              ${!editMode ? '<div id="assets-card" data-in="ccew"></div><div id="plan-schedule-card" data-in="ccew"></div>' : ''}
+              ${project.job_number && project.proposal_template === 'solar' && !editMode ? `
+              <div class="card" data-in="ccew">
+                <h2>Handover / STC details</h2>
+                <p class="subtitle" style="margin-bottom:10px;">Recorded once install is done - feeds the handover checklist${pricingVisible ? ' and, eventually, the Formbay STC lodgement' : ''}.</p>
+                <label style="margin-top:0">NMI</label>
+                <input id="hd-nmi" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" value="${escapeHtml(project.nmi || '')}" placeholder="National Metering Identifier" />
+                <p class="subtitle" style="margin-top:4px;">NMI: the 10 or 11 digit number on the power bill or meter box.</p>
+                <label>Panel serial numbers (one per line)</label>
+                <textarea id="hd-panel-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.panel_serial_numbers || '')}</textarea>
+                <label>Inverter serial numbers (one per line)</label>
+                <textarea id="hd-inverter-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.inverter_serial_numbers || '')}</textarea>
+                <button type="button" id="hd-save-btn" style="margin-top:10px;">Save</button>
+                <div id="hd-save-msg"></div>
+                ${pricingVisible ? `
+                <div style="margin-top:16px; padding-top:16px; border-top:0.5px solid var(--border);">
+                  <button type="button" class="secondary" id="handover-check-btn">Check handover checklist</button>
+                  <div id="handover-check-result" style="margin-top:12px;"></div>
+                </div>
+                ` : ''}
+              </div>
+              ` : ''}
+              ${!editMode ? '<div id="related-jobs-card" data-in="linked" data-at="-1"></div><div id="meetings-card" data-in="linked"></div>' : ''}
               ${pricingVisible && project.job_number && !project.warranty_of_project_id && !editMode ? `
               <div class="card" data-in="linked">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -3593,42 +3608,9 @@
                 <div id="warranty-jobs-msg"></div>
               </div>
               ` : ''}
-
-
-              <div class="card job-shell">
-                <h2>Needs attention</h2>
-                <div id="job-type-area" data-in="settings" style="margin:6px 0;"></div>
-                <div id="job-merge-area" data-in="${pricingVisible ? 'settings' : 'job'}" style="margin:6px 0;"></div>
-                <div id="summary-rate-card" data-in="settings" data-at="-1" style="margin:6px 0;"></div>
-                <div id="summary-ccew-line"></div>
-                <div id="summary-po-line">${project.job_number ? `<p class="subtitle">Loading purchase orders...</p>` : `<p class="subtitle">Purchase orders start once this quote is approved and becomes a job.</p>`}</div>
+              ${!editMode ? '<div id="job-latest"></div>' : ''}
               </div>
-
-              ${project.job_number && project.proposal_template === 'solar' && !editMode ? `
-              <div class="card" data-in="ccew">
-                <h2>Handover / STC details</h2>
-                <p class="subtitle" style="margin-bottom:10px;">Recorded once install is done - feeds the handover checklist${pricingVisible ? ' and, eventually, the Formbay STC lodgement' : ''}.</p>
-                <label style="margin-top:0">NMI</label>
-                <input id="hd-nmi" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" value="${escapeHtml(project.nmi || '')}" placeholder="National Metering Identifier" />
-                <p class="subtitle" style="margin-top:4px;">NMI: the 10 or 11 digit number on the power bill or meter box.</p>
-                <label>Panel serial numbers (one per line)</label>
-                <textarea id="hd-panel-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.panel_serial_numbers || '')}</textarea>
-                <label>Inverter serial numbers (one per line)</label>
-                <textarea id="hd-inverter-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.inverter_serial_numbers || '')}</textarea>
-                <button type="button" id="hd-save-btn" style="margin-top:10px;">Save</button>
-                <div id="hd-save-msg"></div>
-                ${pricingVisible ? `
-                <div style="margin-top:16px; padding-top:16px; border-top:0.5px solid var(--border);">
-                  <button type="button" class="secondary" id="handover-check-btn">Check handover checklist</button>
-                  <div id="handover-check-result" style="margin-top:12px;"></div>
-                </div>
-                ` : ''}
               </div>
-              ` : ''}
-
-              ${pricingVisible ? jobSplitCardsHtml(m) : ''}
-
-              ${jobLabourCardHtml(m, pricingVisible)}
             </div>
 
             <div class="settings-panel" id="panel-costcentres">
@@ -3920,14 +3902,6 @@
               </div>` : ''}
               ${isStepQuote ? '' : `
               <div class="card">
-                <h2>Notes</h2>
-                <p class="subtitle" style="margin-bottom:8px;">Background/context that sticks around regardless of how the job progresses - e.g. what a lead originally asked for. Not shown to the client.</p>
-                <textarea id="job-notes-text" placeholder="Internal notes...">${escapeHtml(project.notes || '')}</textarea>
-                <button type="button" class="secondary" id="job-notes-save-btn" style="margin-top:8px; font-size:12px; padding:6px 10px;">Save notes</button>
-                <div id="job-notes-msg"></div>
-              </div>
-
-              <div class="card">
                 <label style="display:flex; align-items:center; gap:8px; margin-top:0; font-weight:400;">
                   <input type="checkbox" id="proj-needs-visit" style="width:auto;" ${project.needs_site_visit ? 'checked' : ''} /> Needs a site visit
                 </label>
@@ -4037,7 +4011,7 @@
           </div>
         </div>
       `; });
-      drawJobTiles(editMode ? null : { project, m, office: pricingVisible }); // js/job-quick-bar.js, phones only (item 193)
+      drawJobTiles(editMode ? null : { project, m, office: pricingVisible }); // js/job-quick-bar.js (items 193, 197)
 
       // Item 32: each tab has its own address (?tab=photos and so on), so a refresh,
       // a shared link or a notification lands on it. replaceState, so Back still leaves the job.
@@ -4105,7 +4079,7 @@
         .catch(err => { document.getElementById('supplier-quotes-root').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
       if (document.getElementById('job-invoices-list')) tabLoaders.invoices = () => { loadJobInvoices(project); loadSm8Invoices(project.id); if (project.sm8_job_uuid) loadJsOnce('/js/sm8-invoiced.js?v=2', () => typeof renderSm8Invoiced === 'function').then(() => renderSm8Invoiced(project)).catch(err => console.error('sm8 invoiced:', err.message)); };
       if (document.getElementById('variation-records-list')) loadVariations(project.id);
-      loadJobTasks(project.id);
+      loadJobTasks(project.id, { isJob: !!project.job_number });
       initJobSearch(project, pricingVisible);
       initJobEmails(project);
       initJobSchedule(project, pricingVisible);
@@ -4156,7 +4130,6 @@
       if (document.getElementById('plan-schedule-card')) loadPlanScheduleCard(project);
       if (document.getElementById('related-jobs-card')) loadRelatedJobsCard(project);
       initJobQuickBar(project);
-      loadClockHereCard(project);
       if (document.getElementById('assets-card')) loadAssetsCard(project);
       if (document.getElementById('meetings-card')) loadMeetingsCard(project);
       applyOverheadsToCosts(project);
@@ -4226,24 +4199,6 @@
         }
       });
 
-      const jobNotesSaveBtn = document.getElementById('job-notes-save-btn');
-      if (jobNotesSaveBtn) jobNotesSaveBtn.addEventListener('click', async () => {
-        const msgEl = document.getElementById('job-notes-msg');
-        jobNotesSaveBtn.disabled = true;
-        jobNotesSaveBtn.textContent = 'Saving...';
-        try {
-          const notesVal = document.getElementById('job-notes-text').value.trim() || null;
-          const { error } = await supabaseClient.from('projects').update({ notes: notesVal }).eq('id', project.id);
-          if (error) throw error;
-          project.notes = notesVal;
-          msgEl.innerHTML = `<div class="success-box" style="margin-top:6px; font-size:12px;">Saved.</div>`;
-        } catch (err) {
-          msgEl.innerHTML = `<div class="error-box" style="margin-top:6px; font-size:12px;">${escapeHtml(friendlyError(err))}</div>`;
-        }
-        jobNotesSaveBtn.disabled = false;
-        jobNotesSaveBtn.textContent = 'Save notes';
-      });
-
       const needsVisitCheckbox = document.getElementById('proj-needs-visit');
       const inspectionArea = document.getElementById('proj-inspection-area');
       async function refreshProjectInspectionArea() {
@@ -4286,8 +4241,8 @@
       }
 
       renderJobRateCard(project, 'summary-rate-card').catch(err => console.error('charge rate chip:', err.message));
-      loadJsOnce('/js/job-merge.js?v=2', () => typeof renderJobMerge === 'function').then(() => renderJobMerge(project, 'job-merge-area')).catch(err => console.error('merge jobs:', err.message));
-      loadJsOnce('/js/job-type.js?v=4', () => typeof renderJobType === 'function').then(() => renderJobType(project, 'job-type-area')).catch(err => console.error('job type:', err.message));
+      loadJsOnce('/js/job-merge.js?v=3', () => typeof renderJobMerge === 'function').then(() => renderJobMerge(project, 'job-merge-area')).catch(err => console.error('merge jobs:', err.message));
+      loadJsOnce('/js/job-type.js?v=5', () => typeof renderJobType === 'function').then(() => renderJobType(project, 'job-type-area')).catch(err => console.error('job type:', err.message));
       loadJsOnce('/js/job-stage.js?v=1', () => typeof initJobStagePicker === 'function').then(() => initJobStagePicker(project)).catch(err => console.error('job stage:', err.message));
       const createWarrantyJobBtn = document.getElementById('create-warranty-job-btn');
       if (createWarrantyJobBtn) createWarrantyJobBtn.addEventListener('click', () => {
@@ -4296,41 +4251,6 @@
       document.querySelectorAll('.close-warranty-btn').forEach(btn => {
         btn.addEventListener('click', () => openCloseWarrantyJobPanel(btn.dataset.warrantyId, project));
       });
-
-      const installerSummaryBtn = document.getElementById('installer-summary-btn');
-      if (installerSummaryBtn) {
-        const textEl = document.getElementById('installer-summary-text');
-        const msgEl = document.getElementById('installer-summary-msg');
-        const stampEl = document.getElementById('installer-summary-stamp');
-        const showSummary = (data) => {
-          project.installer_summary = data.summary;
-          textEl.textContent = data.summary;
-          if (data.generated_at) { project.installer_summary_generated_at = data.generated_at; stampEl.textContent = 'Generated ' + new Date(data.generated_at).toLocaleString('en-AU'); }
-          installerSummaryBtn.textContent = 'Regenerate';
-        };
-        const run = async (opts, quiet) => {
-          installerSummaryBtn.disabled = true;
-          const label = installerSummaryBtn.textContent;
-          installerSummaryBtn.textContent = 'Writing...';
-          msgEl.innerHTML = '';
-          try {
-            const data = await requestInstallerSummary(project.id, opts);
-            if (!data.skipped) { showSummary(data); await logActivity('project', project.id, 'installer_summary_generated', 'Generated the installer job summary'); }
-            else installerSummaryBtn.textContent = label;
-          } catch (err) {
-            installerSummaryBtn.textContent = label;
-            if (!quiet) msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-            else textEl.innerHTML = '<span class="subtitle">Could not write the summary automatically. Press Generate summary to try again.</span>';
-          }
-          installerSummaryBtn.disabled = false;
-        };
-        installerSummaryBtn.addEventListener('click', () => {
-          if (!project.sow_text || !project.sow_text.trim()) { msgEl.innerHTML = '<div class="error-box">This job has no scope of works to summarise yet (it comes from step 4 of the quote).</div>'; return; }
-          run({ force: true }, false);
-        });
-        // A job with a scope of works but no summary yet gets one written automatically.
-        if (!project.installer_summary && project.sow_text && project.sow_text.trim()) run({ onlyIfStale: true }, true);
-      }
 
       // Emails the quote from sales@ through the app: makes a fresh quote PDF first (so it
       // matches the quote as it stands) and attaches it, with the view-and-accept button.
@@ -4396,7 +4316,7 @@
       if (document.getElementById('panel-quote')) wireQuoteSteps(project);
       if (document.getElementById('client-due-card') && project.portal_requested_at) loadJsOnce('/js/client-due.js?v=1', () => typeof initClientDue === 'function').then(() => initClientDue(project)); // item 74
       if (document.getElementById('referral-chip') && (project.referrer_client_id || project.lead_id)) loadJsOnce('/js/referral-chip.js?v=3', () => typeof initReferralChip === 'function').then(() => initReferralChip(project)); // item 74b
-      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=2', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
+      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=4', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
       if (document.getElementById('booking-notes-banner')) loadJsOnce('/js/booking-notes-banner.js?v=1', () => typeof initBookingNotesBanner === 'function').then(() => initBookingNotesBanner(project)).catch(() => {}); // booking notes on the Summary
       if (document.getElementById('job-window-card')) loadJsOnce('/js/job-window.js?v=5', () => typeof initJobWindow === 'function').then(() => initJobWindow(project)); // item 92
 
@@ -5255,7 +5175,6 @@
       let expanded = new Set();
 
       const goTab = (panel) => { const t = document.querySelector(`#job-tabs .settings-tab[data-panel="${panel}"]`); if (t) t.click(); };
-      const notesCard = () => (document.querySelector('[data-in="job"]') || document.querySelector('#panel-summary .card')).closest('.card');
       const flash = (el) => { if (!el) return; window.jobTiles?.reveal(el); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('js-flash'); void el.offsetWidth; el.classList.add('js-flash'); };
       const textModal = (title, text) => {
         const o = document.createElement('div');
@@ -5271,7 +5190,7 @@
         const [docs, photos, tasks, posts, comments, meetings, fieldNotes, assets, pos, varEntries, emailLinks] = await Promise.all([
           q(sb.from('project_documents').select('id, folder, file_path, file_name, mime_type, page_names, plan_summary').eq('project_id', pid).neq('folder', SM8_INVOICE_FOLDER)),
           q(sb.from('project_photos').select('id, url, caption, created_at').eq('project_id', pid).order('created_at', { ascending: false })),
-          q(sb.from('job_tasks').select('id, description, notes, parent_task_id, completed').eq('project_id', pid)),
+          q(sb.from('job_tasks').select('id, description, notes').eq('project_id', pid)),
           q(sb.from('feed_posts').select('id, message').eq('project_id', pid)),
           q(sb.from('feed_comments').select('id, post_id, message, feed_posts!inner(project_id)').eq('feed_posts.project_id', pid)),
           q(sb.from('meetings').select('id, title, notes, location').eq('project_id', pid)),
@@ -5308,15 +5227,13 @@
             if (img) { flash(img); if (img.classList.contains('site-photo-view')) img.click(); }
           });
         });
-        tasks.forEach(t => add('Tasks', t.description, [t.description, t.notes], () => {
-          goTab('summary'); flash(showJobTask(t.id, true));
-        }));
+        tasks.forEach(t => add('Tasks', t.description, [t.description, t.notes], () => { goTab('summary'); flash(showJobTask(t.id)); }));
         posts.forEach(p => add('Feed', p.message.length > 70 ? p.message.slice(0, 70) + '...' : p.message, [p.message], () => goTab('feed')));
         comments.forEach(c => add('Feed', 'Comment: ' + (c.message.length > 60 ? c.message.slice(0, 60) + '...' : c.message), [c.message], () => goTab('feed')));
         meetings.forEach(m => add('Meetings', m.title, [m.title, m.notes, m.location], () => { window.location.href = `/meetings.html?id=${m.id}`; }));
 
-        if (project.notes) add('Notes', 'Job notes', [project.notes], () => { goTab('summary'); flash(notesCard()); });
-        if (project.template_answers) { const t = jsCollectStrings(project.template_answers); if (t.length) add('Notes', 'Job questions and answers', t, () => { goTab('summary'); flash(notesCard()); }); }
+        if (project.notes) add('Notes', 'Job notes', [project.notes], () => { goTab('summary'); flash(document.getElementById('job-note-card')); });
+        if (project.template_answers) { const t = jsCollectStrings(project.template_answers); if (t.length) add('Notes', 'Job questions and answers', t, () => { goTab('summary'); flash(document.getElementById('pre-quote-card')); }); }
         if (project.installer_summary) add('Notes', 'Installer summary', [project.installer_summary], () => { goTab('summary'); flash(document.getElementById('installer-summary-text')); });
         if (project.sow_text) add('Notes', 'Scope of work', [project.sow_text], () => textModal('Scope of work', project.sow_text));
         add('Notes', 'Job details', [project.name, project.client_name, project.client_address, project.client_email, project.client_phone, project.nmi, project.panel_serial_numbers, project.inverter_serial_numbers], () => goTab('details'));
@@ -5409,701 +5326,6 @@
       });
       clearBtn.addEventListener('click', () => { input.value = ''; expanded = new Set(); run(); input.focus(); });
       document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) resultsEl.style.display = 'none'; });
-    }
-
-    // ---------- Job card checklist (Google Tasks style) ----------
-    // Tasks are grouped Prejob / Onsite / Handover. Each group has a quick-add
-    // line (type + Enter), tasks tick off with a checkbox (ticked ones drop
-    // into a collapsed "Completed" list and can be un-ticked), and tapping a
-    // task opens its details: title, notes, who, due date, star, subtasks,
-    // move up / down and delete. The full "+ Add task" panel is still there
-    // for the calendar / repeat / required-before-scheduling options.
-    let jtExpanded = new Set();
-    let jtDoneOpen = new Set();
-
-    function ensureJobTaskStyles() {
-      if (document.getElementById('jt-styles')) return;
-      const st = document.createElement('style');
-      st.id = 'jt-styles';
-      st.textContent = `
-        .jt-group { margin-bottom:18px; }
-        .jt-photos { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
-        .jt-photo { width:64px; height:64px; object-fit:cover; border-radius:6px; border:1px solid var(--border); cursor:pointer; }
-        .jt-video { display:flex; align-items:center; justify-content:center; background:#000; color:#fff; text-decoration:none; font-size:20px; }
-        .jt-photo-btn { font-size:13px; padding:6px 10px; border:1px solid var(--border); border-radius:8px; }
-        .jt-group h3 { font-size:14px; margin:0 0 6px; }
-        .jt-item { border-bottom:1px solid var(--border); }
-        .jt-item.sub { margin-left:30px; }
-        .jt-row { display:flex; align-items:flex-start; gap:4px; padding:9px 0; }
-        .jt-check-hit { flex:0 0 48px; align-self:stretch; display:flex; justify-content:center; align-items:flex-start; margin:-9px 0; padding:9px 0; min-height:44px; cursor:pointer; }
-        .jt-check { width:26px; height:26px; margin:0; padding:0; flex-shrink:0; cursor:pointer; }
-        .jt-main { flex:1; min-width:0; cursor:pointer; }
-        .jt-title { font-size:15px; color:var(--text); word-break:break-word; }
-        .jt-item.done .jt-title { text-decoration:line-through; color:var(--muted); }
-        .jt-meta { font-size:12px; color:var(--muted); margin-top:2px; }
-        .jt-star { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; padding:0; line-height:1; min-width:44px; min-height:44px; margin:-9px 0; display:inline-flex; align-items:center; justify-content:center; }
-        .jt-star.on { color:#e0a030; }
-        .jt-detail { padding:2px 0 12px 52px; display:grid; gap:8px; }
-        .jt-detail label { margin:0; font-size:12px; color:var(--muted); }
-        .jt-detail textarea { min-height:60px; }
-        .jt-detail .jt-req { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); cursor:pointer; }
-        .jt-detail .jt-req input { width:auto; margin:0; }
-        .jt-detail-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-        .jt-actions { display:flex; gap:6px; flex-wrap:wrap; }
-        .jt-actions button { font-size:12px; padding:5px 10px; }
-        .jt-quick { margin:4px 0 8px; }
-        .jt-done-toggle { background:none; border:none; color:var(--muted); font-size:13px; cursor:pointer; padding:6px 0; }
-        @media (max-width: 600px) { .jt-detail-row { grid-template-columns:1fr; } .jt-item.sub { margin-left:18px; } .jt-detail { padding-left:18px; } }
-      `;
-      document.head.appendChild(st);
-    }
-
-    const JT_GROUPS = [
-      { key: 'prejob', label: 'Prejob / office', types: ['prejob', 'quote'] },
-      { key: 'onsite', label: 'Onsite', types: ['onsite'] },
-      { key: 'handover', label: 'Handover (STC/compliance paperwork)', types: ['handover'] },
-      // Backlog 142: seen on site, for next time. Copied onto every open and future job at this address by the database.
-      { key: 'next_visit', label: 'Next visit at this site (goes onto every open and future job here)', types: [] },
-    ];
-
-    const jtGroupOf = (t) => t.for_next_visit ? 'next_visit' : (JT_GROUPS.find(g => g.types.includes(t.task_type)) || JT_GROUPS[0]).key;
-    // A next-visit task is saved as a prejob task with for_next_visit on.
-    const jtTypeFields = (groupKey) => groupKey === 'next_visit' ? { task_type: 'prejob', for_next_visit: true } : { task_type: groupKey, for_next_visit: false };
-
-    async function loadJobTasks(projectId, focusSelector) {
-      const listEl = document.getElementById('job-tasks-list');
-      if (!listEl) return;
-      ensureJobTaskStyles();
-
-      // Wired up unconditionally, before any early return below - otherwise
-      // a load error (e.g. job_tasks not migrated yet) leaves "+ Add task"
-      // silently unresponsive with no listener attached at all.
-      const addBtn = document.getElementById('add-task-btn');
-      if (addBtn) addBtn.onclick = () => openAddTaskPanel(projectId);
-
-      const [{ data: tasks, error }, { data: staff }, { data: taskPhotos }, { data: { session } }, myRole] = await Promise.all([
-        supabaseClient.from('job_tasks').select('*').eq('project_id', projectId).order('created_at', { ascending: true }),
-        supabaseClient.from('profiles').select('id, full_name, active'),
-        supabaseClient.from('project_photos').select('id, url, task_id').eq('project_id', projectId).not('task_id', 'is', null).order('created_at'),
-        supabaseClient.auth.getSession(),
-        getMyRole(),
-        loadUrgent(),
-      ]);
-      if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-
-      // A task carried from an earlier job shows that job's photos of it.
-      const carried = (tasks || []).filter(t => t.source_task_id);
-      const photos = taskPhotos || [];
-      if (carried.length) {
-        const { data: srcPhotos } = await supabaseClient.from('project_photos').select('id, url, task_id').in('task_id', carried.map(t => t.source_task_id)).order('created_at');
-        (srcPhotos || []).forEach(p => carried.filter(t => t.source_task_id === p.task_id).forEach(t => photos.push({ ...p, task_id: t.id })));
-      }
-      // canBook: only the people who can book (Admin, Finance, Sales) get the "Required before..." tick (item 159).
-      listEl._jt = { projectId, tasks: tasks || [], staff: staff || [], photos, userId: session?.user?.id || null, canBook: isPricingRole(myRole) };
-      bindJobTaskEvents(listEl);
-      renderJobTasks(listEl);
-      if (focusSelector) { const f = listEl.querySelector(focusSelector); if (f) f.focus(); }
-      // the task title box grows to fit (item 159); no box is open on first paint, so it loads alongside
-      loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').then(() => growBoxes(listEl), () => {});
-    }
-
-    // The Summary tab's task count, redrawn with the list so a tick or "Required" change shows at once.
-    function jtSummaryLine(tasks) {
-      const summaryEl = document.getElementById('summary-tasks-line');
-      if (!summaryEl) return;
-      const outstanding = tasks.filter(t => !t.completed && !t.for_next_visit);
-      const requiredOutstanding = outstanding.filter(t => t.required_before_scheduling);
-      summaryEl.innerHTML = !outstanding.length
-        ? `<p class="subtitle">No open tasks.</p>`
-        : `<p class="subtitle">${outstanding.length} task${outstanding.length === 1 ? '' : 's'} outstanding${requiredOutstanding.length ? `, <span style="color:var(--red);">${requiredOutstanding.length} required before scheduling</span>` : ''}.</p>`;
-    }
-
-    function jtSort(a, b) {
-      return (Number(b.starred) - Number(a.starred))
-        || ((a.sort_order ?? 1e9) - (b.sort_order ?? 1e9))
-        || String(a.created_at).localeCompare(String(b.created_at));
-    }
-
-    // Item 34: ticks, stars, assignees and due dates change on screen straight
-    // away and save in the background; a failed save flips back with a red note.
-    function renderJobTasks(listEl) {
-      listEl.innerHTML = jobTasksHtml(listEl);
-      jtSummaryLine(listEl._jt.tasks);
-      if (typeof growBoxes === 'function') growBoxes(listEl);
-      teUrgent.fill(listEl);
-    }
-
-    // Unfolds whatever hides a task and gives back its row (js/land-on.js, and the job search, which opens its details too)
-    function showJobTask(id, open) {
-      const listEl = document.getElementById('job-tasks-list');
-      const row = () => listEl.querySelector(`.jt-item[data-id="${id}"]`);
-      const t = listEl._jt && listEl._jt.tasks.find(x => x.id === id);
-      if (open) jtExpanded.add(id);
-      if (t && (open || !row())) {
-        const top = listEl._jt.tasks.find(x => x.id === t.parent_task_id) || t;
-        if (top !== t) jtExpanded.add(top.id);
-        if (top.completed) jtDoneOpen.add(jtGroupOf(top));
-        renderJobTasks(listEl);
-      }
-      return row() || listEl;
-    }
-
-    // Redraws one task's title and meta line only, leaving its open detail panel and focus alone.
-    function jtRefreshRow(listEl, id) {
-      const tmp = document.createElement('div');
-      tmp.innerHTML = jobTasksHtml(listEl);
-      const fresh = tmp.querySelector(`.jt-item[data-id="${id}"] > .jt-row .jt-main`);
-      const live = listEl.querySelector(`.jt-item[data-id="${id}"] > .jt-row .jt-main`);
-      if (fresh && live) live.replaceWith(fresh);
-    }
-
-    // Red note under a task row (anchor is an element or a task id). Cleared by the next redraw.
-    function jtShowError(listEl, anchor, message) {
-      listEl.querySelectorAll('.jt-err').forEach(el => el.remove());
-      const box = document.createElement('div');
-      box.className = 'error-box jt-err';
-      box.style.cssText = 'margin:4px 0 8px; font-size:13px;';
-      box.textContent = message;
-      const target = anchor instanceof Element ? anchor : listEl.querySelector(`.jt-item[data-id="${anchor}"] > .jt-row`);
-      if (target) target.after(box); else listEl.prepend(box);
-    }
-
-    function jobTasksHtml(listEl) {
-      const { tasks, staff, photos, canBook } = listEl._jt;
-      const photosOf = (id) => photos.filter(p => p.task_id === id);
-      const staffName = (id) => (staff.find(s => s.id === id) || {}).full_name || 'Someone';
-      const today = new Date(); today.setHours(0, 0, 0, 0);
-      const subsOf = (id) => tasks.filter(t => t.parent_task_id === id).sort((a, b) => (Number(a.completed) - Number(b.completed)) || jtSort(a, b));
-
-      function itemHtml(t, isSub) {
-        const subs = isSub ? [] : subsOf(t.id);
-        const who = t.assigned_to_user_id ? staffName(t.assigned_to_user_id) : t.assigned_to_role ? `Anyone in ${t.assigned_to_role}` : '';
-        const overdue = t.due_date && !t.completed && new Date(t.due_date + 'T00:00:00') < today;
-        const due = t.due_date ? new Date(t.due_date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
-        const bits = [];
-        if (who) bits.push(escapeHtml(who));
-        if (due) bits.push(`<span style="${overdue ? 'color:var(--red);' : ''}">Due ${due}</span>`);
-        if (subs.length) bits.push(`${subs.filter(s => s.completed).length}/${subs.length} subtasks`);
-        if (t.completed && t.completed_at) bits.push(`Done${t.completed_by ? ' by ' + escapeHtml(staffName(t.completed_by)) : ''} ${new Date(t.completed_at).toLocaleDateString('en-AU')}`);
-        const tPhotos = photosOf(t.id);
-        if (tPhotos.length) bits.push(`${tPhotos.length} photo${tPhotos.length === 1 ? '' : 's'}`);
-        if (t.notes) bits.push('Has notes');
-        if (t.recurrence) bits.push(`Repeats ${t.recurrence}`);
-        if (t.schedule_assignment_id) bits.push('On calendar');
-        if (t.required_before_scheduling && !t.completed) bits.push('<span style="color:var(--red);">Required before scheduling</span>');
-        if (t.urgent && !t.completed) bits.push(teUrgent.taskMark(t));
-        const open = jtExpanded.has(t.id);
-        return `
-          <div class="jt-item ${isSub ? 'sub' : ''} ${t.completed ? 'done' : ''}" data-id="${t.id}">
-            <div class="jt-row">
-              <label class="jt-check-hit" title="${t.completed ? 'Mark as not done' : 'Tick off'}"><input type="checkbox" class="jt-check" data-id="${t.id}" ${t.completed ? 'checked' : ''} /></label>
-              <div class="jt-main" data-toggle="${t.id}">
-                <div class="jt-title">${escapeHtml(t.description)}</div>
-                ${bits.length ? `<div class="jt-meta">${bits.join(' &middot; ')}</div>` : ''}
-              </div>
-              <button type="button" class="jt-star ${t.starred ? 'on' : ''}" data-act="star" data-id="${t.id}" title="${t.starred ? 'Remove star' : 'Star this task'}">${t.starred ? '&#9733;' : '&#9734;'}</button>
-            </div>
-            ${open ? `
-              <div class="jt-detail">
-                <div><label>Task</label><textarea class="jt-title-edit grow-box" rows="1" data-no-writing-help data-id="${t.id}">${escapeHtml(t.description)}</textarea></div>
-                ${canBook && !t.for_next_visit ? `<label class="jt-req"><input type="checkbox" class="jt-required" data-id="${t.id}" ${t.required_before_scheduling ? 'checked' : ''} /> Required before this job can be scheduled</label>` : ''}
-                <div><label>Notes</label><textarea class="jt-notes" data-id="${t.id}" placeholder="Add details...">${escapeHtml(t.notes || '')}</textarea></div>
-                <div class="jt-detail-row">
-                  <div><label>Assigned to</label><select class="jt-assign" data-id="${t.id}">
-                    <option value="">${t.assigned_to_role && !t.assigned_to_user_id ? 'Anyone in ' + escapeHtml(t.assigned_to_role) : 'Unassigned'}</option>
-                    ${staff.filter(s => s.active !== false || s.id === t.assigned_to_user_id).sort((a, b) => String(a.full_name).localeCompare(String(b.full_name))).map(s => `<option value="${s.id}" ${s.id === t.assigned_to_user_id ? 'selected' : ''}>${escapeHtml(s.full_name || 'Unnamed')}</option>`).join('')}
-                  </select></div>
-                  <div><label>Due date</label><input type="date" class="jt-due" data-id="${t.id}" value="${t.due_date || ''}" /></div>
-                </div>
-                ${teUrgent.taskEdit(t, listEl._jt.userId)}
-                <div><label>Photos</label>
-                  ${tPhotos.length ? `<div class="jt-photos">${tPhotos.map(p => isVideoUrl(p.url)
-                    ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener" class="jt-photo jt-video">&#9654;</a>`
-                    : `<img src="${supaImageVariant(p.url, 200, 60)}" class="jt-photo" data-act="task-photo-view" data-id="${t.id}" data-url="${escapeHtml(p.url)}" alt="" />`).join('')}</div>` : ''}
-                  <label class="secondary jt-photo-btn" style="display:inline-block; margin-top:4px; cursor:pointer;">&#128247; Add photo<input type="file" accept="image/*" multiple class="jt-photo-input" data-id="${t.id}" style="display:none;" /></label>
-                </div>
-                ${(() => {
-                  // Move: a subtask to another task (or out on its own); a
-                  // task with no subtasks of its own under another task.
-                  if (!isSub && subs.length) return '';
-                  const targets = tasks.filter(x => !x.parent_task_id && x.id !== t.id && x.id !== t.parent_task_id).sort(jtSort);
-                  if (!targets.length && !isSub) return '';
-                  return `<div><label>${isSub ? 'Move to another task' : 'Make it a subtask of'}</label><select class="jt-move" data-id="${t.id}">
-                    <option value="">${isSub ? 'Keep where it is' : 'Choose a task...'}</option>
-                    ${isSub ? '<option value="__top">Make it its own task</option>' : ''}
-                    ${targets.map(x => `<option value="${x.id}">${escapeHtml(x.description)}${x.completed ? ' (done)' : ''}</option>`).join('')}
-                  </select></div>`;
-                })()}
-                ${!isSub ? `<div><label>Subtasks</label>
-                  <input class="jt-sub-add" data-parent="${t.id}" placeholder="Add a subtask and press Enter" style="margin-top:4px;" /></div>` : ''}
-                <div class="jt-actions">
-                  <button type="button" class="secondary" data-act="up" data-id="${t.id}">Move up</button>
-                  <button type="button" class="secondary" data-act="down" data-id="${t.id}">Move down</button>
-                  <button type="button" class="secondary" data-act="delete" data-id="${t.id}">Delete</button>
-                </div>
-              </div>` : ''}
-            ${subs.map(s => itemHtml(s, true)).join('')}
-          </div>`;
-      }
-
-      return JT_GROUPS.map(g => {
-        const tops = tasks.filter(t => !t.parent_task_id && jtGroupOf(t) === g.key);
-        const openTops = tops.filter(t => !t.completed).sort(jtSort);
-        const doneTops = tops.filter(t => t.completed).sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || '')));
-        const showDone = jtDoneOpen.has(g.key);
-        return `
-          <div class="jt-group" data-group="${g.key}">
-            <h3>${g.label}</h3>
-            <input class="jt-quick" data-type="${g.key}" placeholder="+ Add a task and press Enter" />
-            ${openTops.map(t => itemHtml(t, false)).join('') || (doneTops.length ? '<p class="subtitle" style="margin:4px 0;">All done.</p>' : '<p class="subtitle" style="margin:4px 0;">None.</p>')}
-            ${doneTops.length ? `
-              <button type="button" class="jt-done-toggle" data-act="toggle-done" data-group="${g.key}">${showDone ? '&#9662;' : '&#9656;'} Completed (${doneTops.length})</button>
-              ${showDone ? doneTops.map(t => itemHtml(t, false)).join('') : ''}` : ''}
-          </div>`;
-      }).join('');
-    }
-
-    function bindJobTaskEvents(listEl) {
-      if (listEl._jtBound) return;
-      listEl._jtBound = true;
-      const state = () => listEl._jt;
-      const find = (id) => state().tasks.find(t => t.id === id);
-      const reload = (focus) => loadJobTasks(state().projectId, focus);
-      const save = async (id, fields) => {
-        try {
-          const { error } = await supabaseClient.from('job_tasks').update(fields).eq('id', id);
-          return error || null;
-        } catch (err) { return err; }
-      };
-      // Saves for one task run in order, so a quick tick then untick land in order.
-      const chains = new Map();
-      const queued = (id, fn) => {
-        const p = (chains.get(id) || Promise.resolve()).then(fn, fn);
-        chains.set(id, p);
-        return p;
-      };
-      const patch = async (id, fields) => {
-        const err = await save(id, fields);
-        if (err) jtShowError(listEl, id, 'Could not save that: ' + friendlyError(err));
-        return !err;
-      };
-      // Change on screen first, save in the background, flip back with a note if the save fails.
-      async function optimistic(t, fields, failText, rowOnly) {
-        const before = {};
-        Object.keys(fields).forEach(k => { before[k] = t[k]; });
-        Object.assign(t, fields);
-        const redraw = () => (rowOnly ? jtRefreshRow(listEl, t.id) : renderJobTasks(listEl));
-        redraw();
-        const err = await queued(t.id, () => save(t.id, fields));
-        if (err) {
-          Object.assign(t, before);
-          redraw();
-          jtShowError(listEl, t.id, failText + ': ' + friendlyError(err));
-        }
-        return !err;
-      }
-
-      async function setCompleted(t, done) {
-        const { projectId, tasks, userId } = state();
-        const fields = done ? { completed: true, completed_by: userId, completed_at: new Date().toISOString() } : { completed: false, completed_by: null, completed_at: null };
-        // A task is only done once every subtask is ticked (the database
-        // enforces this too, for every other place tasks get ticked).
-        const openSubs = done && !t.parent_task_id ? tasks.filter(x => x.parent_task_id === t.id && !x.completed) : [];
-        if (openSubs.length) {
-          jtExpanded.add(t.id);
-          renderJobTasks(listEl);
-          jtShowError(listEl, t.id, `Tick off its ${openSubs.length} open subtask${openSubs.length === 1 ? '' : 's'} first.`);
-          return;
-        }
-        // Reopening a subtask reopens its ticked parent too.
-        const parent = !done && t.parent_task_id ? tasks.find(p => p.id === t.parent_task_id && p.completed) : null;
-        const snap = (x) => ({ completed: x.completed, completed_by: x.completed_by, completed_at: x.completed_at });
-        const tBefore = snap(t), parentBefore = parent ? snap(parent) : null;
-        Object.assign(t, fields);
-        if (parent) Object.assign(parent, fields);
-        renderJobTasks(listEl);
-        const err = await queued(t.id, () => save(t.id, fields));
-        if (err) {
-          Object.assign(t, tBefore);
-          if (parent) Object.assign(parent, parentBefore);
-          renderJobTasks(listEl);
-          jtShowError(listEl, t.id, (done ? 'Could not tick that off: ' : 'Could not reopen that: ') + friendlyError(err));
-          return;
-        }
-        if (parent) {
-          const err2 = await queued(parent.id, () => save(parent.id, fields));
-          if (err2) {
-            Object.assign(parent, parentBefore);
-            renderJobTasks(listEl);
-            jtShowError(listEl, parent.id, 'Could not reopen the main task: ' + friendlyError(err2));
-          }
-        }
-        followUp(projectId, done ? 'task_completed' : 'task_reopened', `Task ${done ? 'completed' : 'reopened'}: ${t.description || ''}`);
-      }
-
-      // Follow-ups to a tick (activity log, then the header badge after the database's stage check) run
-      // without holding the screen.
-      async function followUp(projectId, action, text) {
-        try {
-          await logActivity('project', projectId, action, text);
-          await refreshStageBadge(projectId);
-        } catch (e) { console.error('Task follow-up failed:', e); }
-      }
-
-      // The header badge follows a stage move the database made (Awaiting Our Action to Ready to Book, handover; item 62)
-      async function refreshStageBadge(projectId) {
-        const badge = document.getElementById('pipeline-stage-badge');
-        if (!badge) return;
-        const { data: p } = await supabaseClient.from('projects').select('pipeline_stage').eq('id', projectId).maybeSingle();
-        if (p && p.pipeline_stage) { if (badge.tagName === 'SELECT') badge.value = p.pipeline_stage; else badge.textContent = pipelineStageLabel(p.pipeline_stage); } // a dropdown for pricing roles (js/job-stage.js)
-      }
-
-      // Item 159: a task can stop (or start) holding up the booking without being deleted. The database
-      // re-checks the job's stage on the change (job_tasks_sync_stage, item 62); the badge and the
-      // "required before scheduling" count follow.
-      async function setRequired(t, on) {
-        if (!(await optimistic(t, { required_before_scheduling: on }, 'Could not change that', true))) return false;
-        jtSummaryLine(state().tasks);
-        followUp(state().projectId, 'task_updated', `Task ${on ? 'now required' : 'no longer required'} before scheduling: ${t.description || ''}`);
-        return true;
-      }
-
-      async function addTask(description, groupKey, parentId) {
-        const { projectId, tasks, userId } = state();
-        const parent = parentId ? find(parentId) : null;
-        const siblings = tasks.filter(t => (t.parent_task_id || null) === (parentId || null) && (parent || jtGroupOf(t) === groupKey));
-        // Tasks made before ordering existed have no position yet - number
-        // them in their current order first so a new one lands at the bottom.
-        const ordered = siblings.slice().sort(jtSort);
-        if (ordered.some(t => t.sort_order == null)) {
-          await Promise.all(ordered.map((t, n) => supabaseClient.from('job_tasks').update({ sort_order: n + 1 }).eq('id', t.id)));
-          ordered.forEach((t, n) => { t.sort_order = n + 1; });
-        }
-        const max = ordered.reduce((m, t) => Math.max(m, t.sort_order ?? 0), 0);
-        const { error } = await supabaseClient.from('job_tasks').insert({
-          project_id: projectId, description, ...(parent ? { task_type: parent.task_type, for_next_visit: parent.for_next_visit } : jtTypeFields(groupKey)),
-          parent_task_id: parentId || null, sort_order: max + 1, created_by: userId,
-        });
-        if (error) throw error;
-        if (!parentId) await logActivity('project', projectId, 'task_added', `Task added: ${description}`);
-        if (parentId) jtExpanded.add(parentId);
-        await reload(parentId ? `.jt-sub-add[data-parent="${parentId}"]` : `.jt-quick[data-type="${groupKey}"]`);
-        return true;
-      }
-
-      async function move(t, dir) {
-        const { tasks } = state();
-        const sibs = tasks.filter(x => (x.parent_task_id || null) === (t.parent_task_id || null) && !x.completed && (t.parent_task_id || jtGroupOf(x) === jtGroupOf(t))).sort(jtSort);
-        const i = sibs.findIndex(x => x.id === t.id), j = i + dir;
-        if (i < 0 || j < 0 || j >= sibs.length) return;
-        [sibs[i], sibs[j]] = [sibs[j], sibs[i]];
-        // starred tasks always float to the top, so only reorder within that tier
-        await Promise.all(sibs.map((x, n) => (x.sort_order === n + 1 ? null : supabaseClient.from('job_tasks').update({ sort_order: n + 1 }).eq('id', x.id))));
-        await reload();
-      }
-
-      listEl.addEventListener('click', async (e) => {
-        const actEl = e.target.closest('[data-act]');
-        if (actEl) {
-          const act = actEl.dataset.act;
-          if (act === 'task-photo-view') {
-            const pics = state().photos.filter(p => p.task_id === actEl.dataset.id && !isVideoUrl(p.url)).map(p => p.url);
-            openPhotoLightbox(pics, Math.max(0, pics.indexOf(actEl.dataset.url)));
-            return;
-          }
-          if (act === 'toggle-done') {
-            const g = actEl.dataset.group;
-            if (jtDoneOpen.has(g)) jtDoneOpen.delete(g); else jtDoneOpen.add(g);
-            renderJobTasks(listEl);
-            return;
-          }
-          const t = find(actEl.dataset.id);
-          if (!t) return;
-          if (act === 'star') await optimistic(t, { starred: !t.starred }, 'Could not star that');
-          else if (act === 'up') await move(t, -1);
-          else if (act === 'down') await move(t, 1);
-          else if (act === 'delete') {
-            const subs = state().tasks.filter(x => x.parent_task_id === t.id).length;
-            if (!confirm(subs ? `Delete this task and its ${subs} subtask${subs === 1 ? '' : 's'}?` : 'Delete this task?')) return;
-            const { error } = await supabaseClient.from('job_tasks').delete().eq('id', t.id);
-            if (error) { jtShowError(listEl, t.id, 'Could not delete that: ' + friendlyError(error)); return; }
-            jtExpanded.delete(t.id);
-            await logActivity('project', state().projectId, 'task_deleted', `Task deleted: ${t.description || ''}`);
-            await reload();
-          }
-          return;
-        }
-        const tog = e.target.closest('[data-toggle]');
-        if (tog) {
-          const id = tog.dataset.toggle;
-          if (jtExpanded.has(id)) jtExpanded.delete(id); else jtExpanded.add(id);
-          renderJobTasks(listEl);
-        }
-      });
-
-      listEl.addEventListener('change', async (e) => {
-        const el = e.target;
-        const t = el.dataset.id ? find(el.dataset.id) : null;
-        if (!t) return;
-        if (el.classList.contains('jt-photo-input')) {
-          // A photo taken from a task is a normal site photo (Photos tab),
-          // captioned "#task <task>" and linked back to the task.
-          if (!el.files.length) return;
-          const label = el.closest('label');
-          label.firstChild.textContent = 'Uploading... ';
-          try {
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const urls = await uploadPhotos(el.files, state().projectId, 'site-photos');
-            const { error } = await supabaseClient.from('project_photos').insert(urls.map(url => ({
-              project_id: state().projectId, staff_id: user.id, url, task_id: t.id, caption: `#task ${t.description}`.slice(0, 200),
-            })));
-            if (error) throw error;
-            requestPhotoTags(state().projectId);
-            jtExpanded.add(t.id);
-            await reload();
-          } catch (err) {
-            alert('Could not save the photo: ' + friendlyError(err));
-            label.firstChild.textContent = 'Add photo ';
-          }
-          return;
-        }
-        if (el.classList.contains('jt-check')) await setCompleted(t, el.checked);
-        else if (el.classList.contains('jt-required')) { if (!(await setRequired(t, el.checked))) el.checked = !!t.required_before_scheduling; }
-        else if (el.classList.contains('jt-urgent')) { if (!(await optimistic(t, { urgent: el.checked }, 'Could not change that', true))) el.checked = !!t.urgent; teUrgent.fill(listEl); }
-        else if (el.classList.contains('jt-assign')) {
-          const ok = await optimistic(t, { assigned_to_user_id: el.value || null, assigned_to_role: el.value ? null : t.assigned_to_role }, 'Could not change who it is for', true);
-          if (!ok) el.value = t.assigned_to_user_id || '';
-          teUrgent.fill(listEl);
-        }
-        else if (el.classList.contains('jt-due')) {
-          const ok = await optimistic(t, { due_date: el.value || null }, 'Could not change the due date', true);
-          if (!ok) el.value = t.due_date || '';
-        }
-        else if (el.classList.contains('jt-move') && el.value) {
-          const parentId = el.value === '__top' ? null : el.value;
-          const siblings = state().tasks.filter(x => (x.parent_task_id || null) === parentId);
-          const fields = { parent_task_id: parentId, sort_order: Math.max(0, ...siblings.map(x => x.sort_order || 0)) + 1 };
-          // Out on its own it lands in the old parent's group (pre-job, on site...).
-          if (!parentId) { const old = find(t.parent_task_id); if (old) Object.assign(fields, { task_type: old.task_type, for_next_visit: old.for_next_visit }); }
-          else { const to = find(parentId); if (to) fields.for_next_visit = to.for_next_visit; }
-          if (await patch(t.id, fields)) {
-            if (parentId) jtExpanded.add(parentId);
-            jtExpanded.delete(t.id);
-            await reload();
-          }
-        }
-      });
-
-      listEl.addEventListener('keydown', async (e) => {
-        if (e.key !== 'Enter' || e.isComposing) return;
-        const el = e.target;
-        if (el.classList.contains('jt-quick') || el.classList.contains('jt-sub-add')) {
-          e.preventDefault();
-          const text = el.value.trim();
-          if (!text) return;
-          if (el.disabled) return;
-          el.disabled = true;
-          let ok = false;
-          try {
-            ok = await addTask(text, el.dataset.type, el.dataset.parent || null);
-          } catch (err) {
-            jtShowError(listEl, el, 'Could not add that: ' + friendlyError(err));
-          } finally {
-            // On success the list reloads (new empty box, focused); on failure this box keeps its text.
-            if (el.isConnected) { el.disabled = false; if (!ok) el.focus(); }
-          }
-        } else if (el.classList.contains('jt-title-edit')) { e.preventDefault(); el.blur(); }
-      });
-
-      // Notes / title save when you click away, without re-rendering (which
-      // would swallow whatever you clicked on next).
-      listEl.addEventListener('focusout', async (e) => {
-        const el = e.target;
-        const t = el.dataset && el.dataset.id ? find(el.dataset.id) : null;
-        if (!t) return;
-        if (el.classList.contains('jt-notes')) {
-          const v = el.value.trim() || null;
-          if (v !== (t.notes || null) && await patch(t.id, { notes: v })) t.notes = v;
-        } else if (el.classList.contains('jt-title-edit')) {
-          const v = el.value.trim();
-          if (!v) { el.value = t.description; return; }
-          if (v !== t.description && await patch(t.id, { description: v })) {
-            t.description = v;
-            const titleEl = listEl.querySelector(`.jt-item[data-id="${t.id}"] .jt-title`);
-            if (titleEl) titleEl.textContent = v;
-          }
-        }
-      });
-    }
-
-    async function openAddTaskPanel(projectId) {
-      const [{ data: staff }, { data: project }, myRole] = await Promise.all([
-        supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
-        supabaseClient.from('projects').select('job_number').eq('id', projectId).single(),
-        getMyRole(),
-        loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').catch(() => {}), // the description grows to fit (item 159)
-        loadUrgent(),
-      ]);
-      // A Schedule booking is a pricing-role write (schedule_assignments policy), so only they get the tick.
-      const canBook = isPricingRole(myRole);
-      const overlay = openModal(`
-          <h2>Add task</h2>
-          <label style="margin-top:0">Description</label>
-          <textarea id="at-desc" class="grow-box" rows="1" data-no-writing-help placeholder="e.g. Check POs and order stock"></textarea>
-          <label>Type</label>
-          <select id="at-task-type">
-            <option value="quote">Quote - required before this quote is sent</option>
-            <option value="prejob">Prejob - office / before install</option>
-            <option value="onsite">Onsite</option>
-            <option value="handover">Handover - STC/compliance paperwork after install</option>
-            <option value="next_visit">Next visit - seen on site, goes onto every open and future job at this address</option>
-          </select>
-          <label>Assign to</label>
-          <select id="at-assign-type">
-            <option value="none">Leave unassigned - anyone can pick it up</option>
-            <option value="person">A specific person</option>
-            <option value="role">A role</option>
-          </select>
-          <div id="at-person-section" style="display:none; margin-top:8px;">
-            <select id="at-person">${(staff || []).map(s => `<option value="${s.id}">${escapeHtml(s.full_name)}</option>`).join('')}</select>
-          </div>
-          <div id="at-role-section" style="display:none; margin-top:8px;">
-            <select id="at-role">
-              <option value="admin">Admin</option>
-              <option value="finance">Finance</option>
-              <option value="sales">Sales</option>
-              <option value="staff">Staff</option>
-            </select>
-          </div>
-          <label>Due date (optional)</label>
-          <input type="date" id="at-due-date" />
-          <label id="at-calendar-row" style="margin-top:14px; display:none; align-items:center; gap:8px;">
-            <input type="checkbox" id="at-add-to-calendar" style="width:auto;" /> Also put this on their Schedule for that date
-          </label>
-          <label style="display:flex; align-items:center; gap:8px; margin-top:10px;">
-            <input type="checkbox" id="at-recurring" style="width:auto;" /> Repeats
-          </label>
-          <div id="at-recurrence-section" style="display:none; margin-top:8px;">
-            <select id="at-recurrence">
-              <option value="daily">Daily</option>
-              <option value="weekly" selected>Weekly</option>
-              <option value="monthly">Monthly</option>
-            </select>
-            <p class="subtitle" id="at-recurrence-hint" style="margin:4px 0 0;"></p>
-          </div>
-          <label style="margin-top:14px; display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="at-required" style="width:auto;" /> Required before this job can be scheduled
-          </label>
-          <div style="margin-top:14px;">
-            <button id="at-save-btn">Add task</button>
-            <button type="button" class="secondary" id="at-cancel-btn">Cancel</button>
-          </div>
-          <div id="at-msg"></div>`, { maxWidth: 420 });
-
-      // "Add to calendar" only makes sense with a specific person and a
-      // date to schedule them on - shown as a plain label/checkbox rather
-      // than disabled, so it's obvious why it's hidden rather than looking
-      // broken.
-      function refreshCalendarRowVisibility() {
-        const assignType = overlay.querySelector('#at-assign-type').value;
-        const hasDate = !!overlay.querySelector('#at-due-date').value;
-        const show = canBook && assignType === 'person' && hasDate;
-        overlay.querySelector('#at-calendar-row').style.display = show ? 'flex' : 'none';
-        if (!show) overlay.querySelector('#at-add-to-calendar').checked = false;
-      }
-
-      overlay.querySelector('#at-assign-type').addEventListener('change', (e) => {
-        overlay.querySelector('#at-person-section').style.display = e.target.value === 'person' ? 'block' : 'none';
-        overlay.querySelector('#at-role-section').style.display = e.target.value === 'role' ? 'block' : 'none';
-        refreshCalendarRowVisibility();
-      });
-      overlay.querySelector('#at-due-date').addEventListener('change', refreshCalendarRowVisibility);
-      teUrgent.taskTick(overlay);
-
-      function refreshRecurrenceHint() {
-        const checked = overlay.querySelector('#at-recurring').checked;
-        overlay.querySelector('#at-recurrence-section').style.display = checked ? 'block' : 'none';
-        overlay.querySelector('#at-recurrence-hint').textContent = (checked && !overlay.querySelector('#at-due-date').value)
-          ? 'Set a due date above - the next occurrence is created that many days/weeks/months after it.' : '';
-      }
-      overlay.querySelector('#at-recurring').addEventListener('change', refreshRecurrenceHint);
-      overlay.querySelector('#at-due-date').addEventListener('input', refreshRecurrenceHint);
-
-      overlay.querySelector('#at-cancel-btn').addEventListener('click', () => overlay.remove());
-      overlay.querySelector('#at-save-btn').addEventListener('click', async () => {
-        const msg = overlay.querySelector('#at-msg');
-        const description = overlay.querySelector('#at-desc').value.trim();
-        if (!description) { msg.innerHTML = `<div class="error-box">Enter a description.</div>`; return; }
-        const assignType = overlay.querySelector('#at-assign-type').value;
-        const dueDate = overlay.querySelector('#at-due-date').value || null;
-        const addToCalendar = overlay.querySelector('#at-add-to-calendar').checked;
-        const personId = assignType === 'person' ? overlay.querySelector('#at-person').value : null;
-        const isRecurring = overlay.querySelector('#at-recurring').checked;
-        if (isRecurring && !dueDate) { msg.innerHTML = `<div class="error-box">A repeating task needs a due date to count forward from.</div>`; return; }
-
-        const saveBtn = overlay.querySelector('#at-save-btn');
-        saveBtn.disabled = true;
-        saveBtn.textContent = 'Adding...';
-        try {
-          const { data: { user } } = await supabaseClient.auth.getUser();
-
-          const bookIt = canBook && addToCalendar && personId && dueDate;
-          if (bookIt) {
-            const blocking = await requiredTasksBlockingSchedule(projectId);
-            if (blocking.length) {
-              msg.innerHTML = `<div class="error-box">This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done: ${escapeHtml(blocking.join('; '))}</div>`;
-              saveBtn.disabled = false;
-              saveBtn.textContent = 'Add task';
-              return;
-            }
-          }
-
-          // The task is saved first and the booking after it: a failed booking never loses the task,
-          // and a retry cannot book the person twice for a task that was never added.
-          const { data: task, error } = await supabaseClient.from('job_tasks').insert({
-            project_id: projectId,
-            description,
-            ...jtTypeFields(overlay.querySelector('#at-task-type').value),
-            assigned_to_user_id: personId,
-            assigned_to_role: assignType === 'role' ? overlay.querySelector('#at-role').value : null,
-            required_before_scheduling: overlay.querySelector('#at-task-type').value !== 'next_visit' && overlay.querySelector('#at-required').checked,
-            due_date: dueDate,
-            recurrence: isRecurring ? overlay.querySelector('#at-recurrence').value : null,
-            schedule_assignment_id: null,
-            urgent: teUrgent.ticked(overlay),
-            created_by: user.id,
-          }).select('id').single();
-          if (error) throw error;
-          const who = personId ? staff.find(s => s.id === personId)?.full_name : (assignType === 'role' ? overlay.querySelector('#at-role').value : null);
-          await logActivity('project', projectId, 'task_added', `Task added: ${description}${who ? ` (assigned to ${who})` : ''}`);
-
-          let bookErr = null;
-          if (bookIt) {
-            const { data: assignment, error: schedErr } = await supabaseClient
-              .from('schedule_assignments')
-              .insert({
-                staff_id: personId, project_id: projectId,
-                block_type: project?.job_number ? 'job' : 'site_visit',
-                assignment_date: dueDate, start_time: '07:00', end_time: '15:00',
-              })
-              .select('id')
-              .single();
-            bookErr = schedErr;
-            if (!bookErr) {
-              const { error: linkErr } = await supabaseClient.from('job_tasks').update({ schedule_assignment_id: assignment.id }).eq('id', task.id);
-              bookErr = linkErr;
-            }
-          }
-          overlay.remove();
-          await loadJobTasks(projectId);
-          // The task is in; only the booking failed, so say so instead of offering a retry that would add the task twice.
-          if (bookErr) showToast(`Task added, but it could not be put on the Schedule: ${friendlyError(bookErr)} Book it from the Schedule page.`, { error: true });
-        } catch (err) {
-          msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-          saveBtn.disabled = false;
-          saveBtn.textContent = 'Add task';
-        }
-      });
     }
 
     // The "Cost allocated" stat's accrued labour figure is a sum of real

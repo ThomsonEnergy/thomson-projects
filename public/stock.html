@@ -12,6 +12,8 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/motion.css?v=2" />
+<link rel="stylesheet" href="/css/stock-phone.css?v=1" media="(max-width: 900px)" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -40,11 +42,11 @@
 
     <div class="page-cols">
       <div class="page-col" style="flex-grow:2.4;">
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+    <div class="card st-main">
+      <div class="st-tools" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
         <input id="stock-search" placeholder="Search by name, category, or supplier..." style="max-width:320px;" />
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          <button class="secondary" id="stocktake-btn">Stocktake (Warehouse)</button>
+        <div class="st-buttons" style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button class="secondary" id="stocktake-btn"><span>Stocktake<span class="st-wide"> (Warehouse)</span></span></button>
           <button id="create-stock-po-btn">+ Create PO</button>
           <button class="secondary" id="suggest-restock-btn">Suggest restock PO</button>
           <button class="secondary" id="upload-pricelist-btn">Upload pricelist</button>
@@ -56,8 +58,8 @@
     </div>
       </div>
       <div class="page-col">
-    <div id="stock-checks"></div>
-    <div class="card">
+    <div id="stock-checks" data-in="checks"><!-- loading --></div>
+    <div class="card" data-in="pos">
       <h2>Stock purchase orders</h2>
       <p class="subtitle" style="margin-bottom:14px;">Purchase orders for general stock replenishment - not tied to any specific job.</p>
       <div id="stock-pos-list"><p class="subtitle">Loading...</p></div>
@@ -66,13 +68,14 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=192"></script>
+  <script src="/js/page-tiles.js?v=2" data-lines="/js/stock-phone.js?v=1"></script><!-- the phone layout (item 197) -->
+  <script src="/js/supabase-client.js?v=195"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allMaterials = [];
     let allSuppliers = [];
     let vehicleList = [];
-    let locationRows = [];
+    let locationRows = [], qtyAt = new Map(); // qtyAt: the same counts by part and place, for the list
     let lowFlags = [];
     let corrections = []; // last 90 days of count corrections, moves and prices (activity_log on the item)
     let drumRows = [];    // every cable drum (material_units): where it is and what is left on it (item 57)
@@ -116,13 +119,14 @@
     async function loadMaterials() {
       const listEl = document.getElementById('stock-list');
       const { data, error } = await supabaseClient.from('materials').select('*, suppliers(id, name)').order('name');
-      if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
+      if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; renderStockChecks(); return; }
       allMaterials = data || [];
 
       const { data: vehicles } = await supabaseClient.from('fleet_vehicles').select('id, vehicle_name, rego').eq('holds_stock', true).order('vehicle_name');
       vehicleList = vehicles || [];
       const { data: locations } = await supabaseClient.from('material_stock_by_location').select('*');
       locationRows = locations || [];
+      qtyAt = new Map(locationRows.map(r => [`${r.material_id} ${r.location_type === 'warehouse' ? 'warehouse' : r.vehicle_id}`, r.quantity]));
       drumRows = await loadDrums();
       myRole = await getMyRole();
       document.getElementById('add-material-btn').style.display = isPricingRole(myRole) ? '' : 'none'; // the database only lets pricing roles add by hand
@@ -138,17 +142,25 @@
       renderMaterials();
     }
 
-    function locationBreakdown(m) {
+    // Where an item is: the Warehouse first, then each van that holds stock, with what is on each drum of cable.
+    function stockPlaces(m) {
       const drum = stockIsDrumItem(m);
       const place = (loc, vehicleId, label) => {
-        const qty = locationRows.find(r => r.material_id === m.id && r.location_type === loc && (loc === 'warehouse' || r.vehicle_id === vehicleId))?.quantity || 0;
-        if (!drum) return `${escapeHtml(poQty(qty))} ${escapeHtml(label)}`;
-        const units = drumsAt(m.id, loc, vehicleId);
-        return `${escapeHtml(poQty(qty))}m ${escapeHtml(label)}${units.length ? ` (${escapeHtml(drumSummary(units, m.pack_qty).replace(/^[^:]*: /, ''))})` : ''}`;
+        const qty = qtyAt.get(`${m.id} ${vehicleId || 'warehouse'}`) || 0;
+        const units = drum ? drumsAt(m.id, loc, vehicleId) : [];
+        return { label, loc, qty: Number(qty), count: `${poQty(qty)}${drum ? 'm' : ''}`, drums: units.length ? ` (${drumSummary(units, m.pack_qty).replace(/^[^:]*: /, '')})` : '' };
       };
-      const parts = [place('warehouse', null, 'Warehouse')];
-      vehicleList.forEach(v => parts.push(place('vehicle', v.id, v.vehicle_name || v.rego)));
-      return parts.join(' &middot; ');
+      return [place('warehouse', null, 'Warehouse'), ...vehicleList.map(v => place('vehicle', v.id, v.vehicle_name || v.rego))];
+    }
+
+    const isBelowMinimum = (m) => Number(m.minimum_quantity) > 0 && Number(m.quantity_on_hand) < Number(m.minimum_quantity);
+    function stockChipsHtml(m) {
+      const lastFix = corrections.find(c => c.action === 'stock_count_corrected' && c.entity_id === m.id && new Date(c.created_at) > new Date(Date.now() - 30 * 86400000));
+      return [
+        m.needs_price ? '<span class="badge draft" style="color:var(--red);">Needs a price</span>' : '',
+        stockKindChip(m),
+        lastFix ? `<span class="badge draft" title="${escapeHtml(lastFix.description)}">Count corrected ${escapeHtml(dayText(lastFix.created_at))} by ${escapeHtml(lastFix.profiles?.full_name || 'someone')}</span>` : '',
+      ].filter(Boolean).join(' ');
     }
 
     function renderMaterials() {
@@ -159,9 +171,10 @@
         : allMaterials;
 
       const totalStockCost = allMaterials.reduce((s, m) => s + (Number(m.quantity_on_hand) || 0) * (Number(m.cost_price) || 0), 0);
-      const belowMinimumCount = allMaterials.filter(m => Number(m.minimum_quantity) > 0 && Number(m.quantity_on_hand) < Number(m.minimum_quantity)).length;
+      const belowMinimumCount = allMaterials.filter(isBelowMinimum).length;
       document.getElementById('stat-total-stock-cost').textContent = money(totalStockCost);
       document.getElementById('stat-below-minimum').textContent = belowMinimumCount;
+      document.getElementById('stat-below-minimum').dataset.count = belowMinimumCount; // red on a phone unless 0 (css/stock-phone.css)
 
       if (!filtered.length) { listEl.innerHTML = `<p class="subtitle">No materials yet - add one to get started.</p>`; return; }
 
@@ -174,13 +187,8 @@
 
       function stockRowsHtml(rows, showQtyCols) {
         return rows.map(m => {
-          const isBelowMin = Number(m.minimum_quantity) > 0 && Number(m.quantity_on_hand) < Number(m.minimum_quantity);
-          const lastFix = corrections.find(c => c.action === 'stock_count_corrected' && c.entity_id === m.id && new Date(c.created_at) > new Date(Date.now() - 30 * 86400000));
-          const chips = [
-            m.needs_price ? '<span class="badge draft" style="color:var(--red);">Needs a price</span>' : '',
-            stockKindChip(m),
-            lastFix ? `<span class="badge draft" title="${escapeHtml(lastFix.description)}">Count corrected ${escapeHtml(dayText(lastFix.created_at))} by ${escapeHtml(lastFix.profiles?.full_name || 'someone')}</span>` : '',
-          ].filter(Boolean).join(' ');
+          const isBelowMin = isBelowMinimum(m);
+          const chips = stockChipsHtml(m);
           return `
           <tr>
             <td data-label="Name">${escapeHtml(m.name)}${m.brand || m.part_number ? `<div class="subtitle" style="font-size:11px;">${escapeHtml([m.brand, m.part_number].filter(Boolean).join(' \u00b7 '))}</div>` : ''}${chips ? `<div style="margin-top:3px; display:flex; gap:4px; flex-wrap:wrap;">${chips}</div>` : ''}</td>
@@ -191,7 +199,7 @@
             ${showQtyCols ? `
               <td class="num" data-label="Qty" style="${isBelowMin ? 'color:var(--red); font-weight:600;' : ''}">
                 ${escapeHtml(poQty(m.quantity_on_hand))}${stockIsDrumItem(m) ? 'm' : ''}${isBelowMin ? ' &#9888;' : ''}
-                ${vehicleList.length || stockIsDrumItem(m) ? `<div class="subtitle" style="font-size:11px; font-weight:400;">${locationBreakdown(m)}</div>` : ''}
+                ${vehicleList.length || stockIsDrumItem(m) ? `<div class="subtitle" style="font-size:11px; font-weight:400;">${stockPlaces(m).map(p => escapeHtml(`${p.count} ${p.label}${p.drums}`)).join(' &middot; ')}</div>` : ''}
               </td>
               <td class="num" data-label="Minimum">${escapeHtml(m.minimum_quantity || '-')}</td>
             ` : ''}
@@ -202,22 +210,23 @@
         }).join('');
       }
 
+      const phone = window.stockPhone && stockPhone.on() ? stockPhone : null; // one line per part (js/stock-phone.js)
       listEl.innerHTML = `
-        <table class="responsive-stack">
+        ${phone ? phone.inStockHtml(inStock, q) : `<table class="responsive-stack">
           <thead><tr><th>Name</th><th>Category</th><th>Supplier</th><th class="num">Cost</th><th class="num">Sell</th><th class="num">Qty on hand</th><th class="num">Minimum</th><th></th></tr></thead>
           <tbody>
             ${inStock.length ? stockRowsHtml(inStock, true) : `<tr><td colspan="8"><p class="subtitle" style="margin:8px 0;">Nothing currently in stock${q ? ' matching that search' : ''}.</p></td></tr>`}
           </tbody>
-        </table>
+        </table>`}
         ${notStocked.length ? `
           <div style="margin-top:20px; padding-top:16px; border-top:0.5px solid var(--border);">
             <button type="button" class="secondary" id="not-stocked-toggle" style="font-size:13px;">Show ${notStocked.length} material${notStocked.length === 1 ? '' : 's'} not currently stocked &#9656;</button>
             <div id="not-stocked-section" style="display:none; margin-top:12px;">
               <p class="subtitle" style="margin-bottom:10px;">Priced for quoting/prebuilds, but nothing's physically on hand right now.</p>
-              <table class="responsive-stack">
+              ${phone ? phone.rowsHtml(notStocked) : `<table class="responsive-stack">
                 <thead><tr><th>Name</th><th>Category</th><th>Supplier</th><th class="num">Cost</th><th class="num">Sell</th><th></th></tr></thead>
                 <tbody>${stockRowsHtml(notStocked, false)}</tbody>
-              </table>
+              </table>`}
             </div>
           </div>` : ''}`;
 
@@ -517,7 +526,7 @@
     document.getElementById('suggest-restock-btn').addEventListener('click', openRestockPanel);
 
     async function openRestockPanel() {
-      const belowMinimum = allMaterials.filter(m => Number(m.minimum_quantity) > 0 && Number(m.quantity_on_hand) < Number(m.minimum_quantity));
+      const belowMinimum = allMaterials.filter(isBelowMinimum);
 
       const overlay = document.createElement('div');
       overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:100; padding:16px;';

@@ -1,10 +1,11 @@
 // Slim tiles on a phone (items 180 and 193): a section shows as one closed row (title, count, one
 // line, a button at the side) that opens on a tap. Phones only, up to 900 px; the look is css/tiles.css.
 // A tile closes only when it is tapped, so two can be read against each other; Home passes oneAtATime.
-//   makeTiles({ name, oneAtATime, anchor, changed })
+//   makeTiles({ name, oneAtATime, anchor, changed, everywhere })
 //     name        where this page keeps what is open, in this visit's own history entry (Back)
 //     anchor      an attribute on the rows inside a tile (data-post-id): Back returns to that row
 //     changed()   runs after a tile opens or closes
+//     everywhere  a laptop has them too (the job page: its closed lines, css/job-tiles.css)
 // The set it gives back:
 //   isPhone(), isOpen(key), openKeys(), tiles (key: element)
 //   add(el)                     makes <section class="card te-tile" data-tile data-title> with a .ht-body a tile
@@ -26,11 +27,11 @@
   const topOf = (el) => el.getBoundingClientRect().top;
   const headOf = (el) => el.querySelector('.ht-head');
 
-  function makeTiles({ name, oneAtATime = false, anchor = '', changed = () => {} }) {
+  function makeTiles({ name, oneAtATime = false, anchor = '', changed = () => {}, everywhere = false }) {
     const tiles = {};
     const onOpen = {};
     let slots = []; // where each gathered card came from
-    const isPhone = () => phone.matches;
+    const isPhone = () => everywhere || phone.matches;
     const isOpen = (key) => isPhone() && !!tiles[key] && tiles[key].classList.contains('open');
     const openKeys = () => Object.keys(tiles).filter(isOpen);
 

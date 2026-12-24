@@ -70,6 +70,7 @@
         <button type="button" class="mt-tab active" data-tab="meetings">Meetings</button>
         <button type="button" class="mt-tab" data-tab="followups" id="mt-tab-followups">Follow-ups</button>
       </div>
+      <div id="mt-today"></div>
       <div class="card" id="mt-meetings-card">
         <input id="mt-search" placeholder="Search meetings by title, notes or job..." autocomplete="off" style="margin-bottom:10px;" />
         <div id="mt-meetings"><p class="subtitle">Loading...</p></div>
@@ -90,10 +91,11 @@
     <div id="mt-detail-view" style="display:none;"></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=192"></script>
-  <script src="/js/urgent.js?v=2"></script>
+  <script src="/js/supabase-client.js?v=195"></script>
+  <script src="/js/urgent.js?v=3"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/meeting-recorder.js?v=2"></script>
+  <script src="/js/meeting-today.js?v=1"></script>
   <script>
     let me = null, myRole = 'staff', staff = [], staffById = {};
     let meetings = [];
@@ -211,6 +213,7 @@
 
     // ---------- list view ----------
     async function loadMeetings() {
+      showMeetingsToday(document.getElementById('mt-today'), { me, open: openMeeting }).catch(() => {}); // the list is what matters
       const { data, error } = await supabaseClient.from('meetings')
         .select('id, title, meeting_date, meeting_time, location, project_id, project_ids, notes, created_by, created_at, projects(id, name, job_number, quote_number), job_tasks(id, completed, followed_up_at)')
         .order('meeting_date', { ascending: false }).order('created_at', { ascending: false });
@@ -358,8 +361,9 @@
             note: `Follow up: ${t.description}`.slice(0, 200), assignment_date: t.due_date,
             start_time: `${pad2(h)}:${pad2(m)}`, end_time: `${pad2(endH)}:${pad2(m)}`,
           };
-          if (!(await confirmClearOfAway([booking]))) return false; // on their grey "Not available" time (item 145): asked first
-          const { data, error } = await supabaseClient.from('schedule_assignments').insert(booking).select('id').single();
+          const clear = await clearOfAway([booking]); // on their grey "Not available" time (item 145): asked first
+          if (!clear) return false;
+          const { data, error } = await supabaseClient.from('schedule_assignments').insert(clear[0]).select('id').single();
           if (error) throw error;
           await supabaseClient.from('job_tasks').update({ schedule_assignment_id: data.id }).eq('id', t.id);
           await refresh();
