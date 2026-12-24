@@ -216,7 +216,7 @@
         if (s.report) {
           const by = `<small>${esc((s.report.who || 'Someone').split(' ')[0])}, ${esc(timeOf(s.report.at))}</small>`;
           if (Number(s.materials) > 0) return line('green', 'Site report', 'Done', '');
-          if (reason('materials') && open !== 'materials') return line('amber', 'Site report', 'Done, no materials', by + said('materials'));
+          if (reason('materials') && open !== 'materials') return line('green', 'Site report', 'Done, no materials', by + said('materials'));
           return line('red', 'Site report', 'No materials', by + form('materials', 'No materials in the report. Why not?', 'e.g. Same rails and clips reused'));
         }
         if (open === 'report') return line('red', 'Site report', 'No report', form('report', 'Why not?', 'e.g. Only dropped off gear'));

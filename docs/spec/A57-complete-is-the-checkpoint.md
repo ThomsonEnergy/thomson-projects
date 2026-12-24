@@ -27,9 +27,9 @@ Nobody who is asked "How's the job?" can clock out until the photos, the site re
 
 ## The office (Admin, Finance, Sales)
 
-- **Home, Needs attention, "Not done as expected"** (`job_wrapups_missing`, `js/signoff-office.js`): newest first, five then Show more. What is missing, the reasons, who marked it and when, who was last on site, "Moved 3 times, first due 14 Dec". A line goes when the thing is there or a written reply explains it. There is no button to put it away.
+- **Home, Needs attention, "Not done as expected"** (`job_wrapups_missing`, `js/signoff-office.js`): newest first, five then Show more. What is missing, the reasons, who marked it and when, who was last on site, "Moved 3 times, first due 14 Dec". A line goes when the thing is there or a written reply explains it. **✓ Happy with that** (item 222, migration 20270302100000, `job_reasons_ok`) puts every reason on that job away for the whole office, with Undo; nobody loses a point. Left alone, a reason goes from Home by itself after 2 working days. No reason, an unanswered Ask, a CCEW, a Disconnect or Reconnect sheet and a job not signed off stay until they are sorted. "No materials" with a reason is never on Home and is green at clock-out.
 - **Ask** opens a draft that can be reworded. Send posts it in the job's Feed, tagged (`job_wrapup_ask`). Only a written reply answers it: a like or No reply needed leaves it waiting.
-- **The pill beside the job number** (`js/job-ready-pill.js`, `job_ready_state`): Ready to invoice, Ready with reasons, N missing, or Not complete yet. A tap opens the list and each row goes to where it is put right. It only tells, no invoice is stopped. Gone once the job is invoiced. Crew never see it.
+- **The pill beside the job number** (`js/job-ready-pill.js`, `job_ready_state`): Ready to invoice, Ready with notes (reasons nobody has ticked; each can be ticked there, and "no materials" is noted only when nobody logged any on the whole job), N missing, or Not complete yet. A tap opens the list and each row goes to where it is put right. It only tells, no invoice is stopped. Gone once the job is invoiced. Crew never see it.
 - **Site reports card:** one record a day: the report, who signed off, each line, the reasons, and any question and its answer.
 
 ## The CCEW card: `js/job-ccew.js`

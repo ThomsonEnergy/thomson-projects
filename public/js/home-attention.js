@@ -46,7 +46,7 @@ async function attentionItems(myUserId, myRole) {
   // Every check is independent, so they all go out at once; a failed
   // one just leaves its own lines out.
   const queries = {
-    signoffs: isPricing ? loadJsOnce('/js/signoff-office.js?v=2', () => !!window.signoffOffice).then(() => signoffOffice.missing()) : none,
+    signoffs: isPricing ? loadJsOnce('/js/signoff-office.js?v=3', () => !!window.signoffOffice).then(() => signoffOffice.missing()) : none,
     myTasks: supabaseClient.from('job_tasks').select('id').eq('completed', false).eq('for_next_visit', false)
       .or(`assigned_to_user_id.eq.${myUserId},assigned_to_role.eq.${myRole}`),
     meetingActs: supabaseClient.from('job_tasks')

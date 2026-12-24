@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **222**.
+62 open items. Next free item number: **223**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|

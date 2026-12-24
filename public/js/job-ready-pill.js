@@ -3,7 +3,8 @@
 // sheets, and each task that is due. A tap on a row goes to it, and a missing one has Ask (js/signoff-office.js).
 //   jobReadyPill(project)   draws it in #job-ready, on every draw of the job
 // Admin, Finance and Sales only (the database refuses anyone else), on a job somebody has worked on that is
-// not invoiced yet. Green: ready. Amber: ready, with reasons. Red: something is missing. Grey: not marked
+// not invoiced yet. Green: ready. Amber: ready, with notes to read (a reason was given and
+// nobody has ticked Happy with that, item 222). Red: something is missing. Grey: not marked
 // complete yet, so nothing is missing yet. It only tells: no invoice is stopped or changed by it.
 // Read when the job is drawn, when it is opened and after an Ask. A read that fails leaves it out.
 // Who calls it: project.html, which fetches it. Needs supabase-client.js, js/motion.js (fetched here) and
@@ -36,6 +37,8 @@
     .jr-row .so-ask:not(.open) { text-align: right; }
     .jr-row .so-ask.open, .jr-row .so-ask:has(.so-asked) { grid-column: 2 / -1; text-align: left; margin-top: 4px; }
     .jr-row .so-draft { margin-left: -26px; }
+    .jr-do { display: flex; flex-direction: column; align-items: flex-end; }
+    .jr-do:has(.so-ask.open), .jr-do:has(.so-asked), .jr-row .so-ask.jr-ok { grid-column: 2 / -1; align-items: stretch; text-align: left; }
     .jr-row .so-box { background: var(--surface); }
     .so-small { background: none; color: var(--link); padding: 4px 0 4px 10px; font-size: 14px; }
     .so-ask:has(.so-asked) > .so-small { padding-left: 0; }
@@ -60,7 +63,7 @@
     const count = (s) => state.rows.filter((r) => r.state === s).length, missing = count('cross'), reasons = count('amber');
     if (!state.complete) return ['wait', 'Not complete yet'];
     if (missing) return ['cross', `${missing} missing`];
-    return reasons ? ['amber', `Ready, ${reasons} reason${reasons === 1 ? '' : 's'}`] : ['tick', 'Ready to invoice'];
+    return reasons ? ['amber', `Ready, ${reasons} note${reasons === 1 ? '' : 's'}`] : ['tick', 'Ready to invoice'];
   }
   // What stands under a row's name
   function saidOf(r) {
@@ -70,7 +73,7 @@
     if (r.kind === 'tasks') return '';
     if (r.kind === 'task') return r.due ? `Task, due ${day(r.due)}` : 'Task';
     if (r.state === 'wait') return r.kind === 'report' ? 'Finished before site reports started' : 'Due when the job is complete';
-    if (r.state === 'tick') {
+    if (r.state === 'tick' && !r.ok_by) {
       if (r.kind === 'photos') return `${r.n} photo${r.n === 1 ? '' : 's'}`;
       if (r.kind === 'materials') return `${r.n} part${r.n === 1 ? '' : 's'}`;
       if (r.kind === 'report') return list(r.who && first(r.who), day(r.due));
@@ -84,9 +87,9 @@
   }
   function rowHtml(r, i) {
     const look = r.state === 'cross' && !state.complete ? 'wait' : r.state, said = saidOf(r), moved = signoffOffice.movedHtml({ ...r, new_date: null }); // the due date is the new one
-    const words = `${escapeHtml(signoffOffice.title(r))}${said ? `<small>${escapeHtml(said)}</small>` : ''}${r.reason ? `<small class="jr-why">${signoffOffice.quoted(r)}</small>` : ''}${moved ? `<small class="jr-why">${moved}</small>` : ''}`;
+    const words = `${escapeHtml(signoffOffice.title(r))}${said ? `<small>${escapeHtml(said)}</small>` : ''}${r.reason ? `<small class="${r.ok_by ? '' : 'jr-why'}">${signoffOffice.quoted(r)}</small>` : ''}${moved ? `<small class="jr-why">${moved}</small>` : ''}`;
     return `<div class="jr-row ${look}"><span class="jr-mark" aria-hidden="true">${MARKS[look]}</span>
-      ${r.kind === 'complete' ? `<div class="jr-go">${words}</div>` : `<button type="button" class="jr-go" data-row="${i}">${words}</button>`}${look === 'wait' || look === 'tick' ? '' : signoffOffice.askHtml(state, [r], { small: true })}</div>`;
+      ${r.kind === 'complete' ? `<div class="jr-go">${words}</div>` : `<button type="button" class="jr-go" data-row="${i}">${words}</button>`}${r.ok_by ? `<div class="so-ask jr-ok">${signoffOffice.okdHtml(r)}</div>` : look === 'wait' || look === 'tick' ? '' : `<div class="jr-do">${signoffOffice.okHtml(state, [r], { small: true })}${signoffOffice.askHtml(state, [r], { small: true })}</div>`}</div>`;
   }
 
   // ---------- reading and drawing ----------
@@ -184,7 +187,7 @@
       document.head.appendChild(s);
     }
     await Promise.all([
-      loadJsOnce('/js/signoff-office.js?v=2', () => !!window.signoffOffice).then(() => signoffOffice.ready()),
+      loadJsOnce('/js/signoff-office.js?v=3', () => !!window.signoffOffice).then(() => signoffOffice.ready()),
       loadJsOnce('/js/motion.js?v=3', () => typeof growFrom === 'function'),
     ]);
     draw(); // what was there before the job was drawn again, until the read is back
