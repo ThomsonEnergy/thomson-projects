@@ -24,14 +24,22 @@ async function maiIdb(fn) {
   try { const db = await maiDb(); return await new Promise((resolve, reject) => { const tx = db.transaction('chunks', 'readwrite'); const r = fn(tx.objectStore('chunks')); tx.oncomplete = () => resolve(r && r.result); tx.onerror = () => reject(tx.error); }); }
   catch (err) { return null; } // private mode etc. - recording still works, just without the safety copy
 }
-const maiPutChunk = (meetingId, seq, blob, mime) => maiIdb(s => s.put({ k: `${meetingId}|${String(seq).padStart(6, '0')}`, meetingId, seq, blob, mime }));
-async function maiGetChunks(meetingId) {
-  const rows = await maiIdb(s => s.index('meetingId').getAll(meetingId));
-  return (rows || []).sort((a, b) => a.seq - b.seq);
+// The parts are filed under the meeting and the moment that recording started, so one recording never
+// touches another (item 214). Parts from before that have no `rec`: together they count as one, 'old'.
+const maiPutChunk = (meetingId, rec, seq, blob) => maiIdb(s => s.put({ k: `${meetingId}|${rec.startedAt}|${String(seq).padStart(6, '0')}`, meetingId, rec: rec.startedAt, seq, blob, mime: rec.mime, ms: maiElapsed(rec) }));
+const maiParts = async (meetingId) => (await maiIdb(s => s.index('meetingId').getAll(meetingId))) || [];
+// This meeting's recordings still waiting on this device, oldest first: [{ id, mime, blob, ms }]
+async function maiWaiting(meetingId) {
+  const recs = new Map();
+  (await maiParts(meetingId)).sort((a, b) => a.seq - b.seq).forEach(p => { const id = p.rec || 'old'; recs.set(id, [...(recs.get(id) || []), p]); });
+  return [...recs].map(([id, parts]) => {
+    const mime = parts[0].mime || 'audio/webm';
+    return { id, mime, blob: new Blob(parts.map(p => p.blob), { type: mime }), ms: parts[parts.length - 1].ms || parts.length * 5000 };
+  }).sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
 }
-async function maiClearChunks(meetingId) {
-  const rows = await maiGetChunks(meetingId);
-  await maiIdb(s => { rows.forEach(r => s.delete(r.k)); });
+async function maiClearRecording(meetingId, recId) {
+  const parts = await maiParts(meetingId);
+  await maiIdb(s => { parts.filter(p => (p.rec || 'old') === recId).forEach(p => s.delete(p.k)); });
 }
 
 // ---------- helpers ----------
@@ -90,9 +98,10 @@ function ensureMaiStyles() {
 async function mountMeetingAi(el, meeting, opts) {
   ensureMaiStyles();
   if (mai && mai.poll) clearInterval(mai.poll);
-  mai = { el, meeting, opts, rec: null, poll: null, analysisRequested: false, audioUrl: null, trOpen: false, trFilter: '', saveTimer: null, busy: false };
-  const saved = await maiGetChunks(meeting.id);
-  mai.leftover = saved.length ? saved : null;
+  mai = { el, meeting, opts, rec: null, poll: null, analysisRequested: false, audioUrl: null, trOpen: false, trFilter: '', saveTimer: null, busy: false, waiting: [] };
+  const mine = mai;
+  mine.waiting = await maiWaiting(meeting.id);
+  if (mai !== mine) return; // left the meeting meanwhile
   maiRender();
   if (opts.autoRecord) maiStartRecording();
 }
@@ -106,6 +115,13 @@ function maiUnmount() {
   mai = null;
 }
 function maiIsRecording() { return !!(mai && mai.rec); }
+// Asked before leaving a meeting: true when nothing is recording, or they say yes.
+function maiMayLeave() {
+  if (!maiIsRecording()) return true;
+  return confirm(mai.rec.kept === false
+    ? 'The recording stops here, and this browser cannot keep it. To save it, press Cancel, then Stop and write up. Leave anyway?'
+    : 'The recording stops here. It stays on this device, so you can write it up later. Leave now?');
+}
 
 function maiStatus() { return mai.meeting.ai_status || null; }
 
@@ -117,13 +133,26 @@ function maiRender() {
   else if (mai.busy) html = `<h2 style="margin-top:0;">Record and write up</h2><p><span class="mai-spin"></span>${escapeHtml(mai.busy)}</p>`;
   else if (st === 'transcribing') html = `<h2 style="margin-top:0;">Record and write up</h2><p><span class="mai-spin"></span>Transcribing the recording. A one hour meeting takes a few minutes. You can leave this page and come back, it keeps going.</p>`;
   else if (st === 'transcribed' || st === 'analyzing') html = `<h2 style="margin-top:0;">Record and write up</h2><p><span class="mai-spin"></span>${st === 'transcribed' ? 'Transcript ready. Starting the AI write-up...' : 'Reading the transcript and drafting the notes and tasks. This takes a minute or two. You can leave this page and come back.'}</p>`;
-  else if (st === 'ready' && m.ai_draft) html = maiReviewHtml();
-  else if (st === 'approved') html = maiApprovedHtml();
+  else if (st === 'ready' && m.ai_draft) html = maiWaitingHtml() + maiReviewHtml();
+  else if (st === 'approved') html = maiWaitingHtml() + maiApprovedHtml();
   else html = maiIdleHtml();
   el.innerHTML = `<div class="card" id="mai-card">${html}</div>`;
   maiBind();
   maiSyncPolling();
   if (st === 'transcribed' && !mai.analysisRequested && !mai.busy && !mai.rec) maiStartAnalysis();
+}
+
+// One line for each recording still waiting on this device
+function maiWaitingHtml() {
+  return mai.waiting.map((w, i) => {
+    const when = w.id === 'old' ? 'earlier' : new Date(w.id).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
+    const long = w.ms < 60000 ? `${Math.max(1, Math.round(w.ms / 1000))} sec` : `${Math.round(w.ms / 60000)} min`;
+    return `<div class="success-box mai-waiting" style="margin:0 0 8px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+      <span style="flex:1 1 220px;">Recorded ${when}, about ${long}. Still on this device, not written up.</span>
+      <button type="button" data-write-up="${i}">Write it up</button>
+      <button type="button" class="secondary" data-drop="${i}" title="Hold to delete">Hold to delete</button>
+    </div>`;
+  }).join('');
 }
 
 function maiIdleHtml() {
@@ -135,7 +164,7 @@ function maiIdleHtml() {
     <h2 style="margin-top:0;">Record and write up</h2>
     ${err}
     <p class="subtitle" style="margin-top:0;">Record the meeting here and AI will transcribe it, write up the notes and draft the follow-up tasks (who said they would do what, and by when). You check and fix everything before anything is saved. ${jobs.length ? `It will only look at the ${jobs.length} job${jobs.length === 1 ? '' : 's'} linked above.` : '<strong>Link the jobs you will talk about above first</strong> so it can match tasks to them.'}</p>
-    ${mai.leftover ? `<div class="success-box" style="margin:0 0 12px;">There is an unsaved recording from earlier on this device (${mai.leftover.length} parts). <button type="button" id="mai-recover" style="margin-left:8px;">Process it</button> <button type="button" class="secondary" id="mai-discard">Discard</button></div>` : ''}
+    ${maiWaitingHtml()}
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" id="mai-record">&#9679; Record meeting</button>
       <button type="button" class="secondary" id="mai-upload-btn">Upload a recording</button>
@@ -241,10 +270,10 @@ async function maiStartRecording() {
   catch (err) { alert('Could not use the microphone: ' + (err.message || err.name) + '. Allow microphone access for this site and try again.'); return; }
   const mime = maiPickMime();
   const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
-  const rec = { recorder, stream, mime: recorder.mimeType || mime || 'audio/webm', chunks: [], seq: 0, paused: false, elapsed: 0, resumedAt: Date.now(), tick: null, ctx: null, wake: null };
+  const rec = { recorder, stream, mime: recorder.mimeType || mime || 'audio/webm', chunks: [], startedAt: Date.now(), paused: false, elapsed: 0, resumedAt: Date.now(), tick: null, ctx: null, wake: null };
   mai.rec = rec;
   const meetingId = mai.meeting.id;
-  recorder.ondataavailable = (e) => { if (e.data && e.data.size) { rec.chunks.push(e.data); maiPutChunk(meetingId, rec.seq++, e.data, rec.mime); } };
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) { rec.chunks.push(e.data); maiPutChunk(meetingId, rec, rec.chunks.length - 1, e.data).then(k => { rec.kept = k != null; }); } };
   recorder.onstop = () => maiFinishRecording(rec);
   recorder.start(5000);
   // level meter
@@ -281,36 +310,46 @@ function maiStopRecording() {
   if (rec.recorder.state !== 'inactive') rec.recorder.stop();
 }
 async function maiFinishRecording(rec) {
+  if (!mai || mai.rec !== rec) return; // left the meeting: it waits on this device
   maiStopStreams();
   window.onbeforeunload = null;
-  const meetingId = mai ? mai.meeting.id : null;
-  const blob = new Blob(rec.chunks, { type: rec.mime });
-  if (mai) { mai.rec = null; }
-  if (!mai || mai.meeting.id !== meetingId) return;
-  await maiProcessAudio(blob, maiExt(rec.mime), rec.mime);
+  mai.rec = null;
+  await maiProcessAudio(new Blob(rec.chunks, { type: rec.mime }), maiExt(rec.mime), rec.mime, rec.startedAt);
 }
-async function maiProcessAudio(blob, ext, mime) {
-  const m = mai.meeting;
-  mai.busy = `Uploading the recording (${(blob.size / 1048576).toFixed(1)} MB)...`; maiRender();
-  const path = `${m.id}/${Date.now()}.${ext}`;
-  const { error } = await supabaseClient.storage.from('meeting-audio').upload(path, blob, { contentType: mime || blob.type || 'audio/mpeg' });
-  if (error) {
-    mai.busy = false; maiRender();
-    alert('The upload failed: ' + error.message + '\n\nYour recording is still saved on this device. Use "Process it" to try again.');
-    mai.leftover = await maiGetChunks(m.id); maiRender();
-    return;
-  }
-  if (m.audio_path) supabaseClient.storage.from('meeting-audio').remove([m.audio_path]).then(() => {}, () => {});
-  await supabaseClient.from('meetings').update({ audio_path: path, transcript: null, ai_draft: null, ai_status: null, ai_error: null }).eq('id', m.id);
-  Object.assign(m, { audio_path: path, transcript: null, ai_draft: null, ai_status: null, ai_error: null });
-  await maiClearChunks(m.id); mai.leftover = null; mai.analysisRequested = false;
+// Uploads a recording as this meeting's one and starts the write-up. recId: which recording on this device
+// it is (nothing for a picked file). That one is cleared once the meeting has it; the others always stay.
+async function maiProcessAudio(blob, ext, mime, recId) {
+  const mine = mai, m = mine.meeting;
+  const stop = async (problem) => {
+    mine.busy = false;
+    mine.waiting = await maiWaiting(m.id);
+    if (mai === mine) maiRender();
+    if (!problem) return;
+    const next = !recId ? 'Nothing on the meeting has changed. Pick the file again to try again.'
+      : mine.waiting.some(w => w.id === recId) ? 'Your recording is still saved on this device. Press "Write it up" to try again.'
+        : 'This browser could not keep a copy of it.';
+    alert(`The upload failed: ${problem.message}\n\n${next}`);
+  };
+  mine.busy = `Uploading the recording (${(blob.size / 1048576).toFixed(1)} MB)...`; maiRender();
+  // it may have been recorded or written up on another device since this page opened
+  const { data: now } = await supabaseClient.from('meetings').select('audio_path, transcript, ai_draft').eq('id', m.id).maybeSingle();
+  if (now) Object.assign(m, now);
+  if (mai !== mine) return;
+  if ((m.audio_path || (m.transcript || []).length || m.ai_draft) && !confirm('This meeting already has a recording or a write-up. This one takes its place, and the old one is deleted. Tasks already made stay. Go ahead?')) return stop();
+  const path = `${m.id}/${Date.now()}.${ext}`, files = supabaseClient.storage.from('meeting-audio'), old = m.audio_path;
+  const { error } = await files.upload(path, blob, { contentType: mime || blob.type || 'audio/mpeg' }).catch(err => ({ error: err })); // no signal throws
+  if (error) return stop(error);
+  const fresh = { audio_path: path, transcript: null, ai_draft: null, ai_status: null, ai_error: null };
+  const { error: notOnMeeting } = await supabaseClient.from('meetings').update(fresh).eq('id', m.id).select('id').single();
+  if (notOnMeeting) { files.remove([path]).then(() => {}, () => {}); return stop(notOnMeeting); }
+  if (old) files.remove([old]).then(() => {}, () => {});
+  clearTimeout(mine.saveTimer); // an edit to the old draft must not be saved over this
+  Object.assign(m, fresh);
+  if (recId) await maiClearRecording(m.id, recId);
+  mine.waiting = await maiWaiting(m.id);
+  if (mai !== mine) return;
+  mine.analysisRequested = false;
   await maiStartTranscription();
-}
-async function maiRecover() {
-  const chunks = mai.leftover || [];
-  if (!chunks.length) return;
-  const mime = chunks[0].mime || 'audio/webm';
-  await maiProcessAudio(new Blob(chunks.map(c => c.blob), { type: mime }), maiExt(mime), mime);
 }
 
 // ---------- pasted transcript ----------
@@ -489,8 +528,14 @@ function maiBind() {
   on('mai-stop', maiStopRecording);
   on('mai-upload-btn', () => el.querySelector('#mai-file').click());
   on('mai-paste-btn', maiOpenPaste);
-  on('mai-recover', maiRecover);
-  on('mai-discard', async () => { if (!confirm('Delete that unsaved recording from this device?')) return; await maiClearChunks(mai.meeting.id); mai.leftover = null; maiRender(); });
+  el.querySelectorAll('[data-write-up]').forEach(b => b.addEventListener('click', () => { const w = mai.waiting[b.dataset.writeUp]; maiProcessAudio(w.blob, maiExt(w.mime), w.mime, w.id); }));
+  const drops = el.querySelectorAll('[data-drop]');
+  if (drops.length) loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function').then(() => drops.forEach(b => holdToConfirm(b, async () => {
+    const mine = mai;
+    await maiClearRecording(mine.meeting.id, mine.waiting[b.dataset.drop].id);
+    mine.waiting = await maiWaiting(mine.meeting.id);
+    if (mai === mine) maiRender();
+  })));
   on('mai-analyse', () => { mai.analysisRequested = false; maiStartAnalysis(); });
   on('mai-retranscribe', maiStartTranscription);
   on('mai-audio-btn', maiShowAudio);

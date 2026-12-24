@@ -93,7 +93,7 @@
   <script src="/js/supabase-client.js?v=193"></script>
   <script src="/js/urgent.js?v=2"></script>
   <script src="/js/theme.js?v=2"></script>
-  <script src="/js/meeting-recorder.js?v=2"></script>
+  <script src="/js/meeting-recorder.js?v=4"></script>
   <script>
     let me = null, myRole = 'staff', staff = [], staffById = {};
     let meetings = [];
@@ -520,7 +520,7 @@
       renderDetail(m, prefill || {});
     }
     function closeMeeting() {
-      if (typeof maiIsRecording === 'function' && maiIsRecording() && !confirm('A recording is in progress and would be lost. Leave anyway?')) return;
+      if (typeof maiMayLeave === 'function' && !maiMayLeave()) return;
       if (typeof maiUnmount === 'function') maiUnmount();
       // Opened from the list: step back to it (popstate shows the list) so the back swipe does not reopen the meeting.
       if (history.state && history.state.teMt) { history.back(); return; }
@@ -709,7 +709,7 @@
           }
           await openMeeting(null, { project });
         } else {
-          if (typeof maiIsRecording === 'function' && maiIsRecording() && !confirm('A recording is in progress and would be lost. Leave anyway?')) {
+          if (typeof maiMayLeave === 'function' && !maiMayLeave()) {
             history.pushState({ teMt: 1 }, '', currentMeeting ? `/meetings.html?id=${currentMeeting.id}` : '/meetings.html?new=1');
             return;
           }

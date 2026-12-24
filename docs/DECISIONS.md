@@ -10,7 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
-- 24 Dec 2026 (Cooper): item 214 planned, waiting on a yes: recording a meeting again while one is still waiting on the phone can lose the first one. Bug fix, one file and a message. Backlog 214.
+- 24 Dec 2026 (Cooper): item 214 built, live: each meeting recording waits on the phone on its own line, so recording again or uploading never loses the first, and no internet no longer hangs on Uploading. No migration. Spec A19.
 - 24 Dec 2026 (Cooper): item 17 is being built: 16 ease of use fixes (own next of kin and address, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and more). Backlog 17.
 - 24 Dec 2026 (Jasper): item 213 built (PR 1313, bug fix into `main`): on a price list job Admin and Finance can type Price each on the invoice and it saves, for that invoice only; Sales sees it locked. Detail in spec item 109.
 - 24 Dec 2026 (Cooper): item 211 built, straight to the live site (PR 1299, migration 20270222000000): task, booking, lead, chat, variation, call request and licence notifications land on the exact one with the amber spark. Spec A19.

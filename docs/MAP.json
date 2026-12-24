@@ -1078,6 +1078,7 @@
 ["js/feed.js","js/hold-confirm.js","l"],
 ["js/job-contacts.js","js/hold-confirm.js","l"],
 ["js/job-type.js","js/hold-confirm.js","l"],
+["js/meeting-recorder.js","js/hold-confirm.js","l"],
 ["js/supabase-client.js","js/invoice-actions.js","l"],
 ["js/supabase-client.js","js/invoice-claim.js","l"],
 ["js/invoice-actions.js","js/invoice-notes.js","l"],

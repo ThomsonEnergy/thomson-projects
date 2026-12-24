@@ -1,8 +1,6 @@
 # 214. Recording a meeting again can lose the first recording
 
-**Status:** Planned 24 Dec 2026, waiting on a yes. Bug fix. Found while building item 17.
-
-**Stage:** waiting on you
+**Status:** Built 24 Dec 2026, live on `main`. Spec A19. Found while building item 17.
 
 **By:** Cooper
 
@@ -19,6 +17,8 @@
 3. **Each waiting recording has its own line,** in place of the one box with a count of parts: "Recorded 24 Dec, 10:42 am, about 34 min", with Write it up and Delete. Recordings already waiting on a phone today still show and still send.
 4. **Writing one up when the meeting already has a recording asks first,** because it takes that one's place, as it does today without a word.
 5. **The leave message tells the truth:** "The recording stops here. It stays on this device, so you can write it up later."
+
+6. **Found while testing:** with no internet the upload threw an error, so the page stayed on "Uploading..." for good. It now says so and the recording waits. If the meeting itself cannot be saved after the upload, the recording is kept too.
 
 Not in it: sending a waiting recording by itself when the meeting opens. It could send one that someone left on purpose, or half of one still being recorded in another tab. Joining two recordings into one write-up is also left out. Sound already written over cannot be brought back.
 

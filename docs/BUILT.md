@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-139 built items, newest number first.
+140 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 214 | [Recording a meeting again can lose the first recording](archive/backlog/214-recording-a-meeting-twice.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found while building item 17. |
 | 213 | [Price list job: a typed invoice price sticks](archive/backlog/213-price-sticks.md) | Jasper | Built 24 Dec 2026 (Jasper), live on `main` (PR 1313). Written up in `docs/spec/item-109-price-list-jobs.md`. |
 | 211 | [Every notification lands on the thing it is about](archive/backlog/211-every-notification-lands-on-its-thing.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1299). Spec A19. |
 | 210 | [A spark runs around the comment you land on](archive/backlog/210-spark-runs-around-the-comment.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. |
