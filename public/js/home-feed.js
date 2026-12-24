@@ -1,8 +1,10 @@
 // Home > Company feed (item 180). On a laptop the feed shows straight away. On a phone it is a slim
 // tile (js/home-tiles.js): closed, it reads only the latest post and how many are new; js/feed.js and
 // the posts load when it is opened.
-//   homeFeed({ myUserId, isAdmin, onRead }) gives back { open, showLatest }
+//   homeFeed({ myUserId, isAdmin, onRead }) gives back { open, answered, showLatest }
 //     open(again)              shows the feed; opened before, it reads it again only when that is due
+//     answered(postId)         a reply went on that post from the tags tile: read again now, or for a closed
+//                              tile when it is next opened
 //     showLatest({ keep })     what the closed tile says. keep: a refresh, so when the read fails what is
 //                              on screen stays
 //     onRead()                 runs each time the posts are on screen, a comment just sent included
@@ -44,6 +46,12 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
     if (due) await load(true);
   }
 
+  function answered(postId) {
+    if (!list.querySelector(`[data-post-id="${postId}"]`)) return;
+    if (homeTiles.isPhone() && homeTiles.openKey() !== 'feed') loadedAt = 0;
+    else open(true);
+  }
+
   const seenUpTo = (post) => lsSet(SEEN_KEY, { u: myUserId, t: post ? post.created_at : '1970-01-01T00:00:00Z' });
   async function showLatest({ keep = false } = {}) {
     if (!homeTiles.isPhone()) return;
@@ -79,5 +87,5 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
           : 'No posts yet, be the first',
     });
   }
-  return { open, showLatest };
+  return { open, answered, showLatest };
 }

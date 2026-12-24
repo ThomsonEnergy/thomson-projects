@@ -9,13 +9,13 @@
 // supabase-client.js (supabaseClient, escapeHtml, projectNumberOnly, friendlyError, showToast) and, for the
 // tile, js/tag-light.js. Its look is in css/home.css.
 // Reads rpc tags_to_answer (the person's own open tags, oldest first, an urgent one only once it is Seen).
-// Writes feed_comments, and feed_mentions.answered_at and seen_at (their own rows, held by the table's policy).
+// Writes feed_comments (edit_feed_comment when a send tried again has new words), and feed_mentions.answered_at and seen_at (their own rows, held by the table's policy).
 const tagsWaiting = (n) => `${n} tag${n === 1 ? '' : 's'} to answer`;
 
 function homeTags({ el, userId, onAnswered = () => {} }) {
   const SMALL = 3;
   let tags = [], more = location.hash === '#tags', openId = '', busy = false, asked = 0;
-  const drafts = {}; // tag id: { words, sent: the words last tried, id: the comment's id for them }
+  const drafts = {}; // tag id: { words, id: its comment's id, sent: the words first tried under it }
 
   const wordsOf = (t) => (t.words || '').trim() || 'Tagged you in photos';
   const hrefOf = (t) => `${t.project ? `/project.html?id=${t.project.id}&tab=feed&` : '/home.html?'}post=${t.post_id}${t.comment_id ? `&comment=${t.comment_id}` : ''}`;
@@ -73,12 +73,16 @@ function homeTags({ el, userId, onAnswered = () => {} }) {
   async function save(form, write, done) {
     if (busy) return;
     busy = true;
-    form.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    const lock = (on) => {
+      form.querySelectorAll('button').forEach((b) => { b.disabled = on; });
+      form.querySelector('.tg-text').readOnly = on;
+    };
+    lock(true);
     form.querySelector('.tg-msg').textContent = '';
     const { error } = await write();
     asked++; // a read that set out before this still has the old list
     if (error) {
-      form.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      lock(false);
       form.querySelector('.tg-msg').textContent = friendlyError(error);
     } else await done();
     busy = false;
@@ -86,11 +90,12 @@ function homeTags({ el, userId, onAnswered = () => {} }) {
   function send(t, form) {
     const draft = drafts[t.id] || {}, words = (draft.words || '').trim();
     if (!words) { focus(); return; }
-    // the same words tried again keep their id, so a send that did get there is not posted twice
-    if (draft.sent !== words) Object.assign(draft, { sent: words, id: crypto.randomUUID() });
+    // tried again, it keeps its id: a send that did get there is not posted twice, only its words change
+    if (!draft.id) Object.assign(draft, { id: crypto.randomUUID(), sent: words });
     save(form, async () => {
       const res = await supabaseClient.from('feed_comments').insert({ id: draft.id, post_id: t.post_id, author_id: userId, message: words });
-      return res.error && res.error.code === '23505' ? { error: null } : res;
+      if (!res.error || res.error.code !== '23505') return res;
+      return words === draft.sent ? { error: null } : supabaseClient.rpc('edit_feed_comment', { p_comment: draft.id, p_message: words });
     }, async () => {
       delete drafts[t.id];
       await answered((x) => x.post_id === t.post_id);
