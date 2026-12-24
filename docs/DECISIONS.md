@@ -10,6 +10,9 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 219 is built now, ahead of its Hold on 165 and 217: it only changes version numbers in the pages they share. Jasper's step for item 220 is in `docs/OWNER_TODOS.md`.
+- 24 Dec 2026 (Cooper): item 218 gets a small Ready to invoice pill beside the job number for the office; a tap opens a tick, cross or reason for complete, photos, report, materials, CCEW and tasks. It never blocks an invoice. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 218: Ask opens a draft he can reword before Send, it goes in the job's Feed, and only a written reply answers it (a Like does not, unlike other tags). Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): yes to item 219, ready to build: hold to swap between jobs at one site. Item 218's lock on Switch job lets a same-site swap through and checks every job at the last clock-out. 219 goes live only with Jasper's item 220 (the break question).
 - 24 Dec 2026 (Cooper): yes to overdue tasks in item 218: asked at clock-out with today's, a reason plus a new date filled in by itself (next booked day on the job), and the office sees how often one was moved. Backlog 218.
 - 24 Dec 2026 (Cooper): new item 219: other jobs at this site on the clocked in card, hold one second to swap, and clock-out catches a forgotten swap. Mock-up added. Waiting on his yes. New item 220 for Jasper: the break question counts the whole day, not one job.
@@ -68,5 +71,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 24 Dec 2026 (Cooper): item 204 also gets a "Regular hours" button at the top of the Schedule: the crew's odd days in one list, tap a person to change theirs. Mock-up added. Waiting on his yes.
 - 24 Dec 2026 (Cooper): items 204 and 205: times read am and pm, never 24 hour. The time boxes are a list of times, because the browser's own box follows each device's setting. Mock-ups redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 204: regular hours start at 6:00 to 4:00 on every day, the same as the Schedule, so only the odd days are typed. Job bookings still start at 7:00 to 3:30. Mock-up redrawn. Waiting on his yes.
-- 24 Dec 2026 (Cooper): item 205: the + Group panel gets two buttons, Just once and Recurring (opens on Just once), and Book says which it will do. Mock-up redrawn. Waiting on his yes.
-- 24 Dec 2026 (Cooper): item 206 redrawn: a small yellow "Tags to answer" tile on Home, oldest three, More scrolls inside the box, traffic light by working day (today green, 1 yellow, 2 or more red), reply in place. Mock-ups for 204, 205 and 206 in `docs/mockups/`. Waiting on his yes.
