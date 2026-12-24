@@ -1,8 +1,8 @@
 # 218. Complete is the checkpoint
 
-**Status:** Approved 24 Dec 2026 (Cooper). Ready to build.
+**Status:** Building in `claude/practical-knuth-udu7w6`.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 

@@ -1,8 +1,8 @@
 # 182. Job sign-off record on the employee card
 
-**Status:** Approved 24 Dec 2026 (Cooper). Ready to build.
+**Status:** Building in `claude/practical-knuth-udu7w6`. After 218.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
