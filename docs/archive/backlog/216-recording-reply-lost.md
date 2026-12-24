@@ -1,8 +1,6 @@
 # 216. A lost reply never breaks a meeting recording
 
-**Status:** Planned 24 Dec 2026, waiting on a yes. Bug fix. Found by the review of item 215, older than items 214 and 215.
-
-**Stage:** waiting on you
+**Status:** Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 215, older than items 214 and 215.
 
 **By:** Cooper
 
