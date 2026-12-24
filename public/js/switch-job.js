@@ -10,7 +10,9 @@
 //     entry: the open time_entries row, as for openClockOutModal; onDone: once the switch is done.
 
 function jobSwitchPanel(entry, onDone) {
+  if (document.getElementById('switch-job-overlay')) return; // tapped twice while this file was on its way
   const overlay = document.createElement('div');
+  overlay.id = 'switch-job-overlay';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:16px;';
   document.body.appendChild(overlay);
 

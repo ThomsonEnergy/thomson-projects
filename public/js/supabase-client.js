@@ -3877,6 +3877,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     }
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
+    let resplit = null; // puts the stages' split right when the time for another job stayed here after all
     // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
     let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
 
@@ -3885,7 +3886,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     } else if (!doingSplit) {
       const carryFields = {};
       if (chosenCentres.length === 1) { carryFields.cost_centre_id = chosenCentres[0]; carryFields.selected_cost_centre_ids = null; }
-      else { carryFields.cost_centre_id = null; carryFields.selected_cost_centre_ids = null; }
+      else { carryFields.cost_centre_id = null; carryFields.selected_cost_centre_ids = chosenCentres.length ? chosenCentres : null; } // two or more: other jobs at the site take all of it
       const { error } = await clockOutActiveEntry(entry, { clockOutIso: state.outIso, carryFields, onceFields });
       saveError = error;
     } else {
@@ -3899,17 +3900,18 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const totalMin = Math.round((new Date(segments[0].clock_out) - new Date(segments[0].clock_in)) / 60000);
       // what other jobs at the site take off the end is not the stages' to share: it sits on the last one until site.save
       const later = Math.round((new Date(state.outIso) - new Date(segments[0].clock_out)) / 60000);
-      const shareMin = totalMin - Math.max(0, (site ? site.takenFromLast(state.outIso) : 0) - later);
-      const rows = [];
-      let cursor = new Date(segments[0].clock_in);
-      splitCentres.forEach((c, i) => {
-        const isLast = i === splitCentres.length - 1;
-        const minutes = isLast ? totalMin - rows.reduce((s, r) => s + r.minutes, 0) : Math.round(shareMin * splitPercentages[i] / 100);
-        const segStart = new Date(cursor);
-        const segEnd = new Date(cursor.getTime() + minutes * 60000);
-        rows.push({ minutes, clock_in: segStart.toISOString(), clock_out: segEnd.toISOString(), cost_centre_id: c.id });
-        cursor = segEnd;
-      });
+      const taken = Math.max(0, (site ? site.takenFromLast(state.outIso) : 0) - later);
+      const cut = (shareMin) => {
+        let at = new Date(segments[0].clock_in).getTime(), left = totalMin;
+        return splitCentres.map((c, i) => {
+          const minutes = i === splitCentres.length - 1 ? left : Math.round(shareMin * splitPercentages[i] / 100);
+          left -= minutes;
+          return { minutes, clock_in: new Date(at).toISOString(), clock_out: new Date(at += minutes * 60000).toISOString(), cost_centre_id: c.id };
+        });
+      };
+      const rows = cut(totalMin - taken);
+      if (taken) resplit = () => Promise.all(cut(totalMin).map((r, i) => supabaseClient.from('time_entries').update({ clock_in: r.clock_in, clock_out: r.clock_out })
+        .eq('staff_id', entry.staff_id).eq('project_id', entry.project_id).eq('cost_centre_id', r.cost_centre_id).eq('clock_in', rows[i].clock_in)));
 
       // The open entry becomes the first stage's segment (updated, never
       // deleted: deleting an open entry fires sync_project_booked and can
@@ -3954,7 +3956,10 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       if (msg) msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(saveError))}</div>`;
       return;
     }
-    if (site) await site.save(overlay, state.outIso, state.nights);
+    if (site && !(await site.save(overlay, state.outIso, state.nights)) && resplit) {
+      const failed = (await resplit()).find(r => r.error);
+      if (failed) showToast('The split between stages did not save. Check it in Timesheets.', { error: true, ms: 8000 });
+    }
     worked = jobsWorked();
     toAsk = worked.slice();
     await askNextJob();

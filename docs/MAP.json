@@ -2335,6 +2335,7 @@
 ["js/my-week.js","t:cost_centres","r"],
 ["js/plan-chart.js","t:cost_centres","r"],
 ["js/po-send.js","t:cost_centres","r"],
+["js/site-swap.js","t:cost_centres","r"],
 ["purchase-orders.html","t:cost_centres","r"],
 ["timesheets.html","t:cost_centres","r"],
 ["fn create-credit-note","t:credit_note_claims","w"],

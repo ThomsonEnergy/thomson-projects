@@ -7,8 +7,8 @@
 --    the caller's own minutes on it today, and whether the caller is on it now.
 --  * swap_open_shift(p_project_id, p_stage_id, p_left_stage_id): Hold to swap. Ends the caller's open
 --    shift and starts the other job at the same quarter hour, as On site, all or nothing, the same way
---    switch_open_shift (20270115000000) changes a stage. A swap inside the quarter hour the shift began
---    in only changes that shift, so a swap made by mistake and swapped back leaves no time behind.
+--    switch_open_shift (20270115000000) changes a stage. A shift started under 7 and a half minutes ago
+--    rounds to nothing, so it only changes job: a swap made by mistake and swapped back leaves no time behind.
 --    p_left_stage_id: the stage for time on the job being left that has none yet.
 --  * share_shift_at_site(p_project_id, p_since, p_parts): a swap nobody made, put right at clock-out.
 --    Moves the last of a finished shift's On site time to other jobs at the site. p_parts is
@@ -86,8 +86,10 @@ begin
     raise exception 'Pick a stage on the job you are swapping to.';
   end if;
 
-  -- false: the shift began this quarter hour, so there is nothing to end
-  v_cut := v_at > v_open.clock_in;
+  -- false: nothing to end. The shift began this quarter hour, or it was only tapped a few minutes ago
+  -- (at 10:06, then again at 10:09, which would round to 10:00 and 10:15)
+  v_cut := v_at > v_open.clock_in
+    and not (v_at - v_open.clock_in <= interval '15 minutes' and now() - v_open.created_at < interval '7 minutes 30 seconds');
 
   -- Clock-out asks for a missing stage, and it will not ask about the job being left
   select array_agg(t.id) into v_bare from time_entries t
@@ -118,7 +120,13 @@ begin
     values (v_me, p_project_id, p_stage_id, 'job', 'onsite', v_at);
   else
     v_at := v_open.clock_in;
-    update time_entries set project_id = p_project_id, cost_centre_id = p_stage_id, selected_cost_centre_ids = null, activity = 'onsite'
+    -- An open shift moved off a job can take it back to Ready to Book (time_entries_sync_booked). Right for a
+    -- job swapped to by mistake, wrong for one with time on it today: there the shift is closed as it moves.
+    if exists (select 1 from time_entries t where t.staff_id = v_me and t.project_id = v_open.project_id
+                and t.clock_out > sydney_today()::timestamp at time zone 'Australia/Sydney') then
+      update time_entries set clock_out = clock_in where time_entries.id = v_open.id;
+    end if;
+    update time_entries set project_id = p_project_id, cost_centre_id = p_stage_id, selected_cost_centre_ids = null, activity = 'onsite', clock_out = null
      where time_entries.id = v_open.id;
   end if;
 
@@ -200,6 +208,14 @@ begin
         v_left := 0;
       end if;
     end loop;
+
+    -- Only an open shift moves a job from Ready to Book to Job Booked, as a real swap would have: open and close it
+    if exists (select 1 from projects where projects.id = v_part.project_id and pipeline_stage = 'ready_to_book') then
+      select * into v_row from time_entries
+       where staff_id = v_me and project_id = v_part.project_id and clock_in >= p_since order by clock_in desc limit 1;
+      update time_entries set clock_out = null where time_entries.id = v_row.id;
+      update time_entries set clock_out = v_row.clock_out where time_entries.id = v_row.id;
+    end if;
   end loop;
 
   -- the overnight answer was for the first job: it stays on a piece of that job
