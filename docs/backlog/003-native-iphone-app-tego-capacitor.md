@@ -1,6 +1,6 @@
 # 3. Native iPhone app (TEgo, Capacitor)
 
-**Status:** Stage 1 built, not sent to Apple. Membership on, owner doing setup. Rename to TEops waits on yes.
+**Status:** Stage 1 built, not sent to Apple; owner doing setup. Rename to TEops waits on yes.
 
 **Stage:** waiting on you
 

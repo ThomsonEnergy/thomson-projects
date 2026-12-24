@@ -8,7 +8,7 @@
 //   ScheduleMeeting.moved(booking, opts)     one person's was dragged: asks about a job of theirs under it, and
 //                                           returns the ones that moved as they were, for Undo
 // booking: a schedule_assignments row with a meeting_id. staffList: active staff, [{ id, full_name }].
-// The rules live in the database (migration 20270219000000): who is in a group (their job title), new
+// The rules live in the database (migration 20270222000000): who is in a group (their job title), new
 // starters, public holidays, leave and TAFE days left out, one notification each. Writes through
 // schedule_meeting_save, schedule_meeting_remove, schedule_meeting_start_jobs and schedule_repeat_remove.
 // Needs from supabase-client.js: supabaseClient, openModal, escapeHtml, friendlyError, showToast,

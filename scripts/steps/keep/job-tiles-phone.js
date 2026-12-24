@@ -1,7 +1,8 @@
-// Done means for item 193 (the job card and the quote as slim tiles on a phone), as clicks. The smoke run
-// opens the steps on its desktop view, so this one makes the window phone sized first. Runs as
-// admin@staging.test on J5007 and quote Q5017. Leaves nothing changed: the task it adds is deleted and
-// the CCEW reason is taken off again.
+// The job page (items 193 and 197) and a quote on a phone, as clicks: the four columns on a laptop, the closed
+// lines, the crew's two lists, the bottom bar, job notes and Gear used. The smoke run opens the steps on its
+// desktop view, so this one makes the window phone sized itself. Runs as admin@staging.test on J5007 and quote
+// Q5017. Leaves nothing changed: the tasks it adds are deleted, the CCEW reason is taken off and the job note
+// is put back (its old copies stay, as they do for anyone).
 const JOB = '5eed0000-0000-4000-c000-000000000013';
 const QUOTE = '5eed0000-0000-4000-c000-000000000005';
 module.exports = async (page, { base, shot }) => {
@@ -13,34 +14,51 @@ module.exports = async (page, { base, shot }) => {
   const count = (k) => page.$eval(`${tile(k)} .ht-count`, (e) => (e.hidden ? 0 : Number(e.textContent)));
   const topOf = (sel) => page.$eval(sel, (e) => Math.round(e.getBoundingClientRect().top));
   const filled = () => page.waitForFunction(() => document.querySelector('.te-tile') && !document.querySelector('.te-tile:not([hidden]) .ht-line .te-shimmer'), null, { timeout: 25000 });
-  const tidy = () => page.evaluate(async (id) => {
-    await supabaseClient.from('job_tasks').delete().eq('project_id', id).eq('description', 'Tile check, delete me');
-    await supabaseClient.from('projects').update({ ccew_not_required_reason: null }).eq('id', id);
-  }, JOB);
+  const isShown = (sel) => page.locator(sel).first().isVisible();
+  let note; // as it was
+  const tidy = () => page.evaluate(async ([id, notes]) => {
+    await supabaseClient.from('job_tasks').delete().eq('project_id', id).in('description', ['Tile check, delete me', 'Tile check on site, delete me']);
+    await supabaseClient.from('projects').update({ ccew_not_required_reason: null, ...(notes === undefined ? {} : { notes }) }).eq('id', id);
+    localStorage.removeItem(`teops-job-note:${id}`);
+  }, [JOB, note]);
 
-  // a laptop has no tiles; the same page made phone sized gets them, and back again (a tablet turned round)
+  // a laptop has four columns on one screen, the rest one line each; made phone sized and back (a tablet turned round)
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/project.html?id=${JOB}`, { waitUntil: 'load' });
-  await page.waitForSelector('#job-activity-log .activity-entry');
+  await page.waitForSelector('#job-latest .jl-row');
   await page.waitForLoadState('networkidle');
-  must(!(await page.$('.te-tile')), 'a laptop should have no tiles');
-  const order = () => page.$$eval('#panel-summary h2', (e) => e.map((x) => x.textContent).join('|'));
-  const laptop = await order();
+  await tidy();
+  const columns = () => page.$$eval('.job-col', (e) => e.map((c) => [...c.querySelectorAll('.ht-title, .card:not(.te-tile) h2')].filter((x) => x.offsetParent).map((x) => x.firstChild.textContent || x.textContent).join('|')).join(' / '));
+  const laptop = await columns();
+  must((await page.$$('.job-col')).length === 4 && !(await isShown('#jqb-dock')), 'a laptop has four columns and no bottom bar');
+  for (const id of ['#job-tasks-list', '#installer-summary-card', '#clock-here-card', '#job-photos-today', '#job-gear-today', tile('attention')]) {
+    must(await topOf(id) < 860, `${id} should be on screen without scrolling`);
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await filled();
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.waitForFunction(() => !document.querySelector('.te-tile'));
-  must(await order() === laptop, `turned back, every card should be where it was: ${laptop} / ${await order()}`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForSelector('#job-latest .jl-row');
+  must(await columns() === laptop, `turned back, every card should be where it was: ${laptop} // ${await columns()}`);
   await page.setViewportSize({ width: 390, height: 844 });
-  await tidy();
 
   try {
-    // 1. closed, about one screen, the tabs on the first screen, Money the same seven figures
+    // 1. a task to pack and one for on site: the first is open at the top, the other one closed line until it is packed
+    note = await page.evaluate(async (id) => {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      const one = (description, task_type) => ({ project_id: id, description, task_type, created_by: user.id });
+      await supabaseClient.from('job_tasks').insert([one('Tile check, delete me', 'leaving'), one('Tile check on site, delete me', 'onsite')]);
+      return (await supabaseClient.from('projects').select('notes').eq('id', id).single()).data.notes;
+    }, JOB);
     await page.goto(`${base}/project.html?id=${JOB}`, { waitUntil: 'load' });
     await filled();
-    must(!(await page.$('.te-tile.open')), 'every tile should start closed');
+    const line1 = (text) => page.getByText(text, { exact: true }).first();
+    must(!(await page.$('.te-tile.open')), 'every line should start closed');
     must(await topOf('#job-tabs') < 844, 'the tabs should be on the first screen');
-    must(await page.evaluate(() => document.documentElement.scrollHeight) < 1500, 'the job should be under two screens');
+    must(await isShown('.tk-list.amber') && await line1('Tile check, delete me').isVisible() && !(await line1('Tile check on site, delete me').isVisible()), 'Before you leave is open, On site checklist is one line');
     await shot('phone-job');
+    for (const box of await page.$$('.tk-list.amber .tk-box:not(:checked)')) { await box.click(); await page.waitForTimeout(500); }
+    await page.waitForSelector('.tk-list.packed');
+    must(await line1('Tile check on site, delete me').isVisible(), 'all packed: one green line, and On site checklist opens');
     await tap('money');
     must(await page.locator(`${tile('money')} .stat:visible`).count() === 7, 'Money opens to the seven figures');
     await tap('money');
@@ -58,31 +76,43 @@ module.exports = async (page, { base, shot }) => {
     await page.click('#ccew-save-reason-btn');
     await page.waitForFunction((n) => { const t = document.querySelector('.te-tile[data-tile="attention"]'); return t.hidden || Number(t.querySelector('.ht-count').textContent) === n - 1; }, was, { timeout: 10000 });
 
-    // 3. + Add from the closed Tasks tile
-    const tasks = await count('tasks');
-    await page.click(`${tile('tasks')} .ht-side button`);
-    await page.fill('#at-desc', 'Tile check, delete me');
-    await page.click('#at-save-btn');
-    await page.waitForFunction((n) => Number(document.querySelector('.te-tile[data-tile="tasks"] .ht-count').textContent) === n + 1, tasks, { timeout: 10000 });
-    must(await count('tasks') === tasks + 1, 'the count on Tasks goes up');
-
-    // 4. the job search opens the tile and goes to the task
+    // 3. the bar is there on every tab, and the job search goes to the task
+    await page.click('#job-tabs [data-panel="documents"]');
+    must(await isShown('#jqb-photo') && await isShown('#jqb-gear') && await isShown('#jqb-post') && await isShown('#jqb-clock'), 'Photo, Gear used, Post and the clock are on every tab');
+    await page.click('#jqb-more');
     await page.click('#jqb-search');
-    await page.fill('#job-search-input', 'Tile check');
-    await page.click('.js-result:has-text("Tile check")');
+    await page.fill('#job-search-input', 'Tile check on site');
+    await page.click('.js-result:has-text("Tile check on site")');
     await page.waitForTimeout(900);
-    must(await isOpen('tasks'), 'the search opens the Tasks tile');
     const at = await topOf('.tk-item.js-flash');
-    must(at > 60 && at < 800, 'and the task is on screen');
+    must(at > 0 && at < 760, 'the search puts the task on screen');
 
-    // 5. two stay open; Back comes back to both at the same place; an open head stays under the buttons
+    // 4. Job notes save by themselves, and the old one can be put back; Gear used never saves on a quick tap
+    await tap('note');
+    await page.click('#job-note-card [data-jn="edit"]');
+    await page.waitForTimeout(600);
+    await page.keyboard.type('Tile check wifi');
+    await page.waitForFunction(() => document.querySelector('[data-jn="said"]').textContent === 'Saved', null, { timeout: 10000 });
+    await page.click('#job-note-card [data-jn="edit"]');
+    must((await line('note')) === 'Tile check wifi' || (await page.textContent('.jn-text')).startsWith('Tile check wifi'), 'the new line is on top');
+    must(await isShown('[data-jn="old"]') || !note, 'Old copies has the one before');
+    await tap('note');
+    await page.click('#jqb-gear');
+    await page.waitForSelector('#sr-search');
+    must(!(await isShown('#sr-work')), 'Gear used opens at what did you use, the rest folded');
+    await page.click('#sr-save');
+    must(await page.getByText('Hold for one second').last().isVisible(), 'a quick tap says to hold');
+    await page.click('#sr-later');
+
+    // 5. two stay open; Back comes back to both at the same place; an open head stays at the top
+    await tap('people');
     await tap('linked');
-    must(await isOpen('tasks') && await isOpen('linked'), 'opening one never closes another');
+    must(await isOpen('people') && await isOpen('linked'), 'opening one never closes another');
     await tap('costs');
     await page.evaluate(() => { const t = document.querySelector('.te-tile[data-tile="costs"]'); scrollBy(0, t.getBoundingClientRect().top + 250); });
     await page.waitForTimeout(500);
-    const bar = await page.$eval('#job-quick-bar', (e) => Math.round(e.getBoundingClientRect().bottom));
-    must(Math.abs(await topOf(`${tile('costs')} .ht-head`) - bar) <= 2, 'the head of an open tile stays under the quick buttons');
+    const bar = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--alert-h')) || 0);
+    must(Math.abs(await topOf(`${tile('costs')} .ht-head`) - bar) <= 2, 'the head of an open line stays at the top');
     await shot('phone-open-tile');
     const place = await topOf(tile('costs'));
     await page.evaluate(() => { location.href = '/tasks.html'; });
@@ -91,7 +121,7 @@ module.exports = async (page, { base, shot }) => {
     await page.goBack();
     await filled();
     await page.waitForTimeout(2500);
-    must(await isOpen('tasks') && await isOpen('linked') && await isOpen('costs'), 'Back should open the same tiles');
+    must(await isOpen('people') && await isOpen('linked') && await isOpen('costs'), 'Back should open the same tiles');
     must(Math.abs(await topOf(tile('costs')) - place) <= 6, `Back should be at the same place (${await topOf(tile('costs'))}, was ${place})`);
     await tap('costs');
     must(!(await isOpen('costs')), 'one tap closes it from there');

@@ -2,7 +2,9 @@
 // at clock-out on a job and from the Site report buttons on My Day and the job page. It replaces the
 // clock-out note box and the "Did you take any stock?" popup (the old js/used-stock.js).
 //
-//   openSiteReportPanel({ projectId, jobLabel, reportDate, onDone })
+//   openSiteReportPanel({ projectId, jobLabel, reportDate, onDone, gear })
+//     gear: opened from Gear used on the job page (item 197): part 2 first, parts 1 and 3 folded, Save and
+//     keep adding (what Later does: kept on this phone for clock-out) and a one second hold to save it.
 //     Say it (a recording, turned into words by netlify/functions/site-report-read.js) or type it,
 //     then "Sort it out" fills the three parts; the person checks them and saves. Each used line has
 //     its own place: a van, the Warehouse or Bought for this job. A part not in Stock is a name and a
@@ -52,30 +54,38 @@ async function startSiteReportCombine(projectId, day) {
 // written the day's report; a quoted job asks once a day. A crewmate's report is shown once.
 async function maybeAskSiteReport(entry, project) {
   if (!entry || !entry.project_id || !project || !project.job_number) return;
-  const day = sydneyDateKey(new Date());
+  // Gear added with Gear used and not saved yet is always asked about, or it would never be costed (item 197).
+  // It is kept under the day it was added: a shift ended after midnight or the next morning asks for that day.
+  const waiting = (d) => {
+    const { lines = [], low = [], kept, work, left } = lsGet(siteReportDraftKey(entry.project_id, d), null) || {};
+    return lines.length > 0 || low.length > 0 || !!(kept && (work || left));
+  };
+  const today = sydneyDateKey(new Date()), began = entry.clock_in ? sydneyDateKey(new Date(entry.clock_in)) : today;
+  const day = waiting(began) ? began : today;
+  const unsaved = waiting(day);
   const { data: rows } = await supabaseClient.from('site_reports').select('staff_id').eq('project_id', entry.project_id).eq('report_date', day);
   const reports = rows || [];
-  if (reports.some(r => r.staff_id === entry.staff_id)) return;
+  if (!unsaved && reports.some(r => r.staff_id === entry.staff_id)) return;
   const key = `teops-site-report-asked:${entry.project_id}:${day}`;
   const required = project.proposal_template === 'direct_job' && !reports.length;
-  if (!required && lsGet(key, null)) return;
+  if (!unsaved && !required && lsGet(key, null)) return;
   lsSet(key, 1);
   // resolves when the panel closes, so the caller can carry on after it
-  await new Promise(resolve => openSiteReportPanel({ projectId: entry.project_id, jobLabel: projectRef(project), onDone: resolve }).catch(resolve));
+  await new Promise(resolve => openSiteReportPanel({ projectId: entry.project_id, jobLabel: projectRef(project), reportDate: day, onDone: resolve }).catch(resolve));
 }
 
-async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone } = {}) {
+async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone, gear = false } = {}) {
   // one report at a time: a second call (a double tap) hands straight back
   if (openSiteReportPanel.open) { if (onDone) await onDone(null); return; }
   openSiteReportPanel.open = true;
-  try { await siteReportPanel({ projectId, jobLabel, reportDate, onDone }); }
+  try { await siteReportPanel({ projectId, jobLabel, reportDate, onDone, gear }); }
   catch (err) { openSiteReportPanel.open = false; throw err; }
 }
 
-async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
+async function siteReportPanel({ projectId, jobLabel, reportDate, onDone, gear }) {
   const day = reportDate || sydneyDateKey(new Date());
   const { data: { user } } = await supabaseClient.auth.getUser();
-  await loadStockKinds();
+  await Promise.all([loadStockKinds(), gear && loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function')]);
   const [vehicles, { data: materials }, { data: mine }, { data: others }] = await Promise.all([
     stockVehicles(),
     supabaseClient.from('materials').select('id, name, is_consumable, pack_label, needs_price, kind, pack_qty').order('name'),
@@ -114,6 +124,7 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
   let savedReport = null;   // set once the report has saved, so nothing saves twice
   const low = new Set();
   const draft = lsGet(siteReportDraftKey(projectId, day), null);
+  const kept = gear || !!(draft && draft.kept);
   // Made once per report and kept with the draft: a save sent twice (the reply lost on bad
   // reception) is answered with the first save, so stock is never taken twice.
   const newId = () => (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ (Math.random() * 16) >> (c / 4)).toString(16)));
@@ -125,23 +136,22 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
       <button type="button" class="secondary" id="sr-nothing" style="margin-top:8px; width:100%; ${bigBtn}">That covers it, nothing to add</button>
     </div>` : '';
 
-  const overlay = openModal(`
-    <h2 style="margin-bottom:2px;">Site report: ${escapeHtml(jobLabel || 'this job')}</h2>
-    <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(siteReportDayLabel(day))}. Say it all in one go and it is sorted for you, or type it.</p>
-    ${othersHtml}
+  const SAVE = gear ? 'Hold to save and complete report' : 'Save report';
+  const part1 = `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <label style="margin:0;">1. What did you do?</label>
+      <label style="margin:0;">${gear ? '' : '1. What did you do?'}</label>
       <button type="button" class="secondary" id="sr-say" style="${bigBtn}">&#127908; Say it</button>
     </div>
     <textarea id="sr-work" rows="4" style="margin-top:6px;" placeholder="What you found, what you did, what you used, what is left. e.g. Pool RCBO was tripping, replaced it with a 20A from the van, tested and left working. Need to come back and fit the cover."></textarea>
     <button type="button" class="secondary" id="sr-sort" style="width:100%; margin-top:6px; ${bigBtn}">Sort it out</button>
-    <div id="sr-ask"></div>
-
+    <div id="sr-ask"></div>`;
+  const part2 = `
     <label style="margin-top:14px;">2. What did you use?</label>
     <div id="sr-places" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;"></div>
     <input id="sr-search" placeholder="Type the part: it does not have to be in Stock" autocomplete="off" />
     <div id="sr-results"></div>
     <button type="button" class="secondary" id="sr-photo" style="width:100%; margin-top:6px; ${bigBtn}">&#128247; Or take a photo of the label</button>
+    ${gear ? '<h3 id="sr-so-far" style="margin:14px 0 0; font-size:15px;">On the report so far</h3>' : ''}
     <div id="sr-lines" style="margin-top:8px;"></div>
     <label id="sr-none-row" style="display:flex; align-items:center; gap:8px; font-weight:400; min-height:44px;">
       <input type="checkbox" id="sr-none" style="width:22px; height:22px;" /> No parts used
@@ -151,21 +161,33 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
         ${consumables.map(c => `<button type="button" class="secondary btn-sm sr-low" data-id="${c.id}">${escapeHtml(c.name)}${c.pack_label ? ' <span class="subtitle">(' + escapeHtml(c.pack_label) + ')</span>' : ''}</button>`).join('')}
       </div>
-    </details>` : ''}
-
-    <label style="margin-top:14px;">3. Anything left to do?</label>
-    <textarea id="sr-left" rows="2" placeholder="One per line. Each becomes a task on the job."></textarea>
+    </details>` : ''}`;
+  const part3 = `
+    ${gear ? '' : '<label style="margin-top:14px;">3. Anything left to do?</label>'}
+    <textarea id="sr-left" rows="2" placeholder="One per line. Each becomes a task on the job."></textarea>`;
+  const fold = (n, title, body) => `
+    <details id="sr-fold-${n}" style="border-top:1px solid var(--border);"><summary style="display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:48px; cursor:pointer; font-size:15px;">${title}<span class="subtitle" style="margin:0;">At clock-out, or now &#9662;</span></summary>
+      <div style="padding-bottom:12px;">${body}</div></details>`;
+  const overlay = openModal(`
+    <h2 style="margin-bottom:2px;">Site report: ${escapeHtml(jobLabel || 'this job')}</h2>
+    <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(siteReportDayLabel(day))}${gear ? '' : '. Say it all in one go and it is sorted for you, or type it.'}</p>
+    ${gear ? `${part2}<div style="margin-top:14px;">${fold(1, '1. What did you do?', othersHtml + part1)}${fold(3, '3. Anything left to do?', part3)}</div>
+    <button type="button" id="sr-later" style="width:100%; justify-content:center; margin-top:14px; ${bigBtn}">Save and keep adding</button>
+    <button type="button" class="secondary" id="sr-save" title="Hold for one second" style="width:100%; justify-content:center; margin-top:8px; ${bigBtn}">${SAVE}</button>` : `
+    ${othersHtml}${part1}
+${part2}
+${part3}
 
     <div style="margin-top:14px; display:flex; gap:8px;">
-      <button id="sr-save" style="flex:1; ${bigBtn}">Save report</button>
+      <button id="sr-save" style="flex:1; ${bigBtn}">${SAVE}</button>
       <button type="button" class="secondary" id="sr-later" style="${bigBtn}">Later</button>
-    </div>
+    </div>`}
     <div id="sr-msg"></div>`, { maxWidth: 560 });
 
   const q = (sel) => overlay.querySelector(sel);
   const msg = (html) => { q('#sr-msg').innerHTML = html ? `<div class="error-box">${html}</div>` : ''; };
   const close = async (result) => { overlay.remove(); openSiteReportPanel.open = false; if (onDone) await onDone(result || null); };
-  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, none: q('#sr-none').checked });
+  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, none: q('#sr-none').checked, low: [...low], kept }); // kept: something was put on it from Gear used
 
   function renderPlaces() {
     q('#sr-places').innerHTML = places.map(p => `<button type="button" class="${p.key === placeKey ? '' : 'secondary'} sr-place" data-key="${escapeHtml(p.key)}" style="${bigBtn} flex:1 1 30%;">${escapeHtml(p.label)}</button>`).join('');
@@ -224,6 +246,8 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
   async function renderLines() {
     const el = q('#sr-lines');
     q('#sr-none-row').style.display = lines.length ? 'none' : 'flex';
+    if (q('#sr-nothing')) q('#sr-nothing').style.display = lines.length ? 'none' : ''; // it would throw the gear away
+    if (q('#sr-so-far')) q('#sr-so-far').hidden = !lines.length;
     if (lines.length) q('#sr-none').checked = false;
     for (const l of lines) await countsAt(l.place);
     el.innerHTML = lines.map((l, i) => {
@@ -384,6 +408,7 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
     q('#sr-work').value = draft.work || ''; q('#sr-left').value = draft.left || '';
     lines = (draft.lines || []).filter(l => !l.materialId || matById(l.materialId)).filter(l => places.some(p => p.key === l.place));
     q('#sr-none').checked = !!draft.none && !lines.length;
+    overlay.querySelectorAll('.sr-low').forEach(b => { if ((draft.low || []).includes(b.dataset.id)) { low.add(b.dataset.id); b.classList.remove('secondary'); } });
   }
   renderPlaces(); renderResults(''); await renderLines();
   q('#sr-photo').style.display = placeOf(placeKey).source === 'bought' ? 'none' : '';
@@ -392,11 +417,17 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
   q('#sr-left').addEventListener('input', saveDraft);
   q('#sr-none').addEventListener('change', saveDraft);
   q('#sr-sort').addEventListener('click', sortItOut);
-  q('#sr-later').addEventListener('click', async () => { if (rec) await stopRecording(); close(savedReport); });
+  q('#sr-later').addEventListener('click', async () => {
+    if (gear && !savedReport && q('#sr-search').value.trim()) { msg('Tap the part in the list to add it, or clear what you typed.'); return; }
+    if (rec) await stopRecording();
+    if (gear && !savedReport && (lines.length || low.size || q('#sr-work').value.trim() || q('#sr-left').value.trim())) showToast('Kept on this phone. It is on your Site report when you clock out.');
+    close(savedReport);
+  });
   const nothing = q('#sr-nothing');
   if (nothing) nothing.addEventListener('click', () => { lsSet(siteReportDraftKey(projectId, day), null); close(); });
   overlay.querySelectorAll('.sr-low').forEach(b => b.addEventListener('click', () => {
     if (low.has(b.dataset.id)) { low.delete(b.dataset.id); b.classList.add('secondary'); } else { low.add(b.dataset.id); b.classList.remove('secondary'); }
+    saveDraft();
   }));
   q('#sr-photo').addEventListener('click', async () => {
     // the part is made (or found by its barcode) with took + left at this place, then used like any other
@@ -415,11 +446,11 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
     } });
   });
 
-  q('#sr-save').addEventListener('click', async () => {
+  const save = async () => {
     const btn = q('#sr-save');
     if (!savedReport) {
       if (rec) { msg('Tap Stop on the recording first.'); return; }
-      if (!q('#sr-work').value.trim()) { msg('Say or type what you did (part 1).'); q('#sr-work').focus(); return; }
+      if (!q('#sr-work').value.trim()) { msg('Say or type what you did (part 1).'); if (gear) q('#sr-fold-1').open = true; q('#sr-work').focus(); return; }
       if (!lines.length && !q('#sr-none').checked) { msg('Add what you used (part 2), or tick No parts used.'); return; }
       for (const l of lines) {
         if (l.cable && l.pending) { msg(`Tap Which drum? for ${escapeHtml(l.name)}.`); return; }
@@ -465,7 +496,13 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone }) {
       await close(savedReport);
     } catch (err) {
       msg(escapeHtml(friendlyError(err)));
-      btn.disabled = false; btn.textContent = savedReport ? 'Flag again' : 'Save report';
+      btn.disabled = false; btn.textContent = savedReport ? 'Flag again' : SAVE;
     }
-  });
+  };
+  if (!gear) { q('#sr-save').addEventListener('click', save); return; }
+  // From Gear used it is held, so it is never saved by a slip of the thumb: that takes the stock and costs the job
+  let heldAt = 0;
+  overlay.insertAdjacentHTML('beforeend', '<style>#sr-save.hold-confirm::before { background: var(--accent); }</style>');
+  holdToConfirm(q('#sr-save'), () => { heldAt = Date.now(); save(); }, 1000);
+  q('#sr-save').addEventListener('click', () => { if (Date.now() - heldAt > 1500) showToast('Hold for one second'); });
 }

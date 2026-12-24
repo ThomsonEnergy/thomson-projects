@@ -2,6 +2,8 @@
 
 Cooper: clocking on, a photo, a post or a call from a job took a scroll and a hunt through the tabs. Phones only (up to 900 px); the laptop's job page is unchanged. `public/js/job-quick-bar.js`, `public/js/photo-outbox.js`, `public/css/job.css`.
 
+**Changed by item 197 (spec A53):** the row is now a bar at the bottom of the screen (Photo, Gear used, Post, Clock) with Directions (was Map), Call and Email under the job's name, and the magnifier is in the "..." menu. How each button works is as below.
+
 - **The row** (Clock, Photo, Post, Call, Map, Email) sits under the job's name and sticks to the top of the screen on every tab. A button with nothing behind it is not drawn (no address: no Map; no phone or email: no Call or Email). A quote has no Clock. It is not there while stages are being edited.
 - **Clock** reads Clock in or Clock out for this job and uses the same steps as the Clock card. It is grey until the read is back, and tries again every 5 seconds after a failed one.
 - **Photo:** Take photo or Choose from camera roll (an iPhone asks that itself). Any number at once, then Add more or Post to feed, which puts the whole pick in one post. The old file box on Site Photos is hidden on a phone.

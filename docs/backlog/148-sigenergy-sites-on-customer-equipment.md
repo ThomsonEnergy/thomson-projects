@@ -1,4 +1,4 @@
-# 148. Sigenergy sites live on Customer equipment (Sigen Cloud API, no Node-RED)
+# 148. Sigenergy sites live on Customer equipment (Sigen Cloud API)
 
 **Status:** Researched 15 Dec 2026, owner to apply for Sigenergy developer access.
 

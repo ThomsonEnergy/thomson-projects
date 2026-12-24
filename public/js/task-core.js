@@ -6,12 +6,19 @@
 //       redraw(),            draws the page's rows again
 //       after(t, done) }     what the page does once a tick is saved (optional)
 //   loadStore({ projectId, taskId }) reads one from the database: a job's tasks, or the office tasks
-//       (no job) with the family of taskId.
+//       (no job) with the family of taskId. staff: readStaff(), when several jobs are read at once.
 //   The two crew lists are job_tasks.task_type 'leaving' (Before you leave) and 'onsite'. Everything
 //   else (quote, prejob, handover, and anything saved for the next visit) is Other.
-// Used by js/job-tasks.js, js/task-panel.js and tasks.html. Needs supabase-client.js and css/tasks.css.
+// Used by js/job-tasks.js, js/job-today.js, js/task-panel.js and tasks.html, and titleOf and splitLines on the server. Needs supabase-client.js and css/tasks.css.
 (function () {
+  // ---------- words the server uses too (Sparky in _shared/ai-actions.js, remind-before-leaving.js) ----------
+  const FROM = /^From ([JQ]\d+|an earlier job): /; // put on by the database (offer_next_visit_task)
+  const titleOf = (t) => (t.source_task_id ? String(t.description || '').replace(FROM, '') : t.description || '');
+  // "shed key,2 brackets" is two lines; the comma in "1,000 screws" is not a break
+  const splitLines = (text) => String(text || '').split(/,(?!(?<=\d,)\d{3}(?!\d))|\n/).map((s) => s.trim()).filter(Boolean);
+  if (typeof window === 'undefined') { module.exports = { titleOf, splitLines }; return; }
   if (window.teTasks) return;
+
   const LISTS = { leaving: 'Before you leave', onsite: 'On site', other: 'Other' };
   const KINDS = { prejob: 'Office', handover: 'Handover', next: 'Next visit', quote: 'Quote' };
   const ROLES = { admin: 'Admin', finance: 'Finance', sales: 'Sales', staff: 'Staff' };
@@ -27,6 +34,12 @@
   // they were saved as, and so does everything under a task saved for the next visit.
   const isApart = (t, parent) => !!parent && !parent.for_next_visit && (t.task_type === 'leaving') !== (parent.task_type === 'leaving');
 
+  // A crew list ('leaving' or 'onsite'): own, its tasks, and apart, subtasks shown on it although their task is not
+  const crewList = (store, list) => ({
+    own: store.tasks.filter((t) => !parentOf(store, t) && !t.for_next_visit && listOf(t) === list),
+    apart: store.tasks.filter((t) => (t.task_type === 'leaving') === (list === 'leaving') && isApart(t, parentOf(store, t))),
+  });
+
   function sort(a, b) {
     return (Number(b.starred) - Number(a.starred))
       || ((a.sort_order ?? 1e9) - (b.sort_order ?? 1e9))
@@ -34,12 +47,8 @@
   }
 
   // ---------- words ----------
-  const FROM = /^From ([JQ]\d+|an earlier job): /; // put on by the database (offer_next_visit_task)
-  const titleOf = (t) => (t.source_task_id ? String(t.description || '').replace(FROM, '') : t.description || '');
   const fromOf = (t) => ((t.source_task_id && String(t.description || '').match(FROM)) || [])[1] || '';
   const withFrom = (t, title) => (fromOf(t) ? `From ${fromOf(t)}: ${title}` : title);
-  // "shed key,2 brackets" is two lines; the comma in "1,000 screws" is not a break
-  const splitLines = (text) => String(text || '').split(/,(?!(?<=\d,)\d{3}(?!\d))|\n/).map((s) => s.trim()).filter(Boolean);
   const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
   const today = () => sydneyDateKey(new Date());
   const isLate = (t) => !!t.due_date && !t.completed && t.due_date < today();
@@ -195,15 +204,16 @@
   }
 
   // ---------- reading ----------
+  const readStaff = () => supabaseClient.from('profiles').select('id, full_name, active').then((r) => r);
   const loadStore = (opts) => steady(() => readStore(opts));
-  async function readStore({ projectId, taskId, redraw = () => {}, after }) {
+  async function readStore({ projectId, taskId, staff: names, redraw = () => {}, after }) {
     const sb = supabaseClient;
     let own = sb.from('job_tasks').select('*').order('created_at', { ascending: true });
     if (projectId) own = own.eq('project_id', projectId);
     else own = own.is('project_id', null).or(`completed.eq.false,id.eq.${taskId},parent_task_id.eq.${taskId}`);
     const [{ data: tasks, error }, { data: staff }, { data: taken }, { data: { session } }, role] = await Promise.all([
       own,
-      sb.from('profiles').select('id, full_name, active'),
+      names || readStaff(),
       projectId ? sb.from('project_photos').select('id, url, task_id').eq('project_id', projectId).not('task_id', 'is', null).order('created_at') : { data: [] },
       sb.auth.getSession(),
       getMyRole(),
@@ -229,5 +239,5 @@
     loadUrgent(),
   ]).then(() => window.taskPanel);
 
-  window.teTasks = { LISTS, KINDS, ROLES, listOf, kindOf, stepType, kidsOf, parentOf, isApart, sort, titleOf, fromOf, withFrom, splitLines, plural, today, isLate, dayOf, nameOf, doneToday, bits, row, blockedHtml, save, steady, wire, loadStore, loadPanel };
+  window.teTasks = { LISTS, KINDS, ROLES, listOf, kindOf, stepType, kidsOf, parentOf, isApart, crewList, sort, titleOf, fromOf, withFrom, splitLines, plural, today, isLate, dayOf, nameOf, doneToday, bits, row, blockedHtml, save, steady, wire, readStaff, loadStore, loadPanel };
 })();

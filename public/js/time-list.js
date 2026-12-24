@@ -1,7 +1,7 @@
 // Times as am and pm (Cooper, 24 Dec 2026: "use am and pm not 24hr time"). The browser's own time box
 // follows each phone or laptop's setting and can show 16:00, so a time is picked from a list instead.
-// Loaded when needed (loadJsOnce) by js/regular-hours.js, js/booking-check.js, js/schedule-meeting.js and
-// js/meeting-today.js.
+// Loaded when needed (loadJsOnce) by js/regular-hours.js, js/booking-check.js, js/schedule-meeting.js,
+// js/offer-check.js and js/meeting-today.js.
 //   timeText('14:30')  "2:30 pm"
 //   timeSpan('07:00', '07:30')  "7:00 to 7:30 am", and "11:30 am to 1:00 pm" when it crosses noon
 //   timeMins('07:30')  450, and minsTime(450)  '07:30'

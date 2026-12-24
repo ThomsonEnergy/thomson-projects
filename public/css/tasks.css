@@ -41,6 +41,8 @@ button.tk-add { flex: none; margin: 0; min-height: 36px; padding: 4px 12px; font
 button.tk-link { display: block; margin: 0; padding: 8px 0; min-height: 36px; background: none; border: 0; box-shadow: none; color: var(--link); font-size: 13px; font-weight: 600; text-align: left; }
 button.tk-link.quiet { color: var(--muted); font-weight: 400; }
 .tk-list.shut { padding: 0; }
+.tk-list.packed { border-color: var(--green); background: linear-gradient(var(--green-dim), var(--green-dim)) var(--surface); }
+.tk-list.packed > button.tk-fold, .tk-list.packed > button.tk-fold > span { color: var(--green); }
 button.tk-fold { width: 100%; margin: 0; padding: 10px 14px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: none; border: 0; box-shadow: none; color: var(--text); font-size: 15px; text-align: left; }
 button.tk-fold > span { font-size: 13px; font-weight: 400; color: var(--muted); text-align: right; }
 button.tk-shut { flex: 1; min-width: 0; margin: 0; padding: 0; min-height: 36px; display: flex; align-items: center; justify-content: flex-start; gap: 6px; background: none; border: 0; box-shadow: none; color: var(--muted); font-size: 13px; }
@@ -106,7 +108,7 @@ body:has(> .tk-scrim) #ai-chat-toggle { display: none; } /* it sat on the button
 .tk-ask p { flex: 1; min-width: 0; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .tk-ask button { flex: none; margin: 0; min-height: 44px; min-width: 56px; justify-content: center; }
 
-/* On a phone: the whole screen, and inside the Tasks tile only Before you leave keeps its box */
+/* On a phone: the whole screen */
 @media (max-width: 700px) {
   .tk-scrim { animation: none; }
   .tk-sheet { width: 100%; border-left: 0; background: var(--bg); padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
@@ -115,11 +117,6 @@ body:has(> .tk-scrim) #ai-chat-toggle { display: none; } /* it sat on the button
 @media (max-width: 900px) {
   .tk-row { min-height: 50px; }
   button.tk-add, button.tk-link { min-height: 42px; }
-  .ht-slot .card.tk-list { padding: 12px 0; border-top: 1px solid var(--border); }
-  .ht-slot .card.tk-list:first-child { padding-top: 0; border-top: 0; }
-  .ht-slot .card.tk-list.shut { padding: 0; }
-  .ht-slot .card.tk-list.shut > button { padding: 10px 0; }
-  .ht-slot .card.tk-list.amber { padding: 10px 12px; margin: 0 -4px 8px; border: 2px solid var(--amber); border-radius: 10px; background: linear-gradient(var(--amber-dim), var(--amber-dim)) var(--surface); }
-  .ht-slot .card.tk-list.amber + .tk-list { border-top: 0; }
+  .tk-list.bare .tk-head { padding: 0; border: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .tk-scrim, .tk-sheet { animation: none; } input.tk-box, input.tk-box::after { transition: none; } }
