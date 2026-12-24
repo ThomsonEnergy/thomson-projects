@@ -1,6 +1,6 @@
 # 100. Overheads made plain and accurate
 
-**Status:** Planned 18 Nov 2026, model settled with the owner 10 Dec 2026 (see "The final plan"), waiting on yes to build.
+**Status:** Planned 18 Nov 2026, model settled 10 Dec 2026 (see "The final plan"), waiting on yes.
 
 **Stage:** waiting on you
 
