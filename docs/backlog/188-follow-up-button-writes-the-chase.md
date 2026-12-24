@@ -1,6 +1,6 @@
 # 188. Follow up button in Mine: the chase is written for you
 
-**Status:** Built, held back 23 Dec 2026 (Cooper). Needs an AI key on staging.
+**Status:** Built, held back (Cooper). Needs an AI key on staging.
 
 **Stage:** waiting on you
 **By:** Cooper

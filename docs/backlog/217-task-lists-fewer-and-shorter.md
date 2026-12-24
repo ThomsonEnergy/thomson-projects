@@ -1,6 +1,6 @@
-# 217. Task lists on a job: fewer, shorter, and Before you leave written by the AI
+# 217. Task lists: fewer, shorter, Before you leave by the AI
 
-**Status:** Built 25 Dec 2026, on `staging` for the next release with items 201 and 197. Two steps are Cooper's before it goes live.
+**Status:** Built, on `staging`, live with 197. Two steps are Cooper's first.
 
 **Stage:** on staging
 
