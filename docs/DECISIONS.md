@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 219 is built now, ahead of its Hold on 165 and 217: it only changes version numbers in the pages they share. Jasper's step for item 220 is in `docs/OWNER_TODOS.md`.
 - 24 Dec 2026 (Cooper): item 218 gets a small Ready to invoice pill beside the job number for the office; a tap opens a tick, cross or reason for complete, photos, report, materials, CCEW and tasks. It never blocks an invoice. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 218: Ask opens a draft he can reword before Send, it goes in the job's Feed, and only a written reply answers it (a Like does not, unlike other tags). Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): yes to item 219, ready to build: hold to swap between jobs at one site. Item 218's lock on Switch job lets a same-site swap through and checks every job at the last clock-out. 219 goes live only with Jasper's item 220 (the break question).
