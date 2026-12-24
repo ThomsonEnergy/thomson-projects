@@ -1,59 +1,84 @@
-# 182. Job paperwork: ask for what is missing, and a "first time" score
+# 182. Job sign-off record on the employee card
 
-**Status:** Saved for later 22 Dec 2026 (Cooper).
+**Status:** Planned 24 Dec 2026 (Cooper), waiting on his yes. After 218.
 
-**Stage:** idea
+**Stage:** waiting on you
 
-**Item 218 comes first (Cooper, 24 Dec 2026):** it stops a job being marked complete with paperwork missing and keeps who marked it in `job_wrapups`. Check this plan against it before building: part A's line on the invoice panels is now item 218's ready to invoice pill beside the job number, and Ask is there too.
+**By:** Cooper
 
-**The problem (Cooper, 21 Dec 2026, record d6bc4c34):** at invoicing Cooper often chases the crew for photos, the description of works or the materials, which slows the invoice, and nothing records how often or who. He asked for tick boxes at the invoicing step (photos, description, materials, other), a "complete first time" percentage per person by date and job type, as a KPI and for a team bonus.
+**Summary:** Each person's own record from the clock-out checkpoint (218): all done, fair reason or should have been done, with the jobs behind it, on the KPIs tab of their card
 
-**Saved for later (Cooper, 22 Dec 2026):** this may be used for a bonus scheme where things are tracked and a counter goes up and down with performance. When bonuses, KPIs, scores or crew performance come up, whoever is planning, offer this item as part of that plan. Still to decide then: what moves the counter up and down and by how much, per person or per team, when it resets, what it pays, and who sees it. The plan below is whole and can be the first thing the counter counts (a job done first time up, a follow-up down); check it against the code again before building. Item 154 has the bonus rules agreed so far (quarterly, team, through payroll).
+**Where it came from:** Cooper, 21 Dec 2026 (record d6bc4c34) asked for a "complete first time" score per person; saved for later 22 Dec 2026. On 24 Dec 2026 he asked for the item 218 record "linked to each employee and recorded on the employee card", to track "if they are meeting or exceeding expectations". This plan replaces the first one: its part A (ask the crew from the invoice panels) is now item 218's Ask button and ready to invoice pill.
 
-**What exists:**
-- The site report (item 151, spec A43, live 17 Dec 2026) asks what was done and used at clock-out, and is required on do and charge jobs. It is the main cure; this item catches what still slips through and measures it.
-- Item 154 (crew scorecard) is where scores, targets and the bonus live. This item is its first number, built on its own. Its rules apply here: each person sees their own numbers, four weeks of measuring before any target, a bad number is first a question about the system.
-- Invoices are made in two panels: `js/invoice-claim.js` (quoted) and `js/project-invoice-actuals.js` (do and charge).
-- Production, 22 Dec 2026: 51 jobs had a work invoice made in 60 days: 19 have no photo in TEops and 23 no materials recorded (some are ServiceM8 jobs whose photos are over there). 17 had three or more people on them, so "everyone on the job" would blame the wrong person often. 20 jobs are at Ready to Invoice: 4 with no photos, 13 with no materials.
+**What exists (checked 24 Dec 2026)**
+- The employee card (`staff.html`) has a KPIs tab: hours, days and jobs, then KPIs typed in by hand. One has ever been added. Admin and Finance open anyone's card; each person can open their own, read only.
+- Item 218 will keep, for each job and day, who was asked, each line done or with a reason, and what the office did about it. It is not built, so there is nothing to count yet.
+- Last 30 days: 9 people, 180 person days on jobs, 97 job days. 218 asks one person a job a day, so that is at most about 97 answers a month across everyone, about 11 each and uneven (whoever leads most gets most).
 
-**Plan:**
-Part A, ask and answer:
-1. **A line at the top of both invoice panels**, and on the job at Client Handover and Ready to Invoice: "Photos 12, Site report yes, Materials none recorded", with one button, **Ask the crew**. New file `js/job-followup.js`.
-2. **Asking is the record.** Ask the crew: tick Photos, Description of works, Materials, Other (a short note), tap who, Send. They get a phone notification and it is logged. No separate box to remember to tick. "Who" lists everyone who clocked on to the job; one person on it: already picked. Several: nobody is picked, so the choice is deliberate.
-3. **"I already asked them"** on the same panel records it without a notification, for a call or a chat on site. (The one manual step: the app cannot hear a phone call.)
-4. **What the person sees:** the notification and a red bar on My Day, "Cooper needs photos for J7074", with the button that does it (camera, or the site report). It stays until done.
-5. **It closes itself:** a photo added to the job closes Photos; a site report saved or changed closes Description and Materials; Other has a Done button. The asker is told "Guy added photos to J7074" with a link back to the invoice. "It's already there" sends it back to the asker with a note, and the asker can take the ask back, which removes it from the score.
-6. **A nudge first, not counted:** when a job reaches Client Handover or Ready to Invoice with no photos, or a do and charge job with no site report, the last person who clocked on gets one automatic reminder. Only an ask from a person counts. Only jobs with time on them since this went live.
-7. Nothing stops an invoice being made.
+**Mock-up:** `docs/mockups/182/employee-card-laptop.webp` (the test site's page with the new parts drawn in, figures made up).
 
-Part B, the score:
-8. **First time:** a job counts once, when its first invoice that is not a deposit is made. For each person who clocked on to it: first time unless they were asked for something. Being on the job when someone else was asked does not count against them.
-9. **Each person** sees one line on My Day: "This month: 9 of 10 jobs first time". Under 5 jobs it is only ever "3 of 4", never a percentage.
-10. **Admin** gets a Paperwork section on the Team page: each person's jobs, first time percentage and what was missing most, by month, quarter or dates and by job type; tap a person for the jobs. No other role sees anyone else's score.
-11. Starts from the day it goes live. No old jobs are scored. No targets for four weeks. The bonus itself stays in item 154 (quarterly, Jasper's yes of 21 Dec 2026); this gives it a figure.
+## Plan
 
-Decided against: ticking boxes after the fact (a second step that gets forgotten on busy days), counting the whole crew or only the job lead, blocking the invoice, a league table the crew can see, a photo checklist per job type (later, once the numbers show what is missed).
+**What is counted**
+1. **One count each time a person signs off a job at clock-out** (218's checkpoint). It ends as one of three:
+   - **All done:** every line green.
+   - **Fair reason:** something was not done and the office accepts why. Does not count against them.
+   - **Should have been done:** the office says it was not good enough.
+2. **The score is "31 of 34": all done plus fair reasons, over all of them.** A reason on its own is never a mark against someone, otherwise people would tick Done to look good.
+3. **The office's one tap decides it.** In 218 the Sorted button becomes two: **Fair reason** and **Should have been done**. Still one tap, no extra step. Can be changed later; who and when are kept. Not looked at yet: it shows as waiting and is not in the score.
+4. Something missing that is added before anyone in the office taps counts as a fair reason.
+5. **Only the person who was asked is counted,** never the rest of the crew on that job. A job day nobody answered (hours typed later) goes to the one person 218's red bar is waiting on, and only once it is a week old.
 
-**Migration (SQL shown to Cooper before it runs anywhere but the preview):** new table `job_followups` (job, person, items, note, asked by, asked at, in person, done at, taken back at), with an index on every foreign key. RLS: a person reads their own rows, pricing roles read all, "Active staff only", no direct writes. Functions: `ask_job_followup` and `take_back_followup` (pricing roles), `answer_job_followup` (the person asked), `job_first_time` (own row, or everyone for Admin). Triggers: close on a new photo or site report; the nudge on the stage change. No money or stock.
+**On the employee card, KPIs tab, at the top**
+6. **Job sign-off:** the score, the three figures behind it, and month by month, for the last three months (or any dates).
+7. **Every day they signed off:** newest first, with the job, what was missing, their reason, the office's question and their answer. A tap opens the job at that day. So a catch-up is about real jobs, not a number.
+8. **What gets missed:** photos, tasks, materials, site report, CCEW, most first.
+9. **Well done:** a button on the job's day record and on the card, one line of praise with the job. The person is told, and it stays on their card. This is the one that shows someone going past what is expected; the score alone only shows things missed.
+10. **A KPI that fills itself in:** + Add KPI gets "Job sign-off" as a choice. Set the target and dates, and the app works out the result and Met or Not met. KPIs typed by hand stay as they are.
+
+**Meeting or exceeding**
+11. For the first four weeks it only shows figures, no labels. Then one target in Settings (suggested: Meeting 90%, Exceeding 98% with at least one Well done in the three months).
+12. Under 10 sign-offs in the dates picked: the count only, never a percentage or a label, because one bad day would swing it.
+
+**Who sees what**
+13. Admin and Finance: everyone. Each person: their own, on their card, with one line on My Day ("Job sign-off: 31 of 34"). Nobody else, Sales included; locked on the server.
+14. **Team page, Admin and Finance:** one table, everyone by name (not ranked), with score, waiting and what they miss most. A tap opens the card.
+15. It never writes a letter or a warning and never changes pay. No AI is used: it is a count.
+
+**Before it goes live**
+16. **The draft surveillance notice says TEops and AI are "not used to score, rate or rank individual staff"** (`policies/Thomson Energy Workplace Surveillance Notice and Computer Surveillance Policy.txt`, section 2; not sent to staff yet, item 9 and item 6). That line has to change to say job sign-offs are counted per person by the app, not by AI, and it goes through the same adviser review and 14 days' notice. The AI consent form's line stays true.
+17. Tell the crew first, at a Monday meeting: what is counted, that a fair reason does not hurt, and that they can see their own.
+18. Counting starts the day it goes live. No old jobs are scored.
+
+**Not in this:** any bonus or pay. Item 154 (crew scorecard, quarterly team bonus) is Jasper's and can use this as one of its numbers. Its other figures (hours against the quote, call-backs, client reviews) join the same tab when that is built.
+
+**Decided against:** a league table the crew can see; counting everyone who was on the job; points that go up and down (hard to explain, and "31 of 34" says it already); blocking an invoice.
+
+**Questions for Cooper**
+1. Sorted becomes Fair reason and Should have been done: yes? (Then it is added to item 218, so the record is right from its first day.)
+2. Each person sees their own record: yes? (Suggested yes.)
+3. Well done in: yes? (Suggested yes.)
+
+**Migration (SQL shown to Cooper first):** a `verdict` on `job_wrapups` (if not already built in 218), new table `staff_well_dones` (person, job, note, by, at; the person reads their own, Admin and Finance read and add, "Active staff only", index on every foreign key), a `measure_key` on `staff_kpis`, and one function `job_signoff_record(person, from, to)`, which gives a person their own and Admin and Finance anyone's. The score is always worked out, never stored.
 
 **Done means:**
-- (A) Open Invoice on a job with no photos: the line says so. Ask the crew, Photos, pick a person, Send: they get the notification and a red bar on My Day.
-- (A) They add a photo: the bar goes, and the asker is told with a link to the job.
-- (A) Move a job with no photos to Ready to Invoice: the last person on it gets one reminder, and it does not count in the score.
-- (B) Two people on a job, one asked: the one asked is not first time, the other is. Take the ask back: both are.
-- (B) Admin sees everyone on the Team page and can pick dates and a job type; a staff login sees only its own line and is refused the rest by the server.
-- An invoice can still be made with things missing.
+- As staff, clock out of a job with everything done: your card, KPIs tab, goes up by one all done.
+- Clock out with a reason: it shows as waiting. As admin tap Fair reason: the score counts it as good. Change it to Should have been done: the score drops and the job is in the list.
+- Two people on the job: only the one who was asked has it on their card.
+- As admin tap Well done on a job day and write a line: the person gets a notification and sees it on their card.
+- Add a Job sign-off KPI at 90%: the result fills itself in and matches the card.
+- A staff login opening someone else's card, or asking the server for their record, is refused. So is sales.
 
-Touches: `public/project.html` (one mount), `public/js/invoice-claim.js`, `public/js/project-invoice-actuals.js`, `public/my-day.html`, `public/team.html`, `public/js/job-followup.js` (new), `public/js/first-time-report.js` (new), `public/js/site-report.js`, one migration.
+Touches: `public/staff.html` (one mount in the KPIs tab), `public/team.html` (one mount), `public/my-day.html` (one line), `public/js/signoff-record.js` (new), `public/js/home-attention.js` and `public/js/job-wrapup.js` (the two buttons, if 218 is already built), `public/settings.html` (one mount for the target), one migration.
 
-Overlaps: item 181 (quick buttons on a job, waiting on Cooper) also changes `project.html`, a different part. `project.html`: draft PRs 935, 936, 877, 629 and 607; this adds one line there and the page has 3 KB of budget left, so everything is in the new files. `my-day.html`: PRs 877 and 629. Item 154 (Jasper's, not planned yet) will reuse the table and the score; build this first.
+Overlaps: item 218 (Cooper, waiting on his yes: makes the record this counts, so it goes first), item 204 (Cooper, building in `claude/amazing-bell-713nkd`: `staff.html`), item 154 (Jasper's, not planned: same tab later), items 6 and 9 (the staff notice).
 
-Kind: feature into `staging`; migration yes; a new table with RLS yes; no money, stock or payroll.
+Kind: feature into `staging`; migration yes; RLS yes; no money, stock or payroll.
 
-Size: large, 4 to 5 hours of chat build time, two PRs: part A about 3 hours, part B 1.5 to 2 hours.
+Size: medium, 2 to 3 hours of chat build time, one PR.
 
-Test on staging: sales@staging.test opens Invoice on a job and asks staff@staging.test for photos; staff@staging.test on a phone sees the bar on My Day and adds one; admin@staging.test opens Team, Paperwork. No keys needed.
+Test on staging: staff@staging.test clocks out of a job with one thing missing and a reason; admin@staging.test taps Fair reason on Home, then opens Team, that person, KPIs; sales@staging.test is refused. No keys needed.
 
-Simpler: no phone calls to chase and no list of who was chased; the crew get one button that does the job, often before anyone has to ask. Keeps one manual tick, "I already asked them", because the app cannot know about a call.
+Simpler: nobody keeps a list of who had to be chased, and a catch-up opens with the jobs already there. Adds no step for the crew and none for the office (Sorted was one tap, this is one tap). Well done is a manual tap because only a person can give praise.
 
-Best model: Fable 5.2, effort xhigh, because it is a new table with RLS, triggers and a person's score in one build (Opus at max where the account has no Fable).
+Best model: Fable 5.2, effort xhigh, because it is a person's score with RLS and a server function (Opus at max where the account has no Fable).
