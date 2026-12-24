@@ -1280,42 +1280,45 @@ function ensureDarkOverlayStyles() {
 // onDelete(index) adds a Delete button: it resolves once the photo is gone, the viewer then
 // drops that entry from urls and captions and the caller drops it from its own list.
 // canDelete(index) (optional) returning false hides Delete for that photo.
+// Zoom (wheel, double click, pinch, drag) is js/photo-zoom.js, loaded when a photo is first opened.
 function openPhotoLightbox(urls, startIndex = 0, opts = null) {
   let index = startIndex;
+  let zoom = null; // stays null if photo-zoom.js cannot be fetched (no signal): the viewer works without it
   ensureDarkOverlayStyles();
   const overlay = document.createElement('div');
   overlay.className = 'te-dark-overlay';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:300; display:flex; align-items:center; justify-content:center; touch-action:pan-y pinch-zoom;';
-  const navBtnStyle = 'position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.1); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:20px; cursor:pointer;';
+  const btnStyle = 'position:absolute; padding:0; justify-content:center; background:rgba(51,65,85,0.8); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:22px; cursor:pointer;';
+  const navBtnStyle = `${btnStyle} top:50%; transform:translateY(-50%);`;
 
   function close() {
     overlay.remove();
     if (opts && opts.onClose) opts.onClose();
   }
+  const step = (by) => { if (urls.length > 1) { index = (index + by + urls.length) % urls.length; render(); } };
 
   function render() {
     const editable = opts && (opts.onRename || opts.onMarkup || opts.onDelete || opts.onPostToFeed);
     const canDel = !!(opts && opts.onDelete && (!opts.canDelete || opts.canDelete(index)));
+    // the photo comes first, so the buttons stay on top of it when it is zoomed
     overlay.innerHTML = `
-      <button type="button" id="lb-close" aria-label="Close" style="position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); right:12px; background:rgba(255,255,255,0.1); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:24px; cursor:pointer;">&times;</button>
-      ${urls.length > 1 ? `<button type="button" id="lb-prev" style="${navBtnStyle} left:16px;">&larr;</button>` : ''}
       <img src="${escapeHtml(urls[index])}" draggable="false" style="max-width:88vw; max-height:${editable ? '74vh' : '85vh'}; object-fit:contain; border-radius:8px; user-select:none; -webkit-user-drag:none;${editable ? ' margin-bottom:60px;' : ''}" />
-      ${urls.length > 1 ? `<button type="button" id="lb-next" style="${navBtnStyle} right:16px;">&rarr;</button>` : ''}
-      ${urls.length > 1 ? `<div style="position:absolute; bottom:${editable ? '70px' : '20px'}; left:0; right:0; text-align:center; color:#fff; font-size:13px;">${index + 1} / ${urls.length}</div>` : ''}
+      <button type="button" id="lb-close" aria-label="Close" style="${btnStyle} top:calc(env(safe-area-inset-top, 0px) + 12px); right:12px;">&times;</button>
+      ${urls.length > 1 ? `<button type="button" data-step="-1" style="${navBtnStyle} left:16px;">&larr;</button>
+      <button type="button" data-step="1" style="${navBtnStyle} right:16px;">&rarr;</button>
+      <div style="position:absolute; bottom:${editable ? '70px' : '20px'}; left:0; right:0; text-align:center; color:#fff; font-size:13px; text-shadow:0 0 4px #000; pointer-events:none;">${index + 1} / ${urls.length}</div>` : ''}
       ${editable ? `
-        <div style="position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; width:min(560px, 92vw);">
+        <div style="position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; width:min(560px, 92vw); white-space:nowrap;">
           ${opts.onRename ? `<input id="lb-name" placeholder="Name this photo..." value="${escapeHtml((opts.captions && opts.captions[index]) || '')}" style="flex:1; min-width:150px; margin:0;" />` : '<span style="flex:1;"></span>'}
-          ${opts.onPostToFeed ? `<button type="button" class="secondary" id="lb-post" style="white-space:nowrap;">Post to feed</button>` : ''}
-          ${opts.onMarkup ? `<button type="button" id="lb-markup" style="white-space:nowrap;">Mark up</button>` : ''}
-          ${canDel ? `<span id="lb-del-wrap" style="display:flex; gap:6px; align-items:center;"><button type="button" class="secondary" id="lb-delete" style="white-space:nowrap;">Delete</button></span>` : ''}
+          ${opts.onPostToFeed ? `<button type="button" class="secondary" id="lb-post">Post to feed</button>` : ''}
+          ${opts.onMarkup ? `<button type="button" id="lb-markup">Mark up</button>` : ''}
+          ${canDel ? `<span id="lb-del-wrap" style="display:flex; gap:6px; align-items:center;"><button type="button" class="secondary" id="lb-delete">Delete</button></span>` : ''}
         </div>
         <div id="lb-msg" style="position:absolute; top:calc(env(safe-area-inset-top, 0px) + 64px); left:16px; right:16px; text-align:center; color:#fca5a5; font-size:13px;"></div>` : ''}
     `;
+    zoom?.photo();
     overlay.querySelector('#lb-close').addEventListener('click', close);
-    if (urls.length > 1) {
-      overlay.querySelector('#lb-prev').addEventListener('click', (e) => { e.stopPropagation(); index = (index - 1 + urls.length) % urls.length; render(); });
-      overlay.querySelector('#lb-next').addEventListener('click', (e) => { e.stopPropagation(); index = (index + 1) % urls.length; render(); });
-    }
+    overlay.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); step(+b.dataset.step); }));
     const nameEl = overlay.querySelector('#lb-name');
     if (nameEl) {
       nameEl.addEventListener('change', async () => {
@@ -1344,7 +1347,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
       deleteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const wrap = overlay.querySelector('#lb-del-wrap');
-        wrap.innerHTML = `<span style="color:#fff; font-size:13px; white-space:nowrap;">Really delete?</span><button type="button" class="danger" id="lb-del-yes">Yes</button><button type="button" class="secondary" id="lb-del-no">No</button>`;
+        wrap.innerHTML = `<span style="color:#fff; font-size:13px; text-shadow:0 0 4px #000;">Really delete?</span><button type="button" class="danger" id="lb-del-yes">Yes</button><button type="button" class="secondary" id="lb-del-no">No</button>`;
         const yesBtn = wrap.querySelector('#lb-del-yes');
         const noBtn = wrap.querySelector('#lb-del-no');
         noBtn.addEventListener('click', (ev) => { ev.stopPropagation(); render(); });
@@ -1380,24 +1383,25 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
     if (downX === null) return;
     const dx = e.clientX - downX, dy = e.clientY - downY;
     downX = null;
-    const zoomed = window.visualViewport && window.visualViewport.scale > 1.01;
-    if (urls.length > 1 && !zoomed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-      index = dx < 0 ? (index + 1) % urls.length : (index - 1 + urls.length) % urls.length;
-      render();
-    }
+    const zoomed = zoom?.used() || (window.visualViewport && window.visualViewport.scale > 1.01);
+    if (!zoomed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
   });
   overlay.addEventListener('pointercancel', () => { downX = null; moved = true; });
-  overlay.addEventListener('click', (e) => { if (e.target === overlay && !moved) close(); });
+  overlay.addEventListener('click', (e) => { if (e.target === overlay && !moved && !zoom?.used()) close(); });
   document.addEventListener('keydown', function onKey(e) {
     if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (document.querySelector('.photo-markup-overlay, .feed-photo-post-overlay')) return; // markup editor or post form is on top
     if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
-    else if (e.key === 'ArrowLeft' && urls.length > 1) { index = (index - 1 + urls.length) % urls.length; render(); }
-    else if (e.key === 'ArrowRight' && urls.length > 1) { index = (index + 1) % urls.length; render(); }
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
   });
   render();
   document.body.appendChild(overlay);
+  loadJsOnce('/js/photo-zoom.js?v=1', () => typeof wirePhotoZoom === 'function').then(() => {
+    zoom = wirePhotoZoom(overlay);
+    zoom.photo();
+  }).catch(() => {});
 }
 
 // Draw-on-a-photo editor: freehand pen, arrow, box and text in a few
