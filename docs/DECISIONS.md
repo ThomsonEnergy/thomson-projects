@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): yes to overdue tasks in item 218: asked at clock-out with today's, a reason plus a new date filled in by itself (next booked day on the job), and the office sees how often one was moved. Backlog 218.
 - 24 Dec 2026 (Cooper): new item 219: other jobs at this site on the clocked in card, hold one second to swap, and clock-out catches a forgotten swap. Mock-up added. Waiting on his yes. New item 220 for Jasper: the break question counts the whole day, not one job.
 - 24 Dec 2026 (Cooper): item 218: the CCEW is a Completed tick at clock-out (it is done online), with an Upload button that opens the device's file picker and saves the copy to the job. No photo. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 218: the only tasks asked at clock-out are ones dated today, plus, on Complete, the CCEW and the Disconnect and Reconnect sheets. Undated tasks are never asked. Mock-ups redrawn. Waiting on his yes.
