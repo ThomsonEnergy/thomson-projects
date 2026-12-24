@@ -1,12 +1,11 @@
 # 167. Photo zoom on job photos
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. Part C (photo zoom) only, when Cooper says go; no wait for PRs 935 and 936.
+**Status:** Building in `claude/vibrant-dirac-drggwn`. Approved 23 Dec 2026 (Cooper). Part C (photo zoom) only.
 
-**Stage:** ready to build
+**Stage:** building
+**By:** Cooper
 
 **Title until 23 Dec 2026:** Job page small things: contact roles, photo zoom, invoice sent date (the title now names only what is left; the live parts are below and in `docs/spec/`)
-
-**By:** Cooper
 
 **Only part C is left to build (Cooper's yes, 23 Dec 2026).** It no longer waits for Jasper's PRs 935 and 936: `supabase-client.js` has gone from `?v=172` on their branches to `?v=182` on `staging`, so those lines are already theirs to redo. Leave a note on PR 935 when this merges. `wirePinchZoom` in `supabase-client.js` (the PDF viewer's pinch and wheel) is there to reuse before writing a new helper. No migration in part C.
 

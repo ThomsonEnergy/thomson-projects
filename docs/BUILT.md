@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-141 built items, newest number first.
+142 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 211 | [Every notification lands on the thing it is about](archive/backlog/211-every-notification-lands-on-its-thing.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1299). Spec A19. |
 | 210 | [A spark runs around the comment you land on](archive/backlog/210-spark-runs-around-the-comment.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. |
 | 209 | [One notification per comment, opening at the comment](archive/backlog/209-notifications-once-and-land-on-it.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1282). Spec A19. |
 | 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
