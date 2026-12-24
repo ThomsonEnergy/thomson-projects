@@ -12,6 +12,12 @@
 
 **Why now:** item 219 makes swapping jobs a one second hold, so more long days will be cut into short pieces. It must not go live without this.
 
+**Notes for Jasper from Cooper's chat (24 Dec 2026):** Cooper is building item 218 (Complete is the checkpoint) ahead of this one, on top of item 219. It has not touched anything about breaks or pay, that is yours.
+- **219, 218 and 182 all wait for this before they go live.** They can sit on the test site until then.
+- 218 moves the end of the shift: the clock-out time is held on the server while the person answers the checkpoint, and the shift is ended with that held time in one database step. The break screen still comes first, before the checkpoint, so the break answer belongs with the held time.
+- Best started once 218 is on `staging`, so you change the clock-out screens once. Read `job_wrapup_save` and `openClockOutModal` first.
+- Check one day end to end when you test: two jobs at one site, a swap, over 6 hours in total, a thing missing at the checkpoint, clock out ten minutes later. One break question, and the paid hours stop at the time first tapped.
+
 **Plan to start from:** ask when the hours clocked that day (all jobs, unbroken run) pass 6, once a day as now. The break goes on the longest piece that can hold it, whichever job that is, as it does for pieces of one job. Past days are left alone; the timesheet dashboard already flags days over 6 hours with no break.
 
 **Done means**
