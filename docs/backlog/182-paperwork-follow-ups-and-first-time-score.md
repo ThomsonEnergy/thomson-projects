@@ -1,10 +1,12 @@
 # 182. Job sign-off record on the employee card
 
-**Status:** Planned 24 Dec 2026 (Cooper), waiting on his yes. After 218.
+**Status:** Approved 24 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
+
+**Order:** build after item 218, in the same chat. Hold it off the live site until the staff notice is changed and its 14 days are up (point 16).
 
 **Summary:** Each person's own record from the clock-out checkpoint (218): all done, reason given or chased, with the jobs behind it, on the KPIs tab of their card
 

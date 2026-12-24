@@ -1,8 +1,8 @@
 # 218. Complete is the checkpoint
 
-**Status:** Planned 24 Dec 2026 (Cooper), waiting on his yes.
+**Status:** Approved 24 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -42,7 +42,7 @@
        - No tradesman has clocked on to the job: the office's list says "No CCEW, no tradesman on this job", and Ask offers the tradesmen to pick from.
        - Until then the job still moves on as Complete, and the pill reads "1 missing", so it is not invoiced as ready by mistake.
      - Ticked with no file: it counts as done and is not on the office's list, and the job's CCEW card reads "Completed online, ticked by Bob, 23 Dec. No copy on the job yet" with its Upload button in place of "No CCEW uploaded yet".
-     - **Complete only, the sheets for the work:** on a disconnect and reconnect job, the Disconnect sheet and the Reconnect sheet until each is finished. The button opens the sheet, and it turns green by itself once finished. A sheet added to the app later (the solar install sheet, item 165) joins the same list in code.
+     - **Complete only, the sheets for the work:** on a disconnect and reconnect job, the Disconnect sheet and the Reconnect sheet until each is finished. The button opens the sheet, and it turns green by itself once finished. A sheet added to the app later (the solar install sheet, item 165) joins the same list in code. Apprentices can fill these in (Cooper, 24 Dec 2026), so they are asked of whoever is clocking out, unlike the CCEW.
      - The checklist's own lines for these ("CCEW", "Reconnect sheet: confirm what went back on") are not asked a second time.
 3. A red Photos or Site report line also has "Give a reason": a short typed reason, at least a few words. The line turns amber and shows it.
 4. **No materials:** the clock-out screen reads the report's parts list. Empty (No parts used ticked): it asks "Why not?" on the Site report line, with a box for the reason ("Fault find only", "Client supplied the fan"). The line turns amber once it is typed. **The Site report screen, its questions, its Save and Later, its stock and its costing are not touched.** Later closes it as now and lands back on the clock-out screen, still red. The reason is kept with the clock-out record, not on the report. Parts on a PO or drawn from Stock do not count, nor parts only written in "What did you do".
@@ -95,7 +95,7 @@
 - As sales, tap Ask on that line: a draft opens, change a word, Send. It is in the job's Feed and on the crew member's Home. They tap Like: it is still waiting. They write a reply: you are notified, the line leaves the list by itself and the reply is on the job. On another line, add the missing photo: it leaves too. Ask, then Cancel: nothing was posted.
 - As sales, open a job marked complete with photos, a report with parts and a CCEW: the pill beside the job number reads Ready to invoice on the Summary and on the Invoices tab, and a tap opens the list with a tick on each. Open one with no photos and no reason: the pill reads 1 missing, the list has a cross on Photos, and a tap on that row opens Site Photos. As staff: no pill.
 
-Touches: `public/project.html` (two mounts), `public/js/job-ready-pill.js` (new, the ready to invoice pill), `public/js/supabase-client.js` (the clock-out step calls the new file), `public/js/job-wrapup.js` (new, the checkpoint and the bars), `public/js/site-reports-list.js`, `public/js/home-attention.js`, `public/js/home-tags.js`, `public/js/feed.js` (a Like does not answer a follow-up), `public/home.html`, `public/my-day.html`, one migration.
+Touches: `public/js/job-tiles.js` (the job page's CCEW line waits for complete), `public/project.html` (two mounts), `public/js/job-ready-pill.js` (new, the ready to invoice pill), `public/js/supabase-client.js` (the clock-out step calls the new file), `public/js/job-wrapup.js` (new, the checkpoint and the bars), `public/js/site-reports-list.js`, `public/js/home-attention.js`, `public/js/home-tags.js`, `public/js/feed.js` (a Like does not answer a follow-up), `public/home.html`, `public/my-day.html`, one migration.
 
 Overlaps: item 219 (Cooper, ready to build: the same clock-out steps, goes first), item 197 (Cooper, building in `claude/optimistic-hopper-t6vejy`: `my-day.html`, `home.html`, the job page, and what opens the Site report at clock-out), items 204 to 208 (Cooper, building in `claude/amazing-bell-713nkd`: `home.html`, `home-attention.js`, `home-tags.js`, `feed.js`), item 165 (Jasper, building: `my-day.html`), item 217 (Cooper: Home and the job page). Items 169, 198 and 202 change the Site report, which this only reads. Start once 197, 206, 208 and 217 are on `staging`.
 
