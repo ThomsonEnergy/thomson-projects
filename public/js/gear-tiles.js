@@ -4,6 +4,7 @@
 //   gearTiles.list(el, opts)       the tiles, Edit tiles and the recent parts, inside el
 //   gearTiles.card(el, ask, opts)  one part that is not clear yet: { words, type, picks, qty, unit, place }
 //   gearTiles.settled(ask, opts)   the Stock item or new name a clear part goes on as, null when it has to be asked
+// card and list never close or lose a part unless opts.add worked: it returns false when the person backed out.
 // opts: { stock(): Stock items, or null where nothing is matched (a task), places(), place(), counts(place),
 //         onReport(): Stock ids already on it, recent(), add({ materialId, newName, qty, unit, place, text }), drop() }
 // Adds nothing itself: opts.add does, the same as a part tapped in the list. Used by js/site-report.js and
@@ -81,6 +82,7 @@
     // the counts only set the order, so bad signal never holds the choices up
     const have = await Promise.race([Promise.resolve(opts.counts(place)).catch(() => ({})), new Promise((ok) => setTimeout(ok, 1200, {}))]);
     const most = (a, b) => (have[b.id] || 0) - (have[a.id] || 0);
+    if (p.which) return { all: [...found.exact.sort(most), ...found.maybe.sort(most)], one: null };
     const on = found.exact.filter((m) => opts.onReport().includes(m.id)); // the one already on the report is the one meant
     return { all: [...found.exact.sort(most), ...found.maybe.sort(most)], one: on.length === 1 ? on[0] : found.exact.length === 1 ? found.exact[0] : null };
   }
@@ -94,13 +96,14 @@
     const f = await fits(ask, opts, ask.place);
     if (f.one) return { materialId: f.one.id, newName: null };
     if (f.all.length || (ask.type === 'cable' && !ask.picks.kind)) return null;
-    return { materialId: null, newName: nameOf(ask) };
+    return { materialId: null, newName: ask.which ? ask.name : nameOf(ask) };
   }
 
   // host: where it is drawn. asking: only what is missing is shown, and it adds itself once it is all there.
-  function form(host, { tile = null, own = null, type = null, picks = {}, qty, unit = '', place, fixedId = null, asking = false }, opts, done) {
-    const p = { type, own, picks: { ...picks } };
-    const s = { qty: qty || (asking || type === 'cable' ? '' : 1), place, mat: fixedId, more: false, custom: {}, busy: false };
+  function form(host, { tile = null, own = null, type = null, picks = {}, qty, unit = '', place, fixedId = null, which = false, name = '', asking = false }, opts, done) {
+    const p = { type, own, which, picks: { ...picks } };
+    // byHand: it waits for its Add button (a size being typed, a drum question backed out of)
+    const s = { byHand: false, qty: qty || (asking || type === 'cable' ? '' : 1), place, mat: fixedId, more: false, custom: {}, busy: false };
     const needQty = !qty || !asking;
     const usual = type && !asking ? W.TYPES[type].usual || {} : {};
     Object.entries(usual).forEach(([k, v]) => { if (p.picks[k] === undefined) p.picks[k] = v; });
@@ -121,7 +124,7 @@
       host.innerHTML = `${list.map(group).join('')}
         ${needQty ? `<div class="gear-ask"><b>${escapeHtml(p.type ? W.askQty(p.type) : unit === 'm' ? 'How many metres' : 'How many')}</b><div class="gear-qty"><button type="button" class="secondary" data-step="-1" aria-label="One less">&minus;</button><input data-qty type="number" inputmode="decimal" min="0" step="any" value="${escapeHtml(s.qty)}" aria-label="How many" /><button type="button" class="secondary" data-step="1" aria-label="One more">+</button></div></div>` : ''}
         ${places ? `<div class="gear-ask"><b>From</b><div class="gear-opts gear-from">${places.map((x) => opt(`data-place="${escapeHtml(x.key)}"`, x.key === s.place, x.label)).join('')}</div></div>` : ''}
-        <div class="gear-found"></div>${asking && !needQty ? '' : '<button type="button" class="gear-add" data-add></button>'}`;
+        <div class="gear-found"></div>${asking && !needQty && !s.byHand ? '' : '<button type="button" class="gear-add" data-add></button>'}`;
       follow();
     }
     // The Stock item and the button, kept up with every tap and key
@@ -140,7 +143,7 @@
         if (s.mat && s.mat !== 'new' && !f.all.some((m) => m.id === s.mat)) s.mat = null;
         const on = s.mat === 'new' ? null : f.all.find((m) => m.id === s.mat) || f.one;
         if (on && !s.more) box.innerHTML = `<div class="hit"><b>Found in Stock</b>${escapeHtml(on.name)}<br><button type="button" class="gear-link" data-more>Not this one? Pick another</button></div>`;
-        else if (s.mat === 'new' || !f.all.length) box.innerHTML = `<p class="subtitle">Not in Stock yet, that is fine: it goes on as &ldquo;${escapeHtml(nameOf(p))}&rdquo; and the office will price it.</p>${f.all.length ? '<button type="button" class="gear-link" data-more>Pick one from Stock</button>' : ''}`;
+        else if (s.mat === 'new' || !f.all.length) box.innerHTML = `<p class="subtitle">Not in Stock yet, that is fine: it goes on as &ldquo;${escapeHtml(newName())}&rdquo; and the office will price it.</p>${f.all.length ? '<button type="button" class="gear-link" data-more>Pick one from Stock</button>' : ''}`;
         else box.innerHTML = `<p>Which one?</p><div class="pick">${f.all.slice(0, 12).map((m) => `<button type="button" class="secondary" data-mat="${m.id}">${escapeHtml(m.name)}</button>`).join('')}<button type="button" class="secondary" data-mat="new">None of these, add it as new</button></div>`;
       }
       if (btn) {
@@ -148,7 +151,7 @@
         btn.disabled = s.busy || !ok();
         btn.textContent = lack ? `Pick ${lack.key === 'gangs' ? 'how many' : `the ${lack.label.split(',')[0].toLowerCase()}`}` : !(s.qty > 0) ? W.askQty(p.type) + '?' : !target() && opts.stock && opts.stock() ? 'Pick which one' : `Add ${fixedId || !(p.own || p.type) ? s.qty : saidAs(p, s.qty)}`;
       }
-      if (asking && !needQty && ok()) add();
+      if (asking && !needQty && !s.byHand && ok()) add();
     }
     // What it goes on as, null while that is still being asked
     function target() {
@@ -159,14 +162,21 @@
       if (!f || s.more) return null;
       const on = s.mat === 'new' ? null : f.all.find((m) => m.id === s.mat) || f.one;
       if (on) return { materialId: on.id, newName: null };
-      return s.mat === 'new' || (!f.all.length && !(asking && p.type === 'cable' && !p.picks.kind)) ? { materialId: null, newName: nameOf(p) } : null;
+      return s.mat === 'new' || (!f.all.length && !(asking && p.type === 'cable' && !p.picks.kind)) ? { materialId: null, newName: newName() } : null;
     }
+    const newName = () => (which && name ? name : nameOf(p)); // what was said that the choices do not cover stays in its name
     const ok = () => s.qty > 0 && !!target();
     async function add() {
       if (s.busy || !ok()) return;
       s.busy = true;
       const text = p.own || p.type ? saidAs(p, s.qty) : `${s.qty} x ${opts.name}`;
-      try { await opts.add({ ...target(), qty: Number(s.qty), unit: p.type === 'cable' ? 'm' : unit, place: s.place, text }); done(); } catch (err) { s.busy = false; showToast(friendlyError(err), { error: true }); follow(); }
+      // asked again in lengths: the metres it was said in no longer go with the number
+      const counted = p.type === 'cable' ? 'm' : p.type && needQty ? '' : unit;
+      let on = false;
+      try { on = (await opts.add({ ...target(), qty: Number(s.qty), unit: counted, place: s.place, text })) !== false; } catch (err) { showToast(friendlyError(err), { error: true }); }
+      if (on) { done(); return; }
+      s.busy = false; s.byHand = true;
+      if (host.isConnected) draw();
     }
     function pick(key, value) {
       if (value === undefined || value === '') delete p.picks[key]; else p.picks[key] = value;
@@ -176,8 +186,10 @@
       const asks = groups(p.type, p.picks, tile);
       for (const k of ['cores', 'colour', 'cat', 'size']) {
         const g = asks.find((x) => x.key === k);
-        if (!g || (k === 'cores' && !g.options.some(([o]) => o === p.picks[k]))) { delete p.picks[k]; delete s.custom[k]; }
+        const v = p.picks[k], other = k === 'cores' && g && !g.options.some(([o]) => o === v) && (!g.custom || /^([234]C\+E|Twin|Single)$/.test(v));
+        if (!g || other) { delete p.picks[k]; delete s.custom[k]; }
       }
+      if (shown) W.missing(p.type, p.picks).forEach((g) => shown.add(g.key));
     }
     host.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -189,7 +201,7 @@
         // a second tap takes a choice that does not have to be made back off
         pick(d.key, !g.need && String(p.picks[d.key]) === String(v) ? undefined : v);
         draw();
-      } else if (d.custom) { s.custom[d.custom] = true; pick(d.custom, undefined); draw(); host.querySelector(`[data-own="${d.custom}"]`).focus(); }
+      } else if (d.custom) { s.custom[d.custom] = true; s.byHand = true; pick(d.custom, undefined); draw(); host.querySelector(`[data-own="${d.custom}"]`).focus(); }
       else if (d.step) { s.qty = Math.max(1, (Number(s.qty) || 0) + Number(d.step)); host.querySelector('[data-qty]').value = s.qty; follow(); }
       else if (d.place) { s.place = d.place; draw(); }
       else if ('more' in d) { s.more = true; s.mat = null; follow(); }
@@ -210,6 +222,15 @@
     draw();
   }
 
+  // Escape shuts this window and not the one behind it
+  function escapes(overlay) {
+    const keys = (e) => {
+      if (!overlay.isConnected) { document.removeEventListener('keydown', keys, true); return; }
+      if (e.key === 'Escape' && overlay.style.visibility !== 'hidden') { e.stopImmediatePropagation(); overlay.remove(); }
+    };
+    document.addEventListener('keydown', keys, true);
+  }
+
   function card(el, ask, opts) {
     el.className = 'gear-card';
     el.innerHTML = `<header><b>${escapeHtml(ask.words)}</b><button type="button" class="secondary" data-drop aria-label="Take ${escapeHtml(ask.words)} off">&times;</button></header><div></div>`;
@@ -220,7 +241,10 @@
   function open(tile, opts) {
     const overlay = openModal(`<div class="gear-head">${icon(tile.t || 'own')}<h2>${escapeHtml(labelOf(tile))}</h2><button type="button" class="secondary" data-back>Back</button></div><div></div>`, { maxWidth: 480, zIndex: 300 });
     overlay.querySelector('[data-back]').addEventListener('click', () => overlay.remove());
-    form(overlay.querySelector('.card').lastElementChild, { tile, own: tile.own || null, type: tile.t || null, place: opts.place ? opts.place() : null }, opts, () => overlay.remove());
+    escapes(overlay);
+    // out of the way while the part goes on: which drum is asked underneath it
+    const add = async (part) => { overlay.style.visibility = 'hidden'; try { return await opts.add(part); } finally { overlay.style.visibility = ''; } };
+    form(overlay.querySelector('.card').lastElementChild, { tile, own: tile.own || null, type: tile.t || null, place: opts.place ? opts.place() : null }, { ...opts, add }, () => overlay.remove());
   }
 
   // ---------- the tiles ----------
@@ -254,9 +278,10 @@
       <div data-rows></div>
       <div data-msg></div>
       <button type="button" class="gear-add" data-done>Done</button>`, { maxWidth: 480, zIndex: 320 });
+    escapes(overlay);
     const $ = (sel) => overlay.querySelector(sel);
     let sizing = null; // the tile whose sizes are open
-    const keyOf = (x) => x.t || `own:${x.own}`;
+    const keyOf = (x) => x.t || `own:${encodeURIComponent(x.own)}`; // homeDragRows joins them with commas
     const sizesOf = (x) => { const g = x.t && W.TYPES[x.t].ask({}).find((k) => OWN_SIZES.includes(k.key)); return g ? x.s || g.options.map(([v]) => v) : null; };
     function draw() {
       const now = tiles();
@@ -281,7 +306,7 @@
       if (!tiles().some((x) => labelOf(x).toLowerCase() === own.toLowerCase())) change([{ own }, ...tiles()]);
     }
     draw();
-    homeDragRows($('[data-rows]'), (keys) => change(keys.map((k) => tiles().find((x) => keyOf(x) === k))));
+    homeDragRows($('[data-rows]'), (keys) => change(keys.map((k) => tiles().find((x) => keyOf(x) === k)).filter(Boolean)));
     $('.gear-new input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addOwn(); } });
     overlay.addEventListener('click', (e) => {
       const b = e.target.closest('button');

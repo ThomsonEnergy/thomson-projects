@@ -3,6 +3,7 @@
 //   sayIt(btn, { onText, onError, wide })   makes btn the microphone: onText(words) once they are
 //       read back, onError(message) when it could not be. While it records the button counts up; it
 //       stops by itself after three minutes, and drops the recording if the button leaves the page.
+//       Returns finish(): stops a recording under way; true once its words are in, false if they could not be.
 //       wide: a button with room for words, so it says Stop (0:05), then Listening back...
 // The recording goes in the private project-documents bucket under site-report-audio/<user>/ and is
 // read back by /.netlify/functions/site-report-read (AssemblyAI), the same as the Site report.
@@ -39,7 +40,7 @@
 
   window.sayIt = function sayIt(btn, { onText, onError, wide = false }) {
     const face = btn.innerHTML;
-    let rec = null;
+    let rec = null, now = Promise.resolve(true);
     const quiet = () => { clearInterval(rec.timer); rec.stream.getTracks().forEach((t) => t.stop()); btn.classList.remove('on'); };
     async function start() {
       if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error('This phone cannot record here. Use the microphone on the keyboard, or type it.');
@@ -71,15 +72,18 @@
       if (!blob.size) throw new Error('Nothing was recorded. Try again, or type it.');
       return toWords(blob, r.ext);
     }
-    btn.addEventListener('click', async () => {
-      if (btn.disabled) return;
+    async function tap() {
+      let ok = true;
       btn.disabled = true;
       try {
         if (!rec) await start();
         else { const text = await stop(); if (btn.isConnected) await onText(text); }
-      } catch (err) { onError(friendlyError(err)); }
+      } catch (err) { ok = false; onError(friendlyError(err)); }
       if (!rec) btn.innerHTML = face;
       btn.disabled = false;
-    });
+      return ok;
+    }
+    btn.addEventListener('click', () => { if (!btn.disabled) now = tap(); });
+    return async () => { if (!rec && !btn.disabled) return true; await now; if (rec) btn.click(); return now; };
   };
 })();

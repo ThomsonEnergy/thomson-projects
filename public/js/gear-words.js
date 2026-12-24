@@ -174,8 +174,10 @@
         const { picks } = type ? read(type, t.slice(lead[0].length), true) : { picks: {} };
         const first = Object.keys((type && TYPES[type].read) || {})[0];
         // "25 solar conduit": the only number there is, and it is a size, so how many was not said
-        const isSize = type && lead[1] && ['conduit', 'saddles', 'cable'].includes(type) && !picks.size && [16, 20, 25, 32, 40, 50, 1.5, 2.5].includes(Number(lead[1]));
-        if (isSize) t = `${lead[1]} mm ${t.slice(lead[0].length)}`;
+        // "20 conduits" and "20 saddles" is how many. "Used 20 conduit" could be either, so both are asked.
+        const isSize = type && lead[1] && ['conduit', 'cable'].includes(type) && !picks.size && !/conduits\b/.test(t) && [16, 20, 25, 32, 40, 50, 1.5, 2.5].includes(Number(lead[1]));
+        if (isSize && type === 'conduit' && /used /.test(lead[0])) take(lead);
+        else if (isSize) t = `${lead[1]} mm ${t.slice(lead[0].length)}`;
         else if (first || !type) { qty = count(lead[1] || lead[2]); take(lead); }
       }
     }
@@ -218,34 +220,68 @@
 
   // ---------- parts back from the sorter ----------
   // used: [{ name, material_id, quantity, unit, source }]. Each is checked against the words it came from: a size
-  // or cores nobody said is asked for, and a Stock item that says another size is let go.
+  // or cores nobody said is asked for, and a Stock item that says another size is let go. which: something was
+  // said that the choices do not cover ("3 pole" RCBO, another brand), so the Stock item is asked, never assumed.
   function settle(used, said, mats) {
     const parts = split(said);
-    return used.map((u) => {
-      const m = u.material_id ? mats.find((x) => x.id === u.material_id) : null;
-      const type = typeOf(m ? m.name : u.name);
+    const items = used.map((u) => { const m = u.material_id ? mats.find((x) => x.id === u.material_id) : null; return { u, m, type: typeOf(m ? m.name : u.name) }; });
+    // Each to the words that fit it first. Words that say another size are only its words when the two lists are as long.
+    const free = (type) => parts.filter((p) => p.type === type && !p.used);
+    const give = (it, part) => { if (part) { part.used = true; it.part = part; } };
+    const own = (it) => read(it.type, it.m ? it.m.name : it.u.name, !it.m).picks;
+    const typed = items.filter((it) => it.type);
+    typed.forEach((it) => give(it, free(it.type).find((p) => fit(it.type, p.picks, it.m ? it.m.name : it.u.name) && (!p.qty || !it.u.quantity || p.qty === it.u.quantity)) || free(it.type).find((p) => fit(it.type, p.picks, it.m ? it.m.name : it.u.name))));
+    typed.filter((it) => !it.part).forEach((it) => give(it, free(it.type).find((p) => !clash(p.picks, own(it)))));
+    const evenly = new Set(typed.map((it) => it.type).filter((t) => typed.filter((it) => it.type === t).length === parts.filter((p) => p.type === t).length));
+    typed.filter((it) => !it.part && evenly.has(it.type)).forEach((it) => give(it, free(it.type)[0]));
+    return items.map(({ u, m, type, part }) => {
       const asIs = { materialId: m ? m.id : null, name: m ? m.name : u.name, type: null, picks: {}, qty: u.quantity || null, unit: u.unit, source: u.source };
       if (!type) return asIs;
-      const spoken = parts.filter((p) => p.type === type && !p.used);
-      const part = spoken.find((p) => fit(type, p.picks, m ? m.name : u.name)) || spoken[0];
-      if (part) part.used = true;
-      const tidied = m ? {} : read(type, u.name, true).picks;
-      const picks = { ...tidied, ...(part ? part.picks : {}) };
       const qty = howMany(type, u.quantity, part && part.unit === 'pack' ? 'pack' : u.unit || (type === 'cable' ? 'm' : ''));
-      const named = m && part && part.rest.split(' ').some((w) => w.length > 2 && plain(m.name).includes(w));
-      const byCode = named && part.rest.split(' ').some((w) => /\d/.test(w) && w.length > 3 && plain(m.name).includes(w));
-      if (m && (!part || byCode)) return { ...asIs, qty };
-      const keep = m && fit(type, picks, m.name) ? m : null;
-      return { materialId: keep && named && !missing(type, picks).length ? keep.id : null, name: u.name, type, picks, qty, unit: asIs.unit, source: u.source };
+      const words = part ? part.rest : plain(said);
+      const inName = (w) => !!m && plain(m.name).includes(w);
+      if (m && words.split(/[^a-z0-9.+]+/).some((w) => /\d/.test(w) && /[a-z]/.test(w) && w.length > 4 && inName(w))) return { ...asIs, qty }; // its code was said
+      const picks = part ? { ...(m ? {} : read(type, u.name, true).picks), ...part.picks } : heardOnly(type, read(type, m ? m.name : u.name, !m).picks, said);
+      const rest = part ? part.rest : '';
+      const more = /\d/.test(rest) || (!m && !!readPart(u.name).rest);
+      const named = rest.split(' ').some((w) => w.length > 2 && inName(w));
+      const keep = m && fit(type, picks, m.name) && (named || more) && !missing(type, picks).length;
+      return { materialId: keep ? m.id : null, name: u.name, type, picks, qty, unit: asIs.unit, source: u.source, which: !keep && more };
     });
+  }
+  // Two sets of choices that cannot be the one part
+  const clash = (a, b) => SURE.some((k) => a[k] !== undefined && b[k] !== undefined && String(a[k]) !== String(b[k]));
+  // Only the sizes and cores that are somewhere in the words: a sorter can fill in what nobody said
+  function heardOnly(type, picks, said) {
+    const t = plain(said), out = { ...picks };
+    for (const key of SURE) {
+      if (out[key] === undefined) continue;
+      const number = (String(out[key]).match(/\d+(?:\.\d+)?/) || [])[0];
+      const values = (TYPES[type].read[key] || []).flatMap(([v, pattern]) => [...t.matchAll(new RegExp(pattern.source, 'g'))].map((m) => (typeof v === 'function' ? v(m) : v)));
+      const bare = ['size', 'amps'].includes(key) && number && new RegExp(`(?:^|[^\\d.])${number.replace('.', '\\.')}(?![\\d.])`).test(t);
+      if (!bare && !values.some((v) => String(v).replace('+E', '') === String(out[key]).replace('+E', ''))) delete out[key];
+    }
+    return out;
+  }
+  // What was said about this one part: its own sizes, where they were said, and the fullest mention that fits it
+  function saidOf(type, name, said) {
+    const mine = heardOnly(type, read(type, name, true).picks, said);
+    const sure = Object.fromEntries(Object.entries(mine).filter(([k]) => SURE.includes(k)));
+    const parts = split(said).filter((p) => p.type === type && fit(type, p.picks, name)).sort((a, b) => Object.keys(b.picks).length - Object.keys(a.picks).length);
+    return { picks: { ...(parts[0] ? parts[0].picks : {}), ...sure }, parts };
   }
   // Already on the report: the same item, or the same kind of part with nothing said that tells them apart
   function same(name, line, said) {
     const type = typeOf(name);
     if (!type || typeOf(line) !== type) return false;
-    const spoken = split(said).filter((p) => p.type === type && fit(type, p.picks, name));
-    if (spoken.some((p) => p.rest && p.rest.split(' ').some((w) => w.length > 2 && plain(name).includes(w)))) return false; // a brand was said
-    return !!fit(type, spoken.length ? spoken[0].picks : read(type, name, true).picks, line);
+    const { picks, parts } = saidOf(type, name, said);
+    if (parts.some((p) => p.rest && p.rest.split(' ').some((w) => w.length > 2 && plain(name).includes(w)))) return false; // a brand was said
+    return !!fit(type, picks, line);
+  }
+  // The part a question is still open about
+  function sameAsk(name, ask, said) {
+    if (!ask.type) return ask.name.toLowerCase() === name.toLowerCase();
+    return typeOf(name) === ask.type && !clash(saidOf(ask.type, name, said).picks, ask.picks);
   }
 
   const UNITS = { cable: 'How many metres', conduit: 'How many lengths' };
@@ -259,7 +295,7 @@
     return words.replace(/\b(?:rcbo|gpo|mcb)(?=s?\b)/g, (w) => w.toUpperCase());
   }
 
-  const gearWords = { TYPES, STANDARD: ['conduit', 'saddles', 'cable', 'rcbo', 'breaker', 'isolator', 'gpo', 'switch', 'light', 'jbox'], typeOf, read, split, clear, howMany, missing, find, settle, same, titled, askQty, sayQty };
+  const gearWords = { TYPES, STANDARD: ['conduit', 'saddles', 'cable', 'rcbo', 'breaker', 'isolator', 'gpo', 'switch', 'light', 'jbox'], typeOf, read, split, clear, howMany, missing, find, settle, same, sameAsk, titled, askQty, sayQty };
   if (typeof window !== 'undefined') window.gearWords = gearWords;
   if (typeof module !== 'undefined' && module.exports) module.exports = gearWords;
 })();

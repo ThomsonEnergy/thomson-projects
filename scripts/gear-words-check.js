@@ -106,8 +106,9 @@ const ORANGE = { kind: 'Orange circular', cores: '4C+E', size: 6 };
   ['twenty metres of 2.5 twin and earth', [['cable', { cores: '2C+E', size: 2.5 }, 20, 'm']]], ['18 m of 2.5 flat', [['cable', { kind: 'Flat TPS', size: 2.5 }, 18, 'm']]],
   ['a box of 25mm saddles', [['saddles', { size: 25 }, 1, 'pack']]], ['3 double GPOs', [['gpo', { gangs: 2, kind: 'Standard', colour: 'White' }, 3, '']]], ['a 3 pole 63 amp isolator', [['isolator', { amps: 63, poles: 3 }, 1, '']]],
   ['30 metres of cat 6', [['cable', { kind: 'Data', cat: 'Cat 6' }, 30, 'm']]], ['20 amp breaker', [['breaker', { amps: 20 }, null, '']]]]
+  .concat([['used 20 saddles', [['saddles', {}, 20, '']]], ['20 conduits', [['conduit', {}, 20, '']]], ['used 25 conduit', [['conduit', {}, null, '']]]])
   .forEach(([text, want]) => same(`"${text}"`, said(text), want));
-[['two 20 amp RCBOs', true], ['two hager 20 amp RCBOs', false], ['replaced the RCBO on the pool pump', false], ['did not use the 25mm conduit', false], ['18m of 6mm 4 core from the warehouse', false], ['earth stake', false], ['one hundred and twenty metres of 2.5 flat', false]]
+[['two 20 amp RCBOs', true], ['two 20 amp 3 pole RCBOs', false], ['a 15 amp double GPO', false], ['two hager 20 amp RCBOs', false], ['replaced the RCBO on the pool pump', false], ['did not use the 25mm conduit', false], ['18m of 6mm 4 core from the warehouse', false], ['earth stake', false], ['one hundred and twenty metres of 2.5 flat', false]]
   .forEach(([text, want]) => same(`clear "${text}"`, G.clear(G.split(text)), want));
 
 // 4. What the sorter sends back is held to what was said
@@ -124,6 +125,18 @@ s = settled('6 metres of 25 solar conduit at the shed', '89495', 6, 'm');
 same('metres of conduit: how many lengths is asked', s.qty, null);
 same('four RCBOs at clock-out are the ones on the report', G.same(at('CLIRCBE').name, at('HAGADC').name, 'used four RCBOs'), true);
 same('another size is not', G.same(at('Hager ADC932T').name, at('HAGADC').name, 'used four 32 amp RCBOs'), false);
+
+same('two sizes in one sentence: each RCBO keeps its own', G.same(at('Hager ADC932T').name, at('HAGADC').name, 'The pool RCBO was tripping. Fitted a 32 amp RCBO and a 20 amp RCBO'), false);
+const both = (saidText, list) => G.settle(list.map(([start, quantity, unit]) => ({ name: at(start) ? at(start).name : start, material_id: at(start) ? at(start).id : null, quantity, unit: unit || '', source: 'unknown' })), saidText, STOCK);
+same('two and one, one kind said once', both('two 20 amp and one 32 amp RCBO', [['20A RCBO', 2], ['32A RCBO', 1]]).map((x) => [x.picks.amps, x.qty]), [[20, 2], [32, 1]]);
+same('two cable sizes said once', both('10 metres of 2.5 and 20 metres of 1.5 twin and earth', [['2.5mm twin and earth cable', 10, 'm'], ['1.5mm twin and earth cable', 20, 'm']]).map((x) => [x.picks.size, x.picks.cores, x.qty]), [[2.5, '2C+E', 10], [1.5, '2C+E', 20]]);
+s = settled('two 20 amp 3 pole RCBOs', '20A 3 pole RCBO', 2);
+same('a detail with no button is asked about, not dropped', [s.materialId, s.picks.amps, s.which], [null, 20, true]);
+s = settled('put in a legrand 20 amp RCBO', 'Legrand 20A RCBO', 1);
+same('another brand is asked about', s.which, true);
+s = settled('put in a 20 amp RCBO for the pool', '20A RCBO', 1);
+same('where it went is not a detail', s.which, false);
+same('an open question is the same part', [G.sameAsk('20A RCBO', { type: 'rcbo', picks: { amps: 20 } }, 'used four 20 amp RCBOs'), G.sameAsk('32A RCBO', { type: 'rcbo', picks: { amps: 20 } }, 'a 32 amp RCBO')], [true, false]);
 
 // 5. Every name the tiles can make reads back as the same part, so it is found next time and never made twice
 for (const [type, t] of Object.entries(G.TYPES)) {
