@@ -211,5 +211,5 @@
 "213": {"files":["supabase-client.js","public/js/project-invoice-actuals.js","netlify/functions/_shared/service-invoice-prices.js","netlify/functions/_shared/job-actuals.js","netlify/functions/create-invoice.js","netlify/functions/update-invoice-lines.js"],"size":"small, under an hour of chat build time, 1 PR."},
 "214": {"files":["public/js/meeting-recorder.js","public/meetings.html"],"size":"under an hour, one PR into `main`, then `main` into `staging`."},
 "215": {"files":["public/js/meeting-recorder.js","public/meetings.html"],"size":"about an hour, one PR into `main`, then `main` into `staging`."},
-"216": {"files":["public/js/meeting-recorder.js"]}
+"216": {"files":["public/js/meeting-recorder.js","public/meetings.html"],"size":"about an hour, one PR into `main`, then `main` into `staging`."}
 }
