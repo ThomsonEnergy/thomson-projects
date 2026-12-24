@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): no extra admin in items 218 and 182: the Sorted button goes (lines clear themselves), nobody judges a reason, and the only mark on a person's record is the office having to tap Ask. Each person sees their own.
 - 24 Dec 2026 (Cooper): item 182 replanned as a job sign-off record on the employee card (KPIs tab), counted from item 218's checkpoint, with a Well done. The draft staff notice must change first. Three questions for him.
 - 24 Dec 2026 (Cooper): item 219 is built now, ahead of its Hold on 165 and 217: it only changes version numbers in the pages they share. Jasper's step for item 220 is in `docs/OWNER_TODOS.md`.
 - 24 Dec 2026 (Cooper): item 218 gets a small Ready to invoice pill beside the job number for the office; a tap opens a tick, cross or reason for complete, photos, report, materials, CCEW and tasks. It never blocks an invoice. Waiting on his yes.
