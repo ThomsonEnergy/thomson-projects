@@ -12,6 +12,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - 24 Dec 2026 (Cooper): item 197 is built and on `staging`: the job page around the crew's day, Before you leave on Home and My Day, Stock on a phone, a reminder half an hour before a booked start. Migration 20270221000000 is on staging only, he has said yes to that. Spec A53.
 - 24 Dec 2026 (Cooper): item 202 (gear entry) is next, built in the same chat as 197 and on `staging` only.
+- 24 Dec 2026 (Jasper): SI3070 (J7074) unlocked by hand on production: credit note CN-20047 removed, $1,920.00 back on the two stages, Xero link cleared (voided there). Backup `backups.r20261224_si3070_*`. Backlog 212.
 - 24 Dec 2026 (Jasper): new item 212, waiting on yes: Undo on a credit note, Edit amounts while an invoice is in Xero with no payment (Xero follows, same SI number), quote style add buttons on the invoice. From SI3070 on J7074. Backlog 212.
 - 24 Dec 2026 (Cooper): item 211 is being built, straight to the live site: chat, lead, booking, task, variation, call request and licence notifications land on the exact thing with the amber spark (as 209, 210). Backlog 211.
 - 24 Dec 2026 (Cooper): item 210 built, straight to the live site on his word: an amber spark runs once around the comment a notification opens, in 2 seconds, with a trail and sparks, in place of the flashing ring. Spec A19.
