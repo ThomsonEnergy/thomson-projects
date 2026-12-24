@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-149 built items, newest number first.
+150 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -150,6 +150,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 20 | [Company voice, spell check and Polish everywhere (built 19 Oct 2026)](archive/backlog/020-company-voice-spell-check-and-polish-everywhere.md) |  |  |
 | 19 | [Email drafts in the owner's own tone, answers not recaps (built 19 Oct 2026)](archive/backlog/019-email-drafts-in-the-owner-s-own-tone-answers-not.md) |  |  |
 | 18 | [Knowledge Base background reader (built 19 Oct 2026, see PROJECT_SPEC.md A32)](archive/backlog/018-knowledge-base-background-reader.md) |  |  |
+| 17 | [Ease of use: crew details, chat, incidents and office pages](archive/backlog/017-user-friendliness-upgrades-whole-app-review.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night (PR 1322). Spec A55. |
 | 16 | [Build rule checks in `npm run check` (decided against 19 Oct 2026, partly reversed 27 Oct 2026)](archive/backlog/016-build-rule-checks-in-npm-run-check.md) |  |  |
 | 14 | [Quotes and variations expire (auto decline) (built 19 Oct 2026)](archive/backlog/014-quotes-and-variations-expire.md) |  |  |
 | 13 | [Approve by phone or email and Decline, for quotes and variations (built 19 Oct 2026)](archive/backlog/013-approve-by-phone-or-email-and-decline-for-quotes.md) |  |  |

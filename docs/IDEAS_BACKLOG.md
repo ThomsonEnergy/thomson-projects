@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **215**.
+61 open items. Next free item number: **215**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -20,7 +20,6 @@ Open work only. This page is the index: read it, then only the item file being w
 | 7 | [SMS and calls via Twilio](backlog/007-sms-and-calls-via-twilio.md) | waiting on you |  | Planned 25 Nov 2026 in five PRs, waiting on yes and answers. | `project.html`, `supabase-client.js`, `settings.html`, `inbox.html` +15 more |
 | 9 | [Staff policy set (gaps and fixes)](backlog/009-staff-policy-set-gaps-and-fixes.md) | waiting on you |  | Planned, waiting on the owner's pick and adviser review. | not listed |
 | 15 | [Security sweep and hardening](backlog/015-security-sweep-and-hardening.md) | building | Jasper | Parts 1 and 2 live (PRs 922, 934). Part 3 approved 21 Dec 2026 (Jasper). Building in `claude/tender-shannon-v32azg`. | `20270131000000_security_sweep.sql`, `login.html`, `logs.html`, `record-login.js` +5 more |
-| 17 | [Ease of use: crew details, chat, incidents and office pages](backlog/017-user-friendliness-upgrades-whole-app-review.md) | building | Cooper | Building in `claude/exciting-fermi-u4wc0b`. 16 fixes, one PR. | `supabase-client.js`, `settings.html`, `style.css`, `incident.html` +16 more |
 | 35 | [Wholesale plan estimates](backlog/035-wholesale-plan-estimates.md) | idea |  | Backlogged 23 Oct 2026, to do later. | not listed |
 | 37 | [One brain, many workers: My Plan, event routing, enquiry to draft quote](backlog/037-one-brain-many-workers.md) | planned | Jasper | 1 of 9 parts built, 2 partly there. Jasper continues the planning (Cooper, 23 Dec 2026). | `settings.html`, `email-agent.js`, `sparky-tools.js`, `chat-ai.js` +7 more |
 | 38 | [Support links on the Team page](backlog/038-support-links-on-the-team-page.md) | waiting on you |  | Idea 28 Oct 2026, waiting on yes. | `settings.html`, `team.html` |
