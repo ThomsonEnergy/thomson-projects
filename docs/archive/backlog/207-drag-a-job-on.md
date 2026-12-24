@@ -1,8 +1,8 @@
 # 207. Drag a job into free time
 
-**Status:** Building in `claude/amazing-bell-713nkd`.
+**Status:** Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
