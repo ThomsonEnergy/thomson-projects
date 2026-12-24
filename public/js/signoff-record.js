@@ -16,7 +16,7 @@
 // Needs js/supabase-client.js. Writes staff_well_dones, staff_kpis, company_settings and job_signoff_dont_count.
 (function () {
   const KINDS = { photos: 'Photos', task: 'Tasks', materials: 'Materials', report: 'Site report', ccew: 'CCEW', disconnect: 'Disconnect sheet', reconnect: 'Reconnect sheet' };
-  const STATES = { done: ['All done', 'green'], reason: ['Reason given', 'amber'], chased: ['Chased', 'red'] };
+  const STATES = { done: ['All done', 'green'], reason: ['Reason given', 'plain'], chased: ['Chased', 'red'] };
   const ENOUGH = 10, SHOWN = 8;
   const STYLE = `
     .sg { display: grid; grid-template-columns: 3fr 4.2fr 2.8fr; gap: 12px; align-items: start; margin-bottom: 12px; }
@@ -28,6 +28,7 @@
     .sg-head select, .sg-head button { width: auto; margin: 0; font-size: 13px; padding: 6px 10px; }
     .sg-head .subtitle { margin: 0; }
     .sg-dates { display: flex; gap: 8px; margin: 0 0 8px; }
+    .sg-dates[hidden] { display: none; }
     .sg-dates input { margin: 0; }
     .sg-score { font-size: 30px; font-weight: 700; line-height: 1.15; }
     .sg-line { font-size: 14px; padding: 2px 0; }
@@ -38,8 +39,8 @@
     .sg-day.more { display: none; }
     .sg-all .sg-day.more { display: block; }
     .sg-link { background: none; border: 0; margin: 0; padding: 4px 0; width: auto; color: var(--link); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .sg-green { color: var(--green); } .sg-amber { color: var(--amber); } .sg-red { color: var(--red); }
-    .sg-day b.sg-green, .sg-day b.sg-amber, .sg-day b.sg-red { white-space: nowrap; }
+    .sg-green { color: var(--green); } .sg-red { color: var(--red); }
+    .sg-day b.sg-green, .sg-day b.sg-plain, .sg-day b.sg-red { white-space: nowrap; }
     .sg-miss { display: grid; grid-template-columns: 116px 1fr 24px; gap: 8px; align-items: center; font-size: 14px; padding: 2px 0; }
     .sg-miss i { display: block; height: 8px; border-radius: 4px; background: var(--btn-bg); }
     .sg-praise { padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; overflow-wrap: anywhere; }
@@ -77,15 +78,22 @@
 
   // ---------- the employee card ----------
   function card(el, person, { manage = false } = {}) {
-    let range = '3', from = monthsAgo(3), to = today(), all = false, data = null;
+    let range = '3', from = monthsAgo(3), to = today(), all = false, data = null, typing = 0;
+    const part = (name) => el.querySelector(`[data-part="${name}"]`);
 
     async function read() {
       const asked = `${from}|${to}`;
       const { data: got, error } = await supabaseClient.rpc('job_signoff_record', { p_person: person.id, p_from: from, p_to: to });
       if (asked !== `${from}|${to}`) return; // other dates were picked while it loaded
-      if (error) { el.innerHTML = `<div class="card"><h2>Job sign-off</h2><div class="error-box">${escapeHtml(friendlyError(error))}</div></div>`; return; }
+      if (!part('score')) frame();
+      if (error) { none(`<div class="error-box">${escapeHtml(friendlyError(error))}</div><button type="button" class="secondary" data-again>Try again</button>`); return; }
       data = got;
       draw();
+    }
+    // no figures to show for these dates: say why where the score goes, the dates stay
+    function none(html) {
+      part('score').innerHTML = html;
+      part('days').innerHTML = part('missed').innerHTML = '';
     }
 
     const scoreHtml = (t, n) => {
@@ -111,8 +119,8 @@
       const praise = data.well_dones.filter((w) => w.project_id === d.project_id && w.day === d.day);
       return `<div class="sg-day${i >= SHOWN ? ' more' : ''}">
         <div class="sg-line"><span><a class="link-quiet" href="/project.html?id=${escapeHtml(d.project_id)}&day=${escapeHtml(d.day)}"><b>J${escapeHtml(d.job_number)}</b></a> ${dayKeyLabel(d.day)}</span><b class="sg-${colour}">${words}</b></div>
-        ${d.items.filter((it) => it.reason).map((it) => `<small>${escapeHtml(title(it))}: ${why(it.reason)}</small>`).join('')}
-        ${d.asks.map((a) => `<small>${escapeHtml(a.by)} asked: ${escapeHtml(a.question)} ${a.answer ? `Answer: ${why(a.answer)}` : 'No reply yet.'}</small>`).join('')}
+        ${d.items.filter((it) => it.reason).map((it) => `<small>${it.kind === 'materials' ? 'No materials' : escapeHtml(title(it))}: ${why(it.reason)}</small>`).join('')}
+        ${d.asks.map((a) => `<small>${escapeHtml(a.by)} asked${a.question ? `: ${escapeHtml(a.question)} ${a.answer ? `Answer: ${why(a.answer)}` : 'No reply yet.'}` : '. The question was deleted from the Feed.'}</small>`).join('')}
         ${praise.map((w) => `<small class="sg-green">Well done from ${escapeHtml(w.by)}: ${why(w.note)}</small>`).join('')}
         ${off ? '<small>Not counted as chased.</small>' : ''}
         ${manage && d.asks.length ? `<button type="button" class="sg-link" data-count="${escapeHtml(d.wrapup_id)}" data-off="${off ? '' : '1'}">${off ? 'Count it' : "Don't count this"}</button>` : ''}
@@ -127,44 +135,60 @@
         ${data.moved.length ? `<h3>Put off more than twice</h3>${data.moved.map((m) => `<div class="sg-line"><span><a class="link-quiet" href="/project.html?id=${escapeHtml(m.project_id)}">J${escapeHtml(m.job_number)}</a> ${escapeHtml(m.words)}</span><b>${m.times} times</b></div>`).join('')}` : ''}`;
     };
 
+    // drawn once, so a date box is never replaced while someone is typing in it
+    function frame() {
+      el.innerHTML = `<div class="sg">
+        <div class="card">
+          <div class="sg-head"><h2>Job sign-off</h2>
+            <select aria-label="Dates">${[['3', 'Last 3 months'], ['12', 'Last 12 months'], ['pick', 'Pick dates']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
+          <div class="sg-dates" hidden><input type="date" data-from max="9999-12-31" aria-label="From" /><input type="date" data-to max="9999-12-31" aria-label="To" /></div>
+          <div data-part="score"></div>
+        </div>
+        <div class="card">
+          <div class="sg-head"><h2>Every day ${manage ? 'they' : 'you'} signed off</h2></div>
+          <div data-part="days"></div>
+        </div>
+        <div class="card">
+          <div class="sg-head"><h2>What gets missed</h2></div>
+          <div data-part="missed"></div>
+          <div class="sg-head" style="margin-top:14px;"><h2>Well done</h2>${manage ? '<button type="button" class="secondary" data-praise>+ Add</button>' : ''}</div>
+          <div data-part="praise"></div>
+        </div>
+      </div>`;
+    }
     function draw() {
       const n = { done: 0, reason: 0, chased: 0 };
       data.days.forEach((d) => { n[d.state]++; });
       const extra = data.days.length - SHOWN;
-      el.innerHTML = `<div class="sg">
-        <div class="card">
-          <div class="sg-head"><h2>Job sign-off</h2>
-            <select aria-label="Dates">${[['3', 'Last 3 months'], ['12', 'Last 12 months'], ['pick', 'Pick dates']].map(([v, l]) => `<option value="${v}"${v === range ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
-          ${range === 'pick' ? `<div class="sg-dates"><input type="date" data-from aria-label="From" value="${from}" /><input type="date" data-to aria-label="To" value="${to}" /></div>` : ''}
-          ${scoreHtml(tally(n), n)}
-        </div>
-        <div class="card">
-          <div class="sg-head"><h2>Every day ${manage ? 'they' : 'you'} signed off</h2></div>
-          <div class="${all ? 'sg-all' : ''}">${data.days.map(dayHtml).join('') || '<p class="subtitle" style="margin:0;">None yet.</p>'}</div>
-          ${extra > 0 && !all ? `<button type="button" class="sg-link" data-older>Show ${extra} older</button>` : ''}
-        </div>
-        <div class="card">
-          <div class="sg-head"><h2>What gets missed</h2></div>
-          ${missedHtml()}
-          <div class="sg-head" style="margin-top:14px;"><h2>Well done</h2>${manage ? '<button type="button" class="secondary" data-praise>+ Add</button>' : ''}</div>
-          ${data.well_dones.map((w) => `<div class="sg-praise">${why(w.note)}<small>${escapeHtml(w.by)}, ${w.job_number ? `J${escapeHtml(w.job_number)}, ` : ''}${dayKeyLabel(sydneyDateKey(new Date(w.at)))}</small></div>`).join('') || '<p class="subtitle" style="margin:0;">None yet.</p>'}
-        </div>
-      </div>`;
+      part('score').innerHTML = scoreHtml(tally(n), n);
+      part('days').innerHTML = `<div class="${all ? 'sg-all' : ''}">${data.days.map(dayHtml).join('') || '<p class="subtitle" style="margin:0;">None yet.</p>'}</div>
+        ${extra > 0 && !all ? `<button type="button" class="sg-link" data-older>Show ${extra} older</button>` : ''}`;
+      part('missed').innerHTML = missedHtml();
+      part('praise').innerHTML = data.well_dones.map((w) => `<div class="sg-praise">${why(w.note)}<small>${escapeHtml(w.by)}, ${w.job_number ? `J${escapeHtml(w.job_number)}, ` : ''}${dayKeyLabel(sydneyDateKey(new Date(w.at)))}</small></div>`).join('') || '<p class="subtitle" style="margin:0;">None yet.</p>';
     }
 
     el.addEventListener('change', (e) => {
+      const boxes = el.querySelector('.sg-dates');
       if (e.target.matches('.sg-head select')) {
         range = e.target.value;
-        if (range === 'pick') { draw(); return; }
-        [from, to] = [monthsAgo(Number(range)), today()];
-      } else if (e.target.matches('[data-from]') && e.target.value) from = e.target.value;
-      else if (e.target.matches('[data-to]') && e.target.value) to = e.target.value;
-      else return;
-      if (from <= to) read();
+        boxes.hidden = range !== 'pick';
+        if (range !== 'pick') [from, to] = [monthsAgo(Number(range)), today()];
+        boxes.querySelector('[data-from]').value = from;
+        boxes.querySelector('[data-to]').value = to;
+        clearTimeout(typing);
+        if (range !== 'pick' || !data) read();
+      } else if (e.target.closest('.sg-dates')) {
+        from = boxes.querySelector('[data-from]').value;
+        to = boxes.querySelector('[data-to]').value;
+        clearTimeout(typing);
+        if (from && to && from <= to) typing = setTimeout(read, 400); // each digit of a typed year is a change
+        else none('<p class="subtitle" style="margin:6px 0 0;">Pick a From and a To, in that order.</p>');
+      }
     });
     el.addEventListener('click', async (e) => {
       if (e.target.closest('[data-older]')) { all = true; draw(); return; }
-      if (e.target.closest('[data-praise]')) { wellDone(person, { jobs: data.days }, read); return; }
+      if (e.target.closest('[data-again]')) { read(); return; }
+      if (e.target.closest('[data-praise]')) { wellDone(person, { jobs: data ? data.days : [] }, read); return; }
       const count = e.target.closest('[data-count]');
       if (!count) return;
       count.disabled = true;
@@ -268,10 +292,11 @@
   async function team(el) {
     const { data, error } = await recent();
     if (error) { console.error('Job sign-offs could not be read:', error.message); return; }
+    const here = data.people.filter((p) => p.active);
     el.innerHTML = `<div class="card">
       <div class="sg-head"><h2 style="margin:0;">Job sign-off</h2><span class="subtitle">Last 3 months</span></div>
-      ${data.people.length ? `<table class="sg-team"><thead><tr><th>Name</th><th>No chasing needed</th><th>Reasons</th><th>Misses most</th></tr></thead><tbody>
-        ${data.people.map((p) => { const t = tally(p); return `<tr data-id="${escapeHtml(p.person_id)}"><td><a class="link-quiet" href="/staff.html?id=${escapeHtml(p.person_id)}&tab=kpis">${escapeHtml(p.name)}</a></td><td>${t.good} of ${t.of} ${label(t, data)}</td><td>${p.reason}</td><td>${p.most ? KINDS[p.most] : '-'}</td></tr>`; }).join('')}
+      ${here.length ? `<table class="sg-team"><thead><tr><th>Name</th><th>No chasing needed</th><th>Reasons</th><th>Misses most</th></tr></thead><tbody>
+        ${here.map((p) => { const t = tally(p); return `<tr data-id="${escapeHtml(p.person_id)}"><td><a class="link-quiet" href="/staff.html?id=${escapeHtml(p.person_id)}&tab=kpis">${escapeHtml(p.name)}</a></td><td>${t.good} of ${t.of} ${label(t, data)}</td><td>${p.reason}</td><td>${p.most ? KINDS[p.most] : '-'}</td></tr>`; }).join('')}
       </tbody></table>` : `<p class="subtitle" style="margin:0;">${starts(data)}</p>`}</div>`;
     el.addEventListener('click', (e) => { const row = e.target.closest('tr[data-id]'); if (row && !e.target.closest('a')) location.href = `/staff.html?id=${row.dataset.id}&tab=kpis`; });
   }
