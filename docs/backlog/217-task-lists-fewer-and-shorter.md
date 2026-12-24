@@ -1,6 +1,6 @@
 # 217. Task lists on a job: fewer, shorter, and Before you leave written by the AI
 
-**Status:** Planned 24 Dec 2026 (Cooper), waiting on his yes and one answer. Reworks items 201 and 197, which are on `staging` and not live yet.
+**Status:** Planned 24 Dec 2026 (Cooper), redrawn the same day with his changes, waiting on his yes. Reworks items 201 and 197, which are on `staging` and not live yet.
 
 **Stage:** waiting on you
 
@@ -32,19 +32,21 @@ From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-up: `docs/moc
 | Connect aircon, Run cable, Earth slab, Replace faulty hibay | nothing |
 | Bring back the faulty battery, Take 5, CCEW | nothing |
 
-- Tick boxes are the open question (below). Suggested: a tick means packed, with who and when, and never ticks the checklist: an AI guess must not finish a real task.
+- A tick means packed, with who and when. The line it came from on the checklist then says "Packed by Sam, 6:41 am" in green under its words, and stays open with its own box empty (Cooper, 24 Dec 2026: people may think they had ticked it, but it is not a full tick). Taking the tick off takes the mark off. The mark goes when the words of the line change.
 - All packed folds to one green line. Nothing found: one quiet line, "AI suggestion: nothing on the lists to pack". Not read (no signal, no key): "Could not check the lists for gear, read the checklist", never "nothing to pack".
 - Same list on Home, My Day and in the reminder half an hour before a booked start, which also says it is an AI suggestion.
 - Each line is read once and again only when its words change, so it costs next to nothing and opens at once.
 
 **On site checklist:** plain, never amber, always there (today a phone hides it behind one line until packing is done).
 
-**Handover paperwork:** its own card right under On site, always open while anything is left, with + Add. The only amber card on the page, so amber means one thing. No card when a job has no handover tasks; + Add on On site can still make one.
+**Handover paperwork:** its own card right under On site, always open while anything is left, with + Add. No amber ring (Cooper, 24 Dec 2026). No card when a job has no handover tasks; + Add on On site can still make one.
 
 **Office and Next visit:** one closed line each, only when there is something in it. Office opens by itself for Admin, Finance and Sales, or when a task in it is yours. The red words (required, overdue, urgent) stay on the line. The "Other tasks" card goes.
 
 **Every list, phone and laptop**
-- Three open tasks, then a full width button "4 more to do", and the total beside the heading. Show less folds it again.
+- No card has an amber ring or fill. The amber bubble says how many are left on every list, Office and Next visit lines too ("2 to pack" on Before you leave). Nothing left: the green "All done".
+- Three open tasks, then a full width button "4 more to do", and the total in the bubble. Show less folds it again.
+- Opened with more than about eight lines, the list scrolls inside its tile, never the whole page: a fade and "Scroll for 16 more" at the bottom, heading, bubble and + Add always in sight, Show less under it. At the end of the list the page scrolls on as normal, so a thumb is never stuck. A dragged line scrolls the tile when it nears the edge. A long Completed list scrolls in the same box.
 - Subtasks fold under their task ("0 of 4 subtasks done", tap to open). Needed for the rule of three: on live jobs 259 of the 324 open On site lines are subtasks, one job has 49 in one list.
 - A tick drops the line to the bottom after a short pause, so a wrong tap can be undone. "Done by Sam 24 Dec, 2:15 pm". Up to two show; from three they fold into Completed (3). This replaces "nothing jumps around" of 23 Dec 2026 (item 201).
 - Drag by the six dots at the end of a line, finger or mouse, same order for everyone. Starred lines stay on top. Subtasks drag within their task. Replaces Move up and Move down in the opened task (arrow keys work on the dots). Uses velocity tilt (`dragTilt`).
@@ -62,13 +64,13 @@ From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-up: `docs/moc
 
 **Going live:** in the same release as items 201 and 197, so the crew learns one layout, not two. Those two wait for this one once it has its yes.
 
-**Open question (Cooper):** can people tick things off on Before you leave as packed? Suggested yes. Without ticks the list cannot go green and the morning reminder comes every time.
-
 **Done means:**
 - Type "Silicone", "Fix wall, bring 2 powerpoints" and "Connect aircon" on On site: Before you leave shows Silicone and 2 powerpoints, nothing for the aircon, tagged AI suggestion, with no way to add or edit.
-- Seven tasks on On site: three show, the button says "4 more to do", the heading says 7. Nothing on the card is amber.
+- Seven tasks on On site: three show, the button says "4 more to do", the amber bubble says 7 to do, and no card has an amber ring.
+- Open a list of 24: it scrolls inside its tile with + Add still in sight, and the page still scrolls past it.
+- Tick Silicone on Before you leave: the checklist line says Packed with the name and time, and is still open.
 - Tick three: each drops to the bottom with the name, date and time, then they fold into Completed (3). Untick one: it goes back.
-- A job with handover tasks: the amber Handover paperwork card is open under On site, for staff and office, without a tap.
+- A job with handover tasks: the Handover paperwork card is open, with its amber bubble, under On site, for staff and office, without a tap.
 - Drag a line to the top on a phone and reload on a laptop: same order.
 - Tick "Silicone" and "Label the board", then write the invoice's Work completed note: only the label is in it.
 
