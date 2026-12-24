@@ -20,7 +20,7 @@ Owner, 4 Dec 2026: "schedule needs a week view", "when you click on the schedule
 
 ## Group bookings (item 205, 24 Dec 2026)
 
-Cooper: "is there a way we can book meetings like a standing Wednesday morning meeting and a Friday morning toolbox". Migration 20270222000000, `js/schedule-meeting.js`.
+Cooper: "is there a way we can book meetings like a standing Wednesday morning meeting and a Friday morning toolbox". Migration 20270223000000, `js/schedule-meeting.js`.
 
 - **+ Group** at the top of the Schedule, every view and the phone (Admin, Finance and Sales). One panel: Meeting, Maintenance, Training or Admin; name, where, day, start, finish; **Just once** or **Recurring** ("Every Wednesday until I stop it", or a last date); and who: Everyone, Tradesmen, Apprentices, then a tick for each person. The Book button says what it will do ("Book every Wednesday").
 - **Who is in a group** comes from the job title (`staff_group`): apprentice or trade assistant is Apprentices, any other electrician is Tradesmen, office titles are in neither. The nightly run adds a new starter, drops a leaver and moves someone whose title changed. People ticked or unticked by hand stay that way.
