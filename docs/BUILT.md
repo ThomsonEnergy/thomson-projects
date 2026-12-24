@@ -5,13 +5,15 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-144 built items, newest number first.
+147 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 213 | [Price list job: a typed invoice price sticks](archive/backlog/213-price-sticks.md) | Jasper | Built 24 Dec 2026 (Jasper), live on `main` (PR 1313). Written up in `docs/spec/item-109-price-list-jobs.md`. |
 | 211 | [Every notification lands on the thing it is about](archive/backlog/211-every-notification-lands-on-its-thing.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1299). Spec A19. |
 | 210 | [A spark runs around the comment you land on](archive/backlog/210-spark-runs-around-the-comment.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. |
 | 209 | [One notification per comment, opening at the comment](archive/backlog/209-notifications-once-and-land-on-it.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1282). Spec A19. |
+| 206 | [Tags wait until answered](archive/backlog/206-tags-wait-until-answered.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A45 and A19. |
 | 205 | [Group meetings on the Schedule](archive/backlog/205-group-meetings.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37. |
 | 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
 | 202 | [Gear entry: say it, type it or tap it, in the Site report](archive/backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A54. Waiting for Cooper's test and his release. |
@@ -36,6 +38,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 176 | [Edit amounts keeps a credit variation on the invoice](archive/backlog/176-edit-amounts-keeps-a-credit-variation.md) |  | Built 22 Dec 2026, straight to `main` (bug fix, migration 20270208000000). Spec A22. |
 | 175 | [Save changes on an invoice straight after creating it](archive/backlog/175-save-changes-after-an-invoice-is-created.md) |  | Built 22 Dec 2026, straight to `main` (bug fix). Spec A22. |
 | 170 | [Change a job made from a lead by mistake back to a quote](archive/backlog/170-change-a-lead-job-back-to-a-quote.md) | Cooper | Built 22 Dec 2026 (Cooper), PR 1041, live 22 Dec 2026 (release PR 1053). Spec A03. |
+| 167 | [Photo zoom on job photos](archive/backlog/167-contact-roles-photo-zoom-invoice-sent.md) | Cooper | Built 24 Dec 2026, on `staging` for the next release. Photo zoom (part C): spec A04. Parts A and B went live with release PR 1001. |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](archive/backlog/166-feed-who-liked-and-edit-post.md) | Cooper | Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19. |
 | 164 | [Build board as a live map: where it lives and what it touches](archive/backlog/164-build-board-live-map.md) | Jasper | Built 21 Dec 2026 (PRs 992, 993), live 21 Dec 2026 (release PR 1001). Spec A42. |
 | 163 | [Ready to build pile, batched by shared pages](archive/backlog/163-ready-to-build-pile-and-batches.md) | Jasper | Built 21 Dec 2026 (PR 947), live 22 Dec 2026 (release PR 1001). No migration. Spec A42. |

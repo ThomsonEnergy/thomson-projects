@@ -10,11 +10,14 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 206 built: tags wait on a yellow tile on Home, with a light by working days, until answered; reply in place, and the asker is told. Migration 20270224000000. Spec A45 and A19.
+- 24 Dec 2026 (Cooper): item 205 built: + Group on the Schedule books a meeting, maintenance or training for everyone, tradesmen or apprentices, once or every week; a job booked over it asks to start after it; apprentices start on Maintenance, not Admin. Spec A37.
+- 24 Dec 2026 (Cooper): item 167 is being built: photo zoom in the one photo viewer (wheel, double click, drag, pinch). Backlog 167.
+- 24 Dec 2026 (Cooper): item 167 built, on `staging`: zoom in the photo viewer everywhere (wheel, double click, drag and buttons on a laptop; pinch, double tap and drag on a phone). New `js/photo-zoom.js`. Spec A04.
 - 24 Dec 2026 (Cooper): item 197 is built and on `staging`: the job page around the crew's day, Before you leave on Home and My Day, Stock on a phone, a reminder half an hour before a booked start. Migration 20270221000000 is on staging only, he has said yes to that. Spec A53.
 - 24 Dec 2026 (Cooper): item 202 is built and on `staging`: gear in the Site report by plain words, voice, photo or tiles, and Pick from a list in Add task. No migration, the save is not touched. Item 203 (cable by the metre) is best live before it or with it. Spec A54.
+- 24 Dec 2026 (Jasper): item 213 built (PR 1313, bug fix into `main`): on a price list job Admin and Finance can type Price each on the invoice and it saves, for that invoice only; Sales sees it locked. Detail in spec item 109.
 - 24 Dec 2026 (Cooper): item 211 built, straight to the live site (PR 1299, migration 20270222000000): task, booking, lead, chat, variation, call request and licence notifications land on the exact one with the amber spark. Spec A19.
-- 24 Dec 2026 (Cooper): item 167 is being built: photo zoom in the one photo viewer (wheel, double click, drag, pinch). Backlog 167.
-- 24 Dec 2026 (Cooper): item 205 built: + Group on the Schedule books a meeting, maintenance or training for everyone, tradesmen or apprentices, once or every week; a job booked over it asks to start after it; apprentices start on Maintenance, not Admin. Spec A37.
 - 24 Dec 2026 (Jasper): item 213 (bug fix, building): on a price list job Finance and Admin can change Price each on the invoice and it saves; Sales sees it locked. For that invoice only, the job's own price is not changed. Replaces 212 part C2. Backlog 213.
 - 24 Dec 2026 (Jasper): item 212 part C: on a price list job Finance and Admin can change Price each on the invoice; it saves as that job's own price, so sheet, invoice and Left to invoice follow. From J7074. Backlog 212.
 - 24 Dec 2026 (Jasper): SI3070 (J7074) unlocked by hand on production: credit note CN-20047 removed, $1,920.00 back on the two stages, Xero link cleared (voided there). Backup `backups.r20261224_si3070_*`. Backlog 212.

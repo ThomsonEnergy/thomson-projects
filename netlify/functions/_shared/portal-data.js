@@ -386,13 +386,15 @@ async function portalWork(admin, p) {
     { description: m.description, from: m.from, quantity: m.quantity, unitPrice: m.unitPrice, amount, invoiced: m.invoiced, invoiceNumber: m.invoiceNumber, when: m.createdAt ? fmtDay(localDateKey(m.createdAt)) : '' }
   ));
   // A price list job (item 109): the sheet's lines at the price list price, shown once the panels are off
-  // (the disconnect sheet is finished). The two cost centres' halves of a line are one line here.
+  // (the disconnect sheet is finished). The two cost centres' halves of a line are one line here. A billed
+  // line shows what its invoice holds, which Admin or Finance may have re-priced (item 213).
   const sheetDone = !!(p.service_state && p.service_state.disconnect && p.service_state.disconnect.finished_at);
   const byItem = new Map();
-  (sheetDone ? priced.service : []).forEach(({ line: s, amount }) => {
+  (sheetDone ? priced.service : []).forEach(({ line: s }) => {
+    const amount = s.invoiced && s.billedAmount ? s.billedAmount : r2(s.fullQuantity * s.unitPrice);
     const row = byItem.get(s.prebuildId) || { description: s.name, from: 'Price list', quantity: s.fullQuantity, unitPrice: 0, amount: 0, invoiced: true, invoiceNumber: null, when: '' };
-    row.unitPrice = r2(row.unitPrice + s.unitPrice);
-    row.amount = r2(row.amount + r2(s.fullQuantity * s.unitPrice));
+    row.unitPrice = r2(row.unitPrice + (s.fullQuantity > 0 ? amount / s.fullQuantity : s.unitPrice));
+    row.amount = r2(row.amount + amount);
     row.invoiced = row.invoiced && s.invoiced;
     row.invoiceNumber = row.invoiceNumber || s.invoiceNumber;
     byItem.set(s.prebuildId, row);

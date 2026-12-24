@@ -1,8 +1,8 @@
 // The company feed, shared by the Home page (everyone's posts, plus any job
 // post ticked "also show on Home") and each job/quote's Feed tab (just that
 // job's posts). Posts can be liked and commented on; a post can tag people,
-// who then get a notification on their Home page (feed_mentions) until they
-// open it. A job post can carry site photos (feed_post_photos, item 30): added
+// who then have it on their Home page (feed_mentions, js/home-tags.js) until they
+// answer it: each name on the post shows how long it has waited, then a tick (item 206). A job post can carry site photos (feed_post_photos, item 30): added
 // from the composer, or posted from the Site Photos tab / photo viewer with
 // openFeedPhotoPost. A liked post says who liked it ("Liked by You, Test Sales
 // and 2 others", tap for every name). The person who wrote a post or comment
@@ -362,17 +362,23 @@ function feedShow(el, postId, commentId) {
   if (commentId && !words) return false;
   if (words) post.querySelector('.feed-comments').style.display = '';
   const target = words ? words.closest('.fd-bubble') : post;
+  // the viewer was tagged there and has not answered: the reply box is ready
+  const ask = (words || post.querySelector('.feed-post-text')).querySelector('[data-asks]');
+  if (ask) {
+    post.querySelector('.feed-comments').style.display = '';
+    const input = post.querySelector('.new-comment-input');
+    input.placeholder = `Reply to ${ask.dataset.asks}`;
+    if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true }); // on a phone the keyboard would hide the words
+  }
   if (typeof landOn === 'function') landOn(target); else target.scrollIntoView({ block: 'center' });
   return true;
 }
 
 // Renders the posts into `el`. opts: { myUserId, projectId (just this job's
 // posts) or none for the Home feed, isAdmin, limit }. Opening a feed marks
-// the viewer's tags on the posts shown as seen - on a job's feed that's that
-// job's posts, on Home it's the Home-only (non-job) posts, so a job tag stays
-// as a notification until the job itself is opened.
-// opts.onDrawn({ posts, seenIds }) runs each time the posts are on screen, redraws included: the posts
-// newest first, and the ids of those whose tags on the viewer were marked as seen.
+// the viewer's tags on the posts shown as opened (seen_at) - on a job's feed that's that
+// job's posts, on Home it's the Home-only (non-job) posts. They still wait for an answer.
+// opts.onDrawn(posts) runs each time the posts are on screen, redraws included, newest first.
 // { quiet: true } is a re-read nobody asked for: posts already on screen stay when it fails, or when
 // someone has started writing in the list by the time it comes back.
 async function renderFeedList(el, opts, { quiet = false } = {}) {
@@ -399,15 +405,15 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
     if (older && (!opts.projectId || older.project_id === opts.projectId)) posts.push(older);
   }
   const onDrawn = opts.onDrawn || (() => {});
-  if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn({ posts, seenIds: [] }); return; }
+  if (!posts.length) { el.innerHTML = `<p class="subtitle">${opts.projectId ? 'No notes on this job yet - add the first one above.' : 'No posts yet - be the first.'}</p>`; onDrawn(posts); return; }
 
-  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadLandOn().catch(() => {})]);
+  const [people] = await Promise.all([feedStaff(), loadUrgent(), loadLandOn().catch(() => {}), loadJsOnce('/js/tag-light.js?v=1', () => typeof tagLight === 'function').catch(() => {})]);
   const staff = people.filter(p => p.id !== opts.myUserId);
   const postIds = posts.map(p => p.id);
   const [{ data: likes }, { data: comments }, { data: mentions }, { data: postPhotos }] = await Promise.all([
     supabaseClient.from('feed_likes').select('post_id, author_id, profiles(full_name)').in('post_id', postIds).order('created_at'),
     supabaseClient.from('feed_comments').select('*, profiles(full_name, photo_url)').in('post_id', postIds).order('created_at'),
-    supabaseClient.from('feed_mentions').select('post_id, comment_id, profile_id, profiles(full_name)').in('post_id', postIds),
+    supabaseClient.from('feed_mentions').select('post_id, comment_id, profile_id, created_at, seen_at, answered_at, waiting_days, profiles(full_name, active)').in('post_id', postIds),
     supabaseClient.from('feed_post_photos').select('post_id, sort_order, project_photos(id, url, caption)').in('post_id', postIds).order('sort_order'),
   ]);
   const photosOf = (postId) => (postPhotos || []).filter(pp => pp.post_id === postId && pp.project_photos && !isVideoUrl(pp.project_photos.url)).map(pp => pp.project_photos);
@@ -418,8 +424,16 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
   };
 
   const projectRefOf = (p) => (typeof projectRef === 'function' ? projectRef(p) : (p.name || 'Job'));
-  const tagLine = (list) => list.length
-    ? `<div class="fd-tags">Tagged ${list.map(t => `<span class="fd-pill">@${escapeHtml((t.profiles && t.profiles.full_name) || 'Someone')}</span>`).join('')}</div>` : '';
+  // Each tagged name with its light, then a tick once answered. Only the name for someone who has left, their
+  // own words, and a tag from before lights (answered_at is its own created_at).
+  const tagPill = (t, asker) => {
+    const name = escapeHtml((t.profiles && t.profiles.full_name) || 'Someone');
+    if (t.answered_at && t.answered_at !== t.created_at) return `<span class="fd-pill tag-green" title="Answered ${feedWhen(t.answered_at)}">${name} &#10003; answered</span>`;
+    if (t.answered_at || !(t.profiles && t.profiles.active) || t.profile_id === asker.id || typeof tagLight !== 'function') return `<span class="fd-pill">@${name}</span>`;
+    const light = tagLight(t.waiting_days);
+    return `<span class="fd-pill tag-${light.colour}" title="${t.seen_at ? 'Opened, not answered yet' : 'Not answered yet'}"${t.profile_id === opts.myUserId ? ` data-asks="${escapeHtml(asker.name)}"` : ''}>${name} ${light.words.toLowerCase()}</span>`;
+  };
+  const tagLine = (list, id, name) => list.length ? `<div class="fd-tags">${list.map(t => tagPill(t, { id, name })).join('')}</div>` : '';
   if (quiet && feedTyping(el)) return;
   // Which comment lists are open or shut now, so a redraw leaves them as they are; a post not
   // drawn before gets the default.
@@ -448,7 +462,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
         </header>
         <div class="feed-post-text" data-post-id="${post.id}">
           ${post.message ? `<div class="fd-body">${escapeHtml(post.message)}</div>` : ''}
-          ${tagLine(tagged)}
+          ${tagLine(tagged, post.author_id, author)}
         </div>
         ${post.urgent && mine ? teUrgent.seenLine('post', post.id) : ''}
         ${photoStrip(post.id)}
@@ -469,7 +483,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
                 <div class="fd-bubble-head"><span class="fd-name">${escapeHtml(cName)}</span><span class="fd-time">${feedWhen(c.created_at)}${feedEditedMark(c)}</span>${c.urgent ? teUrgent.mark : ''}${c.author_id === opts.myUserId ? `<button type="button" class="fd-mini comment-edit-btn" data-comment-id="${c.id}" title="Edit your comment">Edit</button>` : ''}</div>
                 <div class="comment-text" data-comment-id="${c.id}">
                   <div class="fd-bubble-text">${escapeHtml(c.message)}</div>
-                  ${tagLine((mentions || []).filter(m => m.comment_id === c.id))}
+                  ${tagLine((mentions || []).filter(m => m.comment_id === c.id), c.author_id, cName)}
                 </div>
                 ${c.urgent && c.author_id === opts.myUserId ? teUrgent.seenLine('comment', c.id) : ''}
               </div>
@@ -579,7 +593,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
       .eq('profile_id', opts.myUserId).is('seen_at', null).in('post_id', seenIds)
       .then(() => {}, () => {});
   }
-  onDrawn({ posts, seenIds });
+  onDrawn(posts);
 
   // Delete is hold to delete (docs/MOTION.md move 2), no popup.
   await holdReady;

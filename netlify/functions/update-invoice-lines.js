@@ -13,13 +13,14 @@
 // billed on another invoice; then edit_invoice_lines (migration 20270208000000) applies the change in one
 // transaction: claims, lines, Stock in and out, each stage's invoiced_amount, the invoice totals and
 // dates, the PDF dropped, one history line. Pricing roles only. Refused once the invoice is in Xero or
-// paid (a credit note is the correction then).
+// paid (a credit note is the correction then). On a price list job Admin and Finance can change a price
+// list line's price each; for Sales it stays as the invoice has it (_shared/service-invoice-prices.js, item 213).
 
 const { requirePricingRole } = require('./_shared/require-pricing-role');
 const { priceInvoiceItems, commercialAgreementRow, r2 } = require('./_shared/invoice-items');
 const { rateCardFor } = require('./_shared/rate-cards');
 const { moneyText } = require('./_shared/invoice-events');
-const { forceServicePrices } = require('./_shared/service-jobs');
+const { setServicePrices } = require('./_shared/service-invoice-prices');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const bad = (error) => ({ statusCode: 400, body: JSON.stringify({ ok: false, error }) });
@@ -38,7 +39,7 @@ exports.handler = async (event) => {
   if (!auth) {
     return { statusCode: 403, body: JSON.stringify({ ok: false, error: 'Not authorized' }) };
   }
-  const { supabaseAdmin, user } = auth;
+  const { supabaseAdmin, user, role } = auth;
 
   try {
     const { invoiceId, claims, billable, notBillable, sentAt, dueDate, notes, showLines } = JSON.parse(event.body || '{}');
@@ -77,8 +78,10 @@ exports.handler = async (event) => {
     if (droppedWithCredit) return bad(`${centreById[droppedWithCredit.cost_centre_id]?.name || 'A stage'} carries an STC credit on this invoice: keep at least one line on it.`);
 
     // priced exactly as on create
-    // A price list job (item 109): its sheet's lines stay at the price list price, whatever was sent.
-    await forceServicePrices(supabaseAdmin, projectId, claims);
+    // A price list job (item 109): its sheet's lines keep the price the invoice holds; only Admin and
+    // Finance can type another (item 213).
+    const servicePrices = await setServicePrices(supabaseAdmin, projectId, claims, { role, savedLines: invoice.invoice_line_items || [], stageName: (id) => centreById[id]?.name || '' });
+    if (servicePrices.error) return bad(servicePrices.error);
     const rateCard = await rateCardFor(supabaseAdmin, projectId);
     let agreementTotal = 0;
     const pricedClaims = await Promise.all(wanted.map(async (c) => {
@@ -146,6 +149,7 @@ exports.handler = async (event) => {
     if (added) words.push(`${added} line${added === 1 ? '' : 's'} added`);
     if (removed) words.push(`${removed} removed`);
     if (changed) words.push(`${changed} changed`);
+    if (servicePrices.words.length) words.push(`price list price changed (${servicePrices.words.join('; ')})`);
 
     // the note under the totals (item 48) and, on a no-quote job, the name (its stage names) follow the lines
     let commercialAgreement = null;
