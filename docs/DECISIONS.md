@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 217 approved, ready to build. Added: tomorrow's gear from noon, no star, subtasks open only on the first task and your own, and Cooper marks the AI's picks on real jobs before it goes live. Items 201 and 197 wait for it.
 - 24 Dec 2026 (Cooper): item 217: a long list of subtasks shows three, opens to its own scrolling area, and folds to one line with its count. Mock-up added. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 217: on a phone Before you leave sits above Tags to answer on Home; a laptop shows both at once. Mock-ups added. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 217: a tap on a job in Before you leave on Home opens that job at its On site checklist, a slight hold on a thing (not a tap) lands on its line. Waiting on his yes.
