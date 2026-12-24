@@ -3581,6 +3581,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
     const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
       .eq('staff_id', entry.staff_id).gte('clock_in', windowStart.toISOString()).then(r => r);
+    // a clock-out left part way, if nothing has reopened it yet: its time and answers are the ones that count
+    const heldRead = opts.held ? null : supabaseClient.from('clock_out_holds').select('out_at, answers').eq('time_entry_id', entry.id).maybeSingle().then(r => r);
     await Promise.all([
       loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftRunRows === 'function'),
       loadSiteSwap().catch(noSite),
@@ -3610,6 +3612,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
     const { data: recent, error: recentErr } = await recentRead;
     if (recentErr) loadError = recentErr;
+    const { data: held, error: heldErr } = (await heldRead) || {};
+    if (heldErr) loadError = heldErr;
+    if (held) opts = { ...opts, held };
     recentEntries = recent || [];
     runRows = shiftRunRows(entry, recentEntries); // Packing, Travelling and On site pieces (item 141) are one run
     if (siteJobs.length && project && !loadError) {
@@ -3697,7 +3702,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       drawSite();
       refreshClockOutSplit();
     });
-    overlay.querySelector('#cko-cancel-btn').addEventListener('click', () => overlay.remove());
+    overlay.querySelector('#cko-cancel-btn').addEventListener('click', () => { overlay.remove(); if (isHeld) letGo(); });
     overlay.querySelector('#cko-next-btn').addEventListener('click', () => {
       const msg = overlay.querySelector('#cko-msg');
       if (centres.length && !chosenCentres.length) { msg.innerHTML = `<div class="error-box">Pick at least one stage this time counts against.</div>`; return; }
@@ -3843,7 +3848,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
   // The clock-out time first tapped, and every answer so far, kept with the shift (clock_out_holds), so
   // closing the app loses nothing. It goes when the clock-out saves, or with Back to work.
-  let holding = Promise.resolve();
+  let holding = Promise.resolve(), isHeld = !!opts.held, pickedUp = !!opts.held;
   const signOff = { jobs: {}, ...((opts.held && opts.held.answers && opts.held.answers.signOff) || {}) };
   function hold(movedOff = []) {
     const { breakTaken, breakStart, breakMinutes, breakSkipReason, nights, longDayOkFor } = state;
@@ -3854,12 +3859,21 @@ async function openClockOutModal(entry, onDone, opts = {}) {
         switchTo: opts.switchTo || null, site: site ? site.picks() : null,
       })),
     };
-    lsSet(CLOCK_OUT_HELD, 1);
+    if (!isHeld) lsSet(CLOCK_OUT_HELD, 1);
+    isHeld = true;
     holding = holding.catch(() => {}).then(async () => {
       const { error } = await supabaseClient.from('clock_out_holds').upsert(row, { onConflict: 'time_entry_id' });
       if (error) throw error;
     });
     return holding;
+  }
+  // Back to work, or Cancel: they are still working, so nothing is kept. An answer still saving does not bring it back.
+  async function letGo() {
+    isHeld = null;
+    lsSet(CLOCK_OUT_HELD, 0);
+    await holding.catch(() => {});
+    const { error } = await supabaseClient.from('clock_out_holds').delete().eq('time_entry_id', entry.id);
+    if (error) console.error('Held clock-out not cleared:', error);
   }
   function pickUp(held) {
     const a = held.answers || {};
@@ -3891,18 +3905,15 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
     const day = sydneyDateKey(new Date(entry.clock_in));
     const movedOff = site && site.allMoved() ? [entry.project_id] : []; // no time stays on this job: nothing to sign off
+    const toSignOff = async () => {
+      const { data, error } = await supabaseClient.rpc('clock_out_signoffs', { p_entry_id: entry.id, p_also: site ? site.ticked().map(j => j.id) : [] });
+      if (error) throw error;
+      return data.map(j => ({ id: j.project_id, job_number: j.job_number, name: j.name })).filter(j => !movedOff.includes(j.id));
+    };
     let jobs = [];
     try {
       if (project) {
-        const { data, error } = await supabaseClient.rpc('clock_out_signoffs', { p_entry_id: entry.id });
-        if (error) throw error;
-        jobs = data.map(j => ({ id: j.project_id, job_number: j.job_number, name: j.name })).filter(j => !movedOff.includes(j.id));
-        for (const job of site ? site.ticked() : []) {
-          if (jobs.some(j => j.id === job.id)) continue;
-          const { data: mine, error: askError } = await supabaseClient.rpc('job_wrapup_asks_me', { p_project_id: job.id, p_day: day });
-          if (askError) throw askError;
-          if (mine) jobs.push({ id: job.id, job_number: job.job_number, name: job.name });
-        }
+        jobs = await toSignOff();
       }
       if (jobs.length || movedOff.length) await hold(movedOff);
       if (jobs.length) await loadJobWrapup();
@@ -3911,18 +3922,19 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       return;
     }
     state.saving = false;
+    if (!jobs.length && pickedUp) { // nothing left to sign since it was left: never end the shift at an old time unasked
+      pickedUp = false;
+      renderStep1();
+      overlay.querySelector('#cko-msg').innerHTML = `<p class="subtitle" style="margin:12px 0 0;">You started clocking out at ${escapeHtml(clockSinceText(state.outIso))}. Check the time, then tap Next.</p>`;
+      return;
+    }
     if (!jobs.length) { finalizeClockOut(); return; }
     jobSignOff.run({
-      overlay, jobs, day, outIso: state.outIso, answers: signOff, resumed: !!opts.held, next: opts.switchTo ? opts.switchTo.label : '',
-      keep: () => hold(movedOff).catch(err => console.error('Clock-out answers not kept:', err)),
+      overlay, jobs, day, outIso: state.outIso, answers: signOff, resumed: pickedUp, next: opts.switchTo ? opts.switchTo.label : '',
+      left: async () => (await toSignOff()).map(j => j.id),
+      keep: async () => isHeld === null || hold(movedOff).catch(err => console.error('Clock-out answers not kept:', err)),
       finish: (results) => { state.signedOff = jobs.map(j => j.id); state.results = results; return finalizeClockOut(); },
-      back: async () => {
-        overlay.remove();
-        lsSet(CLOCK_OUT_HELD, 0);
-        await holding.catch(() => {});
-        const { error } = await supabaseClient.from('clock_out_holds').delete().eq('time_entry_id', entry.id);
-        if (error) console.error('Held clock-out not cleared:', error);
-      },
+      back: () => { overlay.remove(); return letGo(); },
     });
   }
 

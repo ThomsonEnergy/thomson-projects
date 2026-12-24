@@ -9,6 +9,8 @@
 //     answers     what was answered so far, kept with the shift (clock_out_holds); resumed: came back to it
 //     keep(answers)      saves them. Called after every answer
 //     finish(results)    runs once the sign-off has saved: the clock-out itself. Runs again on a second tap if it failed
+//     left()             the ids of the jobs still to sign off, asked when a save is refused: the job may have moved on, or
+//                        the save went through and only its answer was lost
 //     back()             Back to work, or Close on the bar
 //     next        what comes after, for a Switch job ("J7150")
 //   jobSignOff.bars(el, rows, redraw)   the red bars on Home and My Day: rows from job_wrapups_owing()
@@ -70,7 +72,7 @@
   const uploadBtn = (words) => `<label class="btn secondary" style="cursor:pointer;">${words}<input type="file" data-ccew-file accept="image/*,.pdf,application/pdf" style="display:none;"></label>`;
 
   // ---------- run ----------
-  async function run({ overlay, jobs, day, outIso, answers = {}, resumed = false, keep = async () => {}, finish = async () => {}, back, next = '' }) {
+  async function run({ overlay, jobs, day, outIso, answers = {}, resumed = false, keep = async () => {}, left = async () => null, finish = async () => {}, back, next = '' }) {
     const kept = answers;
     kept.jobs = kept.jobs || {};
     const of = (job) => (kept.jobs[job.id] = kept.jobs[job.id] || { answer: '', back: '', reasons: {}, tasks: {}, ticked: [] });
@@ -148,7 +150,7 @@
     }
 
     // ---------- Before you clock out ----------
-    async function checkpoint(job) {
+    async function checkpoint(job, note = '') {
       const a = of(job), all = a.answer === 'complete';
       let s = null, open = '', busy = false, asked = 0;
       const drafts = {}; // line key: what is being typed
@@ -171,6 +173,8 @@
         }
         s = data;
         draw();
+        if (note) say(errorBox(note));
+        note = '';
       }
       news.fresh = (server) => {
         if (!s || busy || overlay.style.display === 'none') return;
@@ -386,10 +390,21 @@
           }
         } catch (err) {
           busy = false;
-          await read(); // something changed since the lines were read: show it
-          if (s) draw();
-          say(errorBox(`${friendlyError(err)}${isNetworkError(err) && outIso ? ` ${when}` : ''}`));
-          return;
+          if (isNetworkError(err)) {
+            draw();
+            say(errorBox(`${friendlyError(err)}${outIso ? ` ${when}` : ''}`));
+            return;
+          }
+          const still = await left().catch(() => null);
+          if (still) jobs = jobs.filter((j) => still.includes(j.id));
+          if (jobs.length) { // a line changed since it was read: from the first job again, with what is on it now
+            jobs.forEach((j) => { of(j).ready = false; });
+            at = 0;
+            keep(kept);
+            checkpoint(jobs[0], friendlyError(err));
+            return;
+          }
+          saved = [];
         }
         busy = false;
         news.fresh = () => {};
@@ -420,7 +435,9 @@
         overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:16px;';
         document.body.appendChild(overlay);
         const close = () => { overlay.remove(); redraw(); };
-        run({ overlay, jobs: [{ id: r.project_id, job_number: r.job_number, name: r.name }], day: r.day, outIso: null, back: close, finish: async (results) => { showToast(resultWords(results, rows)); close(); } });
+        run({ overlay, jobs: [{ id: r.project_id, job_number: r.job_number, name: r.name }], day: r.day, outIso: null, back: close,
+          left: async () => { const { data, error } = await supabaseClient.rpc('job_wrapups_owing'); if (error) throw error; return data.filter((o) => o.kind === 'signoff' && o.day === r.day).map((o) => o.project_id); },
+          finish: async (results) => { if (results.length) showToast(resultWords(results, rows)); close(); } });
       }));
       el.querySelectorAll('[data-ccew-bar]').forEach((box) => {
         const i = Number(box.dataset.ccewBar), r = rows[i], msg = box.querySelector('.jw-bar-msg');

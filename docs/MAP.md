@@ -1321,7 +1321,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **client_merge_preview**: js/client-merge.js
 - **client_now**: _shared/referrals, clients.html
 - **client_withdraw_agreement**: js/clients-agreement.js
-- **clock_out_signoffs**: js/supabase-client.js
+- **clock_out_signoffs**: js/supabase-client.js, timesheets.html
 - **compute_overhead_rates**: _shared/compute-labour-cost
 - **create_feed_post**: js/feed.js
 - **create_notification**: _shared/agent-log, _shared/approve-variation, _shared/email-agent, _shared/formbay-sync, _shared/job-plan, _shared/knowledge-reader, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/service-jobs, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, fn client-cleanup-background, fn decline-by-client, fn email-actions, fn notify-test, fn pick-time, fn portal-write, fn record-login, fn remind-before-leaving, fn remind-client-bookings, fn remind-leads, fn send-notifications, fn submit-review, fn sweep-licence-expiry, fn sweep-quote-expiry
@@ -1370,10 +1370,9 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_seen**: js/job-seen.js
 - **job_tasks_order**: js/task-core.js, js/task-panel.js
 - **job_wrapup_ask**: js/signoff-office.js
-- **job_wrapup_asks_me**: js/supabase-client.js
 - **job_wrapup_state**: js/job-wrapup.js
 - **job_wrapups_missing**: js/signoff-office.js
-- **job_wrapups_owing**: js/supabase-client.js
+- **job_wrapups_owing**: js/job-wrapup.js, js/supabase-client.js
 - **job_wrapups_save**: js/job-wrapup.js
 - **jobs_at_this_site**: js/site-swap.js
 - **jobs_list_facts**: js/clients-jobs.js, projects.html

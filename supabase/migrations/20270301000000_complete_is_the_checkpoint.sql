@@ -17,7 +17,7 @@
 --    do not count. job_wrapup_asks_me(job, day) is the same question for the caller, and also yes for a
 --    job at the same site nobody has time on yet (item 219 shares the shift out after the clock-out).
 --  * job_wrapup_state(job, day): what is there and what is not. Read by the checkpoint, and by save.
---  * clock_out_signoffs(shift): the jobs a shift still has to sign off: the job itself and any at the same
+--  * clock_out_signoffs(shift, also): the jobs a shift still has to sign off: the job itself and any at the same
 --    site they swapped to that day (item 219). The page and the lock both ask this, so they cannot differ.
 --  * job_wrapups_save(day, jobs): the sign-off of one or more jobs, all or nothing. Refuses while
 --    anything is missing with no reason. For each job (job_wrapup_save, not callable by itself): the
@@ -30,7 +30,7 @@
 --    while clock_out_signoffs gives a job. A stage change or a swap at the same site passes (the caller
 --    is still clocked in when the transaction ends), and so does the office ending someone else's shift.
 --    Hours typed in afterwards, and a shift forgotten on an earlier day, are never refused: they get the bar.
---    Off switch if it ever stops people clocking out:
+--    Off switch if it ever stops people clocking out (nothing is asked then, the bar asks afterwards):
 --      update company_settings set signoff_lock = false where id = 1;
 --  * site_reports_owing (20270121000000): a day signed off with a reason for no report no longer nags.
 -- For the office (Admin, Finance, Sales):
@@ -47,9 +47,10 @@
 
 alter table public.company_settings add column if not exists signoff_from date;
 alter table public.company_settings add column if not exists signoff_lock boolean not null default true;
-update public.company_settings set signoff_from = sydney_today() where id = 1 and signoff_from is null;
+-- from tomorrow: the database changes a little before the pages do, and a page from before cannot ask
+update public.company_settings set signoff_from = sydney_today() + 1 where id = 1 and signoff_from is null;
 comment on column public.company_settings.signoff_from is 'Item 218: the first day a job is asked for its sign-off.';
-comment on column public.company_settings.signoff_lock is 'Item 218: false stops the clock-out lock, for an emergency.';
+comment on column public.company_settings.signoff_lock is 'Item 218: false lets everyone clock out with nothing asked, for an emergency. The red bar asks afterwards.';
 
 alter table public.projects add column if not exists ccew_done_at timestamptz;
 alter table public.projects add column if not exists ccew_done_by uuid;
@@ -237,7 +238,8 @@ $$;
 revoke execute on function public.job_last_tradesman(uuid) from public, anon;
 grant execute on function public.job_last_tradesman(uuid) to authenticated;
 
-create or replace function public.clock_out_signoffs(p_entry_id uuid)
+-- p_also: jobs at this site ticked at the clock-out as worked on too, whose time is only shared out after it
+create or replace function public.clock_out_signoffs(p_entry_id uuid, p_also uuid[] default '{}')
 returns table (project_id uuid, job_number integer, name text, day date)
 language plpgsql
 stable
@@ -252,25 +254,30 @@ begin
   select * into v_shift from time_entries t where t.id = p_entry_id and t.staff_id = v_me;
   if not found or v_shift.project_id is null then return; end if;
   v_day := (v_shift.clock_in at time zone 'Australia/Sydney')::date;
-  if not coalesce((select signoff_from is not null and v_day >= signoff_from from company_settings where id = 1), false) then return; end if;
+  if v_day < sydney_today() - 14 then return; end if; -- too long ago for job_wrapups_save
+  if not coalesce((select signoff_lock and signoff_from is not null and v_day >= signoff_from from company_settings where id = 1), false) then return; end if;
   return query
+    with mine as (
+      select t.project_id as id,
+             -- when they last clocked on to it. A piece written at a clock-out (a split, or time shared to it) began long before it was written
+             max(least(t.created_at, t.clock_in + interval '8 minutes')) as since
+        from time_entries t
+       where t.staff_id = v_me and t.activity = 'onsite' and t.sm8_activity_uuid is null
+         and (t.clock_in at time zone 'Australia/Sydney')::date = v_day
+       group by t.project_id)
     select p.id, p.job_number::integer, p.name, v_day
-      from (select t.project_id,
-                   -- when they last clocked on to it. A piece written at a clock-out (a split, or time shared to it) began long before it was written
-                   max(least(t.created_at, t.clock_in + interval '8 minutes')) as since
-              from time_entries t
-             where t.staff_id = v_me and t.activity = 'onsite' and t.sm8_activity_uuid is null
-               and (t.clock_in at time zone 'Australia/Sydney')::date = v_day
-             group by t.project_id) m
-      join projects p on p.id = m.project_id
+      from (select * from mine
+            union all
+            select a, least(v_shift.created_at, v_shift.clock_in + interval '8 minutes') from unnest(p_also) a where not exists (select 1 from mine where mine.id = a)) m
+      join projects p on p.id = m.id
      where (p.id = v_shift.project_id or exists (select 1 from jobs_at_this_site(v_shift.project_id) j where j.id = p.id))
        and job_wrapup_asks_me(p.id, v_day)
        and not exists (select 1 from job_wrapups w where w.project_id = p.id and w.staff_id = v_me and w.day = v_day and w.answered_at >= m.since)
        and not exists (select 1 from clock_out_holds h where h.time_entry_id = p_entry_id and p.id = any (h.moved_off))
      order by (p.id = v_shift.project_id) desc, p.job_number;
 end $$;
-revoke execute on function public.clock_out_signoffs(uuid) from public, anon;
-grant execute on function public.clock_out_signoffs(uuid) to authenticated;
+revoke execute on function public.clock_out_signoffs(uuid, uuid[]) from public, anon;
+grant execute on function public.clock_out_signoffs(uuid, uuid[]) to authenticated;
 
 -- a task line that is really the paperwork, which has its own line
 create or replace function public.is_paperwork_task(p_words text)
@@ -526,6 +533,19 @@ grant execute on function public.job_wrapups_save(date, jsonb) to authenticated;
 
 -- ---------- the red bars ----------
 
+-- the part after midnight of a night shift: it belongs to the day the shift began, where it was signed off
+create or replace function public.is_after_midnight_piece(p_staff uuid, p_project uuid, p_clock_in timestamptz)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select (p_clock_in at time zone 'Australia/Sydney')::time = '00:00'
+     and exists (select 1 from time_entries e where e.staff_id = p_staff and e.project_id = p_project and e.clock_out = p_clock_in)
+$$;
+revoke execute on function public.is_after_midnight_piece(uuid, uuid, timestamptz) from public, anon, authenticated;
+
 create or replace function public.job_wrapups_owing()
 returns table (kind text, project_id uuid, job_number integer, name text, day date)
 language sql
@@ -539,6 +559,7 @@ as $$
             from time_entries t
            where t.activity = 'onsite' and t.sm8_activity_uuid is null
              and t.clock_in > now() - interval '16 days'
+             and not is_after_midnight_piece(t.staff_id, t.project_id, t.clock_in)
              and t.project_id in (select m.project_id from time_entries m where m.staff_id = (select auth.uid()) and m.clock_in > now() - interval '16 days')
            group by t.project_id) d
     join projects p on p.id = d.project_id
@@ -574,6 +595,7 @@ language sql stable security definer set search_path = public as $$
     and te.activity = 'onsite'
     and p.job_number is not null
     and p.proposal_template = 'direct_job'
+    and not is_after_midnight_piece(te.staff_id, te.project_id, te.clock_in)
     and (te.clock_in at time zone 'Australia/Sydney')::date >= greatest(
       sydney_today() - 14, coalesce((select site_reports_from from company_settings where id = 1), sydney_today()))
     and not exists (select 1 from site_reports r
@@ -888,3 +910,26 @@ begin
 end $do$;
 revoke execute on function public.tags_to_answer() from public, anon;
 grant execute on function public.tags_to_answer() to authenticated;
+
+-- ---------- merging two jobs ----------
+-- The hours go to the kept job (project_merge), so who signed them off, and what was asked, go with them.
+create or replace function public.merge_carries_signoffs()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.merged_into_project_id is null or old.merged_into_project_id is not null then return new; end if;
+  update job_wrapups w set project_id = new.merged_into_project_id
+   where w.project_id = new.id
+     and not exists (select 1 from job_wrapups k where k.project_id = new.merged_into_project_id and k.day = w.day and k.staff_id = w.staff_id);
+  update job_wrapup_asks set project_id = new.merged_into_project_id where project_id = new.id;
+  return new;
+end $$;
+revoke execute on function public.merge_carries_signoffs() from public, anon, authenticated;
+
+drop trigger if exists projects_merge_carries_signoffs on public.projects;
+create trigger projects_merge_carries_signoffs
+  after update of merged_into_project_id on public.projects
+  for each row execute function public.merge_carries_signoffs();

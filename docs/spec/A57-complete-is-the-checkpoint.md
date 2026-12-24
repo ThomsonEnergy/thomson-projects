@@ -12,14 +12,17 @@ Nobody who is asked "How's the job?" can clock out until the photos, the site re
   - Tasks: due today or overdue, theirs or nobody's. Done ticks it (and its parts), with Undo. A reason moves it to their next day on the job, or a later one they pick. On Complete it keeps its date and goes to the office.
   - Complete on a disconnect and reconnect job asks for both sheets. Anyone can fill them in.
 - **The CCEW, only on Complete, only of a tradesman** (`is_tradesman`: a job title with Electrician and not Apprentice, the licence bar's rule). Completed is a tick, Upload keeps a copy on the job, or a reason. When someone else signs off it goes to the last tradesman who was on the job, as a bar on their Home and My Day. A bar never stops a clock-out.
-- **The time is safe:** the clock-out time first tapped and every answer are kept on the server (`clock_out_holds`). Close the app and Home, My Day or the job page goes straight back to it, on any device; other pages do on the same phone.
-- **Hours typed in later, or a shift forgotten on an earlier day,** cannot be locked: a red bar on Home and My Day, "Is J7145 finished?", opens the same screen until it is answered.
+- **The time is safe:** the clock-out time first tapped and every answer are kept on the server (`clock_out_holds`). Close the app and Home, My Day or the job page goes straight back to it, on any device; other pages do on the same phone. If nothing is left to sign by then, it shows the time and asks: it never ends a shift at an old time by itself. Back to work or Cancel lets the time go.
+- **Hours typed in later, or a shift forgotten on an earlier day,** cannot be locked: a red bar on Home and My Day, "Is J7145 finished?", opens the same screen until it is answered. The part of a night shift after midnight belongs to the day it began and is not asked about again.
 
 ## The lock
 
 - `clock_out_signoffs(entry)` says which jobs a shift still has to sign off. The page asks it, and the trigger `clock_out_needs_signoff` on `time_entries` refuses the clock-out by the same answer, so an old page or a second phone cannot get round it. The office ending someone else's shift, and the server, are never refused.
 - `job_wrapups_save` checks every line again, then writes the record, the task dates, the stage, the return booking and the activity line, for all the jobs or none.
-- **Off switch:** `update company_settings set signoff_lock = false where id = 1`. It still asks, and stops refusing. `signoff_from` is the first day anything is asked about.
+- **Off switch:** `update company_settings set signoff_lock = false where id = 1`. Clocking out then asks nothing and refuses nothing; the red bar asks afterwards.
+- **`signoff_from`** is the first day anything is asked about: the day after the migration runs, so nobody on an older page is refused in between.
+- **A finish time typed in Timesheets on your own shift still running today** is sent to Clock out while a sign-off is owed.
+- **A save that is refused** asks the server which jobs are still owed. Gone on already (the office moved it, or the last save landed and only the answer was lost): the clock-out carries on. Otherwise back to the first job, saying what is needed.
 
 ## The office (Admin, Finance, Sales)
 
@@ -34,4 +37,4 @@ Grey "CCEW due when the job is complete" until it is. Then missing, uploaded, no
 
 ## Tables
 
-`job_wrapups` (job, day, person: complete or not), `job_wrapup_items` (each thing asked: done, reason, old and new date, who owes it), `job_wrapup_asks` (the office's questions), `clock_out_holds` (own rows only). On `projects`: `ccew_done_at`, `ccew_done_by`. Everything but the hold is written through functions.
+`job_wrapups` (job, day, person: complete or not), `job_wrapup_items` (each thing asked: done, reason, old and new date, who owes it), `job_wrapup_asks` (the office's questions), `clock_out_holds` (own rows only). On `projects`: `ccew_done_at`, `ccew_done_by`. Everything but the hold is written through functions. Merging two jobs carries the sign-offs and questions to the kept job.
