@@ -6,6 +6,8 @@
 
 **By:** Jasper
 
+**Note for Jasper from Cooper's chat (24 Dec 2026, item 217):** Cooper asked for 217 (task lists) to be built ahead of this one. Both change `my-day.html`: yours is the `supabase-client.js` number, `service_list` in the project read, and the sheet button's words. 217 leaves those lines as they are, so when you merge `staging` in, keep both sides. 217 also changes the shared task files and adds one migration; nothing in the price list code is touched.
+
 **The ask (owner, 21 Dec 2026):** a rate card for installing solar for other solar companies. They supply panels, inverters, rail and batteries; we use our own cable and conduit. A charge for extra rail, mids and ends when they do not supply enough.
 
 **What it is:** one price list a solar company can read from a link, and the same list prices the job in TEops by itself. It sits on the price list engine built for disconnect and reconnect (built 109, spec `item-109-price-list-jobs.md`): a job billed from a list of prebuilds, counted on the crew's sheet, invoiced at locked prices.
