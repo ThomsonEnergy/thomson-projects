@@ -104,7 +104,7 @@ const ScheduleFindJob = (() => {
     q.addEventListener('focus', () => { if (!isOpen()) list(q.value); });
     q.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(() => list(q.value), 250); });
     q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { clearTimeout(wait); shut(); q.blur(); } });
-    cfg.el.querySelector('.fj-x').addEventListener('click', () => { clearTimeout(wait); shut(); });
+    cfg.el.querySelector('.fj-x').addEventListener('click', () => { clearTimeout(wait); shut(); q.blur(); });
     const row = cfg.el.querySelector('.fj-row');
     const jobOf = (e) => { const c = e.target.closest('.fj-card'); return c && { card: c, job: jobs.find((p) => p.id === c.dataset.id) }; };
     let dragged = false; // the click that ends a drag is not a click
@@ -123,7 +123,7 @@ const ScheduleFindJob = (() => {
   function showView(name) {
     view = name;
     cfg.el.hidden = !styled || !['week', 'day'].includes(name);
-    cfg.el.querySelector('.fj-tip').innerHTML = `<span class="desk-tip">Drag a job onto a person's ${name === 'day' ? 'row' : 'day'}. It fills their free time.${name === 'day' ? ' Double-click an empty spot for time with no job.' : ''}</span><span class="touch-tip">Tap a job, then the day and the person.</span>`;
+    cfg.el.querySelector('.fj-tip').innerHTML = `<span class="desk-tip">Drag a job onto a person's ${name === 'day' ? 'row' : 'day'}. It fills their free time.${name === 'day' ? ' Double-click an empty spot for time with no job. Drag a booking off the board to remove it.' : ''}</span><span class="touch-tip">Tap a job, then the day and the person.</span>`;
   }
   function frame(open) {
     cfg.el.querySelector('.fj-x').hidden = !open;
@@ -165,7 +165,7 @@ const ScheduleFindJob = (() => {
   // ---------- drag ----------
   function beginDrag(e, card, job, onDragged) {
     const startX = e.clientX, startY = e.clientY;
-    let float = null, tilt = null, words = null, on = null, target = null, plan = null, shown = null, mark = null, lastX = startX, lastY = startY;
+    let float = null, tilt = null, words = null, on = null, target = null, plan = null, shown = null, mark = null, overBoard = false, lastX = startX, lastY = startY;
     const boxes = [document.querySelector('.wk-scroll'), document.querySelector('.day-board-main'), document.getElementById('day-view'), document.scrollingElement];
     const edge = ScheduleMenu.edgeScroller(boxes, () => aim());
 
@@ -181,6 +181,7 @@ const ScheduleFindJob = (() => {
       document.body.classList.add('schedule-dragging');
       read(days()).then((d) => { on = d; if (float) aim(true); }, () => {}); // no signal: the drop says so
     }
+    const wellIn = (r) => lastX > r.left && lastX < r.right && lastY > r.top + 60 && lastY < r.bottom;
     const clearMark = () => {
       if (mark) mark.remove();
       if (target) target.classList.remove('drop', 'drag-over', 'fj-full');
@@ -228,11 +229,15 @@ const ScheduleFindJob = (() => {
         if (Math.hypot(lastX - startX, lastY - startY) < 5) return;
         start();
       }
-      float.style.left = `${lastX + 12}px`; // hangs under the mouse, clear of the dashed bar it is over
-      float.style.top = `${lastY + 36}px`;
+      // hangs under the mouse, clear of the dashed bar it is over, and always whole on the screen
+      const low = lastY + 40 + float.offsetHeight > window.innerHeight;
+      float.style.left = `${Math.max(4, Math.min(lastX + 12, window.innerWidth - float.offsetWidth - 8))}px`;
+      float.style.top = `${low ? lastY - 28 - float.offsetHeight : lastY + 36}px`;
       tilt(lastX);
       aim();
-      edge.at(lastX, lastY);
+      // the row of jobs is above the board: scrolling waits until the job has been well over it, or bringing one down would scroll it to the top
+      overBoard = overBoard || [boxes[0], boxes[2]].some((b) => b && wellIn(b.getBoundingClientRect()));
+      if (overBoard) edge.at(lastX, lastY);
     }
     function done() {
       edge.stop();
@@ -302,7 +307,7 @@ const ScheduleFindJob = (() => {
     if (date < today()) { showToast(refused.past, { error: true }); return; }
     const [on, blocking] = await Promise.all([read([date], staffId), requiredTasksBlockingSchedule(job.id)]);
     // who must be on site for the Formbay photos, as an FYI under the box (item 101d)
-    loadFormbayNote().then(() => formbayInstallerNote(job.id, cfg.el.querySelector('.fj-note'))).catch(() => {});
+    loadFormbayNote().then(() => isOpen() && formbayInstallerNote(job.id, cfg.el.querySelector('.fj-note'))).catch(() => {});
     if (blocking.length) {
       alert(`This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done:\n${blocking.map((d) => '- ' + d).join('\n')}`);
       return;
@@ -360,7 +365,12 @@ const ScheduleFindJob = (() => {
 
   // ---------- telling the client ----------
   // The email from the job page's Schedule tab, filled in. Nothing goes until Send.
+  let informing = false; // it takes a moment to open: a second click must not open a second email
   async function inform(project, ids) {
+    if (informing) return;
+    informing = true;
+    document.querySelectorAll('.undo-toast').forEach((t) => t.remove()); // no Undo on a booking the client is being told about
+    showToast('Opening the email');
     try {
       await loadJsOnce('/js/job-schedule.js?v=12', () => typeof openEmailBookingOverlay === 'function');
       await openEmailBookingOverlay(project, [...new Set([...ids, ...(made.get(project.id) || [])])], async () => {
@@ -368,7 +378,7 @@ const ScheduleFindJob = (() => {
         showToast('Sent to the client');
         await cfg.onChanged();
       });
-    } catch (err) { showToast(friendlyError(err), { error: true }); }
+    } catch (err) { showToast(friendlyError(err), { error: true }); } finally { informing = false; }
   }
 
   return { init, view: showView, inform, freeTime, pickTime };

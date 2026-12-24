@@ -31,5 +31,7 @@
 /* the dashed bar in a Week cell (ScheduleWeek.ghost) */
 .wk-ghost { position: absolute; left: 3px; right: 34px; z-index: 2; pointer-events: none; }
 .wk-chip.ghost { background: var(--surface); color: var(--accent); border: 2px dashed var(--accent); line-height: 18px; font-weight: 700; }
+/* the bar from the last booking is over the bottom rows: the next job still drops on them */
+.schedule-dragging .undo-toast { pointer-events: none; opacity: 0.3; }
 /* while the view is being read again the next job can still be picked up and dropped */
 .is-loading #find-job, .schedule-dragging .is-loading .wk-cell, .schedule-dragging .is-loading .staff-row { pointer-events: auto; }

@@ -333,6 +333,7 @@
     const pre = new Set(preselect || []);
     const tick = (g) => (pre.size ? g.rows.some((r) => pre.has(r.id)) : g.rows.some((r) => !r.client_informed_at)) || (!pre.size && !groups.some((x) => x.rows.some((r) => !r.client_informed_at)));
     const ov = overlay(`<h2>Email the booking to the client</h2>
+      ${onSent ? `<p style="margin:0 0 4px; font-weight:600;">${esc(projectRef(project))}</p>` : ''}
       <p class="subtitle" style="margin-bottom:10px;">Goes from sales@ in your name with your signature, and is kept on the job. Those days are then marked "Client informed".</p>
       <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Days to include</p>
       ${groups.map((g) => `<label style="display:flex; align-items:center; gap:8px; margin:0 0 4px; font-weight:400; font-size:13px;"><input type="checkbox" class="js-day" value="${g.date}" ${tick(g) ? 'checked' : ''} style="width:auto;" /> ${esc(fmtDay(g.date))}, ${esc(fmt12(daySpan(g.rows).start))} to ${esc(fmt12(daySpan(g.rows).end))}: ${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}${g.rows.every((r) => r.client_informed_at) ? ' <span class="badge accepted" style="font-size:9px;">informed</span>' : ''}</label>`).join('')}
