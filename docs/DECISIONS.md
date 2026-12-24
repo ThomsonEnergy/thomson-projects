@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 217: on a phone Before you leave sits above Tags to answer on Home; a laptop shows both at once. Mock-ups added. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 217: a tap on a job in Before you leave on Home opens that job at its On site checklist, a slight hold on a thing (not a tap) lands on its line. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 217: Before you leave on Home starts as a small tile with an amber ring, opens on a tap and scrolls inside when long. The ring is only there and on My Day. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 217: with several jobs booked, Home shows the gear for all of them open, a box a job and one total, and one reminder before the first start instead of one a job. Mock-up added. Waiting on his yes.
