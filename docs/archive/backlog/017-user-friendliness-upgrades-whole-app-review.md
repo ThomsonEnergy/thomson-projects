@@ -1,8 +1,8 @@
 # 17. Ease of use: crew details, chat, incidents and office pages
 
-**Status:** Building in `claude/exciting-fermi-u4wc0b`. 16 fixes, one PR.
+**Status:** Built 24 Dec 2026, on `staging`, waiting for release night (PR 1322). Spec A55.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
@@ -36,7 +36,7 @@ Of the 47 fixes still to build from deliveries 5 and 6 (numbers and full wording
 
 ### Office
 9. **Quotes (129).** A search box (quote number, name, client) across all tabs, with `?q=` like the other lists. "0% invoiced" no longer shows on a quote that is not approved. Nothing else about the figures changes.
-10. **Shared licence page (142, 143).** The expiry warning is a darker amber that reads on white. A dead or expired link shows our phone and email as links, and so does the "could not load" message (`get-licence-share.js` sends the company phone and email from Settings with the error; the page keeps none written in it, and when even that cannot be read it links to the website).
+10. **Shared licence page (142, 143).** The expiry warning is a darker amber that reads on white. A dead or expired link shows our phone and email as links, and so does the "could not load" message (`get-licence-share.js` sends the company phone from Settings and the sales@ address from the email signature, as Settings has no email box, with the error; the page keeps none written in it, and when even that cannot be read it links to the website).
 11. **Inbox reply is kept (148).** What is typed in a reply is kept on that device per conversation as it is typed, the way Chat does, and is there on coming back. It clears when the reply is sent, saved as a draft or discarded.
 12. **Set a password in the page (149).** Users in Settings: a small panel with a box and Save, then the new password with a Copy button. No pop-ups. Match all shows its result in the page too. (The Push rates result is pay, so it stays with item 195.)
 13. **Ask AI (156).** Enter twice sends once. The round button sits clear of the bar at the bottom of an iPhone.
@@ -97,7 +97,7 @@ Run on staging on 23 Dec 2026 inside a test that was rolled back: quiet during o
 `settings.html` takes no new inline code and may only get smaller: the My Profile and licences save, and the set password panel, move out of it into two new files, `public/js/my-details.js` and `public/js/set-password.js`. New `public/js/incident-details.js` holds the Details tab, moved out of `incident.html`. New `public/js/chat-search.js` holds the message search. `js/profile-tiles.js` (phone tiles, item 193) reads the same boxes by id, so the ids stay.
 
 **Done means**
-1. As staff, Settings, My Profile: change the emergency contact phone and a licence number, tap Save once. Both are there after a reload, and Admin's bell says who changed their emergency contact, without the number.
+1. As `sales@staging.test` (the staff test login has not finished onboarding, and the notice is quiet until then), Settings, My Profile: change the emergency contact phone and a licence number, tap Save once. Both are there after a reload, and Admin's bell says who changed their emergency contact, without the number.
 2. On an incident, type in Description, wait for "Saved", reload: the words are there and there is no Save details button. Delete is at the bottom of Details and needs a hold.
 3. In Chat, search a word from an old message: it is listed under Messages, and a tap opens the chat at that message.
 4. In Inbox, type half a reply, open another email, come back: the half reply is still there.

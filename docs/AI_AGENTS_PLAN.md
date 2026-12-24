@@ -88,6 +88,19 @@ Suggests electricity plans for a quote's address from the AER's Consumer Data Ri
 - **Code:** prompt `agents/prompts/site-report-sort.js`; the sorter `netlify/functions/_shared/site-report-sort.js`; `site-report-read.js` (any active login; also speech to text through AssemblyAI). Model: Sonnet 5.5, structured output.
 - **Evals:** `agents/evals/site-report/` (code checks run with no key; six made-up reports run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session.
 
+## Site report combiner (built 22 Dec 2026, backlog item 169, spec A43)
+
+- **What it does:** by itself when a second Site report lands on a job for the same day: reads the day's reports together and answers with one overview, what is left, and the part lines that are on two people's reports for the same work, each sure or not (the owner's I and we rule). It writes nothing itself: `site_report_day_apply` (database, server only) checks the answer and decides. A sure double up is counted once (stock back, cost off the job); the rest go to the office as "Check: possible double up".
+- **Read only on production until proven:** `company_settings.site_report_doubles_auto` is off, so every double up is flagged and nothing moves without a person. Turned on when the owner says so.
+- **Code:** prompt `agents/prompts/site-report-combine.js`; `netlify/functions/_shared/site-report-combine.js`; `site-report-combine-background.js` (any active login). Model: Opus 5.5, medium effort, structured output.
+- **Evals:** `agents/evals/site-report-combine/` (code checks run with no key; six made-up crews run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session.
+
+## Add task sorter (built 23 Dec 2026, backlog item 201)
+
+- **What it does:** on request only, from the Add task screen. Say it: sorts what a person said into the task, its gear (Before you leave) and its steps (On site), or just a list of things to bring. A line typed on the On site list with no subtasks: is it a thing to bring? In doubt it says no, so nobody is nagged. It reads no tables and saves nothing: the person checks and adds.
+- **Code:** prompts `agents/prompts/sort-job-task.js`; `netlify/functions/_shared/job-task-sort.js`; `sort-job-task.js` (any active login). Model: Sonnet 5.5, structured output.
+- **Evals:** `agents/evals/sort-job-task/` (code checks run with no key; 13 said cases and 51 lines from the crew's lists run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session.
+
 ## Picture tagger (built 11 Nov 2026, backlog item 73b, live 12 Nov 2026, off until the owner switches it on)
 
 Reads every picture added to a job and tags it with what is in it: the brands it can see, what it shows (inverter, battery, solar panels, switchboard and so on, from a fixed list), models read off a label, and the kind of picture (finished install, in progress, before, damage, label, paperwork, site). It also writes one plain caption and marks a picture fine to show another customer only when it is a finished install with no people and nothing identifying in it (the code checks the model's own flags, it does not take the model's word alone).

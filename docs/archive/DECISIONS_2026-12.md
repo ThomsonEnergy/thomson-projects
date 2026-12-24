@@ -2,6 +2,11 @@
 
 Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. On a merge clash keep both sides, never one: `npm run docs` drops the repeats. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
+## 24 Dec 2026
+
+- 24 Dec 2026 (Cooper): new item 206, waiting on yes: a tag stays on Home until the person replies or ticks it. Today opening it takes it off Home (the bell keeps it, marked read); 25 of 29 questions to apprentices have no reply. Backlog 206.
+- 24 Dec 2026 (Cooper): items 199 and 200 built, on `staging`, live only on release. A missed booked day is amber with + Add, a past day needs a finish time, over 12 hours asks "Is that right?" everywhere hours are saved. Spec A52.
+
 ## 23 Dec 2026
 
 - 23 Dec 2026 (Cooper): item 205 covers any group time: on Wednesdays tradesmen in the operations meeting, apprentices on Maintenance (cleaning vehicles). Groups come from the job title. Still waiting on yes. Backlog 205.
@@ -53,6 +58,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 23 Dec 2026 (Cooper): yes to item 194 (show password eye), straight to the site, building in `claude/sleepy-goldberg-69xt4t`, ahead of Jasper's items 15 and 165. Backlog 194.
 - 23 Dec 2026 (Cooper): item 194 planned, waiting on yes: a show password eye inside every password box (client portal, staff login, join link, Settings). The portal's "Type it again" box stays (Cooper). Mockups sent. Backlog 194.
 - 23 Dec 2026 (Cooper): "push it live": batch 193 released (closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets). Laptop unchanged, no migration. Item 169 still held on `staging`. Spec A50, built 193.
+- 23 Dec 2026 (Cooper): batch 193 built and on `staging`: closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets. Laptop unchanged, no migration. Spec A50, built 193.
 - 23 Dec 2026 (Cooper): batch 193 (closed tiles on a phone: job card, quote steps, Settings My Profile, Timesheets) claimed, building in `claude/adoring-pascal-ykf1n9`, ahead of Jasper's item 15 on Cooper's yes (version numbers only). Backlog 193.
 - 23 Dec 2026 (Cooper): yes to item 193, all three parts, ready to build: closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets. Tiles stay open until tapped closed; Home stays one at a time. Backlog 193.
 - 23 Dec 2026 (Cooper): item 193 planned, waiting on yes: Home's closed tiles on the job card on a phone (6 screens to about 1.4), then the quote steps (12.8 screens), Settings My Profile and Timesheets. Mockups made. Backlog 193.
