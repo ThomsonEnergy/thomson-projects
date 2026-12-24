@@ -1,7 +1,8 @@
 // The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed"
 // badges, Move and Cancel per day, Email client booking, Ask client to pick a time, the time
-// options sent and every schedule email. Loaded by project.html; needs supabase-client.js
-// (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule, loadJsOnce, clearOfAway), js/offer-check.js and the page's own
+// options sent and every schedule email. Loaded by project.html, and by js/schedule-find-job.js for the booking
+// email alone (openEmailBookingOverlay); needs supabase-client.js
+// (supabaseClient, escapeHtml, friendlyError, projectRef, requiredTasksBlockingSchedule, loadJsOnce, clearOfAway), js/offer-check.js and the page's own
 // openScheduleStaffPanel(project) for Book people (js/book-people.js, loadBookPeople). Writes go through
 // /.netlify/functions/schedule-client (Admin, Finance, Sales), reads straight from the tables.
 (function () {
@@ -316,10 +317,13 @@
   const readEmail = (ov) => ({ to: toList(ov).join(', '), subject: ov.querySelector('.js-subject').value.trim(), body: ov.querySelector('.js-body').value });
 
   // Email client booking: pick the days, check the text, send. `preselect` are booking ids just made.
-  async function openEmailBookingOverlay(project, preselect) {
+  // Away from the job page (js/schedule-find-job.js) `onSent` runs once it has gone, in place of redrawing the tab.
+  async function openEmailBookingOverlay(project, preselect, onSent) {
+    if (onSent || !S.project || S.project.id !== project.id) { S.rows = []; S.recipient = null; } // never the last job's days or address
     S.project = project;
     if (!S.rows.length || preselect) {
-      const { data } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, client_informed_at, time_offer_id, profiles(full_name)').eq('project_id', project.id).order('assignment_date').order('start_time');
+      const { data, error } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, client_informed_at, time_offer_id, profiles(full_name)').eq('project_id', project.id).order('assignment_date').order('start_time');
+      if (error) { alert(friendlyError(error)); return; }
       S.rows = data || [];
     }
     await ensureRecipient();
@@ -329,6 +333,7 @@
     const pre = new Set(preselect || []);
     const tick = (g) => (pre.size ? g.rows.some((r) => pre.has(r.id)) : g.rows.some((r) => !r.client_informed_at)) || (!pre.size && !groups.some((x) => x.rows.some((r) => !r.client_informed_at)));
     const ov = overlay(`<h2>Email the booking to the client</h2>
+      ${onSent ? `<p style="margin:0 0 4px; font-weight:600;">${esc(projectRef(project))}</p>` : ''}
       <p class="subtitle" style="margin-bottom:10px;">Goes from sales@ in your name with your signature, and is kept on the job. Those days are then marked "Client informed".</p>
       <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Days to include</p>
       ${groups.map((g) => `<label style="display:flex; align-items:center; gap:8px; margin:0 0 4px; font-weight:400; font-size:13px;"><input type="checkbox" class="js-day" value="${g.date}" ${tick(g) ? 'checked' : ''} style="width:auto;" /> ${esc(fmtDay(g.date))}, ${esc(fmt12(daySpan(g.rows).start))} to ${esc(fmt12(daySpan(g.rows).end))}: ${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}${g.rows.every((r) => r.client_informed_at) ? ' <span class="badge accepted" style="font-size:9px;">informed</span>' : ''}</label>`).join('')}
@@ -350,7 +355,7 @@
       try {
         await call({ action: 'email_booking', assignmentIds: picked, ...readEmail(ov) });
         ov.remove();
-        loadJobSchedule(project);
+        if (onSent) onSent(); else loadJobSchedule(project);
       } catch (err) { errBox(msg, err.message); btn.disabled = false; btn.textContent = 'Send'; }
     });
   }

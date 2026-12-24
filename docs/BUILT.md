@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-148 built items, newest number first.
+149 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -14,6 +14,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 210 | [A spark runs around the comment you land on](archive/backlog/210-spark-runs-around-the-comment.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. |
 | 209 | [One notification per comment, opening at the comment](archive/backlog/209-notifications-once-and-land-on-it.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1282). Spec A19. |
 | 208 | [Like a comment](archive/backlog/208-like-a-comment.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A19. |
+| 207 | [Drag a job into free time](archive/backlog/207-drag-a-job-on.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37. |
 | 206 | [Tags wait until answered](archive/backlog/206-tags-wait-until-answered.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A45 and A19. |
 | 205 | [Group meetings on the Schedule](archive/backlog/205-group-meetings.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37. |
 | 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
