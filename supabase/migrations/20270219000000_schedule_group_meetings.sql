@@ -194,7 +194,8 @@ declare
   v_meeting uuid;                       -- item 205
   v_new uuid[];                         -- item 205
   g schedule_meetings;                  -- item 205
-  w record;                             -- item 205
+  w record;                             -- item 205: only ever read inside a group booking's own branch
+  v_first date;                         -- item 205: the first day of that week's stretch
 begin
   if auth.uid() is not null and not is_pricing_role() then raise exception 'Only Admin, Finance or Sales can change the schedule.'; end if;
   perform pg_advisory_xact_lock(20261228);  -- one fill at a time, so two runs can never book the same week twice
@@ -232,9 +233,9 @@ begin
       if r.meeting_id is not null then
         select * into w from schedule_meeting_weeks(r.meeting_id) x where x.last >= d + 6 limit 1;
         d := d + extract(isodow from w.starts_on)::integer - 1;
-        r.start_time := w.start_time; r.end_time := w.end_time;
+        r.start_time := w.start_time; r.end_time := w.end_time; v_first := w.starts_on;
       end if;
-      if (r.meeting_id is null or (d <= v_last and d >= greatest(r.starts_on, v_today, w.starts_on))) and not (d = any (r.skipped))
+      if (r.meeting_id is null or (d <= v_last and d >= greatest(r.starts_on, v_today, v_first))) and not (d = any (r.skipped))
          and not exists (select 1 from schedule_assignments a where a.repeat_id = r.id and a.assignment_date = d)
          and schedule_day_off(r.staff_id, d, r.meeting_id is not null) is null then
         insert into schedule_assignments (staff_id, project_id, assignment_date, start_time, end_time, block_type, note, repeat_id, created_by, meeting_id)
@@ -405,10 +406,12 @@ begin
         from schedule_meeting_weeks(v_id) x where x.starts_on < v_low and least(x.last, v_low - 1) >= v_today);
       o.starts_on := v_date; o.start_time := m.start_time; o.end_time := m.end_time;
     end if;
+    -- one later week turned into "just once" is still a repeat: it stops there
+    m.repeats := v_repeats or exists (select 1 from schedule_assignments a where a.meeting_id = v_id and a.assignment_date >= v_today and a.assignment_date < v_low);
+    if not m.repeats then o.starts_on := v_date; end if;
     update schedule_meetings set kind = m.kind, title = m.title, place = m.place, who = m.who, added = m.added, left_out = m.left_out,
            starts_on = o.starts_on, start_time = o.start_time, end_time = o.end_time, earlier = o.earlier,
-           -- one later week turned into "just once" is still a repeat: it stops there
-           repeats = v_repeats or exists (select 1 from schedule_assignments a where a.meeting_id = v_id and a.assignment_date >= v_today and a.assignment_date < v_low), until = v_until,
+           repeats = m.repeats, until = v_until,
            skipped = case when v_moved then array(select distinct case when x < v_low then x else date_trunc('week', x)::date + extract(isodow from v_date)::integer - 1 end from unnest(skipped) x) else skipped end
      where id = v_id returning * into m;
     -- the day just picked is on, whatever was taken off that week before
@@ -416,6 +419,15 @@ begin
       update schedule_meetings set skipped = array_remove(skipped, v_date) where id = v_id;
       update schedule_repeats set skipped = array_remove(skipped, v_date) where meeting_id = v_id;
     end if;
+    -- taken off once and ticked again later is two repeats: one again, or that person would be booked twice
+    for w in select r.id, r.until, r.skipped, first_value(r.id) over (partition by r.staff_id order by r.starts_on, r.created_at) as keep
+               from schedule_repeats r where r.meeting_id = v_id and (r.until is null or r.until >= v_low) order by r.starts_on, r.created_at loop
+      if w.id <> w.keep then
+        update schedule_repeats set until = w.until, skipped = skipped || w.skipped where id = w.keep;
+        update schedule_assignments set repeat_id = w.keep where repeat_id = w.id;
+        delete from schedule_repeats where id = w.id;
+      end if;
+    end loop;
     update schedule_repeats r set start_time = m.start_time, end_time = m.end_time, block_type = m.kind, note = m.title,
            weekday = extract(dow from m.starts_on)::integer,
            starts_on = case when v_moved and r.starts_on >= v_low then v_date else r.starts_on end,
@@ -437,7 +449,7 @@ begin
   end if;
 
   perform schedule_meeting_tell(m.id, array(select x from unnest(v_new) x where not (x = any (v_were))));
-  if v_id is not null and (v_timed or o.place is distinct from m.place) then
+  if v_id is not null and (v_timed or o.place is distinct from m.place or (m.repeats and not o.repeats)) then
     perform schedule_meeting_tell(m.id, array(select x from unnest(v_were) x where exists (select 1 from schedule_assignments a where a.meeting_id = m.id and a.staff_id = x and a.assignment_date >= v_low)), true);
   end if;
 
