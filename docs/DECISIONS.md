@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 218: the CCEW is only asked for once the job is marked complete. On a job over several days nobody is asked or needs a reason, and the pill stays grey until then. Backlog 218.
 - 24 Dec 2026 (Cooper): item 218: only a tradesman can be held by the CCEW at clock-out (title says Electrician, not Apprentice). When an apprentice signs off, it goes to the last tradesman on the job as a red bar. Backlog 218.
 - 24 Dec 2026 (Cooper): no extra admin in items 218 and 182: the Sorted button goes (lines clear themselves), nobody judges a reason, and the only mark on a person's record is the office having to tap Ask. Each person sees their own.
 - 24 Dec 2026 (Cooper): item 182 replanned as a job sign-off record on the employee card (KPIs tab), counted from item 218's checkpoint, with a Well done. The draft staff notice must change first. Three questions for him.
@@ -70,4 +71,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 24 Dec 2026 (Cooper): item 201 built, on `staging` (PR 1239): two crew lists on every job (Before you leave, On site checklist), one Add task screen, one task panel, Tasks page one line per task. Migration 20270216000000. Spec A13, item 201.
 - 24 Dec 2026 (Cooper): the Schedule no longer deletes past bookings nobody clocked on to: they stay, marked "no time yet", so the day stays amber on Timesheets. On `staging`. Spec A52.
 - 24 Dec 2026 (Cooper): a job booked over a meeting asks, with "Start at 7:30" as the main button (items 204, 205). Apprentices start on Maintenance, never Admin, wherever the app picks the kind of time. Still being finalised. Backlog 205.
-- 24 Dec 2026 (Cooper): new item 206, waiting on yes: a tag stays on Home until the person replies or ticks it. Today opening it takes it off Home (the bell keeps it, marked read); 25 of 29 questions to apprentices have no reply. Backlog 206.
