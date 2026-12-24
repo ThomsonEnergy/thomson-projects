@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 216 added: on poor signal a meeting can point at a recording file the app has just deleted (the phone keeps its copy). Older gap found by the review of item 215, not planned yet. Backlog 216.
 - 24 Dec 2026 (Cooper): item 215 built, live: a slow upload never replaces a newer meeting recording without asking, one on its way says Uploading now, and one the phone cannot store survives leaving the meeting. No migration. Spec A19.
 - 24 Dec 2026 (Cooper): item 214 built, live: each meeting recording waits on the phone on its own line, so recording again or uploading never loses the first, and no internet no longer hangs on Uploading. No migration. Spec A19.
 - 24 Dec 2026 (Cooper): item 17 is being built: 16 ease of use fixes (own next of kin and address, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and more). Backlog 17.
