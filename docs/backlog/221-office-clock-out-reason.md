@@ -1,8 +1,8 @@
 # 221. Office gives a reason to clock someone out
 
-**Status:** Building.
+**Status:** On `staging` (PR 1386). Live with 220.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
