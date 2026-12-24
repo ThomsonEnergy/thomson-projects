@@ -388,7 +388,7 @@
   function showMessage(id) {
     const find = () => document.querySelector(`.cm[data-id="${id}"]`);
     const row = find();
-    if (!row) return;
+    if (!row) { showToast('That message was deleted, or is too far back to show here'); return; }
     row.scrollIntoView({ block: 'center' });
     loadLandOn().then(() => landWhen(find), () => {});
   }
@@ -1030,7 +1030,7 @@
       await openChannel(c, { messageId: params.get('t') ? null : params.get('m'), keepUrl: true });
       if (params.get('t')) await openThread(params.get('t'), { messageId: params.get('m') });
       // once: a refresh does not go back to that message
-      if (params.has('m')) { params.delete('m'); history.replaceState(history.state, '', `/chat.html?${params}`); }
+      if (params.has('m') && S.current && S.current.id === c) { params.delete('m'); history.replaceState(history.state, '', `/chat.html?${params}`); }
     } else if (!isPhone()) {
       const general = S.channels.find(x => x.slug === 'general');
       if (general) openChannel(general.id);

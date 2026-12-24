@@ -7,7 +7,7 @@
 //                loading, or false when it is not there any more (then the words in gone show). Drawn
 //                again or moved in the next few seconds, it lands on the new one.
 //   landOnLink() a notification's link: ?task=, ?booking=, ?variation=, ?callback= or ?licence= <id>. The id is
-//                put there by notification_link() in the database (migration 20270219000000), and the rows
+//                put there by notification_link() in the database (migration 20270222000000), and the rows
 //                are told apart by the data-id their page gives them (LAND_LINKS).
 // Used by js/feed.js, js/report-replies.js, js/chat.js and leads.html; js/notifications.js runs landOnLink
 // on every page with the top bar.
@@ -36,8 +36,10 @@ function landOn(el) {
     `;
     document.head.appendChild(st);
   }
-  el.style.scrollMargin = '80px 0'; // clear of the bar that stays at the top
-  const land = () => el.scrollIntoView({ block: el.offsetHeight > innerHeight * 0.7 ? 'start' : 'center', behavior: 'instant' });
+  const land = () => {
+    el.style.scrollMargin = `${Math.max(80, landBars(el) + 12)}px 0 80px`;
+    el.scrollIntoView({ block: el.offsetHeight > innerHeight * 0.6 ? 'start' : 'center', behavior: 'instant' });
+  };
   const hold = setInterval(land, 100);
   const letGo = () => { clearInterval(hold); LAND_HANDS.forEach(h => removeEventListener(h, letGo, true)); };
   LAND_HANDS.forEach(h => addEventListener(h, letGo, { capture: true, passive: true }));
@@ -47,6 +49,19 @@ function landOn(el) {
   const ringOff = setTimeout(() => el.classList.remove('land-ring'), LAND_RUN_S * 1000);
   const sparkOff = matchMedia('(prefers-reduced-motion: reduce)').matches ? () => {} : landSpark(el);
   _landStop = () => { letGo(); sparkOff(); clearTimeout(ringOff); el.classList.remove('land-ring'); };
+}
+
+// How far down the bars that stay at the top of the screen reach (the top bar, a red notice, the job's quick buttons)
+function landBars(el) {
+  let y = 0;
+  for (let i = 0; i < 6; i++) {
+    let bar = document.elementFromPoint(innerWidth / 2, y + 2);
+    while (bar && !(/sticky|fixed/.test(getComputedStyle(bar).position) && !bar.contains(el))) bar = bar.parentElement;
+    const bottom = bar ? bar.getBoundingClientRect().bottom : 0;
+    if (bottom <= y || bottom > innerHeight / 2) break;
+    y = bottom;
+  }
+  return y;
 }
 
 const landSeen = (el) => !!(el && el.isConnected && el.getClientRects().length);
@@ -84,7 +99,7 @@ const LAND_LINKS = {
     open: (id, list) => { if (list.id === 'job-tasks-list' && list._jt && typeof showJobTask === 'function') showJobTask(id); },
     gone: 'That task is done, or not on this list any more',
   },
-  booking: { list: '#my-schedule-view', row: (id) => `[data-booking="${id}"]`, gone: 'That booking is not on your schedule any more' },
+  booking: { list: '#my-schedule-view', row: (id) => `[data-booking="${id}"], [data-repeat="${id}"]`, gone: 'That booking is not on your schedule any more' },
   variation: { list: '#variations-list', row: (id) => `.var-card[data-id="${id}"]`, gone: 'That variation is not on this job any more' },
   callback: {
     list: '#callback-requests-list, #waiting-card',
@@ -103,7 +118,7 @@ function landOnLink() {
   if (!/^[0-9a-f-]{36}$/.test(id)) return;
   landWhen(() => {
     const box = document.querySelector(list);
-    if (!box || !box.childElementCount || box.querySelector('.te-shimmer') || [...box.querySelectorAll('p')].some(p => /^Loading/.test(p.textContent))) return null;
+    if (!box || (!box.childElementCount && !box.dataset.read) || box.querySelector('.te-shimmer') || [...box.querySelectorAll('p')].some(p => /^Loading/.test(p.textContent))) return null;
     if (open) open(id, box);
     const el = box.querySelector(row(id));
     if (!el && box.querySelector('.error-box')) return null; // could not be read: the page says so

@@ -5309,7 +5309,7 @@
           });
         });
         tasks.forEach(t => add('Tasks', t.description, [t.description, t.notes], () => {
-          goTab('summary'); flash(showJobTask(t.id));
+          goTab('summary'); flash(showJobTask(t.id, true));
         }));
         posts.forEach(p => add('Feed', p.message.length > 70 ? p.message.slice(0, 70) + '...' : p.message, [p.message], () => goTab('feed')));
         comments.forEach(c => add('Feed', 'Comment: ' + (c.message.length > 60 ? c.message.slice(0, 60) + '...' : c.message), [c.message], () => goTab('feed')));
@@ -5533,12 +5533,13 @@
       teUrgent.fill(listEl);
     }
 
-    // Unfolds whatever hides a task and gives back its row (the job search, js/land-on.js)
-    function showJobTask(id) {
+    // Unfolds whatever hides a task and gives back its row (js/land-on.js, and the job search, which opens its details too)
+    function showJobTask(id, open) {
       const listEl = document.getElementById('job-tasks-list');
       const row = () => listEl.querySelector(`.jt-item[data-id="${id}"]`);
       const t = listEl._jt && listEl._jt.tasks.find(x => x.id === id);
-      if (t && !row()) {
+      if (open) jtExpanded.add(id);
+      if (t && (open || !row())) {
         const top = listEl._jt.tasks.find(x => x.id === t.parent_task_id) || t;
         if (top !== t) jtExpanded.add(top.id);
         if (top.completed) jtDoneOpen.add(jtGroupOf(top));

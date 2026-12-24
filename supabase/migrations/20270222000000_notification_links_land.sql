@@ -4,7 +4,7 @@
 -- 'task:<id>:<person>', 'sched:<id>:<person>', 'variation-approved-<id>', 'callback:<id>' and so on.
 -- notification_link puts that id on the link (&task=<id>), so the page can go to that row and light it
 -- (js/land-on.js, landOnLink). The triggers and server functions that make them do not change.
--- Posts, comments, chat messages, leads, emails and licences already carry their own id.
+-- Posts, comments, chat messages, website leads, emails and licences already carry their own id.
 
 create or replace function public.notification_link(p_link text, p_key text)
 returns text
@@ -20,9 +20,10 @@ as $$
     select
       case
         when p_key ~ '^(task|urgent-task|remind|fu):' then 'task'
-        when p_key ~ '^(sched|sched-change):' then 'booking'
+        when p_key ~ '^(sched|sched-change|repeat):' then 'booking' -- repeat: the id of the weekly repeat
         when p_key ~ '^variation-(approved|declined)-' then 'variation'
         when p_key ~ '^(callback|callback-remind):' then 'callback'
+        when p_key ~ '^(referral|staff-lead):' and p_link = '/leads.html' then 'id' -- the lead itself
       end as kind,
       substring(p_key from '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}') as id
   ) x

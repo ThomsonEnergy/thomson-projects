@@ -108,7 +108,8 @@ async function loadWaitingOnUs(myUserId, myRole, { keep = false } = {}) {
     card.innerHTML = `<h2>Waiting on us</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
     return;
   }
-  if (!calls.length && !emails.length && !replied) { card.style.display = 'none'; return; }
+  card.dataset.read = '1'; // js/land-on.js: nothing here means done, not still loading
+  if (!calls.length && !emails.length && !replied) { card.style.display = 'none'; card.innerHTML = ''; return; }
   const more = emails.length - WOU_MAX_EMAILS;
   const count = calls.length + emails.length + replied;
   const rows = [

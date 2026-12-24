@@ -519,7 +519,7 @@
             ${onLeave ? `<p class="subtitle" style="margin:0; color:var(--red);">On leave (${escapeHtml(onLeave.leave_type || 'approved')})</p>` : dayAssignments.length ? dayAssignments.map(a => {
               const link = linkForAssignment(a);
               const inner = `${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)} &middot; ${escapeHtml(labelForAssignment(a))}`;
-              return link ? `<a class="link-quiet" data-booking="${a.id}" href="${link}" style="display:block; font-size:13px; margin:2px 0;">${inner}</a>` : `<p class="subtitle" data-booking="${a.id}" style="margin:2px 0; font-size:13px;">${inner}</p>`;
+              return link ? `<a class="link-quiet" data-booking="${a.id}" data-repeat="${a.repeat_id || ''}" href="${link}" style="display:block; font-size:13px; margin:2px 0;">${inner}</a>` : `<p class="subtitle" data-booking="${a.id}" data-repeat="${a.repeat_id || ''}" style="margin:2px 0; font-size:13px;">${inner}</p>`;
             }).join('') : (holiday ? '' : `<p class="subtitle" style="margin:0; font-size:13px;">Nothing scheduled.</p>`)}
           </div>`;
       }).join('');
@@ -947,7 +947,9 @@
 
       const linkedBooking = new URLSearchParams(window.location.search).get('booking');
       if (linkedBooking) {
-        const { data: b } = await supabaseClient.from('schedule_assignments').select('assignment_date').eq('id', linkedBooking).eq('staff_id', myUserId).maybeSingle();
+        const { data: b } = await supabaseClient.from('schedule_assignments').select('assignment_date')
+          .or(`id.eq.${linkedBooking},repeat_id.eq.${linkedBooking}`) // a weekly repeat: its next day
+          .eq('staff_id', myUserId).gte('assignment_date', todayStr()).order('assignment_date').limit(1).maybeSingle();
         if (b) linkedDay = b.assignment_date;
       }
 
