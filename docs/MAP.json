@@ -1155,6 +1155,7 @@
 ["js/incident-details.js","js/hold-confirm.js","l"],
 ["js/job-contacts.js","js/hold-confirm.js","l"],
 ["js/job-type.js","js/hold-confirm.js","l"],
+["js/meeting-recorder.js","js/hold-confirm.js","l"],
 ["js/site-report.js","js/hold-confirm.js","l"],
 ["js/task-core.js","js/hold-confirm.js","l"],
 ["js/gear-tiles.js","js/home-edit.js","l"],
