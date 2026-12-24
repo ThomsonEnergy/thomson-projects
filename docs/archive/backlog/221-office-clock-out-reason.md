@@ -12,7 +12,7 @@
 
 ## Built
 
-As planned. The lock itself writes the record, so when the job is changed and the shift ended in one save the reason lands on the job it ended on. Removing a running shift altogether (a wrong clock-in) asks nothing: no hours are kept.
+As planned. The lock itself writes the record, so when the job is changed and the shift ended in one save the reason lands on the job it ended on. Removing a running shift altogether (a wrong clock-in) asks nothing: no hours are kept. Removing it and typing it in again with a finish time is the same shift being ended, so it asks. A second visit the same day is asked about again, on the red bar and Home, even when the morning was signed off.
 
 ## Plan
 

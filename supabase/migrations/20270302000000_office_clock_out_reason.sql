@@ -133,7 +133,8 @@ grant execute on function public.clock_out_signoffs(uuid, uuid[]) to authenticat
 
 -- ---------- the office's reason ----------
 
-create or replace function public.clock_out_override(p_entry_id uuid, p_reason text)
+-- p_project_id: the job the shift is about to end on, when the office picks it at the same time
+create or replace function public.clock_out_override(p_entry_id uuid, p_reason text, p_project_id uuid default null)
 returns void
 language plpgsql
 security definer
@@ -146,15 +147,19 @@ begin
   if v_me is null or not is_pricing_role() or not is_active_staff() then raise exception 'Only Admin, Finance or Sales can clock someone else out.'; end if;
   if length(btrim(coalesce(p_reason, ''))) < 4 then raise exception 'Say why you are clocking them out, in a few words.'; end if;
   select * into v_shift from time_entries where id = p_entry_id for update;
-  if not found or v_shift.clock_out is not null then raise exception 'That shift is already finished. Open the day again.'; end if;
+  if v_shift.clock_out is not null and exists (select 1 from clock_out_overrides where time_entry_id = p_entry_id and by_id = v_me and ended_at is not null) then
+    return; -- Save tapped again after a lost answer: this one landed
+  end if;
+  if v_shift.id is null or v_shift.clock_out is not null then raise exception 'That shift is already finished. Open the day again.'; end if;
   if v_shift.staff_id = v_me then raise exception 'That is your own shift. Tap Clock out on My Day.'; end if;
+  if coalesce(p_project_id, v_shift.project_id) is null then raise exception 'Pick the job first.'; end if;
+  delete from clock_out_overrides where time_entry_id = p_entry_id and ended_at is null;
   insert into clock_out_overrides (time_entry_id, project_id, day, staff_id, by_id, reason)
-  select p_entry_id, v_shift.project_id, (v_shift.clock_in at time zone 'Australia/Sydney')::date, v_shift.staff_id, v_me, left(btrim(p_reason), 500)
-   where v_shift.project_id is not null
+  values (p_entry_id, coalesce(p_project_id, v_shift.project_id), (v_shift.clock_in at time zone 'Australia/Sydney')::date, v_shift.staff_id, v_me, left(btrim(p_reason), 500))
   on conflict (time_entry_id, project_id) do update set by_id = excluded.by_id, reason = excluded.reason, created_at = now(), ended_at = null, out_at = null;
 end $$;
-revoke execute on function public.clock_out_override(uuid, text) from public, anon;
-grant execute on function public.clock_out_override(uuid, text) to authenticated;
+revoke execute on function public.clock_out_override(uuid, text, uuid) from public, anon;
+grant execute on function public.clock_out_override(uuid, text, uuid) to authenticated;
 
 create or replace function public.trg_clock_out_needs_signoff()
 returns trigger
@@ -199,6 +204,47 @@ end $$;
 revoke execute on function public.trg_clock_out_needs_signoff() from public, anon, authenticated;
 grant execute on function public.trg_clock_out_needs_signoff() to service_role;
 
+-- ---------- the red bar ----------
+-- as in 20270301000000, less the sign-offs a clock-out by the office came after
+
+create or replace function public.job_wrapups_owing()
+returns table (kind text, project_id uuid, job_number integer, name text, day date)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  -- a day nobody signed off (hours typed in later): only the job's latest day, and never while still clocked in on it
+  select 'signoff', p.id, p.job_number::integer, p.name, d.day
+    from (select t.project_id, max((t.clock_in at time zone 'Australia/Sydney')::date) as day
+            from time_entries t
+           where t.activity = 'onsite' and t.sm8_activity_uuid is null
+             and t.clock_in > now() - interval '16 days'
+             and not is_after_midnight_piece(t.staff_id, t.project_id, t.clock_in)
+             and t.project_id in (select m.project_id from time_entries m where m.staff_id = (select auth.uid()) and m.clock_in > now() - interval '16 days')
+           group by t.project_id) d
+    join projects p on p.id = d.project_id
+   where (select auth.uid()) is not null
+     and p.job_number is not null and p.pipeline_stage in ('ready_to_book', 'job_booked', 'job_not_complete') -- ready to book: hours typed in on a job nobody booked
+     and d.day >= greatest(sydney_today() - 14, coalesce((select signoff_from from company_settings where id = 1), sydney_today()))
+     and job_wrapup_person(p.id, d.day) = (select auth.uid())
+     and not exists (select 1 from job_wrapups w where w.project_id = p.id and (w.day > d.day or w.day = d.day
+                       -- signed off in the morning, back in the afternoon, and the office ended that one
+                       and not exists (select 1 from clock_out_overrides v where v.project_id = p.id and v.day = d.day and v.ended_at > w.answered_at)))
+     and not exists (select 1 from time_entries o where o.project_id = p.id and o.staff_id = (select auth.uid()) and o.clock_out is null)
+  union all
+  select 'ccew', p.id, p.job_number::integer, p.name, w.day
+    from job_wrapup_items i
+    join job_wrapups w on w.id = i.wrapup_id and w.answer = 'complete'
+    join projects p on p.id = w.project_id
+   where i.owed_by = (select auth.uid()) and i.kind = 'ccew' and not i.done and i.reason is null
+     and p.ccew_done_at is null and p.ccew_file_path is null and p.ccew_not_required_reason is null
+     and not exists (select 1 from job_wrapups n where n.project_id = p.id and (n.day, n.answered_at) > (w.day, w.answered_at))
+   order by 5, 3
+$$;
+revoke execute on function public.job_wrapups_owing() from public, anon;
+grant execute on function public.job_wrapups_owing() to authenticated;
+
 -- ---------- the pill and Home ----------
 -- The job as job_signoff_facts gives it, with a row for a clock-out by the office nobody has signed off since
 
@@ -220,7 +266,7 @@ as $$
     from (select job_signoff_facts(p_project_id) as x) f
     left join lateral (select * from clock_out_overrides v
                         where v.project_id = p_project_id and v.ended_at is not null
-                          and not exists (select 1 from job_wrapups w where w.project_id = v.project_id and w.day >= v.day)
+                          and not exists (select 1 from job_wrapups w where w.project_id = v.project_id and (w.day > v.day or w.day = v.day and w.answered_at >= v.ended_at))
                         order by v.day desc, v.ended_at desc limit 1) o on true
     left join profiles b on b.id = o.by_id
     left join profiles s on s.id = o.staff_id
