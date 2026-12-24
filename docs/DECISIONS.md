@@ -11,6 +11,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 24 Dec 2026
 
 - 24 Dec 2026 (Cooper): item 217: with several jobs booked, Home shows the gear for all of them open, a box a job and one total, and one reminder before the first start instead of one a job. Mock-up added. Waiting on his yes.
+- 24 Dec 2026 (Jasper): yes to item 192, ready to build: the Variations tab as a full page worksheet, one markup box per variation. A new chat builds it (Fable, xhigh, about 6 hours, 2 PRs, one migration). Backlog 192.
 - 24 Dec 2026 (Cooper): item 217: subtasks and a task's description show on the list without a tap (three each, then more), and who it is for is a chip, blue "You" for your own. Mock-up added. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 216 built, live: when the signal drops as a meeting recording lands or its write-up starts, the app checks the meeting instead of deleting the file or marking it failed. No migration. Spec A19.
 - 24 Dec 2026 (Cooper): item 217 redrawn: an amber bubble on every list and no amber rings, a long list scrolls inside its tile, a tick on Before you leave marks the checklist line Packed but leaves it open. Waiting on his yes.
