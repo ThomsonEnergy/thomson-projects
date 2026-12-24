@@ -4,15 +4,18 @@
 //     weeks, with no report from anyone for that day (site_reports_owing). Tapping one opens the
 //     report for that job and day; the bar goes when a crew member saves it.
 //   renderSiteReportsCard(project, el)
-//     The job Summary: one row per report, newest first (who, when, work done, used, left to do),
-//     with a Site report button for anyone on the job. A day with two or more reports (item 169)
+//     The job Summary: one record a day, newest first: the report (who, work done, used, left to do),
+//     how the job was signed off that day (item 218: Complete or Not complete, each thing asked with a tick
+//     or its reason, and what the office asked with the written answer), and a Site report button for
+//     anyone on the job. ?day=2026-12-23 in the address goes to that day. A day with two or more reports (item 169)
 //     shows the combined report on top (each job and part once, written by
 //     netlify/functions/site-report-combine-background.js) with its double ups: counted once,
 //     or "Check: possible double up" with Count once and Keep both for the office (Admin, Finance,
 //     Sales; the site_report_double_settle database function checks the role and moves the stock
 //     and the cost). The reports as written fold under it. A day not read together yet is started
 //     from here and shown when it lands.
-// Reads site_reports, site_report_days, site_report_doubles and company_settings (the start day). Loaded by my-day.html and (on
+// Reads site_reports, site_report_days, site_report_doubles, company_settings (the start day), job_wrapups,
+// job_wrapup_items, job_wrapup_asks (with their feed_posts and feed_comments) and profiles. Loaded by my-day.html and (on
 // demand) project.html. Needs supabaseClient, escapeHtml, projectRef, poQty, getMyRole,
 // isPricingRole, friendlyError, showToast, loadSiteReport, and openSiteReportPanel and
 // startSiteReportCombine (js/site-report.js, loaded when needed).
@@ -34,7 +37,12 @@ async function renderSiteReportsOwing(el) {
 }
 
 const SITE_REPORT_STYLE = `
-  .sr-day { padding:8px 0; border-top:1px solid var(--border); font-size:14px; }
+  .sr-day { padding:8px 0; border-top:1px solid var(--border); font-size:14px; line-height:1.45; overflow-wrap:anywhere; }
+  .sr-day .subtitle { margin-bottom:0; }
+  .sr-ticks { color:var(--green); }
+  .sr-ticks span { margin-right:12px; }
+  .sr-why { color:var(--amber); }
+  .sr-ask { margin-top:6px; padding:5px 10px; border-left:3px solid var(--amber); border-radius:6px; background:var(--surface-2); font-size:13px; }
   .sr-double { margin-top:6px; padding:6px 8px; border-radius:6px; background:var(--surface-2); font-size:13px; }
   .sr-double.check { border-left:3px solid #c0272d; }
   .sr-double button { margin:4px 6px 0 0; width:auto; min-height:36px; padding:6px 10px; font-size:12px; }
@@ -47,15 +55,73 @@ const SITE_REPORT_STYLE = `
 const siteReportCombineTried = new Set();   // days this page has already asked to be read together
 const siteReportIds = (ids) => (ids || []).slice().sort().join();
 
+// How the job was signed off (item 218): one block for each person who did, by day, and what the office asked
+// about that day. Gives a Map: day to { head: what goes beside the day when one person signed it off, html }.
+// If it cannot be read the reports still show.
+async function siteReportSignoffs(project) {
+  const byDay = new Map();
+  const [signed, asked] = await Promise.all([
+    supabaseClient.from('job_wrapups').select('id, day, staff_id, answer, answered_at, job_wrapup_items(kind, words, done, reason, reason_by, new_date, owed_by)').eq('project_id', project.id).order('answered_at'),
+    supabaseClient.from('job_wrapup_asks').select('id, day, person_id, asked_by, asked_at, feed_posts(message, feed_comments(author_id, message, created_at))').eq('project_id', project.id).order('asked_at'),
+  ]);
+  if (signed.error || asked.error) { console.error('The sign-offs could not be read:', (signed.error || asked.error).message); return byDay; }
+  const ids = new Set();
+  signed.data.forEach(w => { ids.add(w.staff_id); w.job_wrapup_items.forEach(i => { ids.add(i.reason_by); ids.add(i.owed_by); }); });
+  asked.data.forEach(a => { ids.add(a.person_id); ids.add(a.asked_by); });
+  ids.delete(null);
+  if (!ids.size) return byDay;
+  const { data: people } = await supabaseClient.from('profiles').select('id, full_name').in('id', [...ids]);
+  const name = (id) => ((people || []).find(p => p.id === id) || {}).full_name || 'Someone';
+  const time = (iso) => new Date(iso).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
+  const when = (iso, day) => `${sydneyDateKey(new Date(iso)) === day ? '' : `${dayKeyLabel(sydneyDateKey(new Date(iso)))} `}${time(iso)}`;
+  const TITLES = { photos: 'Photos', report: 'Site report', materials: 'Materials', ccew: 'CCEW', disconnect: 'Disconnect sheet', reconnect: 'Reconnect sheet' };
+  const ORDER = [...Object.keys(TITLES), 'task'];
+  const ccewSince = !!(project.ccew_file_path || project.ccew_done_at);
+
+  const lines = (w) => {
+    const items = [...w.job_wrapup_items].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+    const title = (i) => TITLES[i.kind] || i.words || 'A task';
+    const since = (i) => !i.done && i.kind === 'ccew' && ccewSince;
+    const ticks = items.filter(i => (i.done && i.kind !== 'report') || since(i)) // the report itself is right above
+     .map(i => `<span>&#10003; ${escapeHtml(title(i))}${since(i) ? ', done since' : ''}</span>`);
+    const whys = items.filter(i => !i.done && !(since(i) && !i.reason)).map(i => {
+      const by = i.reason_by && i.reason_by !== w.staff_id ? ` (${escapeHtml(name(i.reason_by))})` : '';
+      const not = ['photos', 'report', 'materials'].includes(i.kind) ? 'none' : 'not done';
+      const said = i.reason ? `${since(i) ? 'at the time' : not}, "${escapeHtml(i.reason)}"${by}` : i.owed_by ? `waiting on ${escapeHtml(name(i.owed_by))}` : i.kind === 'ccew' ? 'not done, no tradesman on this job' : not;
+      return `<div class="sr-why">${escapeHtml(title(i))}: ${said}${i.new_date ? `. New date ${dayKeyLabel(i.new_date)}` : ''}</div>`;
+    });
+    return `${ticks.length ? `<div class="sr-ticks">${ticks.join('')}</div>` : ''}${whys.join('')}`;
+  };
+  const ask = (a) => {
+    const post = a.feed_posts, tag = `@${name(a.person_id)} `;
+    const words = !post ? 'The question was deleted from the Feed.' : post.message.startsWith(tag) ? post.message.slice(tag.length) : post.message;
+    const replies = ((post && post.feed_comments) || []).filter(c => c.author_id === a.person_id).sort((x, y) => (x.created_at < y.created_at ? -1 : 1));
+    return `<div class="sr-ask"><div class="subtitle" style="margin:0;">${escapeHtml(name(a.asked_by))} asked ${escapeHtml(name(a.person_id))}, ${when(a.asked_at)}: ${escapeHtml(words)}</div>
+      ${replies.map(c => `<div style="white-space:pre-wrap;"><b>${escapeHtml(name(a.person_id))}</b>, ${when(c.created_at, sydneyDateKey(new Date(a.asked_at)))}: ${escapeHtml(c.message)}</div>`).join('') || (post ? '<div class="sr-why">No reply yet</div>' : '')}</div>`;
+  };
+  const answer = (w) => (w.answer === 'complete' ? 'Complete' : 'Not complete');
+  new Set([...signed.data, ...asked.data].map(x => x.day)).forEach(day => {
+    const mine = signed.data.filter(w => w.day === day), alone = mine.length === 1;
+    byDay.set(day, {
+      staff: mine.map(w => name(w.staff_id)),
+      // beside the day: "Complete, 1:30 pm", with the name when someone else wrote the report
+      head: (writers) => (alone ? `${answer(mine[0])}, ${writers.join() === name(mine[0].staff_id) ? '' : `${name(mine[0].staff_id)}, `}${when(mine[0].answered_at, day)}` : ''),
+      html: mine.map(w => `${alone ? '' : `<div class="subtitle" style="margin:4px 0 0;">${answer(w)}, ${escapeHtml(name(w.staff_id))}, ${when(w.answered_at, day)}</div>`}${lines(w)}`).join('') + asked.data.filter(a => a.day === day).map(ask).join(''),
+    });
+  });
+  return byDay;
+}
+
 async function renderSiteReportsCard(project, el) {
   if (!el || !project || !project.job_number) return;
-  const [{ data, error }, { data: dayRows }, { data: settings }, role] = await Promise.all([
+  const [{ data, error }, { data: dayRows }, { data: settings }, role, signoffs] = await Promise.all([
     supabaseClient.from('site_reports')
       .select('id, report_date, work_done, left_to_do, used, created_at, profiles(full_name)')
       .eq('project_id', project.id).order('report_date', { ascending: false }).order('created_at', { ascending: false }),
     supabaseClient.from('site_report_days').select('id, report_date, work_done, left_to_do, used, report_ids').eq('project_id', project.id),
     supabaseClient.from('company_settings').select('site_report_doubles_from').eq('id', 1).maybeSingle(),
     getMyRole(),
+    siteReportSignoffs(project),
   ]);
   // days from before double ups were read are shown as they always were, report by report
   const from = (settings && settings.site_report_doubles_from) || '9999-12-31';
@@ -73,10 +139,7 @@ async function renderSiteReportsCard(project, el) {
       <div style="white-space:pre-wrap;">${escapeHtml(r.work_done)}</div>
       ${(r.used || []).length ? `<div style="margin-top:2px;"><strong>Used:</strong> ${usedText(r.used)}</div>` : '<div class="subtitle" style="margin-top:2px;">No parts used</div>'}
       ${r.left_to_do ? `<div style="margin-top:2px;"><strong>Left to do:</strong> ${escapeHtml(r.left_to_do.split('\n').join('; '))}</div>` : ''}`;
-  const one = (r) => `
-    <div class="sr-day">
-      <div class="subtitle" style="font-size:12px;">${escapeHtml(siteReportDay(r.report_date))}, ${escapeHtml(who(r))}</div>${parts(r)}
-    </div>`;
+  const one = (r) => `<div class="sr-day"><div class="subtitle" style="font-size:12px;">${escapeHtml(who(r))}</div>${parts(r)}</div>`;
   const double = (d) => {
     const drop = reports.find(r => r.id === d.drop_report_id), keep = reports.find(r => r.id === d.keep_report_id);
     const line = drop && (drop.used || [])[d.drop_line];
@@ -89,12 +152,22 @@ async function renderSiteReportsCard(project, el) {
     return `<div class="sr-double"><strong>Both kept:</strong> ${what} is ${where}, and both are real.<div>${button('once', 'Count once')}</div></div>`;
   };
 
-  // one block per day, newest first: a day with two or more reports is shown combined
-  const byDay = new Map();
+  // one block per day with a report or a sign-off, newest first: a day with two or more reports is shown combined
+  const byDay = new Map([...signoffs.keys()].map(day => [day, []]));
   reports.forEach(r => byDay.set(r.report_date, [...(byDay.get(r.report_date) || []), r]));
   const waiting = [];
-  const rows = [...byDay.entries()].map(([day, list]) => {
-    if (list.length < 2 || day < from) return list.map(one).join('');
+  const dayBlock = (day, names, note, body) => {
+    const signed = signoffs.get(day), beside = [note, signed && signed.head(names)].filter(Boolean).join(', ');
+    return `
+    <div class="sr-day" data-day="${day}">
+      <div><b>${escapeHtml(dayKeyLabel(day))}, ${escapeHtml(names.join(', '))}</b>${beside ? ` <span class="subtitle">&middot; ${escapeHtml(beside)}</span>` : ''}</div>${body}${signed ? signed.html : ''}
+    </div>`;
+  };
+  const rows = [...byDay.entries()].sort(([a], [b]) => (a < b ? 1 : -1)).map(([day, list]) => {
+    const names = [...new Set(list.map(who))];
+    if (!list.length) return dayBlock(day, signoffs.get(day).staff.length ? signoffs.get(day).staff : ['no site report'], '', '');
+    if (list.length === 1) return dayBlock(day, names, '', parts(list[0]));
+    if (day < from) return dayBlock(day, names, '', `<div>${list.map(one).join('')}</div>`);
     const combined = days.find(d => d.report_date === day && siteReportIds(d.report_ids) === siteReportIds(list.map(r => r.id)));
     const key = `${project.id}:${day}:${siteReportIds(list.map(r => r.id))}`;
     if (!combined && !siteReportCombineTried.has(key)) waiting.push({ day, key, ids: siteReportIds(list.map(r => r.id)) });
@@ -102,11 +175,8 @@ async function renderSiteReportsCard(project, el) {
       ? `${parts(combined)}${(doubleRows || []).filter(d => d.day_id === combined.id).map(double).join('')}`
       : waiting.some(w => w.day === day) ? '<div class="sr-reading" aria-label="Reading the reports together"></div>'
         : '<div class="subtitle">The reports have not been read together yet. It tries again when this page is next opened.</div>';
-    return `
-    <div class="sr-day">
-      <div class="subtitle" style="font-size:12px;">${escapeHtml(siteReportDay(day))}, ${list.length} reports read together</div>${top}
-      <details style="margin-top:4px;"><summary class="subtitle" style="cursor:pointer; font-size:12px;">As written: ${escapeHtml(list.map(who).join(', '))}</summary>${list.map(one).join('')}</details>
-    </div>`;
+    return dayBlock(day, names, `${list.length} reports read together`, `${top}
+      <details style="margin-top:4px;"><summary class="subtitle" style="cursor:pointer; font-size:12px;">As written: ${escapeHtml(list.map(who).join(', '))}</summary>${list.map(one).join('')}</details>`);
   }).join('');
 
   el.innerHTML = `
@@ -118,6 +188,17 @@ async function renderSiteReportsCard(project, el) {
       </div>
       ${rows ? `<div data-fold>${rows}</div>` : '<p class="subtitle" style="margin:0;">Nothing written yet. The crew are asked at clock-out: what they did, what they used and what is left.</p>'}
     </div>`;
+  const url = new URL(location.href), linked = url.searchParams.get('day'); // Home's link to one day, once
+  if (linked) {
+    url.searchParams.delete('day');
+    history.replaceState(history.state, '', url);
+    const row = [...el.querySelectorAll('[data-day]')].find(d => d.dataset.day === linked);
+    if (row) loadLandOn().then(() => {
+      row.parentElement.classList.add('fold-open'); // all of it shows (js/card-fold.js)
+      if (window.jobTiles) jobTiles.reveal(row);
+      landOn(row);
+    }, () => {});
+  }
   el.querySelector('#site-report-add').addEventListener('click', async () => {
     await loadSiteReport();
     openSiteReportPanel({ projectId: project.id, jobLabel: projectRef(project), onDone: (saved) => { if (saved) renderSiteReportsCard(project, el); } });

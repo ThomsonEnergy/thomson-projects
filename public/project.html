@@ -33,7 +33,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=201"></script>
+  <script src="/js/supabase-client.js?v=202"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -3433,7 +3433,7 @@
       setJobTitle(project);
       const content = document.getElementById('content');
       const numberLine = [
-        project.job_number ? `J${project.job_number}` : null,
+        project.job_number ? `J${project.job_number}<span id="job-ready"></span>` : null,
         project.quote_number ? `Q${project.quote_number}` : null,
         project.sm8_job_number ? `ServiceM8 #${escapeHtml(project.sm8_job_number)}` : null,
       ].filter(Boolean).join(' &middot; ');
@@ -4316,7 +4316,8 @@
       if (document.getElementById('panel-quote')) wireQuoteSteps(project);
       if (document.getElementById('client-due-card') && project.portal_requested_at) loadJsOnce('/js/client-due.js?v=1', () => typeof initClientDue === 'function').then(() => initClientDue(project)); // item 74
       if (document.getElementById('referral-chip') && (project.referrer_client_id || project.lead_id)) loadJsOnce('/js/referral-chip.js?v=3', () => typeof initReferralChip === 'function').then(() => initReferralChip(project)); // item 74b
-      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=4', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
+      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=5', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
+      if (project.job_number && pricingVisible) loadJsOnce('/js/job-ready-pill.js?v=1', () => window.jobReadyPill).then(() => jobReadyPill(project)).catch(console.error); // item 218
       if (document.getElementById('booking-notes-banner')) loadJsOnce('/js/booking-notes-banner.js?v=1', () => typeof initBookingNotesBanner === 'function').then(() => initBookingNotesBanner(project)).catch(() => {}); // booking notes on the Summary
       if (document.getElementById('job-window-card')) loadJsOnce('/js/job-window.js?v=5', () => typeof initJobWindow === 'function').then(() => initJobWindow(project)); // item 92
 

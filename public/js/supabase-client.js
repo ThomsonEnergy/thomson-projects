@@ -120,6 +120,7 @@ async function requireLogin() {
       }
       showPolicyUpdateBanner();
     }
+    resumeHeldClockOut(session.user.id).catch(err => console.error('Held clock-out:', err));
   }
 
   return session;
@@ -3538,9 +3539,10 @@ async function clockOutActiveEntry(entry, opts = {}) {
 // Home) - confirms which stage(s) the time counts against, lets them
 // nudge the rounded punch time, captures the mandatory break if they've
 // worked more than 6 hours today (or why it wasn't taken - asked once
-// per Sydney calendar day, not every single clock-out), and finishes
-// with real "before you go" actions: log a site photo, jot a note (with
-// an optional signature), or head to the job.
+// per Sydney calendar day, not every single clock-out). Then the sign-off
+// (item 218, js/job-wrapup.js): the one person asked "How's the job?"
+// cannot clock out until photos, the site report and the tasks due are done
+// or have a reason. Everyone else gets "Before you go", a photo box.
 // The waterfall sliders for a split (js/split-sliders.js), loaded the first time a split is shown.
 const loadSplitSliders = () => loadJsOnce('/js/split-sliders.js?v=2', () => typeof mountSplitSliders === 'function');
 
@@ -3550,8 +3552,10 @@ const loadSplitSliders = () => loadJsOnce('/js/split-sliders.js?v=2', () => type
 // ({projectId, label}), when given, clocks straight into that job once
 // this clock-out (and its before-you-go step) is done - see
 // openJobSwitchModal. Several jobs at one site (js/site-swap.js, item 219):
-// the questions after the save, and LAHA, are asked once for each job worked
-// there, and step 1 asks about the ones nobody swapped to.
+// the sign-off, Before you go and LAHA are asked once for each job worked
+// there, and step 1 asks about the ones nobody swapped to. `opts.held` is a
+// clock-out left part way (resumeHeldClockOut): it goes straight to the sign-off
+// with the clock-out time and the answers it was left with.
 async function openClockOutModal(entry, onDone, opts = {}) {
   // Overlay first, before any await, so a second tap on poor signal lands
   // on it instead of stacking a second modal.
@@ -3562,7 +3566,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   overlay.innerHTML = `<div class="card" style="max-width:460px; width:100%;"><p class="subtitle">Loading...</p></div>`;
   document.body.appendChild(overlay);
 
-  const jobColumns = 'id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason, proposal_template';
+  const jobColumns = 'id, name, job_number, quote_number, laha_approved, proposal_template';
   let project = null, centres = [], recentEntries = [], loadError = null;
   let site = null, siteJobs = []; // the other jobs at this site; a clock-out never waits on them being readable
   let chosenCentres = (entry.selected_cost_centre_ids && entry.selected_cost_centre_ids.length)
@@ -3573,7 +3577,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     const noSite = (err) => console.error('Other jobs at this site:', err);
     await Promise.all([
       loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftRunRows === 'function'),
-      loadJsOnce('/js/site-swap.js?v=1', () => !!window.siteSwap).catch(noSite),
+      loadJsOnce('/js/site-swap.js?v=2', () => !!window.siteSwap).catch(noSite),
     ]);
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }, atSite] = await Promise.all([
@@ -3636,7 +3640,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   const runRows = shiftRunRows(entry, recentEntries);
   const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
 
-  const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, markedComplete: false }; // nights: job id -> stayed overnight
+  const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, signedOff: [], results: null }; // nights: job id -> stayed overnight. signedOff: the jobs this person signed off
 
   function pad(n) { return String(n).padStart(2, '0'); }
   function timePartLocal(d) { return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
@@ -3818,7 +3822,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // it and not already answered today.
   function proceedAfterBreak() {
     const ask = jobsWorked().find(j => j.laha_approved && state.nights[j.id] === undefined && !lahaAlreadyLogged(j.id));
-    if (ask) renderStepLaha(ask); else finalizeClockOut();
+    if (ask) renderStepLaha(ask); else signOffFirst();
   }
 
   function renderStepLaha(job) {
@@ -3836,14 +3840,52 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     overlay.querySelector('#cko-laha-no').addEventListener('click', () => { state.nights[job.id] = false; proceedAfterBreak(); });
   }
 
-  async function finalizeClockOut() {
-    // One save at a time: a second tap on Next, Yes, No or Continue while the first is still
-    // writing would run these writes again (bug M14).
+  // What went wrong, on the step that is showing
+  function stopWith(html) {
+    state.saving = false;
+    if (!overlay.querySelector('#cko-msg')) renderStep1();
+    overlay.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    overlay.querySelector('#cko-msg').innerHTML = html;
+  }
+
+  // The clock-out time first tapped, and every answer so far, kept with the shift (clock_out_holds), so
+  // closing the app loses nothing. It goes when the clock-out saves, or with Back to work.
+  let holding = Promise.resolve();
+  const signOff = { jobs: {}, ...((opts.held && opts.held.answers && opts.held.answers.signOff) || {}) };
+  function hold(movedOff = []) {
+    const { breakTaken, breakStart, breakMinutes, breakSkipReason, nights, longDayOkFor } = state;
+    const row = {
+      time_entry_id: entry.id, staff_id: entry.staff_id, out_at: state.outIso, moved_off: movedOff,
+      answers: JSON.parse(JSON.stringify({
+        signOff, chosenCentres, splitPercentages, breakTaken, breakStart, breakMinutes, breakSkipReason, nights, longDayOkFor,
+        switchTo: opts.switchTo || null, site: site ? site.picks() : null,
+      })),
+    };
+    lsSet(CLOCK_OUT_HELD, 1);
+    holding = holding.catch(() => {}).then(async () => {
+      const { error } = await supabaseClient.from('clock_out_holds').upsert(row, { onConflict: 'time_entry_id' });
+      if (error) throw error;
+    });
+    return holding;
+  }
+  function pickUp(held) {
+    const a = held.answers || {};
+    state.outIso = held.out_at;
+    chosenCentres = (a.chosenCentres || chosenCentres).filter(id => centres.some(c => c.id === id));
+    splitPercentages = chosenCentres.length === (a.splitPercentages || []).length ? a.splitPercentages : [];
+    ['breakTaken', 'breakStart', 'breakMinutes', 'breakSkipReason', 'nights', 'longDayOkFor'].forEach(k => { if (a[k] !== undefined) state[k] = a[k]; });
+    if (site && a.site) site.restore(a.site);
+  }
+
+  // Complete is the checkpoint (item 218): each job this person answers for is signed off before the
+  // clock-out saves. The server says which (clock_out_signoffs), and refuses the clock-out without it.
+  async function signOffFirst() {
+    // One at a time: a second tap on Next, Yes, No or Continue would run this again (bug M14).
     if (state.saving) return;
     state.saving = true;
     overlay.querySelectorAll('button').forEach(b => { b.disabled = true; });
-    const savingMsg = overlay.querySelector('#cko-msg');
-    if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
+    const checking = overlay.querySelector('#cko-msg');
+    if (checking) checking.innerHTML = `<p class="subtitle">Checking...</p>`;
     // asked once for each clock-out time; no goes back to step 1 with everything still picked
     if (state.longDayOkFor !== state.outIso && !(await longDayOk({ staffId: entry.staff_id, added: [{ clock_in: entry.clock_in, clock_out: state.outIso }], replaced: [entry.id] }))) {
       state.saving = false;
@@ -3853,6 +3895,50 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       return;
     }
     state.longDayOkFor = state.outIso;
+
+    const day = sydneyDateKey(new Date(entry.clock_in));
+    const movedOff = site && site.allMoved() ? [entry.project_id] : []; // no time stays on this job: nothing to sign off
+    let jobs = [];
+    try {
+      if (project) {
+        const { data, error } = await supabaseClient.rpc('clock_out_signoffs', { p_entry_id: entry.id });
+        if (error) throw error;
+        jobs = data.map(j => ({ id: j.project_id, job_number: j.job_number, name: j.name })).filter(j => !movedOff.includes(j.id));
+        for (const job of site ? site.ticked() : []) {
+          if (jobs.some(j => j.id === job.id)) continue;
+          const { data: mine, error: askError } = await supabaseClient.rpc('job_wrapup_asks_me', { p_project_id: job.id, p_day: day });
+          if (askError) throw askError;
+          if (mine) jobs.push({ id: job.id, job_number: job.job_number, name: job.name });
+        }
+      }
+      if (jobs.length || movedOff.length) await hold(movedOff);
+      if (jobs.length) await loadJobWrapup();
+    } catch (err) {
+      stopWith(`<div class="error-box">${escapeHtml(friendlyError(err))}</div>`);
+      return;
+    }
+    state.saving = false;
+    if (!jobs.length) { finalizeClockOut(); return; }
+    jobSignOff.run({
+      overlay, jobs, day, outIso: state.outIso, answers: signOff, resumed: !!opts.held, next: opts.switchTo ? opts.switchTo.label : '',
+      keep: () => hold(movedOff).catch(err => console.error('Clock-out answers not kept:', err)),
+      finish: (results) => { state.signedOff = jobs.map(j => j.id); state.results = results; return finalizeClockOut(); },
+      back: async () => {
+        overlay.remove();
+        lsSet(CLOCK_OUT_HELD, 0);
+        await holding.catch(() => {});
+        const { error } = await supabaseClient.from('clock_out_holds').delete().eq('time_entry_id', entry.id);
+        if (error) console.error('Held clock-out not cleared:', error);
+      },
+    });
+  }
+
+  async function finalizeClockOut() {
+    if (state.saving) return;
+    state.saving = true;
+    overlay.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const savingMsg = overlay.querySelector('#cko-msg');
+    if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
 
     const onceFields = {};
     // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
@@ -3947,193 +4033,20 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       }
     }
 
+    if (saveError) { stopWith(`<div class="error-box">${escapeHtml(friendlyError(saveError))}</div>`); return; }
     state.saving = false;
-    if (saveError) {
-      overlay.querySelectorAll('button').forEach(b => { b.disabled = false; });
-      const msg = overlay.querySelector('#cko-msg');
-      if (msg) msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(saveError))}</div>`;
-      return;
-    }
+    lsSet(CLOCK_OUT_HELD, 0);
     if (site) await site.save(overlay, state.outIso, state.nights);
     worked = jobsWorked();
-    toAsk = worked.slice();
+    toAsk = worked.filter(job => !state.signedOff.includes(job.id));
     await askNextJob();
   }
 
-  // One job at a time: How's the job?, then Before you go. After the last one, the Site reports.
-  // How's the job? is only asked for an actual job (not a quote/site-visit), and only
-  // while it's genuinely mid-install - once it's moved on to handover
-  // or beyond there's nothing left to ask about here.
+  // Before you go, for each job this person did not sign off. After the last one, the Site reports.
   let worked = [], toAsk = [];
   async function askNextJob() {
     const job = toAsk.shift();
-    state.markedComplete = false;
-    if (!job) await finishAndMaybeSwitch();
-    else if (job.job_number && ['job_booked', 'job_not_complete'].includes(job.pipeline_stage) && await clockOutAsksMe(job.id)) renderStepJobStatus(job);
-    else renderStep3(job);
-  }
-
-  // Who gets "How's the job?" (backlog item 33): the job's Thomson Energy site manager when
-  // they clocked in on it today, else the highest site rank on the job today (ties: first
-  // clock-in). Worked out on the server (clockout_asks_me, migration 20261121000000) because
-  // Staff cannot read each other's time entries. If that call fails, ask as before.
-  async function clockOutAsksMe(projectId) {
-    try {
-      const { data, error } = await supabaseClient.rpc('clockout_asks_me', { p_project_id: projectId });
-      if (error) throw error;
-      return data !== false;
-    } catch (err) {
-      console.error('clockout_asks_me failed, asking anyway:', err);
-      return true;
-    }
-  }
-
-  // "Complete" moves the job on to Client Handover. "Not complete, back
-  // <next working day>" is the routine, no-note-needed case for an ordinary
-  // multi-day job - it auto-books the same person on the same job for
-  // the next working day (Sat/Sun roll to Mon) and flags (doesn't block)
-  // if that slot's already got something else on it, keeping the warning
-  // up until Continue. The quiet "Not finished, do not book me" link sets
-  // Job Not Complete with no booking, for the PM to schedule. This is
-  // separate from the Job Not Complete a PM can still set by hand from
-  // the pipeline board for something genuinely stuck.
-  function renderStepJobStatus(job) {
-    // Back-in day: the next working day, or any day in the next 7 (the window
-    // book_back_after_clockout allows), counted from today in Sydney so an
-    // edited earlier clock-out time never offers a day that has already gone.
-    const baseKey = [sydneyDateKey(new Date(state.outIso)), sydneyDateKey(new Date())].sort().pop();
-    const backOptions = [];
-    for (let i = 1; i <= 7; i++) { const d = new Date(`${baseKey}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + i); backOptions.push(sydneyDateKey(d)); }
-    let backKey = nextWorkingDayKey(baseKey);
-    if (!backOptions.includes(backKey)) backKey = backOptions[0];
-    let backLabel = dayKeyLabel(backKey);
-    overlay.innerHTML = `
-      <div class="card" style="max-width:460px; width:100%; max-height:85vh; overflow-y:auto;">
-        <h2>How's the job?</h2>
-        <p class="subtitle" style="margin-bottom:12px;">${escapeHtml(projectRef(job))}</p>
-        <div id="cko-job-status-buttons" style="display:flex; flex-direction:column; gap:10px;">
-          <button type="button" id="cko-job-complete">Complete</button>
-          <label for="cko-back-day" style="margin:4px 0 0; font-size:12px; font-weight:400;" class="subtitle">Not complete? Pick the day to come back</label>
-          <select id="cko-back-day" style="margin:0;">${backOptions.map(k => `<option value="${k}" ${k === backKey ? 'selected' : ''}>${escapeHtml(dayKeyLabel(k))}</option>`).join('')}</select>
-          <button type="button" class="secondary" id="cko-job-not-complete">Not complete, back ${backLabel}</button>
-        </div>
-        <a href="#" id="cko-job-no-book" class="link-quiet" style="display:block; text-align:center; font-size:13px; padding:10px; margin-top:6px;">Not finished, do not book me</a>
-        <div id="cko-job-status-msg" style="margin-top:10px;"></div>
-      </div>`;
-
-    overlay.querySelector('#cko-back-day').addEventListener('change', (e) => {
-      backKey = e.target.value;
-      backLabel = dayKeyLabel(backKey);
-      const b = overlay.querySelector('#cko-job-not-complete');
-      if (b) b.textContent = `Not complete, back ${backLabel}`;
-    });
-
-    // Only one of Complete / Not complete / do not book me may run at a time
-    const lockJobStatus = (on) => {
-      ['#cko-job-complete', '#cko-job-not-complete', '#cko-back-day'].forEach(s => { const b = overlay.querySelector(s); if (b) b.disabled = on; });
-      const l = overlay.querySelector('#cko-job-no-book');
-      if (l) { l.style.pointerEvents = on ? 'none' : ''; l.style.opacity = on ? '0.6' : ''; }
-    };
-    overlay.querySelector('#cko-job-complete').addEventListener('click', async (e) => {
-      lockJobStatus(true);
-      // The database may move it on from Client Handover by itself (nothing left to do, an invoice already raised: item 62).
-      const { data: moved, error: mvErr } = await supabaseClient.from('projects').update({ pipeline_stage: 'client_handover' }).eq('id', job.id).in('pipeline_stage', ['job_booked', 'job_not_complete']).select('id, pipeline_stage');
-      const statusMsg = overlay.querySelector('#cko-job-status-msg');
-      if (mvErr) {
-        statusMsg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(mvErr))}</div>`;
-        lockJobStatus(false);
-        return;
-      }
-      if (!moved || !moved.length) {
-        // Nothing moved (the job left Job Booked meanwhile): say so, don't log it as done.
-        statusMsg.innerHTML = `<div class="error-box">The job is no longer in Job Booked, so it was not moved to Client Handover. Your clock-out is saved, let your PM know.</div>`;
-        setTimeout(renderStep3, 3000, job);
-        return;
-      }
-      const landed = pipelineStageLabel(moved[0].pipeline_stage);
-      await logActivity('project', job.id, 'job_complete', `Marked complete at clock-out - now at ${landed}`);
-      state.markedComplete = true;
-      statusMsg.innerHTML = `<div class="success-box">Done. The job is now at ${escapeHtml(landed)}.</div>`;
-      setTimeout(renderStep3, 1500, job);
-    });
-
-    overlay.querySelector('#cko-job-not-complete').addEventListener('click', async () => {
-      const msgEl = overlay.querySelector('#cko-job-status-msg');
-      const btn = overlay.querySelector('#cko-job-not-complete');
-      const label = btn.textContent;
-      lockJobStatus(true);
-      btn.textContent = 'Booking...';
-      try {
-        const { error: ncErr } = await supabaseClient.from('projects').update({ pipeline_stage: 'job_not_complete' }).eq('id', job.id).in('pipeline_stage', ['job_booked', 'job_not_complete']);
-        if (ncErr) throw ncErr;
-
-        const { data: existingOnBackDay } = await supabaseClient
-          .from('schedule_assignments')
-          .select('id, project_id, block_type, start_time, end_time, note, projects(name, job_number)')
-          .eq('staff_id', entry.staff_id)
-          .eq('assignment_date', backKey);
-        // Grey "Not available" time (item 145) is not another job: it is said as itself when it falls in the 7 to 3 day booked here.
-        const greyOnBackDay = (existingOnBackDay || []).filter(a => a.block_type === SCHEDULE_AWAY && String(a.start_time).slice(0, 5) < '15:00' && String(a.end_time).slice(0, 5) > '07:00');
-        const doubleBooked = (existingOnBackDay || []).filter(a => a.project_id !== job.id && !(site && site.isHere(a.project_id)) && a.block_type !== SCHEDULE_AWAY);
-        let alreadyHere = (existingOnBackDay || []).some(a => a.project_id === job.id);
-
-        // Server function: Staff-role tradies cannot write schedule_assignments directly
-        let bookErr = null;
-        if (!alreadyHere) {
-          const { data: booked, error } = await supabaseClient.rpc('book_back_after_clockout', { p_project_id: job.id, p_date: backKey });
-          bookErr = error;
-          if (booked === 'already') alreadyHere = true;
-        }
-        if (bookErr) {
-          // Job is Not Complete either way; say plainly that the booking did not go in
-          await logActivity('project', job.id, 'job_not_complete', `Not complete at clock-out - could not book back in for ${backKey}, PM to schedule`);
-          overlay.querySelector('#cko-job-status-buttons').style.display = 'none';
-          overlay.querySelector('#cko-job-no-book').style.display = 'none';
-          msgEl.innerHTML = `<div class="error-box">Job marked Not complete, but you could not be booked back in for ${backLabel}. Let your PM know so they can book you.</div><button type="button" id="cko-job-status-continue" style="width:100%; margin-top:10px;">Continue</button>`;
-          overlay.querySelector('#cko-job-status-continue').addEventListener('click', () => renderStep3(job));
-          return;
-        }
-        await logActivity('project', job.id, 'job_not_complete', `Not complete at clock-out - ${alreadyHere ? 'already booked' : 'booked back in'} for ${backKey}`);
-
-        if (doubleBooked.length || greyOnBackDay.length) {
-          if (doubleBooked.length) await logActivity('project', job.id, 'schedule_conflict', `Also booked on ${backKey} against: ${doubleBooked.map(a => a.projects?.name || 'another job').join(', ')}`);
-          const others = doubleBooked.map(a => a.projects ? projectRef(a.projects) : 'another job').join(', ');
-          const said = [
-            doubleBooked.length ? `you're already booked that day on ${escapeHtml(others)} too` : '',
-            ...greyOnBackDay.map(g => `that day your Schedule says "${escapeHtml(scheduleAwayLabel(g))}"`),
-          ].filter(Boolean).join(', and ');
-          // Hide the choices: the booking is already in, nothing else to tap.
-          overlay.querySelector('#cko-job-status-buttons').style.display = 'none';
-          overlay.querySelector('#cko-job-no-book').style.display = 'none';
-          msgEl.innerHTML = `<div class="error-box">Heads up: you're booked back on this job for ${backLabel}, but ${said}. Let your PM know.</div><button type="button" id="cko-job-status-continue" style="width:100%; margin-top:10px;">Continue</button>`;
-          overlay.querySelector('#cko-job-status-continue').addEventListener('click', () => renderStep3(job));
-        } else {
-          renderStep3(job);
-        }
-      } catch (err) {
-        msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-        btn.textContent = label;
-        lockJobStatus(false);
-      }
-    });
-
-    // Not finished, but leave the booking to the PM: no schedule row.
-    // Does not set state.markedComplete, so no CCEW ask follows.
-    overlay.querySelector('#cko-job-no-book').addEventListener('click', async (e) => {
-      e.preventDefault();
-      const link = e.currentTarget;
-      const msgEl = overlay.querySelector('#cko-job-status-msg');
-      lockJobStatus(true);
-      try {
-        const { error: ncErr } = await supabaseClient.from('projects').update({ pipeline_stage: 'job_not_complete' }).eq('id', job.id).in('pipeline_stage', ['job_booked', 'job_not_complete']);
-        if (ncErr) throw ncErr;
-        await logActivity('project', job.id, 'job_not_complete', 'Not complete at clock-out - not rebooked, PM to schedule');
-        renderStep3(job);
-      } catch (err) {
-        msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-        lockJobStatus(false);
-      }
-    });
+    if (job) renderStep3(job); else await finishAndMaybeSwitch();
   }
 
   // Clocking out is done at this point - if this clock-out was part of a
@@ -4164,29 +4077,23 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       }
     }
     overlay.remove();
+    if (state.results) {
+      const said = `Clocked out at ${clockSinceText(state.outIso)}. ${jobSignOff.resultWords(state.results, worked)}`;
+      if (opts.held) lsSet(CLOCK_OUT_SAID, said); else showToast(said, { ms: 6000 }); // a picked up one reloads the page, which says it then
+    }
     // The Site report (item 151): what I did, what I used, what is left (js/site-report.js). It is
     // asked before onDone, which on the job page moves to another page.
     for (const job of worked) {
-      try { await loadSiteReport(); await maybeAskSiteReport({ ...entry, project_id: job.id, clock_in: site ? site.began(job.id) : entry.clock_in }, job); } catch (e) { /* never blocks a clock-out */ }
+      try { await loadSiteReport(); await maybeAskSiteReport({ ...entry, project_id: job.id, clock_in: site ? site.began(job.id) : entry.clock_in }, job, { signedOff: state.signedOff.includes(job.id) }); } catch (e) { /* never blocks a clock-out */ }
     }
     if (onDone) await onDone();
   }
 
   function renderStep3(job) {
-    // Only after Complete actually moved the job, and only while no CCEW
-    // (or not-required reason) is on file, same test as the job page.
-    const askCcew = state.markedComplete && job.job_number && !job.ccew_file_path && !job.ccew_not_required_reason;
     overlay.innerHTML = `
       <div class="card" style="max-width:480px; width:100%; max-height:85vh; overflow-y:auto;">
         <h2>Before you go...</h2>
         <p class="subtitle" style="margin-bottom:12px;">You're clocked out of ${escapeHtml(projectRef(job))}.${opts.switchTo ? ` Next up: ${escapeHtml(opts.switchTo.label)}.` : ''}</p>
-
-        ${askCcew ? `
-        <div id="cko-ccew-block" style="padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:10px;">
-          <label style="margin-top:0">CCEW (optional, while you have it in hand)</label>
-          <label class="btn secondary" style="width:100%; justify-content:center; margin:0; cursor:pointer;">&#128247; Take photo of the CCEW<input type="file" id="cko-ccew-file" accept="image/*" capture="environment" style="display:none;" /></label>
-          <div id="cko-ccew-msg"></div>
-        </div>` : ''}
 
         <div style="padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:10px;">
           <label style="margin-top:0">Site photos</label>
@@ -4203,47 +4110,43 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     // was already the whole job done.
     wireSitePhotoInput(overlay.querySelector('#cko-photo-file'), overlay.querySelector('#cko-photo-msg'), { projectId: job.id, staffId: entry.staff_id });
 
-    // CCEW photo: same store as the job page's Compliance - CCEW card
-    // (ccew/<project id> in project-documents, projects.ccew_file_path).
-    const ccewInput = overlay.querySelector('#cko-ccew-file');
-    if (ccewInput) ccewInput.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const msg = overlay.querySelector('#cko-ccew-msg');
-      const labelBtn = ccewInput.parentElement;
-      const labelText = labelBtn.firstChild.textContent;
-      ccewInput.disabled = true;
-      labelBtn.style.opacity = '0.5';
-      labelBtn.firstChild.textContent = 'Uploading...';
-      msg.innerHTML = '';
-      try {
-        const path = await uploadPrivateFile(file, `ccew/${job.id}`);
-        // Never overwrite one someone uploaded from the job page meanwhile.
-        const { data: upd, error } = await supabaseClient.from('projects').update({ ccew_file_path: path, ccew_not_required_reason: null }).eq('id', job.id).is('ccew_file_path', null).select('id');
-        if (error) throw error;
-        if (!upd || !upd.length) {
-          msg.innerHTML = `<div class="success-box">A CCEW was already uploaded for this job, nothing more to do.</div>`;
-          labelBtn.style.display = 'none';
-          return;
-        }
-        job.ccew_file_path = path;
-        await logActivity('project', job.id, 'ccew_uploaded', 'CCEW photo uploaded at clock-out');
-        labelBtn.style.display = 'none';
-        msg.innerHTML = `<div class="success-box">CCEW uploaded. You can view or replace it under Compliance - CCEW on the job page.</div>`;
-      } catch (err) {
-        msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-      } finally {
-        ccewInput.disabled = false;
-        ccewInput.value = '';
-        labelBtn.style.opacity = '';
-        labelBtn.firstChild.textContent = labelText;
-      }
-    });
-
     overlay.querySelector('#cko-finish-btn').addEventListener('click', (e) => { e.currentTarget.disabled = true; askNextJob(); });
   }
 
-  renderStep1();
+  if (opts.held) { pickUp(opts.held); signOffFirst(); } else renderStep1();
+}
+
+// ---------- the sign-off (item 218) ----------
+const CLOCK_OUT_HELD = 'teops-clock-out-held'; // on this phone: a clock-out was left part way
+const CLOCK_OUT_SAID = 'teops-clock-out-said'; // what to say once the page has reloaded
+const loadJobWrapup = () => loadJsOnce('/js/job-wrapup.js?v=1', () => !!window.jobSignOff);
+
+// A clock-out left part way: opening TEops goes straight back to it. Home, My Day and the job page ask
+// the server, so it works on any device; every other page only when it was left on this one.
+async function resumeHeldClockOut(userId) {
+  const said = lsGet(CLOCK_OUT_SAID, '');
+  if (said) { lsSet(CLOCK_OUT_SAID, ''); showToast(said, { ms: 6000 }); }
+  const path = window.location.pathname;
+  if (path.endsWith('/job-sheet.html')) return; // the sheet is one of the things being filled in
+  if (!['/home.html', '/my-day.html', '/project.html'].some(p => path.endsWith(p)) && !lsGet(CLOCK_OUT_HELD, 0)) return;
+  const { data, error } = await supabaseClient.from('clock_out_holds')
+    .select('out_at, answers, time_entries!inner(id, staff_id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, clock_out, projects(name, job_number, quote_number))')
+    .eq('staff_id', userId).is('time_entries.clock_out', null).limit(1);
+  if (error) return;
+  lsSet(CLOCK_OUT_HELD, data.length ? 1 : 0);
+  if (!data.length) return;
+  const held = data[0], switchTo = held.answers.switchTo;
+  // a switch finished hours later would start the next job at the wrong time
+  const fresh = Date.now() - new Date(held.out_at) < 3600000;
+  openClockOutModal(held.time_entries, () => window.location.reload(), { held, ...(switchTo && fresh ? { switchTo } : {}) });
+}
+
+// Home and My Day: the red bars for a job day nobody signed off, and a CCEW waiting on this tradesman.
+async function jobSignOffBars(el) {
+  const { data, error } = await supabaseClient.rpc('job_wrapups_owing');
+  if (error || !data.length) { el.innerHTML = ''; return; }
+  await loadJobWrapup();
+  jobSignOff.bars(el, data, () => jobSignOffBars(el));
 }
 
 // Switch job, on My Day and Home: js/switch-job.js, loaded on the first tap.
@@ -6812,7 +6715,7 @@ async function addressColumnsFor(input, was, has = false) {
 }
 const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=5', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=3', () => typeof openSiteReportPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=4', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');

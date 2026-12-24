@@ -293,7 +293,10 @@
 
     return {
       draw, problem, others, save,
-      isHere: (id) => here.has(id),
+      ticked: () => also().map((j) => rowOf(j.id)),
+      // what was ticked and split, kept while the sign-off is filled in (openClockOutModal's hold)
+      picks: () => ({ ticked: [...ticked].map(([id, pick]) => [id, { stages: pick.stages || [], stage: pick.stage }]), shares }),
+      restore: (kept) => { kept.ticked.filter(([id]) => offer.some((j) => j.id === id)).forEach(([id, pick]) => ticked.set(id, pick)); shares = kept.shares; },
       began: (id) => (swapped.get(id) || entry).clock_in,
       allMoved: () => also().length > 0 && shares[0] === 0, // none of the On site time stays on this job
       // minutes the ticked jobs take off the end of the shift being closed now (not its earlier pieces)

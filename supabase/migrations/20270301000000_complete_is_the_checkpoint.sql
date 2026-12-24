@@ -29,7 +29,7 @@
 --  * The lock: a trigger, checked at the end of the transaction, refuses to end the caller's own shift
 --    while clock_out_signoffs gives a job. A stage change or a swap at the same site passes (the caller
 --    is still clocked in when the transaction ends), and so does the office ending someone else's shift.
---    Hours typed in afterwards are never refused.
+--    Hours typed in afterwards, and a shift forgotten on an earlier day, are never refused: they get the bar.
 --    Off switch if it ever stops people clocking out:
 --      update company_settings set signoff_lock = false where id = 1;
 --  * site_reports_owing (20270121000000): a day signed off with a reason for no report no longer nags.
@@ -394,7 +394,7 @@ grant execute on function public.job_ccew_reason(uuid, text) to authenticated;
 
 -- ---------- the sign-off ----------
 -- p_job: { "project_id", "answer": "complete" | "not_complete", "back": "2026-12-29" (Not complete: book me),
---   "ccew_done": true, "reasons": { "photos": "...", "report": "...", "materials": "...", "ccew": "...",
+--   "ccew_done": true, "photos_waiting": 2, "reasons": { "photos": "...", "report": "...", "materials": "...", "ccew": "...",
 --   "disconnect": "...", "reconnect": "...", "tasks": { "<task id>": { "reason": "...", "new_date": "2026-12-29" } } } }
 
 create or replace function public.job_wrapup_save(p_day date, p_job jsonb)
@@ -437,7 +437,8 @@ begin
 
   for v_line in
     select * from (values
-      ('photos', 'photos', true, (case when v_all then v_s->>'photos' else v_s->>'photos_today' end)::int > 0),
+      -- photos_waiting: kept on their phone with no signal, they send themselves (js/photo-outbox.js)
+      ('photos', 'photos', true, (case when v_all then v_s->>'photos' else v_s->>'photos_today' end)::int + coalesce((p_job->>'photos_waiting')::int, 0) > 0),
       ('report', 'the site report', true, jsonb_typeof(v_s->'report') = 'object'),
       -- only asked about once there is a report to read
       ('materials', 'why there are no materials', jsonb_typeof(v_s->'report') = 'object', (v_s->>'materials')::int > 0),
@@ -598,7 +599,12 @@ declare
   v_me uuid := auth.uid();
   v_jobs text;
 begin
-  if v_me is null or new.staff_id <> v_me or new.project_id is null then return null; end if; -- the server, or the office ending someone else's
+  if v_me is null or new.staff_id <> v_me or new.project_id is null -- the server, or the office ending someone else's
+     -- a shift forgotten on an earlier day: its finish time goes in on Timesheets, and the red bar asks instead
+     or (new.clock_in at time zone 'Australia/Sydney')::date < sydney_today() then
+    delete from clock_out_holds where time_entry_id = new.id;
+    return null;
+  end if;
   if exists (select 1 from time_entries where staff_id = v_me and clock_out is null) then return null; end if; -- a stage change or a swap here
   if coalesce((select signoff_lock from company_settings where id = 1), false) then
     select string_agg('J' || s.job_number, ' and ') into v_jobs from clock_out_signoffs(new.id) s;
