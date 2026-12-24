@@ -122,7 +122,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=192"></script>
+  <script src="/js/supabase-client.js?v=193"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/clock-activity.js?v=1"></script>
   <script src="/js/site-reports-list.js?v=2"></script>
@@ -466,6 +466,7 @@
     // requested so staff (and whoever's booking them into a site
     // inspection or job) aren't guessing whether a day's already full.
     let myScheduleView = 'day';
+    let linkedDay = ''; // the day of the booking a notification opened (js/land-on.js goes to it), shown however far off
     function labelForAssignment(a) {
       if (a.block_type === 'site_inspection') return 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '');
       if (a.projects) return `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`;
@@ -491,7 +492,7 @@
       const rangeEndStr = dateToStr(rangeEnd);
 
       const [{ data: assignments }, { data: leave }, { data: holidayRows }] = await Promise.all([
-        supabaseClient.from('schedule_assignments').select('*, projects(name, job_number, quote_number)').eq('staff_id', myUserId).gte('assignment_date', todayStrVal).lte('assignment_date', rangeEndStr).order('assignment_date').order('start_time'),
+        supabaseClient.from('schedule_assignments').select('*, projects(name, job_number, quote_number)').eq('staff_id', myUserId).gte('assignment_date', todayStrVal).lte('assignment_date', linkedDay > rangeEndStr ? linkedDay : rangeEndStr).order('assignment_date').order('start_time'),
         supabaseClient.from('leave_requests').select('start_date, end_date, leave_type, hours').eq('staff_id', myUserId).eq('status', 'approved').lte('start_date', rangeEndStr).gte('end_date', todayStrVal),
         supabaseClient.from('public_holidays').select('holiday_date, name').gte('holiday_date', todayStrVal).lte('holiday_date', rangeEndStr),
       ]);
@@ -499,6 +500,7 @@
 
       const days = [];
       for (let d = new Date(today); dateToStr(d) <= rangeEndStr; d.setDate(d.getDate() + 1)) days.push(dateToStr(d));
+      if (linkedDay > rangeEndStr) days.push(linkedDay);
 
       container.innerHTML = days.map(dateStr => {
         const dayAssignments = (assignments || []).filter(a => a.assignment_date === dateStr);
@@ -517,7 +519,7 @@
             ${onLeave ? `<p class="subtitle" style="margin:0; color:var(--red);">On leave (${escapeHtml(onLeave.leave_type || 'approved')})</p>` : dayAssignments.length ? dayAssignments.map(a => {
               const link = linkForAssignment(a);
               const inner = `${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)} &middot; ${escapeHtml(labelForAssignment(a))}`;
-              return link ? `<a class="link-quiet" href="${link}" style="display:block; font-size:13px; margin:2px 0;">${inner}</a>` : `<p class="subtitle" style="margin:2px 0; font-size:13px;">${inner}</p>`;
+              return link ? `<a class="link-quiet" data-booking="${a.id}" data-repeat="${a.repeat_id || ''}" href="${link}" style="display:block; font-size:13px; margin:2px 0;">${inner}</a>` : `<p class="subtitle" data-booking="${a.id}" data-repeat="${a.repeat_id || ''}" style="margin:2px 0; font-size:13px;">${inner}</p>`;
             }).join('') : (holiday ? '' : `<p class="subtitle" style="margin:0; font-size:13px;">Nothing scheduled.</p>`)}
           </div>`;
       }).join('');
@@ -941,6 +943,14 @@
       if (deepLinkProjectId) {
         const { data: project } = await supabaseClient.from('projects').select('name, job_number, quote_number').eq('id', deepLinkProjectId).maybeSingle();
         selectClockJob(deepLinkProjectId, project ? projectRef(project) : 'Job');
+      }
+
+      const linkedBooking = new URLSearchParams(window.location.search).get('booking');
+      if (linkedBooking) {
+        const { data: b } = await supabaseClient.from('schedule_assignments').select('assignment_date')
+          .or(`id.eq.${linkedBooking},repeat_id.eq.${linkedBooking}`) // a weekly repeat: its next day
+          .eq('staff_id', myUserId).gte('assignment_date', todayStr()).order('assignment_date').limit(1).maybeSingle();
+        if (b) linkedDay = b.assignment_date;
       }
 
       document.getElementById('open-task-search').addEventListener('input', renderTasks);

@@ -1,8 +1,8 @@
 # 202. Gear entry: say it, type it or tap it, in the Site report
 
-**Status:** Approved 23 Dec 2026 (Cooper), screens only. Build 4 of 4: goes to ready to build once item 197 is on `staging`.
+**Status:** Building in `claude/optimistic-hopper-t6vejy`.
 
-**Stage:** planned
+**Stage:** building
 
 **By:** Cooper
 

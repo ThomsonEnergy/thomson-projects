@@ -765,7 +765,7 @@
   </div>
 
   <script src="/js/page-tiles.js?v=1" data-lines="/js/profile-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
-  <script src="/js/supabase-client.js?v=192"></script>
+  <script src="/js/supabase-client.js?v=193"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
   <script src="/js/new-hire.js?v=1"></script>
   <script src="/js/staff-xero-link.js?v=1"></script>
@@ -1477,11 +1477,8 @@
       document.getElementById('my-licence-rows').innerHTML = [...required, ...(licences || [])].map(myLicenceRowHtml).join('');
       document.getElementById('my-licence-rows').dataset.unread = ['profile', 'rates', 'licences', 'leave'].filter((k, i) => reads[i].error).join(' '); // js/profile-tiles.js
       wireMyLicenceRows();
-      // ?licence=<id>: from an "update your licence" notification
-      const askedLicence = new URLSearchParams(location.search).get('licence');
-      const askedRow = askedLicence && [...document.querySelectorAll('.my-licence-row')].find(r => r.dataset.id === askedLicence);
-      if (askedRow) { askedRow.style.outline = '2px solid var(--accent)'; askedRow.scrollIntoView({ block: 'center' }); }
-      else if (location.hash === '#my-licences') (document.querySelector('.my-licence-row[data-required]') || document.getElementById('my-licences')).scrollIntoView({ block: 'center' });
+      // ?licence=<id>, from an "update your licence" notification, is js/land-on.js
+      if (location.hash === '#my-licences') (document.querySelector('.my-licence-row[data-required]') || document.getElementById('my-licences')).scrollIntoView({ block: 'center' });
 
       await Promise.all([loadMySignedDocs(userId), loadMyLetters(userId), loadMyConsent(userId)]);
     }

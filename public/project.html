@@ -32,7 +32,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=192"></script>
+  <script src="/js/supabase-client.js?v=193"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -5308,14 +5308,8 @@
             if (img) { flash(img); if (img.classList.contains('site-photo-view')) img.click(); }
           });
         });
-        const taskById = Object.fromEntries(tasks.map(t => [t.id, t]));
         tasks.forEach(t => add('Tasks', t.description, [t.description, t.notes], () => {
-          goTab('summary');
-          const topId = t.parent_task_id && taskById[t.parent_task_id] ? t.parent_task_id : t.id;
-          jtExpanded.add(topId); if (t.parent_task_id) jtExpanded.add(t.id);
-          const listEl = document.getElementById('job-tasks-list');
-          if (listEl && listEl._jt) renderJobTasks(listEl);
-          flash(document.querySelector(`#job-tasks-list .jt-item[data-id="${t.id}"]`) || document.getElementById('job-tasks-list'));
+          goTab('summary'); flash(showJobTask(t.id, true));
         }));
         posts.forEach(p => add('Feed', p.message.length > 70 ? p.message.slice(0, 70) + '...' : p.message, [p.message], () => goTab('feed')));
         comments.forEach(c => add('Feed', 'Comment: ' + (c.message.length > 60 ? c.message.slice(0, 60) + '...' : c.message), [c.message], () => goTab('feed')));
@@ -5537,6 +5531,21 @@
       jtSummaryLine(listEl._jt.tasks);
       if (typeof growBoxes === 'function') growBoxes(listEl);
       teUrgent.fill(listEl);
+    }
+
+    // Unfolds whatever hides a task and gives back its row (js/land-on.js, and the job search, which opens its details too)
+    function showJobTask(id, open) {
+      const listEl = document.getElementById('job-tasks-list');
+      const row = () => listEl.querySelector(`.jt-item[data-id="${id}"]`);
+      const t = listEl._jt && listEl._jt.tasks.find(x => x.id === id);
+      if (open) jtExpanded.add(id);
+      if (t && (open || !row())) {
+        const top = listEl._jt.tasks.find(x => x.id === t.parent_task_id) || t;
+        if (top !== t) jtExpanded.add(top.id);
+        if (top.completed) jtDoneOpen.add(jtGroupOf(top));
+        renderJobTasks(listEl);
+      }
+      return row() || listEl;
     }
 
     // Redraws one task's title and meta line only, leaving its open detail panel and focus alone.

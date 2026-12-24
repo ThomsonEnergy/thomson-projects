@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-72 open items. Next free item number: **214**.
+71 open items. Next free item number: **214**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -59,7 +59,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 154 | [Crew scorecard: KPIs from what the app already records](backlog/154-crew-scorecard-kpis-from-what-the-app-records.md) | waiting on you |  | Idea 17 Dec 2026; team, roles and numbers in. Waiting on three answers. | `my-day.html`, `scorecard.html`, `scorecard.js` |
 | 157 | [Privacy law: policy, notices, unsubscribe, private photos](backlog/157-privacy-law-compliance.md) | building | Jasper | Building: PR 935, draft, waits on the yes to the SQL. | `supabase-client.js`, `style.css`, `assets.html`, `quote.html` +16 more |
 | 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | building | Jasper | Building in `claude/vigilant-cannon-x955i5` (approved 23 Dec 2026, Jasper). | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
-| 167 | [Photo zoom on job photos](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | ready to build | Cooper | Approved 23 Dec 2026 (Cooper). Ready to build. Part C (photo zoom) only, when Cooper says go; no wait for PRs 935 and 936. | `supabase-client.js`, `photo-zoom.js` |
+| 167 | [Photo zoom on job photos](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | building | Cooper | Building in `claude/vibrant-dirac-drggwn`. Approved 23 Dec 2026 (Cooper). Part C (photo zoom) only. | `supabase-client.js`, `photo-zoom.js` |
 | 168 | [Leads: ignore spam, merge a double enquiry, delete](backlog/168-leads-ignore-merge-delete.md) | waiting on you |  | Planned 21 Dec 2026 (Cooper), waiting on yes. Jasper builds it on Fable. | `leads.html`, `leads-tidy.js`, `hold-confirm.js`, `20270203000000_lead_ignore_merge.sql` |
 | 169 | [Site report double ups](backlog/169-site-report-double-ups.md) | on staging | Jasper | Built, on `staging` (PR 1128), held until the AI read is tested there (no key yet). | `project.html`, `supabase-client.js`, `my-day.html`, `site-report.js` +5 more |
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
@@ -75,13 +75,12 @@ Open work only. This page is the index: read it, then only the item file being w
 | 199 | [Timesheets: your own week made plain](backlog/199-timesheets-your-own-week-made-plain.md) | on staging | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration. | `timesheets.html`, `my-week.js` |
 | 200 | [Check with the person when a day goes over 12 hours](backlog/200-check-a-day-over-12-hours.md) | on staging | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. Built: spec A52. | `supabase-client.js`, `timesheets.html`, `job-time.js`, `ai-actions.js` +1 more |
 | 201 | [Tasks: two crew lists and one way tasks work, on the job and the Tasks page](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | Built, on `staging` (PR 1239), live with item 197. AI parts not run yet (no key on the test site). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
-| 202 | [Gear entry: say it, type it or tap it, in the Site report](backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | planned | Cooper | Approved 23 Dec 2026 (Cooper), screens only. Build 4 of 4: goes to ready to build once item 197 is on `staging`. | `site-report.js`, `gear-tiles.js`, `job-tasks.js` |
+| 202 | [Gear entry: say it, type it or tap it, in the Site report](backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | building | Cooper | Building in `claude/optimistic-hopper-t6vejy`. | `site-report.js`, `gear-tiles.js`, `job-tasks.js` |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable (money and stock). Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 204 | [Regular hours](backlog/204-regular-hours.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `staff.html`, `regular-hours.js`, `booking-check.js` +8 more |
 | 205 | [Group meetings on the Schedule](backlog/205-group-meetings.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `schedule.html`, `schedule-meeting.js`, `schedule-menu.js` +9 more |
 | 206 | [Tags wait until answered](backlog/206-tags-wait-until-answered.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `home.html`, `home-tags.js`, `home-attention.js`, `home-feed.js` +5 more |
 | 207 | [Drag a job into free time](backlog/207-drag-a-job-on.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `schedule.html`, `schedule-find-job.js`, `schedule-week.js`, `schedule-menu.js` +2 more |
 | 208 | [Like a comment](backlog/208-like-a-comment.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
-| 211 | [Every notification lands on the thing it is about](backlog/211-every-notification-lands-on-its-thing.md) | building | Cooper | Building in `claude/stoic-carson-z0gnr1`, straight to the live site on Cooper's word (24 Dec 2026). | `project.html`, `supabase-client.js`, `settings.html`, `land-on.js` +8 more |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
 <!-- index:end -->

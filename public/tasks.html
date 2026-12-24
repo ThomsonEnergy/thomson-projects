@@ -55,7 +55,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=192"></script>
+  <script src="/js/supabase-client.js?v=193"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/grow-box.js?v=3"></script>
   <script src="/js/urgent.js?v=2"></script>
@@ -68,7 +68,7 @@
       const dueFmt = task.due_date ? new Date(task.due_date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       const dueHtml = !task.due_date ? '' : (task.due_date < TODAY ? ` &middot; <span style="color:var(--red); font-weight:600;">Overdue: ${dueFmt}</span>` : (task.due_date === TODAY ? ' &middot; <span style="font-weight:600;">Due today</span>' : ` &middot; Due ${dueFmt}`));
       return `
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px 12px; padding:7px 0; border-bottom:1px solid var(--border);">
+        <div class="task-line" data-id="${task.id}" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px 12px; padding:7px 0; border-bottom:1px solid var(--border);">
           <div style="flex:1 1 200px; min-width:0;">
             ${task.project_id ? `<a href="/project.html?id=${task.project_id}" class="link-quiet">${escapeHtml(task.description)}</a>` : `<span>${escapeHtml(task.description)}</span>`}${task.urgent ? ' ' + teUrgent.mark : ''}
             ${given ? teUrgent.seenLine('task', task.id, task.assigned_to_user_id) : ''}
