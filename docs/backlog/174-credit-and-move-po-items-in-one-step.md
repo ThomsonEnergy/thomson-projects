@@ -1,4 +1,4 @@
-# 174. Move PO items off a credited invoice, and credit and move in one step
+# 174. Move PO items off a credited invoice, credit and move in one step
 
 **Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Ask Finance yes.
 

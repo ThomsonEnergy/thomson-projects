@@ -208,3 +208,5 @@ Cooper asked for items 205, 206 and 207 to be built without waiting for 165. The
 4. **`schedule.html`, `meetings.html`, `timesheets.html`, `home.html`:** this branch changes only version numbers there. Take `staging`'s copy, then bump.
 5. **Not touched by 204 to 207:** the price list files, `service-*.js`, `job-sheet.html`, `portal-requests.js`, `project.html` beyond version numbers.
 6. After the merge: `npm run docs`, `npm run check`.
+
+**Note from item 213 (Jasper, 24 Dec 2026):** a bug fix on `main` lets Finance and Admin change Price each on a price list job's invoice (`_shared/service-invoice-prices.js`, which calls `forceServicePrices` on a copy; `service-jobs.js` itself is not changed). Keep `forceServicePrices` setting `unitPrice` and `description` on a sheet's prebuild lines, or change that file with it. Still open for this item's engine: a price agreed for the whole job (the job's own price), so the second visit's invoice starts from it.

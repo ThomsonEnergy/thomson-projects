@@ -1,6 +1,6 @@
 # 203. Cable by the metre in Stock, and conduit in metres or lengths
 
-**Status:** Planned 23 Dec 2026 (Cooper), handed to Jasper: money and stock, on Fable. Waiting on his yes.
+**Status:** Planned 23 Dec 2026 (Cooper), for Jasper on Fable (money and stock). Waiting on his yes.
 
 **Stage:** waiting on you
 
