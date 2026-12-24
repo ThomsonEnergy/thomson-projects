@@ -16,6 +16,8 @@
 - The Quote type is offered on quotes only (it was on every job).
 - The Tasks page's Add task and panel can also change the job, as the old Edit could.
 
+**Item 217 reworks these lists (planned 24 Dec 2026, waiting on Cooper's yes).** Ask him before releasing this one: on a yes both go live together, and the one-off sort below changes (see item 217).
+
 **Going live:** migration 20270216000000 (no table is rewritten, safe to run twice), then the one-off sort below. Items 201 and 197 go live in the same release.
 
 **Sort the open tasks once, at the release: Cooper said yes to these lines on 24 Dec 2026.** The release chat runs the SQL under the list on production, straight after migration 20270216000000. It changes the list only, never the words, person or date, and skips any ticked by then. A gear line added since is not on this list: show Cooper first. These 31 move to **Before you leave**:

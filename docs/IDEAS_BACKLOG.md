@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-61 open items. Next free item number: **217**.
+62 open items. Next free item number: **218**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -72,5 +72,6 @@ Open work only. This page is the index: read it, then only the item file being w
 | 201 | [Tasks: two crew lists and one way tasks work, on the job and the Tasks page](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | Built, on `staging` (PR 1239), live with item 197. AI parts not run yet (no key on the test site). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable (money and stock). Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
-| 216 | [A meeting recording can point at a deleted file when the reply is lost](backlog/216-recording-reply-lost.md) | idea |  | Found 24 Dec 2026 by the review of item 215, not planned yet. Older than items 214 and 215. | `meeting-recorder.js` |
+| 216 | [A lost reply never breaks a meeting recording](backlog/216-recording-reply-lost.md) | waiting on you | Cooper | Planned 24 Dec 2026, waiting on a yes. Bug fix. Found by the review of item 215, older than items 214 and 215. | `meeting-recorder.js`, `meetings.html` |
+| 217 | [Task lists on a job: fewer, shorter, and Before you leave written by the AI](backlog/217-task-lists-fewer-and-shorter.md) | waiting on you | Cooper | Planned 24 Dec 2026 (Cooper), waiting on his yes and one answer. Reworks items 201 and 197, which are on `staging` and not live yet. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +15 more |
 <!-- index:end -->
