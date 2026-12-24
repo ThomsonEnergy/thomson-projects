@@ -1,8 +1,8 @@
 # 221. Office gives a reason to clock someone out
 
-**Status:** Plan, waiting on yes.
+**Status:** Building in `claude/practical-knuth-udu7w6`.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
