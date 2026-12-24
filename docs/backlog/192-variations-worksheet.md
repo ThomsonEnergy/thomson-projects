@@ -1,8 +1,8 @@
 # 192. Variations tab: full page worksheet
 
-**Status:** Planned 23 Dec 2026, waiting on yes.
+**Status:** Approved 24 Dec 2026 (Jasper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **The ask (Jasper, 23 Dec 2026):** "Have a look at the variations tab and make it more user friendly. It needs full functionality to put time and pricing in place, it should use the full page too. Allow to change markup, add discounts, change quantities, put a note in etc."
 
@@ -27,7 +27,7 @@
 5. **Staff see no dollars**, as now: hours, quantities, items and notes only. The saved prices sit in their own table that only pricing roles can read, so this is locked on the server, not just hidden on the page.
 6. **Line notes are office only.** The client's variation page and PDF never get them (the client reads the title, the reason and the lines).
 
-**Open question (my pick first):** markup is **one box per variation** (the same as a quote stage, and the job's stage costing stays simple), or a markup on each line as well? With one box, a single dear item still gets its own price by typing its cost or adding a discount.
+**Settled (Jasper, 24 Dec 2026: yes to the plan as written, with the pick stated):** markup is one box per variation, the same as a quote stage, so the job's stage costing stays simple. A single dear item gets its own price by typing its cost or adding a discount. No markup on each line.
 
 **Database (one migration, number taken at build time by rule 7):**
 - New table `job_variation_pricing` (variation id as the key, `markup_percent`, `overrides` jsonb keyed the way `bill-variations.js` keys lines today, updated by, updated at). RLS: pricing roles read; no writes from the browser; the "Active staff only" policy; FK index.
