@@ -91,8 +91,10 @@ module.exports = async (page, { base, shot }) => {
     check(await priceBox(sp, 'Reconnection').inputValue() === '70', 'Sales sees the price Finance set');
     await sp.locator(`#ia-centres [data-ci]:has-text("Reconnection") tr:has-text("${PANELS}") .ia-item-qty`).first().fill('20');
     await sp.click('#ia-confirm-btn');
-    await sp.waitForSelector('#ip-card #ip-edit', { timeout: 30000 }); // Edit amounts goes back to the invoice once saved
-    const after = (await lines(job)).find(x => x.description === PANELS && x.cost_centres.name === 'Reconnection');
+    // Edit amounts goes back to the invoice once saved, so wait for the saved line itself
+    const reconnection = async () => (await lines(job)).find(x => x.description === PANELS && x.cost_centres.name === 'Reconnection');
+    for (let i = 0; i < 30 && Number((await reconnection()).quantity) !== 20; i++) await page.waitForTimeout(1000);
+    const after = await reconnection();
     check(Number(after.unit_price) === 70 && Number(after.quantity) === 20, `Sales saved a quantity and the price stayed: ${JSON.stringify(after)}`);
     await shot('done');
   } catch (err) { const seen = salesPage ? ` [Sales window: ${salesPage.url().replace(base, '')} ${(await salesPage.locator('#ip-card, .ia-foot, main').first().innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 600)}]` : ''; throw new Error((refused ? `${refused} (${err.message.split('\n')[0]})` : err.message.split('\n')[0]) + seen); } finally { if (sales) await sales.close().catch(() => {}); await clean(); }
