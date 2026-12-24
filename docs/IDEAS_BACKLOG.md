@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-61 open items. Next free item number: **214**.
+61 open items. Next free item number: **215**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -20,7 +20,6 @@ Open work only. This page is the index: read it, then only the item file being w
 | 7 | [SMS and calls via Twilio](backlog/007-sms-and-calls-via-twilio.md) | waiting on you |  | Planned 25 Nov 2026 in five PRs, waiting on yes and answers. | `project.html`, `supabase-client.js`, `settings.html`, `inbox.html` +15 more |
 | 9 | [Staff policy set (gaps and fixes)](backlog/009-staff-policy-set-gaps-and-fixes.md) | waiting on you |  | Planned, waiting on the owner's pick and adviser review. | not listed |
 | 15 | [Security sweep and hardening](backlog/015-security-sweep-and-hardening.md) | building | Jasper | Parts 1 and 2 live (PRs 922, 934). Part 3 approved 21 Dec 2026 (Jasper). Building in `claude/tender-shannon-v32azg`. | `20270131000000_security_sweep.sql`, `login.html`, `logs.html`, `record-login.js` +5 more |
-| 17 | [Ease of use: crew details, chat, incidents and office pages](backlog/017-user-friendliness-upgrades-whole-app-review.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. 16 fixes, one PR. Cooper says when. | `supabase-client.js`, `settings.html`, `style.css`, `incident.html` +16 more |
 | 35 | [Wholesale plan estimates](backlog/035-wholesale-plan-estimates.md) | idea |  | Backlogged 23 Oct 2026, to do later. | not listed |
 | 37 | [One brain, many workers: My Plan, event routing, enquiry to draft quote](backlog/037-one-brain-many-workers.md) | planned | Jasper | 1 of 9 parts built, 2 partly there. Jasper continues the planning (Cooper, 23 Dec 2026). | `settings.html`, `email-agent.js`, `sparky-tools.js`, `chat-ai.js` +7 more |
 | 38 | [Support links on the Team page](backlog/038-support-links-on-the-team-page.md) | waiting on you |  | Idea 28 Oct 2026, waiting on yes. | `settings.html`, `team.html` |
@@ -73,4 +72,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 201 | [Tasks: two crew lists and one way tasks work, on the job and the Tasks page](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | Built, on `staging` (PR 1239), live with item 197. AI parts not run yet (no key on the test site). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable (money and stock). Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
+| 214 | [Recording a meeting again can write over a recording not sent yet](backlog/214-recording-a-meeting-twice.md) | idea |  | Found 24 Dec 2026 while building item 17, not planned yet. | `meeting-recorder.js` |
 <!-- index:end -->

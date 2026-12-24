@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 17 built: own address and emergency contact, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and 11 more. Migration 20270226000000. Spec A55. New item 214: recording a meeting twice can lose sound.
 - 24 Dec 2026 (Cooper): item 207 built: Find a job at the top of the Schedule, drag it onto a day and it fills the free time; the client is told only on Inform client. Resting the mouse on a booking opens its menu. No migration. Spec A37.
 - 24 Dec 2026 (Cooper): item 208 built: comments get the same Like as posts, a like answers the tag (also from the tile on Home), and liking no longer wipes a half typed comment. Migration 20270225000000. Spec A19.
 - 24 Dec 2026 (Cooper): item 206 built: tags wait on a yellow tile on Home, with a light by working days, until answered; reply in place, and the asker is told. Migration 20270224000000. Spec A45 and A19.

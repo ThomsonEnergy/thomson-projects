@@ -11,8 +11,9 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<link rel="stylesheet" href="/css/style.css?v=30" />
-<link rel="stylesheet" href="/css/chat.css?v=7" />
+<link rel="stylesheet" href="/css/style.css?v=31" />
+<link rel="stylesheet" href="/css/motion.css?v=2" />
+<link rel="stylesheet" href="/css/chat.css?v=8" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body class="chat-page">
@@ -36,8 +37,11 @@
           <button type="button" class="secondary" id="ch-new-channel" title="Make a channel for a group">+ Channel</button>
         </div>
       </div>
-      <input type="search" id="ch-filter" placeholder="Search chats" autocomplete="off" />
-      <div class="ch-list" id="ch-list"><p class="subtitle" style="padding:14px;">Loading...</p></div>
+      <input type="search" id="ch-filter" placeholder="Search chats and messages" autocomplete="off" maxlength="100" />
+      <div class="ch-list">
+        <div id="ch-list"><p class="subtitle" style="padding:14px;">Loading...</p></div>
+        <div id="ch-found" aria-live="polite"></div>
+      </div>
     </aside>
 
     <section class="ch-conv" id="ch-conv">
@@ -49,9 +53,10 @@
 
   <div id="ch-offline" class="ch-offline" style="display:none;">No signal. Messages will send when you're back online.</div>
 
-  <script src="/js/supabase-client.js?v=199"></script>
+  <script src="/js/supabase-client.js?v=200"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/urgent.js?v=3"></script>
-  <script src="/js/chat.js?v=7"></script>
+  <script src="/js/chat-search.js?v=1"></script>
+  <script src="/js/chat.js?v=8"></script>
 </body>
 </html>
