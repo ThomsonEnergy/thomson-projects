@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-66 open items. Next free item number: **214**.
+65 open items. Next free item number: **214**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -71,11 +71,10 @@ Open work only. This page is the index: read it, then only the item file being w
 | 196 | [Ease of use: login, policies, signatures and dates](backlog/196-ease-of-use-login-and-policies.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. 10 fixes, one PR, after items 15, 157 and 17. | `project.html`, `supabase-client.js`, `style.css`, `login.html` +20 more |
 | 198 | [Edit a saved Site report](backlog/198-edit-a-saved-site-report.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable (money and stock). Waiting on his yes. | `project.html`, `supabase-client.js`, `site-report.js`, `site-reports-list.js` +2 more |
 | 201 | [Tasks: two crew lists and one way tasks work, on the job and the Tasks page](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | Built, on `staging` (PR 1239), live with item 197. AI parts not run yet (no key on the test site). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
-| 202 | [Gear entry: say it, type it or tap it, in the Site report](backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. Screens only, after item 197, in the same chat. | `site-report.js`, `gear-tiles.js`, `job-tasks.js` |
+| 202 | [Gear entry: say it, type it or tap it, in the Site report](backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | building | Cooper | Building in `claude/optimistic-hopper-t6vejy`. | `site-report.js`, `gear-tiles.js`, `job-tasks.js` |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable (money and stock). Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 206 | [Tags wait until answered](backlog/206-tags-wait-until-answered.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `home.html`, `home-tags.js`, `home-attention.js`, `home-feed.js` +5 more |
 | 207 | [Drag a job into free time](backlog/207-drag-a-job-on.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `schedule.html`, `schedule-find-job.js`, `schedule-week.js`, `schedule-menu.js` +2 more |
 | 208 | [Like a comment](backlog/208-like-a-comment.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
-| 213 | [Price list job: a typed invoice price sticks](backlog/213-price-sticks.md) | building | Jasper | Building in `claude/peaceful-bell-7aw2hz` (bug fix). | `supabase-client.js`, `project-invoice-actuals.js`, `service-invoice-prices.js`, `job-actuals.js` +2 more |
 <!-- index:end -->
