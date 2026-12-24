@@ -15,7 +15,8 @@
   let watched = null;
   window.jobPhotosToday = { photos: null, error: null };
 
-  const waitingGear = () => ((lsGet(`teops-site-report:${project.id}:${sydneyDateKey(new Date())}`, null) || {}).lines || []);
+  // on this phone and not saved yet: on the report, or still being asked about (js/site-report.js)
+  const waitingGear = () => { const { lines = [], asks = [] } = lsGet(`teops-site-report:${project.id}:${sydneyDateKey(new Date())}`, null) || {}; return [...lines, ...asks]; };
 
   function count(id, n) {
     const badge = document.querySelector(`#${id} .jqb-n`);
