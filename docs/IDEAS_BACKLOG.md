@@ -83,5 +83,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 207 | [Drag a job into free time](backlog/207-drag-a-job-on.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `schedule.html`, `schedule-find-job.js`, `schedule-week.js`, `schedule-menu.js` +2 more |
 | 208 | [Like a comment](backlog/208-like-a-comment.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
-| 215 | [Three rare gaps left in meeting recordings](backlog/215-recording-uploads-rare-gaps.md) | idea |  | Found 24 Dec 2026 by the review of item 214, not planned yet. None is made worse by item 214. | `meeting-recorder.js` |
+| 215 | [Three rare gaps left in meeting recordings](backlog/215-recording-uploads-rare-gaps.md) | waiting on you | Cooper | Planned 24 Dec 2026, waiting on a yes. Bug fix. Found by the review of item 214. | `meeting-recorder.js`, `meetings.html` |
 <!-- index:end -->
