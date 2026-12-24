@@ -9,7 +9,7 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 - **Could join:** a plan still waiting on its yes that names one of the same files. Say yes to it first and it builds in the same chat.
 
 <!-- batches:start (written by npm run docs, do not edit) -->
-5 plans ready to build, in 4 batches.
+6 plans ready to build, in 5 batches.
 
 | Batch | Items | Shared files | Hours | Model | Hold | Could join |
 |---|---|---|---|---|---|---|
@@ -17,4 +17,5 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 | 174 | 174 |  | about 5 h | Fable xhigh |  | 1, 49, 74, 150, 212 |
 | 192 | 192 |  | 5.5 to 6 h | Fable xhigh | 197 (Cooper) on `job.css` |  |
 | 196 | 196 |  | 1.5 to 2 h | Opus high | 15 (Jasper) on `login.html`; 157 (Jasper) on `assets.html`; 206 (Cooper) on `home-attention.js` | 38, 74, 84, 87, 91, 148 |
+| 217 | 217 |  | 5 to 7 h, long | Opus high | 165 (Jasper) on `my-day.html`; 197 (Cooper) on `job-tasks.js`; 202 (Cooper) on `job-tasks.js`; 204 (Cooper) on `job-tasks.js`; 205 (Cooper) on `my-day.html`; 206 (Cooper) on `home.html`; 208 (Cooper) on `home.html` | 74, 90, 148, 154, 198 |
 <!-- batches:end -->
