@@ -10,12 +10,12 @@
 
 **Before it goes live:** Cooper marks what the AI picks from the real open jobs, right or wrong, and says yes to migration 20270227000000 on the live database. What was built is spec A13 and A53.
 
-**What it picks from the real open jobs (24 Dec 2026, for Cooper to mark).** 202 open lines read with the same prompt, by the same kind of model in a chat, not yet by the app itself. 28 lines picked, none of them work, a test or something coming back:
-- J7002: 32mm conduit, 2.5mm 3 phase, 1.5 twin, mains cable. J7041: mc4's and dc cable. J7047: back ends 40mm and 35mm, Clenergy tilts and rail, more DC.
-- J7058: 6.5 mm tile bit, steel plate, led strips and drivers, single gang black x3, GPO usb black x3, 4 gang black, shrouds, right angle bit, fire seal silicone, 92mm hole saw.
+**What it picks from the real open jobs (24 Dec 2026, for Cooper to mark).** 202 open lines read with the same prompt, by the same kind of model in a chat, not yet by the app itself. Read again on 25 Dec after Cooper said the fan inlet, water pump, smoke detectors and gasket on J7058 are gear: a line that only names a part now counts, a place to work ("House switchboard", "Power points in kitchen") does not. 33 lines picked:
+- J7002: 32mm conduit, 2.5mm 3 phase, 1.5 twin, mains cable. J7041: mc4's and dc cable. J7047: Clenergy tilts and rail, more DC.
+- J7058: 6.5 mm tile bit, steel plate, led strips and drivers, single gang black x3, GPO usb black x3, 4 gang black, shrouds, right angle bit, fire seal silicone, 92mm hole saw, water pump, extraction fan inlet, smoke detectors, gasket, Iconic face places. J7024: light switches, cable protection (conduits).
 - J7098: logger 1000s, omadas. J7099: gear on job shelf, SMA crimper, little bracket or saddle. J7101: Sigenergy inverter. J7103: air con exhaust fan, main switch.
 - J7111: wall bracket. J7112: C54 archer modem. J7144: Voltex 1 gang WP light switch.
-- **Left out, right or wrong?** On J7058: "Extraction fan inlet", "Water pump", "Smoke detectors", "Generator can be picked up from grizzly", "Wants a gasket or something to seal the back of the light switches".
+- **Still to say:** "Bring back ends 40mm and 35mm (don't know which ones)" on J7047 was picked the first time and left out the second, because it reads both ways: gear to take, or ends to bring back.
 
 From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-ups: `docs/mockups/217/tasks-phone.webp` (the lists) and `tasks-detail-phone.webp` (subtasks, descriptions, who it is for; where the two differ, this one wins). **The whole thing on a real job page: `job-page-phone.webp` (morning and afternoon) and `job-page-laptop.webp`; these win over the earlier ones.** The mock-ups still draw a star on each line and every task's subtasks open: both changed with his yes, the words below win.
 

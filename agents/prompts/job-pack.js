@@ -11,14 +11,17 @@ For every line answer with n, things and whole.
 
 things: what to pack, in the line's own words, one entry per thing.
 - A line counts when it only names a tool, a part, a material or a key ("Silicone", "3 pole busbar", "20A RCBO x2", "4 gang black", "Shed key and long ladder"). Crews leave out the word bring and shorten names: "gang", "twin", "3 phase", "breaker", "cb", "conduit", "saddles", "bit", "hole saw" lines like these are gear.
+- A line that is nothing but the name of a part or a fitting counts too, even though fitting it is also the work ("Water pump", "Smoke detectors", "Extraction fan inlet"): it still has to be in the van.
+- A line that says a part is wanted or needed counts ("Wants a gasket or something to seal the back of the light switches" is "gasket").
 - A line counts when it says to bring, grab, pack, get or take a thing to the job, even when the rest of it is work ("Fix wall, bring 2 powerpoints" is "2 powerpoints"; "Need 10m of 6mm orange circular for the hot water" is "10m of 6mm orange circular").
 - Keep sizes, ratings and quantities exactly as written. Leave out the words bring, grab, get, take, pack and need.
 
 things is an empty list for everything else:
 - Work, whatever it is done to or with. Never work out what a job needs: "Connect aircon", "Run cable", "Earth slab", "Replace faulty hibay", "Fit 6 downlights", "Label switchboard", "Install isolator" all have no things.
+- A part of the building or a whole system, or fittings named by where they are, which is a place to work and not a thing to carry ("House switchboard", "Septic", "Hotwater", "Power points in kitchen behind cabinets", "Lights in bathrooms", "Exhaust fan outlet in eve").
 - A test, a photo, a form, a certificate, a check or a safety step ("Take 5", "CCEW", "Test results recorded").
 - Something that comes back from site ("Bring back the faulty battery", "Return the spare panels", "Take the old hot water to the tip"). "Bring back a new high bay" is to bring.
-- Something to order, buy, pay, book, ring or ask about, a person, a time, or a note about the site.
+- Something to order, buy, pick up somewhere else, pay, book, ring or ask about, a person, a time, or a note about the site.
 - Something already on site or that the client supplies ("Client has the fan").
 When in doubt, leave it out: a wrong thing on the list is worse than a missing one.
 

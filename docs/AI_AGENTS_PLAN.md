@@ -106,7 +106,7 @@ Suggests electricity plans for a quote's address from the AER's Consumer Data Ri
 - **What it does:** by itself, when a job page, Home or My Day opens or the morning reminder runs: reads the open lines of On site checklist and Saved for next visit and lists only the gear they name (spec A13). Each line is read once, and again when its words change, up to 40 in one question. It writes only its own table, `job_pack_reads`: never a task, stock or a cost.
 - **Kept in check:** a thing with a word that is not on its line is dropped, a line left out of the answer counts as not read, and the page always says it is a suggestion that can miss some.
 - **Code:** prompt `agents/prompts/job-pack.js`; `netlify/functions/_shared/job-pack-read.js`; `job-pack.js` (any active login). Model: Sonnet 5.5, structured output.
-- **Evals:** `agents/evals/job-pack/` (code checks run with no key; 63 lines run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session. **Before it goes live** Cooper marks what it picks from the real open jobs (item 217).
+- **Evals:** `agents/evals/job-pack/` (code checks run with no key; 74 lines run with `ANTHROPIC_API_KEY`). Not yet run against the model: no key in the cloud session. **Before it goes live** Cooper marks what it picks from the real open jobs (item 217).
 
 ## Picture tagger (built 11 Nov 2026, backlog item 73b, live 12 Nov 2026, off until the owner switches it on)
 
