@@ -71,6 +71,8 @@
     const orNull = (v) => (v === '' ? null : v);
     const personRef = () => ({ id: person.id, full_name: person.full_name, job_title: person.job_title });
 
+    const signoffRecordReady = () => loadJsOnce('/js/signoff-record.js?v=1', () => !!window.signoffRecord);
+
     // ---------- Loading ----------
     async function loadPerson() {
       const [{ data: profile, error }, { data: sensitive }, { data: licences }, { data: contract }, { data: leave }] = await Promise.all([
@@ -114,6 +116,7 @@
       const firstErr = [w, i, k, f].find(r => r.error);
       if (firstErr) throw new Error(firstErr.error.message);
       letters = w.data || []; kpis = k.data || []; files = f.data || [];
+      if (kpis.some(x => x.measure_key)) await signoffRecordReady().then(() => signoffRecord.fillKpis(kpis, staffId)).catch(() => {});
       incidentLinks = (i.data || []).filter(x => x.incident).sort((a, b) => (b.incident.incident_date || '').localeCompare(a.incident.incident_date || ''));
     }
     async function reloadLetters() {
@@ -208,6 +211,7 @@
           </div>
         </div>
         <div class="settings-panel" id="panel-kpis">
+          <div id="signoff-record"></div><!-- js/signoff-record.js: item 182 -->
           <div class="card">
             <h2>At a glance</h2>
             <div id="kpi-stats" class="stat-tiles"><p class="subtitle">Loading...</p></div>
@@ -249,7 +253,7 @@
     // Details, rates, allowances, licences, employment terms, onboarding
     // re-issue and the contract (staff-editor.js). Admin only.
     function openEditor() {
-      const reload = async () => { await loadPerson(); renderShell(); refreshAll(); renderEmploymentDocs(); renderHrFiles(); renderPhotos(); loadSignedDocs(); };
+      const reload = async () => { await loadPerson(); renderShell(); showSignoffRecord(); refreshAll(); renderEmploymentDocs(); renderHrFiles(); renderPhotos(); loadSignedDocs(); };
       openStaffEditor(staffId, { onSaved: reload, onClosed: reload });
     }
 
@@ -617,6 +621,9 @@
     }
 
     // ---------- KPIs ----------
+    const showSignoffRecord = () => signoffRecordReady()
+      .then(() => signoffRecord.card(document.getElementById('signoff-record'), personRef(), { manage: !selfView && staffId !== HR.me.id })).catch(() => {});
+
     async function loadKpiStats() {
       const el = document.getElementById('kpi-stats');
       const since90 = new Date(Date.now() - 90 * 86400000);
@@ -671,9 +678,13 @@
     }
 
     function openKpiEditor(existing) {
+      const saved = (data) => { kpis = existing ? kpis.map(x => (x.id === data.id ? data : x)) : [data, ...kpis]; refreshAll(); };
+      const fillsItself = () => signoffRecordReady().then(() => signoffRecord.editKpi(personRef(), existing, saved)).catch(err => alert(err.message));
+      if (existing && existing.measure_key) { fillsItself(); return; }
       const k = existing || { status: 'active' };
       const o = hrModal(`
         <h2>${existing ? 'Edit' : 'Add'} KPI - ${escapeHtml(person.full_name)}</h2>
+        ${existing ? '' : '<button type="button" class="secondary" id="k-signoff" style="margin-bottom:12px;">Job sign-off (fills itself in)</button>'}
         <label style="margin-top:0">KPI</label><input id="k-title" value="${escapeHtml(k.title || '')}" placeholder="e.g. Zero install callbacks" />
         <div class="grid cols-2">
           <div><label>Target</label><input id="k-target" value="${escapeHtml(k.target || '')}" placeholder="e.g. 0 callbacks" /></div>
@@ -692,6 +703,7 @@
         <div style="margin-top:14px;"><button type="button" id="k-save">Save</button> <button type="button" class="secondary" id="k-cancel">Cancel</button></div>
         <div id="k-msg"></div>`, 560);
       o.querySelector('#k-cancel').addEventListener('click', () => o.remove());
+      if (!existing) o.querySelector('#k-signoff').addEventListener('click', () => { o.remove(); fillsItself(); });
       o.querySelector('#k-save').addEventListener('click', async () => {
         const payload = {
           profile_id: staffId, title: val(o, '#k-title'), target: orNull(val(o, '#k-target')), measure: orNull(val(o, '#k-measure')),
@@ -710,8 +722,7 @@
           : supabaseClient.from('staff_kpis').insert(payload).select().single();
         const { data, error } = await q;
         if (error) { o.querySelector('#k-msg').innerHTML = `<div class="error-box">${escapeHtml(error.message)}</div>`; return; }
-        kpis = existing ? kpis.map(x => (x.id === data.id ? data : x)) : [data, ...kpis];
-        o.remove(); refreshAll();
+        o.remove(); saved(data);
         } finally {
           btn.disabled = false;
           btn.textContent = label;
@@ -740,6 +751,7 @@
         if (!staffId) { content.innerHTML = '<div class="card"><p>No staff member selected. Open someone from the <a href="/team.html">Team</a> page.</p></div>'; return; }
         await Promise.all([loadPerson(), loadEmail()]);
         renderShell();
+        showSignoffRecord();
         await loadRecords();
         refreshAll();
         renderEmploymentDocs();

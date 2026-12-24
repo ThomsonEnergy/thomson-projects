@@ -103,6 +103,7 @@
           <button type="button" class="secondary" id="report-incident-btn">Report an incident or near miss</button>
         </div>
         <div id="job-today" hidden></div><!-- js/job-today.js: Before you leave (item 197) -->
+        <div id="signoff-mine"></div><!-- js/signoff-record.js: item 182 -->
         <div class="card" id="day-briefs" style="display:none;"></div><!-- booked today: the job briefs, and Report an incident with them -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
@@ -137,7 +138,7 @@
   <script src="/js/task-core.js?v=4"></script>
   <script src="/js/clock-activity.js?v=3"></script>
   <script src="/js/tafe-day.js?v=1"></script>
-  <script src="/js/site-reports-list.js?v=6"></script>
+  <script src="/js/site-reports-list.js?v=7"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -767,6 +768,7 @@
 
       const clock = checkActiveClock();
       beforeYouLeave();
+      loadJsOnce('/js/signoff-record.js?v=1', () => !!window.signoffRecord).then(() => signoffRecord.mine(document.getElementById('signoff-mine'))).catch(() => {});
       const lists = Promise.all([findLinkedDay().then(loadMySchedule), loadTasks()]);
       // Coming back to the page later in the day, or the next morning: what is booked is read again
       let fresh = Date.now();

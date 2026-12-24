@@ -111,7 +111,7 @@ async function siteReportSignoffs(project) {
       staff: [...new Set([...mine, ...outs].map(w => name(w.staff_id)))],
       // beside the day: "Complete, 1:30 pm", with the name when someone else wrote the report
       head: (writers) => (alone ? `${answer(mine[0])}, ${writers.join() === name(mine[0].staff_id) ? '' : `${name(mine[0].staff_id)}, `}${when(mine[0].answered_at, day)}` : ''),
-      html: mine.map(w => `${alone ? '' : `<div class="subtitle" style="margin:4px 0 0;">${answer(w)}, ${escapeHtml(name(w.staff_id))}, ${when(w.answered_at, day)}</div>`}${lines(w)}`).join('') + outs.map(out).join('') + asked.data.filter(a => a.day === day).map(ask).join(''),
+      html: mine.map(w => `${alone ? '' : `<div class="subtitle" style="margin:4px 0 0;">${answer(w)}, ${escapeHtml(name(w.staff_id))}, ${when(w.answered_at, day)}</div>`}${lines(w)}<div class="sr-praise" data-person="${escapeHtml(w.staff_id)}" data-name="${escapeHtml(name(w.staff_id))}" data-day="${escapeHtml(day)}"></div>`).join('') + outs.map(out).join('') + asked.data.filter(a => a.day === day).map(ask).join(''),
     });
   });
   return byDay;
@@ -193,6 +193,7 @@ async function renderSiteReportsCard(project, el) {
       </div>
       ${rows ? `<div data-fold>${rows}</div>` : '<p class="subtitle" style="margin:0;">Nothing written yet. The crew are asked at clock-out: what they did, what they used and what is left.</p>'}
     </div>`;
+  if (['admin', 'finance'].includes(role)) loadJsOnce('/js/signoff-record.js?v=1', () => !!window.signoffRecord).then(() => signoffRecord.dayPraise(el, project)).catch(() => {}); // Well done (item 182)
   const url = new URL(location.href), linked = url.searchParams.get('day'); // Home's link to one day, once
   if (linked) {
     url.searchParams.delete('day');
