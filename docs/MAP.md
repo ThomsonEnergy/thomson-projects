@@ -56,8 +56,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### home.html: Home - Thomson Energy
 
-- Loads: `tiles.js`, `home-tiles.js`, `supabase-client.js`, `home-attention.js`, `home-feed.js`, `my-link.js`, `inbox-mine.js`, `urgent.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
-- Loads when needed: `motion.js`, `home-edit.js`, `job-today.js`
+- Loads: `tiles.js`, `home-tiles.js`, `supabase-client.js`, `home-attention.js`, `tag-light.js`, `home-tags.js`, `home-feed.js`, `inbox-mine.js`, `urgent.js`, `waiting-on-us.js`, `clock-activity.js`, `app-tour.js`, `theme.js`, `circuit-background.js`
+- Loads when needed: `motion.js`, `home-edit.js`, `job-today.js`, `my-link.js`
 
 ### inbox.html: Inbox - TEops
 
@@ -130,7 +130,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### my-day.html: My Day - Thomson Energy
 
 - Loads: `supabase-client.js`, `leave-hours.js`, `clock-activity.js`, `tafe-day.js`, `site-reports-list.js`, `template-questions.js`, `theme.js`
-- Loads when needed: `my-day-clock.js`, `job-today.js`
+- Loads when needed: `my-day-clock.js`, `job-today.js`, `home-tags.js`
 
 ### new-project.html: New quote - TEops
 
@@ -358,6 +358,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **home-attention.js**: Home > Needs attention (moved out of home.html for item 180): everything waiting on this person, as one list for the card on a laptop and the slim ... Loaded by: home.html.
 - **home-edit.js**: The Edit Home panel (item 180), opened by the pencil on Home: the order of the sections (on a phone only: a laptop shows them all side by side) and ... Loaded by: home.html.
 - **home-feed.js**: Home > Company feed (item 180). On a laptop the feed shows straight away. Loaded by: home.html.
+- **home-tags.js**: "Tags to answer" (item 206): the yellow tile at the top of Home, there only while a tag is waiting for this person's answer. Loaded by: home.html, my-day.html.
 - **home-tiles.js**: Home on a phone (item 180): each section is a slim tile that opens, one at a time (js/tiles.js, where what a tile is and does lives). Loaded by: home.html.
 - **hr-shared.js**: Shared HR workflow for admin/finance pages (staff.html, incident.html, incidents.html): written warnings and letters of counselling (create, sign and ... Loaded by: incident.html, incidents.html, staff.html.
 - **hr-templates.js**: HR documents: written warnings, letters of counselling, resolution letters, the incident and injury report (SafeWork NSW WHS Form 10), and the full ... Loaded by: incident.html, incidents.html, letter.html, staff.html.
@@ -781,6 +782,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **supplier-quotes.js**: Supplier quotes tab on a quote or a job (backlog item 81). Loaded by: project.html. Calls: `generate-client-document-pdf`, `read-supplier-quote`.
 - **tafe-day.js**: A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid break at 12:00, saved as ONE entry with break_minutes on it (paid hours ... Loaded by: my-day.html, timesheets.html.
 - **tafe-days.js**: TAFE days from TAFE's own spreadsheet (backlog item 122). The "TAFE days" button on a team member's page (staff.html) calls openTafeDays(person) ... Loaded by: staff.html. Calls: `read-tafe-sheet`.
+- **tag-light.js**: The traffic light on a tag (item 206): green today, yellow after 1 working day, red from 2. Loaded by: feed.js, home.html.
 - **task-core.js**: Tasks, the parts the job page and the Tasks page share (item 201): which list a task is on, how one row looks, and the one way a task is ticked and ... Loaded by: _shared/ai-actions, fn remind-before-leaving, job-today.js, project.html, tasks.html.
 - **task-panel.js**: The one Add task screen and the one panel any task opens in (item 201), on the job and on the Tasks page: full screen under the top bar on a phone ... Loaded by: task-core.js. Calls: `sort-job-task`.
 - **template-questions.js**: Pre-quote information asked while building a quote: where it came from (phone, site visit, email) plus the questions for the proposal type. Loaded by: 10 pages, scripts and functions.
@@ -1129,9 +1131,9 @@ In square brackets: the caller checks the file names (none means it is public by
 - **employee_contracts**: writes: js/staff-editor.js; reads: js/home-attention.js, onboarding.html, staff.html
 - **energy_plan_sync_runs**: writes: fn sync-energy-plans-background; reads: fn sync-energy-plans, project.html
 - **energy_plans**: writes: fn sync-energy-plans-background; reads: project.html
-- **feed_comments**: writes: js/feed.js; reads: project.html
+- **feed_comments**: writes: js/feed.js, js/home-tags.js; reads: project.html
 - **feed_likes**: writes: js/feed.js
-- **feed_mentions**: writes: js/feed.js, js/home-attention.js
+- **feed_mentions**: writes: js/feed.js, js/home-tags.js
 - **feed_post_photos**: reads: js/feed.js
 - **feed_posts**: writes: js/feed.js; reads: fn generate-invoice-notes, js/home-feed.js, project.html
 - **fleet_vehicles**: writes: fleet.html; reads: _shared/po-delivery, js/global-search.js, js/site-report.js, js/stock-picker.js, js/supabase-client.js, purchase-orders.html, stock.html, tools.html, vehicle-stock.html
@@ -1295,7 +1297,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **compute_overhead_rates**: _shared/compute-labour-cost
 - **create_feed_post**: js/feed.js
 - **create_notification**: _shared/agent-log, _shared/approve-variation, _shared/email-agent, _shared/formbay-sync, _shared/job-plan, _shared/knowledge-reader, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/service-jobs, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, fn client-cleanup-background, fn decline-by-client, fn email-actions, fn notify-test, fn pick-time, fn portal-write, fn record-login, fn remind-before-leaving, fn remind-client-bookings, fn remind-leads, fn send-notifications, fn submit-review, fn sweep-licence-expiry, fn sweep-quote-expiry
-- **edit_feed_comment**: js/feed.js
+- **edit_feed_comment**: js/feed.js, js/home-tags.js
 - **edit_feed_post**: js/feed.js
 - **edit_invoice_lines**: fn update-invoice-lines
 - **email_label_sweep_candidates**: _shared/email-agent
@@ -1423,6 +1425,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **sweep_job_booked**: fn sweep-job-booked
 - **switch_open_shift**: js/clock-activity.js
 - **tafe_days_save**: js/tafe-days.js
+- **tags_to_answer**: js/home-tags.js
 - **tidy_notifications**: fn send-notifications
 - **time_offer_option_status**: fn get-time-offer
 - **tool_create**: tools.html

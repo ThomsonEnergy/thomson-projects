@@ -2935,7 +2935,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  loadJsOnce('/js/notifications.js?v=22', () => false).catch(() => {});
+  loadJsOnce('/js/notifications.js?v=23', () => false).catch(() => {});
 }
 
 // Floating "Ask AI" widget - piggybacks on renderMainNav() so it shows up
@@ -6811,7 +6811,7 @@ const loadUrgent = () => loadJsOnce('/js/urgent.js?v=3', () => window.teUrgent).
 });
 const loadLandOn = () => loadJsOnce('/js/land-on.js?v=3', () => typeof landOn === 'function');
 // js/feed.js: the feed, photo posts and tag boxes.
-const loadFeed = () => loadJsOnce('/js/feed.js?v=18', () => typeof renderFeedList === 'function');
+const loadFeed = () => loadJsOnce('/js/feed.js?v=19', () => typeof renderFeedList === 'function');
 // Site photos waiting for signal: any page sends them.
 const loadPhotoOutbox = () => loadJsOnce('/js/photo-outbox.js?v=1', () => window.photoOutbox);
 if (!onLoginPage && lsGet('te-photos-waiting', 0)) loadPhotoOutbox().catch(() => {});

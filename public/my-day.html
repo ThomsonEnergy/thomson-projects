@@ -84,7 +84,7 @@
       <div class="page-col" style="flex-grow:1.3">
         <div id="site-reports-owing"></div>
         <div class="card">
-          <h2 id="clock-heading">Clock</h2>
+          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><h2 id="clock-heading">Clock</h2><span id="tags-to-answer"></span></div><!-- js/home-tags.js, on a Maintenance or Admin day (item 206) -->
           <div id="clock-checking"><p class="subtitle" style="margin:0;">Checking your clock...</p></div>
           <div id="clock-idle" style="display:none;"></div><!-- js/my-day-clock.js: today's bookings, or what this time is for -->
           <div id="clock-active" style="display:none;">
@@ -130,7 +130,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=196"></script>
+  <script src="/js/supabase-client.js?v=197"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/clock-activity.js?v=2"></script>
   <script src="/js/tafe-day.js?v=1"></script>
@@ -516,6 +516,11 @@
         supabaseClient.from('public_holidays').select('holiday_date, name').gte('holiday_date', todayStrVal).lte('holiday_date', rangeEndStr),
       ]);
       const holidayName = Object.fromEntries((holidayRows || []).map(h => [h.holiday_date, h.name || 'Public holiday']));
+
+      // Time for paperwork today: how many tags are waiting for an answer
+      if ((assignments || []).some(a => a.assignment_date === todayStrVal && ['maintenance', 'admin', 'office'].includes(a.block_type))) {
+        loadJsOnce('/js/home-tags.js?v=1', () => typeof tagsToAnswerLine === 'function').then(() => tagsToAnswerLine(document.getElementById('tags-to-answer'))).catch(() => {});
+      }
 
       const days = [];
       for (let d = new Date(today); dateToStr(d) <= rangeEndStr; d.setDate(d.getDate() + 1)) days.push(dateToStr(d));
