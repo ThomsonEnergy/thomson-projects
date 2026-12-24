@@ -41,7 +41,7 @@
 3. A red Photos or Site report line also has "Give a reason": a short typed reason, at least a few words. The line turns amber and shows it.
 4. **No materials:** the clock-out screen reads the report's parts list. Empty (No parts used ticked): it asks "Why not?" on the Site report line, with a box for the reason ("Fault find only", "Client supplied the fan"). The line turns amber once it is typed. **The Site report screen, its questions, its Save and Later, its stock and its costing are not touched.** Later closes it as now and lands back on the clock-out screen, still red. The reason is kept with the clock-out record, not on the report. Parts on a PO or drawn from Stock do not count, nor parts only written in "What did you do".
 5. The optional CCEW box on "Before you go..." goes: the CCEW row does that job.
-6. **The lock:** "Clock out" is grey until no line is red. No Finish later, no close button except Back to work, which leaves them clocked in. Switch job goes through the same screen, so the next job does not start until this one is done.
+6. **The lock:** "Clock out" is grey until no line is red. No Finish later, no close button except Back to work, which leaves them clocked in. Switch job goes through the same screen, so the next job does not start until this one is done. **Except a swap to another job at the same site** (item 219, Cooper, 24 Dec 2026): it asks nothing, and the last clock-out there goes through this screen once for each job worked.
 7. **Hours stay right.** The clock-out time is the moment they first tapped Clock out (or the time they picked), however long the lines take. It is kept on the server, so closing the app does not lose it: the shift stays open, and opening TEops again on any page or device goes straight back to the checkpoint with that time. Back to work clears it. A photo taken with no signal counts once it is saved on the phone. If a line will not save because something broke, a reason always works, so nobody is stuck. An Admin can still end the shift in Timesheets, and someone who never finishes shows as still clocked in, as now.
 8. **Hours typed into Timesheets later** cannot be locked, the shift is already over. They get a red bar on Home and My Day: "Is J7145 finished?", for the one person who would have been asked, when nobody has answered for that day. It opens the same checkpoint and stays until it is done or has reasons.
 
@@ -63,7 +63,7 @@
 - Add a photo and a site report with a part there: Photos and Site report go green, Clock out works, the job is at Client Handover or further.
 - Write a site report with No parts used ticked: it saves as it does today. Back on the clock-out screen the Site report line asks why there are no materials, and Clock out stays grey until a reason is typed. The job's record for that day shows it.
 - On another job tap Give a reason on Photos, type "Fault find only", mark complete: the office sees the reason on Home and on the job.
-- With a line red, there is no way to clock out or switch job. Close the app and open it again: the checkpoint is back, still clocked in. Fill the lines ten minutes later: the shift ends at the time first tapped.
+- With a line red, there is no way to clock out or switch to a job at another site. Close the app and open it again: the checkpoint is back, still clocked in. Fill the lines ten minutes later: the shift ends at the time first tapped.
 - As sales, Home lists that job with who marked it, when, who was last on site and what is missing. As staff, the list is not there and the server refuses it.
 - Clock out as Not complete with no photo today: locked the same way. Clock out as the second person on the job: as it is now.
 - Type hours in Timesheets for a job nobody answered for: a red bar asks if it is finished.
@@ -75,7 +75,7 @@
 
 Touches: `public/project.html` (one line), `public/js/supabase-client.js` (the clock-out step calls the new file), `public/js/job-wrapup.js` (new, the checkpoint and the bars), `public/js/site-reports-list.js`, `public/js/home-attention.js`, `public/home.html`, `public/my-day.html`, one migration.
 
-Overlaps: item 197 (Cooper, building in `claude/optimistic-hopper-t6vejy`: `my-day.html`, `home.html`, the job page, and what opens the Site report at clock-out), items 204 to 208 (Cooper, building in `claude/amazing-bell-713nkd`: `home.html`, `home-attention.js`), item 165 (Jasper, building: `my-day.html`), item 217 (Cooper: Home and the job page). Items 169, 198 and 202 change the Site report, which this only reads. Start once 197, 206 and 217 are on `staging`.
+Overlaps: item 219 (Cooper, ready to build: the same clock-out steps, goes first), item 197 (Cooper, building in `claude/optimistic-hopper-t6vejy`: `my-day.html`, `home.html`, the job page, and what opens the Site report at clock-out), items 204 to 208 (Cooper, building in `claude/amazing-bell-713nkd`: `home.html`, `home-attention.js`), item 165 (Jasper, building: `my-day.html`), item 217 (Cooper: Home and the job page). Items 169, 198 and 202 change the Site report, which this only reads. Start once 197, 206 and 217 are on `staging`.
 
 Kind: feature into `staging`; migration yes; RLS yes (two new tables); no prices or invoices, and pay rules do not change, but it changes when a shift can be ended, so hours are checked closely.
 
