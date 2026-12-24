@@ -9,7 +9,7 @@
 // supabase-client.js (supabaseClient, escapeHtml, projectNumberOnly, friendlyError, showToast) and, for the
 // tile, js/tag-light.js. Its look is in css/home.css.
 // Reads rpc tags_to_answer (the person's own open tags, oldest first, an urgent one only once it is Seen).
-// Writes feed_comments, and feed_mentions.answered_at (their own rows, held by the table's policy).
+// Writes feed_comments, and feed_mentions.answered_at and seen_at (their own rows, held by the table's policy).
 const tagsWaiting = (n) => `${n} tag${n === 1 ? '' : 's'} to answer`;
 
 function homeTags({ el, userId, onAnswered = () => {} }) {
@@ -76,6 +76,7 @@ function homeTags({ el, userId, onAnswered = () => {} }) {
     form.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     form.querySelector('.tg-msg').textContent = '';
     const { error } = await write();
+    asked++; // a read that set out before this still has the old list
     if (error) {
       form.querySelectorAll('button').forEach((b) => { b.disabled = false; });
       form.querySelector('.tg-msg').textContent = friendlyError(error);
@@ -110,7 +111,8 @@ function homeTags({ el, userId, onAnswered = () => {} }) {
     if (e.target.closest('.tg-more')) { more = !more; draw(); return; }
     if (e.target.closest('.tg-reply')) { openId = t.id; draw(); focus(); return; }
     if (e.target.closest('.tg-none')) {
-      save(line.querySelector('form'), () => supabaseClient.from('feed_mentions').update({ answered_at: new Date().toISOString() }).eq('id', t.id),
+      const now = new Date().toISOString();
+      save(line.querySelector('form'), () => supabaseClient.from('feed_mentions').update({ answered_at: now, seen_at: now }).eq('id', t.id),
         () => answered((x) => x.id === t.id));
       return;
     }

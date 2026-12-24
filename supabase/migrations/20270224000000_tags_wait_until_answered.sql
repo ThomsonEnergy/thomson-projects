@@ -3,12 +3,13 @@
 -- Opening the feed used to take a tag off the person's Home, answered or not. Now:
 --   * feed_mentions.answered_at: when the person answered. A comment by them on that post stamps their
 --     open tags on it (trigger answer_tags); "No reply needed" on the tile stamps it from the page, under
---     the policy that is already there (a person's own rows only). seen_at keeps its meaning: opened.
+--     the policy that is already there (a person's own rows only). seen_at keeps its meaning: opened,
+--     and answering without opening stamps it too.
 --   * tags_to_answer(): the tile on Home (js/home-tags.js), the person's own open tags, oldest first.
 --   * tag_days(): the days a tag has waited, on the Sydney date, weekends and public holidays not
 --     counted. The one place they are counted: tags_to_answer uses it, and the feed asks for it as
 --     feed_mentions.waiting_days.
---   * trg_notify_comment also tells whoever tagged the writer on that post.
+--   * trg_notify_comment also tells whoever tagged the writer, when the comment is what answers them.
 --   * Once, when the column is added: everything counts as answered, except the questions of the last 60
 --     days with no reply. A post they have liked counts as answered.
 -- Safe to run twice: the once-only part runs only when the column is new.
@@ -110,7 +111,8 @@ security definer
 set search_path = public
 as $$
 begin
-  update feed_mentions set answered_at = new.created_at
+  -- seen_at too: the job's "tagged you" dot (job_activity) goes with it
+  update feed_mentions set answered_at = new.created_at, seen_at = coalesce(seen_at, new.created_at)
    where post_id = new.post_id and profile_id = new.author_id and answered_at is null;
   return new;
 exception when others then
@@ -125,8 +127,8 @@ create trigger answer_tags after insert on public.feed_comments
   for each row execute function public.trg_answer_tags();
 
 -- ---------- the person who asked hears back ----------
--- as in 20270218000000, and whoever tagged the writer on this post is told too, once each per comment. The
--- same key for everyone: trg_notify_mention takes it away again when this comment also tags them.
+-- as in 20270218000000, and whoever is waiting on the writer's answer on this post is told too, once: only
+-- the tags this very comment answered (answer_tags runs first, triggers go in name order). The same key for everyone: trg_notify_mention takes it away again when this comment also tags them.
 create or replace function public.trg_notify_comment()
 returns trigger
 language plpgsql
@@ -147,7 +149,7 @@ begin
   for v_asker in
     select distinct coalesce(c.author_id, v_post.author_id)
       from feed_mentions m left join feed_comments c on c.id = m.comment_id
-     where m.post_id = new.post_id and m.profile_id = new.author_id
+     where m.post_id = new.post_id and m.profile_id = new.author_id and m.answered_at = new.created_at
   loop
     if v_asker is distinct from v_post.author_id then
       perform create_notification(v_asker, 'comment',

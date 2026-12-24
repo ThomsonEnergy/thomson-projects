@@ -396,7 +396,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **knowledge-drafts.js**: Knowledge entries: saving without losing anything (item 186, spec A32). Loaded by: knowledge.html.
 - **knowledge-list.js**: The Knowledge page's list (item 186, spec A32): search, favourites, one entry open at a time, reading PDFs on the server, and Recently deleted. Loaded by: knowledge.html. Calls: `read-knowledge-background`.
 - **knowledge-note.js**: The open Knowledge entry (item 186, spec A32): tap the writing and type, it saves by itself. Loaded by: knowledge.html.
-- **land-on.js**: Landing on the thing a notification is about (items 209 and 210): a feed post or comment (js/feed.js), a reply on Updates and ideas ... Loaded by: feed.js, report-replies.js.
+- **land-on.js**: Landing on the thing a notification is about (items 209, 210 and 211). Loaded by: supabase-client.js.
 - **lead-client.js**: A website lead read the same way everywhere: its labels, the text it puts in Notes, and the client it already belongs to. Loaded by: job-type.js, leads.html, new-project.html.
 - **leads-staff.js**: Leads page: who a lead came from, and the link bonuses (backlog item 74b, point 7a). Loaded by: leads.html.
 - **leave-form.js**: The leave forms on Timesheets (item 143): as the dates are picked, say what the request comes to before it is sent: days away, days and hours of ... Loaded by: timesheets.html.
@@ -760,6 +760,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - loadPoSend
     - loadPoDelivery
     - loadUrgent
+    - loadLandOn
     - loadFeed
     - loadPhotoOutbox
     - loadAddressBox

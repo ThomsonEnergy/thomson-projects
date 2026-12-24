@@ -1,6 +1,6 @@
 # 211. Every notification lands on the thing it is about
 
-**Status:** Building in `claude/stoic-carson-z0gnr1`, straight to the live site on Cooper's word (24 Dec 2026).
+**Status:** Built 24 Dec 2026, live on `main` (PR 1299). Spec A19.
 
 **Stage:** building
 
@@ -34,9 +34,10 @@ Cooper, 24 Dec 2026, on items 209 and 210: "understand how that works and take t
 2. **The landing, in one place.** `landOnLink()` in `js/land-on.js` waits for the list to load, unfolds what hides the row, runs the spark and takes the id out of the address. Every page with the top bar gets it.
 3. **Gone things say so:** a task ticked off or a booking taken off shows one short line, and the page opens as now.
 4. **My Day** lists at most 7 days, so a booking further out adds its own day for that visit.
-5. **Leads and chat** already had the right link: they only get the spark. The blue flash is deleted.
+5. **Weekly repeats and referral leads** land too (found in review): the repeat's next day, and the lead itself.
+6. **Leads and chat** already had the right link: they only get the spark. The blue flash is deleted.
 
-Left alone: emails (the conversation fills the screen), supplier quotes and plan reminders (they open on the right tab or job), and anything about a whole page or a list.
+Left alone: emails (the conversation fills the screen), supplier quotes and plan reminders (they open on the right tab or job), TAFE sheets (many days at once), and anything about a whole page or a list.
 
 **Done means**
 1. Give someone a task on a job: they tap the notification, the job opens at that task with the spark around it, also when its list was folded.
@@ -46,7 +47,7 @@ Left alone: emails (the conversation fills the screen), supplier quotes and plan
 5. Tap a chat notification for an older message, and one in a thread: the spark runs around that message, no blue flash.
 6. Refresh after any of these: the page does not jump or spark again.
 
-Touches: `public/js/land-on.js`, `public/js/supabase-client.js`, `public/js/feed.js`, `public/js/report-replies.js`, `public/js/chat.js`, `public/css/chat.css`, `public/my-day.html`, `public/leads.html`, `public/tasks.html`, `public/settings.html`, `public/project.html` (the job search's task jump becomes `showJobTask`), one migration (`notification_link`, `create_notification`, links already sent), `docs/spec/A19-feeds-meetings-job-extras.md`
+Touches: `public/js/land-on.js`, `public/js/supabase-client.js`, `public/js/feed.js`, `public/js/report-replies.js`, `public/js/chat.js`, `public/js/notifications.js`, `public/js/waiting-on-us.js`, `public/css/chat.css`, `public/my-day.html`, `public/leads.html`, `public/tasks.html`, `public/settings.html`, `public/project.html` (the job search's task jump becomes `showJobTask`), one migration (`notification_link`, `create_notification`, links already sent), `docs/spec/A19-feeds-meetings-job-extras.md`
 
 Overlaps: items 197 (`my-day.html`, `project.html`), 205 (`my-day.html`, `meetings.html`), 206 and 208 (`feed.js`), all Cooper's and building or on the test site. 197 had no code yet, so this went first; it adds one attribute and a few lines to My Day.
 
