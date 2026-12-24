@@ -56,6 +56,15 @@
 12. **Older jobs** already at Client Handover or Ready to Invoice show from day one for missing photos, with who marked them read from the Activity log. The site report is only counted for work after 17 Dec 2026.
 13. The office can still move a job by hand on the board; it then shows on the list with what is missing.
 
+**Ready to invoice, at the top of the job (Cooper, 24 Dec 2026)**
+14. **One line above the tabs, so it is in sight on every tab, Invoices included:** a green "Ready to invoice" or a red "Not ready, 2 missing", then a tick or a cross for each: Complete, Photos, Site report, Materials, CCEW, Tasks, and the Disconnect and Reconnect sheets on those jobs. Mock-up `docs/mockups/218/ready-to-invoice.webp`. For Admin, Finance and Sales, on a job with a J number once anyone has worked on it; it goes when the job is fully invoiced or archived.
+    - **Tick:** done, with the count or who ("Photos 12"). **Amber:** not there but a reason was given; the reason shows on hover or a tap. **Cross:** missing with no reason.
+    - **Ready** means the job was marked complete and there is no cross. Amber counts as ready, because someone has answered for it, and the line says so: "Ready to invoice, 1 with a reason".
+    - Materials here ticks for parts from anywhere on the job (a site report, a PO or Stock), because all of them can be invoiced. Tasks is a cross for any open task due today or overdue.
+    - A tap goes to it: Photos opens Site Photos, CCEW its card, Materials the site reports. A cross also has Ask, the same draft as point 10.
+    - It works from what is on the job now (`job_wrapup_state`), so older jobs show it from day one and nobody ticks anything.
+    - It only tells: an invoice can still be made when it says not ready. Nothing on the invoice panels changes. It replaces point 1 of item 182's part A.
+
 **Not in this:** the Ask the crew button on the invoice panels and the first time score (item 182, next, reads the same table; check its plan against this first), knowing someone drove off without clocking out (no location tracking, item 6), any change to prices, stock or invoices.
 
 **Migration (number picked at build; SQL shown to Cooper before it runs on production):** tables `job_wrapups` and `job_wrapup_items` (a task row keeps its `job_tasks` id), with an index on every foreign key, RLS (active staff read, no direct writes, "Active staff only"). Functions: `job_wrapup_state(project)` (every line and the tasks to answer), `job_wrapup_sorted(item)` (pricing roles), `job_wrapup_save(project, answer, reasons)` (checks on the server that nothing is missing without a reason, ends the shift, moves the dates of tasks not done, moves the stage and writes the record in one step, all or nothing; only for someone with a shift on the job in the last 18 hours, or whose bar it is), `job_wrapups_owing()` (own bars), `job_wrapups_missing()` (pricing roles). `site_reports` and `site_report_save` are read only here, not changed. The lock is on the server too: a trigger on `time_entries` refuses the asked person ending an on-site shift on a job with a line still open; Admin edits and hours typed in later pass. Safe to run twice.
@@ -74,14 +83,15 @@
 - Tap Complete with no CCEW on the job: it is asked. Completed turns it green with no file, and the job's CCEW card says who ticked it. On another job Upload opens the file picker, a PDF goes on the job and the row turns green. Tap Not complete: the CCEW is not asked.
 - Complete on a disconnect and reconnect job with the Reconnect sheet unfinished: it is asked, the button opens the sheet, and finishing it turns the row green.
 - As sales, tap Ask on that line: a draft opens, change a word, Send. It is in the job's Feed and on the crew member's Home. They tap Like: it is still waiting. They write a reply: the line says Answered and the reply is on the job. Tap Sorted: it leaves the list and stays on the job. Ask, then Cancel: nothing was posted.
+- As sales, open a job marked complete with photos, a report with parts and a CCEW: the top reads Ready to invoice with a tick on each, on the Summary and on the Invoices tab. Open one with no photos and no reason: Not ready, 1 missing, a cross on Photos, and a tap opens Site Photos. As staff: the line is not there.
 
-Touches: `public/project.html` (one line), `public/js/supabase-client.js` (the clock-out step calls the new file), `public/js/job-wrapup.js` (new, the checkpoint and the bars), `public/js/site-reports-list.js`, `public/js/home-attention.js`, `public/js/home-tags.js`, `public/js/feed.js` (a Like does not answer a follow-up), `public/home.html`, `public/my-day.html`, one migration.
+Touches: `public/project.html` (two mounts), `public/js/job-ready-line.js` (new, the ready to invoice line), `public/js/supabase-client.js` (the clock-out step calls the new file), `public/js/job-wrapup.js` (new, the checkpoint and the bars), `public/js/site-reports-list.js`, `public/js/home-attention.js`, `public/js/home-tags.js`, `public/js/feed.js` (a Like does not answer a follow-up), `public/home.html`, `public/my-day.html`, one migration.
 
 Overlaps: item 219 (Cooper, ready to build: the same clock-out steps, goes first), item 197 (Cooper, building in `claude/optimistic-hopper-t6vejy`: `my-day.html`, `home.html`, the job page, and what opens the Site report at clock-out), items 204 to 208 (Cooper, building in `claude/amazing-bell-713nkd`: `home.html`, `home-attention.js`, `home-tags.js`, `feed.js`), item 165 (Jasper, building: `my-day.html`), item 217 (Cooper: Home and the job page). Items 169, 198 and 202 change the Site report, which this only reads. Start once 197, 206, 208 and 217 are on `staging`.
 
 Kind: feature into `staging`; migration yes; RLS yes (two new tables); no prices or invoices, and pay rules do not change, but it changes when a shift can be ended, so hours are checked closely.
 
-Size: large, 5 to 7 hours of chat build time, two PRs (the lock and the record, then the office list with Ask and Sorted).
+Size: large, 6 to 8 hours of chat build time, two PRs (the lock and the record, then the office list with Ask and Sorted, and the ready to invoice line).
 
 Test on staging: staff@staging.test on a phone clocks in and out of a do and charge job, taps Complete, then tries a reason, and closing the app part way; sales@staging.test opens Home and the job. No keys needed (typing the report works without AI).
 
