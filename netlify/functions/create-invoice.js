@@ -33,7 +33,7 @@ const { priceInvoiceItems, commercialAgreementRow, adjustWarehouseStockAdmin, r2
 const { rateCardFor } = require('./_shared/rate-cards');
 const { logInvoiceEvent } = require('./_shared/invoice-events');
 const { creditNewInvoice } = require('./_shared/lead-rewards');
-const { forceServicePrices } = require('./_shared/service-jobs');
+const { setServicePrices } = require('./_shared/service-invoice-prices');
 const { takeWaitingCredits, moneyText } = require('./_shared/credit-room');
 
 exports.handler = async (event) => {
@@ -45,7 +45,7 @@ exports.handler = async (event) => {
   if (!auth) {
     return { statusCode: 403, body: JSON.stringify({ error: 'Not authorized' }) };
   }
-  const { supabaseAdmin, user } = auth;
+  const { supabaseAdmin, user, role } = auth;
 
   const undo = { supabaseAdmin: null, invoiceId: null, usageIds: [], stock: [], added: [] };
   try {
@@ -64,8 +64,10 @@ exports.handler = async (event) => {
     // and added on top of whatever labour / materials the claim carries.
     // Labour tiers at the job's surcharge level (item 46); a commercial agreement (item 48) is not in
     // the $/hr: it is one minus line per claim on the labour lines, worked out here, never sent by the panel.
-    // A price list job (item 109): its sheet's lines go on at the price list price, whatever was sent.
-    await forceServicePrices(supabaseAdmin, projectId, claims);
+    // A price list job (item 109): its sheet's lines go on at the price list price; only Admin and
+    // Finance can type another (item 213, _shared/service-invoice-prices.js).
+    const servicePrices = await setServicePrices(supabaseAdmin, projectId, claims, { role, stageName: (id) => (allCentres || []).find(cc => cc.id === id)?.name || '' });
+    if (servicePrices.error) return { statusCode: 400, body: JSON.stringify({ error: servicePrices.error }) };
     const rateCard = await rateCardFor(supabaseAdmin, projectId);
     let agreementTotal = 0;
     const pricedClaims = await Promise.all(claims.map(async (c) => {
@@ -408,7 +410,7 @@ exports.handler = async (event) => {
     // created for the (likely common) case of a client who just pays by
     // bank transfer and never clicks the button at all.
 
-    await logInvoiceEvent(supabaseAdmin, { invoiceId: insertedInvoice.id, kind: 'created', actorId: user.id, detail: `${claimLabel || 'Invoice'}: ${claimRows.length} stage${claimRows.length === 1 ? '' : 's'}` });
+    await logInvoiceEvent(supabaseAdmin, { invoiceId: insertedInvoice.id, kind: 'created', actorId: user.id, detail: `${claimLabel || 'Invoice'}: ${claimRows.length} stage${claimRows.length === 1 ? '' : 's'}${servicePrices.words.length ? `, price list price changed (${servicePrices.words.join('; ')})` : ''}` });
 
     // A lead reward credit the client it is billed to has waiting comes off this invoice by itself (item
     // 74b part 2). Never throws, and does nothing for a client with no credit waiting.

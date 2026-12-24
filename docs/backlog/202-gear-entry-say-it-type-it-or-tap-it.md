@@ -1,8 +1,10 @@
 # 202. Gear entry: say it, type it or tap it, in the Site report
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. Screens only, after item 197, in the same chat.
+**Status:** Building in `claude/optimistic-hopper-t6vejy`.
 
-**Stage:** ready to build
+**Stage:** building
+
+**By:** Cooper
 
 **Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: that every way in ends in `addLine`, that the save, prices and counts are untouched, and that nothing is added twice. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
 
