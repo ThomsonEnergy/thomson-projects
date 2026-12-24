@@ -1,8 +1,8 @@
 # 213. Price list job: a typed invoice price sticks
 
-**Status:** Building in `claude/peaceful-bell-7aw2hz` (bug fix).
+**Status:** Built 24 Dec 2026 (Jasper), live on `main` (PR 1313). Written up in `docs/spec/item-109-price-list-jobs.md`.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Jasper
 

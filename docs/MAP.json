@@ -1811,6 +1811,7 @@
 ["_shared/push-invoice-to-xero","_shared/invoice-events","u"],
 ["_shared/service-invoice-prices","_shared/invoice-events","u"],
 ["_shared/update-invoice-in-xero","_shared/invoice-events","u"],
+["_shared/service-invoice-prices","_shared/invoice-items","u"],
 ["_shared/portal-data","_shared/job-actuals","u"],
 ["_shared/approve-variation","_shared/job-plan","u"],
 ["_shared/create-job-from-quote","_shared/job-plan","u"],

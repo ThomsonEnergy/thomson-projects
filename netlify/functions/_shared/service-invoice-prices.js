@@ -17,17 +17,20 @@
 //     role        the caller's role (requirePricingRole)
 //     savedLines  the invoice's own lines before this save (invoice_line_items rows); none on a new invoice
 //     stageName   (costCentreId) => the stage's name, for the history words
-//   -> { error } when a price sent is not a price, else { words }: one phrase for each price list price
+//   -> { error } when a price sent is not a price (or a prebuild is not named by one id), else { words }: one phrase for each price list price
 //      this save changed ("Remove and refit solar panels on Reconnection: $64.00 to $70.00 each")
 
 const { forceServicePrices } = require('./service-jobs');
 const { FINANCE_ROLES } = require('./require-finance-role');
 const { moneyText } = require('./invoice-events');
+const { r2 } = require('./invoice-items');
 
-const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const MAX_PRICE = 1000000;
 
 async function setServicePrices(admin, projectId, claims, { role, savedLines = [], stageName = () => '' } = {}) {
+  // a prebuild is named by one id: anything else (a list) would be read one way here and another when priced
+  const odd = (claims || []).some((c) => ((c && Array.isArray(c.items) && c.items) || []).some((it) => it && it.kind === 'prebuild' && typeof it.prebuildId !== 'string'));
+  if (odd) return { error: 'A prebuild on this invoice is not one from the library.' };
   const probe = (claims || []).map((c) => ({
     costCentreId: c && c.costCentreId,
     items: ((c && Array.isArray(c.items) && c.items) || []).map((it) => (it && it.kind === 'prebuild' ? { kind: 'prebuild', prebuildId: it.prebuildId } : null)),

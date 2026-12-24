@@ -225,7 +225,10 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
       invoicedAmount: r2(Math.max(0, (Number(c.invoiced_amount) || 0) - b.itemInvoiced - sm8CoveredInvoiced(c, sm8Cover && sm8Cover.covers_to))),
       labourLines: b.labourLines,
       materialLines: b.materialLines.map(m => ({ ...m, unitPrice: r2(m.unitCost * (1 + markupPercent / 100)) })),
-      serviceItems: priceList ? (service.byCentre[c.id] || []).filter(s => includeBilled || !s.invoiced) : [],
+      // a billed one carries what its invoices hold for it (billedAmount): the price each can differ from the price list (item 213)
+      serviceItems: priceList ? (service.byCentre[c.id] || []).filter(s => includeBilled || !s.invoiced).map(s => (s.invoiced
+        ? { ...s, billedAmount: r2((invItems || []).filter(i => i.kind === 'prebuild' && i.cost_centre_id === c.id && i.prebuild_id === s.prebuildId).reduce((t, i) => t + (Number(i.labour_amount) || 0) + (Number(i.material_amount) || 0), 0)) }
+        : s)) : [],
       servicePrices: priceList ? Object.fromEntries(service.lines.map(l => [l.prebuildId, ((service.byCentre[c.id] || []).find(s => s.prebuildId === l.prebuildId) || {}).unitPrice || 0])) : {},
     };
   });

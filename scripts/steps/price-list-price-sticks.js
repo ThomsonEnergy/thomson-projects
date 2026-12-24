@@ -17,17 +17,18 @@ module.exports = async (page, { base, shot }) => {
   const priceBox = (p, stage) => p.locator(`#ia-centres [data-ci]:has-text("${stage}") tr:has-text("${PANELS}") .ia-item-price`).first();
   const openEdit = async (p, job) => {
     await p.goto(`${base}/project.html?id=${job}&tab=invoices`, { waitUntil: 'networkidle' });
-    await p.locator('[data-invoice-id]').first().click();
+    await p.locator('.open-invoice-btn:visible').first().click();
     await p.waitForSelector('#ip-card #ip-edit');
     await p.click('#ip-edit');
     await p.waitForSelector('.ia-item-price');
   };
 
   let refused = '';
-  page.on('response', async (r) => { if (r.status() >= 400 && /netlify\/functions/.test(r.url())) refused = `${r.url().split('/').pop()}: ${await r.text().catch(() => '')}`; });
+  const watch = (p) => p.on('response', async (r) => { if (r.status() >= 400 && /netlify\/functions/.test(r.url())) refused = `${r.url().split('/').pop()}: ${await r.text().catch(() => '')}`; });
+  watch(page);
 
   await clean();
-  let sales = null;
+  let sales = null, salesPage = null;
   try {
     // A no-quote job made a Disconnect and reconnect job, 24 panels counted on its sheet
     const job = await page.evaluate(async (panels) => {
@@ -78,6 +79,8 @@ module.exports = async (page, { base, shot }) => {
     // 3. Sales: the box is locked, and saving another change keeps the price
     sales = await page.context().browser().newContext({ viewport: { width: 1280, height: 800 } });
     const sp = await sales.newPage();
+    watch(sp);
+    salesPage = sp;
     await sp.goto(`${base}/login.html`, { waitUntil: 'load' });
     await sp.fill('#email', 'sales@staging.test');
     await sp.fill('#password', process.env.SMOKE_PASSWORD || 'StagingOnly-TEops-2026');
@@ -92,5 +95,5 @@ module.exports = async (page, { base, shot }) => {
     const after = (await lines(job)).find(x => x.description === PANELS && x.cost_centres.name === 'Reconnection');
     check(Number(after.unit_price) === 70 && Number(after.quantity) === 20, `Sales saved a quantity and the price stayed: ${JSON.stringify(after)}`);
     await shot('done');
-  } catch (err) { throw new Error(refused ? `${refused} (${err.message.split('\n')[0]})` : err.message); } finally { if (sales) await sales.close().catch(() => {}); await clean(); }
+  } catch (err) { if (salesPage && process.env.SMOKE_SALES_SHOT) await salesPage.screenshot({ path: process.env.SMOKE_SALES_SHOT, fullPage: true }).catch(() => {}); throw new Error(refused ? `${refused} (${err.message.split('\n')[0]})` : err.message); } finally { if (sales) await sales.close().catch(() => {}); await clean(); }
 };
