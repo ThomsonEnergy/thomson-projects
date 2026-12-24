@@ -3,11 +3,11 @@
 // the posts load when it is opened.
 //   homeFeed({ myUserId, isAdmin, onRead }) gives back { open, answered, showLatest }
 //     open(again)              shows the feed; opened before, it reads it again only when that is due
-//     answered(postId)         a reply went on that post from the tags tile: read again now, or for a closed
+//     answered(postId)         a reply or a like went on that post from the tags tile: read again now, or for a closed
 //                              tile when it is next opened
 //     showLatest({ keep })     what the closed tile says. keep: a refresh, so when the read fails what is
 //                              on screen stays
-//     onRead()                 runs each time the posts are on screen, a comment just sent included
+//     onRead()                 runs each time the posts are on screen, a comment just sent included, and after a like
 // Who calls it: home.html. Needs supabase-client.js, js/home-tiles.js and js/feed.js (fetched here).
 // Reads feed_posts. Remembers on this device, per person, the newest post they have had on screen.
 if (!homeTiles.isPhone()) loadFeed().catch(() => {}); // a laptop needs it, so it comes with the page
@@ -19,7 +19,7 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
 
   function load(quiet) {
     loadedAt = 0; // until onDrawn
-    loading = renderFeedList(list, { myUserId, isAdmin, onDrawn }, { quiet }).finally(() => { loading = null; });
+    loading = renderFeedList(list, { myUserId, isAdmin, onDrawn, onLiked: onRead }, { quiet }).finally(() => { loading = null; });
     return loading;
   }
   // The posts are on screen: they are read, so the closed tile starts counting from the newest one.
@@ -40,7 +40,7 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
       list.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
       return;
     }
-    if (loading) { await loading; return; }
+    if (loading) { await loading; if (!again) return; } // again: that read may have missed what was just saved
     // due: a minute old, did not load, or misses the post on the closed tile
     const due = again || Date.now() - loadedAt > 60000 || (latestId && !list.querySelector(`[data-post-id="${latestId}"]`));
     if (due) await load(true);

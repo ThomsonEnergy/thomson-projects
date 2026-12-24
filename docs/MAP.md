@@ -1134,8 +1134,9 @@ In square brackets: the caller checks the file names (none means it is public by
 - **employee_contracts**: writes: js/staff-editor.js; reads: js/home-attention.js, onboarding.html, staff.html
 - **energy_plan_sync_runs**: writes: fn sync-energy-plans-background; reads: fn sync-energy-plans, project.html
 - **energy_plans**: writes: fn sync-energy-plans-background; reads: project.html
+- **feed_comment_likes**: reads: js/feed.js
 - **feed_comments**: writes: js/feed.js, js/home-tags.js; reads: project.html
-- **feed_likes**: writes: js/feed.js
+- **feed_likes**: reads: js/feed.js
 - **feed_mentions**: writes: js/feed.js, js/home-tags.js
 - **feed_post_photos**: reads: js/feed.js
 - **feed_posts**: writes: js/feed.js; reads: fn generate-invoice-notes, js/home-feed.js, project.html

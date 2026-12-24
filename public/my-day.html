@@ -130,7 +130,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=198"></script>
+  <script src="/js/supabase-client.js?v=199"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/clock-activity.js?v=2"></script>
   <script src="/js/tafe-day.js?v=1"></script>
@@ -519,7 +519,7 @@
 
       // Time for paperwork today: how many tags are waiting for an answer
       if ((assignments || []).some(a => a.assignment_date === todayStrVal && ['maintenance', 'admin', 'office'].includes(a.block_type))) {
-        loadJsOnce('/js/home-tags.js?v=1', () => typeof tagsToAnswerLine === 'function').then(() => tagsToAnswerLine(document.getElementById('tags-to-answer'))).catch(() => {});
+        loadJsOnce('/js/home-tags.js?v=2', () => typeof tagsToAnswerLine === 'function').then(() => tagsToAnswerLine(document.getElementById('tags-to-answer'))).catch(() => {});
       }
 
       const days = [];
