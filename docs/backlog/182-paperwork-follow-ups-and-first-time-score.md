@@ -1,6 +1,6 @@
-# 182. Job sign-off record on the employee card
+# 182. Job sign-off record
 
-**Status:** Draft PR. Waits on the staff notice.
+**Status:** Draft PR 1389.
 
 **Stage:** waiting on you
 

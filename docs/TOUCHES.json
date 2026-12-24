@@ -216,5 +216,6 @@
 "218": {"files":["public/js/job-tiles.js","public/project.html","public/js/job-ready-pill.js","public/js/supabase-client.js","public/js/job-wrapup.js","public/js/site-reports-list.js","public/js/home-attention.js","public/js/home-tags.js","public/js/feed.js","public/home.html","public/my-day.html"],"size":"large, 6 to 8 hours of chat build time, two PRs (the lock and the record, then the office list with Ask, and the ready to invoice pill)."},
 "219": {"files":["public/js/site-swap.js","public/js/clock-activity.js","public/js/job-quick-bar.js","public/js/hold-confirm.js","public/js/supabase-client.js","public/css/job-tiles.css","public/home.html","public/my-day.html","public/project.html"],"size":"medium, 2 to 3 hours of chat build time, one PR."},
 "220": {"files":["public/js/supabase-client.js","public/js/clock-activity.js"],"size":"small, under an hour of chat build time, one PR (a guess until it is planned)."},
-"221": {"files":["public/timesheets.html","public/js/signoff-office.js","public/js/site-reports-list.js"],"size":"small, about an hour of chat build time, one PR."}
+"221": {"files":["public/timesheets.html","public/js/signoff-office.js","public/js/site-reports-list.js"],"size":"small, about an hour of chat build time, one PR."},
+"222": {"files":["public/js/signoff-office.js","public/js/job-ready-pill.js","public/js/job-wrapup.js","public/js/site-reports-list.js","public/js/home-attention.js","public/home.html","public/project.html","public/my-day.html","supabase/migrations/20270302100000_happy_with_reason.sql"]}
 }

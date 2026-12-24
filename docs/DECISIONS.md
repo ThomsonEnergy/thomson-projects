@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
+- 25 Dec 2026 (Cooper): item 222: "Happy with that" on Home and the pill puts a good reason away for the whole office; left alone it leaves Home after 2 working days. No materials with a reason is green at clock-out. Backlog 222.
 - 25 Dec 2026 (Cooper): yes to item 218's database change on the test site. Merged into `staging` (PR 1383), sign-offs there start from 25 Dec. Not live before item 220.
 - 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221, on `staging` (PR 1386). Backlog 221. Not live before item 220.
 - 25 Dec 2026 (Cooper): item 182 (job sign-off record on the employee card) is built in a draft PR. It stays off `staging` until the staff notice is changed and 14 days old. Backlog 182.
