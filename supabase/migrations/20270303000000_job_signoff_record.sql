@@ -28,7 +28,7 @@ alter table public.company_settings add constraint signoff_targets_make_sense
 comment on column public.company_settings.signoff_record_from is 'Item 182: sign-offs count on a person''s record from this day.';
 update public.company_settings set signoff_record_from = public.sydney_today() + 1 where id = 1 and signoff_record_from is null;
 
-alter table public.job_wrapup_asks add column if not exists not_counted_by uuid references public.profiles(id) on delete set null;
+alter table public.job_wrapup_asks add column if not exists not_counted_by uuid references public.profiles(id) on delete set null; -- second link ok: nothing embeds profiles from here
 alter table public.job_wrapup_asks add column if not exists not_counted_at timestamptz;
 comment on column public.job_wrapup_asks.not_counted_at is 'Item 182: taken out of the person''s sign-off score by Admin or Finance.';
 create index if not exists idx_job_wrapup_asks_not_counted_by on public.job_wrapup_asks (not_counted_by);
