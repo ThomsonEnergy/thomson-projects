@@ -1316,7 +1316,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
         </div>
         <div id="lb-msg" style="position:absolute; top:calc(env(safe-area-inset-top, 0px) + 64px); left:16px; right:16px; text-align:center; color:#fca5a5; font-size:13px;"></div>` : ''}
     `;
-    if (zoom) zoom.photo(overlay.querySelector('img'));
+    zoom?.photo();
     overlay.querySelector('#lb-close').addEventListener('click', close);
     overlay.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); step(+b.dataset.step); }));
     const nameEl = overlay.querySelector('#lb-name');
@@ -1400,7 +1400,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
   document.body.appendChild(overlay);
   loadJsOnce('/js/photo-zoom.js?v=1', () => typeof wirePhotoZoom === 'function').then(() => {
     zoom = wirePhotoZoom(overlay);
-    zoom.photo(overlay.querySelector('img'));
+    zoom.photo();
   }).catch(() => {});
 }
 

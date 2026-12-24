@@ -4,7 +4,7 @@
 //   photo, and minus, plus and Fit sit in the top left corner.
 //   Phone: pinch zooms the photo (not the page), double tap zooms in or back to fit, drag moves it.
 // wirePhotoZoom(overlay) returns:
-//   photo(img)   the photo now showing: starts at fit, and puts the buttons back after a redraw
+//   photo()      call after each redraw: picks up the photo now showing, starts it at fit, puts the buttons back
 //   used()       true when the touch or drag just made moved or zoomed the photo: not a swipe, not a tap to close
 // Transform only, never the layout. The PDF viewer and Mark up scroll a page instead and keep their own
 // zoom (wirePinchZoom in supabase-client.js). Reads and writes no tables.
@@ -43,7 +43,7 @@ function wirePhotoZoom(overlay) {
   }
 
   // Zoom to `to`, taking what was under `from` to `at` (the same point unless two fingers moved).
-  function zoomTo(to, from, at = from, ease = false) {
+  function zoomTo(to, from, ease = false, at = from) {
     to = Math.min(MAX, Math.max(1, Math.round(to * 1e4) / 1e4)); // rounded, so zooming back out lands on exactly 1
     const o = overlay.getBoundingClientRect();
     const cx = o.left + img.offsetLeft + img.offsetWidth / 2, cy = o.top + img.offsetTop + img.offsetHeight / 2;
@@ -53,13 +53,11 @@ function wirePhotoZoom(overlay) {
     show(ease);
   }
   const middle = () => { const o = overlay.getBoundingClientRect(); return [o.left + o.width / 2, o.top + o.height / 2]; };
-  const inOrFit = (at) => zoomTo(scale > 1 ? 1 : DOUBLE, at, at, true);
+  const inOrFit = (at) => zoomTo(scale > 1 ? 1 : DOUBLE, at, true);
 
   function measure() {
-    const p = [...fingers.values()];
-    if (!p.length) return null;
-    if (p.length === 1) return { mid: p[0], spread: 0 };
-    return { mid: [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2], spread: Math.max(1, Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1])) };
+    const [a, b = a] = fingers.values(); // one finger: its own middle, spread always 1
+    return a && { mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], spread: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])) };
   }
 
   // Capture phase: used() is right by the time the viewer's own swipe handler asks.
@@ -80,7 +78,7 @@ function wirePhotoZoom(overlay) {
     const now = measure();
     if (fingers.size > 1 || scale > 1) {
       if (!tap) used = true;
-      zoomTo(fingers.size > 1 ? scale * now.spread / last.spread : scale, last.mid, now.mid);
+      zoomTo(scale * now.spread / last.spread, last.mid, false, now.mid);
     }
     last = now;
   }, true);
@@ -111,31 +109,35 @@ function wirePhotoZoom(overlay) {
     zoomTo(scale * Math.exp(-turn), [e.clientX, e.clientY]);
   }, { passive: false });
 
+  if (hasMouse.matches) {
+    bar = document.createElement('div');
+    bar.style.cssText = 'position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); left:12px; display:flex; gap:6px;';
+    const btn = 'type="button" class="secondary" style="justify-content:center; height:36px; min-width:36px; padding:0 10px;"';
+    bar.innerHTML = `<button ${btn} data-zoom="out" aria-label="Zoom out" title="Zoom out">&minus;</button>
+      <button ${btn} data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button ${btn} data-zoom="fit" title="Back to the whole photo">Fit</button>`;
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-zoom]');
+      if (b) zoomTo({ in: scale * STEP, out: scale / STEP, fit: 1 }[b.dataset.zoom], middle(), true);
+    });
+  }
+
   // The photo's box changes when it loads and when the phone turns: keep it in reach.
-  const resized = new ResizeObserver(() => show(false));
+  // It also fires when the viewer closes: let go of the page then.
+  const resized = new ResizeObserver(() => {
+    if (overlay.isConnected) { show(false); return; }
+    resized.disconnect();
+    whoPinches();
+  });
 
   return {
     used: () => used,
-    photo(el) {
+    photo() {
       resized.disconnect();
-      img = el;
+      img = overlay.querySelector('img');
       scale = 1; x = y = 0; downs = 0;
       fingers.clear(); lastTap = tap = null;
-      bar = null;
-      if (hasMouse.matches) {
-        bar = document.createElement('div');
-        bar.style.cssText = 'position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); left:12px; display:flex; gap:6px;';
-        const btn = 'justify-content:center; background:rgba(51,65,85,0.8); color:#fff; border:none; height:36px; min-width:36px; padding:0 10px; border-radius:8px; font-size:16px; cursor:pointer;';
-        bar.innerHTML = `<button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out" style="${btn}">&minus;</button>
-          <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in" style="${btn}">+</button>
-          <button type="button" data-zoom="fit" title="Back to the whole photo" style="${btn} font-size:13px;">Fit</button>`;
-        bar.addEventListener('click', (e) => {
-          const b = e.target.closest('[data-zoom]');
-          if (!b) return;
-          zoomTo({ in: scale * STEP, out: scale / STEP, fit: 1 }[b.dataset.zoom], middle(), middle(), true);
-        });
-        overlay.appendChild(bar);
-      }
+      if (bar) overlay.appendChild(bar);
       whoPinches();
       resized.observe(img);
       show(false);
