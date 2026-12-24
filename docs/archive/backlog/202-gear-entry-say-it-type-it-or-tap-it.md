@@ -1,10 +1,17 @@
 # 202. Gear entry: say it, type it or tap it, in the Site report
 
-**Status:** Building in `claude/optimistic-hopper-t6vejy`.
+**Status:** Built 24 Dec 2026 and on `staging`, spec A54. Waiting for Cooper's test and his release.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
+
+**Slips fixed against the real code (24 Dec 2026):**
+- Pick from a list is in `js/task-panel.js` (item 201 moved the task box there), not `js/job-tasks.js`. The word reading is its own file, `js/gear-words.js`, so `npm run check` can test it on 64 real part names.
+- Words the tiles know are read on the phone first, and go in with no signal and no AI key. Anything else goes to the sorter, as planned.
+- The From buttons sit as one small row under Say it and Photo. Mock-up picture 6 did not show them.
+- A detail with no button for it ("3 pole" on an RCBO, a brand Stock does not have) is asked about, never dropped.
+- Words left in the box or an open question stop the save with a plain message, so nothing said is lost.
 
 **Check this plan before building (Cooper, 23 Dec 2026).** It was planned on Opus 5.6 at medium effort and is to be built at high or above, so read it as a careful draft, not as settled fact. Before writing any code: read the pages, functions and tables it names on `staging`, and check that the files are right, nothing on the live page is missing, the figures and sums still hold, and the Done means can really be clicked. Look hardest at: that every way in ends in `addLine`, that the save, prices and counts are untouched, and that nothing is added twice. Fix small slips in this file and carry on. If something changes what people see, a price, stock or hours, tell Cooper in plain words and wait for his answer. What he decided stands.
 
@@ -51,7 +58,7 @@ Item 197 puts the Gear used button on the job page. This item changes what part 
 
 Overlaps: item 169 (Jasper, on `staging`): starts from its copy. Items 201 and 197 first. Items 203 and 198 (Jasper) change the same file after this one.
 
-Touches: `public/js/site-report.js`, new `public/js/gear-tiles.js`, `public/js/job-tasks.js` (Pick from a list)
+Touches: `public/js/site-report.js`, `public/js/say-it.js`, `public/js/task-panel.js`, `public/js/job-onsite.js`, new `public/js/gear-tiles.js`, `public/js/gear-words.js`, `public/css/gear-tiles.css`, `scripts/gear-words-check.js`, `scripts/check.js`
 
 Kind: feature into `staging`; migration no; money, stock and payroll no (the save is not touched).
 

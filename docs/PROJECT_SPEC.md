@@ -77,6 +77,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A51. Show password eye in every password box (backlog item 194, built 23 Dec 2026, no migration)](spec/A51-show-password-eye.md)
 - [A52. Timesheets: your own week made plain, and a check on days over 12 hours (backlog items 199 and 200, built 24 Dec 2026, no migration)](spec/A52-own-week-and-over-12-hours.md)
 - [A53. Job page around the crew's day, Before you leave on Home, My Day and Stock on a phone (backlog item 197, built 24 Dec 2026, migration 20270221000000)](spec/A53-job-page-around-the-crews-day.md)
+- [A54. Gear entry: say it, type it or tap it (backlog item 202, built 24 Dec 2026, no migration)](spec/A54-gear-entry-say-it-type-it-or-tap-it.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 
