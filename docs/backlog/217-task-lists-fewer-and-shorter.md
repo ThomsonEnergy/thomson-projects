@@ -1,8 +1,8 @@
 # 217. Task lists on a job: fewer, shorter, and Before you leave written by the AI
 
-**Status:** Approved 24 Dec 2026 (Cooper). Ready to build. Reworks items 201 and 197, which are on `staging` and not live yet.
+**Status:** Building in `claude/funny-pascal-6xxy74` (approved 24 Dec 2026, Cooper). Goes ahead of item 165 on his word.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
@@ -103,7 +103,7 @@ One row drag for all the lists: `task-drag.js` is `homeDragRows` made general, n
 - On the job plan, drag a bar to the right edge and hold: the weeks scroll and it lands on the day shown. A booking dragged on the Schedule still scrolls as before.
 - Tick "Silicone" and "Label the board", then write the invoice's Work completed note: only the label is in it.
 
-Overlaps: items 201 and 197 (on `staging`, Cooper): this starts from their copy. Draft PRs 1158 and 877 (Jasper) also change `home.html`, `my-day.html` and `tasks.html`, in other parts. No other branch is on the task files.
+Overlaps: Jasper's item 165 (`claude/vigilant-cannon-x955i5`) changes three lines of `my-day.html` (the script number and the sheet button); this build leaves those alone, note left on his item. Items 201 and 197 (on `staging`, Cooper): this starts from their copy. Draft PRs 1158 and 877 (Jasper) also change `home.html`, `my-day.html` and `tasks.html`, in other parts. No other branch is on the task files.
 
 Touches: `public/js/job-tasks.js`, `public/js/task-core.js`, `public/js/task-panel.js`, `public/js/job-today.js`, `public/css/tasks.css`, `public/css/job-today.css`, `public/tasks.html`, `public/my-day.html`, `public/home.html`, `public/project.html` (version numbers only), new `public/js/task-drag.js`, `public/js/motion.js`, `public/js/schedule-menu.js`, `public/js/schedule-week.js`, `public/js/schedule-find-job.js`, `public/schedule.html`, `public/js/home-edit.js`, `public/js/gear-tiles.js`, `public/js/jobs-columns-panel.js`, `public/js/plan-chart.js`, new `netlify/functions/job-pack.js` with `netlify/functions/_shared/job-pack-read.js` and `agents/prompts/job-pack.js`, `netlify/functions/sort-job-task.js`, `netlify/functions/_shared/job-task-sort.js`, `agents/prompts/sort-job-task.js`, `netlify/functions/remind-before-leaving.js`, `netlify/functions/generate-invoice-notes.js`, `netlify/functions/analyze-meeting-background.js`, `netlify/functions/_shared/ai-actions.js`, one migration
 
