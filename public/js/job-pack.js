@@ -25,7 +25,8 @@
   }
   // The line it came from, when the words are not the whole of it, or the task a line of gear sits under
   function fromOf(r) {
-    const from = r.whole ? r.parent && T.titleOf(r.parent) : T.titleOf(r.task);
+    const same = T.titleOf(r.task).toLowerCase() === r.things.join(', ').toLowerCase(); // a part that gets fitted is its own line
+    const from = r.whole || same ? r.parent && T.titleOf(r.parent) : T.titleOf(r.task);
     return from ? `From: ${escapeHtml(from)}` : '';
   }
   function rowHtml(r, { from = false, hold = false } = {}) {

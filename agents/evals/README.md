@@ -17,4 +17,4 @@ Sets today: `postie/` (filing and labels: 6 cases, the GCW dispute emails that w
 
 `sort-job-task/` (the Add task screen, items 201 and 217): 13 things a person might say, sorted into a task, its subtasks and things to bring. The code checks run anywhere, the model cases with `ANTHROPIC_API_KEY` set.
 
-`job-pack/` (Before you leave, item 217): 74 checklist lines, most of them real ones from the crew's lists, and what to pack from each. Asked 40 at a time, as the function does. A wrong extra is worse than a miss, so those are counted at the end.
+`job-pack/` (Before you leave, item 217): 78 checklist lines, most of them real ones from the crew's lists, and what to pack from each. Asked 40 at a time, as the function does. A wrong extra is worse than a miss, so those are counted at the end.
