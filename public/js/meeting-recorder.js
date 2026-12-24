@@ -66,13 +66,21 @@ async function maiRefresh(meetingId, reload) {
   await maiFindWaiting(mine);
   if (mai === mine && !mine.rec && !mine.busy) maiRender();
 }
-// Whether the recording on a meeting is this one: its file is named after the moment it started (item 216)
-const maiHas = (m, recId) => recId !== 'old' && (m.audio_path || '').startsWith(`${m.id}/${recId}-`);
+// Whether a meeting already has this waiting recording, whole (item 216): the file it points at is named after
+// the moment this one started, is really there, and is the same size. Only then may this device's copy go.
+async function maiHas(m, w) {
+  const [folder, name] = (m.audio_path || '').split('/');
+  if (w.id === 'old' || !name || folder !== m.id || !name.startsWith(`${w.id}-`)) return false;
+  const { data } = await supabaseClient.storage.from('meeting-audio').list(m.id, { search: name });
+  const file = (data || []).find(f => f.name === name);
+  return !!(file && file.metadata && file.metadata.size === w.blob.size);
+}
 // A waiting one the meeting already has (the signal dropped before the app heard so): its line goes, and it is
 // written up if nothing has started that yet.
 async function maiSettle(mine) {
-  const m = mine.meeting, w = mine.waiting.find(x => !x.sending && maiHas(m, x.id));
-  if (!w) return;
+  const m = mine.meeting, w = mine.waiting.find(x => (m.audio_path || '').startsWith(`${m.id}/${x.id}-`));
+  if (!w || w.sending || !await maiHas(m, w)) return;
+  if ((maiHolds(m.id, w.id) || {}).sending) return; // Write it up was pressed meanwhile
   maiLetGo(m.id, w.id);
   await maiClearRecording(m.id, w.id);
   await maiFindWaiting(mine);
@@ -208,13 +216,14 @@ function maiIdleHtml() {
   return `
     <h2 style="margin-top:0;">Record and write up</h2>
     ${err}
+    ${hasAudio && !hasTranscript && !m.ai_status ? '<div class="success-box" style="margin:0 0 12px;">The recording is saved, but it has not been written up yet. Press "Transcribe the saved recording" to start.</div>' : ''}
     <p class="subtitle" style="margin-top:0;">Record the meeting here and AI will transcribe it, write up the notes and draft the follow-up tasks (who said they would do what, and by when). You check and fix everything before anything is saved. ${jobs.length ? `It will only look at the ${jobs.length} job${jobs.length === 1 ? '' : 's'} linked above.` : '<strong>Link the jobs you will talk about above first</strong> so it can match tasks to them.'}</p>
     ${maiWaitingHtml()}
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" id="mai-record">&#9679; Record meeting</button>
       <button type="button" class="secondary" id="mai-upload-btn">Upload a recording</button>
       <button type="button" class="secondary" id="mai-paste-btn">Paste a transcript</button>
-      ${hasTranscript ? `<button type="button" class="secondary" id="mai-analyse">${m.ai_status === 'error' ? 'Try the AI write-up again' : 'Run the AI write-up'}</button>` : (hasAudio ? `<button type="button" class="secondary" id="mai-retranscribe">Transcribe the saved recording again</button>` : '')}
+      ${hasTranscript ? `<button type="button" class="secondary" id="mai-analyse">${m.ai_status === 'error' ? 'Try the AI write-up again' : 'Run the AI write-up'}</button>` : (hasAudio ? `<button type="button" class="secondary" id="mai-retranscribe">Transcribe the saved recording${m.ai_status ? ' again' : ''}</button>` : '')}
       <input type="file" id="mai-file" accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg,.aac" style="display:none;" />
     </div>
     <p class="subtitle" style="margin:10px 0 0; font-size:12px;">Tell everyone it is being recorded. Keep this page open and the screen on while recording.</p>`;
@@ -413,7 +422,7 @@ async function maiProcessAudio(w, ext) {
     await maiTranscribe(m); // left meanwhile: written up all the same, and shown if they came back
     await maiRefresh(m.id, true);
   };
-  if (w.id && maiHas(m, w.id)) return landed(); // it arrived last time, only the answer was lost
+  if (w.id && await maiHas(m, w)) return landed(); // it arrived last time, only the answer was lost
   if (m.audio_path || (m.transcript || []).length || m.ai_draft) {
     if (mai !== mine) return stop(taken); // nobody here to ask: it waits
     if (!say('This meeting already has a recording or a write-up. This one takes its place, and the old one is deleted.')) return stop();
