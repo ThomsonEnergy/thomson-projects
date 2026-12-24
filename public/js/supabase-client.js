@@ -3625,9 +3625,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   const todayKey = sydneyDateKey(new Date());
   const todaysEntries = (recentEntries || []).filter(r => sydneyDateKey(new Date(r.clock_in)) === todayKey);
   const breakAlreadyLogged = todaysEntries.some(r => r.break_taken !== null && r.break_taken !== undefined);
-  // Overnight-stay is asked once per (day, job) - a mobilisation job
-  // usually runs several consecutive days, so this only needs answering
-  // once per day even if it's clocked in and out of more than once.
+  // The overnight stay is asked once a day for each job, however often it is clocked in and out of.
   const lahaAlreadyLogged = (jobId) => todaysEntries.some(r => r.project_id === jobId && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
   // The jobs the questions are about: this one, then any others worked at this site since the last clock-out
   const jobsWorked = () => [...(project && !(site && site.allMoved()) ? [project] : []), ...(site ? site.others() : [])];
@@ -3813,9 +3811,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     });
   }
 
-  // Break's been asked (or didn't need to be) - LAHA is the last
-  // question before actually clocking out, only for a job approved for
-  // it and not already answered today.
+  // LAHA is the last question before clocking out: only for a job approved for it, once a day.
   function proceedAfterBreak() {
     const ask = jobsWorked().find(j => j.laha_approved && state.nights[j.id] === undefined && !lahaAlreadyLogged(j.id));
     if (ask) renderStepLaha(ask); else finalizeClockOut();
@@ -3890,11 +3886,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const { error } = await clockOutActiveEntry(entry, { clockOutIso: state.outIso, carryFields, onceFields });
       saveError = error;
     } else {
-      // Physically split today's segment across stages (sequential time
-      // ranges, same as the Timesheets split) - any portion carried past
-      // midnight keeps crediting all the ticked stages evenly rather than
-      // re-splitting again, since that combination is rare enough not to
-      // need its own slider.
+      // Split today's segment across stages, one time range after the other, same as Timesheets.
+      // Anything past midnight (rare) credits all the ticked stages evenly.
       const segments = splitAtSydneyMidnight(entry.clock_in, state.outIso);
       const splitCentres = centres.filter(c => chosenCentres.includes(c.id));
       const totalMin = Math.round((new Date(segments[0].clock_out) - new Date(segments[0].clock_in)) / 60000);
@@ -3913,9 +3906,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       if (taken) resplit = () => Promise.all(cut(totalMin).map((r, i) => supabaseClient.from('time_entries').update({ clock_in: r.clock_in, clock_out: r.clock_out })
         .eq('staff_id', entry.staff_id).eq('project_id', entry.project_id).eq('cost_centre_id', r.cost_centre_id).eq('clock_in', rows[i].clock_in)));
 
-      // The open entry becomes the first stage's segment (updated, never
-      // deleted: deleting an open entry fires sync_project_booked and can
-      // unbook the job, migration 20261023000000). The rest are inserted.
+      // The open entry becomes the first stage's segment (never deleted: that can unbook the job,
+      // migration 20261023000000). The rest are inserted.
       // The break sits on the longest segment so it always comes off in full (a short first segment
       // could not hold 30 minutes); the overnight flag stays on the first.
       const breakKeys = ['break_taken', 'break_start', 'break_minutes', 'break_skip_reason'];
@@ -4141,10 +4133,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     });
   }
 
-  // Clocking out is done at this point - if this clock-out was part of a
-  // job switch (see openJobSwitchModal), this is where the new job's
-  // clock-in actually happens, so the gap between jobs is exactly however
-  // long the before-you-go step took, not zero and not backdated.
+  // Clocked out by now. On a job switch the new job's clock-in happens here, so the gap between
+  // jobs is however long the before-you-go step took.
   async function finishAndMaybeSwitch() {
     if (opts.switchTo) {
       const { error } = await supabaseClient.from('time_entries').insert({
@@ -4203,9 +4193,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
         <button type="button" id="cko-finish-btn" style="width:100%;">${toAsk.length ? `Next: J${toAsk[0].job_number}` : opts.switchTo ? `Clock into ${escapeHtml(opts.switchTo.label)}` : 'Done'}</button>
       </div>`;
 
-    // Fires the moment photos are chosen - previously needed a second
-    // "Upload" click that staff often skipped, assuming picking the file
-    // was already the whole job done.
+    // Uploads the moment photos are chosen: staff skipped a second "Upload" button.
     wireSitePhotoInput(overlay.querySelector('#cko-photo-file'), overlay.querySelector('#cko-photo-msg'), { projectId: job.id, staffId: entry.staff_id });
 
     // CCEW photo: same store as the job page's Compliance - CCEW card
