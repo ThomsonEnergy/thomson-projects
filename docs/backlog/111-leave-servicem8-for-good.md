@@ -1,6 +1,6 @@
 # 111. Leave ServiceM8 for good
 
-**Status:** Planned 24 Nov 2026, five answers in, waiting on the yes to build (draft PR 607).
+**Status:** Planned 24 Nov 2026, answers in, waiting on yes (draft PR 607).
 
 **Stage:** waiting on you
 
