@@ -6,9 +6,10 @@
 --     every read of comments with their author's name.
 --   * trg_like_answers, on both like tables: liking the words that tagged you answers that tag
 --     (feed_mentions.answered_at, item 206) with the like's own time. Taking the like back brings the tag
---     back, unless you have also commented on the post since.
+--     back, unless you have also commented on the post since, or the tag is over 60 days old (the same
+--     line as 20270224000000: older ones were never put on Home).
 --   * trg_notify_comment: the first reply after a tag tells whoever tagged the writer, also when a like or
---     No reply needed had already answered it.
+--     No reply needed had answered it in the last week.
 -- No existing row is changed. Safe to run twice.
 
 create table if not exists public.feed_comment_likes (
@@ -58,6 +59,7 @@ begin
   else
     update feed_mentions m set answered_at = null
      where m.profile_id = v_like.author_id and m.answered_at = v_like.created_at
+       and m.created_at > now() - interval '60 days'
        and (m.comment_id = v_comment or (m.post_id = v_post and m.comment_id is null))
        and not exists (select 1 from feed_comments c
                         where c.post_id = m.post_id and c.author_id = m.profile_id and c.created_at > m.created_at);
@@ -102,6 +104,7 @@ begin
      where m.post_id = new.post_id and m.profile_id = new.author_id
        and m.created_at < new.created_at
        and m.answered_at is distinct from m.created_at -- cleared by the once-only part of 20270224000000
+       and (m.answered_at is null or m.answered_at > new.created_at - interval '7 days') -- closed long ago: this is about something else
        and not exists (select 1 from feed_comments e
                         where e.post_id = new.post_id and e.author_id = new.author_id and e.id <> new.id
                           and e.created_at > m.created_at)

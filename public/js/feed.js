@@ -398,7 +398,7 @@ function feedShow(el, postId, commentId) {
 // the viewer's tags on the posts shown as opened (seen_at) - on a job's feed that's that
 // job's posts, on Home it's the Home-only (non-job) posts. They still wait for an answer.
 // opts.onDrawn(posts) runs each time the posts are on screen, redraws included, newest first.
-// opts.onLiked() runs when the viewer's like, or taking one back, has saved.
+// opts.onLiked() runs when the viewer's like on words that tagged them, or taking one back, has saved.
 // { quiet: true } is a re-read nobody asked for: posts already on screen stay when it fails, or when
 // someone has started writing in the list by the time it comes back.
 async function renderFeedList(el, opts, { quiet = false } = {}) {
@@ -550,13 +550,13 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
     });
   };
   // The viewer's own name on the words just liked: its light, or the tick
+  const myTag = ({ kind, id }) => el.querySelector(kind === 'post' ? `.feed-post-text[data-post-id="${id}"] [data-my-tag]` : `.comment-text[data-comment-id="${id}"] [data-my-tag]`);
   const redrawMyTag = async (tap) => {
     const { kind, id } = tap;
-    const mine = () => el.querySelector(kind === 'post' ? `.feed-post-text[data-post-id="${id}"] [data-my-tag]` : `.comment-text[data-comment-id="${id}"] [data-my-tag]`);
-    if (!mine()) return;
+    if (!myTag(tap)) return;
     const q = mentionRows().eq('profile_id', opts.myUserId);
     const { data } = await (kind === 'post' ? q.eq('post_id', id).is('comment_id', null) : q.eq('comment_id', id)).maybeSingle();
-    const now = mine(); // drawn again meanwhile, perhaps
+    const now = myTag(tap); // drawn again meanwhile, perhaps
     if (data && now && taps.get(`${kind} ${id}`) === tap) now.outerHTML = tagPill(data, { name: now.dataset.myTag });
   };
   taps.forEach(t => { if (t.until >= began && t.until !== Infinity) redrawMyTag(t); });
@@ -579,7 +579,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
         return;
       }
       redrawMyTag(tap);
-      if (opts.onLiked) opts.onLiked();
+      if (opts.onLiked && myTag(tap)) opts.onLiked();
     });
   });
   if (linked && (feedShow(el, linked, url.searchParams.get('comment')) || feedShow(el, linked))) {
