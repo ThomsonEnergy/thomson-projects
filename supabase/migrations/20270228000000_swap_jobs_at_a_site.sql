@@ -8,7 +8,8 @@
 --  * swap_open_shift(p_project_id, p_stage_id, p_left_stage_id): Hold to swap. Ends the caller's open
 --    shift and starts the other job at the same quarter hour, as On site, all or nothing, the same way
 --    switch_open_shift (20270115000000) changes a stage. A shift started under 7 and a half minutes ago
---    rounds to nothing, so it only changes job: a swap made by mistake and swapped back leaves no time behind.
+--    rounds to nothing, so it only changes job, and so does one swapped straight back in the same quarter
+--    hour: a swap made by mistake and swapped back leaves no time behind.
 --    p_left_stage_id: the stage for time on the job being left that has none yet.
 --  * share_shift_at_site(p_project_id, p_since, p_parts): a swap nobody made, put right at clock-out.
 --    Moves the last of a finished shift's On site time to other jobs at the site. p_parts is
@@ -87,9 +88,13 @@ begin
   end if;
 
   -- false: nothing to end. The shift began this quarter hour, or it was only tapped a few minutes ago
-  -- (at 10:06, then again at 10:09, which would round to 10:00 and 10:15)
+  -- (at 10:06, then again at 10:09, which would round to 10:00 and 10:15), or this swaps back to the job it
+  -- came from in the same quarter of the clock (10:00, back at 10:14)
   v_cut := v_at > v_open.clock_in
-    and not (v_at - v_open.clock_in <= interval '15 minutes' and now() - v_open.created_at < interval '7 minutes 30 seconds');
+    and not (v_at - v_open.clock_in <= interval '15 minutes' and (
+      now() - v_open.created_at < interval '7 minutes 30 seconds'
+      or (floor(extract(epoch from now()) / 900) = floor(extract(epoch from v_open.created_at) / 900)
+          and exists (select 1 from time_entries t where t.staff_id = v_me and t.project_id = p_project_id and t.clock_out = v_open.clock_in))));
 
   -- Clock-out asks for a missing stage, and it will not ask about the job being left
   select array_agg(t.id) into v_bare from time_entries t
@@ -100,7 +105,7 @@ begin
   if v_bare is not null then
     if not exists (select 1 from cost_centres where project_id = v_open.project_id and id = p_left_stage_id)
        and (p_left_stage_id is not null or exists (select 1 from cost_centres where project_id = v_open.project_id and variation_entry_id is null)) then
-      raise exception 'Pick the stage you were on on the job you are leaving.';
+      raise exception 'Pick your stage on the job you are leaving.';
     end if;
     update time_entries set cost_centre_id = p_left_stage_id where time_entries.id = any(v_bare);
     if v_open.id = any(v_bare) then v_open.cost_centre_id := p_left_stage_id; end if;

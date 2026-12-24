@@ -82,7 +82,7 @@ function renderClockActivityButtons(el, entry, onChanged) {
     if (btn.dataset.activity !== current) change({ p_activity: btn.dataset.activity });
   }));
   drawClockStagePicker(el, entry, drawing, change);
-  loadJsOnce('/js/site-swap.js?v=1', () => !!window.siteSwap)
+  loadSiteSwap()
     .then(() => { if (el._clockActivityDraw === drawing) return siteSwap.mount(el.querySelector('.clock-site-jobs'), entry, onChanged); })
     .catch((err) => console.error('Other jobs at this site:', err)); // Switch job still works
 }

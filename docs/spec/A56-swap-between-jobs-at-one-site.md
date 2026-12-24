@@ -9,7 +9,7 @@ For one client with several open jobs at one address: a crew member moves the cl
 **Hold to swap.** One second, with a green fill. A tap or a short hold only says "Hold for one second". Looking at another job at the site while clocked in, that job's own Switch button is the same hold.
 - `swap_open_shift` ends one shift and starts the other at the same quarter hour, both or neither, as On site. The page moves to the new job and says "Now on J7205 from 10:00 am. J7201 has 3h 0m."
 - One stage picks itself, more than one is a list with one tap, Cancel leaves the clock alone. If the job being left has time with no stage on it, that is asked too, because clock-out will not.
-- A shift tapped under 7 and a half minutes ago, or started this quarter hour, only changes job, so a mistaken swap leaves no time behind. A job left with no time on it today goes back to Ready to Book; one with time stays Job Booked.
+- A shift tapped under 7 and a half minutes ago only changes job, and so does one swapped straight back in the same quarter hour, so a mistaken swap leaves no time behind. A job left with no time on it today goes back to Ready to Book; one with time stays Job Booked.
 - No signal: it says so and nothing changes. An answer lost after it saved is asked for again, never swapped twice. Over 12 hours still asks first (A52).
 
 **Clock-out** (`openClockOutModal`, `siteSwap.clockOut`).

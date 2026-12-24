@@ -3542,6 +3542,7 @@ async function clockOutActiveEntry(entry, opts = {}) {
 // with real "before you go" actions: log a site photo, jot a note (with
 // an optional signature), or head to the job.
 // The waterfall sliders for a split (js/split-sliders.js), loaded the first time a split is shown.
+const loadSiteSwap = () => loadJsOnce('/js/site-swap.js?v=1', () => !!window.siteSwap);
 const loadSplitSliders = () => loadJsOnce('/js/split-sliders.js?v=2', () => typeof mountSplitSliders === 'function');
 
 // `entry` needs id/staff_id/project_id/cost_centre_id/
@@ -3563,7 +3564,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   document.body.appendChild(overlay);
 
   const jobColumns = 'id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason, proposal_template';
-  let project = null, centres = [], recentEntries = [], loadError = null;
+  let project = null, centres = [], recentEntries = [], runRows = [], loadError = null;
   let site = null, siteJobs = []; // the other jobs at this site; a clock-out never waits on them being readable
   let chosenCentres = (entry.selected_cost_centre_ids && entry.selected_cost_centre_ids.length)
     ? entry.selected_cost_centre_ids.slice()
@@ -3571,9 +3572,13 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   let splitPercentages = [];
   try {
     const noSite = (err) => console.error('Other jobs at this site:', err);
+    // The person's time since yesterday (a wide UTC window, matched on the Sydney date below), read alongside the rest
+    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
+    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
+      .eq('staff_id', entry.staff_id).gte('clock_in', windowStart.toISOString()).then(r => r);
     await Promise.all([
       loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftRunRows === 'function'),
-      loadJsOnce('/js/site-swap.js?v=1', () => !!window.siteSwap).catch(noSite),
+      loadSiteSwap().catch(noSite),
     ]);
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }, atSite] = await Promise.all([
@@ -3598,20 +3603,13 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       centres = usable.map((c, i) => ({ id: c.id, name: c.name, number: costCentreNumber(proj ? proj.job_number : null, i + 1) }));
     }
 
-    // Has today's mandatory break already been answered against another
-    // entry today? Generous UTC window, exact Sydney-date match in JS -
-    // same pattern used server-side for day banding.
-    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
-    const { data: recent, error: recentErr } = await supabaseClient
-      .from('time_entries')
-      .select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
-      .eq('staff_id', entry.staff_id)
-      .gte('clock_in', windowStart.toISOString());
+    const { data: recent, error: recentErr } = await recentRead;
     if (recentErr) loadError = recentErr;
     recentEntries = recent || [];
+    runRows = shiftRunRows(entry, recentEntries); // Packing, Travelling and On site pieces (item 141) are one run
     if (siteJobs.length && project && !loadError) {
       site = await siteSwap.clockOut({
-        entry, project, jobs: siteJobs, columns: jobColumns, recentEntries, runRows: shiftRunRows(entry, recentEntries), switchToId: opts.switchTo && opts.switchTo.projectId,
+        entry, project, jobs: siteJobs, columns: jobColumns, recentEntries, runRows, switchToId: opts.switchTo && opts.switchTo.projectId,
       }).catch(noSite) || null;
     }
   } catch (e) {
@@ -3630,8 +3628,6 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // The jobs the questions are about: this one, then any others worked at this site since the last clock-out
   const jobsWorked = () => [...(project && !(site && site.allMoved()) ? [project] : []), ...(site ? site.others() : [])];
 
-  // Packing, Travelling and On site pieces (item 141) are one run for the break question.
-  const runRows = shiftRunRows(entry, recentEntries);
   const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
 
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, markedComplete: false }; // nights: job id -> stayed overnight
@@ -3952,8 +3948,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const failed = (await resplit()).find(r => r.error);
       if (failed) showToast('The split between stages did not save. Check it in Timesheets.', { error: true, ms: 8000 });
     }
-    worked = jobsWorked();
-    toAsk = worked.slice();
+    toAsk = jobsWorked();
     await askNextJob();
   }
 
@@ -3961,7 +3956,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // How's the job? is only asked for an actual job (not a quote/site-visit), and only
   // while it's genuinely mid-install - once it's moved on to handover
   // or beyond there's nothing left to ask about here.
-  let worked = [], toAsk = [];
+  let toAsk = [];
   async function askNextJob() {
     const job = toAsk.shift();
     state.markedComplete = false;
@@ -4161,7 +4156,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     overlay.remove();
     // The Site report (item 151): what I did, what I used, what is left (js/site-report.js). It is
     // asked before onDone, which on the job page moves to another page.
-    for (const job of worked) {
+    for (const job of jobsWorked()) {
       try { await loadSiteReport(); await maybeAskSiteReport({ ...entry, project_id: job.id, clock_in: site ? site.began(job.id) : entry.clock_in }, job); } catch (e) { /* never blocks a clock-out */ }
     }
     if (onDone) await onDone();

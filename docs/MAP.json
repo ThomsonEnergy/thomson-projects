@@ -1209,8 +1209,6 @@
 ["js/site-report.js","js/say-it.js","l"],
 ["js/task-panel.js","js/say-it.js","l"],
 ["js/supabase-client.js","js/site-report.js","l"],
-["js/clock-activity.js","js/site-swap.js","l"],
-["js/job-quick-bar.js","js/site-swap.js","l"],
 ["js/supabase-client.js","js/site-swap.js","l"],
 ["js/supabase-client.js","js/split-sliders.js","l"],
 ["js/supabase-client.js","js/stock-kinds.js","l"],

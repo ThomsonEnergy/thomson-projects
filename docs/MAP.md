@@ -482,7 +482,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **site-report.js**: The Site report (backlog item 151): what I did, what I used and what is left to do, asked once at clock-out on a job and from the Site report buttons ... Loaded by: supabase-client.js. Calls: `site-report-combine-background`, `site-report-read`.
 - **site-reports-list.js**: Site reports on show (backlog item 151). The report itself is written in js/site-report.js. Loaded by: my-day.html, project.html.
 - **site-sun.js**: The site's own sun figures for a quote (backlog item 75). The savings estimate normally runs on an area figure (3.9 kWh a day from each kW around ... Loaded by: project.html. Calls: `site-sun`.
-- **site-swap.js**: Several jobs for one client at one address (backlog item 219, spec A56). Loaded by: clock-activity.js, job-quick-bar.js, supabase-client.js.
+- **site-swap.js**: Several jobs for one client at one address (backlog item 219, spec A56). Loaded by: supabase-client.js.
 - **sm8-invoiced.js**: "Invoiced in ServiceM8" on a job that came across from ServiceM8 (backlog item 120; owner, 30 Nov 2026: J7077 and J7031 were invoiced in ServiceM8 ... Loaded by: project.html.
 - **solar-roi-staff.js**: The staff-only side of the savings estimate (public/js/solar-roi.js), loaded by project.html after it and never by the client's proposal: the mistake ... Loaded by: project.html.
 - **solar-roi.js**: The savings estimate shown on a proposal. One file shared by the browser (the quote page's preview, the client's proposal) and the functions, so the ... Loaded by: _shared/energy-plans, _shared/solar-compliance-rules, _shared/sun-climate, fn read-electricity-bill, fn site-sun, fn suggest-quote-option, project.html, quote.html.
@@ -763,6 +763,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - xeroCategoryGroups
     - xeroBreakdownHtml
     - logoutQuestion
+    - loadSiteSwap
     - loadSplitSliders
     - openJobSwitchModal
     - stcStatusLabel
