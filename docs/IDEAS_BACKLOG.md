@@ -87,5 +87,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 218 | [Complete is the checkpoint](backlog/218-complete-is-the-checkpoint.md) | on staging | Cooper | Built, on `staging` (PR 1383). Live with 220. | `project.html`, `supabase-client.js`, `job-tiles.js`, `job-ready-pill.js` +7 more |
 | 219 | [Swap between jobs at the same site](backlog/219-swap-jobs-at-the-same-site.md) | on staging | Cooper | Built, on `staging` (PR 1376). Live with 220. | `project.html`, `supabase-client.js`, `site-swap.js`, `clock-activity.js` +5 more |
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | planned |  | For Jasper, on Fable. From item 219, not planned in full. | `supabase-client.js`, `clock-activity.js` |
-| 221 | [Office gives a reason to clock someone out](backlog/221-office-clock-out-reason.md) | waiting on you | Cooper | Plan, waiting on yes. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
+| 221 | [Office gives a reason to clock someone out](backlog/221-office-clock-out-reason.md) | building | Cooper | Building. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
 <!-- index:end -->

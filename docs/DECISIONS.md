@@ -11,7 +11,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 25 Dec 2026
 
 - 25 Dec 2026 (Cooper): yes to item 218's database change on the test site. Merged into `staging` (PR 1383), sign-offs there start from 25 Dec. Not live before item 220.
-- 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. New item 221, waiting on his yes to the plan.
+- 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221: yes given, building, test database change included. Then 182, which stays off `staging` until the staff notice is changed.
 
 ## 24 Dec 2026
 

@@ -1,8 +1,8 @@
 # 221. Office gives a reason to clock someone out
 
-**Status:** Plan, waiting on yes.
+**Status:** Building.
 
-**Stage:** waiting on you
+**Stage:** building
 
 **By:** Cooper
 
