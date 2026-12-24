@@ -1,14 +1,18 @@
 # 221. Office gives a reason to clock someone out
 
-**Status:** Building.
+**Status:** Built 25 Dec 2026, on `staging`. Goes live with items 218 and 220. Spec A57.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
 **Where it came from:** Cooper, 25 Dec 2026, on being told that item 218's lock never stops the office ending someone's shift: "I still want the office to have to give a reason for the overall override."
 
 **What exists (item 218, on `staging`, spec A57):** the person asked cannot clock out until the job is signed off. Someone in the office who types a finish time on that person's running shift (Timesheets, Edit the day) goes straight past it, and nothing says it happened. The person still gets the red bar "Is J7201 finished?" afterwards. `signoff_lock` is an emergency off switch with no screen.
+
+## Built
+
+As planned. The lock itself writes the record, so when the job is changed and the shift ended in one save the reason lands on the job it ended on. Removing a running shift altogether (a wrong clock-in) asks nothing: no hours are kept.
 
 ## Plan
 

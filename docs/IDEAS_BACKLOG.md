@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-63 open items. Next free item number: **222**.
+62 open items. Next free item number: **222**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -74,5 +74,4 @@ Open work only. This page is the index: read it, then only the item file being w
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
 | 217 | [Task lists: fewer, shorter, Before you leave by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built, on `staging`, live with 197. Two steps are Cooper's first. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | planned |  | For Jasper, on Fable. From item 219, not planned in full. | `supabase-client.js`, `clock-activity.js` |
-| 221 | [Office gives a reason to clock someone out](backlog/221-office-clock-out-reason.md) | building | Cooper | Building. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
 <!-- index:end -->

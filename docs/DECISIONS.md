@@ -14,7 +14,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 25 Dec 2026 (Cooper): item 217 is built (PR 1374, migration 20270228100000): fewer, shorter task lists, drag to reorder, and Before you leave read by the AI from the checklists. Spec A13, A53. Item 201's one-off sort was rewritten for it.
 - 25 Dec 2026 (Cooper): item 219 built (PR 1376, migration 20270228000000): Other jobs at this site, hold one second to swap, one set of questions a job, and a forgotten swap put right at clock-out. Not live before item 220. Spec A56.
 - 25 Dec 2026 (Cooper): yes to item 218's database change on the test site. Merged into `staging` (PR 1383), sign-offs there start from 25 Dec. Not live before item 220.
-- 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221: yes given, building, test database change included. Then 182, which stays off `staging` until the staff notice is changed.
+- 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221 built (migration 20270302000000, spec A57). Then 182, which stays off `staging` until the staff notice is changed.
 
 ## 24 Dec 2026
 

@@ -650,6 +650,24 @@
     }
 
     let dayBreak = { taken: null, start: '', minutes: 30, skipReason: '', sourceId: null };
+    let dayWhy = ''; // why the office is ending someone's shift before the job is signed off (item 221)
+
+    // Asked above Save, which waits for it. A time changed after that: Save works out again if it is needed.
+    function askWhyClockedOut(overlay, jobs, staffName) {
+      const el = overlay.querySelector('#day-why'), btn = overlay.querySelector('#day-save-btn');
+      el.innerHTML = `
+        <label for="day-why-text">${escapeHtml(staffName || 'This person')} has not signed off ${escapeHtml(jobs)}. Why are you clocking them out?</label>
+        <textarea id="day-why-text" rows="2" maxlength="500" placeholder="e.g. Phone was flat"></textarea>
+        <p class="subtitle" style="margin:4px 0 0;">They still get asked for the photos, site report and tasks.</p>`;
+      const box = el.querySelector('textarea');
+      const typed = () => { dayWhy = box.value.trim(); btn.disabled = dayWhy.length < 4; };
+      box.value = dayWhy;
+      box.addEventListener('input', typed);
+      typed();
+      overlay.querySelector('#day-blocks').addEventListener('input', () => { el.innerHTML = ''; btn.disabled = false; }, { once: true });
+      box.focus({ preventScroll: true });
+      btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
 
     async function openDayEditPanel(dateStr, staffId = myUserId, staffName = myProfileName, prefill = null) {
       // The job list loads in the background; the editor needs it for Recent jobs and stage chips
@@ -685,6 +703,7 @@
       dayBlocks.forEach(b => { if (b.stayedOvernight === null) b.stayedOvernight = lahaAnswerFor(b.projectId, b); });
       if (!dayBlocks.length) dayBlocks.push(blankDayBlock());
       dayRemovedBlocks = [];
+      dayWhy = '';
 
       // From the AI assistant (one block, what it knew) or a missed day's booking (a block for each job,
       // js/my-week.js, the finish left blank). The person checks it and saves.
@@ -747,6 +766,7 @@
               </div>
               <div id="day-break-detail"></div>
             </div>
+            <div id="day-why"></div>
             <div style="margin-top:16px;">
               <button id="day-save-btn">Save timesheet</button>
               <button type="button" class="secondary" id="day-cancel-btn">Cancel</button>
@@ -1132,7 +1152,7 @@
         // Every block is checked before anything is written, so a bad block
         // cannot leave the day half saved (removed blocks already gone, the
         // rest not yet in). The first error stops the save with nothing changed.
-        const plans = [];
+        const plans = [], unsigned = [];
         for (const block of dayBlocks) {
           const isNew = !block.id;
           if (isNew && !block.clockInTime) continue; // an untouched blank "add another job" row
@@ -1141,15 +1161,22 @@
           const clockIn = combineDateTime(dateStr, block.clockInTime);
           const clockOut = block.clockOutTime ? combineEndDateTime(dateStr, block.clockOutTime) : null;
           if (clockOut && clockOut <= clockIn) throw new Error('Finish time must be after start time for one of the jobs listed.');
-          if (isSelf && clockOut && block.id && !block.origClockOut && dateStr === sydneyDateKey(new Date())) { // still clocked in to it: Clock out asks how the job went first (item 218)
+          // Still clocked in to it, and the job is not signed off (items 218 and 221): their own goes through Clock out,
+          // which asks how the job went. The office can end someone else's, and says why. On a job just picked here the save says so.
+          if (clockOut && block.id && !block.origClockOut && (isSelf ? dateStr === sydneyDateKey(new Date()) : block.projectId === block.origProjectId)) {
             const { data: owing, error } = await supabaseClient.rpc('clock_out_signoffs', { p_entry_id: block.id });
             if (error) throw error;
-            if (owing.length) throw new Error(`You are still clocked in to J${owing[0].job_number}. Tap Clock out on My Day to finish it: it asks how the job went.`);
+            const jobs = owing.map(o => `J${o.job_number}`).join(' and ');
+            if (jobs && isSelf) throw new Error(`You are still clocked in to ${jobs}. Tap Clock out on My Day to finish it: it asks how the job went.`);
+            if (jobs) unsigned.push(jobs);
           }
           if (block.projectId && block.centres.length && !block.ccIds.length) throw new Error('Pick at least one stage for every job block.');
           if (block.projectLahaApproved && block.stayedOvernight === null) throw new Error(`${block.projectLabel ? shortRef(block.projectLabel) : 'This job'} is LAHA approved: tap Yes or No for stayed overnight.`);
           plans.push({ block, clockIn, clockOut });
         }
+
+        const saidWhy = overlay.querySelector('#day-why-text') && dayWhy.length >= 4;
+        if (unsigned.length && !saidWhy) { askWhyClockedOut(overlay, unsigned.join(' and '), staffName); return; }
 
         // Over 12 hours for the day asks "Is that right?" first (item 200). No goes back with everything as typed.
         const right = await longDayOk({
@@ -1158,6 +1185,15 @@
         });
         if (!right) { btn.disabled = false; return; }
 
+        // The shift being ended goes first: if the lock refuses it, no other job has been saved yet.
+        const isRunning = (b) => !!b.id && !b.origClockOut;
+        const ending = plans.findIndex(p => p.clockOut && isRunning(p.block));
+        if (ending > 0) plans.unshift(...plans.splice(ending, 1));
+        if (ending >= 0 && saidWhy) {
+          const { error } = await supabaseClient.rpc('clock_out_override', { p_entry_id: plans[0].block.id, p_reason: dayWhy });
+          if (error) throw error;
+        }
+
         for (const removed of dayRemovedBlocks) {
           const { error } = await supabaseClient.from('time_entries').delete().eq('id', removed.id);
           if (error) throw error;
@@ -1165,6 +1201,7 @@
             await logActivity('project', removed.origProjectId, 'timesheet_removed', `Timesheet entry removed for ${fmtLogDay(dateStr)} (was ${fmtLogRange(removed.origClockIn, removed.origClockOut)})`);
           }
         }
+        dayRemovedBlocks = []; // gone: a second try does not remove and log them again
 
         for (const { block, clockIn, clockOut } of plans) {
           const isBreakTarget = block === breakTargetBlock && breakFields;
@@ -1186,21 +1223,28 @@
             });
             // the break sits on the longest slice so it always comes off in full (as clock-out does)
             const breakSlice = rows.reduce((best, r, i) => (r.minutes > rows[best].minutes ? i : best), 0);
-            const { error: insErr } = await supabaseClient.from('time_entries').insert(
-              rows.map((r, i) => ({
-                staff_id: staffId, project_id: projectId, cost_centre_id: r.cost_centre_id, clock_in: r.clock_in, clock_out: r.clock_out,
-                time_category: 'job', // splitting across stages only ever applies to job time
-                activity: block.activity,
-                stayed_overnight: block.stayedOvernight, // carried onto every segment - push-timesheets-to-xero.js dedupes to 1 night either way
-                ...(i === breakSlice && isBreakTarget ? breakFields : {}),
-              }))
-            );
+            const slices = rows.map((r, i) => ({
+              staff_id: staffId, project_id: projectId, cost_centre_id: r.cost_centre_id, clock_in: r.clock_in, clock_out: r.clock_out,
+              time_category: 'job', // splitting across stages only ever applies to job time
+              activity: block.activity,
+              stayed_overnight: block.stayedOvernight, // carried onto every segment - push-timesheets-to-xero.js dedupes to 1 night either way
+              ...(i === breakSlice && isBreakTarget ? breakFields : {}),
+            }));
+            // Still running: it is ended first, with all the hours, because ending it is what the lock checks (item 221).
+            // It becomes the first segment once the others are in.
+            const running = isRunning(block);
+            if (running) {
+              const { error } = await supabaseClient.from('time_entries').update({ ...slices[0], selected_cost_centre_ids: null, clock_out: clockOut.toISOString() }).eq('id', block.id);
+              if (error) throw error;
+            }
+            const { error: insErr } = await supabaseClient.from('time_entries').insert(slices.slice(running ? 1 : 0));
             if (insErr) throw insErr;
             // The segments are in before the original goes, so a dropped
             // connection can only leave double hours (the overlap card
             // catches those), never lost hours.
             if (block.id) {
-              const { error: delErr } = await supabaseClient.from('time_entries').delete().eq('id', block.id);
+              const original = supabaseClient.from('time_entries');
+              const { error: delErr } = await (running ? original.update({ clock_out: rows[0].clock_out }) : original.delete()).eq('id', block.id);
               if (delErr) throw delErr;
             }
             if (projectId) {
@@ -1262,6 +1306,7 @@
         if (canSeeTeamWeek) await loadTeamWeek();
         await loadTimesheetIssues();
       } catch (err) {
+        if (err && err.code === 'TE221') { askWhyClockedOut(overlay, err.details, staffName); return; } // the lock asked: a job picked on this screen
         msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
         btn.disabled = false;
       }

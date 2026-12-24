@@ -76,6 +76,7 @@
       if (r.kind === 'report') return list(r.who && first(r.who), day(r.due));
       return list(r.words || (r.kind === 'ccew' ? 'On the job' : 'Finished'), r.who && first(r.who), r.at && day(sydneyDateKey(new Date(r.at))));
     }
+    if (r.kind === 'signoff') return signoffOffice.officeOut(r);
     if (!state.complete) return r.reason ? '' : 'None yet';
     if (r.kind === 'ccew') return r.reason ? 'Not done' : r.ask_to ? `Not done, waiting on ${first(r.ask_name)}` : 'Not done, no tradesman on this job';
     if (r.kind === 'report') return `None for ${day(r.due)}`;
@@ -183,7 +184,7 @@
       document.head.appendChild(s);
     }
     await Promise.all([
-      loadJsOnce('/js/signoff-office.js?v=1', () => !!window.signoffOffice).then(() => signoffOffice.ready()),
+      loadJsOnce('/js/signoff-office.js?v=2', () => !!window.signoffOffice).then(() => signoffOffice.ready()),
       loadJsOnce('/js/motion.js?v=3', () => typeof growFrom === 'function'),
     ]);
     draw(); // what was there before the job was drawn again, until the read is back
