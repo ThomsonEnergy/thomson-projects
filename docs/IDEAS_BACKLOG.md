@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-76 open items. Next free item number: **222**.
+77 open items. Next free item number: **223**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -65,7 +65,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
 | 174 | [Move PO items off a credited invoice, credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Ask Finance yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
-| 182 | [Job sign-off record on the employee card](backlog/182-paperwork-follow-ups-and-first-time-score.md) | waiting on you | Cooper | Draft PR. Waits on the staff notice. | `settings.html`, `staff.html`, `team.html`, `my-day.html` +1 more |
+| 182 | [Job sign-off record](backlog/182-paperwork-follow-ups-and-first-time-score.md) | waiting on you | Cooper | Draft PR 1389. | `settings.html`, `staff.html`, `team.html`, `my-day.html` +1 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | ready to build |  | Approved 24 Dec 2026 (Jasper). Ready to build. | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |
 | 195 | [Money fixes from the ease of use list](backlog/195-money-fixes-from-the-ease-of-use-list.md) | planned |  | For Jasper, on Fable. From item 17, not planned yet. | `project.html`, `timesheets.html`, `stcs.html`, `overheads.html` +3 more |
@@ -84,8 +84,9 @@ Open work only. This page is the index: read it, then only the item file being w
 | 208 | [Like a comment](backlog/208-like-a-comment.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
 | 217 | [Task lists: fewer, shorter, Before you leave by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built, on `staging`, live with 197. Two steps are Cooper's first. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
-| 218 | [Complete is the checkpoint](backlog/218-complete-is-the-checkpoint.md) | on staging | Cooper | Built, on `staging` (PR 1383). Live with 220. | `project.html`, `supabase-client.js`, `job-tiles.js`, `job-ready-pill.js` +7 more |
-| 219 | [Swap between jobs at the same site](backlog/219-swap-jobs-at-the-same-site.md) | on staging | Cooper | Built, on `staging` (PR 1376). Live with 220. | `project.html`, `supabase-client.js`, `site-swap.js`, `clock-activity.js` +5 more |
+| 218 | [Complete is the checkpoint](backlog/218-complete-is-the-checkpoint.md) | on staging | Cooper | PR 1383. | `project.html`, `supabase-client.js`, `job-tiles.js`, `job-ready-pill.js` +7 more |
+| 219 | [Swap jobs at one site](backlog/219-swap-jobs-at-the-same-site.md) | on staging | Cooper | PR 1376. | `project.html`, `supabase-client.js`, `site-swap.js`, `clock-activity.js` +5 more |
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | planned |  | For Jasper, on Fable. From item 219, not planned in full. | `supabase-client.js`, `clock-activity.js` |
-| 221 | [Office gives a reason to clock someone out](backlog/221-office-clock-out-reason.md) | on staging | Cooper | On `staging` (PR 1386). Live with 220. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
+| 221 | [Office clock-out reason](backlog/221-office-clock-out-reason.md) | on staging | Cooper | PR 1386. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
+| 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
 <!-- index:end -->

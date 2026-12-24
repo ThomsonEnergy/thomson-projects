@@ -1,6 +1,6 @@
-# 219. Swap between jobs at the same site
+# 219. Swap jobs at one site
 
-**Status:** Built, on `staging` (PR 1376). Live with 220.
+**Status:** PR 1376.
 
 **Stage:** on staging
 
