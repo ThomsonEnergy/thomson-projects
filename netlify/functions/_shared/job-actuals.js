@@ -21,6 +21,9 @@
 //   A price list job (projects.service_price_job, item 109): its two cost centres are billed from the
 //   price list, not from time, so they come back with no labour or material lines and with
 //   serviceItems instead (_shared/service-jobs.js); hours and costs still count for the job's costing.
+//   servicePrices is every line of the job's sheet on that cost centre, billed or not: { prebuildId: list
+//   price each } ($0.00 when that visit has no share of the line), so the invoice panel knows which lines
+//   are price list lines exactly as forceServicePrices does (item 213).
 //
 // priceActuals(data) -> { labour, materials, service, labourOpen, materialsOpen, serviceOpen, notInvoiced, agreementOff, lumpInvoiced, leftToInvoice }
 //   The same lines at the price a do and charge invoice carries by default (the panel's
@@ -222,7 +225,11 @@ async function jobActuals(supabaseAdmin, projectId, { invoiceId = null, includeB
       invoicedAmount: r2(Math.max(0, (Number(c.invoiced_amount) || 0) - b.itemInvoiced - sm8CoveredInvoiced(c, sm8Cover && sm8Cover.covers_to))),
       labourLines: b.labourLines,
       materialLines: b.materialLines.map(m => ({ ...m, unitPrice: r2(m.unitCost * (1 + markupPercent / 100)) })),
-      serviceItems: priceList ? (service.byCentre[c.id] || []).filter(s => includeBilled || !s.invoiced) : [],
+      // a billed one carries what its invoices hold for it (billedAmount): the price each can differ from the price list (item 213)
+      serviceItems: priceList ? (service.byCentre[c.id] || []).filter(s => includeBilled || !s.invoiced).map(s => (s.invoiced
+        ? { ...s, billedAmount: r2((invItems || []).filter(i => i.kind === 'prebuild' && i.cost_centre_id === c.id && i.prebuild_id === s.prebuildId).reduce((t, i) => t + (Number(i.labour_amount) || 0) + (Number(i.material_amount) || 0), 0)) }
+        : s)) : [],
+      servicePrices: priceList ? Object.fromEntries(service.lines.map(l => [l.prebuildId, ((service.byCentre[c.id] || []).find(s => s.prebuildId === l.prebuildId) || {}).unitPrice || 0])) : {},
     };
   });
   const sum = (k) => r2(centreRows.reduce((s, c) => s + c[k], 0));

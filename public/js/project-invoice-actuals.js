@@ -27,7 +27,9 @@
 //            off this invoice and marked not billable on the job when the invoice is created,
 //            so it stays off the next one (it shows greyed at the bottom: tick it to bill it).
 //   Price list  a disconnect and reconnect job (item 109) bills its sheet's lines at the price list
-//            price: they arrive as added items with the price locked, and no labour or material rows.
+//            price: they arrive as added items, and no labour or material rows. Admin and Finance can
+//            type another price each for this invoice (item 213); for Sales the box is locked, before
+//            the invoice is made and when it is opened again. A changed line shows the price list price.
 //   Notes    "Work completed" (item 59, invoices.notes), written from the site notes by
 //            generate-invoice-notes.js (js/invoice-notes.js) and edited, printed above the terms.
 // Tick the cost centres to invoice, then raise ONE invoice covering all of them (one Xero
@@ -45,7 +47,7 @@
 // change made after Create is saved like any other edit. Save shows only when something differs from
 // what is saved, Email saves first, and Close asks when a change is not saved. Separate invoices (or one
 // billed only as a lump) end on a list, each with Open (the invoice's own panel) and Email.
-// Needs from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, getPrebuilds,
+// Needs from supabase-client.js: supabaseClient, escapeHtml, money, friendlyError, getPrebuilds, getMyRole, isFinanceRole,
 // loadStockPicker (js/stock-picker.js), wireInvoiceDueDate, shareOrigin, openModal, loadInvoiceActions (which brings
 // emailInvoiceToClient from js/invoice-actions.js). Loaded on demand by loadInvoiceActuals.
 
@@ -59,17 +61,19 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
   const show = () => { if (made && made.replace.isConnected) made.replace.replaceWith(overlay); else if (!overlay.isConnected) document.body.appendChild(overlay); };
   if (!made) show();
 
-  let actuals, prebuilds;
+  let actuals, prebuilds, maySetListPrice = false;
   try {
     const { data: { session } } = await supabaseClient.auth.getSession();
-    const [res, pbs] = await Promise.all([
+    const [res, pbs, role] = await Promise.all([
       fetch('/.netlify/functions/get-invoiceable-actuals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
         body: JSON.stringify({ projectId: project.id, invoiceId: editTarget ? editTarget.id : undefined }),
       }),
       getPrebuilds(),
+      getMyRole(),
     ]);
+    maySetListPrice = isFinanceRole(role); // the server checks again (_shared/service-invoice-prices.js)
     actuals = await res.json();
     if (!res.ok || !actuals.ok) throw new Error(actuals.error || 'Could not work out accrued costs');
     prebuilds = pbs || [];
@@ -136,6 +140,9 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         ? { ...m, key: `m${rowKey++}`, source: 'usage', onInvoice: true, billable: true, quantity: Number(on.quantity) || 0, unitPrice: Number(on.unit_price) || 0, description: on.description || m.description }
         : { ...m, key: `m${rowKey++}`, source: 'usage' };
     });
+    // A price list line (item 213): it carries its price list price (listPrice), and its price each is
+    // locked unless this person may set it. The server holds the same rule, so a locked box is never typed over.
+    const listed = (it) => (it.prebuildId in (c.servicePrices || {}) ? { ...it, listPrice: Number(c.servicePrices[it.prebuildId]) || 0, fixed: !maySetListPrice } : it);
     // the rest of the invoice's lines on this stage: added labour, the Less line, prebuilds and one-off items
     const mine = editLines.filter(l => l.cost_centre_id === c.costCentreId);
     const items = [];
@@ -155,14 +162,14 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         }
         return;
       }
-      if (l.kind === 'prebuild') { items.push({ kind: 'prebuild', lineId: l.id, prebuildId: l.prebuild_id, name: l.description, quantity: Number(l.quantity) || 0, unitPrice: Number(l.unit_price) || 0 }); return; }
+      if (l.kind === 'prebuild') { items.push(listed({ kind: 'prebuild', lineId: l.id, prebuildId: l.prebuild_id, name: l.description, quantity: Number(l.quantity) || 0, unitPrice: Number(l.unit_price) || 0 })); return; }
       if (l.kind === 'custom') { items.push({ kind: 'custom', lineId: l.id, name: l.description, quantity: Number(l.quantity) || 0, unitPrice: Number(l.unit_price) || 0, unitCost: Number(l.unit_cost) || 0 }); return; }
       // kind material: a line with a usage row shows in materialRows above; one without (never made today) is a one-off
       if (l.kind === 'material' && !l.job_material_usage_id) items.push({ kind: 'custom', lineId: l.id, name: l.description, quantity: Number(l.quantity) || 0, unitPrice: Number(l.unit_price) || 0, unitCost: Number(l.unit_cost) || 0 });
     });
     // A price list job's lines not yet on an invoice (item 109, disconnect and reconnect): each at its
-    // price list price, which create-invoice.js sets again itself, so the price box is locked.
-    (c.serviceItems || []).filter(s => !s.invoiced && s.quantity > 0).forEach(s => items.push({ kind: 'prebuild', prebuildId: s.prebuildId, name: s.name, quantity: s.quantity, unitPrice: s.unitPrice, fixed: true }));
+    // price list price.
+    (c.serviceItems || []).filter(s => !s.invoiced && s.quantity > 0).forEach(s => items.push(listed({ kind: 'prebuild', prebuildId: s.prebuildId, name: s.name, quantity: s.quantity, unitPrice: s.unitPrice })));
     let bulkOnly = false;
     if (edit) {
       // materials billed as one amount on this invoice (made in Bulk mode): what the stage's claim holds
@@ -430,7 +437,9 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
         <td class="num ia-mat-total" style="white-space:nowrap;">${off ? '' : money(r2(m.quantity * m.unitPrice))}</td>
       </tr>`;
   }
-  const itemKindLabel = (it) => (it.fixed ? 'Price list' : it.kind === 'prebuild' ? 'Prebuild' : it.kind === 'custom' ? 'One-off' : 'Stock');
+  // beside a price list line whose price each was changed: what the price list says
+  const listPriceNote = (it) => (it.listPrice != null && Math.abs(it.unitPrice - it.listPrice) >= 0.005 ? `price list ${money(it.listPrice)}` : '');
+  const itemKindLabel = (it) => (it.listPrice != null ? 'Price list' : it.kind === 'prebuild' ? 'Prebuild' : it.kind === 'custom' ? 'One-off' : 'Stock');
 
   function renderCentres() {
     const schedule = rateMode === 'schedule';
@@ -500,9 +509,9 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
               <tbody>
                 ${c.items.map((it, j) => `
                   <tr data-ii="${j}">
-                    <td>${escapeHtml(it.name)} <span class="subtitle" style="font-size:11px;">${itemKindLabel(it)}</span>${it.lineId ? onTag : ''}</td>
+                    <td>${escapeHtml(it.name)} <span class="subtitle" style="font-size:11px;">${itemKindLabel(it)}</span>${it.lineId ? onTag : ''} <span class="subtitle ia-item-list" style="font-size:11px;">${listPriceNote(it)}</span></td>
                     <td class="num"><input type="number" step="0.01" min="0.01" class="ia-item-qty" value="${it.quantity}" style="padding:4px 6px;" /></td>
-                    <td class="num"><input type="number" step="0.01" min="0" class="ia-item-price" value="${it.unitPrice}" ${it.fixed ? 'disabled title="Set on the price list"' : ''} style="padding:4px 6px;" /></td>
+                    <td class="num"><input type="number" step="0.01" min="0" class="ia-item-price" value="${it.unitPrice}" ${it.fixed ? 'disabled title="Set on the price list. Admin and Finance can change it on this invoice."' : ''} style="padding:4px 6px;" /></td>
                     <td class="num ia-item-total">${money(it.quantity * it.unitPrice)}</td>
                     <td>${removeBtn('ia-item-remove')}</td>
                   </tr>`).join('')}
@@ -587,7 +596,7 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
       });
       box.querySelectorAll('[data-ii]').forEach((row) => {
         const it = c.items[Number(row.dataset.ii)];
-        const sync = () => { row.querySelector('.ia-item-total').textContent = money(it.quantity * it.unitPrice); refreshTotals(); };
+        const sync = () => { row.querySelector('.ia-item-total').textContent = money(it.quantity * it.unitPrice); row.querySelector('.ia-item-list').textContent = listPriceNote(it); refreshTotals(); };
         row.querySelector('.ia-item-qty').addEventListener('input', (e) => { it.quantity = parseFloat(e.target.value) || 0; sync(); });
         row.querySelector('.ia-item-price').addEventListener('input', (e) => { it.unitPrice = parseFloat(e.target.value) || 0; sync(); });
         row.querySelector('.ia-item-remove').addEventListener('click', () => { c.items.splice(Number(row.dataset.ii), 1); renderCentres(); });
@@ -601,7 +610,11 @@ async function openInvoiceActualCostsPanel(project, { invoice: editTarget = null
           c.items.push({ kind: 'material', materialId: picked.id, name: picked.name, quantity: picked.quantity, unitPrice: r2((Number(picked.costPrice) || 0) * (1 + c.markupPercent / 100)) });
         } else {
           const p = prebuilds.find(x => x.id === picked.id);
-          c.items.push({ kind: 'prebuild', prebuildId: picked.id, name: picked.name, quantity: picked.quantity, unitPrice: p ? prebuildUnitPrice(p, c.markupPercent) : 0 });
+          // one that is on this job's price list goes on at the price list price, as the server prices it
+          const list = (c.servicePrices || {})[picked.id];
+          c.items.push(list != null
+            ? { kind: 'prebuild', prebuildId: picked.id, name: picked.name, quantity: picked.quantity, unitPrice: Number(list) || 0, listPrice: Number(list) || 0, fixed: !maySetListPrice }
+            : { kind: 'prebuild', prebuildId: picked.id, name: picked.name, quantity: picked.quantity, unitPrice: p ? prebuildUnitPrice(p, c.markupPercent) : 0 });
         }
         renderCentres();
       });
