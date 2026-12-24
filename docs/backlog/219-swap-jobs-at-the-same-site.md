@@ -1,8 +1,8 @@
 # 219. Swap between jobs at the same site
 
-**Status:** Planned 24 Dec 2026, waiting on his yes.
+**Status:** Approved 24 Dec 2026 (Cooper). Ready to build. Goes live only with 220.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 
@@ -38,7 +38,7 @@
 
 **3. The questions wait for the real clock-out**
 - A swap asks nothing about the job being left. At the last clock-out (or a switch to another site) "How's the job?", LAHA, photos and the Site report are asked once for each job worked there that day.
-- **This changes item 218,** which as written locks Switch job until photos, report and tasks are done. A same-site swap is let through and the checkpoint covers every job worked at the last clock-out. Left as written, the lock would bring the forgetting back.
+- **Item 218 follows this (Cooper, 24 Dec 2026):** its lock on Switch job does not apply to a same-site swap; its checkpoint covers every job worked there at the last clock-out. If 218 is not built yet, ask today's questions once a job instead.
 
 **4. A forgotten swap is caught at clock-out**
 - The Confirm clock-out screen asks "Did you also work on these here today?" with the other jobs as chips, none ticked. Tick one and the sliders used for stages today split the shift between the jobs. One job only: go straight past, no extra tap.
@@ -62,9 +62,9 @@
 - Clock out after a swap: each job worked asks its questions once.
 - Clock out without swapping, tick the second job, slide to 2 hours: Timesheets shows both jobs and the same total.
 
-Touches: `public/js/site-swap.js` (new), `public/js/clock-activity.js`, `public/js/job-quick-bar.js`, `public/js/hold-confirm.js`, `public/js/supabase-client.js` (the clock-out steps), `public/css/job.css`, `public/home.html`, `public/my-day.html`, `public/project.html` (the three pages: version numbers only), one migration.
+Touches: `public/js/site-swap.js` (new), `public/js/clock-activity.js`, `public/js/job-quick-bar.js`, `public/js/hold-confirm.js`, `public/js/supabase-client.js` (the clock-out steps), `public/css/job-tiles.css`, `public/home.html`, `public/my-day.html`, `public/project.html` (the three pages: version numbers only), one migration.
 
-Overlaps: item 218 (Cooper, waiting on yes) changes the same clock-out steps: one chat builds both, this first. Item 220 (Jasper) must go live with this or before it. Item 217 (Cooper, building in `claude/funny-pascal-6xxy74`) and item 165 (Jasper, building in `claude/vigilant-cannon-x955i5`) touch `my-day.html`, which this only changes version numbers in. Built on item 197's clock card, on `staging`.
+Overlaps: item 218 (Cooper, waiting on yes) changes the same clock-out steps: this goes first, in the same chat if 218 has its yes by then. Item 220 (Jasper, not planned in full) must go live with this or before it: this can be built and tested on `staging`, but the release chat holds it back until 220 is there. Item 217 (Cooper, building in `claude/funny-pascal-6xxy74`) and item 165 (Jasper, building in `claude/vigilant-cannon-x955i5`) touch `my-day.html`, which this only changes version numbers in. Built on item 197's clock card, on `staging`.
 
 Kind: feature into `staging`; migration yes (two functions, no table); no money, stock or RLS. Pay rules do not change here: the break part is item 220.
 

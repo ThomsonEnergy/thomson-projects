@@ -10,6 +10,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): yes to item 219, ready to build: hold to swap between jobs at one site. Item 218's lock on Switch job lets a same-site swap through and checks every job at the last clock-out. 219 goes live only with Jasper's item 220 (the break question).
+- 24 Dec 2026 (Cooper): yes to overdue tasks in item 218: asked at clock-out with today's, a reason plus a new date filled in by itself (next booked day on the job), and the office sees how often one was moved. Backlog 218.
 - 24 Dec 2026 (Cooper): new item 219: other jobs at this site on the clocked in card, hold one second to swap, and clock-out catches a forgotten swap. Mock-up added. Waiting on his yes. New item 220 for Jasper: the break question counts the whole day, not one job.
 - 24 Dec 2026 (Cooper): item 218: the CCEW is a Completed tick at clock-out (it is done online), with an Upload button that opens the device's file picker and saves the copy to the job. No photo. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 218: the only tasks asked at clock-out are ones dated today, plus, on Complete, the CCEW and the Disconnect and Reconnect sheets. Undated tasks are never asked. Mock-ups redrawn. Waiting on his yes.
@@ -68,6 +70,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 24 Dec 2026 (Cooper): item 204: regular hours start at 6:00 to 4:00 on every day, the same as the Schedule, so only the odd days are typed. Job bookings still start at 7:00 to 3:30. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 205: the + Group panel gets two buttons, Just once and Recurring (opens on Just once), and Book says which it will do. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 206 redrawn: a small yellow "Tags to answer" tile on Home, oldest three, More scrolls inside the box, traffic light by working day (today green, 1 yellow, 2 or more red), reply in place. Mock-ups for 204, 205 and 206 in `docs/mockups/`. Waiting on his yes.
-- 24 Dec 2026 (Cooper): item 201 built, on `staging` (PR 1239): two crew lists on every job (Before you leave, On site checklist), one Add task screen, one task panel, Tasks page one line per task. Migration 20270216000000. Spec A13, item 201.
-- 24 Dec 2026 (Cooper): the Schedule no longer deletes past bookings nobody clocked on to: they stay, marked "no time yet", so the day stays amber on Timesheets. On `staging`. Spec A52.
-- 24 Dec 2026 (Cooper): a job booked over a meeting asks, with "Start at 7:30" as the main button (items 204, 205). Apprentices start on Maintenance, never Admin, wherever the app picks the kind of time. Still being finalised. Backlog 205.
