@@ -31,7 +31,7 @@ const myDetails = {
   s.textContent = `
     #my-save-bar { position: sticky; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 10px 80px calc(10px + env(safe-area-inset-bottom, 0px)) 0; background: var(--bg); border-top: 1px solid var(--border); }
     #my-save-bar[hidden] { display: none; }
-    #my-profile-save-btn { position: relative; overflow: hidden; min-width: 120px; min-height: 44px; margin: 0; flex: none; }
+    #my-profile-save-btn { position: relative; overflow: hidden; min-width: 120px; min-height: 44px; margin: 0; flex: none; text-align: center; }
     #my-profile-save-btn.busy::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: currentColor; transform-origin: left; animation: my-save-run 1.6s ease-out both; }
     @keyframes my-save-run { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
     @media (prefers-reduced-motion: reduce) { #my-profile-save-btn.busy::after { animation: none; } }
@@ -42,7 +42,7 @@ const myDetails = {
     .my-licence-boxes { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
     .my-licence-boxes > input { flex: 1; min-width: 0; margin: 0; }
     .my-licence-boxes > .my-licence-name { flex: 2; }
-    @media (min-width: 901px) { #my-add-licence-btn { position: absolute; top: 12px; right: 14px; margin: 0; } }
+    @media (min-width: 901px) { #my-save-bar { box-shadow: 0 72px 0 var(--bg); } #my-add-licence-btn { position: absolute; top: 12px; right: 14px; margin: 0; } }
     @media (max-width: 700px) {
       .my-licence-boxes { flex-direction: column; align-items: stretch; }
       .my-licence-boxes > input, .my-licence-boxes > .my-licence-name { flex: none; width: 100%; }

@@ -234,16 +234,20 @@ function mountIncidentDetails({ panel, incident, project, save, remove }) {
   q('d-inj-staff').addEventListener('change', async (e) => {
     const s = HR.staff.find(x => x.id === e.target.value);
     if (!s) return;
-    const { data: sens } = await supabaseClient.from('profiles_sensitive_secure').select('*').eq('id', s.id).maybeSingle();
-    if (e.target.value !== s.id) return;   // someone else was picked while this was read
+    // All of it changes in one go, before this pick saves itself: the last person's date of birth and
+    // address must never be saved against this one.
     q('d-inj-name').value = s.full_name || '';
     q('d-inj-occ').value = s.job_title || '';
     q('d-inj-phone').value = s.mobile_number || '';
     q('d-inj-emp').value = HR.company.company_name;
-    if (sens) {
-      q('d-inj-dob').value = sens.date_of_birth || '';
-      q('d-inj-addr').value = [sens.residential_address, sens.residential_suburb, sens.residential_state, sens.residential_postcode].filter(Boolean).join(', ');
-    }
+    q('d-inj-dob').value = '';
+    q('d-inj-addr').value = '';
+    const { data: sens, error } = await supabaseClient.from('profiles_sensitive_secure').select('*').eq('id', s.id).maybeSingle();
+    if (e.target.value !== s.id) return;   // someone else was picked while this was read
+    if (error) { showToast('Could not load their date of birth and address. Type them in.', { error: true }); return; }
+    // anything typed while this was read stays
+    if (sens && !g('d-inj-dob')) q('d-inj-dob').value = sens.date_of_birth || '';
+    if (sens && !g('d-inj-addr')) q('d-inj-addr').value = [sens.residential_address, sens.residential_suburb, sens.residential_state, sens.residential_postcode].filter(Boolean).join(', ');
     flush();
   });
 
