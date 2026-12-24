@@ -4,6 +4,8 @@
 
 **Stage:** idea
 
+**Item 218 comes first (Cooper, 24 Dec 2026):** it stops a job being marked complete with paperwork missing and keeps who marked it in `job_wrapups`. Check this plan against it before building: part A may shrink to the Ask the crew button.
+
 **The problem (Cooper, 21 Dec 2026, record d6bc4c34):** at invoicing Cooper often chases the crew for photos, the description of works or the materials, which slows the invoice, and nothing records how often or who. He asked for tick boxes at the invoicing step (photos, description, materials, other), a "complete first time" percentage per person by date and job type, as a KPI and for a team bonus.
 
 **Saved for later (Cooper, 22 Dec 2026):** this may be used for a bonus scheme where things are tracked and a counter goes up and down with performance. When bonuses, KPIs, scores or crew performance come up, whoever is planning, offer this item as part of that plan. Still to decide then: what moves the counter up and down and by how much, per person or per team, when it resets, what it pays, and who sees it. The plan below is whole and can be the first thing the counter counts (a job done first time up, a follow-up down); check it against the code again before building. Item 154 has the bonus rules agreed so far (quarterly, team, through payroll).

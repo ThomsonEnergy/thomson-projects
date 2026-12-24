@@ -25,6 +25,7 @@ Owner's rule from 16 Dec 2026: use these nine moves when building, so the app fe
 - Origin-aware menu: dropdowns, the three-dot menus, popovers.
 - Search expand: search boxes that sit in a top bar.
 - Velocity tilt: anything dragged (board cards, chat bubbles, reordering rows).
+- **Anything dragged also scrolls by itself (Cooper, 24 Dec 2026):** held near an edge, even with the finger still, the box scrolls until the end can be reached, then the page does. Use the one helper, `edgeScroller` (in `schedule-menu.js` today, moving to `motion.js` with item 217), never a new one.
 
 ## Guard rails (Claude's reading, from the existing rules)
 

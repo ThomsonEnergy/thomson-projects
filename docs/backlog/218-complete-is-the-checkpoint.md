@@ -1,0 +1,69 @@
+# 218. Complete is the checkpoint
+
+**Status:** Planned 24 Dec 2026 (Cooper), waiting on his yes.
+
+**Stage:** waiting on you
+
+**By:** Cooper
+
+**Summary:** A job cannot be marked complete at clock-out with photos, the site report or materials missing unless a reason is given, and the office gets one list of who, when and what is missing
+
+**The problem (Cooper, 24 Dec 2026):** "This is something that I find myself constantly chasing in the office": is the job complete, are the photos taken, are the materials added. He also asked: is there somewhere that says who was last on site, that it was marked complete, and that there are no photos?
+
+**What exists (live, checked 24 Dec 2026)**
+- Clock-out and Switch job ask "How's the job?" (one person only, `clockout_asks_me`), then an optional photo box, then the Site report, which has Later and a No parts used tick.
+- My Day has a red bar for a do and charge day with no site report, typed hours included (`site_reports_owing`). Nothing like it for photos, or for quoted jobs.
+- Who marked it complete and when is one line in the job's Activity log (`activity_log`, action `job_complete`). Last on site is a date on the Jobs list, with no name. Photos are in `project_photos`, reports in `site_reports`. Nothing puts them together and nothing lists the jobs.
+- The last 20 jobs marked Complete at clock-out: 6 have no photo in TEops. Of the 6 marked since the Site report went live on 17 Dec, 2 have parts on a report. At Client Handover or Ready to Invoice today: 20 jobs, 5 with no photo, 16 with no site report (most were finished before it went live).
+
+**Decided (Cooper, 24 Dec 2026):** a missing thing blocks Complete unless they give a reason. Clocking out itself is never blocked.
+
+**Mock-ups:** `docs/mockups/218/checkpoint-phone.webp` (the crew) and `office-laptop.webp` (the office). Names and jobs in them are made up.
+
+## Plan
+
+**The crew, at clock-out or Switch job**
+1. "How's the job?" stays, asked of the same one person. Not complete works as it does now.
+2. Complete opens the checkpoint, in place of "Before you go..." for that person. Hours are already saved by then. Three lines, each green, or red with the button that fixes it there:
+   - **Photos:** green with at least one photo added to the job, by anyone, since the first on-site shift. Photos from the quote do not count. Button: Add photos.
+   - **What you did:** green with a site report from anyone for the last day on site. Button: opens the Site report.
+   - **Materials:** green with any part on the job (a site report line, or material already costed from a PO or Stock). Same button.
+3. A red line also has "Give a reason": a short typed reason, at least a few words. The line turns amber and shows it.
+4. **No parts used** on a do and charge job with no parts asks once: "Nothing at all, not even cable or connectors?" Yes counts as the reason.
+5. The CCEW photo box stays there, optional as now.
+6. "Mark complete" is grey until no line is red. **Finish later** closes it: the job goes to Job Not Complete, marked "Says complete, waiting on photos", so the overnight sweep cannot move it back to Ready to Book.
+7. **It finishes itself.** When the last missing thing lands (a photo that waited for signal, a crewmate's report) the database moves the job to Client Handover. Nobody taps Complete twice.
+8. **Red bar on Home and My Day** for the person who said it: "J7145 needs photos before it is complete", with the button that does it. Hours typed into Timesheets later get the bar too: "Is J7145 finished?" for the one person who would have been asked, when the job has no later booking and nobody has answered for that day.
+
+**The office: where it is saved and seen**
+9. **One record per answer:** new table `job_wrapups`: job, day, answer (complete or not complete), who, when, the reasons for photos, report and materials, and when it was finished. What is missing is always worked out from the job as it is now, never stored, so it cannot go stale.
+10. **Home, Needs attention, for Admin, Finance and Sales:** a group "Complete, paperwork missing", newest first, one line a job: "J7145 Smith, no photos, no materials. Marked complete by Bob, Wed 23 Dec 1:30 pm. Last on site: Bob". Reasons show in amber. A tap opens the job. It leaves the list when the thing is added or the job is invoiced.
+11. **Job page, Summary:** the same facts as one line in Needs attention, with the reasons.
+12. **Older jobs** already at Client Handover or Ready to Invoice show from day one for missing photos, with who marked them read from the Activity log. The site report is only counted for work after 17 Dec 2026.
+13. The office can still move a job by hand on the board; it then shows on the list with what is missing.
+
+**Not in this:** the Ask the crew button on the invoice panels and the first time score (item 182, next, reads the same table; check its plan against this first), knowing someone drove off without clocking out (no location tracking, item 6), any change to prices, stock or invoices.
+
+**Migration (number picked at build; SQL shown to Cooper before it runs on production):** table `job_wrapups` with an index on every foreign key, RLS (active staff read, no direct writes, "Active staff only"). Functions: `job_wrapup_state(project)` (the three lines), `job_wrapup_save(project, answer, reasons)` (checks on the server that nothing is missing without a reason, moves the stage and writes the record in one step; only for someone with a shift on the job in the last 18 hours, or whose bar it is), `job_wrapups_owing()` (own bars), `job_wrapups_missing()` (pricing roles). Triggers on `project_photos` and `site_reports` finish a waiting one. Safe to run twice.
+
+**Done means**
+- As crew, clock out of a do and charge job with no photos, tap Complete: Photos is red and Mark complete is grey.
+- Add a photo and a site report with a part there: all three go green, Mark complete works, the job is at Client Handover or further.
+- On another job tap Give a reason on Photos, type "Fault find only", mark complete: the office sees the reason on Home and on the job.
+- Tap Finish later: the hours are saved and a red bar is on Home and My Day. Add the photo from the bar: the bar goes and the job moves by itself.
+- As sales, Home lists that job with who marked it, when, who was last on site and what is missing. As staff, the list is not there and the server refuses it.
+- Clock out as Not complete, and clock out as the second person on a job: both are as they are now.
+
+Touches: `public/project.html` (one line), `public/js/supabase-client.js` (the clock-out step calls the new file), `public/js/job-wrapup.js` (new, the checkpoint and the bars), `public/js/site-report.js`, `public/js/home-attention.js`, `public/home.html`, `public/my-day.html`, one migration.
+
+Overlaps: items 197 and 202 (Cooper, building in `claude/optimistic-hopper-t6vejy`: `site-report.js`, `my-day.html`, `home.html`, the job page), items 204 to 208 (Cooper, building in `claude/amazing-bell-713nkd`: `home.html`, `home-attention.js`), item 165 (Jasper, building: `my-day.html`), item 169 (Jasper, on `staging`: `site-report.js`), item 198 (Jasper, not started: `site-report.js`), item 217 (Cooper, waiting on his yes: Home and the job page). Start once 197, 202 and 206 are on `staging`.
+
+Kind: feature into `staging`; migration yes; RLS yes (one new table); no money, stock or payroll.
+
+Size: large, 4 to 5 hours of chat build time, one PR.
+
+Test on staging: staff@staging.test on a phone clocks in and out of a do and charge job, taps Complete, then tries a reason and Finish later; sales@staging.test opens Home and the job. No keys needed (typing the report works without AI).
+
+Simpler: the office no longer opens each job to see what is missing or rings around to find who was there. The crew no longer have to remember photos. Adds one manual step, typing a reason, because the app cannot know why there are no photos.
+
+Best model: Fable 5.2, effort xhigh, because it is a new table with RLS, triggers that move a job's stage and the clock-out everyone uses (Opus at max where the account has no Fable).
