@@ -1,6 +1,6 @@
 # 49. Purchase orders with less manual work
 
-**Status:** Matcher fix live 5 Nov 2026; the rest planned, waiting on yes.
+**Status:** Matcher fix live; the rest waiting on yes.
 
 **Stage:** waiting on you
 
