@@ -29,7 +29,6 @@ const INCIDENT_DETAIL_DATES = {
   incident_date: 'the date of the incident', incident_time: 'the time of the incident',
   injured_dob: 'the date of birth', completed_date: 'the completed date',
 };
-const incidentJobLabel = (p) => (p ? (p.job_number ? 'J' + p.job_number + ' - ' : '') + p.name : '');
 
 function incidentDetailsHtml(r, project) {
   const staffOpts = HR.staff.map(s => `<option value="${s.id}" ${s.id === r.injured_profile_id ? 'selected' : ''}>${escapeHtml(s.full_name)}</option>`).join('');
@@ -46,7 +45,7 @@ function incidentDetailsHtml(r, project) {
       </div>
       <label>Summary (one line)</label>${inp('d-title', r.title)}
       <label>Job</label>
-      <input id="d-job" value="${escapeHtml(incidentJobLabel(project))}" placeholder="Search job number, client or address" autocomplete="off" />
+      <input id="d-job" value="${escapeHtml(projectRef(project))}" placeholder="Search job number, client or address" autocomplete="off" />
       <div id="d-job-results"></div>
       <label>Exact location</label>${inp('d-location', r.site_location)}
       <label>Description of incident</label>${area('d-description', r.description, 'What happened, in order, in plain words. Who did what, when.')}
@@ -134,7 +133,7 @@ function mountIncidentDetails({ panel, incident, project, save, remove }) {
   // Columns that cannot be saved as they stand, with the words for it.
   const heldBack = () => {
     const held = {};
-    if (job.value.trim() && job.value.trim() !== incidentJobLabel(picked).trim()) held.project_id = 'pick the job from the list';
+    if (job.value.trim() && job.value.trim() !== projectRef(picked).trim()) held.project_id = 'pick the job from the list';
     Object.entries(INCIDENT_DETAIL_DATES).forEach(([col, name]) => {
       const el = q(INCIDENT_DETAIL_BOXES[col]);
       // a year still being typed reads as 0002, then 0020
@@ -219,10 +218,10 @@ function mountIncidentDetails({ panel, incident, project, save, remove }) {
     if (!job.value.trim()) { picked = null; jobResults.innerHTML = ''; return; }
     searchTimer = setTimeout(async () => {
       const results = await searchProjects(job.value, 8);
-      jobResults.innerHTML = results.map((p, i) => `<div class="project-list-item d-pick" data-i="${i}" style="cursor:pointer; padding:6px 4px;"><div><div class="name" style="font-size:13px;">${escapeHtml(incidentJobLabel(p))}</div><div class="meta">${escapeHtml(p.client_address || p.client_name || '')}</div></div></div>`).join('');
+      jobResults.innerHTML = results.map((p, i) => `<div class="project-list-item d-pick" data-i="${i}" style="cursor:pointer; padding:6px 4px;"><div><div class="name" style="font-size:13px;">${escapeHtml(projectRef(p))}</div><div class="meta">${escapeHtml(p.client_address || p.client_name || '')}</div></div></div>`).join('');
       jobResults.querySelectorAll('.d-pick').forEach(d => d.addEventListener('click', () => {
         picked = results[Number(d.dataset.i)];
-        job.value = incidentJobLabel(picked);
+        job.value = projectRef(picked);
         if (!g('d-location')) q('d-location').value = picked.client_address || '';
         jobResults.innerHTML = '';
         flush();
@@ -234,12 +233,13 @@ function mountIncidentDetails({ panel, incident, project, save, remove }) {
   let detailsOf = incident.injured_profile_id || null;   // whose details are in the boxes, when they came from a pick
   q('d-inj-staff').addEventListener('change', async (e) => {
     const s = HR.staff.find(x => x.id === e.target.value);
-    if (!s) return;
+    if (!s) { detailsOf = null; return; }   // not staff: from here the name in the box says whose they are
     // All of it changes in one go, before this pick saves itself: another person's date of birth and
-    // address must never be saved against this one. Typed by hand for this same person, they stay.
+    // address must never be saved against this one. Typed by hand under this same name (all of it, or just
+    // the first name), they stay.
     const words = (name) => String(name || '').toLowerCase().split(/[^a-z'-]+/).filter(w => w.length > 1);
     const typed = words(g('d-inj-name'));
-    const same = detailsOf ? detailsOf === s.id : !typed.length || words(s.full_name).some(w => typed.includes(w));
+    const same = detailsOf ? detailsOf === s.id : typed.length > 0 && typed.every(w => words(s.full_name).includes(w));
     detailsOf = s.id;
     q('d-inj-name').value = s.full_name || '';
     q('d-inj-occ').value = s.job_title || '';

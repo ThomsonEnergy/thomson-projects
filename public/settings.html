@@ -1606,6 +1606,8 @@
         const archivedUsers = data.users.filter(u => !u.active);
         const roleLabel = (r) => r ? r[0].toUpperCase() + r.slice(1) : '-';
 
+        // a password line that is open is put back after the redraw: it may hold one nobody has copied yet
+        const passwordRows = [...listEl.querySelectorAll('.set-password-row')].map(r => [r.previousElementSibling.dataset.id, r]);
         listEl.innerHTML = `
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px;">
             <button type="button" class="secondary" id="xero-link-all-btn">Match all staff to Xero</button>
@@ -1656,6 +1658,8 @@
                 </tbody>
               </table>
             </details>` : ''}`;
+
+        passwordRows.forEach(([id, r]) => listEl.querySelector(`tr[data-id="${id}"]`)?.after(r));
 
         listEl.querySelectorAll('.user-name-input').forEach(input => {
           input.addEventListener('change', async () => {

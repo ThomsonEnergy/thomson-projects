@@ -262,11 +262,10 @@
       // Search looks in every tab at once, each tab's matches under its name. Clearing the box goes
       // back to the tab that was open; so does tapping any tab, which empties the box.
       const renderSearch = () => {
-        const q = searchEl.value.trim().toLowerCase();
+        const q = searchEl.value.trim();
         const countEl = document.getElementById('quote-count');
         if (!q) { countEl.textContent = ''; showPanel(tab); return; }
-        const hit = p => [p.quote_number ? `q${p.quote_number}` : '', p.quote_number ? `#${p.quote_number}` : '', p.name, p.client_name]
-          .some(v => String(v || '').toLowerCase().includes(q));
+        const hit = p => matchesAllWords(`${p.quote_number ? `q${p.quote_number} #${p.quote_number}` : ''} ${p.name || ''} ${p.client_name || ''}`, q);
         const found = TABS.map(t => ({ label: t.label, rows: t.rows.filter(hit) })).filter(t => t.rows.length);
         countEl.textContent = `${found.reduce((n, t) => n + t.rows.length, 0)} of ${projects.length}`;
         document.getElementById('panel-search').innerHTML = found
@@ -279,7 +278,8 @@
         searchEl.value = '';
         renderSearch();
       }));
-      searchEl.addEventListener('input', renderSearch);
+      let searchTimer; // drawn once typing pauses: one letter matches nearly every quote
+      searchEl.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderSearch, 200); });
       renderSearch(); // ?q=, or something typed while the list loaded
       JobActivity.autoRefresh(() => list.querySelector('.settings-panel.active'));
 

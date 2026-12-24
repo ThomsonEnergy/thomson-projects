@@ -12,7 +12,7 @@ function newPassword() {
 function openSetPassword(btn, authedFetch) {
   const person = btn.closest('tr');
   const open = person.nextElementSibling;
-  if (open && open.classList.contains('set-password-row')) { if (!open.dataset.saving) open.remove(); return; } // a second tap closes it
+  if (open && open.classList.contains('set-password-row')) { if (!open.querySelector('.sp-close').disabled) open.remove(); return; } // a second tap closes it
   const row = document.createElement('tr');
   row.className = 'set-password-row';
   row.innerHTML = `
@@ -35,8 +35,7 @@ function openSetPassword(btn, authedFetch) {
     e.preventDefault();
     if (save.disabled) return;
     const password = box.value;
-    save.disabled = close.disabled = box.readOnly = true;
-    row.dataset.saving = '1'; // it stays until the answer is in: closed early, nobody would know the password changed
+    save.disabled = close.disabled = box.readOnly = true; // it stays until the answer is in: closed early, nobody would know the password changed
     save.textContent = 'Saving...';
     try {
       const res = await authedFetch('/.netlify/functions/set-user-password', {
@@ -48,7 +47,6 @@ function openSetPassword(btn, authedFetch) {
       if (!res.ok) throw new Error(data.error || 'Failed');
     } catch (err) {
       save.disabled = close.disabled = box.readOnly = false;
-      delete row.dataset.saving;
       save.textContent = 'Save';
       msg.innerHTML = `<span style="color:var(--red);">Not saved: ${escapeHtml(err.message)}</span>`;
       return;
@@ -61,7 +59,6 @@ function openSetPassword(btn, authedFetch) {
       copy.textContent = 'Copied';
     });
     save.replaceWith(copy);
-    delete row.dataset.saving;
     close.disabled = false;
     close.textContent = 'Done';
     msg.innerHTML = '<span style="color:var(--green);">Saved. Give it to them now, it is not shown again.</span>';

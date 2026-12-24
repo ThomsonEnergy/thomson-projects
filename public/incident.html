@@ -89,7 +89,7 @@
       ]);
       if (i.error) throw i.error;
       inc = i.data; people = p.data || []; files = f.data || []; actions = a.data || []; letters = l.data || [];
-      project = inc.project_id ? (await supabaseClient.from('projects').select('id, name, job_number, client_address').eq('id', inc.project_id).maybeSingle()).data : null;
+      project = inc.project_id ? (await supabaseClient.from('projects').select('id, name, job_number, quote_number, client_address').eq('id', inc.project_id).maybeSingle()).data : null;
     }
 
     function renderShell() {
@@ -168,7 +168,7 @@
     async function saveDetails(updates) {
       const error = await writeIncident(updates);
       if (error) return error;
-      if (inc.project_id !== (project && project.id)) project = inc.project_id ? (await supabaseClient.from('projects').select('id, name, job_number, client_address').eq('id', inc.project_id).maybeSingle()).data : null;
+      if (inc.project_id !== (project && project.id)) project = inc.project_id ? (await supabaseClient.from('projects').select('id, name, job_number, quote_number, client_address').eq('id', inc.project_id).maybeSingle()).data : null;
       renderHeader();
     }
 

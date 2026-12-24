@@ -13,18 +13,17 @@ function chatSearch(el, { who, where, when, open }) {
   let seq = 0, timer = null;
 
   // A typed word as a filter value: %, _ and \ are plain letters. The database reads * as "anything" and has
-  // no way to switch that off, so it goes as "any one letter" and hasAll() checks the real thing.
+  // no way to switch that off, so it goes as "any one letter" and matchesAllWords() checks the real thing.
   // In double quotes a comma, bracket or full stop cannot end the filter early.
   const filterFor = (word) => `"%${word.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_').replace(/[\\"]/g, '\\$&')}%"`;
-  const textOf = (row) => `${row.body || ''}\n${row.voice_transcript || ''}`.toLowerCase();
-  const hasAll = (row, words) => words.every(w => textOf(row).includes(w.toLowerCase()));
+  const textOf = (row) => `${row.body || ''}\n${row.voice_transcript || ''}`;
 
   async function find(words) {
     let ask = supabaseClient.from('chat_messages').select('id, channel_id, parent_id, author_id, is_bot, body, voice_transcript, created_at').is('deleted_at', null);
     for (const w of words) ask = ask.or(`body.ilike.${filterFor(w)},voice_transcript.ilike.${filterFor(w)}`);
     const { data, error } = await ask.order('created_at', { ascending: false }).limit(NEWEST);
     if (error) throw error;
-    return (data || []).filter(row => hasAll(row, words));
+    return (data || []).filter(row => matchesAllWords(textOf(row), words.join(' ')));
   }
 
   // The line around the first word found, with every word marked

@@ -761,7 +761,7 @@
       <div class="cc-chips"></div>
       ${teUrgent.tick()}
       <div class="cc-recbar" style="display:none;"></div>
-      <div class="cc-row" data-wh-anchor>
+      <div class="cc-bar" data-wh-anchor>
         <button type="button" class="cc-icon cc-attach" title="Photo or file">&#128206;</button>
         <input type="file" class="cc-file-input" multiple style="display:none;" />
         <button type="button" class="cc-icon cc-job" title="Tag a job"># Job</button>
@@ -1026,6 +1026,8 @@
       if (!row.parent_id) {
         const el = document.getElementById('ch-msgs');
         const nearBottom = !el || el.scrollHeight - el.scrollTop - el.clientHeight < 150;
+        // back at the bottom after a jump to an old message: let the far history go, as every message redraws the list
+        if (nearBottom && S.messages.length > 6 * PAGE) { S.messages = S.messages.slice(-PAGE); S.hasOlder = true; }
         renderMessages(nearBottom || row.author_id === S.me ? undefined : 'stay');
       }
     }

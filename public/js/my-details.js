@@ -248,7 +248,7 @@ async function saveMyDetails() {
     sayMyProblem(`Not saved: ${err.message}. What you typed is still here, press Save to try again.`);
     return;
   }
-  if (['mobile_number', 'email_signature', 'email_signature_include_photo'].some((c) => c in changes)) refreshSignaturePreview();
+  if (Object.keys(MY_BOXES.profile).some((c) => c in changes)) refreshSignaturePreview();
   await readMyProfile().catch(() => {}); // saved already: a failed re-read only leaves the page as it is
 }
 
@@ -269,15 +269,18 @@ async function refreshSignaturePreview() {
   }
 }
 
+function showMyPhoto(url) {
+  const preview = myBox('my-profile-photo-preview');
+  preview.src = url;
+  preview.style.display = 'block';
+}
 async function saveMyPhoto(file) {
   const msg = myBox('my-photo-msg');
   try {
     const [url] = await uploadPhotos([file], 'staff-photos');
     const { error } = await supabaseClient.from('profiles').update({ photo_url: url }).eq('id', myDetails.userId);
     if (error) throw error;
-    const preview = myBox('my-profile-photo-preview');
-    preview.src = url;
-    preview.style.display = 'block';
+    showMyPhoto(url);
     msg.innerHTML = '<div class="success-box">Photo updated.</div>';
     refreshSignaturePreview();
   } catch (err) {
@@ -312,11 +315,7 @@ async function readMyProfile() {
   fillMyBoxes(MY_BOXES.profile, profile.error ? null : profile.data);
   const contactRead = !profile.error && !sensitive.error;
   fillMyBoxes(MY_BOXES.contact, contactRead ? { ...profile.data, ...sensitive.data } : null);
-  if (!profile.error && profile.data.photo_url) {
-    const preview = myBox('my-profile-photo-preview');
-    preview.src = profile.data.photo_url;
-    preview.style.display = 'block';
-  }
+  if (!profile.error && profile.data.photo_url) showMyPhoto(profile.data.photo_url);
   if (!licences.error) {
     // Item 146: a required licence they have not added yet is already in the list, ready to fill.
     const required = missingLicences(await getMyProfile(), licences.data).map((r) => ({ licence_name: r.name, required: true }));
@@ -349,10 +348,9 @@ async function loadMyProfile(userId) {
 // ---------- wiring ----------
 (function wireMyDetails() {
   const panel = myBox('panel-my-profile');
-  const ids = new Set(Object.values(MY_BOXES).flatMap((boxes) => Object.values(boxes)));
-  const onTyped = (e) => { if (ids.has(e.target.id) || (e.target.closest('.my-licence-row') && e.target.type !== 'file')) showMySaveBar(); };
-  panel.addEventListener('input', onTyped);
-  panel.addEventListener('change', onTyped);
+  // locked until fillMyBoxes() has what is on file, so nothing typed early is written over
+  Object.values(MY_BOXES).forEach((boxes) => Object.values(boxes).forEach((id) => { myBox(id).disabled = true; }));
+  panel.addEventListener('input', (e) => { if (e.target.type !== 'file') showMySaveBar(); });
   myBox('my-profile-save-btn').addEventListener('click', saveMyDetails);
   myBox('my-signature-refresh-btn').addEventListener('click', refreshSignaturePreview);
   myBox('my-profile-photo-input').addEventListener('change', (e) => { if (e.target.files[0]) saveMyPhoto(e.target.files[0]); });

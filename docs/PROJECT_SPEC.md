@@ -78,6 +78,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A52. Timesheets: your own week made plain, and a check on days over 12 hours (backlog items 199 and 200, built 24 Dec 2026, no migration)](spec/A52-own-week-and-over-12-hours.md)
 - [A53. Job page around the crew's day, Before you leave on Home, My Day and Stock on a phone (backlog item 197, built 24 Dec 2026, migration 20270221000000)](spec/A53-job-page-around-the-crews-day.md)
 - [A54. Gear entry: say it, type it or tap it (backlog item 202, built 24 Dec 2026, no migration)](spec/A54-gear-entry-say-it-type-it-or-tap-it.md)
+- [A55. Ease of use: own details, chat, incidents and office pages (backlog item 17, built 24 Dec 2026, migration 20270226000000)](spec/A55-ease-of-use-details-chat-incidents-office.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 

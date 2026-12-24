@@ -17,14 +17,10 @@ const INBOX_REPLY_MS = 30 * 24 * 60 * 60 * 1000;
 const inboxRepliesSending = new Set(); // conversations with a send still out in this tab
 let inboxReplyOpen = null; // the box on screen
 
-function readInboxReply(key) {
-  try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
-}
-
 (function dropOldInboxReplies() {
   try {
     Object.keys(localStorage).filter((k) => k.startsWith(INBOX_REPLY_KEY)).forEach((k) => {
-      const r = readInboxReply(k);
+      const r = lsGet(k, null);
       if (!r || !(Date.now() - r.at < INBOX_REPLY_MS)) localStorage.removeItem(k);
     });
   } catch (e) { /* storage blocked */ }
@@ -39,9 +35,7 @@ function keepInboxReply({ me, threadId, card, draft, files }) {
   let from = start;      // the one the words were typed over, which may be an older one
   let done = false;
 
-  const write = (more) => {
-    try { localStorage.setItem(key, JSON.stringify({ t: box.value, b: from, at: Date.now(), f: files(), ...more })); } catch (e) { /* storage blocked or full */ }
-  };
+  const write = (more) => lsSet(key, { t: box.value, b: from, at: Date.now(), f: files(), ...more });
   const drop = () => { try { localStorage.removeItem(key); } catch (e) { /* storage blocked */ } };
   const keep = () => {
     if (done) return;
@@ -50,7 +44,7 @@ function keepInboxReply({ me, threadId, card, draft, files }) {
     else write();
   };
 
-  const r = readInboxReply(key);
+  const r = lsGet(key, null);
   const busy = inboxRepliesSending.has(threadId);
   if (r && !busy && !r.s && !r.e && r.t === start) drop(); // the same words were saved as the draft since
   else if (r) {
@@ -77,7 +71,7 @@ function keepInboxReply({ me, threadId, card, draft, files }) {
     drop,
     saved(text) {
       start = from = text;
-      const now = readInboxReply(key);
+      const now = lsGet(key, null);
       if (now && now.t === text) drop();
       else if (now && box.isConnected) keep(); // typed more while it saved
     },
@@ -86,8 +80,8 @@ function keepInboxReply({ me, threadId, card, draft, files }) {
     failed(message) { inboxRepliesSending.delete(threadId); write({ e: message }); },
     // files attached after the last key press still count
     leave() {
-      const now = readInboxReply(key), n = files();
-      if (n && now && now.t === box.value && now.f !== n) try { localStorage.setItem(key, JSON.stringify({ ...now, f: n })); } catch (e) { /* storage blocked or full */ }
+      const now = lsGet(key, null), n = files();
+      if (n && now && now.t === box.value && now.f !== n) lsSet(key, { ...now, f: n });
     },
   });
 }

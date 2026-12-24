@@ -112,10 +112,9 @@ body.chat-page #ai-chat-toggle, body.chat-page #ai-chat-panel { display: none !i
 .cc-file img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
 .cc-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-x { background: none !important; border: none !important; color: var(--muted) !important; padding: 0 2px !important; font-size: 15px !important; }
-/* style.css has a .cc-row of its own, the boxed row on a job's cost table: no box here */
-.cc-row { display: flex; gap: 6px; align-items: flex-end; padding: 0; margin: 0; border: 0; background: none; }
-.cc-row textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cc-row textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 160px; resize: none; padding: 9px 12px; border-radius: 20px; line-height: 1.4; }
+.cc-bar { display: flex; gap: 6px; align-items: flex-end; }
+.cc-bar textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-bar textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 160px; resize: none; padding: 9px 12px; border-radius: 20px; line-height: 1.4; }
 .cc-icon { background: none !important; border: none !important; color: var(--muted) !important; font-size: 21px !important; padding: 6px 6px !important; flex: none; }
 .cc-icon.on { color: #e5484d !important; }
 .cc-icon.cc-job { font-size: 13px !important; font-weight: 600; white-space: nowrap; min-height: 40px; }
@@ -153,7 +152,7 @@ body.chat-page #ai-chat-toggle, body.chat-page #ai-chat-panel { display: none !i
   .chat-app.show-thread .ch-thread { display: flex; border-left: none; }
   .ch-back { display: inline-flex; }
   .cm-imgs img { width: 120px; height: 120px; }
-  .cc-row { gap: 2px; }
+  .cc-bar { gap: 2px; }
   .cc-icon { font-size: 19px !important; padding: 6px 4px !important; }
   .cc-send { padding: 9px 12px; }
 }

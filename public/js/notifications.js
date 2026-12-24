@@ -216,13 +216,12 @@ const NOTIF_GROUPS = [
   function draw() {
     const panel = document.getElementById('notif-panel');
     if (!panel) return;
-    const was = panel.querySelector('#nf-list');
-    const waiting = !was || !!was.querySelector('.te-shimmer'); // the shimmer hands over to the list once, a refresh just changes it
+    const shown = panel.querySelector('#nf-list.te-reveal'); // the shimmer hands over to the list once, a refresh just changes it
     const top = pushTopHtml(), foot = pushFootHtml(), msg = pushMsg ? `<div style="font-size:12px; margin-top:6px;">${pushMsg}</div>` : '';
     panel.innerHTML = `
       <div class="nf-head"><h3>Notifications</h3>${items && items.length ? '<button type="button" class="nf-link" id="nf-readall">Mark all read</button>' : ''}</div>
       ${top ? `<div class="nf-push">${top}${msg}</div>` : ''}
-      <div id="nf-list" class="${items ? `te-reveal${waiting ? '' : ' still'}` : ''}"${items || loadFailed ? '' : ' aria-busy="true"'}>${listHtml()}</div>
+      <div id="nf-list" class="${items ? `te-reveal${shown ? ' still' : ''}` : ''}"${items || loadFailed ? '' : ' aria-busy="true"'}>${listHtml()}</div>
       ${items || prefs ? `<div class="nf-foot">
         ${foot}
         ${top ? '' : msg}
@@ -281,19 +280,20 @@ const NOTIF_GROUPS = [
   async function openItem(item) {
     const { id, link } = item.dataset;
     const counts = item.classList.contains('unread') && !item.classList.contains('urgent');
-    if (counts && !(link && token)) await markRead([id]);
-    else if (counts) {
+    if (counts && link && token) {
       item.classList.remove('unread');
       // still here when it lands (a link to somewhere on this page): the badge and list catch up
-      readOnTheWay(id).then((res) => (res.ok ? null : markRead([id])), () => markRead([id])).then(refresh).catch(() => {});
-    }
+      readOnTheWay(id).then((res) => { if (!res.ok) throw new Error('not marked read'); })
+        .catch(() => markRead([id])).then(refresh).catch(() => {});
+    } else if (counts) await markRead([id]);
     if (link) window.location.href = link; else await refresh();
   }
 
   // The count, the open list, and anything else on the page that shows notifications (js/urgent.js)
   async function refresh() {
-    await loadCount();
-    if (open) { await readList(); await renderPanel(); }
+    const showing = open;
+    await Promise.all([loadCount(), showing ? readList() : null]);
+    if (showing && open) await renderPanel();
     window.dispatchEvent(new Event('te-notifications'));
   }
   window.teNotifRefresh = refresh;

@@ -238,6 +238,7 @@ const maiExt = (mime) => (/mp4/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 
 // Why the microphone could not be used, and what to do about it.
 function maiMicHelp(err) {
   const name = (err && err.name) || '';
+  if (name === 'NotSupportedError') return ['This browser cannot record', 'Try Chrome, Safari or Edge, or upload a recording to a meeting instead.'];
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return ['No microphone found', 'Plug a microphone in, or use your phone, then press Record again. You can also upload a recording to a meeting instead.'];
   if (name === 'NotAllowedError' || name === 'SecurityError') {
     return ['Allow the microphone to record', window.Capacitor
@@ -255,7 +256,7 @@ function maiTell([title, text]) {
 // Asks for the microphone and starts recording. Throws when it cannot, with the microphone off again.
 // What it hears waits in rec.chunks until maiKeepFor() says which meeting it is for.
 async function maiOpenMic() {
-  if (!navigator.mediaDevices || !window.MediaRecorder) throw Object.assign(new Error(), { told: ['This browser cannot record', 'Try Chrome, Safari or Edge, or upload a recording to a meeting instead.'] });
+  if (!navigator.mediaDevices || !window.MediaRecorder) throw new DOMException('', 'NotSupportedError');
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   const rec = { recorder: null, stream, mime: '', chunks: [], meetingId: null, stopped: false, paused: false, elapsed: 0, resumedAt: 0, tick: null, ctx: null, wake: null };
   try {
@@ -307,16 +308,17 @@ let maiStarting = false; // a second tap while the first is still asking does no
 async function maiRecord(save) {
   if (maiStarting || maiIsRecording()) return null;
   maiStarting = true;
+  let rec = null;
   try {
-    let rec;
-    try { rec = await maiOpenMic(); } catch (err) { maiTell(err.told || maiMicHelp(err)); return null; }
-    try {
-      const id = await save();
-      if (!id) { maiCloseMic(rec); return null; }
-      maiKeepFor(rec, id); return rec;
-    }
-    catch (err) { maiCloseMic(rec); maiTell(['The recording was stopped', 'The meeting could not be saved. ' + friendlyError(err)]); return null; }
+    rec = await maiOpenMic();
+    const id = await save();
+    if (id) { maiKeepFor(rec, id); return rec; }
+    maiCloseMic(rec);
+  } catch (err) {
+    if (rec) maiCloseMic(rec);
+    maiTell(rec ? ['The recording was stopped', 'The meeting could not be saved. ' + friendlyError(err)] : maiMicHelp(err));
   } finally { maiStarting = false; }
+  return null;
 }
 // The Record button on a meeting that is already there.
 async function maiStartRecording() {
