@@ -7,6 +7,11 @@
 .fj-box input { width: 100%; margin: 0; padding-right: 38px; }
 .fj-x { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; background: none; border: none; color: var(--muted); font-size: 20px; line-height: 1; display: grid; place-items: center; }
 .fj-x[hidden] { display: none; }
+.fj-recent { display: flex; align-items: center; gap: 6px; flex: 1 1 380px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.fj-recent:empty { display: none; }
+.fj-recent .fj-meta { flex: none; }
+.fj-pill { display: block; flex: 0 1 auto; min-width: 96px; max-width: 200px; padding: 6px 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 999px; font-family: inherit; font-size: 12.5px; font-weight: 500; line-height: 1.3; cursor: grab; }
+.fj-pill.lifting { opacity: 0.4; }
 .fj-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; }
 .fj-row:not(:empty) { margin-top: 8px; padding-bottom: 4px; }
 .fj-row .te-shimmer { flex: 1; height: 42px; margin: 0; }
@@ -38,3 +43,4 @@
 .schedule-dragging .undo-toast { pointer-events: none; opacity: 0.3; }
 /* while the view is being read again the next job can still be picked up and dropped */
 .is-loading #find-job, .schedule-dragging .is-loading .wk-cell, .schedule-dragging .is-loading .staff-row { pointer-events: auto; }
+@media (pointer: coarse) { .fj-pill { flex: none; min-height: 40px; } }

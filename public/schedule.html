@@ -1029,10 +1029,10 @@
 
     // Find a job (item 207, js/schedule-find-job.js): only for those who can change the Schedule.
     async function findJob() {
-      await loadJsOnce('/js/schedule-find-job.js?v=1', () => typeof ScheduleFindJob !== 'undefined');
+      await loadJsOnce('/js/schedule-find-job.js?v=2', () => typeof ScheduleFindJob !== 'undefined');
       const el = document.getElementById('find-job');
       if (el.hasChildNodes()) return ScheduleFindJob;
-      ScheduleFindJob.init({ el, staffList: () => staffList, date: () => dayViewDate, board: () => ({ startHour: dayStartHour, pxPerHour }), onChanged: reloadView });
+      ScheduleFindJob.init({ el, me: myId, staffList: () => staffList, date: () => dayViewDate, board: () => ({ startHour: dayStartHour, pxPerHour }), onChanged: reloadView });
       ScheduleFindJob.view(currentView);
       return ScheduleFindJob;
     }

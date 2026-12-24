@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): Find a job on the Schedule shows Recent, the last four jobs you booked that have left Ready to Book, beside the empty box. No migration. Spec A37.
 - 24 Dec 2026 (Cooper): item 215 added: three rare gaps left in meeting recordings, found by the review of item 214, not planned yet. Backlog 215.
 - 24 Dec 2026 (Cooper): item 214 built, live: each meeting recording waits on the phone on its own line, so recording again or uploading never loses the first, and no internet no longer hangs on Uploading. No migration. Spec A19.
 - 24 Dec 2026 (Cooper): item 17 built: own address and emergency contact, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and 11 more. Migration 20270226000000. Spec A55. New item 214: recording a meeting twice can lose sound.

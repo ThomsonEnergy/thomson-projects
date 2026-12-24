@@ -1,11 +1,12 @@
 // Find a job on the Schedule (item 207; Cooper, 24 Dec 2026: "a box that we can search jobs then drag
 // them onto the schedule ... defaulting to whatever space is free ... It will not inform the client
 // unless you specify to inform client"). Loaded by schedule.html for those who can change the Schedule.
-// The box sits above the Week view and the Day board. Tapped empty it lists the jobs Ready to Book.
+// The box sits above the Week view and the Day board. Tapped empty it lists the jobs Ready to Book, and
+// beside the box the last four jobs this person booked that have left that list.
 // Drag a job onto a person's day (mouse or pen), or tap it and pick the day and the person: it fills
 // that person's free time, and a bar says so with Inform client and Undo.
-//   ScheduleFindJob.init({ el, staffList(), date(), board(), onChanged() })   draws the box in el
-//        date(): the day the page is on; board(): { startHour, pxPerHour } of the Day board
+//   ScheduleFindJob.init({ el, me, staffList(), date(), board(), onChanged() })   draws the box in el
+//        me: the signed-in person's id; date(): the day the page is on; board(): { startHour, pxPerHour } of the Day board
 //   ScheduleFindJob.view('week' | 'day' | other)   which view is showing; hidden on any other
 //   ScheduleFindJob.inform(project, bookingIds)    the booking email, filled in, to check and send
 //   ScheduleFindJob.freeTime(bookings, leaveHours), pickTime(gaps, { visit, at })   the gap sum, no page
@@ -18,8 +19,9 @@
 
 const ScheduleFindJob = (() => {
   const DAY = { start: 7 * 60, end: 15 * 60 }; // the usual day a job fills, 7:00 am to 3:00 pm (Cooper, 24 Dec 2026)
+  const JOB_COLUMNS = 'id, name, job_number, quote_number, client_name, client_address, pipeline_stage';
   const HOUR = 60; // less than this is not free time, and the length of a site visit
-  let cfg = null, view = 'week', jobs = [], seq = 0, styled = false;
+  let cfg = null, view = 'week', jobs = [], recent = [], seq = 0, styled = false;
   const made = new Map(); // project id -> the bookings made here, which one email covers
 
   // ---------- the gap sum: no page in it ----------
@@ -89,13 +91,14 @@ const ScheduleFindJob = (() => {
     cfg = options;
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = '/css/schedule-find-job.css?v=1';
+    css.href = '/css/schedule-find-job.css?v=2';
     css.onload = css.onerror = () => { styled = true; showView(view); }; // shown once it is dressed
     document.head.appendChild(css);
     cfg.el.innerHTML = `
       <div class="fj-top">
         <span class="fj-box"><input id="fj-q" type="text" placeholder="Find a job: number, name, address" aria-label="Find a job" autocomplete="off" />
           <button type="button" class="fj-x" title="Close" aria-label="Close" hidden>&times;</button></span>
+        <span class="fj-recent"></span>
         <span class="subtitle fj-tip" hidden></span>
       </div>
       <div class="fj-row"></div><div class="fj-note"></div>`;
@@ -105,15 +108,14 @@ const ScheduleFindJob = (() => {
     q.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(() => list(q.value), 250); });
     q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { clearTimeout(wait); shut(); q.blur(); } });
     cfg.el.querySelector('.fj-x').addEventListener('click', () => { clearTimeout(wait); shut(); q.blur(); });
-    const row = cfg.el.querySelector('.fj-row');
-    const jobOf = (e) => { const c = e.target.closest('.fj-card'); return c && { card: c, job: jobs.find((p) => p.id === c.dataset.id) }; };
+    const jobOf = (e) => { const c = e.target.closest('.fj-card, .fj-pill'); return c && { card: c, job: [...jobs, ...recent].find((p) => p.id === c.dataset.id) }; };
     let dragged = false; // the click that ends a drag is not a click
-    row.addEventListener('pointerdown', (e) => {
+    cfg.el.addEventListener('pointerdown', (e) => {
       const at = jobOf(e);
       dragged = false;
       if (at && at.job && e.button === 0 && e.pointerType !== 'touch') beginDrag(e, at.card, at.job, () => { dragged = true; });
     });
-    row.addEventListener('click', (e) => {
+    cfg.el.addEventListener('click', (e) => {
       if (dragged) { dragged = false; return; }
       const at = jobOf(e);
       if (at && at.job) openSheet(at.job);
@@ -134,6 +136,7 @@ const ScheduleFindJob = (() => {
     jobs = [];
     cfg.el.querySelector('#fj-q').value = '';
     cfg.el.querySelector('.fj-row').innerHTML = '';
+    drawRecent([]);
     cfg.el.querySelectorAll('.formbay-note').forEach((n) => n.remove());
     frame(false);
   }
@@ -143,18 +146,29 @@ const ScheduleFindJob = (() => {
     const ready = words.length < 2 || /^[jq]\s*$/i.test(words);
     if (!isOpen()) row.innerHTML = '<div class="te-shimmer"></div>';
     frame(true);
-    let found = [], error = null;
+    let found = [], error = null, booked = [];
     if (ready) {
-      ({ data: found, error } = await supabaseClient.from('projects').select('id, name, job_number, quote_number, client_name, client_address, pipeline_stage')
-        .eq('pipeline_stage', 'ready_to_book').is('alternative_of', null).order('pipeline_stage_changed_at', { nullsFirst: true }).limit(60));
+      [{ data: found, error }, booked] = await Promise.all([supabaseClient.from('projects').select(JOB_COLUMNS)
+        .eq('pipeline_stage', 'ready_to_book').is('alternative_of', null).order('pipeline_stage_changed_at', { nullsFirst: true }).limit(60), lastBooked()]);
     } else if (number) { // J5015 or Q5015: that one only
-      ({ data: found, error } = await supabaseClient.from('projects').select('id, name, job_number, quote_number, client_name, client_address, pipeline_stage')
+      ({ data: found, error } = await supabaseClient.from('projects').select(JOB_COLUMNS)
         .eq(number[1].toLowerCase() === 'j' ? 'job_number' : 'quote_number', number[2]).is('alternative_of', null).limit(5));
     } else found = await searchProjects(words);
     if (mine !== seq) return; // typed on, or closed
-    if (error) { jobs = []; row.innerHTML = `<div class="error-box" style="margin:0;">${escapeHtml(friendlyError(error))}</div>`; return; }
+    if (error) { jobs = []; drawRecent([]); row.innerHTML = `<div class="error-box" style="margin:0;">${escapeHtml(friendlyError(error))}</div>`; return; }
     jobs = found || [];
+    drawRecent(booked.filter((p) => !jobs.some((j) => j.id === p.id)).slice(0, 4));
     draw(ready ? 'No job is Ready to Book.' : 'No matches.');
+  }
+  // The jobs this person booked last, newest first, from any screen or device: an undone booking is gone from here too.
+  async function lastBooked() {
+    const { data } = await supabaseClient.from('schedule_assignments').select(`created_at, projects!inner(${JOB_COLUMNS})`)
+      .eq('created_by', cfg.me).order('created_at', { ascending: false }).limit(60);
+    return [...new Map((data || []).map((a) => [a.projects.id, a.projects])).values()]; // not read: no Recent, the rest of the box still works
+  }
+  function drawRecent(list) {
+    recent = list;
+    cfg.el.querySelector('.fj-recent').innerHTML = list.length ? `<span class="fj-meta">Recent</span>${list.map((p) => `<button type="button" class="fj-pill" data-id="${escapeHtml(p.id)}">${escapeHtml(projectRef(p))}</button>`).join('')}` : '';
   }
   function draw(none) {
     cfg.el.querySelector('.fj-row').innerHTML = jobs.map((p) => `<button type="button" class="fj-card" data-id="${escapeHtml(p.id)}">${cardHtml(p)}</button>`).join('')
