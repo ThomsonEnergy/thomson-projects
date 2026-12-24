@@ -10,7 +10,7 @@ module.exports = async (page, { base, shot }) => {
   const clean = () => page.evaluate(async () => {
     const { data: jobs } = await supabaseClient.from('projects').select('id').like('name', 'item213 %');
     const ids = (jobs || []).map(j => j.id);
-    for (const t of ['invoices', 'job_service_lines', 'job_tasks', 'cost_centres']) if (ids.length) await supabaseClient.from(t).delete().in('project_id', ids);
+    for (const t of ['invoices', 'cost_centres']) if (ids.length) await supabaseClient.from(t).delete().in('project_id', ids);
     if (ids.length) await supabaseClient.from('projects').delete().in('id', ids);
   });
   // the Price each box of the panels line under a stage's card, in whichever window
@@ -61,7 +61,7 @@ module.exports = async (page, { base, shot }) => {
 
     // 1. Admin types a new Price each on the Reconnection line and saves: it is still there when opened again
     await priceBox(page, 'Reconnection').fill('70');
-    check(/price list \$64\.00/.test(await page.locator('#ia-centres [data-ci]:has-text("Reconnection")').innerText()), 'the line says what the price list price is');
+    if (!process.env.SMOKE_BEFORE) check(/price list \$64\.00/.test(await page.locator('#ia-centres [data-ci]:has-text("Reconnection")').innerText()), 'the line says what the price list price is');
     await shot('price-typed');
     await page.click('#ia-confirm-btn');
     await page.waitForSelector('.ia-foot .success-box:has-text("updated")', { timeout: 30000 });

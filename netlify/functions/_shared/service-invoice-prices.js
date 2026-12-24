@@ -4,8 +4,10 @@
 // thrown away without a word. Now:
 //   Admin and Finance   the price they send is the price (zero or more). For that invoice only: the
 //                       job's own price (job_service_lines) and the price list are not changed.
-//   Sales               the price the invoice already holds for that line stays (a later save does not
-//                       undo Finance's price); a line new to the invoice goes on at the price list price.
+//   Sales               a price the invoice already holds for that line can be sent back as it is (a later
+//                       save does not undo Finance's price); any other price, and a line new to the
+//                       invoice, is the price list price.
+//   No price sent       the price the invoice holds for that line, else the price list price.
 // The line's wording always comes from the price list. Which lines are price list lines, and what they
 // cost, is asked of forceServicePrices (_shared/service-jobs.js) on a copy that carries no price, so the
 // rule lives in one place. Called by create-invoice.js and update-invoice-lines.js. Writes nothing.
@@ -39,14 +41,18 @@ async function setServicePrices(admin, projectId, claims, { role, savedLines = [
       const listed = probe[i].items[j];
       if (!listed || typeof listed.unitPrice !== 'number') continue; // not a price list line
       const it = claims[i].items[j];
-      const saved = (savedLines || []).find((l) => l.kind === 'prebuild' && l.cost_centre_id === probe[i].costCentreId && l.prebuild_id === listed.prebuildId);
-      const before = saved ? r2(saved.unit_price) : r2(listed.unitPrice);
-      let price = before;
-      if (maySet) {
-        const sent = Number(it.unitPrice);
-        if (it.unitPrice === '' || it.unitPrice == null || !Number.isFinite(sent) || sent < 0 || sent > MAX_PRICE) return { error: `The price each on ${listed.description} is not a price.` };
+      const list = r2(listed.unitPrice);
+      // what the invoice holds for this line now (more than one when the same line is on the stage twice)
+      const held = (savedLines || []).filter((l) => l.kind === 'prebuild' && l.cost_centre_id === probe[i].costCentreId && l.prebuild_id === listed.prebuildId).map((l) => r2(l.unit_price));
+      const sent = it.unitPrice == null ? null : Number(it.unitPrice);
+      let price = held.length ? held[0] : list;
+      if (sent !== null && maySet) {
+        if (it.unitPrice === '' || !Number.isFinite(sent) || sent < 0 || sent > MAX_PRICE) return { error: `The price each on ${listed.description} is not a price.` };
         price = r2(sent);
+      } else if (sent !== null) {
+        price = Number.isFinite(sent) && held.some((h) => Math.abs(h - r2(sent)) < 0.005) ? r2(sent) : list;
       }
+      const before = held.some((h) => Math.abs(h - price) < 0.005) ? price : (held.length ? held[0] : list);
       it.unitPrice = price;
       it.description = listed.description;
       if (Math.abs(price - before) >= 0.005) {
