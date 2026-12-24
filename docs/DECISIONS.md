@@ -10,7 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
-- 24 Dec 2026 (Cooper): item 167 is being built: photo zoom in the one photo viewer (wheel, double click, drag, pinch). Backlog 167.
+- 24 Dec 2026 (Cooper): item 167 built, on `staging`: zoom in the photo viewer everywhere (wheel, double click, drag and buttons on a laptop; pinch, double tap and drag on a phone). New `js/photo-zoom.js`. Spec A04.
 - 24 Dec 2026 (Cooper): item 197 is built and on `staging`: the job page around the crew's day, Before you leave on Home and My Day, Stock on a phone, a reminder half an hour before a booked start. Migration 20270221000000 is on staging only, he has said yes to that. Spec A53.
 - 24 Dec 2026 (Cooper): item 202 (gear entry) is next, built in the same chat as 197 and on `staging` only.
 - 24 Dec 2026 (Jasper): item 213 (bug fix, building): on a price list job Finance and Admin can change Price each on the invoice and it saves; Sales sees it locked. For that invoice only, the job's own price is not changed. Replaces 212 part C2. Backlog 213.
