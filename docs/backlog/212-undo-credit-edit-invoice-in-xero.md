@@ -1,6 +1,6 @@
 # 212. Undo a credit note and edit an invoice in Xero
 
-**Status:** Planned 24 Dec 2026 (Jasper), waiting on yes.
+**Status:** Planned 24 Dec 2026 (Jasper), waiting on yes and one answer.
 
 **Stage:** waiting on you
 
@@ -29,9 +29,9 @@
 4. A credit note still against it: Edit says "Undo the credit note first" with the Undo button there. Paid: stays locked, a credit note is still the correction.
 5. One history line with the old and new totals and who did it.
 
-**C. Add to an invoice the same way as a quote (two questions open).**
+**C. Add to an invoice the same way as a quote (one question open).**
 1. The invoice panel's stage gets the quote stage's two buttons, in the same words and at the top beside the stage heading (Add buttons go at the top): "+ Search material / prebuild" and "+ Add custom line", with "+ Add labour" kept. They replace "+ Add from Stock / prebuild" and "+ One-off item" (same things, two names today).
-2. Question 1: what could not be added on SI3070? If it was the price: on a price list job the price each is locked to the price list. Proposed: Finance and Admin can change it on the invoice (the server takes it from them only, history line says old and new price); everyone else stays locked.
+2. Answered 24 Dec 2026 (Jasper): it was the price. "I can't edit the rates in the invoice, they are the price list ones but I want to edit them to suit the SM8 quote." A price list job keeps its own price for each line (`job_service_lines.unit_price` and `disconnect_share`, copied from the price list when the line is first counted; saving the sheet again only changes the quantity). So: on a price list job the Price each box on the invoice panel is open to Finance and Admin. Changing it saves that job's own price for the line (the two visits still add up to it), so the invoice, the sheet's prices and Left to invoice all follow, and `forceServicePrices` keeps pricing from the job. Everyone else sees it locked as now. One history line on the job with the old and new price. The price list itself is not changed.
 3. Question 2: should a claim invoice on a quoted job take extra lines too? Proposed: no. An extra on a quoted job stays a variation, so the job's quoted total and costing stay right.
 
 **SI3070 itself (done by hand 24 Dec 2026, on Jasper's yes, after he voided it in Xero):** the credit note and its two claims removed; $384.00 back on Disconnection and $1,536.00 back on Reconnection; the Xero link cleared so Edit amounts opens; one history line. Backup in `backups.r20261224_si3070_*` (four tables). Jasper edits it on J7074, and emailing it pushes it up again as SI3070 (not yet seen: Xero taking a number a voided invoice holds).
@@ -44,7 +44,7 @@
 5. An invoice with a payment on it in Xero: Edit amounts says why it is locked.
 6. A stage on the invoice panel shows "+ Search material / prebuild" and "+ Add custom line" at the top, and both add a line.
 
-Touches: `project.html`, `supabase-client.js`, `invoices.html` (all three `?v=` only), `public/js/invoice-actions.js`, `public/js/project-invoice-actuals.js`, `netlify/functions/undo-credit-note.js` (new), `netlify/functions/update-invoice-lines.js`, `netlify/functions/update-invoice-details.js`, `netlify/functions/_shared/update-invoice-in-xero.js`, `netlify/functions/_shared/build-xero-invoice-payload.js`, `netlify/functions/_shared/service-jobs.js` (part C2 only), one migration (`undo_credit_note`, the claim edit as a function).
+Touches: `project.html`, `supabase-client.js`, `invoices.html` (all three `?v=` only), `public/js/invoice-actions.js`, `public/js/project-invoice-actuals.js`, `netlify/functions/undo-credit-note.js` (new), `netlify/functions/update-invoice-lines.js`, `netlify/functions/update-invoice-details.js`, `netlify/functions/_shared/update-invoice-in-xero.js`, `netlify/functions/_shared/build-xero-invoice-payload.js`, `netlify/functions/_shared/service-jobs.js` and `netlify/functions/service-job.js` (part C2: a job's own price), one migration (`undo_credit_note`, the claim edit as a function).
 
 Overlaps: item 174 (ready to build, Jasper on Fable) changes `js/invoice-actions.js`, `create-credit-note.js` and `update-invoice-lines.js`: build 212 in the same chat, after 174. Item 165 (Jasper, building in `claude/vigilant-cannon-x955i5`) changes `js/project-invoice-actuals.js`: wait until it is on `staging`. Item 195 (planned) names `js/invoice-actions.js`. No open PR touches these files (24 Dec 2026). Migration number: take the next free one at build time (`CLAUDE.md` Migrations 7).
 
