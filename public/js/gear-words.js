@@ -55,7 +55,7 @@
     },
     cable: {
       label: 'Cable', unit: ['m', 'm'],
-      is: /\bcable|\bcbl|\btps\b|\dc\+e|\b\d ?core\b|building wire|earth wire|\bsdi\b|\bcat ?[56]|orange circ|\d(?:\.\d)? ?(?:mm2?|mils?)? flat\b/,
+      is: /\btwin active\b|\bcable|\bcbl|\btps\b|\dc\+e|\b\d ?core\b|building wire|earth wire|\bsdi\b|\bcat ?[56]|orange circ|\d(?:\.\d)? ?(?:mm2?|mils?)? flat\b/,
       not: /\blugs?\b|gland|\bties?\b|socket|plug|rj45|\bmech|clip|\bduct|cover|\bconnect|breaker|switch|isolat|\brail\b|detector|\bkit\b|tester/,
       read: {
         kind: [[DATA, /\bcat ?[56]|\bdata\b/], ['Other', /\bsdi\b|xlpe|welding|alumin|flexible|\bflex\b/], [SOLAR, /solar|\bdc\b|\bpv\b/], [WIRE, /building wire|earth wire/], [FLAT, /flat|\btps\b/], [ORANGE, /\borange\b|\borg\b|\bcirc(?:ular)?\b/]],
