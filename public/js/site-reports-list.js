@@ -15,7 +15,7 @@
 //     and the cost). The reports as written fold under it. A day not read together yet is started
 //     from here and shown when it lands.
 // Reads site_reports, site_report_days, site_report_doubles, company_settings (the start day), job_wrapups,
-// job_wrapup_items, job_wrapup_asks (with their feed_posts and feed_comments) and profiles. Loaded by my-day.html and (on
+// job_wrapup_items, clock_out_overrides, job_wrapup_asks (with their feed_posts and feed_comments) and profiles. Loaded by my-day.html and (on
 // demand) project.html. Needs supabaseClient, escapeHtml, projectRef, poQty, getMyRole,
 // isPricingRole, friendlyError, showToast, loadSiteReport, and openSiteReportPanel and
 // startSiteReportCombine (js/site-report.js, loaded when needed).
@@ -60,14 +60,17 @@ const siteReportIds = (ids) => (ids || []).slice().sort().join();
 // If it cannot be read the reports still show.
 async function siteReportSignoffs(project) {
   const byDay = new Map();
-  const [signed, asked] = await Promise.all([
+  const [signed, asked, office] = await Promise.all([
     supabaseClient.from('job_wrapups').select('id, day, staff_id, answer, answered_at, job_wrapup_items(kind, words, done, reason, reason_by, new_date, owed_by)').eq('project_id', project.id).order('answered_at'),
     supabaseClient.from('job_wrapup_asks').select('id, day, person_id, asked_by, asked_at, feed_posts(message, feed_comments(author_id, message, created_at))').eq('project_id', project.id).order('asked_at'),
+    supabaseClient.from('clock_out_overrides').select('day, staff_id, by_id, reason, out_at').eq('project_id', project.id).not('ended_at', 'is', null).order('out_at'),
   ]);
-  if (signed.error || asked.error) { console.error('The sign-offs could not be read:', (signed.error || asked.error).message); return byDay; }
+  const failed = signed.error || asked.error || office.error;
+  if (failed) { console.error('The sign-offs could not be read:', failed.message); return byDay; }
   const ids = new Set();
   signed.data.forEach(w => { ids.add(w.staff_id); w.job_wrapup_items.forEach(i => { ids.add(i.reason_by); ids.add(i.owed_by); }); });
   asked.data.forEach(a => { ids.add(a.person_id); ids.add(a.asked_by); });
+  office.data.forEach(o => { ids.add(o.staff_id); ids.add(o.by_id); });
   ids.delete(null);
   if (!ids.size) return byDay;
   const { data: people } = await supabaseClient.from('profiles').select('id, full_name').in('id', [...ids]);
@@ -99,14 +102,16 @@ async function siteReportSignoffs(project) {
     return `<div class="sr-ask"><div class="subtitle" style="margin:0;">${escapeHtml(name(a.asked_by))} asked ${escapeHtml(name(a.person_id))}, ${when(a.asked_at)}: ${escapeHtml(words)}</div>
       ${replies.map(c => `<div style="white-space:pre-wrap;"><b>${escapeHtml(name(a.person_id))}</b>, ${when(c.created_at, sydneyDateKey(new Date(a.asked_at)))}: ${escapeHtml(c.message)}</div>`).join('') || (post ? '<div class="sr-why">No reply yet</div>' : '')}</div>`;
   };
+  // the office clocked them out before it was signed off (item 221)
+  const out = (o) => `<div class="sr-why">${escapeHtml(name(o.by_id))} clocked ${escapeHtml(name(o.staff_id))} out at ${when(o.out_at, o.day)}, not signed off: "${escapeHtml(o.reason)}"</div>`;
   const answer = (w) => (w.answer === 'complete' ? 'Complete' : 'Not complete');
-  new Set([...signed.data, ...asked.data].map(x => x.day)).forEach(day => {
-    const mine = signed.data.filter(w => w.day === day), alone = mine.length === 1;
+  new Set([...signed.data, ...asked.data, ...office.data].map(x => x.day)).forEach(day => {
+    const mine = signed.data.filter(w => w.day === day), alone = mine.length === 1, outs = office.data.filter(o => o.day === day);
     byDay.set(day, {
-      staff: mine.map(w => name(w.staff_id)),
+      staff: [...new Set([...mine, ...outs].map(w => name(w.staff_id)))],
       // beside the day: "Complete, 1:30 pm", with the name when someone else wrote the report
       head: (writers) => (alone ? `${answer(mine[0])}, ${writers.join() === name(mine[0].staff_id) ? '' : `${name(mine[0].staff_id)}, `}${when(mine[0].answered_at, day)}` : ''),
-      html: mine.map(w => `${alone ? '' : `<div class="subtitle" style="margin:4px 0 0;">${answer(w)}, ${escapeHtml(name(w.staff_id))}, ${when(w.answered_at, day)}</div>`}${lines(w)}`).join('') + asked.data.filter(a => a.day === day).map(ask).join(''),
+      html: mine.map(w => `${alone ? '' : `<div class="subtitle" style="margin:4px 0 0;">${answer(w)}, ${escapeHtml(name(w.staff_id))}, ${when(w.answered_at, day)}</div>`}${lines(w)}`).join('') + outs.map(out).join('') + asked.data.filter(a => a.day === day).map(ask).join(''),
     });
   });
   return byDay;

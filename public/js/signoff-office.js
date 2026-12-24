@@ -5,6 +5,7 @@
 //   missing()                  Home: { data: jobs, error }, newest first, with nothing explained yet
 //   listHtml(jobs)             those jobs as Home shows them, five and a Show the rest button
 //   title(row), first(name), when(iso)   "Photos" or a task's own words, "Bob", "Wed 23 Dec 1:30 pm"
+//   officeOut(row)             "Sal clocked Bob out, Wed 23 Dec 7:10 pm", for a job the office clocked someone out of unsigned
 //   movedHtml(row)             "New date Tue 29 Dec. Moved 3 times, first due 14 Dec", or ''
 //   askHtml(job, rows, { small })   for each person to ask about these rows: who asked them already and the
 //                              Ask button. small: the pill's text button. Nobody can ask themselves
@@ -62,6 +63,7 @@
   const KINDS = { // title, and how the line says it is not there
     complete: ['Complete'], photos: ['Photos', 'no photos'], report: ['Site report', 'no site report'], materials: ['Materials', 'no materials'],
     ccew: ['CCEW', 'no CCEW'], disconnect: ['Disconnect sheet', 'Disconnect sheet not done'], reconnect: ['Reconnect sheet', 'Reconnect sheet not done'], tasks: ['Tasks'],
+    signoff: ['Not signed off', 'not signed off'], // the office clocked them out, with a reason (item 221)
   };
   const title = (row) => (row.kind === 'task' ? row.words : KINDS[row.kind][0]);
   let staff = [], me = null, coming = null; // the people who work here now, and who is signed in
@@ -85,6 +87,7 @@
       row.moved >= 2 ? `<b>Moved ${row.moved} times${row.first_due ? `, first due ${day(row.first_due)}` : ''}</b>` : ''].filter(Boolean).join(' ');
   }
   const quoted = (row) => `"${escapeHtml(row.reason)}"`;
+  const officeOut = (row) => `${first(row.who)} clocked ${first(row.ask_name)} out, ${when(row.at)}`;
 
   // The draft. One sentence for each line, then the question. toThem: the person who gave the reason
   function draftWords(job, rows, toThem) {
@@ -93,9 +96,10 @@
       if (r.kind === 'task') return r.reason ? `${end(r.words)} was not done on ${on}` : `${end(r.words)} is not done on ${j}${r.due ? `, it was due ${dayKeyLabel(r.due)}` : ''}`;
       if (r.kind === 'disconnect' || r.kind === 'reconnect') return `The ${title(r)} for ${j} is not finished`;
       if (r.kind === 'ccew') return `There is no CCEW on ${j}`;
+      if (r.kind === 'signoff') return `${j} is not signed off for ${dayKeyLabel(r.due)}`;
       return `There ${r.kind === 'report' ? 'is no site report' : `are ${KINDS[r.kind][1]}`} on ${j} for ${on}`;
     };
-    const lines = rows.map((r) => `${what(r)}${r.reason ? `, ${toThem ? 'you said' : 'the reason given was'}: ${end(r.reason)}` : ''}.`);
+    const lines = rows.map((r) => `${what(r)}${r.reason ? `, ${r.kind === 'signoff' ? `${first(r.who)} clocked ${toThem ? 'you' : first(r.ask_name)} out` : toThem ? 'you said' : 'the reason given was'}: ${end(r.reason)}` : ''}.`);
     const nobody = rows.every((r) => r.tradesman && !r.ask_to && !r.reason);
     return `${lines.join(' ')} ${nobody ? 'No tradesman has been on it. Can you do it?' : 'What happened?'}`;
   }
@@ -247,7 +251,7 @@
   }
   function jobHtml(job, more) {
     const reasons = job.rows.map((r) => {
-      const said = job.rows.length === 1 && r.kind !== 'task' && r.reason ? quoted(r) : `${escapeHtml(title(r))}: ${r.reason ? quoted(r) : r.kind === 'task' ? `not done${r.due ? `, due ${dayKeyLabel(r.due)}` : ''}` : ''}`;
+      const said = r.kind === 'signoff' ? `${escapeHtml(officeOut(r))}: ${quoted(r)}` : job.rows.length === 1 && r.kind !== 'task' && r.reason ? quoted(r) : `${escapeHtml(title(r))}: ${r.reason ? quoted(r) : r.kind === 'task' ? `not done${r.due ? `, due ${dayKeyLabel(r.due)}` : ''}` : ''}`;
       const moved = movedHtml(r);
       return r.reason || r.kind === 'task' ? `<div class="${r.reason ? 'so-why' : 'so-bad'}">${said}</div>${moved ? `<div class="so-why">${moved}</div>` : ''}` : '';
     }).join('');
@@ -263,5 +267,5 @@
       ${extra > 0 && !showAll ? `<button type="button" class="secondary so-rest">Show ${extra} more</button>` : ''}</div>`;
   }
 
-  window.signoffOffice = { ready, missing, listHtml, title, first, when, quoted, movedHtml, askHtml, wire, slot, busy };
+  window.signoffOffice = { ready, missing, listHtml, title, first, when, quoted, officeOut, movedHtml, askHtml, wire, slot, busy };
 })();

@@ -17,9 +17,10 @@ Nobody who is asked "How's the job?" can clock out until the photos, the site re
 
 ## The lock
 
-- `clock_out_signoffs(entry)` says which jobs a shift still has to sign off. The page asks it, and the trigger `clock_out_needs_signoff` on `time_entries` refuses the clock-out by the same answer, so an old page or a second phone cannot get round it. The office ending someone else's shift, and the server, are never refused.
+- `clock_out_signoffs(entry)` says which jobs a shift still has to sign off. The page asks it, and the trigger `clock_out_needs_signoff` on `time_entries` refuses the clock-out by the same answer, so an old page or a second phone cannot get round it. The server is never refused.
 - `job_wrapups_save` checks every line again, then writes the record, the task dates, the stage, the return booking and the activity line, for all the jobs or none.
-- **Off switch:** `update company_settings set signoff_lock = false where id = 1`. Clocking out then asks nothing and refuses nothing; the red bar asks afterwards.
+- **The office ending someone's shift gives a reason (item 221, migration 20270302000000).** In Timesheets, a finish time put on someone else's running shift (or one they forgot) while they owe a sign-off asks "Why are you clocking them out?", and Save waits for it. `clock_out_override` keeps the reason, and the same trigger refuses the office without one (`TE221`) and writes `clock_out_overrides`. It shows on the job's day record, in Activity, in the pill's list and on Home as "Not signed off" with Ask. The person still gets the red bar: the office's reason never answers for the photos.
+- **Off switch, with a reason:** `update company_settings set signoff_lock = false, signoff_lock_reason = 'why' where id = 1`. The database refuses it without one. Clocking out then asks nothing and refuses nothing; the red bar asks afterwards.
 - **`signoff_from`** is the first day anything is asked about: the day after the migration runs, so nobody on an older page is refused in between.
 - **A finish time typed in Timesheets on your own shift still running today** is sent to Clock out while a sign-off is owed.
 - **A save that is refused** asks the server which jobs are still owed. Gone on already (the office moved it, or the last save landed and only the answer was lost): the clock-out carries on. Otherwise back to the first job, saying what is needed.
@@ -37,4 +38,4 @@ Grey "CCEW due when the job is complete" until it is. Then missing, uploaded, no
 
 ## Tables
 
-`job_wrapups` (job, day, person: complete or not), `job_wrapup_items` (each thing asked: done, reason, old and new date, who owes it), `job_wrapup_asks` (the office's questions), `clock_out_holds` (own rows only). On `projects`: `ccew_done_at`, `ccew_done_by`. Everything but the hold is written through functions. Merging two jobs carries the sign-offs and questions to the kept job.
+`job_wrapups` (job, day, person: complete or not), `job_wrapup_items` (each thing asked: done, reason, old and new date, who owes it), `job_wrapup_asks` (the office's questions), `clock_out_holds` (own rows only), `clock_out_overrides` (the office's reasons: read by the office and the person). On `projects`: `ccew_done_at`, `ccew_done_by`. Everything but the hold is written through functions. Merging two jobs carries the sign-offs and questions to the kept job.
