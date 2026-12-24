@@ -1,0 +1,37 @@
+# A57. Complete is the checkpoint (backlog item 218, built 25 Dec 2026, migration 20270301000000)
+
+Nobody who is asked "How's the job?" can clock out until the photos, the site report, its materials and the tasks due are done or have a reason. The answers are kept, and the office sees what is missing without chasing. **Live only together with item 220** (the break question).
+
+## The crew: `js/job-wrapup.js`, from `openClockOutModal`
+
+- **Who is asked:** one person a job a day (`job_wrapup_person`: the job's site manager, then the most senior on site, then whoever was there first). Everyone else clocks out as before, with "Before you go...". Packing or Travelling only is never asked. A swap at the same site (A56) asks nothing: the last clock-out covers each job worked there, one after the other ("1 of 2").
+- **How's the job?** comes before the clock-out saves: Complete, Not complete back on a day (books them, says if they are already booked), or Not finished, do not book me.
+- **Before you clock out:** a line each for Photos, Site report and Tasks. Red until it is done or has a reason of at least a few words; the button stays grey until none is red. The only other way out is Back to work, which leaves them clocked in.
+  - Photos: any on the job for Complete, one from today for Not complete. A photo still on the phone counts (`js/photo-outbox.js`).
+  - Site report: opens the same Site report as always (A43), nothing in it changed. No materials in it asks "Why not?" on the line.
+  - Tasks: due today or overdue, theirs or nobody's. Done ticks it (and its parts), with Undo. A reason moves it to their next day on the job, or a later one they pick. On Complete it keeps its date and goes to the office.
+  - Complete on a disconnect and reconnect job asks for both sheets. Anyone can fill them in.
+- **The CCEW, only on Complete, only of a tradesman** (`is_tradesman`: a job title with Electrician and not Apprentice, the licence bar's rule). Completed is a tick, Upload keeps a copy on the job, or a reason. When someone else signs off it goes to the last tradesman who was on the job, as a bar on their Home and My Day. A bar never stops a clock-out.
+- **The time is safe:** the clock-out time first tapped and every answer are kept on the server (`clock_out_holds`). Close the app and Home, My Day or the job page goes straight back to it, on any device; other pages do on the same phone.
+- **Hours typed in later, or a shift forgotten on an earlier day,** cannot be locked: a red bar on Home and My Day, "Is J7145 finished?", opens the same screen until it is answered.
+
+## The lock
+
+- `clock_out_signoffs(entry)` says which jobs a shift still has to sign off. The page asks it, and the trigger `clock_out_needs_signoff` on `time_entries` refuses the clock-out by the same answer, so an old page or a second phone cannot get round it. The office ending someone else's shift, and the server, are never refused.
+- `job_wrapups_save` checks every line again, then writes the record, the task dates, the stage, the return booking and the activity line, for all the jobs or none.
+- **Off switch:** `update company_settings set signoff_lock = false where id = 1`. It still asks, and stops refusing. `signoff_from` is the first day anything is asked about.
+
+## The office (Admin, Finance, Sales)
+
+- **Home, Needs attention, "Not done as expected"** (`job_wrapups_missing`, `js/signoff-office.js`): newest first, five then Show more. What is missing, the reasons, who marked it and when, who was last on site, "Moved 3 times, first due 14 Dec". A line goes when the thing is there or a written reply explains it. There is no button to put it away.
+- **Ask** opens a draft that can be reworded. Send posts it in the job's Feed, tagged (`job_wrapup_ask`). Only a written reply answers it: a like or No reply needed leaves it waiting.
+- **The pill beside the job number** (`js/job-ready-pill.js`, `job_ready_state`): Ready to invoice, Ready with reasons, N missing, or Not complete yet. A tap opens the list and each row goes to where it is put right. It only tells, no invoice is stopped. Gone once the job is invoiced. Crew never see it.
+- **Site reports card:** one record a day: the report, who signed off, each line, the reasons, and any question and its answer.
+
+## The CCEW card: `js/job-ccew.js`
+
+Grey "CCEW due when the job is complete" until it is. Then missing, uploaded, not needed, or "Completed online, ticked by Bob, 23 Dec. No copy on the job yet" with Upload.
+
+## Tables
+
+`job_wrapups` (job, day, person: complete or not), `job_wrapup_items` (each thing asked: done, reason, old and new date, who owes it), `job_wrapup_asks` (the office's questions), `clock_out_holds` (own rows only). On `projects`: `ccew_done_at`, `ccew_done_by`. Everything but the hold is written through functions.

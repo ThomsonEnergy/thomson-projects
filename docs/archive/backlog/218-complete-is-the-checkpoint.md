@@ -1,8 +1,6 @@
 # 218. Complete is the checkpoint
 
-**Status:** Building in `claude/practical-knuth-udu7w6`.
-
-**Stage:** building
+**Status:** Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57.
 
 **By:** Cooper
 
