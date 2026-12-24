@@ -40,7 +40,7 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
       list.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
       return;
     }
-    if (loading) { await loading; return; }
+    if (loading) { await loading; if (!again) return; } // again: that read may have missed what was just saved
     // due: a minute old, did not load, or misses the post on the closed tile
     const due = again || Date.now() - loadedAt > 60000 || (latestId && !list.querySelector(`[data-post-id="${latestId}"]`));
     if (due) await load(true);

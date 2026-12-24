@@ -52,12 +52,12 @@ function ensureFeedStyles() {
     .fd-actions button, .fd-head-btns button { background:none; border:none; color:var(--muted); cursor:pointer; font-size:13px; padding:5px 10px; border-radius:6px; width:auto; }
     .fd-actions button:hover, .fd-head-btns button:hover { background:var(--surface-2); color:var(--text); }
     .fd-card .feed-like.liked { color:var(--accent); font-weight:700; }
-    .fd-comment-likes { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:2px 0 -4px -8px; }
-    .fd-comment-likes .feed-like { margin:0; padding:4px 8px; }
+    .fd-comment-likes { display:flex; flex-wrap:wrap; align-items:center; gap:0 8px; margin:2px 0 -4px; }
+    .fd-comment-likes .feed-like { margin:0 0 0 -8px; padding:4px 8px; }
     .fd-comment-likes .fd-likers { margin:0; font-size:12px; }
     .fd-comment-likes .fd-liked { display:contents; }
-    .fd-comment-likes .fd-likers-all { flex-basis:100%; margin:4px 0 6px 8px; }
-    @media (max-width: 900px) { .fd-comment-likes .feed-like, .fd-comment-likes .fd-likers { min-height:40px; } }
+    .fd-comment-likes .fd-likers-all { flex-basis:100%; margin:4px 0 6px; }
+    @media (max-width: 900px) { .fd-comment-likes .feed-like { min-height:40px; } .fd-comment-likes .fd-likers { min-height:32px; } }
     .fd-head-btns { display:flex; gap:2px; flex:none; }
     .fd-mini { background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px; padding:1px 6px; border-radius:6px; width:auto; margin:0 0 0 auto; }
     .fd-mini:hover { background:var(--surface); color:var(--text); }
@@ -403,6 +403,7 @@ function feedShow(el, postId, commentId) {
 // someone has started writing in the list by the time it comes back.
 async function renderFeedList(el, opts, { quiet = false } = {}) {
   ensureFeedStyles();
+  const began = Date.now();
   // Kept on the list element so likes, comments and new posts (which all
   // reload the list) keep a longer list; a fresh page starts at 30.
   const limit = el._feedLimit || opts.limit || 30;
@@ -524,11 +525,18 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
   }).join('');
   teUrgent.fill(el);
   // The Like button and who liked it, on a post and on a comment alike. A tap changes only these, never the
-  // rest of the list, so words being typed stay.
-  const likes = { post: postLikes || [], comment: commentLikes || [] };
+  // rest of the list, so words being typed stay. The rows and the viewer's own taps are kept on the list
+  // element: a tap still being saved, or saved since this read set out (until), goes over what was read.
+  el._likes = { post: postLikes || [], comment: commentLikes || [] };
+  const taps = el._likeTaps = el._likeTaps || new Map();
+  const setMine = ({ kind, id, on }) => {
+    const rest = el._likes[kind].filter(l => l[`${kind}_id`] !== id || l.author_id !== opts.myUserId);
+    el._likes[kind] = on ? [...rest, { [`${kind}_id`]: id, author_id: opts.myUserId }] : rest;
+  };
+  taps.forEach(t => { if (t.until >= began) setMine(t); });
   const drawLikes = (btn) => {
     const { kind, id } = btn.dataset;
-    const list = likes[kind].filter(l => l[`${kind}_id`] === id), mine = list.some(l => l.author_id === opts.myUserId);
+    const list = el._likes[kind].filter(l => l[`${kind}_id`] === id), mine = list.some(l => l.author_id === opts.myUserId);
     btn.classList.toggle('liked', mine);
     btn.setAttribute('aria-pressed', String(mine));
     btn.innerHTML = `&#128077; ${list.length || ''} ${mine ? 'Liked' : 'Like'}`;
@@ -540,34 +548,37 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
       all.hidden = !all.hidden;
       names.setAttribute('aria-expanded', String(!all.hidden));
     });
-    return mine;
   };
   // The viewer's own name on the words just liked: its light, or the tick
-  const redrawMyTag = async (kind, id) => {
-    const text = el.querySelector(kind === 'post' ? `.feed-post-text[data-post-id="${id}"]` : `.comment-text[data-comment-id="${id}"]`);
-    const old = text && text.querySelector('[data-my-tag]');
-    if (!old) return;
+  const redrawMyTag = async (tap) => {
+    const { kind, id } = tap;
+    const mine = () => el.querySelector(kind === 'post' ? `.feed-post-text[data-post-id="${id}"] [data-my-tag]` : `.comment-text[data-comment-id="${id}"] [data-my-tag]`);
+    if (!mine()) return;
     const q = mentionRows().eq('profile_id', opts.myUserId);
     const { data } = await (kind === 'post' ? q.eq('post_id', id).is('comment_id', null) : q.eq('comment_id', id)).maybeSingle();
-    if (data) old.outerHTML = tagPill(data, { name: old.dataset.myTag });
+    const now = mine(); // drawn again meanwhile, perhaps
+    if (data && now && taps.get(`${kind} ${id}`) === tap) now.outerHTML = tagPill(data, { name: now.dataset.myTag });
   };
+  taps.forEach(t => { if (t.until >= began && t.until !== Infinity) redrawMyTag(t); });
   el.querySelectorAll('.feed-like').forEach(btn => {
     drawLikes(btn);
     btn.addEventListener('click', async () => {
-      const { kind, id } = btn.dataset, was = likes[kind], on = !btn.classList.contains('liked');
-      const mine = (l) => l[`${kind}_id`] === id && l.author_id === opts.myUserId;
-      likes[kind] = on ? [...was, { [`${kind}_id`]: id, author_id: opts.myUserId }] : was.filter(l => !mine(l));
-      drawLikes(btn);
-      btn.disabled = true;
-      const { error } = await feedLike(kind, id, opts.myUserId, on);
-      btn.disabled = false;
+      const { kind, id } = btn.dataset, key = `${kind} ${id}`;
+      if (taps.has(key) && taps.get(key).until === Infinity) return; // still being saved
+      const tap = { kind, id, on: !btn.classList.contains('liked'), until: Infinity };
+      const show = () => { setMine(tap); drawLikes(el.querySelector(`.feed-like[data-id="${id}"]`) || btn); };
+      taps.set(key, tap);
+      show();
+      const { error } = await feedLike(kind, id, opts.myUserId, tap.on);
+      tap.until = Date.now();
       if (error) {
-        likes[kind] = on ? likes[kind].filter(l => !mine(l)) : [...likes[kind], ...was.filter(mine)];
-        drawLikes(btn);
+        taps.delete(key);
+        tap.on = !tap.on;
+        show();
         showToast(`Your like did not save. ${friendlyError(error)}`, { error: true });
         return;
       }
-      redrawMyTag(kind, id);
+      redrawMyTag(tap);
       if (opts.onLiked) opts.onLiked();
     });
   });

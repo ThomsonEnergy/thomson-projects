@@ -551,7 +551,7 @@
       const clock = refreshClockButton();
       const loadTags = homeTags({
         el: document.getElementById('home-tags'), userId: myUserId,
-        onAnswered: (postId) => companyFeed.answered(postId),
+        onAnswered: (postId) => { if (companyFeed) companyFeed.answered(postId); },
       });
       const cards = [clock, loadTags(), beforeYouLeave(), loadMySchedule(), homeTiles.loadOrder(myUserId)];
       const [{ data: profile }] = await Promise.all([
