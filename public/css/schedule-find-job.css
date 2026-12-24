@@ -1,0 +1,35 @@
+/* Find a job on the Schedule (item 207), loaded by js/schedule-find-job.js for those who have the box: the box,
+   one row of jobs, what is under the mouse while one is dragged, and the tap sheet. */
+#find-job { margin: 0 0 10px; }
+.fj-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fj-top .subtitle { margin: 0; font-size: 12.5px; }
+.fj-box { position: relative; flex: 0 1 340px; min-width: 240px; }
+.fj-box input { width: 100%; margin: 0; padding-right: 38px; }
+.fj-x { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; background: none; border: none; color: var(--muted); font-size: 20px; line-height: 1; display: grid; place-items: center; }
+.fj-x[hidden] { display: none; }
+.fj-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: thin; }
+.fj-row:not(:empty) { margin-top: 8px; padding-bottom: 4px; }
+.fj-row .te-shimmer { flex: 1; height: 42px; margin: 0; }
+.fj-card { display: block; flex: 1 0 230px; max-width: 360px; min-width: 0; text-align: left; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px; font-family: inherit; font-weight: 400; line-height: 1.35; cursor: grab; }
+.fj-card.lifting { opacity: 0.4; }
+.fj-name, .fj-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fj-name { font-weight: 600; font-size: 13px; }
+.fj-meta { color: var(--muted); font-size: 11.5px; }
+.fj-float { position: fixed; z-index: 1000; width: 260px; pointer-events: none; box-shadow: 0 10px 28px rgba(0,0,0,0.4); }
+.fj-float .fj-meta { white-space: normal; font-weight: 600; }
+.fj-note:empty { display: none; }
+.fj-full { background: color-mix(in srgb, var(--red) 22%, var(--surface)) !important; outline: 2px dashed var(--red); outline-offset: -2px; }
+.fj-full-word { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2; padding: 1px 10px; border-radius: 999px; background: var(--red); color: #fff; font-weight: 700; font-size: 12px; pointer-events: none; }
+.fj-days { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.fj-days button { flex: 1 0 auto; padding: 8px 10px; font-size: 13px; justify-content: center; }
+.fj-days .on { border-color: var(--accent); color: var(--accent); }
+.fj-person { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 6px 4px; background: none; color: var(--text); border: none; border-top: 1px solid var(--border); border-radius: 0; font-family: inherit; font-size: 14px; }
+.fj-person:disabled { opacity: 0.5; cursor: default; }
+.fj-when { font-weight: 500; font-size: 13px; color: var(--green); white-space: nowrap; }
+.fj-when.full { color: var(--red); }
+.fj-when.leave { color: var(--muted); }
+/* the dashed bar in a Week cell (ScheduleWeek.ghost) */
+.wk-ghost { position: absolute; left: 3px; right: 34px; z-index: 2; pointer-events: none; }
+.wk-chip.ghost { background: var(--surface); color: var(--accent); border: 2px dashed var(--accent); line-height: 18px; font-weight: 700; }
+/* while the view is being read again the next job can still be picked up and dropped */
+.is-loading #find-job, .schedule-dragging .is-loading .wk-cell, .schedule-dragging .is-loading .staff-row { pointer-events: auto; }
