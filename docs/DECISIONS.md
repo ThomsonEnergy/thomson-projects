@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 218: no Materials line at clock-out, it doubled up with the site report. Three lines now: Photos, Site report, Tasks. A report with no materials still needs a reason. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 217 is building now, ahead of Jasper's item 165 though both change `my-day.html`. His lines are left alone and a note is on item 165.
 - 24 Dec 2026 (Cooper): item 218 also asks about the job's tasks at clock-out: all open On site ones on Complete, only due or required ones on Not complete. Done or why not, kept on the job by day; the office gets Ask and Sorted. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 218 is a hard lock: no clocking out or switching job until photos, report and materials are in or have a reason, no Finish later. The time first tapped is kept, so hours stay right. Waiting on his yes.
