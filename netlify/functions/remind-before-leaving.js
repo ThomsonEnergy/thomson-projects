@@ -2,7 +2,7 @@
 // on a job today, one notification (bell and phone) with the gear still to pack for every job they are on that
 // day, because all of it is packed at the workshop in the morning (items 197 and 217). One per person per day.
 // The gear is what the AI finds on the jobs' checklists (_shared/job-pack-read.js): lines nobody has opened yet
-// are read here first. A run that was missed is caught up by the next one, never after the start.
+// are read here first, and someone whose lists could not be read is told to read them. A run that was missed is caught up by the next one, never after the start.
 // Quotes do not count. Not sent to someone already clocked in to one of the jobs today, or on leave all day.
 // create_notification leaves out people who are not active or have turned "Task reminders" off, and
 // send-notifications.js puts it on the phone within the minute. A tap opens Home on the card (js/job-today.js).
@@ -71,12 +71,13 @@ async function remind(admin, now = Date.now(), getKey = () => getIntegrationKey(
   const left = due.filter((p) => !started(p) && !away(p) && !told.some((n) => n.user_id === p.staff_id));
   if (!left.length) return { quiet: true, summary: 'Everyone due has been told, has started or is away.' };
 
-  const { rows, unread } = await readPacks(admin, [...new Set(left.flatMap((p) => p.jobs.map((j) => j.id)))], getKey);
+  const { rows, unread, unreadJobs } = await readPacks(admin, [...new Set(left.flatMap((p) => p.jobs.map((j) => j.id)))], getKey);
   let sent = 0, failure = null;
   for (const p of left) {
     const open = p.jobs.flatMap((j) => rows.filter((r) => r.project_id === j.id && r.things.length && !r.packed_at));
-    if (!open.length) continue;
-    const { title, body } = wording(p.jobs, open);
+    const missed = p.jobs.some((j) => unreadJobs.includes(j.id));
+    if (!open.length && !missed) continue;
+    const { title, body } = open.length ? wording(p.jobs, open) : { title: 'Check what to pack before you leave', body: 'The gear on your checklists could not be read this morning, read the checklist.' };
     const { error } = await admin.rpc('create_notification', {
       p_user: p.staff_id, p_kind: 'task_reminder', p_title: title, p_body: body, p_link: '/home.html?pack=1', p_actor: null, p_dedupe: key,
     });

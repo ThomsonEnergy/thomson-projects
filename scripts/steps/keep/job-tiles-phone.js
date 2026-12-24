@@ -52,6 +52,7 @@ module.exports = async (page, { base, shot }) => {
     await page.goto(`${base}/project.html?id=${JOB}`, { waitUntil: 'load' });
     await filled();
     const line1 = (text) => page.getByText(text, { exact: true }).first();
+    await page.waitForSelector('#job-tasks-list .tk-item');
     must(!(await page.$('.te-tile.open')), 'every line should start closed');
     must(await topOf('#job-tabs') < 844, 'the tabs should be on the first screen');
     must(await line1('Tile check, delete me').isVisible() && await line1('Tile check on site, delete me').isVisible(), 'On site checklist and Handover paperwork are both open');

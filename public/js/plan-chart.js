@@ -509,6 +509,8 @@ const PlanChart = (() => {
   // Any drag over the chart scrolls the weeks while it is held near their left or right edge. The labels
   // cover the left of the scroller, so the weeks start after them.
   function weekScroller(onScrolled) {
+    // not here yet, or no signal: the drag works, it only does not scroll
+    if (typeof edgeScroller !== 'function') return { at() {}, stop() {}, left: () => 0 };
     const scroll = S.el.querySelector('.plan-scroll');
     const view = () => ({ left: scroll.getBoundingClientRect().left + scroll.clientLeft + LABEL_W });
     const edge = edgeScroller([scroll], onScrolled, { across: true, view, within: S.el.querySelector('.plan-backdrop') });

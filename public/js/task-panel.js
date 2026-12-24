@@ -162,14 +162,14 @@
       <div class="tk-msg" role="status"></div>`;
 
     // ---- which list, and what goes with it ----
+    const listNow = () => (s.projectId ? s.list : 'prejob'); // with no job it is an office or general task
     function drawLists() {
-      if (!s.projectId) s.list = 'prejob'; // an office or general task
       el.querySelector('[data-lists]').innerHTML = s.projectId ? listSeg(s.list, s.quote) : '';
       const required = el.querySelector('[data-required]');
       required.hidden = !s.projectId || s.list === 'next';
       if (required.hidden) f('required').checked = false;
       el.querySelector('summary').textContent = `More: ${['notes', 'urgent', 'repeats', ...(required.hidden ? [] : ['required'])].join(', ')}`;
-      f('task').placeholder = { onsite: 'e.g. Fix the gutter bracket, or Long ladder', handover: 'e.g. Photo of the switchboard label', next: 'e.g. Replace the cracked GPO' }[s.list] || 'e.g. Order the LED fittings';
+      f('task').placeholder = { onsite: 'e.g. Fix the gutter bracket, or Long ladder', handover: 'e.g. Photo of the switchboard label', next: 'e.g. Replace the cracked GPO' }[listNow()] || 'e.g. Order the LED fittings';
       drawSubs();
     }
     function drawSubs() {
@@ -214,7 +214,7 @@
         const said = [f('task').value.trim(), words].filter(Boolean).join('. ');
         f('task').value = said;
         try {
-          const { sorted } = await helper({ said, list: s.list });
+          const { sorted } = await helper({ said, list: listNow() });
           if (!el.isConnected || f('task').value !== said) return; // added or typed over in the meantime
           if (sorted.task) {
             f('task').value = sorted.task;
@@ -264,7 +264,7 @@
         const due = f('due').value || null, repeat = f('recurrence').value || null, who = f('for').value;
         const name = who && f('for').selectedOptions[0].textContent;
         const notes = f('notes').value.trim() || null, required = f('required').checked, urgent = teUrgent.ticked(el), book = f('calendar').checked;
-        const type = T.typeOf(s.list), subs = s.subs.slice();
+        const type = T.typeOf(listNow()), subs = s.subs.slice();
         const lines = s.bring && s.bring.words === words && !subs.length ? s.bring.lines : [words];
         if (stay) {
           const was = { subs: s.subs, notes: f('notes').value, repeat, ticks: ['required', 'calendar'].map((k) => [k, f(k).checked]) };
@@ -359,7 +359,7 @@
     function setJob(job) {
       s.projectId = job ? job.id : null;
       s.quote = !!job && /^Q/.test(job.label || '');
-      if (!s.chosen) s.list = 'onsite'; // drawLists puts one with no job in the office
+      if (!s.chosen) s.list = 'onsite';
       drawLists();
       follow();
     }

@@ -19,7 +19,7 @@
   const KEPT = 'te-pack'; // what was open when a job was opened from here, for Back
   const HOLD_MS = 500, SETTLE_MS = 1600; // a job packed just now stays open that long, so a wrong tap can be undone
   const unfolded = new Set(); // 'today', 'tomorrow', a packed job's key
-  const settling = new Set();
+  const settling = new Map(); // by a job's key: the timer that folds it, started again by every tick
   let T = null, root = null, home = null, me = null, kept = null;
   let jobs = [], tasks = [], pack = null, day = '', done = false, reading = 0, wait = 0, again = null;
 
@@ -44,16 +44,19 @@
       const key = `${b.assignment_date}:${b.project_id}`, note = String(b.note || '').trim();
       let job = out.find((j) => j.key === key);
       if (!job) out.push(job = { key, id: b.project_id, day: b.assignment_date, no: `J${b.projects.job_number}`, name: b.projects.name || '', at: timeText(b.start_time), notes: [] });
+      job.last = b.start_time;
       if (note && !job.notes.includes(note)) job.notes.push(note);
     });
     return out;
   }
-  // In the afternoon: clocked on today, and off since
-  async function finished(today) {
+  // In the afternoon: clocked on today, and off since, with no job still to start (off for lunch is not finished)
+  async function finished(today, list) {
     const since = new Date(Date.now() - 20 * 3600000).toISOString();
     const mine = await rows(supabaseClient.from('time_entries').select('clock_in, clock_out').eq('staff_id', me).gte('clock_in', since));
     const now = mine.filter((e) => sydneyDateKey(new Date(e.clock_in)) === today);
-    return now.length > 0 && now.every((e) => e.clock_out);
+    if (!now.length || now.some((e) => !e.clock_out)) return false;
+    const off = new Date(Math.max(...now.map((e) => new Date(e.clock_out)))).toLocaleTimeString('en-GB', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit' });
+    return list.every((j) => j.day !== today || !j.last || j.last.slice(0, 5) <= off);
   }
 
   async function read() {
@@ -63,7 +66,8 @@
       const today = sydneyDateKey(new Date()), pm = isPm();
       const next = new Date(`${today}T12:00:00Z`);
       next.setUTCDate(next.getUTCDate() + 1);
-      const [list, off] = await Promise.all([booked(pm ? [today, next.toISOString().slice(0, 10)] : [today]), pm ? finished(today) : false]);
+      const list = await booked(pm ? [today, next.toISOString().slice(0, 10)] : [today]);
+      const off = pm && list.length > 0 && await finished(today, list);
       const ids = [...new Set(list.map((j) => j.id))];
       let lines = [];
       if (ids.length) {
@@ -179,15 +183,17 @@
     if (!id) return;
     const row = pack.view().rows.find((r) => r.task_id === id);
     const mine = row ? jobs.filter((j) => j.id === row.project_id).map((j) => j.key) : [];
-    mine.forEach((k) => settling.add(k));
-    pack.tick(id, e.target.checked);
     // The next job comes up under the finger as this one folds: the second half of a double tap must not tick it
-    setTimeout(() => {
-      mine.forEach((k) => settling.delete(k));
-      const was = root.offsetHeight;
-      draw();
-      if (root.offsetHeight !== was) { root.classList.add('jt-still'); setTimeout(() => root.classList.remove('jt-still'), 400); }
-    }, SETTLE_MS);
+    mine.forEach((k) => {
+      clearTimeout(settling.get(k));
+      settling.set(k, setTimeout(() => {
+        settling.delete(k);
+        const was = root.offsetHeight;
+        draw();
+        if (root.offsetHeight !== was) { root.classList.add('jt-still'); setTimeout(() => root.classList.remove('jt-still'), 400); }
+      }, SETTLE_MS));
+    });
+    pack.tick(id, e.target.checked);
   }
 
   window.jobToday = {

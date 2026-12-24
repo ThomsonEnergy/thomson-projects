@@ -24,7 +24,7 @@
   const cardOf = (t) => ({ onsite: 'onsite', handover: 'handover', next: 'next' }[T.listOf(t)] || 'office'); // a quote's own tasks are office ones
   const allOpen = new Set(), doneOpen = new Set(); // lists opened out, and their Completed (3): a card's key, or a task's id for its subtasks
   const cardOpen = new Map(), subs = new Map(); // a card opened or closed by hand; a task's subtasks: 'shut', 'some' or 'all'
-  let isJob = true, pack = null, packed = new Map(), drags = [], later = 0; // packed: by task, what is ticked on Before you leave
+  let isJob = true, pack = null, tried = false, packed = new Map(), drags = [], later = 0; // tried: whether js/job-pack.js has had its chance to load. packed: by task, what is ticked on Before you leave
 
   // ---------- one list ----------
   const arrow = (up) => (up ? '&#9652;' : '&#9662;');
@@ -109,9 +109,9 @@
   // Before you leave. Three things, then "4 more to pack", the same as the lists under it.
   function packHtml() {
     if (!isJob) return '';
-    if (!pack) return card('pack', '<p>Could not check the lists for gear, read the checklist</p>', 'quiet');
+    const quiet = (words) => card('pack', `<p>${window.jobPack ? jobPack.tag : ''} ${words}</p>`, 'quiet');
+    if (!pack) return quiet(tried ? 'Could not check the lists for gear, read the checklist' : 'Reading the lists for gear to pack');
     const { rows, unread, busy } = pack.view(), left = rows.filter((r) => !r.packed_at).length;
-    const quiet = (words) => card('pack', `<p>${jobPack.tag} ${words}</p>`, 'quiet');
     if (!rows.length) return quiet(busy ? 'Reading the lists for gear to pack' : unread ? 'Could not check the lists for gear, read the checklist' : 'Nothing on the lists to pack');
     const allPacked = !left && !unread && !busy, show = cardOpen.get('pack');
     const rowOf = (r) => jobPack.rowHtml(r, { from: true });
@@ -135,7 +135,10 @@
     T.keep(el, () => { el.innerHTML = cards.join(''); });
     drags = typeof dragRows !== 'function' ? [] : [...el.querySelectorAll('[data-order]')].filter((box) => box.children.length > 1).map((box) => dragRows(box, {
       row: '.tk-item', name: '.tk-title',
-      onDrop: (keys, id) => T.reorder(store, box.dataset.order in TITLES ? on(box.dataset.order) : T.kidsOf(store, box.dataset.order), keys, id),
+      onDrop: (keys, id) => { // on what is read now: that can have changed while the line was held
+        const now = el._jt, key = box.dataset.order;
+        return T.reorder(now, key in TITLES ? now.tasks.filter((t) => !T.parentOf(now, t) && cardOf(t) === key) : T.kidsOf(now, key), keys.filter((k) => now.tasks.some((t) => t.id === k)), id);
+      },
     }));
     teUrgent.fill(el);
   }
@@ -151,7 +154,7 @@
 
   // ---------- taps ----------
   function openTask(el, id) {
-    const edited = () => { stageBadge(el._projectId); if (pack && pack.view().unread) pack.look(); }; // new words are read again
+    const edited = () => { stageBadge(el._projectId); const v = pack && pack.view(); if (v && (v.unread || v.busy)) pack.look(); }; // new words are read again
     T.loadPanel().then((panel) => panel.open(id, { getStore: () => el._jt, isQuote: !isJob, reload: () => loadJobTasks(el._projectId), edited }), (err) => showToast(friendlyError(err), { error: true }));
   }
   function addTask(projectId, list) {
@@ -215,7 +218,9 @@
       frame(`<div class="error-box">${escapeHtml(friendlyError(err))}</div>`);
       return;
     }
+    draw(el); // the lists first: on a weak signal the rest can take a while
     await parts;
+    tried = true;
     if (!pack && window.jobPack && isJob) pack = jobPack.watch({ ids: [projectId], userId: el._jt.userId, tasks: () => el._jt.tasks, changed: () => draw(el) });
     if (pack) pack.look(); // draws it again when it knows
     draw(el);

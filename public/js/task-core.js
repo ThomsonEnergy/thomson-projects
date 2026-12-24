@@ -214,8 +214,10 @@
     const reopened = parent && parent.completed ? parent : null;
     const landed = begin(t, fields), parentLanded = reopened && begin(reopened, fields);
     if (store.blocked === t.id) store.blocked = null;
-    store.just = store.just || new Set();
-    if (done) { store.just.add(t.id); setTimeout(() => { if (store.just.delete(t.id)) store.redraw(); }, SETTLE_MS); } else store.just.delete(t.id);
+    store.just = store.just || new Map(); // by task: the timer that drops it to the bottom
+    clearTimeout(store.just.get(t.id));
+    store.just.delete(t.id);
+    if (done) store.just.set(t.id, setTimeout(() => { store.just.delete(t.id); store.redraw(); }, SETTLE_MS));
     store.redraw();
     const err = await queued(t, () => write(t.id, fields));
     landed(err);
@@ -308,7 +310,7 @@
       (theirs || []).forEach((p) => carried.filter((t) => t.source_task_id === p.task_id).forEach((t) => photos.push({ ...p, task_id: t.id })));
     }
     // canBook: only Admin, Finance and Sales get "Required before..." on an open task, and the Schedule (item 159)
-    return { projectId: projectId || null, tasks: tasks || [], staff: staff || [], photos, userId: session?.user?.id || null, role, canBook: isPricingRole(role), blocked: null, err: null, just: new Set(), redraw, after };
+    return { projectId: projectId || null, tasks: tasks || [], staff: staff || [], photos, userId: session?.user?.id || null, role, canBook: isPricingRole(role), blocked: null, err: null, just: new Map(), redraw, after };
   }
 
   const loadDrag = () => loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function').then(() => loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function'));

@@ -21,6 +21,7 @@ say(prompt.includes('{"n":1,"line":"Bring \\"2\\" $& brackets"}') && prompt.incl
 say(!prompt.includes('\u2014'), 'prompt: no em dashes');
 say(same(one('bring long ladder and shed key', ['long  ladder', 'Long ladder', 'shed key', 7, ' ']), { things: ['Long ladder', 'Shed key'], whole: true }), 'clean: capitals, repeated and odd ones out');
 say(same(one('Connect aircon', ['Multimeter', 'aircon tool']), { things: [], whole: false }), 'clean: a thing with words that are not on the line is dropped');
+say(same(one('Sillicone and 20A RCBO', ['Silicone', '25A RCBO']), { things: ['Silicone'], whole: true }), 'clean: a spelling put right is kept, another size is not');
 say(same(one('Take 5', [], true), { things: [], whole: false }), 'clean: nothing to pack is never whole');
 say(same(cleanPacks({ lines: [{ n: 2, things: [], whole: false }] }, [{ words: 'a' }, { words: 'b' }]), [null, { things: [], whole: false }]), 'clean: a line left out of the answer is not read, never empty');
 say(same(cleanPacks(null, [{ words: 'a' }]), [null]) && one('a', 'x') === null, 'clean: an odd answer is not read');

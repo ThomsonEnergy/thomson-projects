@@ -20,7 +20,8 @@ exports.handler = async (event) => {
     const { projectIds } = JSON.parse(event.body || '{}');
     const ids = [...new Set(Array.isArray(projectIds) ? projectIds : [])].filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, MAX_JOBS);
     if (!ids.length) return json(400, { ok: false, error: 'Which job?' });
-    return json(200, { ok: true, ...(await readPacks(auth.supabaseAdmin, ids, () => getIntegrationKey('anthropic'))) });
+    const { rows, unread } = await readPacks(auth.supabaseAdmin, ids, () => getIntegrationKey('anthropic'));
+    return json(200, { ok: true, rows, unread });
   } catch (err) {
     console.error(err);
     return json(500, { ok: false, error: 'Could not check the lists for gear' });

@@ -39,7 +39,14 @@
 
   function watch({ ids, tasks, userId, changed }) {
     let reads = null, busy = false, newest = 0, me = '';
-    const put = (rows) => { reads = rows.map((r) => ({ ...r, who: r.profiles && r.profiles.full_name })); };
+    const ticks = new Map(); // by task: the last tap here { n, at, busy, now, sure, last }, sure: what the database last said yes to
+    // What was read, with any tick made here since that reading started on top: it is the newer one
+    const put = (rows, since) => {
+      reads = rows.map((r) => {
+        const read = { ...r, who: r.profiles && r.profiles.full_name }, mine = ticks.get(r.task_id);
+        return mine && (mine.busy || mine.at >= since) ? Object.assign(read, mine.now) : read;
+      });
+    };
     // Only the lines open now, in the words the AI read
     function view(id) {
       const all = tasks(), lines = T.gearLines(all).filter((t) => !id || t.project_id === id);
@@ -49,7 +56,7 @@
       return { rows, unread: missing && !busy, busy: missing && busy };
     }
     async function look() {
-      const mine = ++newest;
+      const mine = ++newest, since = Date.now();
       busy = true;
       try {
         const [{ data, error }, { data: my }] = await Promise.all([
@@ -59,7 +66,7 @@
         if (my) me = my.full_name;
         if (mine !== newest) return;
         if (error) throw error;
-        put(data);
+        put(data, since);
         if (view().busy) {
           changed();
           const { data: { session } } = await supabaseClient.auth.getSession();
@@ -69,27 +76,36 @@
           const got = await res.json();
           if (mine !== newest) return;
           if (!got.ok) throw new Error(got.error);
-          const ticked = reads.filter((r) => r.saving); // a tick made meanwhile is newer than what was read
-          put(got.rows);
-          ticked.forEach((t) => { const r = reads.find((x) => x.task_id === t.task_id); if (r) Object.assign(r, { packed_at: t.packed_at, packed_by: t.packed_by, who: t.who }); });
+          put(got.rows, since);
         }
       } catch (err) { console.error('job-pack:', err.message); } // the page says the list could not be checked
       if (mine !== newest) return;
       busy = false;
       changed();
     }
+    // One at a time for a thing, so the last tap is what is saved. A tap with a newer one behind it is skipped.
     async function tick(id, on) {
-      const now = () => reads.find((r) => r.task_id === id);
-      const r = now(), was = { packed_at: r.packed_at, packed_by: r.packed_by, who: r.who };
-      Object.assign(r, on ? { packed_at: new Date().toISOString(), packed_by: userId, who: me } : { packed_at: null, packed_by: null, who: null }, { saving: true });
-      changed();
-      let bad = null;
-      try { bad = (await supabaseClient.rpc('job_pack_tick', { p_task: id, p_packed: on })).error; } catch (err) { bad = err; }
-      r.saving = false;
-      if (!bad) return;
-      Object.assign(now() || r, was);
-      changed();
-      showToast(`Could not save that: ${friendlyError(bad)}`, { error: true });
+      const show = (as) => { const r = reads.find((x) => x.task_id === id); if (r) Object.assign(r, as); changed(); };
+      const r = reads.find((x) => x.task_id === id), t = ticks.get(id) || { n: 0, last: Promise.resolve() };
+      ticks.set(id, t);
+      if (!t.busy) t.sure = { packed_at: r.packed_at, packed_by: r.packed_by, who: r.who };
+      const n = t.n += 1;
+      const want = on ? { packed_at: new Date().toISOString(), packed_by: userId, who: me } : { packed_at: null, packed_by: null, who: null };
+      Object.assign(t, { at: Date.now(), busy: true, now: want });
+      show(want);
+      t.last = t.last.then(async () => {
+        if (t.n !== n) return;
+        let bad = null;
+        try { bad = (await supabaseClient.rpc('job_pack_tick', { p_task: id, p_packed: on })).error; } catch (err) { bad = err; }
+        if (!bad) t.sure = want;
+        if (t.n !== n) return;
+        t.busy = false; t.at = Date.now();
+        if (!bad) return;
+        t.now = t.sure;
+        show(t.sure);
+        showToast(`Could not save that: ${friendlyError(bad)}`, { error: true });
+      });
+      await t.last;
     }
     return { look, view, tick };
   }
