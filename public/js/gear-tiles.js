@@ -82,9 +82,9 @@
     // the counts only set the order, so bad signal never holds the choices up
     const have = await Promise.race([Promise.resolve(opts.counts(place)).catch(() => ({})), new Promise((ok) => setTimeout(ok, 1200, {}))]);
     const most = (a, b) => (have[b.id] || 0) - (have[a.id] || 0);
-    if (p.which) return { all: [...found.exact.sort(most), ...found.maybe.sort(most)], one: null };
-    const on = found.exact.filter((m) => opts.onReport().includes(m.id)); // the one already on the report is the one meant
-    return { all: [...found.exact.sort(most), ...found.maybe.sort(most)], one: on.length === 1 ? on[0] : found.exact.length === 1 ? found.exact[0] : null };
+    const on = found.exact.filter((m) => opts.onReport().includes(m.id)); // listed first; "two more" means it
+    const all = [...on, ...found.exact.filter((m) => !on.includes(m)).sort(most), ...found.maybe.sort(most)];
+    return { all, one: p.which ? null : found.exact.length === 1 ? found.exact[0] : p.again && on.length === 1 ? on[0] : null };
   }
   const nameOf = (p) => p.own || W.TYPES[p.type].name(p.picks);
   const saidAs = (p, qty) => (p.own ? `${qty} x ${p.own}` : W.sayQty(p.type, qty, nameOf(p)));
@@ -149,7 +149,7 @@
       if (btn) {
         const lack = !fixedId && p.type ? W.missing(p.type, p.picks)[0] : null;
         btn.disabled = s.busy || !ok();
-        btn.textContent = lack ? `Pick ${lack.key === 'gangs' ? 'how many' : `the ${lack.label.split(',')[0].toLowerCase()}`}` : !(s.qty > 0) ? W.askQty(p.type) + '?' : !target() && opts.stock && opts.stock() ? 'Pick which one' : `Add ${fixedId || !(p.own || p.type) ? s.qty : saidAs(p, s.qty)}`;
+        btn.textContent = lack ? `Pick ${lack.key === 'gangs' && p.type === 'gpo' ? 'single, double or quad' : `the ${lack.label.split(',')[0].toLowerCase()}`}` : !(s.qty > 0) ? W.askQty(p.type) + '?' : !target() && opts.stock && opts.stock() ? 'Pick which one' : `Add ${fixedId || !(p.own || p.type) ? s.qty : saidAs(p, s.qty)}`;
       }
       if (asking && !needQty && !s.byHand && ok()) add();
     }

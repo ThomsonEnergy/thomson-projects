@@ -111,7 +111,7 @@
     },
     light: {
       label: 'Light', is: /down ?lights?\b|battens?\b|oysters?\b|flood ?lights?\b|sensor lights?\b|exit signs?\b|emergency\b.*light|\blights?\b/, not: /\bfan\b|heater|track|suspension|driver|light gr[ea]y|\bswitch|\bpool\b|strip|streamline|label|globe|dimmer|charging/, unit: ['', ''],
-      read: { kind: [['Downlight', /down ?light/], ['Batten', /batten/], ['Oyster', /oyster/], ['Flood', /flood/], ['Sensor', /sensor/], ['Exit or emergency', /\bexit\b|emergency/], ['Wall', /\bwall\b/]] },
+      read: { kind: [['Downlight', /down ?lights?/], ['Batten', /battens?/], ['Oyster', /oysters?/], ['Flood', /flood/], ['Sensor', /sensor/], ['Exit or emergency', /\bexit\b|emergency/], ['Wall', /\bwall\b/]] },
       ask: () => [{ key: 'kind', label: 'Kind', options: words('Downlight', 'Batten', 'Oyster', 'Flood', 'Sensor', 'Wall', 'Exit or emergency'), need: true }],
       name: (p) => (p.kind === 'Downlight' ? 'Downlight' : `${p.kind} light`),
     },
@@ -133,7 +133,7 @@
         const m = t.match(pattern);
         if (!m) continue;
         picks[key] = typeof value === 'function' ? value(m) : value;
-        rest = rest.replace(new RegExp(pattern.source, 'g'), ' ');
+        rest = rest.replace(said ? pattern : new RegExp(pattern.source, 'g'), ' '); // said twice is two parts: the second stays in rest
         break;
       }
     }
@@ -157,6 +157,8 @@
   // A number at the front is how many, unless it is a size ("20 amp", "3 phase", "25 mm")
   const LEAD = /^(?:used |i used |we used |put in |another |x ?)?(?:(\d+(?:\.\d+)?)(?: ?x(?= ?\d)| x\b)?|(a couple(?: of)?|an?)) (?!(?:mm|mil|amps?|a|gang|g|poles?|p|phase|cores?|c|square)\b)/;
   const FILL = /\b(?:the|of|a|an|x|more|extra|another|used|i|we|put|in|some|cables?|conduits?|cbl|breakers?|mcbs?|rcbos?|circuit|isolators?|isolating|gpos?|power|points?|outlets?|sockets?|switch(?:es|ed)?|saddles?|junction|box(?:es)?|j|down ?lights?|flood ?lights?|lights?|signs?|wire|circular|core|earth|or|heavy|duty|hd|rigid|size|curve|poles?|gangs?|amps?)\b/g;
+  // Another tile's word that is part of this one's name: a conduit saddle, a light switch. Any other is a second part.
+  const GOES_WITH = { saddles: ['conduit', 'cable'], switch: ['light'], isolator: ['switch', 'breaker'], rcbo: ['breaker'], gpo: ['switch'], jbox: ['conduit', 'cable'], cable: ['light'] };
   function readPart(segment) {
     let t = segment.trim(), qty = null, unit = '';
     const type = typeOf(t);
@@ -172,18 +174,18 @@
       const lead = t.match(LEAD);
       if (lead) {
         const { picks } = type ? read(type, t.slice(lead[0].length), true) : { picks: {} };
-        const first = Object.keys((type && TYPES[type].read) || {})[0];
         // "25 solar conduit": the only number there is, and it is a size, so how many was not said
         // "20 conduits" and "20 saddles" is how many. "Used 20 conduit" could be either, so both are asked.
         const isSize = type && lead[1] && ['conduit', 'cable'].includes(type) && !picks.size && !/conduits\b/.test(t) && [16, 20, 25, 32, 40, 50, 1.5, 2.5].includes(Number(lead[1]));
         if (isSize && type === 'conduit' && /used /.test(lead[0])) take(lead);
         else if (isSize) t = `${lead[1]} mm ${t.slice(lead[0].length)}`;
-        else if (first || !type) { qty = count(lead[1] || lead[2]); take(lead); }
+        else { qty = count(lead[1] || lead[2]); take(lead); }
       }
     }
     if (!type) return { words: segment.trim(), type: null, picks: {}, qty, unit, rest: t };
     const { picks, rest } = read(type, t, true);
-    return { words: segment.trim(), type, picks, qty, unit, rest: rest.replace(FILL, ' ').replace(/[^a-z0-9]+/g, ' ').trim() };
+    const second = LOOK.filter((k) => k !== type && !(GOES_WITH[type] || []).includes(k) && TYPES[k].is.test(t) && !TYPES[k].not.test(t));
+    return { words: segment.trim(), type, picks, qty, unit, rest: [rest.replace(FILL, ' ').replace(/[^a-z0-9]+/g, ' ').trim(), ...second].filter(Boolean).join(' ') };
   }
   const split = (said) => plain(said).split(/[,;\n]+|\.(?=\s|$)|\s(?:and|plus|then|&)\s/).map((s) => s.trim()).filter(Boolean).map(readPart);
   // Said in the words the tiles know and nothing else: it can be added without asking the sorter
@@ -221,7 +223,7 @@
   // ---------- parts back from the sorter ----------
   // used: [{ name, material_id, quantity, unit, source }]. Each is checked against the words it came from: a size
   // or cores nobody said is asked for, and a Stock item that says another size is let go. which: something was
-  // said that the choices do not cover ("3 pole" RCBO, another brand), so the Stock item is asked, never assumed.
+  // said that the choices do not cover ("3 pole" RCBO, another brand), so the Stock item is asked, never assumed. again: "two more", so the one on the report is meant.
   function settle(used, said, mats) {
     const parts = split(said);
     const items = used.map((u) => { const m = u.material_id ? mats.find((x) => x.id === u.material_id) : null; return { u, m, type: typeOf(m ? m.name : u.name) }; });
@@ -239,14 +241,18 @@
       if (!type) return asIs;
       const qty = howMany(type, u.quantity, part && part.unit === 'pack' ? 'pack' : u.unit || (type === 'cable' ? 'm' : ''));
       const words = part ? part.rest : plain(said);
-      const inName = (w) => !!m && plain(m.name).includes(w);
-      if (m && words.split(/[^a-z0-9.+]+/).some((w) => /\d/.test(w) && /[a-z]/.test(w) && w.length > 4 && inName(w))) return { ...asIs, qty }; // its code was said
+      const tokens = m ? plain(m.name).split(/[^a-z0-9.+]+/) : [];
+      const inName = (w) => tokens.includes(w);
+      const code = (w) => w.length > 4 && /\d/.test(w) && /[a-z]/.test(w) && !/^\d+(?:\.\d+)?[a-z]{1,3}2?$/.test(w); // not a size
+      if (words.split(/[^a-z0-9.+]+/).some((w) => code(w) && tokens.some((x) => x.startsWith(w)))) return { ...asIs, qty }; // its code was said
       const picks = part ? { ...(m ? {} : read(type, u.name, true).picks), ...part.picks } : heardOnly(type, read(type, m ? m.name : u.name, !m).picks, said);
       const rest = part ? part.rest : '';
       const more = /\d/.test(rest) || (!m && !!readPart(u.name).rest);
       const named = rest.split(' ').some((w) => w.length > 2 && inName(w));
-      const keep = m && fit(type, picks, m.name) && (named || more) && !missing(type, picks).length;
-      return { materialId: keep ? m.id : null, name: u.name, type, picks, qty, unit: asIs.unit, source: u.source, which: !keep && more };
+      // "twin active" is 2 core with no earth, which is not one of the buttons: named, so it is kept
+      const has = m ? read(type, m.name).picks : {};
+      const keep = m && fit(type, picks, m.name) && (named || more) && missing(type, picks).every((g) => named && !g.options.some(([v]) => v === has[g.key]));
+      return { materialId: keep ? m.id : null, name: u.name, type, picks, qty, unit: asIs.unit, source: u.source, which: !keep && more, again: !!part && /\b(?:more|another|extra)\b/.test(part.words) };
     });
   }
   // Two sets of choices that cannot be the one part

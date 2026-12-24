@@ -201,7 +201,7 @@ ${part3}
   const q = (sel) => overlay.querySelector(sel);
   const msg = (html) => { q('#sr-msg').innerHTML = html ? `<div class="error-box">${html}</div>` : ''; };
   const close = async (result) => { overlay.remove(); openSiteReportPanel.open = false; if (onDone) await onDone(result || null); };
-  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, asks, gearText: q('#sr-search').value.trim(), gearWait, none: q('#sr-none').checked, low: [...low], kept }); // kept: something was put on it from Gear used
+  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, asks, gearText: q('#sr-search').value.trim(), gearWait, spoken, none: q('#sr-none').checked, low: [...low], kept }); // kept: something was put on it from Gear used
 
   function renderPlaces() {
     q('#sr-places').innerHTML = places.map(p => `<button type="button" class="${p.key === placeKey ? '' : 'secondary'} sr-place" data-key="${escapeHtml(p.key)}" style="${bigBtn} flex:1 1 28%; justify-content:center; text-align:center; padding:6px; font-size:13px;">${escapeHtml(p.label)}</button>`).join('');
@@ -278,24 +278,24 @@ ${part3}
 
   // What is in the box, onto the report. Words the tiles know are read here; anything else goes to the same
   // sorter as part 1, and only the parts it finds are used. No signal: the words stay, and go in when it is back.
-  let gearWait = !!(draft && draft.gearWait), sorting = false;
+  // Spoken words always go to the sorter unless the tiles know them all: nobody has read them yet.
+  let gearWait = !!(draft && draft.gearWait), spoken = !!(draft && draft.spoken), sorting = false;
   const placeOfUse = (source, other) => (source === 'bought' ? 'b' : source === 'warehouse' ? 'w' : source === 'van' && placeOf(other).source !== 'vehicle' ? homeKey : other);
   async function addTyped() {
     const box = q('#sr-search'), said = box.value.trim(), place = placeKey;
     if (!said || sorting || savedReport) return;
     const gearMsg = (html) => { q('#sr-gear-msg').innerHTML = html ? `<div class="warning-box" style="margin-top:8px; font-size:13px;">${html}</div>` : ''; };
-    if (!gearOn && onePart(said)) { box.value = ''; renderResults(''); await addPart({ newName: said, place }); return; }
+    if (!gearOn && !spoken && onePart(said)) { box.value = ''; renderResults(''); await addPart({ newName: said, place }); return; }
     sorting = true; box.readOnly = true; gearMsg('');
     gearWait = true; saveDraft(); // closed while it is being sorted: it is sorted when the report is next open
-    const btn = q('#sr-results .sr-new');
-    if (btn) { btn.disabled = true; btn.textContent = 'Sorting...'; }
+    q('#sr-results').innerHTML = `<button type="button" disabled style="${bigBtn} margin-top:4px;">Sorting...</button>`;
     let more = false;
     try {
       await needGear();
       const parts = gearWords.split(said), known = gearWords.clear(parts);
       let found;
       if (known) found = gearWords.settle(parts.map(p => ({ name: p.words, material_id: null, quantity: p.qty, unit: p.unit, source: 'unknown' })), said, allMats);
-      else if (onePart(said) && !parts[0].type) found = [{ materialId: null, name: said, type: null, picks: {}, qty: 1, unit: '', source: 'unknown' }];
+      else if (!spoken && onePart(said) && !parts[0].type) found = [{ materialId: null, name: said, type: null, picks: {}, qty: 1, unit: '', source: 'unknown' }];
       else {
         const { report } = await siteReportCall({ action: 'sort', projectId, said });
         found = gearWords.settle(report.used, said, allMats);
@@ -309,11 +309,12 @@ ${part3}
       if (!overlay.isConnected) return;
       for (const [ask, as] of ready) {
         if (as) await addLine({ ...as, qty: ask.qty, unit: ask.type === 'cable' ? 'm' : ask.unit, place: ask.place });
-        else asks.push(ask);
+        else asks.push({ ...ask, again: false }); // asked now, so nothing added later answers it
       }
       gearWait = false;
       box.value = box.value.trim().startsWith(said) ? box.value.trim().slice(said.length).trim() : ''; // words said while this was sorting go next
       more = !!box.value;
+      if (!more) spoken = false;
       redrawTiles(); renderAsks();
       await renderLines();
     } catch (err) {
@@ -435,15 +436,21 @@ ${part3}
       const { report } = await siteReportCall({ action: 'sort', projectId, said: [said, q('#sr-left').value.trim() ? 'Left to do: ' + q('#sr-left').value.trim() : ''].filter(Boolean).join('\n') });
       if (report.work_done) q('#sr-work').value = report.work_done;
       if (report.left_to_do.length) q('#sr-left').value = report.left_to_do.join('\n');
-      for (const u of report.used) {
-        const place = placeOfUse(u.source, homeKey);
+      // Each line and each open question from before stands for one part said now: the exact ones first, so
+      // "3 solar conduit and 2 conduit" is not both the solar line. The same item is never added twice.
+      const lineLeft = [...lines], askLeft = [...asks];
+      const used = report.used.map(u => {
         const matId = u.material_id || (allMats.find(m => m.name.toLowerCase() === u.name.toLowerCase()) || {}).id || null;
-        const name = matId ? matById(matId).name : u.name;
-        const already = lines.some(l => (matId && l.materialId === matId) || l.name.toLowerCase() === u.name.toLowerCase() || (gearOn && gearWords.same(name, l.name, said)));
-        // still being asked about in part 2: this is how many, not another one
-        const open = !already && gearOn && asks.find(a => gearWords.sameAsk(name, a, said));
-        if (open) { if (!open.qty) { open.qty = gearWords.howMany(open.type, u.quantity, u.unit); open.words = gearWords.titled(open, false); } }
-        else if (!already) await addLine({ materialId: matId, newName: matId ? null : u.name, qty: u.quantity || 1, unit: u.unit, place, check: !u.quantity });
+        const name = matById(matId) ? matById(matId).name : u.name;
+        return { u, matId, name, is: (l) => (matId && l.materialId === matId) || l.name.toLowerCase() === u.name.toLowerCase() };
+      });
+      const take = (list, x) => { const i = list.findIndex(x); return i < 0 ? null : list.splice(i, 1)[0]; };
+      used.forEach(p => { p.on = take(lineLeft, p.is); });
+      for (const { u, matId, name, is, on } of used) {
+        if (on || lines.some(is) || (gearOn && take(lineLeft, l => gearWords.same(name, l.name, said)))) continue;
+        const open = gearOn && take(askLeft, a => gearWords.sameAsk(name, a, said)); // still asked about in part 2: this is how many
+        if (open) { if (!open.qty) { open.qty = gearWords.howMany(open.type, u.quantity, u.unit); open.words = gearWords.titled(open, false); } continue; }
+        await addLine({ materialId: matId, newName: matId ? null : u.name, qty: u.quantity || 1, unit: u.unit, place: placeOfUse(u.source, homeKey), check: !u.quantity });
       }
       for (const ask of [...asks]) {
         const as = gearOn && await gearTiles.settled(ask, gearOpts);
@@ -461,7 +468,7 @@ ${part3}
   }
 
   // ---- Say it: the words go in the box, then they are sorted ----
-  const heard = (box, then) => async (text) => { box.value = [box.value.trim(), text].filter(Boolean).join(' '); saveDraft(); await then(); };
+  const heard = (box, then) => async (text) => { if (then === addTyped) spoken = true; box.value = [box.value.trim(), text].filter(Boolean).join(' '); saveDraft(); await then(); };
   const mics = [];
   [['#sr-say', '#sr-work', sortItOut], ['#sr-gear-say', '#sr-search', addTyped]].forEach(([id, box, then]) => {
     const btn = q(id);
@@ -484,7 +491,7 @@ ${part3}
   else q('#sr-tiles').addEventListener('toggle', () => { if (!gearOn) needGear().catch(() => { q('#sr-tiles > div').textContent = 'No signal for the list yet. Close it and open it again.'; }); });
   renderPlaces(); renderResults(q('#sr-search').value); renderAsks(); await renderLines();
   q('#sr-photo').style.display = placeOf(placeKey).source === 'bought' ? 'none' : '';
-  q('#sr-search').addEventListener('input', (e) => { gearWait = false; q('#sr-gear-msg').innerHTML = ''; renderResults(e.target.value); saveDraft(); });
+  q('#sr-search').addEventListener('input', (e) => { gearWait = false; spoken = false; q('#sr-gear-msg').innerHTML = ''; renderResults(e.target.value); saveDraft(); });
   q('#sr-search').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); addTyped(); } });
   if (gearWait && navigator.onLine) addTyped();
   q('#sr-work').addEventListener('input', saveDraft);

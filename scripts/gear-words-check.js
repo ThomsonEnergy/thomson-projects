@@ -108,7 +108,7 @@ const ORANGE = { kind: 'Orange circular', cores: '4C+E', size: 6 };
   ['30 metres of cat 6', [['cable', { kind: 'Data', cat: 'Cat 6' }, 30, 'm']]], ['20 amp breaker', [['breaker', { amps: 20 }, null, '']]]]
   .concat([['used 20 saddles', [['saddles', {}, 20, '']]], ['20 conduits', [['conduit', {}, 20, '']]], ['used 25 conduit', [['conduit', {}, null, '']]]])
   .forEach(([text, want]) => same(`"${text}"`, said(text), want));
-[['two 20 amp RCBOs', true], ['two 20 amp 3 pole RCBOs', false], ['a 15 amp double GPO', false], ['two hager 20 amp RCBOs', false], ['replaced the RCBO on the pool pump', false], ['did not use the 25mm conduit', false], ['18m of 6mm 4 core from the warehouse', false], ['earth stake', false], ['one hundred and twenty metres of 2.5 flat', false]]
+[['two 20 amp RCBOs', true], ['two 20 amp 3 pole RCBOs', false], ['a 15 amp double GPO', false], ['10m of 2.5mm flat 1.5mm flat', false], ['two 25mm conduit 20mm conduit', false], ['20 amp rcbo 32 amp rcbo', false], ['25mm conduit 25mm saddles', false], ['double gpo downlight', false], ['25mm conduit saddles', true], ['three downlights', true], ['4 battens', true], ['two gang light switch', true], ['two hager 20 amp RCBOs', false], ['replaced the RCBO on the pool pump', false], ['did not use the 25mm conduit', false], ['18m of 6mm 4 core from the warehouse', false], ['earth stake', false], ['one hundred and twenty metres of 2.5 flat', false]]
   .forEach(([text, want]) => same(`clear "${text}"`, G.clear(G.split(text)), want));
 
 // 4. What the sorter sends back is held to what was said
@@ -136,6 +136,13 @@ s = settled('put in a legrand 20 amp RCBO', 'Legrand 20A RCBO', 1);
 same('another brand is asked about', s.which, true);
 s = settled('put in a 20 amp RCBO for the pool', '20A RCBO', 1);
 same('where it went is not a detail', s.which, false);
+s = settled('3 lengths of 25mm conduit to the air con', '89495', 3, 'lengths');
+same('"air con" does not name a conduit', s.materialId, null);
+s = settled('ran 2.5mm to the shed, 18 metres', 'CBLFL2.5', 18, 'm');
+same('a size is not a code', s.materialId, null);
+s = settled('10m of 2.5 twin active', 'CBL2.5TA', 10, 'm');
+same('twin active is kept as said', s.materialId, at('CBL2.5TA').id);
+same('"two more" means the one on the report', [settled('two more 20 amp RCBOs', '20A RCBO', 2).again, settled('two 20 amp RCBOs', '20A RCBO', 2).again], [true, false]);
 same('an open question is the same part', [G.sameAsk('20A RCBO', { type: 'rcbo', picks: { amps: 20 } }, 'used four 20 amp RCBOs'), G.sameAsk('32A RCBO', { type: 'rcbo', picks: { amps: 20 } }, 'a 32 amp RCBO')], [true, false]);
 
 // 5. Every name the tiles can make reads back as the same part, so it is found next time and never made twice
