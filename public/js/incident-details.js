@@ -233,7 +233,11 @@ function mountIncidentDetails({ panel, incident, project, save, remove }) {
   let detailsOf = incident.injured_profile_id || null;   // whose details are in the boxes, when they came from a pick
   q('d-inj-staff').addEventListener('change', async (e) => {
     const s = HR.staff.find(x => x.id === e.target.value);
-    if (!s) { detailsOf = null; return; }   // not staff: from here the name in the box says whose they are
+    if (!s) {   // not staff: the last staff member's private details go, and from here the name says whose they are
+      if (detailsOf) { q('d-inj-dob').value = ''; q('d-inj-addr').value = ''; }
+      detailsOf = null;
+      return;
+    }
     // All of it changes in one go, before this pick saves itself: another person's date of birth and
     // address must never be saved against this one. Typed by hand under this same name (all of it, or just
     // the first name), they stay.
