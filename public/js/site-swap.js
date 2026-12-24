@@ -1,4 +1,4 @@
-// Several jobs for one client at one address (backlog item 219, spec A57). "Same site" is worked out in the
+// Several jobs for one client at one address (backlog item 219, spec A56). "Same site" is worked out in the
 // database (jobs_at_this_site). This file holds:
 //   siteSwap.mount(box, entry, onChanged)   Other jobs at this site, under Packing, Travelling, On site, each
 //     with Hold to swap: a one second hold ends this job and starts that one at the same quarter hour
