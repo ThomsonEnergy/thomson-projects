@@ -290,7 +290,31 @@
   }
   // A link, a notification or a search result: the chat, the thread when it is a reply, at the message
   async function openAt(channelId, threadId, messageId, opts) {
-    if (await openChannel(channelId, { ...opts, messageId: threadId ? null : messageId }) && threadId) await openThread(threadId, { messageId });
+    const main = threadId ? null : messageId;
+    // Already open: only go to the message. Drawn again, photos and a job waiting in the reply box would be lost.
+    if (S.current && S.current.id === channelId && !S.convNote && app.classList.contains('show-conv')) {
+      if (main) { if (await loadBackTo(main)) showMessage(main); }
+      else if (S.threadId === threadId && !S.threadNote) showMessage(messageId);
+      else await openThread(threadId, { messageId });
+      return;
+    }
+    if (await openChannel(channelId, { ...opts, messageId: main }) && threadId) await openThread(threadId, { messageId });
+  }
+  // The open chat, read back as far as that message. False when it failed or another chat was opened.
+  async function loadBackTo(messageId) {
+    if (!S.hasOlder || S.messages.some(m => m.id === messageId)) return true;
+    const seq = openSeq;
+    try {
+      const back = await fetchBackTo(S.current.id, messageId, S.messages[0].created_at);
+      await prepare(back.rows);
+      if (seq !== openSeq) return false;
+      S.messages = withNew(back.rows, S.messages); S.hasOlder = back.hasOlder;
+      renderMessages('top');
+      return true;
+    } catch (err) {
+      if (seq === openSeq) toast(err.message);
+      return false;
+    }
   }
 
   function pendingFor(channelId, parentId) {

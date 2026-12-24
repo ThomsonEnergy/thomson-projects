@@ -231,21 +231,25 @@ function mountIncidentDetails({ panel, incident, project, save, remove }) {
   });
 
   // ----- injured staff member: fills in what we hold on them -----
+  let detailsOf = incident.injured_profile_id || null;   // whose details are in the boxes, when they came from a pick
   q('d-inj-staff').addEventListener('change', async (e) => {
     const s = HR.staff.find(x => x.id === e.target.value);
     if (!s) return;
-    // All of it changes in one go, before this pick saves itself: the last person's date of birth and
-    // address must never be saved against this one.
+    // All of it changes in one go, before this pick saves itself: another person's date of birth and
+    // address must never be saved against this one. Typed by hand for this same person, they stay.
+    const words = (name) => String(name || '').toLowerCase().split(/[^a-z'-]+/).filter(w => w.length > 1);
+    const typed = words(g('d-inj-name'));
+    const same = detailsOf ? detailsOf === s.id : !typed.length || words(s.full_name).some(w => typed.includes(w));
+    detailsOf = s.id;
     q('d-inj-name').value = s.full_name || '';
     q('d-inj-occ').value = s.job_title || '';
     q('d-inj-phone').value = s.mobile_number || '';
     q('d-inj-emp').value = HR.company.company_name;
-    q('d-inj-dob').value = '';
-    q('d-inj-addr').value = '';
+    if (!same) { q('d-inj-dob').value = ''; q('d-inj-addr').value = ''; }
     const { data: sens, error } = await supabaseClient.from('profiles_sensitive_secure').select('*').eq('id', s.id).maybeSingle();
     if (e.target.value !== s.id) return;   // someone else was picked while this was read
     if (error) { showToast('Could not load their date of birth and address. Type them in.', { error: true }); return; }
-    // anything typed while this was read stays
+    // what is already there stays
     if (sens && !g('d-inj-dob')) q('d-inj-dob').value = sens.date_of_birth || '';
     if (sens && !g('d-inj-addr')) q('d-inj-addr').value = [sens.residential_address, sens.residential_suburb, sens.residential_state, sens.residential_postcode].filter(Boolean).join(', ');
     flush();

@@ -33,7 +33,7 @@ begin
       case when v_address then 'Tap to see it. Xero does not get a new address by itself.' else 'Tap to see it.' end,
       '/staff.html?id=' || new.id,
       new.id,
-      'staff_details:' || new.id || ':' || v_what || ':' || sydney_today());
+      'staff_details:' || new.id || ':' || to_char(now(), 'YYYYMMDDHH24MISS')); -- every save tells them, a second one the same day too
   end loop;
   return new;
 end $$;

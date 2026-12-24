@@ -542,14 +542,18 @@
       const btn = document.getElementById('quick-record-btn'), words = btn.innerHTML;
       btn.disabled = true; btn.textContent = 'Starting...';
       let made;
+      // something else opened while the microphone was being asked for: never open over it
+      const left = () => document.getElementById('mt-list-view').style.display === 'none';
       const recording = await maiRecord(async () => {
+        if (left()) return null;
         const stamp = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
         const { data, error } = await supabaseClient.from('meetings').insert({ title: `Meeting ${stamp}`, meeting_date: todayStr(), attendee_ids: [me], created_by: me }).select('*').single();
         if (error) throw error;
         made = data;
         return data.id;
       });
-      if (recording) await openMeeting(made.id, { made, recording });
+      if (recording && left()) { maiCloseMic(recording); showToast('Not recording: you opened something else. The new meeting is in the list.'); }
+      else if (recording) await openMeeting(made.id, { made, recording });
       btn.disabled = false; btn.innerHTML = words;
     }
 

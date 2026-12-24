@@ -196,6 +196,9 @@ function myDetailsProblem(changes) {
     const id = empty(['residential_address', 'residential_suburb', 'residential_state', 'residential_postcode']);
     if (id) return { text: 'Fill in the whole address: street, suburb, state and postcode.', el: myBox(id) };
   }
+  // a note alone is not a licence: it would sit on their file empty and still be asked for
+  const bare = myLicenceRows().find((r) => r.dataset.required && myLicenceTouched(r) && !['licence_number', 'expiry_date', 'file_path'].some((c) => myLicenceValues(r)[c]));
+  if (bare) return { text: `${bare._saved.licence_name}: add the number or a photo of the card too, or clear what you typed there.`, el: bare.querySelector('.my-licence-number') };
   const noName = myLicenceRows().find((r) => myLicenceTouched(r) && !myLicenceValues(r).licence_name);
   if (noName) return { text: 'Give the licence a name, or take it off with the cross.', el: noName.querySelector('.my-licence-name') };
   return null;

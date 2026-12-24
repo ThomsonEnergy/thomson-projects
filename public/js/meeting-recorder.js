@@ -301,7 +301,8 @@ function maiKeepFor(rec, meetingId) {
 
 // Every recording starts here. The microphone comes first; `save` makes (or saves) the meeting and
 // gives back its id, and only runs once it is recording, so a refused microphone leaves no meeting.
-// Returns the recording, or null when there is none (the person has been told why).
+// Returns the recording, or null when there is none (the person has been told why, or save gave back
+// no id because they had moved on).
 let maiStarting = false; // a second tap while the first is still asking does nothing
 async function maiRecord(save) {
   if (maiStarting || maiIsRecording()) return null;
@@ -309,7 +310,11 @@ async function maiRecord(save) {
   try {
     let rec;
     try { rec = await maiOpenMic(); } catch (err) { maiTell(err.told || maiMicHelp(err)); return null; }
-    try { maiKeepFor(rec, await save()); return rec; }
+    try {
+      const id = await save();
+      if (!id) { maiCloseMic(rec); return null; }
+      maiKeepFor(rec, id); return rec;
+    }
     catch (err) { maiCloseMic(rec); maiTell(['The recording was stopped', 'The meeting could not be saved. ' + friendlyError(err)]); return null; }
   } finally { maiStarting = false; }
 }
