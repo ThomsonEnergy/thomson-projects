@@ -4794,8 +4794,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     }
     const labelFor = (a) => a.block_type === 'site_inspection' ? 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '')
       : a.projects ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`
-      : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a)
-      : `${{ training: 'Training', tafe: 'TAFE', meeting: 'Meeting', office: 'Office / admin', other: 'Other' }[a.block_type] || 'Office / admin'}${a.note ? ' - ' + a.note : ''}`;
+      : noJobLabel(a);
     previewEl.innerHTML = existing.map(a => `<p style="margin:2px 0;">${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)} &middot; ${escapeHtml(labelFor(a))}</p>`).join('');
   }
   overlay.querySelector('#si-staff').addEventListener('change', refreshDayPreview);
@@ -6834,7 +6833,7 @@ async function addressColumnsFor(input, was, has = false) {
     return !cols.address_parts && same ? {} : cols;
   } catch (err) { return {}; }   // no lookup: the text still saves
 }
-const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=4', () => typeof openScheduleStaffPanel === 'function');
+const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=5', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
 const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=3', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
@@ -7552,6 +7551,14 @@ function scheduleAwayLabel(a) {
         : `Not available ${t12(a.start_time)} to ${t12(a.end_time)}`;
   return words + (a.note ? ' - ' + a.note : '');
 }
+// Time with no job: a meeting, maintenance, training, admin, TAFE, grey time. An inspection is a visit even before it has a job.
+const isNoJobTime = (a) => !a.project_id && !['job', 'site_visit', 'site_inspection'].includes(a.block_type);
+// Any time with no job in words: "Operations meeting", "Maintenance: Clean vehicles", "Not in till 9am"
+function noJobLabel(a) {
+  if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a);
+  const kind = timeCategoryLabel(a.block_type);
+  return !a.note ? kind : a.block_type === 'meeting' ? a.note : `${kind}: ${a.note}`;
+}
 // The same words lower case to sit inside a sentence: only the first letter, so a typed note keeps its own.
 const scheduleAwayLower = (a) => { const t = scheduleAwayLabel(a); return t.charAt(0).toLowerCase() + t.slice(1); };
 
@@ -7571,7 +7578,7 @@ function scheduleAwayOverlaps(g, b) {
 }
 // Before any booking is made or moved: resolves to the bookings to save, or null on Cancel. The how is
 // in js/booking-check.js; if that cannot load, a plain question.
-const clearOfAway = (bookings, more) => loadJsOnce('/js/booking-check.js?v=1', () => typeof checkBookings === 'function')
+const clearOfAway = (bookings, more) => loadJsOnce('/js/booking-check.js?v=2', () => typeof checkBookings === 'function')
   .then(() => checkBookings(bookings, more)).catch(() => (confirm('Could not check who is available. Book anyway?') ? bookings : null));
 
 // Pipeline stages: board columns in order (dashboard.html) and the stage badge on the job page.
