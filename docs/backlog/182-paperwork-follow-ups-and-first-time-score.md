@@ -1,8 +1,8 @@
 # 182. Job sign-off record on the employee card
 
-**Status:** Building in `claude/practical-knuth-udu7w6`. After 218.
+**Status:** Draft PR. Waits on the staff notice.
 
-**Stage:** building
+**Stage:** waiting on you
 
 **By:** Cooper
 
@@ -18,6 +18,16 @@
 - Last 30 days: 9 people, 180 person days on jobs, 97 job days. 218 asks one person a job a day, so that is at most about 97 answers a month across everyone, about 11 each and uneven (whoever leads most gets most).
 
 **Mock-up:** `docs/mockups/182/employee-card-laptop.webp` (the test site's page with the new parts drawn in, figures made up).
+
+## Built 25 Dec 2026 (draft PR into `staging`, spec A58)
+
+As planned. What is left, in this order:
+
+1. **Change the last sentence of section 2 of the surveillance notice** in `policies/` ("It is not used to score, rate or rank individual staff.") to: "AI is not used to score, rate or rank individual staff. TEops does keep a count of each person's job sign-offs at clock-out: how many were complete, how many had a reason given, and how many the office had to follow up. It is a plain count, not AI. You can see your own at any time, Admin and Finance can see everyone's, and it does not change anyone's pay."
+2. The adviser reads the notice with the rest of item 9, it goes to the crew, and 14 days pass.
+3. Tell the crew at a Monday meeting (point 17), then merge the draft PR into `staging`. Counting starts the day after its database change runs live.
+
+**Worth deciding before then:** someone who never signs off (hours typed in later, the red bar left there, or the office clocked them out) has no sign-off, so nothing is counted for that day, good or bad. They show on Home as not signed off. If that turns out to be common, count those days too.
 
 ## Plan
 
