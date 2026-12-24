@@ -18,7 +18,7 @@ Cooper, 23 Dec 2026: words, voice and photos come first, the tiles second. This 
 - **Edit tiles:** drag, remove, add your own, change a tile's sizes, Back to standard. Saved on the login (`profiles.ui_prefs.gear_tiles`), with a copy on the phone.
 
 ## Add task
-Pick from a list under Subtasks (Add task and an open task) has the same tiles. It writes a line on Before you leave ("2 lengths of 25 mm conduit") and never looks at or changes Stock.
+Pick from a list under Subtasks (Add task and an open task) has the same tiles. It writes a subtask ("2 lengths of 25 mm conduit"), which Before you leave then lists (A13), and never looks at or changes Stock.
 
 ## Where it lives
 `js/gear-words.js` (what fits, names, reading words), `js/gear-tiles.js` (tiles, questions, Edit tiles), `css/gear-tiles.css`, `js/site-report.js`, `js/task-panel.js`, `js/say-it.js` (now the only microphone). `scripts/gear-words-check.js` runs in `npm run check`: a new way of naming a part goes in there first. The report still opens when the tiles or microphone cannot load.

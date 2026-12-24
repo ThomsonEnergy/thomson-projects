@@ -1,12 +1,14 @@
 # 217. Task lists on a job: fewer, shorter, and Before you leave written by the AI
 
-**Status:** Building in `claude/funny-pascal-6xxy74` (approved 24 Dec 2026, Cooper). Goes ahead of item 165 on his word.
+**Status:** Built 25 Dec 2026, on `staging` for the next release with items 201 and 197. Two steps are Cooper's before it goes live.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
 **Summary:** Before you leave becomes an AI suggestion nobody edits, three lines a list, Handover paperwork on its own card, drag to reorder
+
+**Before it goes live:** Cooper marks what the AI picks from the real open jobs, right or wrong, and says yes to migration 20270227000000 on the live database. What was built is spec A13 and A53.
 
 From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-ups: `docs/mockups/217/tasks-phone.webp` (the lists) and `tasks-detail-phone.webp` (subtasks, descriptions, who it is for; where the two differ, this one wins). **The whole thing on a real job page: `job-page-phone.webp` (morning and afternoon) and `job-page-laptop.webp`; these win over the earlier ones.** The mock-ups still draw a star on each line and every task's subtasks open: both changed with his yes, the words below win.
 

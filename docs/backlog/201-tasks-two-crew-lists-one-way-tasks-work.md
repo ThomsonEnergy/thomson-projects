@@ -16,25 +16,25 @@
 - The Quote type is offered on quotes only (it was on every job).
 - The Tasks page's Add task and panel can also change the job, as the old Edit could.
 
-**Item 217 reworks these lists (Cooper said yes 24 Dec 2026, ready to build).** Do not release this one without it: both go live together, and the one-off sort below changes (see item 217).
+**Item 217 reworked these lists (24 Dec 2026).** Never release this one without it. The one-off sort below was rewritten for it: these lines now go to On site checklist, where the AI finds the gear.
 
-**Going live:** migration 20270216000000 (no table is rewritten, safe to run twice), then the one-off sort below. Items 201 and 197 go live in the same release.
+**Going live:** migration 20270216000000 (no table is rewritten, safe to run twice), 20270221000000 and 20270227000000 (item 217), then the one-off sort below. Items 201, 197 and 217 go live in the same release.
 
-**Sort the open tasks once, at the release: Cooper said yes to these lines on 24 Dec 2026.** The release chat runs the SQL under the list on production, straight after migration 20270216000000. It changes the list only, never the words, person or date, and skips any ticked by then. A gear line added since is not on this list: show Cooper first. These 31 move to **Before you leave**:
+**Sort the open tasks once, at the release: Cooper said yes to these lines on 24 Dec 2026.** **The list they go to changed with item 217 (On site, not Before you leave): show Cooper once more before running it.** The release chat runs the SQL under the list on production, straight after migration 20270227000000. It changes the list only, never the words, person or date, and skips any ticked by then. A gear line added since is not on this list: show Cooper first. These 31 move to **On site checklist**, where Before you leave picks the gear out of them:
 - J7041 "Prep for job... Bring mc4's and dc cable"; J7087 "contact Tom when going to the job"; J7098 "logger 1000s", "omadas"
 - J7099 "Grab gear on job shelf", "Bring SMA crimper...", "You may need a little bracket or saddle..."; J7101 "pack sigenergy inverter"
 - J7103 "Air con exhaust fan, main switch for switch board"; J7111 "Bring wall bracket"; J7112 "Bring c54 archer modem"
 - J7127 "Bring 2 powerpoints", "Bring multimeter and IR tester", "Bring back a new high bay"; J7144 "grab voltex 1 gang WP light switch on job shelf"
 - J7058, under "Jobs to finish": fan inlet, tile bit, steel plate, led strips, single gang black x3, GPO usb black x3, 4 gang black, right angle bit
 - To **On site**: the one open "From J..." copy made before this (J7132, from J7084), saved under Office.
-- From ServiceM8 checklists, to Before you leave: J7002 (32mm conduit, mains cable, 1.5 twin, 2.5mm 3 phase), J7047 (Bring more DC), J7049 (3 phase 50 amp breaker, fresh roll underground data), J7058 "Bring a 92mm hole saw"
+- From ServiceM8 checklists, already on On site, so nothing changes: J7002 (32mm conduit, mains cable, 1.5 twin, 2.5mm 3 phase), J7047 (Bring more DC), J7049 (3 phase 50 amp breaker, fresh roll underground data), J7058 "Bring a 92mm hole saw"
 
 Changing a task's list makes the database look at the job's stage again, which would move J7041 and J7047 from Awaiting Our Action to Ready to Book. So that one trigger is off while it runs (tried on staging 24 Dec 2026: the stage stays, nobody is notified). All or nothing, and safe to run twice:
 
 ```sql
 do $$ begin
   alter table public.job_tasks disable trigger job_tasks_sync_stage;
-  update public.job_tasks set task_type = 'leaving' where not completed and task_type in ('prejob', 'onsite') and id in (
+  update public.job_tasks set task_type = 'onsite' where not completed and task_type = 'prejob' and id in (
     'ad6f8509-36e0-4516-bafb-88bc2ca8b76a', '364124f4-d734-4c6c-8223-527150778a52', 'de37d653-0741-4eaa-87c0-e6bf802a4347',
     '4c5d11fb-c885-4197-b2d9-0432fda2ba6e', '2b9cbdca-7044-4cd9-97fd-760b1ba16640', 'd71bf8d4-400f-41ff-bb84-2872569ab8ba',
     'fe42b0fb-13e2-4c56-a72c-68e7dec54f36', 'bfc10cee-246a-4b78-b49a-f7668bef8ef1', '08e45f82-fe2f-4cc5-a0ec-0e5ad1aa98b4',

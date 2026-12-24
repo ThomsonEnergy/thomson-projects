@@ -8,6 +8,10 @@ Shorthand: "backlog 74" is `docs/backlog/074-*.md`, "built 120" is `docs/archive
 This file holds about the last week (20 KB at most). `npm run docs` moves the oldest days into `docs/archive/DECISIONS_<yyyy-mm>.md`. On a merge clash here or in an archive keep both sides, never one.
 Entries up to 3 Dec 2026 were written long and cut short that day: their full text is in `docs/archive/DECISIONS_2026-11.md` and `DECISIONS_2026-12.md`.
 
+## 25 Dec 2026
+
+- 25 Dec 2026 (Cooper): item 217 is built: fewer, shorter task lists, drag to reorder, and Before you leave read by the AI from the checklists (migration 20270227000000). Detail in spec A13, A53. Item 201's one-off sort was rewritten for it.
+
 ## 24 Dec 2026
 
 - 24 Dec 2026 (Cooper): item 217 is building now, ahead of Jasper's item 165 though both change `my-day.html`. His lines are left alone and a note is on item 165.

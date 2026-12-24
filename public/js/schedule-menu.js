@@ -9,7 +9,6 @@
 //                                         mouse has rested on it (item 207). Never on a touch screen.
 //   ScheduleMenu.toast(message, onUndo, { lead, action, onAction, ms })   the Undo toast; lead: bold words
 //                                         first; action: a second button
-//   ScheduleMenu.edgeScroller(boxes, onScrolled)  scrolls the boxes while a drag is held near an edge
 // opts: { canEdit, locked (a past day or paid hours: no Adjust time or Book more people),
 //         paid (confirmed clocked hours: Delete asks first), readOnly (no Delete either),
 //         staffList, onChanged(), remove(assignment), regularHours(staffId) (js/regular-hours.js),
@@ -302,36 +301,5 @@ const ScheduleMenu = (() => {
     window.addEventListener('blur', close);
   }
 
-  // While a booking is dragged, holding it near an edge of a box scrolls that box, so a person or a
-  // time that was off screen can be reached. boxes: elements that scroll (the page itself is
-  // document.scrollingElement). onScrolled runs after each step so the drag can redraw under a
-  // mouse that has not moved.
-  function edgeScroller(boxes, onScrolled) {
-    const ZONE = 56, MAX = 22;
-    const MEANT = 40; // sideways only once the drag has gone this far that way: straight down to another person must not change the time or day
-    let x = 0, y = 0, raf = null, fromX = null;
-    const pull = (depth) => Math.ceil(Math.min(1, depth / ZONE) * MAX);
-    function step() {
-      let moved = false;
-      boxes.forEach(el => {
-        if (!el) return;
-        const page = el === document.scrollingElement;
-        const r = page ? { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth } : el.getBoundingClientRect();
-        const top = el.scrollTop, left = el.scrollLeft;
-        if (y < r.top + ZONE) el.scrollTop = top - pull(r.top + ZONE - y);
-        else if (y > r.bottom - ZONE) el.scrollTop = top + pull(y - (r.bottom - ZONE));
-        if (x < r.left + ZONE && fromX - x > MEANT) el.scrollLeft = left - pull(r.left + ZONE - x);
-        else if (x > r.right - ZONE && x - fromX > MEANT) el.scrollLeft = left + pull(x - (r.right - ZONE));
-        if (el.scrollTop !== top || el.scrollLeft !== left) moved = true;
-      });
-      if (moved && onScrolled) onScrolled();
-      raf = requestAnimationFrame(step);
-    }
-    return {
-      at(px, py) { if (fromX === null) fromX = px; x = px; y = py; if (!raf) raf = requestAnimationFrame(step); },
-      stop() { if (raf) cancelAnimationFrame(raf); raf = null; },
-    };
-  }
-
-  return { open, rest, change, toast, edgeScroller, title, onLeave };
+  return { open, rest, change, toast, title, onLeave };
 })();

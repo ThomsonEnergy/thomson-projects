@@ -11,14 +11,13 @@
 
 const { randomUUID } = require('crypto');
 const { prepareOps, executeOps, OPS_TOOLS, OPS_TOOL_NAMES } = require('./ops-actions');
-const { splitLines } = require('../../../public/js/task-core.js'); // "shed key, 2 brackets" is two things to bring
 const LongDay = require('../../../public/js/long-day-check.js'); // the 12 hour question, the same one the pages ask
 
-const TASK_TYPES = ['prejob', 'leaving', 'onsite', 'handover', 'quote'];
+const TASK_TYPES = ['prejob', 'onsite', 'handover', 'quote'];
 // What the model is told about them, in both tools that take one ('quote' is for the quote pages only)
 const TASK_TYPE_INPUT = {
-  type: 'string', enum: ['prejob', 'leaving', 'onsite', 'handover'],
-  description: 'Which list on the job it goes on. leaving: Before you leave, gear to pack or something to do before driving to the job ("bring the long ladder", "grab the shed key"); needs a job. onsite: work to do at the job. handover: paperwork at the end. prejob: office work before the job, and any task with no job (used when left out).',
+  type: 'string', enum: ['prejob', 'onsite', 'handover'],
+  description: 'Which list on the job it goes on. onsite: work to do at the job, and gear to bring ("bring the long ladder", "grab the shed key"): the app picks the gear out of it for the crew\'s Before you leave list by itself, nothing can be put on that list directly. handover: paperwork at the end. prejob: office work before the job, and any task with no job (used when left out).',
 };
 const MAX_SUBTASKS = 30; // the same as the Add task screen's sorting (_shared/job-task-sort.js)
 const BLOCK_KINDS = ['job', 'site_visit', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'meeting', 'other'];
@@ -141,24 +140,21 @@ async function prepare(client, type, input, ctx = {}) {
       const recurrence = input.recurrence || null;
       if (recurrence && !['daily', 'weekly', 'monthly'].includes(recurrence)) return { ok: false, error: 'recurrence must be daily, weekly or monthly.' };
       if (recurrence && !input.due_date) return { ok: false, error: 'A repeating task needs a first due date to count forward from.' };
-      // Subtasks: steps of the work, and gear for it, which shows on Before you leave. All of them are gear under a leaving task.
-      let steps = textLines(input.steps), gear = textLines(input.gear).flatMap(splitLines);
-      const taskType = input.task_type && TASK_TYPES.includes(input.task_type) ? input.task_type : gear.length ? 'onsite' : 'prejob';
-      if (taskType === 'leaving') { gear = [...steps, ...gear]; steps = []; }
-      if (steps.length + gear.length > MAX_SUBTASKS) return { ok: false, error: `Keep it to ${MAX_SUBTASKS} steps and pieces of gear on one task.` };
-      if ([...steps, ...gear].some(t => t.length > 200)) return { ok: false, error: 'Keep each step and piece of gear under 200 characters.' };
+      const steps = textLines(input.steps); // its subtasks
+      const taskType = TASK_TYPES.includes(input.task_type) ? input.task_type : 'prejob';
+      if (steps.length > MAX_SUBTASKS) return { ok: false, error: `Keep it to ${MAX_SUBTASKS} steps on one task.` };
+      if (steps.some(t => t.length > 200)) return { ok: false, error: 'Keep each step under 200 characters.' };
       let assignee = null;
       if (input.assignee_id || input.assignee_name) { assignee = await resolveStaff(client, { id: input.assignee_id, name: input.assignee_name }, 'assignee'); if (assignee.error) return { ok: false, error: assignee.error }; }
       let project = null;
       if (input.project_id || input.job) { const r = await resolveJob(client, { id: input.project_id, text: input.job }); if (r.error) return { ok: false, error: r.error }; project = r.project; }
-      if ((taskType === 'leaving' || gear.length) && !project) return { ok: false, error: 'Before you leave is a list on a job. Which job? If it is not for a job, leave out task_type and gear.' };
       if (recurrence) warnings.push(`It repeats ${recurrence}: the next one is created when this one is ticked off.`);
       return {
         ok: true, type,
         // the Add task screen cannot be opened with subtasks filled in, so there is no link that would drop them
-        edit_link: steps.length || gear.length ? undefined : prefillLink('task', { description, assignee_id: assignee && assignee.id, project_id: project && project.id, project_label: project && jobLabel(project), due_date: input.due_date || undefined, recurrence: recurrence || undefined, task_type: taskType }),
-        params: { description, assignee_id: assignee && assignee.id, assignee_name: assignee && assignee.name, project_id: project && project.id, due_date: input.due_date || null, recurrence, task_type: taskType, steps, gear },
-        summary: `${taskType === 'leaving' ? `Add "${description}" to Before you leave` : `Create the task "${description}"`}${assignee ? ` for ${assignee.name}` : taskType === 'leaving' ? '' : ' (unassigned, anyone can pick it up)'}${project ? ` on ${jobLabel(project)}` : ''}${input.due_date ? `, due ${fmtDay(input.due_date)}` : ''}${recurrence ? `, repeating ${recurrence}` : ''}${steps.length ? `. Steps: ${steps.join('; ')}` : ''}${gear.length ? `. To pack: ${gear.join('; ')}` : ''}`,
+        edit_link: steps.length ? undefined : prefillLink('task', { description, assignee_id: assignee && assignee.id, project_id: project && project.id, project_label: project && jobLabel(project), due_date: input.due_date || undefined, recurrence: recurrence || undefined, task_type: taskType }),
+        params: { description, assignee_id: assignee && assignee.id, assignee_name: assignee && assignee.name, project_id: project && project.id, due_date: input.due_date || null, recurrence, task_type: taskType, steps },
+        summary: `Create the task "${description}"${assignee ? ` for ${assignee.name}` : ' (unassigned, anyone can pick it up)'}${project ? ` on ${jobLabel(project)}` : ''}${input.due_date ? `, due ${fmtDay(input.due_date)}` : ''}${recurrence ? `, repeating ${recurrence}` : ''}${steps.length ? `. Steps: ${steps.join('; ')}` : ''}`,
         warnings,
       };
     }
@@ -338,7 +334,7 @@ async function execute(client, userId, type, params) {
   if (type === 'prefill_form') return { ok: false, error: 'That one is opened as a form, not run.' };
   let again;
   if (type === 'book_staff') again = { staff_id: input.staff_id, project_id: input.project_id, date: input.date, start_time: input.start_time, end_time: input.end_time, kind: input.kind, note: input.note };
-  else if (type === 'create_task') again = { description: input.description, assignee_id: input.assignee_id, project_id: input.project_id, due_date: input.due_date, recurrence: input.recurrence, task_type: input.task_type, steps: input.steps, gear: input.gear };
+  else if (type === 'create_task') again = { description: input.description, assignee_id: input.assignee_id, project_id: input.project_id, due_date: input.due_date, recurrence: input.recurrence, task_type: input.task_type, steps: input.steps };
   else if (type === 'update_task') {
     again = { task_id: input.task_id };
     if ('description' in input) again.description = input.description;
@@ -364,22 +360,17 @@ async function execute(client, userId, type, params) {
   };
 
   if (type === 'create_task') {
-    // The same rows js/task-panel.js saves: the task and its subtasks in one insert, all or nothing. "shed key, silicone"
-    // on Before you leave with nothing under it is two things to bring; every other task is left as typed.
-    const subs = [...p.steps.map((text) => ({ text, type: p.task_type })), ...p.gear.map((text) => ({ text, type: 'leaving' }))];
-    const lines = p.task_type === 'leaving' && !subs.length ? splitLines(p.description) : [p.description];
-    if (!lines.length) return { ok: false, error: 'The task needs a description.' };
+    // The same rows js/task-panel.js saves: the task and its subtasks in one insert, all or nothing.
     const now = Date.now();
     const row = (i, fields) => ({
       id: randomUUID(), project_id: p.project_id || null, parent_task_id: null, assigned_to_user_id: null, due_date: null, recurrence: null, sort_order: null,
       created_by: userId, created_at: new Date(now + i).toISOString(), ...fields,
     });
-    const tops = lines.map((description, i) => row(i, { description, task_type: p.task_type, assigned_to_user_id: p.assignee_id || null, due_date: p.due_date || null, recurrence: p.recurrence || null }));
-    const under = subs.map((x, i) => row(tops.length + i, { parent_task_id: tops[0].id, description: x.text, task_type: x.type, sort_order: i + 1 }));
-    const { error } = await client.from('job_tasks').insert([...tops, ...under]);
+    const top = row(0, { description: p.description, task_type: p.task_type, assigned_to_user_id: p.assignee_id || null, due_date: p.due_date || null, recurrence: p.recurrence || null });
+    const under = p.steps.map((description, i) => row(i + 1, { parent_task_id: top.id, description, task_type: p.task_type, sort_order: i + 1 }));
+    const { error } = await client.from('job_tasks').insert([top, ...under]);
     if (error) return { ok: false, error: permissionMessage(error) };
-    for (const line of lines) await logActivity(p.project_id, 'task_added', `Task added: ${line}${subs.length ? ` (${subs.length} subtask${subs.length === 1 ? '' : 's'})` : ''}${p.assignee_name ? ` (assigned to ${p.assignee_name})` : ''}`);
-    if (p.task_type === 'leaving') return { ok: true, message: `Done. It is on Before you leave${p.assignee_name ? ` for ${p.assignee_name}` : ''}.` };
+    await logActivity(p.project_id, 'task_added', `Task added: ${p.description}${under.length ? ` (${under.length} subtask${under.length === 1 ? '' : 's'})` : ''}${p.assignee_name ? ` (assigned to ${p.assignee_name})` : ''}`);
     return { ok: true, message: `Done. Task created${p.assignee_name ? ` for ${p.assignee_name}` : ''}.` };
   }
 
@@ -435,14 +426,13 @@ const PROPOSE_NOTE = ' This only PROPOSES the change: the person sees a summary 
 const ACTION_TOOLS = [
   {
     name: 'create_task',
-    description: 'Propose creating a task (e.g. "take the bins out" for Casey every Wednesday). Optional assignee, job and due date; set recurrence for repeating chores (the first due_date must be the first occurrence). For a job, task_type says which list it goes on: something to bring or pack is leaving. Work can have steps and gear under it, saved as its subtasks.' + PROPOSE_NOTE,
+    description: 'Propose creating a task (e.g. "take the bins out" for Casey every Wednesday). Optional assignee, job and due date; set recurrence for repeating chores (the first due_date must be the first occurrence). For a job, task_type says which list it goes on: work and things to bring are onsite. It can have steps under it, saved as its subtasks.' + PROPOSE_NOTE,
     input_schema: { type: 'object', properties: {
       description: { type: 'string' }, assignee_name: { type: 'string', description: 'Staff member name, e.g. "Casey".' },
       job: { type: 'string', description: 'Job or quote number (e.g. 7004, J7004, Q1002) or words from its name/client. Leave out for an office / general task.' },
       due_date: { type: 'string', description: 'YYYY-MM-DD' }, recurrence: { type: 'string', enum: ['daily', 'weekly', 'monthly'] },
       task_type: TASK_TYPE_INPUT,
-      steps: { type: 'array', items: { type: 'string' }, description: 'Short steps of this task to tick off one by one, only when the person gave them.' },
-      gear: { type: 'array', items: { type: 'string' }, description: 'Things to bring for this task, one each, only when the person named them. They go on the job\'s Before you leave list under this task. When there is only gear and no work, make a leaving task instead.' },
+      steps: { type: 'array', items: { type: 'string' }, description: 'Short steps of this task to tick off one by one, and things to bring for it, one each, only when the person gave them.' },
     }, required: ['description'] },
   },
   {

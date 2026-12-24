@@ -60,10 +60,12 @@ exports.handler = async (event) => {
       supabaseAdmin.from('site_report_days').select('report_date, work_done, used, report_ids').eq('project_id', projectId),
       inWindow(supabaseAdmin.from('project_field_notes').select('note, created_at').eq('project_id', projectId)).order('created_at'),
       inWindow(supabaseAdmin.from('feed_posts').select('message, created_at').eq('project_id', projectId)).order('created_at'),
-      supabaseAdmin.from('job_tasks').select('description, notes, completed_at').eq('project_id', projectId).eq('completed', true)
-        .neq('task_type', 'leaving') // gear packed before leaving is not work done
+      supabaseAdmin.from('job_tasks').select('description, notes, completed_at, job_pack_reads(words, whole)').eq('project_id', projectId).eq('completed', true)
         .gt('completed_at', since || '1970-01-01').lte('completed_at', until || new Date().toISOString()).order('completed_at'),
     ]);
+
+    // A line that is only gear ("Silicone") is not work done (item 217: what the AI read for Before you leave)
+    const isGear = (t) => !!t.job_pack_reads && t.job_pack_reads.whole && t.job_pack_reads.words === t.description;
 
     // A day two or more people wrote up is read as its combined report (item 169: each job and part
     // once), in place of the separate reports it was written from.
@@ -78,7 +80,7 @@ exports.handler = async (event) => {
       ...reports.map(r => ({ at: r.created_at, text: `Site report: ${r.work_done}${(r.used || []).length ? ` Parts used: ${usedText(r.used)}.` : ''}` })),
       ...(fieldNotes || []).map(n => ({ at: n.created_at, text: `Site note: ${n.note}` })),
       ...(posts || []).map(p => ({ at: p.created_at, text: `Job feed: ${p.message}` })),
-      ...(tasks || []).map(t => ({ at: t.completed_at, text: `Task done: ${t.description}${t.notes ? ` (${t.notes})` : ''}` })),
+      ...(tasks || []).filter(t => !isGear(t)).map(t => ({ at: t.completed_at, text: `Task done: ${t.description}${t.notes ? ` (${t.notes})` : ''}` })),
     ].filter(n => n.text.trim()).sort((a, b) => String(a.at).localeCompare(String(b.at)))
       .map(n => `- ${dayText(n.at)}: ${n.text.replace(/\s+/g, ' ').trim()}`);
     if (!noteLines.length) {

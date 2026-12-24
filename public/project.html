@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/css/style.css?v=31" />
 <link rel="stylesheet" href="/css/motion.css?v=2" />
 <link rel="stylesheet" href="/css/job.css?v=8" />
-<link rel="stylesheet" href="/css/tasks.css?v=2" />
+<link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -54,16 +54,15 @@
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=20"></script>
   <script src="/js/po-bills-match.js?v=4"></script>
-  <script src="/js/job-pos.js?v=3"></script>
+  <script src="/js/job-pos.js?v=4"></script>
   <script src="/js/job-schedule.js?v=12"></script>
   <script src="/js/job-contacts.js?v=9"></script>
-  <script src="/js/task-core.js?v=3"></script>
-  <script src="/js/job-tasks.js?v=2"></script>
-  <script src="/js/job-quick-bar.js?v=5"></script>
+  <script src="/js/task-core.js?v=4"></script>
+  <script src="/js/job-tasks.js?v=3"></script>
+  <script src="/js/job-quick-bar.js?v=6"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
-  <script src="/js/assets.js?v=6"></script>
   <script src="/js/electrical-symbols.js?v=4"></script>
   <script src="/js/card-fold.js?v=1"></script>
   <script src="/js/variation-sign.js?v=1"></script>
@@ -5642,7 +5641,8 @@
     }
     async function loadAssetsCard(project) {
       const el = document.getElementById('assets-card');
-      if (!el || !project.job_number || typeof openAssetPanel !== 'function') return;
+      if (!el || !project.job_number) return;
+      try { await loadJsOnce('/js/assets.js?v=6', () => typeof openAssetPanel === 'function'); } catch (err) { cardUnread(el, err); return; }
       const { data: assets, error } = await supabaseClient.from('customer_assets').select('*').eq('project_id', project.id).order('created_at');
       if (error) { cardUnread(el, error); return; }
       const finished = ['client_handover', 'ready_to_invoice', 'awaiting_payment', 'complete', 'archived'].includes(project.pipeline_stage);
