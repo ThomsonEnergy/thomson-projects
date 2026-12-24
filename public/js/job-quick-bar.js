@@ -376,7 +376,7 @@
       loadJsOnce('/js/job-note.js?v=1', () => typeof drawJobNote === 'function'), loadJsOnce('/js/job-summary.js?v=1', () => typeof drawInstallerSummary === 'function'),
       loadJsOnce('/js/job-onsite.js?v=1', () => typeof drawJobToday === 'function')]);
     await loadJsOnce('/js/quote-tiles.js?v=2', () => !!window.quoteTiles);
-    await loadJsOnce('/js/job-tiles.js?v=3', () => !!window.jobTiles);
+    await loadJsOnce('/js/job-tiles.js?v=4', () => !!window.jobTiles);
   }
   let drawn = null; // the draw of the page these are on
   function drawParts() {

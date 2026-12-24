@@ -11,7 +11,7 @@
 //   jobTiles.reveal(el)                     opens the line el is in, before a jump to it
 // The closed lines are written from what the page has already read (nothing is fetched here) and again
 // whenever a card's content changes. A read that failed says so, never "none".
-// Who calls it: js/job-quick-bar.js, which fetches it, for project.html. Needs js/tiles.js, js/quote-tiles.js.
+// Who calls it: js/job-quick-bar.js, which fetches it, for project.html. Needs js/tiles.js, js/quote-tiles.js, js/job-ccew.js.
 (function () {
   const byId = (id) => document.getElementById(id);
   const all = (sel) => [...document.querySelectorAll(sel)];
@@ -48,12 +48,11 @@
     const open = ((store && store.tasks) || []).filter((t) => !t.completed && !t.for_next_visit), today = sydneyDateKey(new Date());
     return { overdue: open.filter((t) => t.due_date && t.due_date < today), required: open.filter((t) => t.required_before_scheduling) };
   }
-  const ccewMissing = (p) => !!p.job_number && !p.ccew_file_path && !p.ccew_not_required_reason;
   function attention() {
     const { project, m } = view;
     const items = [];
     const add = (text, key, at = '') => items.push({ text, key, at }); // at: what to go to, a selector or for a task its id
-    if (ccewMissing(project)) add('No CCEW uploaded yet', 'ccew', '#ccew-upload-btn');
+    if (ccewState(project) === 'missing') add('No CCEW uploaded yet', 'ccew', '#ccew-upload-btn');
     const { required, overdue } = openTasks();
     if (required.length) add(`${plural(required.length, 'task')} required before scheduling`, 'tasks', required[0].id);
     if (overdue.length) add(`${plural(overdue.length, 'task')} overdue`, 'tasks', overdue[0].id);
@@ -138,7 +137,7 @@
       const { project } = view;
       const said = [];
       if (project.job_number) {
-        said.push(ccewMissing(project) ? '<span class="ht-warn">CCEW missing</span>' : project.ccew_file_path ? 'CCEW uploaded' : 'No CCEW needed');
+        said.push({ missing: '<span class="ht-warn">CCEW missing</span>', later: 'CCEW due when the job is complete', ticked: 'CCEW completed online', uploaded: 'CCEW uploaded', not_needed: 'No CCEW needed' }[ccewState(project)]);
         const card = byId('assets-card');
         if (card.querySelector('.load-error')) said.push('equipment could not be read');
         else if (card.firstElementChild) { const n = card.querySelectorAll('.job-asset-edit').length; said.push(n ? `${plural(n, 'item')} of equipment` : 'no equipment recorded'); }

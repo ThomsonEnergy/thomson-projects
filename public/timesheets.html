@@ -231,7 +231,7 @@
   </div>
 
   <script src="/js/page-tiles.js?v=2" data-lines="/js/timesheet-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
-  <script src="/js/supabase-client.js?v=201"></script>
+  <script src="/js/supabase-client.js?v=202"></script>
   <script src="/js/clock-activity.js?v=3"></script>
   <script src="/js/tafe-day.js?v=1"></script>
   <script src="/js/split-sliders.js?v=2"></script>
@@ -1141,6 +1141,11 @@
           const clockIn = combineDateTime(dateStr, block.clockInTime);
           const clockOut = block.clockOutTime ? combineEndDateTime(dateStr, block.clockOutTime) : null;
           if (clockOut && clockOut <= clockIn) throw new Error('Finish time must be after start time for one of the jobs listed.');
+          if (isSelf && clockOut && block.id && !block.origClockOut && dateStr === sydneyDateKey(new Date())) { // still clocked in to it: Clock out asks how the job went first (item 218)
+            const { data: owing, error } = await supabaseClient.rpc('clock_out_signoffs', { p_entry_id: block.id });
+            if (error) throw error;
+            if (owing.length) throw new Error(`You are still clocked in to J${owing[0].job_number}. Tap Clock out on My Day to finish it: it asks how the job went.`);
+          }
           if (block.projectId && block.centres.length && !block.ccIds.length) throw new Error('Pick at least one stage for every job block.');
           if (block.projectLahaApproved && block.stayedOvernight === null) throw new Error(`${block.projectLabel ? shortRef(block.projectLabel) : 'This job'} is LAHA approved: tap Yes or No for stayed overnight.`);
           plans.push({ block, clockIn, clockOut });

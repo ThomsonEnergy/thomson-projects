@@ -1,7 +1,8 @@
 // "Tags to answer" (item 206): the yellow tile at the top of Home, there only while a tag is waiting for
 // this person's answer. Small, it shows the oldest three; More opens it to about five, and the rest
 // scroll inside it. The thumb likes the words that tagged them,
-// which answers it (item 208). Reply opens a box under that tag: Send puts a normal comment on the post, which
+// which answers it (item 208). A question from the office about a job day (must_reply, item 218) has only
+// Reply: a like does not answer it. Reply opens a box under that tag: Send puts a normal comment on the post, which
 // answers every tag of theirs on it (trigger answer_tags). No reply needed takes just that one off.
 //   homeTags({ el, userId, onAnswered })   gives back load(): reads the tags and draws them. A read that
 //        fails, or comes back while a reply is being typed, leaves what is on screen. onAnswered(postId): a reply went on
@@ -38,9 +39,9 @@ function homeTags({ el, userId, onAnswered = () => {} }) {
       ${isOpen ? `<form class="tg-form">
         <input class="tg-text" aria-label="Your reply" placeholder="Reply to ${escapeHtml(t.who || 'them')}" value="${escapeHtml(draft.words || '')}" autocomplete="off" enterkeyhint="send" />
         <button type="submit">Send</button>
-        <button type="button" class="tg-none">No reply needed</button>
+        ${t.must_reply ? '' : '<button type="button" class="tg-none">No reply needed</button>'}
         <span class="tg-msg" role="alert"></span>
-      </form>` : '<button type="button" class="secondary tg-like" title="Like it, which answers the tag" aria-label="Like it, which answers the tag">&#128077;</button><button type="button" class="tg-reply">Reply</button>'}
+      </form>` : `${t.must_reply ? '' : '<button type="button" class="secondary tg-like" title="Like it, which answers the tag" aria-label="Like it, which answers the tag">&#128077;</button>'}<button type="button" class="tg-reply">Reply</button>`}
     </div>`;
   }
   function draw() {

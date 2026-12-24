@@ -11,8 +11,9 @@
 //     its own place: a van, the Warehouse or Bought for this job. A part not in Stock is a name and a
 //     number. "Left there?" is only asked when the app has a count of that part at that place, and
 //     cable from Stock asks which drum, as before. A photo of the label adds a part (js/stock-scan.js).
-//   maybeAskSiteReport(entry, project)
-//     called by openClockOutModal (js/supabase-client.js) after a clock-out on a job.
+//   maybeAskSiteReport(entry, project, { signedOff })
+//     called by openClockOutModal (js/supabase-client.js) after a clock-out on a job. signedOff: the sign-off
+//     (js/job-wrapup.js) has asked for the report already, so only gear not saved yet is asked about.
 //   startSiteReportCombine(projectId, day)
 //     item 169: after every save, and from the job's Site reports card, starts the read of the
 //     day's reports together (netlify/functions/site-report-combine-background.js).
@@ -53,7 +54,7 @@ async function startSiteReportCombine(projectId, day) {
 
 // After a clock-out on a job. A do and charge job asks every time until someone on the crew has
 // written the day's report; a quoted job asks once a day. A crewmate's report is shown once.
-async function maybeAskSiteReport(entry, project) {
+async function maybeAskSiteReport(entry, project, { signedOff = false } = {}) {
   if (!entry || !entry.project_id || !project || !project.job_number) return;
   // Gear added with Gear used and not saved yet is always asked about, or it would never be costed (item 197).
   // It is kept under the day it was added: a shift ended after midnight or the next morning asks for that day.
@@ -64,6 +65,7 @@ async function maybeAskSiteReport(entry, project) {
   const today = sydneyDateKey(new Date()), began = entry.clock_in ? sydneyDateKey(new Date(entry.clock_in)) : today;
   const day = waiting(began) ? began : today;
   const unsaved = waiting(day);
+  if (signedOff && !unsaved) return; // the sign-off has already asked for it (item 218)
   const { data: rows } = await supabaseClient.from('site_reports').select('staff_id').eq('project_id', entry.project_id).eq('report_date', day);
   const reports = rows || [];
   if (!unsaved && reports.some(r => r.staff_id === entry.staff_id)) return;

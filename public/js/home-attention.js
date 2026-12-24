@@ -4,13 +4,16 @@
 //     a read did not come back, so its lines are missing. Each item is
 //     { group, label (HTML, already escaped), link, late (makes the count red), rank (what goes on the
 //     closed tile first: 1 an overdue follow-up, 2 my own timesheet, 3 an overdue invoice, 4 someone
-//     else's timesheet, then the rest) }. Tags have their own tile above it (js/home-tags.js)
+//     else's timesheet, 5 a job not done as expected, then the rest) }. Tags have their own tile above it
+//     (js/home-tags.js). A job not done as expected (item 218; Admin, Finance and Sales) has job in place
+//     of link: js/signoff-office.js, fetched here, draws those with their Ask buttons
 //   attentionSummary(items)            { count, late, split, top } for the closed tile
 //   drawAttention(el, items)           draws the groups. On a phone each group is folded (css/home.css)
-//     and data-inner on its tile holds the ones that are open, so a redraw or Back keeps them.
+//     and data-inner on its tile holds the ones that are open, so a redraw or Back keeps them. While a
+//     question is being typed it waits, and draws the newest list once the draft is sent or closed.
 // Who calls it: home.html. Needs supabase-client.js first (supabaseClient, escapeHtml, projectRef,
 // sydneyDateKey, findTimesheetProblems).
-// Reads job_tasks, projects, invoices, time_entries, customer_assets,
+// Reads rpc job_wrapups_missing, job_tasks, projects, invoices, time_entries, customer_assets,
 // asset_reminder_log, job_variation_entries, leave_requests, employee_contracts, profiles,
 // company_credentials and profile_licences. Writes nothing.
 
@@ -43,6 +46,7 @@ async function attentionItems(myUserId, myRole) {
   // Every check is independent, so they all go out at once; a failed
   // one just leaves its own lines out.
   const queries = {
+    signoffs: isPricing ? loadJsOnce('/js/signoff-office.js?v=1', () => !!window.signoffOffice).then(() => signoffOffice.missing()) : none,
     myTasks: supabaseClient.from('job_tasks').select('id').eq('completed', false).eq('for_next_visit', false)
       .or(`assigned_to_user_id.eq.${myUserId},assigned_to_role.eq.${myRole}`),
     meetingActs: supabaseClient.from('job_tasks')
@@ -73,6 +77,11 @@ async function attentionItems(myUserId, myRole) {
   const r = {};
   const failed = {};
   keys.forEach((k, i) => { r[k] = results[i].data; failed[k] = !!(results[i].failed || results[i].error); });
+
+  // Jobs signed off with something missing, or finished without it: gone by itself once it is there or explained
+  (r.signoffs || []).forEach(job => {
+    items.push({ group: 'signoff', rank: 5, late: true, label: `Not done as expected: ${escapeHtml(projectRef(job))}`, job });
+  });
 
   // Tasks assigned to you or your role
   if (r.myTasks && r.myTasks.length) {
@@ -203,6 +212,7 @@ async function attentionItems(myUserId, myRole) {
 
 // word: how the closed tile counts the group ("4 quotes, 1 invoice").
 const ATTENTION_GROUPS = [
+  { key: 'signoff', title: 'Not done as expected', word: ['not done as expected', 'not done as expected'] },
   { key: 'job', title: 'Job specific', word: ['job', 'jobs'] },
   { key: 'timesheets', title: 'Timesheets', word: ['timesheet', 'timesheets'] },
   { key: 'quotes', title: 'Quotes', word: ['quote', 'quotes'] },
@@ -220,6 +230,8 @@ function attentionSummary(items) {
 }
 
 function drawAttention(el, items) {
+  el._next = null;
+  if (window.signoffOffice && signoffOffice.busy(el)) { el._next = items; return; }
   const groups = attentionGroups(items);
   if (!groups.length) { el.innerHTML = '<p class="subtitle">Nothing needs your attention right now.</p>'; return; }
   const tile = el.closest('.te-tile');
@@ -233,7 +245,7 @@ function drawAttention(el, items) {
         <button type="button" class="ha-toggle home-phone" aria-expanded="${isOpen}">${g.title} <span class="ht-count">${g.items.length}</span></button>
       </div>
       <div class="ha-items">
-        ${g.items.map(i => `
+        ${g.key === 'signoff' ? signoffOffice.listHtml(g.items.map(i => i.job)) : g.items.map(i => `
         <div class="action-item">
           <span>${i.label}</span>
           ${i.link ? `<a class="link-quiet ha-view" href="${i.link}">View</a>` : ''}
@@ -241,6 +253,12 @@ function drawAttention(el, items) {
       </div>
     </section>`;
   }).join('');
+
+  if (window.signoffOffice) {
+    const caughtUp = () => { if (el._next) drawAttention(el, el._next); };
+    signoffOffice.wire(el, { onSent: caughtUp, onFree: caughtUp });
+    signoffOffice.slot(el);
+  }
 
   el.querySelectorAll('.ha-toggle').forEach(btn => btn.addEventListener('click', () => {
     const group = btn.closest('.ha-group');

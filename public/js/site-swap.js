@@ -275,9 +275,6 @@
         const { error: shareError } = await supabaseClient.rpc('share_shift_at_site', { p_project_id: entry.project_id, p_since: runStart, p_parts: parts(outIso) });
         if (shareError) return shareError;
         shared = true;
-        // time on a job can move it to Job Booked, and How's the job? goes by that
-        const { data: moved } = await supabaseClient.from('projects').select('id, pipeline_stage').in('id', also().map((j) => j.id));
-        (moved || []).forEach((m) => { rowOf(m.id).pipeline_stage = m.pipeline_stage; });
       }
       for (const job of others()) {
         if (nights[job.id] === undefined) continue;
@@ -322,7 +319,10 @@
 
     return {
       draw, problem, others, save,
-      isHere: (id) => here.has(id),
+      ticked: () => also().map((j) => rowOf(j.id)),
+      // what was ticked and split, kept while the sign-off is filled in (openClockOutModal's hold)
+      picks: () => ({ ticked: [...ticked].map(([id, pick]) => [id, { stages: pick.stages || [], stage: pick.stage }]), shares }),
+      restore: (kept) => { kept.ticked.filter(([id]) => offer.some((j) => j.id === id)).forEach(([id, pick]) => ticked.set(id, pick)); shares = kept.shares; },
       began: (id) => (swapped.get(id) || entry).clock_in,
       allMoved: () => also().length > 0 && shares[0] === 0, // none of the On site time stays on this job
       // minutes the ticked jobs take off the end of the shift being closed now (not its earlier pieces)
