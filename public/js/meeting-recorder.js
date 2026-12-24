@@ -171,15 +171,15 @@ function maiRender() {
   if (st === 'transcribed' && !mai.analysisRequested && !mai.busy && !mai.rec) maiStartAnalysis();
 }
 
+const maiWhen = (w) => (w.id === 'old' ? 'earlier' : new Date(w.id).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' }));
 // One line for each recording still waiting on this device
 function maiWaitingHtml() {
   return mai.waiting.map((w, i) => {
-    const when = w.id === 'old' ? 'earlier' : new Date(w.id).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
     const long = w.ms < 60000 ? `${Math.max(1, Math.round(w.ms / 1000))} sec` : `${Math.round(w.ms / 60000)} min`;
     const lost = w.held && !(w.rec && w.rec.kept === true);
     const state = w.sending ? 'Uploading now.' : lost ? 'This device could not keep it: keep this page open until it is written up.' : 'Still on this device, not written up.';
     return `<div class="success-box mai-waiting" style="margin:0 0 8px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-      <span style="flex:1 1 220px;">${w.sending ? '<span class="mai-spin"></span>' : ''}Recorded ${when}, about ${long}. ${state}</span>
+      <span style="flex:1 1 220px;">${w.sending ? '<span class="mai-spin"></span>' : ''}Recorded ${maiWhen(w)}, about ${long}. ${state}</span>
       ${w.sending ? '' : `<button type="button" data-write-up="${i}">Write it up</button>
       <button type="button" class="secondary" data-drop="${i}" title="Hold to delete">Hold to delete</button>`}
     </div>`;
@@ -377,35 +377,40 @@ async function maiProcessAudio(w, ext) {
         : 'Your recording is still saved on this device. Press "Write it up" on the meeting to try again.'}`);
   };
   mine.busy = `Uploading the recording (${(w.blob.size / 1048576).toFixed(1)} MB)...`; maiRender();
+  const taken = w.id ? null : new Error('This meeting already has a recording or a write-up.'); // a picked file has no line to wait on
   const look = () => supabaseClient.from('meetings').select('audio_path, transcript, ai_draft, ai_status, ai_error').eq('id', m.id).single();
   // it may have been recorded or written up on another device since this page opened
   const { data: now, error: unread } = await look();
   if (unread) return stop(unread);
   Object.assign(m, now);
   if (m.audio_path || (m.transcript || []).length || m.ai_draft) {
-    if (mai !== mine) return stop(); // nobody here to ask: it waits
+    if (mai !== mine) return stop(taken); // nobody here to ask: it waits
     if (!say('This meeting already has a recording or a write-up. This one takes its place, and the old one is deleted.')) return stop();
   }
+  // what the meeting has as the upload starts: m can change under it, when another recording lands or on a poll
+  let had = { audio_path: m.audio_path, transcript: m.transcript };
   const path = `${m.id}/${Date.now()}.${ext}`, files = supabaseClient.storage.from('meeting-audio');
   const { error } = await files.upload(path, w.blob, { contentType: w.mime || 'audio/mpeg' }).catch(err => ({ error: err })); // no signal throws
   if (error) return stop(error);
   const takeBack = (problem) => { files.remove([path]).then(() => {}, () => {}); return stop(problem); };
   const fresh = { audio_path: path, transcript: null, ai_draft: null, ai_status: null, ai_error: null };
-  // Only onto a meeting that still has the recording it had above: a newer one may have landed during a slow upload
-  let old = m.audio_path;
+  // Only onto a meeting that still has that: anything that landed during the upload is never replaced unasked
   for (;;) {
-    const put = supabaseClient.from('meetings').update(fresh).eq('id', m.id);
-    const { data: done, error: notOnMeeting } = await (old ? put.eq('audio_path', old) : put.is('audio_path', null)).select('id').maybeSingle();
+    let put = supabaseClient.from('meetings').update(fresh).eq('id', m.id);
+    put = had.audio_path ? put.eq('audio_path', had.audio_path) : put.is('audio_path', null);
+    if (!had.transcript) put = put.is('transcript', null);
+    const { data: done, error: notOnMeeting } = await put.select('id').maybeSingle();
     if (notOnMeeting) return takeBack(notOnMeeting);
     if (done) break;
     const { data: newer, error: unseen } = await look();
     if (unseen) return takeBack(unseen);
-    if (newer.audio_path === old) return takeBack(new Error('The meeting could not be saved.'));
-    if (!mai || mai.meeting.id !== m.id || mai.rec) { Object.assign(m, newer); return takeBack(); } // nobody free to ask: it waits
-    if (!say('A slower recording has just uploaded, but this meeting has a newer one now. The slower one takes its place, and the newer one is deleted.')) { Object.assign(m, newer); return takeBack(); }
-    old = newer.audio_path;
+    if (newer.audio_path === had.audio_path && !newer.transcript === !had.transcript) return takeBack(new Error('The meeting could not be saved.'));
+    Object.assign(m, newer);
+    if (!mai || mai.meeting.id !== m.id || mai.rec) return takeBack(taken); // nobody free to ask: it waits
+    if (!say(`Another recording or write-up landed on this meeting while this one (${w.id ? `recorded ${maiWhen(w)}` : 'the file you picked'}) was uploading. This one takes its place, and the other one is deleted.`)) return takeBack();
+    had = newer;
   }
-  if (old) files.remove([old]).then(() => {}, () => {});
+  if (had.audio_path) files.remove([had.audio_path]).then(() => {}, () => {});
   if (mai && mai.meeting.id === m.id) clearTimeout(mai.saveTimer); // an edit to the old draft must not be saved over this
   Object.assign(m, fresh);
   if (w.id) { maiLetGo(m.id, w.id); await maiClearRecording(m.id, w.id); }
