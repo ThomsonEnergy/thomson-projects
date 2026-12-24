@@ -10,8 +10,9 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 216 added: on poor signal a meeting can point at a recording file the app has just deleted (the phone keeps its copy). Older gap found by the review of item 215, not planned yet. Backlog 216.
+- 24 Dec 2026 (Cooper): item 215 built, live: a slow upload never replaces a newer meeting recording without asking, one on its way says Uploading now, and one the phone cannot store survives leaving the meeting. No migration. Spec A19.
 - 24 Dec 2026 (Cooper): Find a job on the Schedule shows Recent, the last four jobs you booked that have left Ready to Book, beside the empty box. No migration. Spec A37.
-- 24 Dec 2026 (Cooper): item 215 added: three rare gaps left in meeting recordings, found by the review of item 214, not planned yet. Backlog 215.
 - 24 Dec 2026 (Cooper): item 214 built, live: each meeting recording waits on the phone on its own line, so recording again or uploading never loses the first, and no internet no longer hangs on Uploading. No migration. Spec A19.
 - 24 Dec 2026 (Cooper): item 17 built: own address and emergency contact, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and 11 more. Migration 20270226000000. Spec A55. New item 214: recording a meeting twice can lose sound.
 - 24 Dec 2026 (Cooper): item 207 built: Find a job at the top of the Schedule, drag it onto a day and it fills the free time; the client is told only on Inform client. Resting the mouse on a booking opens its menu. No migration. Spec A37.
