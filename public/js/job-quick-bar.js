@@ -2,8 +2,9 @@
 // the job's name; a bar at the bottom of the screen on every tab with Photo, Gear used, Post and Clock in,
 // Clock out or Switch (Sparky keeps its own place beside them); and the "..." menu for the rest of the header.
 // On every screen: the clock card, which shares the clock with the bar, and the files the Summary is made of.
-//   initJobQuickBar(project)      draws the bar, the clock card, the notes, the Installer summary, and today's
-//                                 photos and gear (js/job-note.js, js/job-summary.js, js/job-onsite.js)
+//   initJobQuickBar(project)      draws the bar, the clock card (with the other jobs at this site,
+//                                 js/site-swap.js), the notes, the Installer summary, and today's photos
+//                                 and gear (js/job-note.js, js/job-summary.js, js/job-onsite.js)
 //   feedReady()                   loads js/feed.js; false, and a message, when there is no signal for it
 //   jobTilesReady(), drawJobTiles(view)   the Summary's closed lines (js/job-tiles.js): the first draw waits
 //                                 up to 3 seconds for these files, so the plain cards are not seen first
@@ -33,7 +34,7 @@
   let job = null; // the job on screen, as project.html last read it
 
   // ---------- the clock: the bar's button and the card on Summary ----------
-  const clockParts = () => loadJsOnce('/js/clock-activity.js?v=2', () => typeof renderClockActivityButtons === 'function');
+  const clockParts = () => Promise.all([loadJsOnce('/js/clock-activity.js?v=3', () => typeof renderClockActivityButtons === 'function'), loadJsOnce('/js/site-swap.js?v=1', () => !!window.siteSwap)]);
   const DOING = { packing: 'Packing', travel: 'Travelling', onsite: 'On site' };
   async function loadClockHereCard(project) {
     const el = byId('clock-here-card');
@@ -50,7 +51,11 @@
     if (error || job !== project) { if (error) clockAgain(project); return; }
     const mine = recent.find((r) => !r.clock_out);
     const mineHere = mine && mine.project_id === project.id;
-    const refresh = () => loadClockHereCard(project);
+    // after a swap to another job at this site, that job's own page: photos and gear go where the clock is
+    const refresh = (saved) => {
+      if (saved && saved.swappedTo && saved.swappedTo !== project.id) window.location.href = `/project.html?id=${saved.swappedTo}`;
+      else return loadClockHereCard(project);
+    };
     const press = () => {
       if (mineHere) openClockOutModal(mine, refresh);
       else if (mine) openClockOutModal(mine, refresh, { switchTo: { projectId: project.id, label: projectRef(project) } });
@@ -58,7 +63,10 @@
     };
     const canClock = mineHere || !!project.job_number; // only jobs take a clock in; a quote shows who is clocked to it
     const label = mineHere ? 'Clock out' : mine ? 'Switch' : 'Clock in';
-    drawClockButton(canClock && label, press);
+    // Clocked in to another job at this site: Switch is the same one second hold as on the card (item 219)
+    const swap = canClock && label === 'Switch' && await swapHere(project, mine, refresh);
+    if (job !== project) return;
+    drawClockButton(canClock && label, press, swap);
     document.dispatchEvent(new CustomEvent('te-job-clock', { detail: { onSite: !!mineHere && (mine.activity || 'onsite') === 'onsite' } }));
     if (!project.job_number && !here.length) { el.innerHTML = ''; return; }
 
@@ -90,9 +98,25 @@
           ${here.length ? '' : '<p class="subtitle">Nobody clocked in here.</p>'}
           ${elsewhere ? `<p class="jc-small">${elsewhere}</p>` : ''}
         </div>`;
-      if (canClock) byId('clock-here-btn').addEventListener('click', press);
+      if (swap) swap(byId('clock-here-btn'), byId('clock-here-btn'));
+      else if (canClock) byId('clock-here-btn').addEventListener('click', press);
     }
     if (mineHere && typeof renderClockActivityButtons === 'function') renderClockActivityButtons(el.querySelector('.jc-doing'), mine, refresh);
+    if (!mineHere && project.job_number && window.siteSwap) {
+      const jobs = el.appendChild(document.createElement('div')); // so the right one is picked at the start
+      siteSwap.links(jobs, project.id).catch((err) => console.error('Other jobs at this site:', err));
+    }
+  }
+  // null when that job is somewhere else, or it could not be read: Switch then goes through clock-out as always
+  async function swapHere(project, mine, refresh) {
+    if (!mine.project_id || !window.siteSwap) return null;
+    try {
+      const target = (await siteSwap.jobsAt(mine.project_id)).find((j) => j.id === project.id);
+      if (!target) return null;
+      await siteSwap.loadHold();
+      const say = (html) => { const words = Object.assign(document.createElement('div'), { innerHTML: html }).textContent; if (words) showToast(words, { error: true, ms: 8000 }); };
+      return (btn, label) => siteSwap.holdToSwap(btn, label, { entry: mine, job: target, onChanged: refresh, say });
+    } catch (err) { return null; }
   }
   setInterval(() => { if (!document.hidden) document.querySelectorAll('.jc-card [data-since]').forEach((b) => { b.textContent = clockElapsedText(b.dataset.since); }); }, 30000);
   // One bar of signal: the read failed though the phone never counted as offline
@@ -104,14 +128,18 @@
       if (document.hidden) clockAgain(project); else loadClockHereCard(project);
     }, 5000);
   }
-  function drawClockButton(label, press) {
-    const btn = byId('jqb-clock');
-    if (!btn) return;
+  function drawClockButton(label, press, swap) {
+    const old = byId('jqb-clock');
+    if (!old) return;
+    const btn = old.cloneNode(true); // a new one each time, so a hold from the last draw is gone
+    btn.classList.remove('hold-confirm', 'holding', 'ss-hold');
+    old.replaceWith(btn);
     btn.hidden = !label;
     btn.disabled = false;
     btn.classList.toggle('out', label === 'Clock out');
     btn.querySelector('span').textContent = label || '';
-    btn.onclick = press;
+    btn.removeAttribute('title');
+    if (swap) swap(btn, btn.querySelector('span')); else btn.onclick = press;
   }
 
   const feedReady = () => loadFeed().then(() => true, (err) => { showToast(friendlyError(err), { error: true }); return false; });
