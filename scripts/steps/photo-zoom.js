@@ -3,7 +3,8 @@ module.exports = async (page, { shot }) => {
   const img = '.te-dark-overlay img';
   const scale = () => page.evaluate((s) => +((document.querySelector(s).style.transform.match(/scale\(([\d.]+)/) || [0, 1])[1]), img);
   const must = (what, ok) => { if (!ok) throw new Error(what); };
-  await page.click('[data-tab="photos"]');
+  await page.waitForSelector('#job-tabs', { timeout: 20000 });
+  await page.click('#job-tabs [data-panel="photos"]');
   await page.waitForSelector('#site-photos-list img', { timeout: 30000 });
   await page.click('#site-photos-list img');
   await page.waitForSelector('[data-zoom="in"]', { timeout: 15000 });

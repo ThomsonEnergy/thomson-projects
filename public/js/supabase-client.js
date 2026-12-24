@@ -1383,11 +1383,11 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
     if (downX === null) return;
     const dx = e.clientX - downX, dy = e.clientY - downY;
     downX = null;
-    const zoomed = (zoom && zoom.used()) || (window.visualViewport && window.visualViewport.scale > 1.01);
+    const zoomed = zoom?.used() || (window.visualViewport && window.visualViewport.scale > 1.01);
     if (!zoomed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
   });
   overlay.addEventListener('pointercancel', () => { downX = null; moved = true; });
-  overlay.addEventListener('click', (e) => { if (e.target === overlay && !moved) close(); });
+  overlay.addEventListener('click', (e) => { if (e.target === overlay && !moved && !zoom?.used()) close(); });
   document.addEventListener('keydown', function onKey(e) {
     if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;

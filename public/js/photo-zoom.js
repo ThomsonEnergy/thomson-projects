@@ -5,7 +5,7 @@
 //   Phone: pinch zooms the photo (not the page), double tap zooms in or back to fit, drag moves it.
 // wirePhotoZoom(overlay) returns:
 //   photo(img)   the photo now showing: starts at fit, and puts the buttons back after a redraw
-//   used()       true when the touch or drag just made moved or zoomed the photo, so it is not a swipe
+//   used()       true when the touch or drag just made moved or zoomed the photo: not a swipe, not a tap to close
 // Transform only, never the layout. The PDF viewer and Mark up scroll a page instead and keep their own
 // zoom (wirePinchZoom in supabase-client.js). Reads and writes no tables.
 function wirePhotoZoom(overlay) {
@@ -95,7 +95,7 @@ function wirePhotoZoom(overlay) {
     lift(e);
     if (byMouse) return; // a mouse has dblclick, with the person's own double click speed
     const second = tap && lastTap && tap.at - lastTap.at < 350 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 40;
-    if (second) inOrFit([tap.x, tap.y]);
+    if (second) { used = true; inOrFit([tap.x, tap.y]); }
     lastTap = second ? null : tap;
     tap = null;
   }, true);
