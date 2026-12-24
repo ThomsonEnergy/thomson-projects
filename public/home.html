@@ -15,7 +15,7 @@
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <link rel="stylesheet" href="/css/motion.css?v=2" />
 <link rel="stylesheet" href="/css/tiles.css?v=1" />
-<link rel="stylesheet" href="/css/home.css?v=3" />
+<link rel="stylesheet" href="/css/home.css?v=4" />
 </head>
 <body>
   <div class="topbar">
@@ -46,6 +46,7 @@
     </div>
 
     <div id="urgent-strip"></div><!-- js/urgent.js: urgent messages until Seen (item 162) -->
+    <div id="home-tags"></div><!-- js/home-tags.js: tags waiting for this person's answer (item 206) -->
     <!-- On a computer: shortcuts and My schedule, then Waiting on us and Needs attention, then the
          Company feed, each column scrolling on its own (item 77). On a phone: one column, each
          .te-tile a slim tile that opens (item 180, js/tiles.js). -->
@@ -98,11 +99,12 @@
   </div>
 
   <script src="/js/tiles.js?v=2"></script>
-  <script src="/js/home-tiles.js?v=4"></script><!-- first: the tiles are drawn while the big file below is still coming -->
-  <script src="/js/supabase-client.js?v=197"></script>
-  <script src="/js/home-attention.js?v=3"></script>
-  <script src="/js/home-feed.js?v=2"></script>
-  <script src="/js/my-link.js?v=5"></script>
+  <script src="/js/home-tiles.js?v=5"></script><!-- first: the tiles are drawn while the big file below is still coming -->
+  <script src="/js/supabase-client.js?v=198"></script>
+  <script src="/js/home-attention.js?v=4"></script>
+  <script src="/js/tag-light.js?v=1"></script>
+  <script src="/js/home-tags.js?v=1"></script>
+  <script src="/js/home-feed.js?v=3"></script>
   <script src="/js/inbox-mine.js?v=4"></script>
   <script src="/js/urgent.js?v=3"></script>
   <script src="/js/waiting-on-us.js?v=4"></script>
@@ -286,7 +288,7 @@
 
     // Needs attention, js/home-attention.js: one list for the card and for the closed tile on a phone.
     function showActionItems(items) {
-      drawAttention(document.getElementById('action-items'), items, showActionItems);
+      drawAttention(document.getElementById('action-items'), items);
       const { count, late, split, top } = attentionSummary(items);
       homeTiles.fill('attention', { count, late, line: split ? `${split}<br>${top}` : top });
     }
@@ -547,7 +549,11 @@
       // known (the shortcuts read runs alongside the profile read).
       // The order of the tiles is read on a laptop too: a tablet can be turned around.
       const clock = refreshClockButton();
-      const cards = [clock, beforeYouLeave(), loadMySchedule(), homeTiles.loadOrder(myUserId)];
+      const loadTags = homeTags({
+        el: document.getElementById('home-tags'), userId: myUserId,
+        onAnswered: (postId) => companyFeed.answered(postId),
+      });
+      const cards = [clock, loadTags(), beforeYouLeave(), loadMySchedule(), homeTiles.loadOrder(myUserId)];
       const [{ data: profile }] = await Promise.all([
         typeof getMyProfile === 'function'
           ? getMyProfile().then(data => ({ data }))
@@ -559,14 +565,10 @@
       const firstName = myName ? myName.split(' ')[0] : '';
       loadDailyGreeting(firstName);
 
-      // Opening the feed marks the tags on its posts as seen, so they leave Needs attention too.
-      companyFeed = homeFeed({
-        myUserId,
-        isAdmin: myRole === 'admin',
-        onTagsSeen: (postIds) => attentionSeen(document.getElementById('action-items'), i => postIds.includes(i.postId), showActionItems),
-      });
+      // A reply in the feed takes its tag off the tile, and a reply on the tile shows in the feed.
+      companyFeed = homeFeed({ myUserId, isAdmin: myRole === 'admin', onRead: () => loadTags() });
       cards.unshift(renderQuickNav(myRole));
-      cards.push(teUrgent.strip(), loadWaitingOnUs(myUserId, myRole), loadActionItems(), companyFeed.showLatest());
+      cards.push(teUrgent.strip(), loadWaitingOnUs(myUserId, myRole), loadActionItems(), companyFeed.showLatest(), loadJsOnce('/js/my-link.js?v=6', () => typeof loadMyLink === 'function').then(() => loadMyLink()));
       const loaded = settle(cards);
       homeTiles.whenOpened('feed', companyFeed.open);
       homeTiles.back(loaded);
@@ -577,6 +579,7 @@
           if (await refreshClockButton()) return false; // no signal: leave everything as it is
           loadWaitingOnUs(myUserId, myRole, keep);
           beforeYouLeave().catch(() => {});
+          loadTags();
           return true;
         },
         tiles: {

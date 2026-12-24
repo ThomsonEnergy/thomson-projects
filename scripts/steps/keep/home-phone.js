@@ -1,6 +1,6 @@
 // Done means for item 180 (short Home page on a phone), as clicks. The smoke run opens the steps on
 // its desktop view, so this one makes the window phone sized first. Runs as admin@staging.test,
-// clocked in to a job. Leaves nothing changed: the tag tick is put back, and so is the order.
+// clocked in to a job. Leaves nothing changed: the order is put back.
 module.exports = async (page, { base, shot }) => {
   const must = (ok, why) => { if (!ok) throw new Error(why); };
   const tile = (k) => `.te-tile[data-tile="${k}"]`;
@@ -20,17 +20,21 @@ module.exports = async (page, { base, shot }) => {
   await page.waitForTimeout(800);
   await shot('phone-closed');
 
-  // 2. Needs attention: open it, open a group, a tick clears a tag
-  const count = async () => Number(await page.textContent(`${tile('attention')} .ht-count`));
-  const was = await count();
-  await tap('attention');
-  if (await page.$('.ha-tick')) {
-    const id = await page.getAttribute('.ha-tick', 'data-tag');
-    await page.click('.ha-group[data-group="tags"] .ha-toggle');
-    await page.click('.ha-tick');
-    await page.waitForFunction((n) => Number(document.querySelector('[data-tile="attention"] .ht-count').textContent) === n - 1, was);
-    await page.evaluate((tag) => supabaseClient.from('feed_mentions').update({ seen_at: null }).eq('id', tag), id);
+  // 2. Tags to answer: the oldest three, More, and Reply opens the box ready to type (nothing is sent)
+  if (await page.$('#home-tags .tg-row')) {
+    must(await page.locator('.tg-row:visible').count() <= 3, 'three tags at most until More is tapped');
+    if (await page.$('.tg-more')) {
+      await page.click('.tg-more');
+      must(await page.$eval('.tg-list', (e) => e.clientHeight <= 340), 'the rest should scroll inside the box');
+      await page.click('.tg-more');
+    }
+    await page.click('.tg-reply');
+    must(await page.evaluate(() => document.activeElement.matches('.tg-text')), 'Reply should be ready to type');
+    await shot('phone-tags');
   }
+
+  // Needs attention: open it, open a group
+  await tap('attention');
   await page.click('.ha-group[data-group="job"] .ha-toggle');
   await shot('phone-attention');
 
