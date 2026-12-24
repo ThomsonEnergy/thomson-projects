@@ -4,6 +4,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): new item 206, waiting on yes: a tag stays on Home until the person replies or ticks it. Today opening it takes it off Home (the bell keeps it, marked read); 25 of 29 questions to apprentices have no reply. Backlog 206.
 - 24 Dec 2026 (Cooper): items 199 and 200 built, on `staging`, live only on release. A missed booked day is amber with + Add, a past day needs a finish time, over 12 hours asks "Is that right?" everywhere hours are saved. Spec A52.
 
 ## 23 Dec 2026
