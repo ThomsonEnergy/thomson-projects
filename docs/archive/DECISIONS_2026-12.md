@@ -4,6 +4,16 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): items 204, 205, 206 and 207 approved as drawn, ready to build. Build order 204, 205, 206, 207. A job dragged onto the Schedule finishes at 3:00 pm; the other booking forms keep 3:30.
+- 24 Dec 2026 (Cooper): item 207 also opens a booking's right click menu when the mouse rests on it for about half a second, never while passing over. Right click stays. Waiting on his yes.
+- 24 Dec 2026 (Cooper): new item 207: a Find a job box at the top of the Schedule, drag a job onto a person's day and it fills their free time (to 3:00 pm), client not told unless Inform client is tapped. Mock-ups done. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 204 also gets a "Regular hours" button at the top of the Schedule: the crew's odd days in one list, tap a person to change theirs. Mock-up added. Waiting on his yes.
+- 24 Dec 2026 (Cooper): items 204 and 205: times read am and pm, never 24 hour. The time boxes are a list of times, because the browser's own box follows each device's setting. Mock-ups redrawn. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 204: regular hours start at 6:00 to 4:00 on every day, the same as the Schedule, so only the odd days are typed. Job bookings still start at 7:00 to 3:30. Mock-up redrawn. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 205: the + Group panel gets two buttons, Just once and Recurring (opens on Just once), and Book says which it will do. Mock-up redrawn. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 206 redrawn: a small yellow "Tags to answer" tile on Home, oldest three, More scrolls inside the box, traffic light by working day (today green, 1 yellow, 2 or more red), reply in place. Mock-ups for 204, 205 and 206 in `docs/mockups/`. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 201 built, on `staging` (PR 1239): two crew lists on every job (Before you leave, On site checklist), one Add task screen, one task panel, Tasks page one line per task. Migration 20270216000000. Spec A13, item 201.
+- 24 Dec 2026 (Cooper): the Schedule no longer deletes past bookings nobody clocked on to: they stay, marked "no time yet", so the day stays amber on Timesheets. On `staging`. Spec A52.
 - 24 Dec 2026 (Cooper): a job booked over a meeting asks, with "Start at 7:30" as the main button (items 204, 205). Apprentices start on Maintenance, never Admin, wherever the app picks the kind of time. Still being finalised. Backlog 205.
 - 24 Dec 2026 (Cooper): new item 206, waiting on yes: a tag stays on Home until the person replies or ticks it. Today opening it takes it off Home (the bell keeps it, marked read); 25 of 29 questions to apprentices have no reply. Backlog 206.
 - 24 Dec 2026 (Cooper): items 199 and 200 built, on `staging`, live only on release. A missed booked day is amber with + Add, a past day needs a finish time, over 12 hours asks "Is that right?" everywhere hours are saved. Spec A52.
@@ -59,6 +69,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 23 Dec 2026 (Cooper): yes to item 194 (show password eye), straight to the site, building in `claude/sleepy-goldberg-69xt4t`, ahead of Jasper's items 15 and 165. Backlog 194.
 - 23 Dec 2026 (Cooper): item 194 planned, waiting on yes: a show password eye inside every password box (client portal, staff login, join link, Settings). The portal's "Type it again" box stays (Cooper). Mockups sent. Backlog 194.
 - 23 Dec 2026 (Cooper): "push it live": batch 193 released (closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets). Laptop unchanged, no migration. Item 169 still held on `staging`. Spec A50, built 193.
+- 23 Dec 2026 (Cooper): batch 193 built and on `staging`: closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets. Laptop unchanged, no migration. Spec A50, built 193.
 - 23 Dec 2026 (Cooper): batch 193 (closed tiles on a phone: job card, quote steps, Settings My Profile, Timesheets) claimed, building in `claude/adoring-pascal-ykf1n9`, ahead of Jasper's item 15 on Cooper's yes (version numbers only). Backlog 193.
 - 23 Dec 2026 (Cooper): yes to item 193, all three parts, ready to build: closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets. Tiles stay open until tapped closed; Home stays one at a time. Backlog 193.
 - 23 Dec 2026 (Cooper): item 193 planned, waiting on yes: Home's closed tiles on the job card on a phone (6 screens to about 1.4), then the quote steps (12.8 screens), Settings My Profile and Timesheets. Mockups made. Backlog 193.
