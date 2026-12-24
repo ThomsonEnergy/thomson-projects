@@ -8,7 +8,7 @@
 
 **Summary:** Before you leave becomes an AI suggestion nobody edits, three lines a list, Handover paperwork on its own card, drag to reorder
 
-From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-up: `docs/mockups/217/tasks-phone.webp`.
+From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-ups: `docs/mockups/217/tasks-phone.webp` (the lists) and `tasks-detail-phone.webp` (subtasks, descriptions, who it is for; where the two differ, this one wins).
 
 **His six points**
 1. Too many lists. Before you leave is an AI read of the On site checklist and the next visit list: only lines that name something that could be packed at the workshop. "Connect aircon" never becomes a list of tools. Very clear it is an AI suggestion. Nobody can edit it.
@@ -47,7 +47,10 @@ From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-up: `docs/moc
 - No card has an amber ring or fill. The amber bubble says how many are left on every list, Office and Next visit lines too ("2 to pack" on Before you leave). Nothing left: the green "All done".
 - Three open tasks, then a full width button "4 more to do", and the total in the bubble. Show less folds it again.
 - Opened with more than about eight lines, the list scrolls inside its tile, never the whole page: a fade and "Scroll for 16 more" at the bottom, heading, bubble and + Add always in sight, Show less under it. At the end of the list the page scrolls on as normal, so a thumb is never stuck. A dragged line scrolls the tile when it nears the edge. A long Completed list scrolls in the same box.
-- Subtasks fold under their task ("0 of 4 subtasks done", tap to open). Needed for the rule of three: on live jobs 259 of the 324 open On site lines are subtasks, one job has 49 in one list.
+- **Subtasks in sight** (Cooper, 24 Dec 2026): under their task behind a blue bar, each with its own tick box and dots, headed "1 of 5 subtasks done" with a green progress line. The first three open ones show, then "2 more subtasks"; done ones go under Completed (N) there. On live jobs 259 of the 324 open On site lines are subtasks, one job has 49 in one list, so all of them at once would bury the rest.
+- **Descriptions in sight** (Cooper, 24 Dec 2026): a task's or subtask's notes show under its title, up to three lines, then "more" opens the rest in place. Replaces the words "Has notes". Through `escapeHtml()`. A done line does not show its notes.
+- **Who it is for** (today only a grey name): a chip with their initials and name. Yours is blue and says "You". A role says "Anyone in Sales". Given to nobody, no chip. Due sits beside it, red when late, then Urgent with its seen line. Same on subtasks, Home, My Day and the Tasks page.
+- The bubble and the rule of three count tasks; subtasks have their own count.
 - A tick drops the line to the bottom after a short pause, so a wrong tap can be undone. "Done by Sam 24 Dec, 2:15 pm". Up to two show; from three they fold into Completed (3). This replaces "nothing jumps around" of 23 Dec 2026 (item 201).
 - Drag by the six dots at the end of a line, finger or mouse, same order for everyone. Starred lines stay on top. Subtasks drag within their task. Replaces Move up and Move down in the opened task (arrow keys work on the dots). Uses velocity tilt (`dragTilt`).
 
@@ -71,6 +74,8 @@ From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-up: `docs/moc
 - Tick Silicone on Before you leave: the checklist line says Packed with the name and time, and is still open.
 - Tick three: each drops to the bottom with the name, date and time, then they fold into Completed (3). Untick one: it goes back.
 - A job with handover tasks: the Handover paperwork card is open, with its amber bubble, under On site, for staff and office, without a tap.
+- A task with a long description and five subtasks: three lines of the description, three subtasks and the count show without a tap; "more" and "2 more subtasks" open the rest there.
+- Give one task to yourself, one to someone else, one to Anyone in Sales: a blue You chip, a grey name chip, a role chip.
 - Drag a line to the top on a phone and reload on a laptop: same order.
 - Tick "Silicone" and "Label the board", then write the invoice's Work completed note: only the label is in it.
 
