@@ -1,6 +1,6 @@
 # 127. PO extras: add to an unsent PO, billed not delivered tag, one scan path
 
-**Status:** Three small things to build: Not built yet at the foot.
+**Status:** Three small things left, listed at the foot.
 
 **Stage:** planned
 

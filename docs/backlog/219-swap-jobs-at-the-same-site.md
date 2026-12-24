@@ -1,8 +1,8 @@
 # 219. Swap between jobs at the same site
 
-**Status:** Building in `feat/batch-219-swap-same-site`. Live only with 220.
+**Status:** Built, on `staging` (PR 1376). Live with 220.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 

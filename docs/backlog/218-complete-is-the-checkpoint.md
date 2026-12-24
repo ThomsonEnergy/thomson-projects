@@ -1,6 +1,6 @@
 # 218. Complete is the checkpoint
 
-**Status:** Built, on `staging` (PR 1383). Live only with 220.
+**Status:** Built, on `staging` (PR 1383). Live with 220.
 
 **Stage:** on staging
 
