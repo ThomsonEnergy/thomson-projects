@@ -24,7 +24,7 @@
   const errorBox = (text) => `<div class="error-box">${escapeHtml(text)}</div>`;
 
   document.head.insertAdjacentHTML('beforeend', `<style>
-    .ss-said { margin: 0 0 8px; text-align: left; }
+    .ss-said { margin: 8px 0; text-align: left; }
     .ss-head { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border); font-size: 14px; text-align: left; }
     .ss-links .ss-head { margin: 0; padding: 0; border: 0; }
     .ss-list { max-height: 252px; overflow-y: auto; text-align: left; }
@@ -40,6 +40,13 @@
     .ss-label > * { grid-area: 1 / 1; }
     .ss-label > :last-child, .holding .ss-label > :first-child { visibility: hidden; }
     .holding .ss-label > :last-child { visibility: visible; }
+    #jqb-clock .ss-label { white-space: normal; text-align: center; line-height: 1.15; }
+    @media (min-width: 901px) { /* Home on a laptop: across the top bar, not down it */
+      #home-clock .ss-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 20px; max-height: 150px; }
+      #home-clock .ss-row { min-height: 50px; padding: 3px 0; border: 0; }
+      #home-clock .ss-row small { max-width: 200px; }
+      #home-clock .ss-head { margin-top: 8px; padding-top: 6px; text-align: right; }
+    }
     .ss-stages button { display: block; width: 100%; min-height: 48px; margin: 0 0 8px; text-align: left; }
   </style>`);
 
