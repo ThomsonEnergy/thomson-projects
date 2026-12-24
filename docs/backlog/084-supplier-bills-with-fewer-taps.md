@@ -1,6 +1,6 @@
 # 84. Supplier bills with fewer taps
 
-**Status:** Reviewed 13 Nov 2026, waiting on yes (first slice in PR 475). Build after item 121.
+**Status:** Waiting on yes (first slice in PR 475). Build after item 121.
 
 **Stage:** waiting on you
 

@@ -1,6 +1,6 @@
 # 89. Sparky draws on plans
 
-**Status:** Planned 14 Nov 2026, waiting on yes; parts moved to items 114 and 115. Item 90 first.
+**Status:** Waiting on yes; parts moved to items 114 and 115. Item 90 first.
 
 **Stage:** waiting on you
 

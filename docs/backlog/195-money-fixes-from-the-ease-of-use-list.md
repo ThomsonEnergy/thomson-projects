@@ -1,6 +1,6 @@
 # 195. Money fixes from the ease of use list
 
-**Status:** For Jasper, on Fable. Split from item 17 on 23 Dec 2026, not planned yet.
+**Status:** For Jasper, on Fable. From item 17, not planned yet.
 
 **Stage:** planned
 

@@ -1,6 +1,6 @@
 # 87. A bill line takes over the hand-typed PO line it is for
 
-**Status:** Planned 13 Nov 2026, waiting on yes. After item 121.
+**Status:** Waiting on yes. After item 121.
 
 **Stage:** waiting on you
 

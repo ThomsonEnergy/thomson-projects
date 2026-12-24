@@ -1,6 +1,6 @@
 # 115. New Build quote: count the plan or suggest the spots
 
-**Status:** Planned 24 Nov 2026, answers in, waiting on yes. Item 114 first.
+**Status:** Planned 24 Nov 2026, waiting on yes. Item 114 first.
 
 **Stage:** waiting on you
 
