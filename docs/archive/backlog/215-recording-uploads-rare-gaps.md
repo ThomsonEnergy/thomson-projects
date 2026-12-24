@@ -1,14 +1,12 @@
 # 215. Three rare gaps left in meeting recordings
 
-**Status:** Planned 24 Dec 2026, waiting on a yes. Bug fix. Found by the review of item 214.
-
-**Stage:** waiting on you
+**Status:** Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 214.
 
 **By:** Cooper
 
 **Summary:** A slow upload never replaces a newer recording, and one on its way says so
 
-**What can go wrong (live now, all rare, read from the code and not reproduced yet),** all in `public/js/meeting-recorder.js`:
+**What can go wrong (live now, all rare; 1 and 3 reproduced before the fix),** all in `public/js/meeting-recorder.js`:
 1. **A slow upload takes a newer recording's place.** Stop a long one on poor signal, leave, open the meeting again, record a short one that uploads first. The long one then lands on top, because the question about replacing is only asked before the upload starts. The short one is off the phone by then and the meeting no longer points at it.
 2. **A recording the phone could not store is lost by leaving while it uploads,** if that upload then fails. Nobody is warned, and a menu link or a reload gives no warning either.
 3. **One on its way looks as if it is still waiting.** Open the meeting again during the upload and its line still offers Write it up, so it can be sent twice. If the upload finishes first, pressing it makes the line vanish and the meeting looks as if it has no recording until it is opened again. Nothing is lost.

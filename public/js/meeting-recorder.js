@@ -40,11 +40,31 @@ async function maiWaiting(meetingId) {
   }).sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
 }
 const maiLock = (meetingId, recId) => `te-recording|${meetingId}|${recId}`;
-// Reads them again for the meeting on screen. One the device could not keep in full is only in this
-// page's memory (mine.unkept): it has its line too, until it is sent or the page goes.
+// Recordings this page itself holds (item 215): each one from when it starts to upload until the meeting has
+// it, and one the device could not keep in full until it is sent. By meeting, not by screen, so leaving the
+// meeting and coming back finds them: [{ meetingId, w, sending }], w as in maiProcessAudio.
+let maiHeld = [];
+const maiHolds = (meetingId, id) => maiHeld.find(h => h.meetingId === meetingId && h.w.id === id);
+function maiLetGo(meetingId, id) { maiHeld = maiHeld.filter(h => !(h.meetingId === meetingId && h.w.id === id)); maiGuardPage(); }
+// Closing or reloading the page asks first while it would lose something
+function maiGuardPage() {
+  const only = maiIsRecording() || maiHeld.some(h => h.w.rec && h.w.rec.kept !== true);
+  window.onbeforeunload = only ? () => 'A recording is not saved yet.' : null;
+}
+// Reads the waiting ones again, with the ones this page holds
 async function maiFindWaiting(mine) {
-  const kept = await maiWaiting(mine.meeting.id);
-  mine.waiting = [...kept.filter(w => !mine.unkept.some(u => u.id === w.id)), ...mine.unkept];
+  const id = mine.meeting.id, kept = await maiWaiting(id);
+  mine.waiting = [...kept.filter(w => !maiHolds(id, w.id)), ...maiHeld.filter(h => h.meetingId === id).map(h => ({ ...h.w, held: true, sending: h.sending }))]
+    .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+}
+// A recording landed, failed or went while this meeting is on screen: shows it as it is now. Recording or
+// uploading another one meanwhile is left alone, it looks again itself when it is done.
+async function maiRefresh(meetingId, reload) {
+  if (!mai || mai.meeting.id !== meetingId) return;
+  const mine = mai;
+  if (reload) await maiReload();
+  await maiFindWaiting(mine);
+  if (mai === mine && !mine.rec && !mine.busy) maiRender();
 }
 async function maiClearRecording(meetingId, recId) {
   const parts = await maiParts(meetingId);
@@ -107,7 +127,7 @@ function ensureMaiStyles() {
 async function mountMeetingAi(el, meeting, opts) {
   ensureMaiStyles();
   if (mai && mai.poll) clearInterval(mai.poll);
-  mai = { el, meeting, opts, rec: null, poll: null, analysisRequested: false, audioUrl: null, trOpen: false, trFilter: '', saveTimer: null, busy: false, waiting: [], unkept: [] };
+  mai = { el, meeting, opts, rec: null, poll: null, analysisRequested: false, audioUrl: null, trOpen: false, trFilter: '', saveTimer: null, busy: false, waiting: [] };
   const mine = mai;
   await maiFindWaiting(mine);
   if (mai !== mine) return; // left the meeting meanwhile
@@ -120,16 +140,16 @@ function maiUnmount() {
   if (!mai) return;
   if (mai.poll) clearInterval(mai.poll);
   if (mai.rec) maiStopStreams();
-  window.onbeforeunload = null;
   mai = null;
+  maiGuardPage();
 }
 function maiIsRecording() { return !!(mai && mai.rec); }
 // Asked before leaving a meeting: true when nothing is recording, or they say yes.
 function maiMayLeave() {
-  if (maiIsRecording()) return confirm(mai.rec.kept === true
+  if (!maiIsRecording()) return true;
+  return confirm(mai.rec.kept === true
     ? 'The recording stops here. It stays on this device, so you can write it up later. Leave now?'
     : 'The recording stops here, and this device cannot keep all of it. To save it, press Cancel, then Stop and write up. Leave anyway?');
-  return !mai || !mai.unkept.length || confirm('This device could not keep the recording, so it is lost if you leave. Leave anyway?');
 }
 
 function maiStatus() { return mai.meeting.ai_status || null; }
@@ -151,15 +171,17 @@ function maiRender() {
   if (st === 'transcribed' && !mai.analysisRequested && !mai.busy && !mai.rec) maiStartAnalysis();
 }
 
+const maiWhen = (w) => (w.id === 'old' ? 'earlier' : new Date(w.id).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' }));
 // One line for each recording still waiting on this device
 function maiWaitingHtml() {
   return mai.waiting.map((w, i) => {
-    const when = w.id === 'old' ? 'earlier' : new Date(w.id).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Australia/Sydney' });
     const long = w.ms < 60000 ? `${Math.max(1, Math.round(w.ms / 1000))} sec` : `${Math.round(w.ms / 60000)} min`;
+    const lost = w.held && !(w.rec && w.rec.kept === true);
+    const state = w.sending ? 'Uploading now.' : lost ? 'This device could not keep it: keep this page open until it is written up.' : 'Still on this device, not written up.';
     return `<div class="success-box mai-waiting" style="margin:0 0 8px; display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-      <span style="flex:1 1 220px;">Recorded ${when}, about ${long}. ${mai.unkept.includes(w) ? 'This device could not keep it: stay on this page until it is written up.' : 'Still on this device, not written up.'}</span>
-      <button type="button" data-write-up="${i}">Write it up</button>
-      <button type="button" class="secondary" data-drop="${i}" title="Hold to delete">Hold to delete</button>
+      <span style="flex:1 1 220px;">${w.sending ? '<span class="mai-spin"></span>' : ''}Recorded ${maiWhen(w)}, about ${long}. ${state}</span>
+      ${w.sending ? '' : `<button type="button" data-write-up="${i}">Write it up</button>
+      <button type="button" class="secondary" data-drop="${i}" title="Hold to delete">Hold to delete</button>`}
     </div>`;
   }).join('');
 }
@@ -219,8 +241,9 @@ function maiSyncPolling() {
   if (!need && mai.poll) { clearInterval(mai.poll); mai.poll = null; }
 }
 async function maiReload() {
-  const { data } = await supabaseClient.from('meetings').select('ai_status, ai_error, ai_draft, transcript, audio_path, audio_seconds, notes, attendee_ids, ai_updated_at').eq('id', mai.meeting.id).maybeSingle();
-  if (data && mai) Object.assign(mai.meeting, data);
+  const m = mai.meeting;
+  const { data } = await supabaseClient.from('meetings').select('ai_status, ai_error, ai_draft, transcript, audio_path, audio_seconds, notes, attendee_ids, ai_updated_at').eq('id', m.id).maybeSingle();
+  if (data) Object.assign(m, data);
 }
 async function maiPoll() {
   if (!maiAlive()) { maiUnmount(); return; }
@@ -254,14 +277,19 @@ async function maiStartAnalysis() {
   if (r && r.ok === false) { mai.meeting.ai_status = 'error'; mai.meeting.ai_error = r.error || 'Could not start the AI write-up'; maiRender(); }
 }
 async function maiStartTranscription() {
-  mai.busy = 'Starting the transcription...'; maiRender();
-  const r = await maiCall('transcribe-meeting', { meeting_id: mai.meeting.id, action: 'start' });
-  mai.busy = false;
-  if (!r.ok) {
-    mai.meeting.ai_status = 'error'; mai.meeting.ai_error = r.error || 'Could not start the transcription';
-    await supabaseClient.from('meetings').update({ ai_status: 'error', ai_error: mai.meeting.ai_error }).eq('id', mai.meeting.id);
-  } else mai.meeting.ai_status = 'transcribing';
-  maiRender();
+  const mine = mai;
+  mine.busy = 'Starting the transcription...'; maiRender();
+  await maiTranscribe(mine.meeting);
+  mine.busy = false;
+  if (mai === mine) maiRender();
+}
+// Hands a meeting's recording over to be written up. Works with nobody on the meeting too.
+async function maiTranscribe(m) {
+  const r = await maiCall('transcribe-meeting', { meeting_id: m.id, action: 'start' }).catch(err => ({ ok: false, error: friendlyError(err) }));
+  m.ai_status = r.ok ? 'transcribing' : 'error';
+  if (r.ok) return;
+  m.ai_error = r.error || 'Could not start the transcription';
+  await supabaseClient.from('meetings').update({ ai_status: 'error', ai_error: m.ai_error }).eq('id', m.id);
 }
 
 // ---------- recording ----------
@@ -296,7 +324,7 @@ async function maiStartRecording() {
     rec.ctx = ctx; rec.analyser = an;
   } catch (e) { /* meter is optional */ }
   try { if (navigator.wakeLock) rec.wake = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
-  window.onbeforeunload = () => 'A recording is in progress.';
+  maiGuardPage();
   rec.tick = setInterval(() => {
     const t = document.getElementById('mai-timer'); if (t) t.textContent = maiClock(maiElapsed(rec));
     const lv = document.getElementById('mai-level');
@@ -326,7 +354,6 @@ function maiStopRecording() {
 async function maiFinishRecording(rec) {
   if (!mai || mai.rec !== rec) return; // left the meeting: it waits on this device
   maiStopStreams();
-  window.onbeforeunload = null;
   mai.rec = null;
   await maiProcessAudio({ id: rec.startedAt, mime: rec.mime, blob: new Blob(rec.chunks, { type: rec.mime }), ms: rec.elapsed + (rec.paused ? 0 : Date.now() - rec.resumedAt), rec }, maiExt(rec.mime));
 }
@@ -334,44 +361,63 @@ async function maiFinishRecording(rec) {
 // w: { blob, mime }, with an id when it is one of this device's (see maiWaiting). That one is cleared once
 // the meeting has it; the others always stay.
 async function maiProcessAudio(w, ext) {
-  const mine = mai, m = mine.meeting;
-  const forget = () => { mine.unkept = mine.unkept.filter(u => u.id !== w.id); };
+  const mine = mai, m = mine.meeting, say = (words) => confirm(`${words} Tasks already made stay. Go ahead?`);
+  if (w.id) { maiLetGo(m.id, w.id); maiHeld.push({ meetingId: m.id, w, sending: true }); }
+  maiGuardPage();
   const stop = async (problem) => {
     mine.busy = false;
-    if (w.id) {
-      forget();
-      const whole = (await maiWaiting(m.id)).some(x => x.id === w.id) && (!w.rec || w.rec.kept === true);
-      if (!whole) mine.unkept.push(w);
+    const held = w.id && maiHolds(m.id, w.id);
+    if (held) {
+      held.sending = false;
+      if ((await maiWaiting(m.id)).some(x => x.id === w.id) && (!w.rec || w.rec.kept === true)) maiLetGo(m.id, w.id); // the device has it
     }
-    await maiFindWaiting(mine);
-    if (mai === mine) maiRender();
+    await maiRefresh(m.id);
     if (problem) alert(`The upload failed: ${friendlyError(problem)}\n\n${!w.id ? 'Nothing on the meeting has changed. Pick the file again to try again.'
-      : mine.unkept.includes(w) ? 'This device could not keep a copy, so stay on this page and press "Write it up" to try again.'
+      : maiHolds(m.id, w.id) ? 'This device could not keep a copy, so keep this page open and press "Write it up" on the meeting to try again.'
         : 'Your recording is still saved on this device. Press "Write it up" on the meeting to try again.'}`);
   };
   mine.busy = `Uploading the recording (${(w.blob.size / 1048576).toFixed(1)} MB)...`; maiRender();
+  const taken = w.id ? null : new Error('This meeting already has a recording or a write-up.'); // a picked file has no line to wait on
+  const look = () => supabaseClient.from('meetings').select('audio_path, transcript, ai_draft, ai_status, ai_error').eq('id', m.id).single();
   // it may have been recorded or written up on another device since this page opened
-  const { data: now, error: unread } = await supabaseClient.from('meetings').select('audio_path, transcript, ai_draft, ai_status, ai_error').eq('id', m.id).single();
+  const { data: now, error: unread } = await look();
   if (unread) return stop(unread);
   Object.assign(m, now);
   if (m.audio_path || (m.transcript || []).length || m.ai_draft) {
-    if (mai !== mine) return; // nobody here to ask: it waits on this device
-    if (!confirm('This meeting already has a recording or a write-up. This one takes its place, and the old one is deleted. Tasks already made stay. Go ahead?')) return stop();
+    if (mai !== mine) return stop(taken); // nobody here to ask: it waits
+    if (!say('This meeting already has a recording or a write-up. This one takes its place, and the old one is deleted.')) return stop();
   }
-  const path = `${m.id}/${Date.now()}.${ext}`, files = supabaseClient.storage.from('meeting-audio'), old = m.audio_path;
+  // what the meeting has as the upload starts: m can change under it, when another recording lands or on a poll
+  let had = { audio_path: m.audio_path, transcript: m.transcript };
+  const path = `${m.id}/${Date.now()}.${ext}`, files = supabaseClient.storage.from('meeting-audio');
   const { error } = await files.upload(path, w.blob, { contentType: w.mime || 'audio/mpeg' }).catch(err => ({ error: err })); // no signal throws
   if (error) return stop(error);
+  const takeBack = (problem) => { files.remove([path]).then(() => {}, () => {}); return stop(problem); };
   const fresh = { audio_path: path, transcript: null, ai_draft: null, ai_status: null, ai_error: null };
-  const { error: notOnMeeting } = await supabaseClient.from('meetings').update(fresh).eq('id', m.id).select('id').single();
-  if (notOnMeeting) { files.remove([path]).then(() => {}, () => {}); return stop(notOnMeeting); }
-  if (old) files.remove([old]).then(() => {}, () => {});
-  clearTimeout(mine.saveTimer); // an edit to the old draft must not be saved over this
+  // Only onto a meeting that still has that: anything that landed during the upload is never replaced unasked
+  for (;;) {
+    let put = supabaseClient.from('meetings').update(fresh).eq('id', m.id);
+    put = had.audio_path ? put.eq('audio_path', had.audio_path) : put.is('audio_path', null);
+    if (!had.transcript) put = put.is('transcript', null);
+    const { data: done, error: notOnMeeting } = await put.select('id').maybeSingle();
+    if (notOnMeeting) return takeBack(notOnMeeting);
+    if (done) break;
+    const { data: newer, error: unseen } = await look();
+    if (unseen) return takeBack(unseen);
+    if (newer.audio_path === had.audio_path && !newer.transcript === !had.transcript) return takeBack(new Error('The meeting could not be saved.'));
+    Object.assign(m, newer);
+    if (!mai || mai.meeting.id !== m.id || mai.rec) return takeBack(taken); // nobody free to ask: it waits
+    if (!say(`Another recording or write-up landed on this meeting while this one (${w.id ? `recorded ${maiWhen(w)}` : 'the file you picked'}) was uploading. This one takes its place, and the other one is deleted.`)) return takeBack();
+    had = newer;
+  }
+  if (had.audio_path) files.remove([had.audio_path]).then(() => {}, () => {});
+  if (mai && mai.meeting.id === m.id) clearTimeout(mai.saveTimer); // an edit to the old draft must not be saved over this
   Object.assign(m, fresh);
-  if (w.id) { forget(); await maiClearRecording(m.id, w.id); }
+  if (w.id) { maiLetGo(m.id, w.id); await maiClearRecording(m.id, w.id); }
   await maiFindWaiting(mine);
-  if (mai !== mine) { maiCall('transcribe-meeting', { meeting_id: m.id, action: 'start' }).catch(() => {}); return; } // written up all the same
-  mine.analysisRequested = false;
-  await maiStartTranscription();
+  if (mai === mine) { mine.analysisRequested = false; await maiStartTranscription(); return; }
+  await maiTranscribe(m); // left meanwhile: written up all the same, and shown if they came back
+  await maiRefresh(m.id, true);
 }
 // Write it up on a waiting one: read from the device again, as more of it may be there than when the page opened
 async function maiWriteUp(i) {
@@ -379,7 +425,7 @@ async function maiWriteUp(i) {
   await maiFindWaiting(mine);
   if (mai !== mine) return;
   const w = mine.waiting.find(x => x.id === id);
-  if (w) await maiProcessAudio(w, maiExt(w.mime)); else maiRender(); // sent or deleted in another tab
+  if (w) await maiProcessAudio(w, maiExt(w.mime)); else await maiRefresh(mine.meeting.id, true); // sent or deleted in another tab
 }
 
 // ---------- pasted transcript ----------
@@ -563,7 +609,7 @@ function maiBind() {
   if (drops.length) loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function').then(() => drops.forEach(b => holdToConfirm(b, async () => {
     const mine = mai;
     const { id } = mine.waiting[b.dataset.drop];
-    mine.unkept = mine.unkept.filter(u => u.id !== id);
+    maiLetGo(mine.meeting.id, id);
     await maiClearRecording(mine.meeting.id, id);
     await maiFindWaiting(mine);
     if (mai === mine) maiRender();
