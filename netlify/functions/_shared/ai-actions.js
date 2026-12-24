@@ -184,7 +184,11 @@ async function prepare(client, type, input, ctx = {}) {
       if (!isTime(start) || !isTime(end) || start >= end) return { ok: false, error: 'start_time and end_time must be like 07:00 and 15:30, with the end after the start.' };
       let project = null;
       if (input.project_id || input.job) { const r = await resolveJob(client, { id: input.project_id, text: input.job }); if (r.error) return { ok: false, error: r.error }; project = r.project; }
-      const kind = input.kind && BLOCK_KINDS.includes(input.kind) ? input.kind : (project ? 'job' : 'admin');
+      let kind = input.kind && BLOCK_KINDS.includes(input.kind) ? input.kind : (project ? 'job' : null);
+      if (!kind) { // an apprentice's time with no job is Maintenance to begin with, not Admin (item 205)
+        const { data: groups } = await client.rpc('staff_groups');
+        kind = ((groups || []).find(g => g.staff_id === staff.id) || { start_kind: 'admin' }).start_kind;
+      }
       if ((kind === 'job' || kind === 'site_visit') && !project) return { ok: false, error: `A ${kind === 'job' ? 'job booking' : 'site visit'} needs a job. Which job?` };
       if (kind === 'job' && project) {
         const { data: blockers } = await client.from('job_tasks').select('description').eq('project_id', project.id).eq('required_before_scheduling', true).eq('completed', false);
@@ -192,6 +196,9 @@ async function prepare(client, type, input, ctx = {}) {
       }
       const clash = (await bookingsOn(client, staff.id, input.date)).filter(a => overlaps(a, { start_time: start, end_time: end }));
       if (clash.length) warnings.push(`${staff.name} already has: ${clash.map(describeBooking).join('; ')} at that time.`);
+      // a job over a meeting starts when the meeting finishes (item 205): said, so the start can be changed
+      const first = project && clash.find(a => !a.projects && !['unavailable', 'tafe'].includes(a.block_type) && hhmm(a.start_time) <= start && hhmm(a.end_time) < end);
+      if (first) warnings.push(`A job normally starts after it, at ${hhmm(first.end_time)}.`);
       const note = input.note ? String(input.note).trim().slice(0, 200) : null;
       return {
         ok: true, type,

@@ -231,7 +231,7 @@
   </div>
 
   <script src="/js/page-tiles.js?v=2" data-lines="/js/timesheet-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
-  <script src="/js/supabase-client.js?v=193"></script>
+  <script src="/js/supabase-client.js?v=194"></script>
   <script src="/js/clock-activity.js?v=2"></script>
   <script src="/js/tafe-day.js?v=1"></script>
   <script src="/js/split-sliders.js?v=2"></script>
@@ -612,12 +612,13 @@
     let dayBlockKeySeq = 0;
     let dayBlocks = [];
     let dayRemovedBlocks = [];
+    let dayStartKind = 'admin'; // the kind of time picked to begin with: Maintenance for an apprentice (js/time-kind.js)
 
     function blankDayBlock() {
       return {
         key: dayBlockKeySeq++, id: null, projectId: null, projectLabel: '', projectLahaApproved: false, ccIds: [],
         clockInTime: '', clockOutTime: '', xeroPushed: false, centres: [], splitPercentages: [],
-        origClockIn: null, origClockOut: null, origProjectId: null, origProjectLabel: '', timeCategory: 'admin', stayedOvernight: null,
+        origClockIn: null, origClockOut: null, origProjectId: null, origProjectLabel: '', timeCategory: dayStartKind, stayedOvernight: null,
         activity: 'onsite', // packing, travel or onsite: only kept for a block on a job (item 141)
       };
     }
@@ -631,7 +632,7 @@
         xeroPushed: !!e.xero_pushed_at, centres: [], splitPercentages: [],
         origClockIn: e.clock_in, origClockOut: e.clock_out, origProjectId: e.project_id,
         origProjectLabel: e.projects ? projectRef(e.projects) : '',
-        timeCategory: (e.time_category && e.time_category !== 'job') ? e.time_category : 'admin',
+        timeCategory: (e.time_category && e.time_category !== 'job') ? e.time_category : e.project_id ? dayStartKind : 'admin',
         stayedOvernight: e.stayed_overnight !== null && e.stayed_overnight !== undefined ? e.stayed_overnight : null,
         activity: e.activity || 'onsite',
       };
@@ -659,6 +660,7 @@
       overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:150; padding:16px; overflow-y:auto;';
       overlay.innerHTML = `<div class="card" style="max-width:640px; width:100%;"><p class="subtitle" style="margin:0;">Loading ${dayKeyLabel(dateStr)}...</p></div>`;
       document.body.appendChild(overlay);
+      const kindRead = loadJsOnce('/js/time-kind.js?v=1', () => typeof startingTimeKind === 'function').then(() => startingTimeKind(staffId)).catch(() => 'admin');
       const windowStart = combineDateTime(dateStr, '00:00');
       const windowEnd = new Date(windowStart); windowEnd.setDate(windowEnd.getDate() + 1);
       const { data: existing, error } = await supabaseClient
@@ -675,6 +677,7 @@
         return;
       }
 
+      dayStartKind = await kindRead;
       dayBlockKeySeq = 0;
       dayBlocks = (existing || []).map(dayBlockFromEntry);
       // The overnight answer is once per job per day (the same as clock-out): a block with no

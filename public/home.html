@@ -99,7 +99,7 @@
 
   <script src="/js/tiles.js?v=2"></script>
   <script src="/js/home-tiles.js?v=4"></script><!-- first: the tiles are drawn while the big file below is still coming -->
-  <script src="/js/supabase-client.js?v=193"></script>
+  <script src="/js/supabase-client.js?v=194"></script>
   <script src="/js/home-attention.js?v=3"></script>
   <script src="/js/home-feed.js?v=2"></script>
   <script src="/js/my-link.js?v=5"></script>
@@ -211,7 +211,6 @@
 
     // The next 7 days of your own schedule, beside the shortcuts (today's
     // bookings used to be a line in Needs attention instead).
-    const SCHEDULE_CATEGORY_LABELS = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', meeting: 'Meeting', office: 'Admin', other: 'Other' };
     async function loadMySchedule({ keep = false } = {}) {
       const el = document.getElementById('my-schedule-list');
       const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -250,8 +249,7 @@
           ? `Inspection${a.projects ? ': ' + projectRef(a.projects) : ''}`
           : a.project_id
             ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects ? projectRef(a.projects) : 'Job'}`
-            : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a) // grey "Not available" time (item 145)
-              : `${SCHEDULE_CATEGORY_LABELS[a.block_type] || 'Admin'}${a.note ? ' - ' + a.note : ''}`);
+            : noJobLabel(a));
       showNextBooking(rows, whatOf, (dateStr) => nearDay(dateStr) || dayKeyLabel(dateStr));
       let html = '', lastDate = null;
       rows.forEach(a => {
