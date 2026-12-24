@@ -1288,7 +1288,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
   const overlay = document.createElement('div');
   overlay.className = 'te-dark-overlay';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:300; display:flex; align-items:center; justify-content:center; touch-action:pan-y pinch-zoom;';
-  const btnStyle = 'position:absolute; padding:0; background:rgba(51,65,85,0.8); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:22px; cursor:pointer;';
+  const btnStyle = 'position:absolute; padding:0; justify-content:center; background:rgba(51,65,85,0.8); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:22px; cursor:pointer;';
   const navBtnStyle = `${btnStyle} top:50%; transform:translateY(-50%);`;
 
   function close() {

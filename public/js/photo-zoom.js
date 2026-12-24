@@ -18,10 +18,15 @@ function wirePhotoZoom(overlay) {
   let last = null;               // { mid, spread } at the previous move
   let used = false;
   let tap = null, lastTap = null; // { at, x, y } for the double tap
-  let byMouse = false;
+  let byMouse = false, downs = 0; // presses on this photo, so a double clicked thumbnail does not zoom it
 
   // A page someone had already pinched bigger keeps the browser's own pinch, so they can get back out.
   const pageZoomed = () => !!window.visualViewport && visualViewport.scale > 1.01;
+  function whoPinches() {
+    if (!overlay.isConnected) window.visualViewport?.removeEventListener('resize', whoPinches);
+    else overlay.style.touchAction = pageZoomed() ? 'pan-x pan-y pinch-zoom' : 'none';
+  }
+  window.visualViewport?.addEventListener('resize', whoPinches);
 
   // As far as the photo can move and still cover the space it had at fit: every corner can be reached
   // and it can never be lost off the side.
@@ -59,9 +64,10 @@ function wirePhotoZoom(overlay) {
 
   // Capture phase: used() is right by the time the viewer's own swipe handler asks.
   overlay.addEventListener('pointerdown', (e) => {
-    if (e.isPrimary) { fingers.clear(); used = false; tap = null; byMouse = e.pointerType === 'mouse'; }
+    if (e.isPrimary) { fingers.clear(); used = e.button > 0; tap = null; byMouse = e.pointerType === 'mouse'; }
     if (e.button || e.target.closest('button, input, textarea') || pageZoomed()) return;
     fingers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (e.target === img) downs++;
     if (fingers.size > 1) { used = true; tap = null; }
     else if (e.target === img) tap = { at: e.timeStamp, x: e.clientX, y: e.clientY };
     last = measure();
@@ -94,14 +100,15 @@ function wirePhotoZoom(overlay) {
     tap = null;
   }, true);
   overlay.addEventListener('dblclick', (e) => {
-    if (e.target === img && byMouse) inOrFit([e.clientX, e.clientY]);
+    if (e.target === img && byMouse && downs > 1) inOrFit([e.clientX, e.clientY]);
   });
   overlay.addEventListener('wheel', (e) => {
     if (pageZoomed()) return;
     e.preventDefault(); // also a laptop trackpad's pinch, which would zoom the whole page
     const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
-    const turn = Math.max(-150, Math.min(150, px));
-    zoomTo(scale * Math.exp(-turn * (e.ctrlKey ? 0.01 : 0.002)), [e.clientX, e.clientY]);
+    // a trackpad pinch comes as ctrl + many small steps; a ctrl + wheel notch is capped to a normal step
+    const turn = e.ctrlKey ? Math.max(-20, Math.min(20, px)) * 0.01 : Math.max(-150, Math.min(150, px)) * 0.002;
+    zoomTo(scale * Math.exp(-turn), [e.clientX, e.clientY]);
   }, { passive: false });
 
   // The photo's box changes when it loads and when the phone turns: keep it in reach.
@@ -112,13 +119,13 @@ function wirePhotoZoom(overlay) {
     photo(el) {
       resized.disconnect();
       img = el;
-      scale = 1; x = y = 0;
+      scale = 1; x = y = 0; downs = 0;
       fingers.clear(); lastTap = tap = null;
       bar = null;
       if (hasMouse.matches) {
         bar = document.createElement('div');
         bar.style.cssText = 'position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); left:12px; display:flex; gap:6px;';
-        const btn = 'background:rgba(51,65,85,0.8); color:#fff; border:none; height:36px; min-width:36px; padding:0 10px; border-radius:8px; font-size:16px; cursor:pointer;';
+        const btn = 'justify-content:center; background:rgba(51,65,85,0.8); color:#fff; border:none; height:36px; min-width:36px; padding:0 10px; border-radius:8px; font-size:16px; cursor:pointer;';
         bar.innerHTML = `<button type="button" data-zoom="out" aria-label="Zoom out" title="Zoom out" style="${btn}">&minus;</button>
           <button type="button" data-zoom="in" aria-label="Zoom in" title="Zoom in" style="${btn}">+</button>
           <button type="button" data-zoom="fit" title="Back to the whole photo" style="${btn} font-size:13px;">Fit</button>`;
@@ -129,7 +136,7 @@ function wirePhotoZoom(overlay) {
         });
         overlay.appendChild(bar);
       }
-      if (!pageZoomed()) overlay.style.touchAction = 'none';
+      whoPinches();
       resized.observe(img);
       show(false);
     },
