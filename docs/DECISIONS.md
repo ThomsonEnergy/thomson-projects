@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 218 is a hard lock: no clocking out or switching job until photos, report and materials are in or have a reason, no Finish later. The time first tapped is kept, so hours stay right. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 218: materials count only when they are in the site report; a report with no parts asks why not and does not save without a reason, on every job. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): anything dragged scrolls by itself when held near an edge, everywhere in the app (`docs/MOTION.md`). Built with item 217: task lists, Edit Home, gear tiles, Jobs columns, the job plan. The Schedule already does.
 - 24 Dec 2026 (Cooper): new item 218: Complete at clock-out is blocked while photos, the site report or materials are missing, unless a reason is given; the office gets one list of who, when and what. Mock-ups added. Waiting on his yes.

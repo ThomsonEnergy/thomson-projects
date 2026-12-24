@@ -16,27 +16,27 @@
 - Who marked it complete and when is one line in the job's Activity log (`activity_log`, action `job_complete`). Last on site is a date on the Jobs list, with no name. Photos are in `project_photos`, reports in `site_reports`. Nothing puts them together and nothing lists the jobs.
 - The last 20 jobs marked Complete at clock-out: 6 have no photo in TEops. Of the 6 marked since the Site report went live on 17 Dec, 2 have parts on a report. At Client Handover or Ready to Invoice today: 20 jobs, 5 with no photo, 16 with no site report (most were finished before it went live).
 
-**Decided (Cooper, 24 Dec 2026):** a missing thing blocks Complete unless they give a reason. Clocking out itself is never blocked. **Materials belong in the site report** (same day): a site report with no materials in it asks for the reason why not.
+**Decided (Cooper, 24 Dec 2026):** a missing thing blocks Complete unless they give a reason. **It is a hard lock (same day, replaces "clocking out is never blocked"):** nobody asked can clock out of the job, or switch to another, until each line is filled in or has a reason. No Finish later. **Materials belong in the site report** (same day): a site report with no materials in it asks for the reason why not.
 
 **Mock-ups:** `docs/mockups/218/checkpoint-phone.webp` (the crew) and `office-laptop.webp` (the office). Names and jobs in them are made up.
 
 ## Plan
 
 **The crew, at clock-out or Switch job**
-1. "How's the job?" stays, asked of the same one person. Not complete works as it does now.
-2. Complete opens the checkpoint, in place of "Before you go..." for that person. Hours are already saved by then. Three lines, each green, or red with the button that fixes it there:
+1. "How's the job?" stays, asked of the same one person, but now **before** the clock-out is saved. The rest of the crew clock out as they do now.
+2. **Both answers open the checkpoint**, in place of "Before you go...": Complete, and Not complete (then it asks about today only: a photo and a report from today). A shift that was only Packing or Travelling is not asked. Three lines, each green, or red with the button that fixes it there:
    - **Photos:** green with at least one photo added to the job, by anyone, since the first on-site shift. Photos from the quote do not count. Button: Add photos.
    - **What you did:** green with a site report from anyone for the last day on site. Button: opens the Site report.
    - **Materials:** green with at least one part listed in a site report on the job; amber with the reason when the last day's report says no parts were used and why. Parts on a PO or drawn from Stock do not turn it green: they have to be in the report. Same button.
 3. A red Photos or What you did line also has "Give a reason": a short typed reason, at least a few words. The line turns amber and shows it.
 4. **In the Site report itself, on every job, quoted ones too:** ticking No parts used opens a box, "Why no materials?", and the report does not save until it is filled in ("Fault find only", "Client supplied the fan"). It is asked every time a report has no parts, not only on the day the job is finished. The reason is kept on the report and shows on the Site reports card in place of "No parts used". The checkpoint reads it, so nobody types it twice. Parts only written in "What did you do" are not counted: they have to be on the parts list (Sort it out puts them there).
 5. The CCEW photo box stays there, optional as now.
-6. "Mark complete" is grey until no line is red. **Finish later** closes it: the job goes to Job Not Complete, marked "Says complete, waiting on photos", so the overnight sweep cannot move it back to Ready to Book.
-7. **It finishes itself.** When the last missing thing lands (a photo that waited for signal, a crewmate's report) the database moves the job to Client Handover. Nobody taps Complete twice.
-8. **Red bar on Home and My Day** for the person who said it: "J7145 needs photos before it is complete", with the button that does it. Hours typed into Timesheets later get the bar too: "Is J7145 finished?" for the one person who would have been asked, when the job has no later booking and nobody has answered for that day.
+6. **The lock:** "Clock out" is grey until no line is red. No Finish later, no Later on the Site report opened from here, no close button except Back to work, which leaves them clocked in. Switch job goes through the same screen, so the next job does not start until this one is done.
+7. **Hours stay right.** The clock-out time is the moment they first tapped Clock out (or the time they picked), however long the lines take. It is kept on the server, so closing the app does not lose it: the shift stays open, and opening TEops again on any page or device goes straight back to the checkpoint with that time. Back to work clears it. A photo taken with no signal counts once it is saved on the phone. If a line will not save because something broke, a reason always works, so nobody is stuck. An Admin can still end the shift in Timesheets, and someone who never finishes shows as still clocked in, as now.
+8. **Hours typed into Timesheets later** cannot be locked, the shift is already over. They get a red bar on Home and My Day: "Is J7145 finished?", for the one person who would have been asked, when nobody has answered for that day. It opens the same checkpoint and stays until it is done or has reasons.
 
 **The office: where it is saved and seen**
-9. **One record per answer:** new table `job_wrapups`: job, day, answer (complete or not complete), who, when, the reasons for photos, report and materials, and when it was finished. What is missing is always worked out from the job as it is now, never stored, so it cannot go stale.
+9. **One record per answer:** new table `job_wrapups`: job, day, answer (complete or not complete), who, when, the reasons for photos, report and materials, the clock-out time being held, and when it was finished. What is missing is always worked out from the job as it is now, never stored, so it cannot go stale.
 10. **Home, Needs attention, for Admin, Finance and Sales:** a group "Complete, paperwork missing", newest first, one line a job: "J7145 Smith, no photos, no materials. Marked complete by Bob, Wed 23 Dec 1:30 pm. Last on site: Bob". Reasons show in amber. A tap opens the job. It leaves the list when the thing is added or the job is invoiced.
 11. **Job page, Summary:** the same facts as one line in Needs attention, with the reasons.
 12. **Older jobs** already at Client Handover or Ready to Invoice show from day one for missing photos, with who marked them read from the Activity log. The site report is only counted for work after 17 Dec 2026.
@@ -44,26 +44,27 @@
 
 **Not in this:** the Ask the crew button on the invoice panels and the first time score (item 182, next, reads the same table; check its plan against this first), knowing someone drove off without clocking out (no location tracking, item 6), any change to prices, stock or invoices.
 
-**Migration (number picked at build; SQL shown to Cooper before it runs on production):** table `job_wrapups` with an index on every foreign key, RLS (active staff read, no direct writes, "Active staff only"). Functions: `job_wrapup_state(project)` (the three lines), `job_wrapup_save(project, answer, reasons)` (checks on the server that nothing is missing without a reason, moves the stage and writes the record in one step; only for someone with a shift on the job in the last 18 hours, or whose bar it is), `job_wrapups_owing()` (own bars), `job_wrapups_missing()` (pricing roles). New column `site_reports.no_parts_reason`, saved in the same step as the report by `site_report_save`, which refuses a report with no parts and no reason. That function also takes stock and costs the job: only the reason is added, the stock and costing lines are not touched, and a page left open from before still gets a plain message, not a lost report. Triggers on `project_photos` and `site_reports` finish a waiting one. Safe to run twice.
+**Migration (number picked at build; SQL shown to Cooper before it runs on production):** table `job_wrapups` with an index on every foreign key, RLS (active staff read, no direct writes, "Active staff only"). Functions: `job_wrapup_state(project)` (the three lines), `job_wrapup_save(project, answer, reasons)` (checks on the server that nothing is missing without a reason, ends the shift, moves the stage and writes the record in one step, all or nothing; only for someone with a shift on the job in the last 18 hours, or whose bar it is), `job_wrapups_owing()` (own bars), `job_wrapups_missing()` (pricing roles). New column `site_reports.no_parts_reason`, saved in the same step as the report by `site_report_save`, which refuses a report with no parts and no reason. That function also takes stock and costs the job: only the reason is added, the stock and costing lines are not touched, and a page left open from before still gets a plain message, not a lost report. The lock is on the server too: a trigger on `time_entries` refuses the asked person ending an on-site shift on a job with a line still open; Admin edits and hours typed in later pass. Safe to run twice.
 
 **Done means**
-- As crew, clock out of a do and charge job with no photos, tap Complete: Photos is red and Mark complete is grey.
-- Add a photo and a site report with a part there: all three go green, Mark complete works, the job is at Client Handover or further.
+- As crew, clock out of a do and charge job with no photos, tap Complete: Photos is red and Clock out is grey.
+- Add a photo and a site report with a part there: all three go green, Clock out works, the job is at Client Handover or further.
 - Write a site report with No parts used ticked and no reason: it does not save and asks why. Type a reason: it saves, and the job's Site reports card shows it.
 - On another job tap Give a reason on Photos, type "Fault find only", mark complete: the office sees the reason on Home and on the job.
-- Tap Finish later: the hours are saved and a red bar is on Home and My Day. Add the photo from the bar: the bar goes and the job moves by itself.
+- With a line red, there is no way to clock out or switch job. Close the app and open it again: the checkpoint is back, still clocked in. Fill the lines ten minutes later: the shift ends at the time first tapped.
 - As sales, Home lists that job with who marked it, when, who was last on site and what is missing. As staff, the list is not there and the server refuses it.
-- Clock out as Not complete, and clock out as the second person on a job: both are as they are now.
+- Clock out as Not complete with no photo today: locked the same way. Clock out as the second person on the job: as it is now.
+- Type hours in Timesheets for a job nobody answered for: a red bar asks if it is finished.
 
 Touches: `public/project.html` (one line), `public/js/supabase-client.js` (the clock-out step calls the new file), `public/js/job-wrapup.js` (new, the checkpoint and the bars), `public/js/site-report.js`, `public/js/site-reports-list.js`, `public/js/home-attention.js`, `public/home.html`, `public/my-day.html`, one migration.
 
 Overlaps: items 197 and 202 (Cooper, building in `claude/optimistic-hopper-t6vejy`: `site-report.js`, `my-day.html`, `home.html`, the job page), items 204 to 208 (Cooper, building in `claude/amazing-bell-713nkd`: `home.html`, `home-attention.js`), item 165 (Jasper, building: `my-day.html`), item 169 (Jasper, on `staging`: `site-report.js`), item 198 (Jasper, not started: `site-report.js`), item 217 (Cooper: Home and the job page). Start once 197, 202 and 206 are on `staging`.
 
-Kind: feature into `staging`; migration yes; RLS yes (one new table); no prices, invoices or payroll. The function that saves a site report also takes stock, so a backup before the production migration even though its stock lines do not change.
+Kind: feature into `staging`; migration yes; RLS yes (one new table); no prices or invoices, and pay rules do not change, but it changes when a shift can be ended, so hours are checked closely. The function that saves a site report also takes stock, so a backup before the production migration even though its stock lines do not change.
 
-Size: large, 4 to 5 hours of chat build time, one PR.
+Size: large, 5 to 6 hours of chat build time, one PR.
 
-Test on staging: staff@staging.test on a phone clocks in and out of a do and charge job, taps Complete, then tries a reason and Finish later; sales@staging.test opens Home and the job. No keys needed (typing the report works without AI).
+Test on staging: staff@staging.test on a phone clocks in and out of a do and charge job, taps Complete, then tries a reason, and closing the app part way; sales@staging.test opens Home and the job. No keys needed (typing the report works without AI).
 
 Simpler: the office no longer opens each job to see what is missing or rings around to find who was there. The crew no longer have to remember photos. Adds one manual step, typing a reason, because the app cannot know why there are no photos or materials.
 
