@@ -51,7 +51,7 @@
   const listSeg = (on, lists = T.LISTS) => seg('list', Object.entries(lists), on);
   const kindSeg = (on, quote) => seg('kind', Object.entries(T.KINDS).filter(([k]) => k !== 'quote' || quote || on === 'quote'), on);
   const box = (tag, name, attrs, value = '') => `<div class="tk-say">${tag === 'textarea' ? `<textarea ${attrs} rows="1" data-f="${name}" data-no-writing-help>${escapeHtml(value)}</textarea>` : `<input ${attrs} data-f="${name}" autocomplete="off" enterkeyhint="done" />`}
-    <button type="button" class="secondary" data-mic="${name}" title="Say it" aria-label="Say it">${MIC}</button><button type="button" class="secondary" data-cam="${name}" title="Photo of a label" aria-label="Photo of a label">${CAM}</button></div>`;
+    <button type="button" class="secondary" data-mic="${name}" title="Say it" aria-label="Say it">${MIC}</button><button type="button" class="secondary" data-cam="${name}" title="Photo of a label" aria-label="Photo of a label">${CAM}</button></div>${name === 'sub' ? '<div class="tk-pick"><button type="button" class="tk-link" data-pick aria-expanded="false">Pick from a list &#9662;</button><div data-tiles hidden></div></div>' : ''}`;
   const tick = (attrs, text, on) => `<label class="tk-tick"><input type="checkbox" ${attrs} ${on ? 'checked' : ''} /> <span>${text}</span></label>`;
   const REPEATS = [['', 'Never'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
   const repeats = (on) => `<label>Repeats</label><select data-f="recurrence">${REPEATS.map(([v, l]) => `<option value="${v}" ${v === (on || '') ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -101,6 +101,24 @@
       await loadJsOnce('/js/say-it.js?v=1', () => !!window.sayIt);
       sayIt(mic, { onText: heard, onError: fail });
     } catch (err) { mic.addEventListener('click', () => fail(friendlyError(err))); }
+  }
+  // Pick from a list (item 202): the gear tiles write a line to bring, "2 lengths of 25 mm solar conduit".
+  // Words only: Stock is not looked at or changed.
+  function wirePick(el, take, fail) {
+    const btn = el.querySelector('[data-pick]'), at = el.querySelector('[data-tiles]');
+    let drawn = false;
+    btn.addEventListener('click', async () => {
+      try {
+        if (!drawn) {
+          await loadJsOnce('/js/gear-tiles.js?v=1', () => !!window.gearTiles);
+          await gearTiles.ready();
+          if (!drawn) gearTiles.list(at, { stock: () => null, add: ({ text }) => take(text) });
+          drawn = true;
+        }
+        at.hidden = !at.hidden;
+        btn.setAttribute('aria-expanded', String(!at.hidden));
+      } catch (err) { fail(friendlyError(err)); }
+    });
   }
   // Said on a subtask box: [{ text, list }]. With no key or signal the words are only split at the commas.
   async function sortSubs(said) {
@@ -263,6 +281,7 @@
       heard: async (words) => addSubs((await sortSubs(words)).map((x) => ({ text: x.text, list: x.list === 'onsite' ? 'step' : x.list }))),
       read: (label) => addSubs([{ text: label }]),
     });
+    wirePick(el, (text) => addSubs([{ text, list: 'leaving' }]), say);
 
     // ---- saving ----
     // The task and its subtasks go in together, all or nothing. stay: the screen is left open for the next
@@ -499,7 +518,7 @@
       const same = drawn === id;
       const at = same && el.contains(document.activeElement) && document.activeElement.dataset.f;
       const typed = same ? ['title', 'notes', 'due'].map((k) => [k, f(k)]).filter(([, box]) => box.value !== box.defaultValue).map(([k, box]) => [k, box.value]) : [];
-      const live = same ? ['.tk-say', '.tk-photo'].map((k) => [k, el.querySelector(k)]).filter(([, box]) => box) : [];
+      const live = same ? ['.tk-say', '.tk-photo', '.tk-pick'].map((k) => [k, el.querySelector(k)]).filter(([, box]) => box) : [];
       const scroll = same ? el.scrollTop : 0;
       const parent = T.parentOf(store, t), kids = T.kidsOf(store, t.id);
       const tops = store.tasks.filter((x) => !x.parent_task_id && x.id !== t.id).sort(T.sort);
@@ -555,6 +574,7 @@
       el.querySelector('.tk-more').addEventListener('toggle', (e) => { more = e.target.open; });
       if (f('sub')) {
         if (!sayWired) wireSay(el, 'sub', { fail: say, heard: async (words) => { const to = id; await addSubsOrSay(await sortSubs(words), to); }, read: (label) => addSubsOrSay([{ text: label }]) });
+        if (!sayWired) wirePick(el, (text) => addSubsOrSay([{ text, list: 'leaving' }], id), say);
         T.wire(el.querySelector('[data-kids]'), getStore, openKid, () => { draw(); edited(); });
       }
       if (f('job')) {

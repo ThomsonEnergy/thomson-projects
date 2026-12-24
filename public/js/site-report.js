@@ -5,8 +5,9 @@
 //   openSiteReportPanel({ projectId, jobLabel, reportDate, onDone, gear })
 //     gear: opened from Gear used on the job page (item 197): part 2 first, parts 1 and 3 folded, Save and
 //     keep adding (what Later does: kept on this phone for clock-out) and a one second hold to save it.
-//     Say it (a recording, turned into words by netlify/functions/site-report-read.js) or type it,
-//     then "Sort it out" fills the three parts; the person checks them and saves. Each used line has
+//     Say it (js/say-it.js) or type it, then "Sort it out" (netlify/functions/site-report-read.js) fills the
+//     three parts; the person checks them and saves. Part 2 has its own box, Say it, Photo and tiles
+//     (item 202, js/gear-tiles.js): all of them end in addLine, and only what is not clear is asked. Each used line has
 //     its own place: a van, the Warehouse or Bought for this job. A part not in Stock is a name and a
 //     number. "Left there?" is only asked when the app has a count of that part at that place, and
 //     cable from Stock asks which drum, as before. A photo of the label adds a part (js/stock-scan.js).
@@ -57,8 +58,8 @@ async function maybeAskSiteReport(entry, project) {
   // Gear added with Gear used and not saved yet is always asked about, or it would never be costed (item 197).
   // It is kept under the day it was added: a shift ended after midnight or the next morning asks for that day.
   const waiting = (d) => {
-    const { lines = [], low = [], kept, work, left } = lsGet(siteReportDraftKey(entry.project_id, d), null) || {};
-    return lines.length > 0 || low.length > 0 || !!(kept && (work || left));
+    const { lines = [], low = [], asks = [], gearText, kept, work, left } = lsGet(siteReportDraftKey(entry.project_id, d), null) || {};
+    return lines.length > 0 || low.length > 0 || asks.length > 0 || !!gearText || !!(kept && (work || left));
   };
   const today = sydneyDateKey(new Date()), began = entry.clock_in ? sydneyDateKey(new Date(entry.clock_in)) : today;
   const day = waiting(began) ? began : today;
@@ -85,7 +86,7 @@ async function openSiteReportPanel({ projectId, jobLabel, reportDate, onDone, ge
 async function siteReportPanel({ projectId, jobLabel, reportDate, onDone, gear }) {
   const day = reportDate || sydneyDateKey(new Date());
   const { data: { user } } = await supabaseClient.auth.getUser();
-  await Promise.all([loadStockKinds(), gear && loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function')]);
+  await Promise.all([loadStockKinds(), loadJsOnce('/js/say-it.js?v=1', () => !!window.sayIt), loadJsOnce('/js/gear-tiles.js?v=1', () => !!window.gearTiles).then(() => gearTiles.ready()), gear && loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function')]);
   const [vehicles, { data: materials }, { data: mine }, { data: others }] = await Promise.all([
     stockVehicles(),
     supabaseClient.from('materials').select('id, name, is_consumable, pack_label, needs_price, kind, pack_qty').order('name'),
@@ -109,7 +110,6 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone, gear }
   // The stock place a line goes to when nobody said where it came from: my van, else the last one used.
   const homeKey = myVanKey || (places.some(p => p.key === savedKey) ? savedKey : 'w');
   let placeKey = homeKey;
-  const recent = lsGet(SITE_REPORT_RECENT_KEY, []);
   const counts = {};   // place key -> { material id: count }
   async function countsAt(key) {
     const p = placeOf(key);
@@ -121,6 +121,9 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone, gear }
   // A used line: { materialId, newName, name, qty, unit, place, left, leftTouched, check }
   // plus, for cable out of Stock: { cable: true, unitId, drumLeft, pending } (pending: drum not picked yet).
   let lines = [];
+  // A part said or typed that is not clear yet (size, cores, how many, which one): { words, name, materialId,
+  // type, picks, qty, unit, place }. It is asked about under the box, and is a line once it is answered.
+  let asks = [];
   let savedReport = null;   // set once the report has saved, so nothing saves twice
   const low = new Set();
   const draft = lsGet(siteReportDraftKey(projectId, day), null);
@@ -147,15 +150,22 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone, gear }
     <div id="sr-ask"></div>`;
   const part2 = `
     <label style="margin-top:14px;">2. What did you use?</label>
-    <div id="sr-places" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;"></div>
-    <input id="sr-search" placeholder="Type the part: it does not have to be in Stock" autocomplete="off" />
+    <textarea id="sr-search" rows="2" data-no-writing-help placeholder="Type it how you would say it, e.g. 18 m of 6 mm 4 core, two 20 amp RCBOs" autocomplete="off" style="min-height:0;"></textarea>
     <div id="sr-results"></div>
-    <button type="button" class="secondary" id="sr-photo" style="width:100%; margin-top:6px; ${bigBtn}">&#128247; Or take a photo of the label</button>
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button type="button" id="sr-gear-say" style="flex:1; justify-content:center; min-height:52px; font-size:16px;">&#127908; Say it</button>
+      <button type="button" id="sr-photo" style="flex:1; justify-content:center; min-height:52px; font-size:16px;">&#128247; Photo</button>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; margin-top:8px;"><span class="subtitle" style="margin:0; flex:none;">From</span><div id="sr-places" style="flex:1; display:flex; gap:6px; flex-wrap:wrap;"></div></div>
+    <div id="sr-gear-msg"></div>
+    <div id="sr-asks"></div>
     ${gear ? '<h3 id="sr-so-far" style="margin:14px 0 0; font-size:15px;">On the report so far</h3>' : ''}
     <div id="sr-lines" style="margin-top:8px;"></div>
     <label id="sr-none-row" style="display:flex; align-items:center; gap:8px; font-weight:400; min-height:44px;">
       <input type="checkbox" id="sr-none" style="width:22px; height:22px;" /> No parts used
     </label>
+    <details id="sr-tiles" style="border-top:1px solid var(--border); border-bottom:1px solid var(--border);"><summary style="display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:48px; cursor:pointer; font-size:15px;">Or pick from a list<span class="subtitle" style="margin:0;">Conduit, cable, RCBO... &#9662;</span></summary>
+      <div style="padding-bottom:12px;"></div></details>
     ${consumables.length ? `
     <details style="margin-top:4px;"><summary class="subtitle" style="cursor:pointer;">Anything running low? (zip ties, saddles, tape...)</summary>
       <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
@@ -187,10 +197,10 @@ ${part3}
   const q = (sel) => overlay.querySelector(sel);
   const msg = (html) => { q('#sr-msg').innerHTML = html ? `<div class="error-box">${html}</div>` : ''; };
   const close = async (result) => { overlay.remove(); openSiteReportPanel.open = false; if (onDone) await onDone(result || null); };
-  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, none: q('#sr-none').checked, low: [...low], kept }); // kept: something was put on it from Gear used
+  const saveDraft = () => lsSet(siteReportDraftKey(projectId, day), { clientId, work: q('#sr-work').value, left: q('#sr-left').value, lines, asks, gearText: q('#sr-search').value.trim(), gearWait, none: q('#sr-none').checked, low: [...low], kept }); // kept: something was put on it from Gear used
 
   function renderPlaces() {
-    q('#sr-places').innerHTML = places.map(p => `<button type="button" class="${p.key === placeKey ? '' : 'secondary'} sr-place" data-key="${escapeHtml(p.key)}" style="${bigBtn} flex:1 1 30%;">${escapeHtml(p.label)}</button>`).join('');
+    q('#sr-places').innerHTML = places.map(p => `<button type="button" class="${p.key === placeKey ? '' : 'secondary'} sr-place" data-key="${escapeHtml(p.key)}" style="${bigBtn} flex:1 1 28%; justify-content:center; text-align:center; padding:6px; font-size:13px;">${escapeHtml(p.label)}</button>`).join('');
     q('#sr-places').querySelectorAll('.sr-place').forEach(b => b.addEventListener('click', () => { placeKey = b.dataset.key; renderPlaces(); q('#sr-photo').style.display = placeOf(placeKey).source === 'bought' ? 'none' : ''; }));
   }
 
@@ -216,39 +226,103 @@ ${part3}
     const found = lines.find(l => !l.cable && l.place === place && (m ? l.materialId === m.id : !l.materialId && l.name.toLowerCase() === String(newName).toLowerCase()));
     if (found) { found.qty += qty || 1; found.leftTouched = false; return found; }
     lines.push({ materialId: m ? m.id : null, newName: m ? null : newName, name: m ? m.name : newName, qty: qty || 1, unit: m && m.kind === 'cable' ? 'm' : unit, place, left: null, leftTouched: false, check });
-    if (m) lsSet(SITE_REPORT_RECENT_KEY, [m.id, ...recent.filter(id => id !== m.id)].slice(0, 10));
+    if (m) lsSet(SITE_REPORT_RECENT_KEY, [m.id, ...lsGet(SITE_REPORT_RECENT_KEY, []).filter(id => id !== m.id)].slice(0, 10));
     return lines[lines.length - 1];
   }
 
+  // A part tapped in the list, picked on the tiles or answered: always one addLine, then the drum if it needs one
+  async function addPart({ materialId = null, newName = null, qty = 1, unit = '', place }) {
+    const line = await addLine({ materialId, newName, qty, unit, place });
+    if (line.pending && !(await pickDrum(line))) lines = lines.filter(l => l !== line);
+    redrawTiles();
+    await renderLines();
+  }
+  const gearOpts = {
+    stock: () => allMats, counts: countsAt, place: () => placeKey, places: () => places, add: addPart,
+    onReport: () => lines.filter(l => l.materialId).map(l => l.materialId),
+    recent: () => lsGet(SITE_REPORT_RECENT_KEY, []).map(id => matById(id)).filter(m => m && !m.is_consumable).slice(0, 5),
+  };
+  let redrawTiles = () => {};
+
+  // The gear box: Stock items that match as it is typed, and one button that adds what is there
   function renderResults(text) {
     const el = q('#sr-results');
     const query = text.trim().toLowerCase();
-    const list = query.length < 2
-      ? recent.map(id => matById(id)).filter(m => m && !m.is_consumable).slice(0, 5)
-      : allMats.filter(m => matchesAllWords(m.name, query)).slice(0, 8);
+    if (query.length < 2) { el.innerHTML = ''; return; }
+    const list = allMats.filter(m => matchesAllWords(m.name, query)).slice(0, 6);
     const exact = allMats.some(m => m.name.toLowerCase() === query);
-    const addNew = query.length >= 2 && !exact
-      ? `<button type="button" class="sr-new" style="text-align:left; ${bigBtn}">+ Add &ldquo;${escapeHtml(text.trim())}&rdquo;${list.length ? '' : ' (not in Stock yet, that is fine)'}</button>` : '';
-    el.innerHTML = (list.length || addNew) ? `${query.length < 2 ? '<p class="subtitle" style="font-size:12px; margin:6px 0 2px;">Recent</p>' : ''}
-      <div style="display:flex; flex-direction:column; gap:4px; margin-top:4px;">
-        ${list.map(m => `<button type="button" class="secondary sr-pick" data-id="${m.id}" style="text-align:left; ${bigBtn}">${escapeHtml(m.name)}</button>`).join('')}${addNew}
-      </div>` : '';
-    const picked = async (args) => {
-      const line = await addLine(args);
-      if (line.pending && !(await pickDrum(line))) lines = lines.filter(l => l !== line);
-      q('#sr-search').value = ''; renderResults(''); await renderLines();
-    };
-    el.querySelectorAll('.sr-pick').forEach(b => b.addEventListener('click', () => picked({ materialId: b.dataset.id })));
+    el.innerHTML = `<div style="display:flex; flex-direction:column; gap:4px; margin-top:4px;">
+        ${list.map(m => `<button type="button" class="secondary sr-pick" data-id="${m.id}" style="text-align:left; ${bigBtn}">${escapeHtml(m.name)}</button>`).join('')}
+        ${exact ? '' : `<button type="button" class="sr-new" style="text-align:left; ${bigBtn}">+ Add ${onePart(text) ? `&ldquo;${escapeHtml(text.trim())}&rdquo;${list.length || gearWords.typeOf(text) ? '' : ' (not in Stock yet, that is fine)'}` : 'what I typed'}</button>`}
+      </div>`;
+    const emptied = () => { q('#sr-search').value = ''; renderResults(''); };
+    el.querySelectorAll('.sr-pick').forEach(b => b.addEventListener('click', () => { emptied(); addPart({ materialId: b.dataset.id, place: placeKey }); }));
     const nb = el.querySelector('.sr-new');
-    if (nb) nb.addEventListener('click', () => picked({ newName: text.trim() }));
+    if (nb) nb.addEventListener('click', addTyped);
+  }
+  // One part's name and nothing else ("weatherproof enclosure"): it goes on as typed, the way it always has
+  const onePart = (text) => { const parts = gearWords.split(text); return parts.length === 1 && !parts[0].qty; };
+
+  // What is in the box, onto the report. Words the tiles know are read here; anything else goes to the same
+  // sorter as part 1, and only the parts it finds are used. No signal: the words stay, and go in when it is back.
+  let gearWait = !!(draft && draft.gearWait), sorting = false;
+  async function addTyped() {
+    const box = q('#sr-search'), said = box.value.trim();
+    if (!said || sorting || savedReport) return;
+    const parts = gearWords.split(said), place = placeKey;
+    const gearMsg = (html) => { q('#sr-gear-msg').innerHTML = html ? `<div class="warning-box" style="margin-top:8px; font-size:13px;">${html}</div>` : ''; };
+    sorting = true; box.readOnly = true; gearMsg('');
+    const btn = q('#sr-results .sr-new');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sorting...'; }
+    try {
+      let found;
+      const known = gearWords.clear(parts);
+      if (known) found = gearWords.settle(parts.map(p => ({ name: p.words, material_id: null, quantity: p.qty, unit: p.unit, source: 'unknown' })), said, allMats);
+      else if (onePart(said) && !parts[0].type) found = [{ materialId: null, name: said, type: null, picks: {}, qty: 1, unit: '', source: 'unknown' }];
+      else {
+        const { report } = await siteReportCall({ action: 'sort', projectId, said });
+        if (!report.used.length) { gearMsg('Could not find a part in that. Say what it is and how many, or pick it from the list.'); return; }
+        found = gearWords.settle(report.used, said, allMats);
+      }
+      for (const u of found) {
+        const ask = { ...u, words: gearWords.titled(u, known), place: u.source === 'bought' ? 'b' : u.source === 'warehouse' ? 'w' : place };
+        const as = await gearTiles.settled(ask, gearOpts);
+        if (as) await addLine({ ...as, qty: ask.qty, unit: ask.type === 'cable' ? 'm' : ask.unit, place: ask.place });
+        else asks.push(ask);
+      }
+      gearWait = false;
+      box.value = '';
+      redrawTiles(); renderAsks();
+      await renderLines();
+    } catch (err) {
+      gearWait = !navigator.onLine || err instanceof TypeError;
+      gearMsg(gearWait ? 'No signal: your words are kept here and go on by themselves when it is back. The list below works without it.' : `${escapeHtml(friendlyError(err))} Your words are still in the box. Tap the part, or pick it from the list.`);
+      saveDraft();
+    } finally {
+      sorting = false; box.readOnly = false;
+      renderResults(box.value);
+    }
+  }
+  const backOnline = () => { if (!overlay.isConnected) window.removeEventListener('online', backOnline); else if (gearWait) addTyped(); };
+  window.addEventListener('online', backOnline);
+
+  function renderAsks() {
+    q('#sr-asks').innerHTML = '';
+    asks.forEach(ask => {
+      const el = document.createElement('div');
+      q('#sr-asks').append(el);
+      const gone = async () => { asks = asks.filter(a => a !== ask); el.remove(); await renderLines(); };
+      gearTiles.card(el, ask, { ...gearOpts, places: null, drop: gone, add: async (as) => { await addPart({ ...as, place: ask.place }); await gone(); } });
+    });
   }
 
   async function renderLines() {
     const el = q('#sr-lines');
-    q('#sr-none-row').style.display = lines.length ? 'none' : 'flex';
-    if (q('#sr-nothing')) q('#sr-nothing').style.display = lines.length ? 'none' : ''; // it would throw the gear away
+    const some = lines.length || asks.length;
+    q('#sr-none-row').style.display = some ? 'none' : 'flex';
+    if (q('#sr-nothing')) q('#sr-nothing').style.display = some ? 'none' : ''; // it would throw the gear away
     if (q('#sr-so-far')) q('#sr-so-far').hidden = !lines.length;
-    if (lines.length) q('#sr-none').checked = false;
+    if (some) q('#sr-none').checked = false;
     for (const l of lines) await countsAt(l.place);
     el.innerHTML = lines.map((l, i) => {
       const p = placeOf(l.place);
@@ -333,7 +407,7 @@ ${part3}
       for (const u of report.used) {
         const place = u.source === 'bought' ? 'b' : u.source === 'warehouse' ? 'w' : homeKey;
         const matId = u.material_id || (allMats.find(m => m.name.toLowerCase() === u.name.toLowerCase()) || {}).id || null;
-        const already = lines.some(l => (matId ? l.materialId === matId : l.name.toLowerCase() === u.name.toLowerCase()));
+        const already = lines.some(l => (matId && l.materialId === matId) || l.name.toLowerCase() === u.name.toLowerCase() || gearWords.same(u.name, l.name, said));
         if (!already) await addLine({ materialId: matId, newName: matId ? null : u.name, qty: u.quantity || 1, unit: u.unit, place, check: !u.quantity });
       }
       q('#sr-ask').innerHTML = report.ask.length
@@ -346,81 +420,33 @@ ${part3}
     }
   }
 
-  // ---- Say it: record, turn into words, then sort ----
-  let rec = null;
-  async function stopRecording() {
-    const r = rec; rec = null;
-    clearInterval(r.timer);
-    const blob = await new Promise(resolve => { r.recorder.onstop = () => resolve(new Blob(r.chunks, { type: r.type || 'audio/webm' })); try { r.recorder.stop(); } catch (e) { resolve(null); } });
-    r.stream.getTracks().forEach(t => t.stop());
-    return blob && blob.size ? { blob, type: r.type || 'audio/webm' } : null;
-  }
-  q('#sr-say').addEventListener('click', async () => {
-    const btn = q('#sr-say');
-    if (rec) {
-      btn.disabled = true; btn.textContent = 'Listening back...';
-      try {
-        const audio = await stopRecording();
-        if (!audio) throw new Error('Nothing was recorded. Try again, or type it.');
-        const ext = audio.type.includes('mp4') ? 'm4a' : audio.type.includes('ogg') ? 'ogg' : 'webm';
-        const path = `site-report-audio/${user.id}/${Date.now()}.${ext}`;
-        const { error } = await supabaseClient.storage.from('project-documents').upload(path, audio.blob, { contentType: audio.type });
-        if (error) throw error;
-        const { id } = await siteReportCall({ action: 'listen', path });
-        let text = null;
-        for (let i = 0; i < 60 && text == null; i++) {
-          await new Promise(r => setTimeout(r, 2000));
-          const heard = await siteReportCall({ action: 'heard', id, path });
-          if (heard.status === 'done') text = heard.text;
-        }
-        if (text == null) throw new Error('That took too long. Try again, or type it.');
-        if (!text) throw new Error('Could not hear anything. Try again, or type it.');
-        const ta = q('#sr-work');
-        ta.value = [ta.value.trim(), text].filter(Boolean).join(' ');
-        saveDraft();
-        await sortItOut();
-      } catch (err) {
-        msg(escapeHtml(friendlyError(err)));
-      } finally {
-        btn.disabled = false; btn.innerHTML = '&#127908; Say it'; btn.classList.add('secondary');
-      }
-      return;
-    }
-    if (!navigator.mediaDevices || !window.MediaRecorder) { msg('This phone cannot record here. Use the microphone on the keyboard, or type it.'); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
-      const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
-      rec = { stream, recorder, type, chunks: [], started: Date.now() };
-      recorder.ondataavailable = (e) => { if (e.data && e.data.size) rec && rec.chunks.push(e.data); };
-      recorder.start(1000);
-      msg('');
-      btn.classList.remove('secondary');
-      const tick = () => { const s = Math.round((Date.now() - rec.started) / 1000); btn.textContent = `Stop (${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})`; if (s >= 180) btn.click(); };
-      tick(); rec.timer = setInterval(tick, 1000);
-    } catch (err) {
-      msg('Could not use the microphone. Allow microphone access for this app in the phone settings, or type it.');
-    }
-  });
+  // ---- Say it: the words go in the box, then they are sorted ----
+  const heard = (box, then) => async (text) => { box.value = [box.value.trim(), text].filter(Boolean).join(' '); saveDraft(); await then(); };
+  sayIt(q('#sr-say'), { wide: true, onError: (why) => msg(escapeHtml(why)), onText: heard(q('#sr-work'), sortItOut) });
+  sayIt(q('#sr-gear-say'), { wide: true, onError: (why) => msg(escapeHtml(why)), onText: heard(q('#sr-search'), addTyped) });
+  const talking = () => ['#sr-say', '#sr-gear-say'].some(id => q(id).classList.contains('on') || q(id).disabled);
 
   // ---- wiring ----
   if (draft) {
     q('#sr-work').value = draft.work || ''; q('#sr-left').value = draft.left || '';
     lines = (draft.lines || []).filter(l => !l.materialId || matById(l.materialId)).filter(l => places.some(p => p.key === l.place));
-    q('#sr-none').checked = !!draft.none && !lines.length;
+    asks = (draft.asks || []).filter(a => places.some(p => p.key === a.place) && (!a.materialId || matById(a.materialId)));
+    q('#sr-search').value = draft.gearText || '';
+    q('#sr-none').checked = !!draft.none && !lines.length && !asks.length;
     overlay.querySelectorAll('.sr-low').forEach(b => { if ((draft.low || []).includes(b.dataset.id)) { low.add(b.dataset.id); b.classList.remove('secondary'); } });
   }
-  renderPlaces(); renderResults(''); await renderLines();
+  redrawTiles = gearTiles.list(q('#sr-tiles > div'), gearOpts);
+  renderPlaces(); renderResults(q('#sr-search').value); renderAsks(); await renderLines();
   q('#sr-photo').style.display = placeOf(placeKey).source === 'bought' ? 'none' : '';
-  q('#sr-search').addEventListener('input', (e) => renderResults(e.target.value));
+  q('#sr-search').addEventListener('input', (e) => { gearWait = false; q('#sr-gear-msg').innerHTML = ''; renderResults(e.target.value); saveDraft(); });
+  q('#sr-search').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); addTyped(); } });
+  if (gearWait && navigator.onLine) addTyped();
   q('#sr-work').addEventListener('input', saveDraft);
   q('#sr-left').addEventListener('input', saveDraft);
   q('#sr-none').addEventListener('change', saveDraft);
   q('#sr-sort').addEventListener('click', sortItOut);
   q('#sr-later').addEventListener('click', async () => {
-    if (gear && !savedReport && q('#sr-search').value.trim()) { msg('Tap the part in the list to add it, or clear what you typed.'); return; }
-    if (rec) await stopRecording();
-    if (gear && !savedReport && (lines.length || low.size || q('#sr-work').value.trim() || q('#sr-left').value.trim())) showToast('Kept on this phone. It is on your Site report when you clock out.');
+    if (gear && !savedReport && (lines.length || asks.length || q('#sr-search').value.trim() || low.size || q('#sr-work').value.trim() || q('#sr-left').value.trim())) showToast('Kept on this phone. It is on your Site report when you clock out.');
     close(savedReport);
   });
   const nothing = q('#sr-nothing');
@@ -449,7 +475,10 @@ ${part3}
   const save = async () => {
     const btn = q('#sr-save');
     if (!savedReport) {
-      if (rec) { msg('Tap Stop on the recording first.'); return; }
+      if (talking()) { msg('Tap Stop on the recording first.'); return; }
+      if (sorting) { msg('Still sorting what you typed. Try again in a moment.'); return; }
+      if (asks.length) { msg(`Finish ${escapeHtml(asks[0].words)} in part 2, or take it off.`); q('#sr-asks').scrollIntoView({ block: 'center' }); return; }
+      if (q('#sr-search').value.trim()) { msg('Part 2 still has words that are not on the report. Tap + Add, or clear them.'); q('#sr-search').focus(); return; }
       if (!q('#sr-work').value.trim()) { msg('Say or type what you did (part 1).'); if (gear) q('#sr-fold-1').open = true; q('#sr-work').focus(); return; }
       if (!lines.length && !q('#sr-none').checked) { msg('Add what you used (part 2), or tick No parts used.'); return; }
       for (const l of lines) {

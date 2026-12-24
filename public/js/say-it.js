@@ -1,7 +1,9 @@
-// Say it (item 201): one tap records, the next stops it and turns it into words. Used by js/task-panel.js.
-//   sayIt(btn, { onText, onError })   makes btn the microphone: onText(words) once they are
+// Say it (item 201): one tap records, the next stops it and turns it into words. Used by js/task-panel.js
+// and the two in js/site-report.js.
+//   sayIt(btn, { onText, onError, wide })   makes btn the microphone: onText(words) once they are
 //       read back, onError(message) when it could not be. While it records the button counts up; it
 //       stops by itself after three minutes, and drops the recording if the button leaves the page.
+//       wide: a button with room for words, so it says Stop (0:05), then Listening back...
 // The recording goes in the private project-documents bucket under site-report-audio/<user>/ and is
 // read back by /.netlify/functions/site-report-read (AssemblyAI), the same as the Site report.
 (function () {
@@ -35,7 +37,7 @@
     throw new Error('That took too long. Try again, or type it.');
   }
 
-  window.sayIt = function sayIt(btn, { onText, onError }) {
+  window.sayIt = function sayIt(btn, { onText, onError, wide = false }) {
     const face = btn.innerHTML;
     let rec = null;
     const quiet = () => { clearInterval(rec.timer); rec.stream.getTracks().forEach((t) => t.stop()); btn.classList.remove('on'); };
@@ -52,7 +54,8 @@
       const tick = () => {
         if (!btn.isConnected) { quiet(); recorder.stop(); rec = null; return; }
         const s = Math.round((Date.now() - rec.from) / 1000);
-        btn.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        const time = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        btn.textContent = wide ? `Stop (${time})` : time;
         if (s >= LONGEST) btn.click();
       };
       tick();
@@ -63,7 +66,7 @@
       await new Promise((ok) => { r.recorder.onstop = ok; try { r.recorder.stop(); } catch (err) { ok(); } });
       quiet();
       rec = null;
-      btn.textContent = '...';
+      btn.textContent = wide ? 'Listening back...' : '...';
       const blob = new Blob(r.chunks, { type: r.type });
       if (!blob.size) throw new Error('Nothing was recorded. Try again, or type it.');
       return toWords(blob, r.ext);
