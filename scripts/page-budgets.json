@@ -27,7 +27,7 @@
     "login.html": 680960,
     "logs.html": 660480,
     "meetings.html": 737280,
-    "my-day.html": 727040,
+    "my-day.html": 732160,
     "new-project.html": 721920,
     "onboarding.html": 686080,
     "ops.html": 665600,
@@ -62,7 +62,7 @@
     "support.html": 665600,
     "tasks.html": 675840,
     "team.html": 706560,
-    "timesheets.html": 768000,
+    "timesheets.html": 783360,
     "tools.html": 675840,
     "vehicle-stock.html": 665600
   }

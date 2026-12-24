@@ -34,8 +34,37 @@ a.sched-item:hover .sched-what { color: var(--accent); }
 .ha-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
 .ha-head h3 { font-size: 13px; margin: 16px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .ha-view { font-size: 12px; }
-.ha-tick { flex: none; }
 .action-item > span:first-child { flex: 1; min-width: 0; }
+
+/* Tags to answer (js/home-tags.js): the oldest three, side by side on a laptop; More scrolls inside the box */
+#home-tags:empty { display: none; }
+#home-tags { flex: none; margin: 0 0 12px; border: 1.5px solid #e0a80d; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, #eab308 16%, var(--surface)); }
+.tg-head { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 0 12px; background: #eab308; color: #1c1917; font-size: 14px; }
+.tg-dots { flex: 1; display: flex; gap: 10px; font-size: 13px; font-weight: 700; }
+.tg-dots span { display: inline-flex; align-items: center; gap: 4px; }
+.tg-dots i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; box-sizing: border-box; }
+.tg-more { background: none; color: #1c1917; border: 0; margin: 0 -12px 0 0; padding: 0 12px; min-height: 34px; font-size: 13px; font-weight: 700; }
+.tg-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#home-tags:not(.open) .tg-row:nth-child(n+4) { display: none; }
+#home-tags.open .tg-list { max-height: 248px; overflow-y: auto; }
+.tg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; padding: 5px 8px 5px 12px; border-bottom: 1px solid color-mix(in srgb, #eab308 45%, transparent); transition: opacity .2s, transform .2s; }
+.tg-row:last-child, #home-tags:not(.open) .tg-row:nth-child(3) { border-bottom: 0; }
+.tg-row.gone { opacity: 0; transform: translateX(24px); }
+.tg-days { flex: none; min-width: 52px; text-align: center; border-radius: 7px; padding: 3px 6px; font-size: 12px; font-weight: 700; box-sizing: border-box; }
+.tg-words { flex: 1; min-width: 0; color: var(--text); text-decoration: none; }
+.tg-words b, .tg-words small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-words b { font-size: 14px; line-height: 1.35; }
+.tg-words small { font-size: 12px; color: var(--muted); }
+#home-tags.open .tg-words b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#home-tags .tg-row.on .tg-words b { white-space: pre-wrap; display: block; overflow-wrap: anywhere; max-height: 9em; overflow-y: auto; }
+.tg-row button { margin: 0; width: auto; flex: none; padding: 6px 12px; }
+.tg-row .tg-like { padding: 6px 8px; margin-right: -4px; }
+.tg-form { flex: 1 0 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; margin: 0; }
+.tg-form .tg-text { min-width: 0; margin: 0; }
+.tg-form .tg-none { background: none; border: 0; color: var(--link); text-decoration: underline; font-weight: 400; font-size: 13px; padding: 6px 0; grid-column: 1 / -1; justify-self: start; }
+.tg-msg:empty { display: none; }
+.tg-msg { grid-column: 1 / -1; font-size: 13px; color: var(--red); }
+@media (prefers-reduced-motion: reduce) { .tg-row { transition: none; } }
 
 /* Company feed: room above each comment (the rest of its look is in js/feed.js) */
 .feed-comment { padding-top: 8px; }
@@ -54,6 +83,7 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   .home .page-cols { display: flex; flex-direction: column; gap: 8px; }
   .home .page-col { display: contents; }
   .home .page-cols .card, .quick-nav, #daily-quote { margin: 0; }
+  #job-today { order: 1; } /* Before you leave: between the clock and Gear arrived */
   .home-shorts { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 8px; order: 1; } /* Gear arrived and the pencil, the tiles under them */
   .home-shorts-head { display: contents; }
   #gear-arrived-btn { margin: 0; justify-content: center; }
@@ -62,6 +92,15 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   #waiting-card { order: 2; padding: 10px 14px; }
   #daily-quote { order: 90; padding: 4px 2px 0; }
 
+  #home-tags { margin-bottom: 8px; }
+  .tg-list { grid-template-columns: minmax(0, 1fr); }
+  .tg-more { min-height: 40px; margin-block: -3px; }
+  .tg-row { padding-block: 3px; }
+  .tg-row button { min-height: 40px; }
+  .tg-row { gap: 4px 8px; padding-inline: 8px 6px; }
+  .tg-row .tg-like { min-width: 40px; justify-content: center; }
+  .tg-form .tg-text { font-size: 16px; min-height: 44px; }
+  #home-tags.open .tg-list { max-height: min(50vh, 340px); }
   .quick-nav a { padding: 7px 2px; font-size: 12px; line-height: 1.2; gap: 3px; min-height: 58px; }
 
   /* the job this person is on: one card */
@@ -97,7 +136,6 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   .ha-view { font-size: 0; }
   .ha-view::before { content: '\203A'; font-size: 22px; line-height: 1; color: var(--muted); }
   .ha-view::after { content: ''; position: absolute; inset: 0; }
-  .ha-tick { position: relative; z-index: 1; min-width: 44px; justify-content: center; }
 
   /* Waiting on us: two rows on screen, the rest one tap away */
   #waiting-card:not(.all) .action-item ~ .action-item ~ .action-item { display: none; }

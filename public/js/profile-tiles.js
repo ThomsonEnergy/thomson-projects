@@ -2,7 +2,7 @@
 // cards once settings.html has filled them. A licence that is missing, expired or asked for again is a red
 // count and named on the line. Links to a licence (the red "Add now" bar, "update your licence"
 // notifications, the staff profile) open that tile first; the page then goes to the row itself.
-// loadMyProfile in settings.html marks what it could not read in data-unread on #my-licence-rows.
+// loadMyProfile in js/my-details.js marks what it could not read in data-unread on #my-licence-rows.
 // Who calls it: settings.html. Needs js/page-tiles.js, and escapeHtml (js/supabase-client.js) by the
 // time a card has loaded. Fetches and writes nothing.
 (function () {
@@ -12,6 +12,7 @@
   const day = (ymd) => new Date(`${ymd}T12:00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
   const ORDER = [
     ['profile', 'My profile'],
+    ['contact', 'My address and emergency contact'],
     ['signature', 'My email signature'],
     ['rates', 'My pay rates'],
     ['leave', 'Your leave'],
@@ -51,6 +52,11 @@
     profile: read('profile', () => {
       const said = [byId('my-profile-mobile').value.trim() || 'No mobile number yet', byId('my-profile-signature').value.trim()];
       return { line: escapeHtml(said.filter(Boolean).join(', ')) };
+    }),
+    contact: read('contact', () => {
+      const who = byId('my-em-name').value.trim();
+      const where = [byId('my-address').value.trim(), byId('my-suburb').value.trim()].filter(Boolean).join(', ');
+      return { line: `${who ? `Emergency contact ${escapeHtml(who)}` : '<span style="color:var(--red)">No emergency contact yet</span>'}${where ? `, ${escapeHtml(where)}` : ''}` };
     }),
     signature() {
       const preview = byId('my-signature-preview').getAttribute('srcdoc');

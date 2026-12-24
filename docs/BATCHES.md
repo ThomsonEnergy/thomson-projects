@@ -15,7 +15,7 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 |---|---|---|---|---|---|---|
 | 171 | 171, 172 | `quote.html` | 8 to 9.5 h, long | Fable xhigh | 157 (Jasper) on `quote.html` | 58, 74, 113, 114, 137, 153 |
 | 174 | 174 |  | about 5 h | Fable xhigh |  | 1, 49, 74, 150, 212 |
-| 192 | 192 |  | 5.5 to 6 h | Fable xhigh | 197 (Cooper) on `job.css` |  |
-| 196 | 196 |  | 1.5 to 2 h | Opus high | 15 (Jasper) on `login.html`; 157 (Jasper) on `assets.html`; 206 (Cooper) on `home-attention.js` | 38, 74, 84, 87, 91, 148 +1 more |
-| 219 | 219 |  | 2 to 3 h | Opus xhigh | 165 (Jasper) on `my-day.html`; 197 (Cooper) on `job-tiles.css`; 205 (Cooper) on `my-day.html`; 206 (Cooper) on `home.html`; 208 (Cooper) on `home.html`; 217 (Cooper) on `my-day.html` | 74, 148, 154, 168, 198, 218 |
+| 192 | 192 |  | 5.5 to 6 h | Fable xhigh |  |  |
+| 196 | 196 |  | 1.5 to 2 h | Opus high | 15 (Jasper) on `login.html`; 157 (Jasper) on `assets.html` | 38, 74, 84, 87, 91, 148 +1 more |
+| 219 | 219 |  | 2 to 3 h | Opus xhigh | 165 (Jasper) on `my-day.html`; 217 (Cooper) on `my-day.html` | 74, 148, 154, 168, 198, 218 |
 <!-- batches:end -->

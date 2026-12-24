@@ -72,18 +72,24 @@ async function scopedProjects(admin, scope) {
 }
 
 // Bookings the client has been told about (client_informed_at set), with first names, one line per
-// job per day. from: that date or later (the lists); without it every booking (a job's history).
+// job per day. from: that date or later (the lists); without it every booking (a job's history), where
+// a past day lists only the people with time on the job that day: a booking nobody turned up to stays
+// on our Schedule (Cooper, 24 Dec 2026) but is not a visit.
 async function bookingsFor(admin, projectIds, { from } = {}) {
   if (!projectIds.length) return [];
   let q = admin.from('schedule_assignments')
-    .select('project_id, assignment_date, start_time, end_time, block_type, profiles(full_name)')
+    .select('project_id, staff_id, assignment_date, start_time, end_time, block_type, profiles(full_name)')
     .in('project_id', projectIds).not('client_informed_at', 'is', null)
     .order('assignment_date').order('start_time');
   if (from) q = q.gte('assignment_date', from);
-  const { data } = await q;
+  const [{ data }, { data: time, error: timeErr }] = await Promise.all([q,
+    from ? { data: [] } : admin.from('time_entries').select('project_id, staff_id, clock_in').in('project_id', projectIds).order('clock_in', { ascending: false })]);
+  const today = sydneyToday();
+  const worked = new Set((time || []).map((t) => `${t.project_id}|${t.staff_id}|${localDateKey(t.clock_in)}`));
+  const came = (a) => a.assignment_date >= today || a.block_type !== 'job' || !!timeErr || worked.has(`${a.project_id}|${a.staff_id}|${a.assignment_date}`);
   // one line per job per day: the people on it
   const byKey = {};
-  (data || []).forEach((a) => {
+  (data || []).filter(came).forEach((a) => {
     const key = `${a.project_id}|${a.assignment_date}`;
     const b = (byKey[key] ||= { projectId: a.project_id, dateKey: a.assignment_date, day: fmtDay(a.assignment_date), start: null, end: null, who: [] });
     const n = staffFirst(a.profiles?.full_name);

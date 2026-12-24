@@ -953,7 +953,7 @@ html[data-theme="navy"] .success-box {
 /* Floating "Ask AI" widget (renderAIChatWidget in supabase-client.js) */
 #ai-chat-toggle {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
   right: 20px;
   width: 52px;
   height: 52px;
@@ -972,12 +972,12 @@ html[data-theme="navy"] .success-box {
   display: none;
   flex-direction: column;
   position: fixed;
-  bottom: 84px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
   right: 20px;
   width: 360px;
   max-width: calc(100vw - 32px);
   height: 480px;
-  max-height: calc(100vh - 120px);
+  max-height: calc(100vh - 120px - env(safe-area-inset-bottom));
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -1002,15 +1002,15 @@ html[data-theme="navy"] .success-box {
 
 /* Phones: the panel goes near full screen; the input stays 16px so iOS does not zoom. */
 @media (max-width: 560px) {
-  #ai-chat-toggle { bottom: 14px; right: 14px; }
+  #ai-chat-toggle { bottom: calc(14px + env(safe-area-inset-bottom)); right: 14px; }
   #ai-chat-panel {
     left: 8px;
     right: 8px;
-    bottom: 78px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
     width: auto;
     max-width: none;
     height: auto;
-    max-height: calc(100vh - 96px);
+    max-height: calc(100vh - 96px - env(safe-area-inset-bottom));
   }
 }
 #ai-chat-input-row input { font-size: 16px; }
