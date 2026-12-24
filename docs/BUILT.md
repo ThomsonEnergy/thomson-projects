@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-146 built items, newest number first.
+147 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
