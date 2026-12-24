@@ -1,8 +1,8 @@
 # 219. Swap between jobs at the same site
 
-**Status:** Approved 24 Dec 2026 (Cooper). Ready to build. Goes live only with 220.
+**Status:** Building in `feat/batch-219-swap-same-site`. Live only with 220.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
