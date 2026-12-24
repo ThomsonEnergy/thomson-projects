@@ -30,7 +30,8 @@
    - **Site report:** green with a report from anyone for the last day on site that has materials in it. Button: opens the Site report, exactly as it is now. A report with no materials turns the line red with the question on it, "No materials in the report. Why not?" (point 4).
    - **Tasks:** one row for each thing below that is not done, and nothing else. None: the line is not there.
      - **Complete or Not complete:** open tasks on this job with today's date, given to that person or to nobody. Done ticks the task itself, with who and when; Not done asks why and leaves it open with the reason under it. A task with no date, an older date or a later date is never asked here. Subtasks go with their task, one reason covers what is left.
-     - **Complete only, the CCEW:** needed unless the job has one or is already marked not required. Take photo saves it to the job as now; Give a reason ("Posting it tonight") lets them go, does not mark it not required, and the office sees it.
+     - **Complete only, the CCEW:** needed unless the job has one or is already marked not required. It is done online, so it is a tick, not a photo (Cooper, 24 Dec 2026): **Completed** ticks it, with who and when, and is enough to clock out. **Upload** opens the device's own file picker (Files on a phone, File Explorer on a laptop; PDF or picture), saves it to the job's CCEW card as an upload there does now, and ticks it too. **Not done** asks why, does not mark it not required, and the office sees it.
+     - Ticked with no file: it counts as done and is not on the office's list, and the job's CCEW card reads "Completed online, ticked by Bob, 23 Dec. No copy on the job yet" with its Upload button in place of "No CCEW uploaded yet".
      - **Complete only, the sheets for the work:** on a disconnect and reconnect job, the Disconnect sheet and the Reconnect sheet until each is finished. The button opens the sheet, and it turns green by itself once finished. A sheet added to the app later (the solar install sheet, item 165) joins the same list in code.
      - The checklist's own lines for these ("CCEW", "Reconnect sheet: confirm what went back on") are not asked a second time.
 3. A red Photos or Site report line also has "Give a reason": a short typed reason, at least a few words. The line turns amber and shows it.
@@ -63,7 +64,7 @@
 - Clock out as Not complete with no photo today: locked the same way. Clock out as the second person on the job: as it is now.
 - Type hours in Timesheets for a job nobody answered for: a red bar asks if it is finished.
 - A job with one task dated today and three with no date: only the dated one is asked. Done ticks it; Not done needs a reason before Clock out works, and the job's record for that day shows it with the name and time.
-- Tap Complete with no CCEW on the job: it is asked. Tap Not complete: it is not.
+- Tap Complete with no CCEW on the job: it is asked. Completed turns it green with no file, and the job's CCEW card says who ticked it. On another job Upload opens the file picker, a PDF goes on the job and the row turns green. Tap Not complete: the CCEW is not asked.
 - Complete on a disconnect and reconnect job with the Reconnect sheet unfinished: it is asked, the button opens the sheet, and finishing it turns the row green.
 - As sales, tap Ask on that line: the crew member has it on Home, answers, and the answer is on the job. Tap Sorted: it leaves the list and stays on the job.
 
