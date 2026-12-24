@@ -9,12 +9,12 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 - **Could join:** a plan still waiting on its yes that names one of the same files. Say yes to it first and it builds in the same chat.
 
 <!-- batches:start (written by npm run docs, do not edit) -->
-7 plans ready to build, in 4 batches.
+5 plans ready to build, in 4 batches.
 
 | Batch | Items | Shared files | Hours | Model | Hold | Could join |
 |---|---|---|---|---|---|---|
 | 171 | 171, 172 | `quote.html` | 8 to 9.5 h, long | Fable xhigh | 157 (Jasper) on `quote.html` | 58, 74, 113, 114, 137, 153 |
 | 174 | 174 |  | about 5 h | Fable xhigh |  | 1, 49, 74, 150, 212 |
-| 182 | 182, 196, 218 | `home-attention.js`, `my-day.html`, `team.html` | 9.5 to 13 h, long | Fable xhigh | 15 (Jasper) on `login.html`; 17 (Cooper) on `feed.js`; 157 (Jasper) on `assets.html`; 165 (Jasper) on `my-day.html`; 197 (Cooper) on `job-tiles.js`; 204 (Cooper) on `staff.html`; 205 (Cooper) on `my-day.html`; 206 (Cooper) on `home.html`; 208 (Cooper) on `feed.js`; 217 (Cooper) on `my-day.html`; 219 (Cooper) on `home.html` | 7, 38, 74, 84, 87, 91 +3 more |
 | 192 | 192 |  | 5.5 to 6 h | Fable xhigh | 197 (Cooper) on `job.css` |  |
+| 196 | 196 |  | 1.5 to 2 h | Opus high | 15 (Jasper) on `login.html`; 157 (Jasper) on `assets.html`; 182 (Cooper) on `team.html`; 206 (Cooper) on `home-attention.js`; 218 (Cooper) on `home-attention.js` | 38, 74, 84, 87, 91, 148 |
 <!-- batches:end -->

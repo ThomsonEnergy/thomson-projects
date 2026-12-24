@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): build 218 then 182 now, ahead of Jasper's items, on top of item 219's branch. Item 220 (break, pay) stays Jasper's, with notes left in it. Nothing goes live before 220.
 - 24 Dec 2026 (Cooper): yes to items 218 (Complete is the checkpoint) and 182 (job sign-off record on the employee card), both ready to build, 218 first. Apprentices can fill in the Disconnect and Reconnect sheets.
 - 24 Dec 2026 (Cooper): item 218: the CCEW is only asked for once the job is marked complete. On a job over several days nobody is asked or needs a reason, and the pill stays grey until then. Backlog 218.
 - 24 Dec 2026 (Cooper): item 218: only a tradesman can be held by the CCEW at clock-out (title says Electrician, not Apprentice). When an apprentice signs off, it goes to the last tradesman on the job as a red bar. Backlog 218.
