@@ -12,6 +12,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - 24 Dec 2026 (Cooper): item 197 is built and on `staging`: the job page around the crew's day, Before you leave on Home and My Day, Stock on a phone, a reminder half an hour before a booked start. Migration 20270221000000 is on staging only, he has said yes to that. Spec A53.
 - 24 Dec 2026 (Cooper): item 202 (gear entry) is next, built in the same chat as 197 and on `staging` only.
+- 24 Dec 2026 (Jasper): item 213 (bug fix, building): on a price list job Finance and Admin can change Price each on the invoice and it saves; Sales sees it locked. For that invoice only, the job's own price is not changed. Replaces 212 part C2. Backlog 213.
 - 24 Dec 2026 (Jasper): item 212 part C: on a price list job Finance and Admin can change Price each on the invoice; it saves as that job's own price, so sheet, invoice and Left to invoice follow. From J7074. Backlog 212.
 - 24 Dec 2026 (Jasper): SI3070 (J7074) unlocked by hand on production: credit note CN-20047 removed, $1,920.00 back on the two stages, Xero link cleared (voided there). Backup `backups.r20261224_si3070_*`. Backlog 212.
 - 24 Dec 2026 (Jasper): new item 212, waiting on yes: Undo on a credit note, Edit amounts while an invoice is in Xero with no payment (Xero follows, same SI number), quote style add buttons on the invoice. From SI3070 on J7074. Backlog 212.
