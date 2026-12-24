@@ -2938,12 +2938,6 @@ function loadNotificationBell() {
   loadJsOnce('/js/notifications.js?v=23', () => false).catch(() => {});
 }
 
-// Floating "Ask AI" widget - piggybacks on renderMainNav() so it shows up
-// on every page that renders the topbar (i.e. every authenticated page)
-// without needing to be wired in individually. Backed by the ai-chat
-// Netlify function, which can query the live database (read-only, scoped
-// to whatever this logged-in staff member is allowed to see) to answer
-// with real numbers instead of guessing.
 // Item 77: run an innerHTML redraw and keep each scrolling column where it was.
 function keepColumnScroll(root, redraw) {
   const sel = '.page-col, .job-col, .job-tab-main, .job-activity-sidebar';
@@ -3100,6 +3094,8 @@ function applyAiName(wrap, name) {
   const input = wrap.querySelector('#ai-chat-input'); if (input) input.placeholder = `Ask ${name} about a job, quote, stock...`;
 }
 
+// Floating "Ask AI" widget, on every page with the top bar (renderMainNav). The ai-chat function
+// answers from the live database, read-only, as far as this person may see.
 function renderAIChatWidget() {
   if (document.getElementById('ai-chat-widget')) return;
   _aiChatHistory = _aiChatLoadHistory();
@@ -3135,6 +3131,7 @@ function renderAIChatWidget() {
   const messagesEl = wrap.querySelector('#ai-chat-messages');
   const input = wrap.querySelector('#ai-chat-input');
   const sendBtn = wrap.querySelector('#ai-chat-send');
+  let asking = false; // one question at a time, however it was sent
 
   function renderMessages() {
     if (!_aiChatHistory.length) {
@@ -3145,7 +3142,8 @@ function renderAIChatWidget() {
       <div style="display:flex; ${m.role === 'user' ? 'justify-content:flex-end;' : 'justify-content:flex-start;'} margin-bottom:8px;">
         <div style="max-width:85%; padding:8px 11px; border-radius:10px; white-space:pre-wrap; ${m.role === 'user' ? 'background:var(--accent); color:#fff;' : 'background:var(--surface-2); border:1px solid var(--border);'}">${escapeHtml(m.content)}</div>
       </div>
-      ${(m.proposals || []).map((p, pi) => aiProposalCardHtml(p, mi, pi)).join('')}`).join('');
+      ${(m.proposals || []).map((p, pi) => aiProposalCardHtml(p, mi, pi)).join('')}`).join('')
+      + (asking ? '<div class="subtitle" style="margin-top:2px;">Thinking...</div>' : '');
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
   renderMessages();
@@ -3155,8 +3153,14 @@ function renderAIChatWidget() {
     if (show) { renderMessages(); input.focus(); }
   }
   wrap.querySelector('#ai-chat-toggle').addEventListener('click', () => togglePanel(!panel.classList.contains('open')));
-  // Lets a page ask the assistant something with one tap (the Ops page's "Ask the manager" buttons).
-  window.askAssistant = (text) => { togglePanel(true); input.value = text; send(); };
+  // Lets a page ask with one tap (the Ops page's "Ask the manager" buttons). While an answer is
+  // on its way the question waits in the box, unless something is typed there.
+  window.askAssistant = (text) => {
+    togglePanel(true);
+    if (!asking) { ask(text); return; }
+    if (!input.value.trim()) input.value = text;
+    showToast('Still answering the last question.');
+  };
   wrap.querySelector('#ai-chat-close').addEventListener('click', () => togglePanel(false));
   wrap.querySelector('#ai-chat-clear').addEventListener('click', () => {
     _aiChatHistory = [];
@@ -3164,17 +3168,18 @@ function renderAIChatWidget() {
     renderMessages();
   });
 
-  async function send() {
+  function send() {
     const text = input.value.trim();
-    if (!text) return;
+    if (!text || asking) return;
     input.value = '';
+    ask(text);
+  }
+  async function ask(text) {
+    asking = true;
+    sendBtn.disabled = true;
     _aiChatHistory.push({ role: 'user', content: text });
     renderMessages();
     _aiChatSaveHistory();
-
-    sendBtn.disabled = true;
-    messagesEl.insertAdjacentHTML('beforeend', `<div id="ai-chat-thinking" class="subtitle" style="margin-top:2px;">Thinking...</div>`);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
     try {
       const { data: { session } } = await supabaseClient.auth.getSession();
       const startRes = await fetch('/.netlify/functions/ai-chat', {
@@ -3185,10 +3190,8 @@ function renderAIChatWidget() {
       const startData = await startRes.json();
       if (!startRes.ok || !startData.ok) throw new Error(startData.error || 'Something went wrong.');
 
-      // The real answer runs in the background - a deep lookup (search the
-      // knowledge base, dig into a specific document, maybe check live
-      // data too) is several chained calls and was timing out held open as
-      // one request. Poll for the result instead.
+      // The answer runs in the background (a deep lookup is several chained
+      // calls, too long for one request): poll for it.
       let answer = null, proposals = [];
       for (let i = 0; i < 60 && answer === null; i++) {
         await new Promise((r) => setTimeout(r, 1500));
@@ -3207,6 +3210,7 @@ function renderAIChatWidget() {
     } catch (err) {
       _aiChatHistory.push({ role: 'assistant', content: `Sorry, couldn't get an answer - ${err.message}` });
     }
+    asking = false;
     sendBtn.disabled = false;
     renderMessages();
     _aiChatSaveHistory();

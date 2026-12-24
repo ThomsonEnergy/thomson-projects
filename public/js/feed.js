@@ -513,7 +513,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
           }).join('')}
           <div class="fd-comment-form">
             <input class="new-comment-input" data-post-id="${post.id}" placeholder="Write a comment..." />
-            <button type="button" class="secondary comment-tag-btn" data-post-id="${post.id}" title="Tag people in this comment" style="padding:8px 12px;">@</button>
+            <button type="button" class="secondary comment-tag-btn" data-post-id="${post.id}" title="Tag people in this comment" style="padding:8px 12px;">@ Person</button>
             <button type="button" class="secondary send-comment-btn" data-post-id="${post.id}" style="padding:8px 16px;">Send</button>
             ${teUrgent.tick()}
           </div>
@@ -614,7 +614,7 @@ async function renderFeedList(el, opts, { quiet = false } = {}) {
   }));
   el.querySelectorAll('.comment-tag-check').forEach(c => c.addEventListener('change', () => {
     const n = el.querySelectorAll(`.comment-tag-check[data-post-id="${c.dataset.postId}"]:checked`).length;
-    el.querySelector(`.comment-tag-btn[data-post-id="${c.dataset.postId}"]`).textContent = n ? `@ ${n}` : '@';
+    el.querySelector(`.comment-tag-btn[data-post-id="${c.dataset.postId}"]`).textContent = n ? `@ ${n} ${n === 1 ? 'person' : 'people'}` : '@ Person';
     teUrgent.aim(c.closest('.feed-comments'), n > 0);
   }));
   el.querySelectorAll('.send-comment-btn').forEach(btn => btn.addEventListener('click', async () => {

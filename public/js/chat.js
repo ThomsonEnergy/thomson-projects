@@ -7,6 +7,10 @@
 // "Sending...", and is uploaded when there is signal. The client_id stops a
 // retry from ever making a second copy. New messages arrive by Supabase
 // Realtime; the list also refreshes whenever the app comes back on screen.
+//
+// The search box finds chats by name here and messages by their words with js/chat-search.js.
+// openSeq and threadSeq count what has been opened: a read that comes back after the person has
+// moved to another chat or thread is for the old one, and is dropped.
 
 (function () {
   const esc = (s) => escapeHtml(s);
@@ -15,7 +19,13 @@
     staff: [], staffById: {}, channels: [], current: null,
     messages: [], threadRoot: null, threadMsgs: [], hasOlder: false,
     projects: {}, urls: {}, outbox: [], botWaiting: {}, filter: '',
+    threadId: null,              // the open thread, set before its first message is read
+    convNote: '', threadNote: '', // shown in place of the messages: Loading..., or why they could not be read
+    tagging: {},                 // message id -> { act } while Yes, No or Undo is saving, { error } if it failed
   };
+  const LOADING = '<p class="subtitle" style="padding:14px;">Loading...</p>';
+  const errorNote = (err) => `<div class="error-box" style="margin:14px;">${esc(friendlyError(err))}</div>`;
+  let openSeq = 0, threadSeq = 0;
   const app = document.getElementById('chat-app');
   const isPhone = () => window.matchMedia('(max-width: 700px)').matches;
   const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
@@ -44,7 +54,7 @@
     const d = new Date(iso); const now = new Date();
     if (d.toDateString() === now.toDateString()) return timeOf(iso);
     if (now - d < 6 * 86400000) return d.toLocaleDateString('en-AU', { weekday: 'short' });
-    return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+    return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
   }
   const jobLabel = (p) => (p ? (p.job_number ? `J${p.job_number}` : p.quote_number ? `Q${p.quote_number}` : '') + (p.name ? ` ${p.name}` : '') : 'Job');
   function botRegex() {
@@ -147,6 +157,26 @@
     return (data || []).reverse();
   }
 
+  // A message further back than the first page (a search result, an old notification): everything
+  // from it up to `before`, then one page more so there is something above it. Newest 5000 at most.
+  async function fetchBackTo(channelId, messageId, before) {
+    const { data: target, error } = await supabaseClient.from('chat_messages').select('created_at').eq('id', messageId).eq('channel_id', channelId).maybeSingle();
+    if (error) throw error;
+    let found = [];
+    for (let i = 0; target && i < 5 && !found.some(m => m.id === messageId); i++) {
+      const { data, error: err } = await supabaseClient.from('chat_messages').select('*').eq('channel_id', channelId).is('parent_id', null)
+        .gte('created_at', target.created_at).lt('created_at', before).order('created_at', { ascending: false }).limit(1000);
+      if (err) throw err;
+      if (!data.length) break;
+      found = data.reverse().concat(found);
+      before = found[0].created_at;
+    }
+    const above = await fetchMessages(channelId, before);
+    return { rows: above.concat(found), hasOlder: above.length === PAGE };
+  }
+  // What was read, plus anything that arrived while it was being read
+  const withNew = (read, now) => read.concat(now.filter(m => !read.some(r => r.id === m.id)));
+
   // ---------- chat list ----------
   function renderList() {
     const el = document.getElementById('ch-list');
@@ -171,8 +201,9 @@
     const dms = live.filter(c => c.kind === 'dm');
     const archived = shown.filter(c => c.archived_at);
     el.innerHTML = (chans.length ? `<div class="ch-sec">Channels</div>${chans.map(item).join('')}` : '')
-      + `<div class="ch-sec">Direct messages</div>${dms.length ? dms.map(item).join('') : '<p class="subtitle" style="padding:4px 14px; font-size:13px;">Tap New to message someone.</p>'}`
-      + (archived.length ? `<div class="ch-sec">Archived</div>${archived.map(item).join('')}` : '');
+      + (dms.length || !f ? `<div class="ch-sec">Direct messages</div>${dms.length ? dms.map(item).join('') : '<p class="subtitle" style="padding:4px 14px; font-size:13px;">Tap New to message someone.</p>'}` : '')
+      + (archived.length ? `<div class="ch-sec">Archived</div>${archived.map(item).join('')}` : '')
+      + (f && !shown.length ? '<p class="subtitle ch-hit-note" style="padding-top:12px;">No chats with that name.</p>' : '');
     el.querySelectorAll('.ch-item').forEach(n => n.addEventListener('click', () => openChannel(n.dataset.id)));
   }
 
@@ -191,24 +222,32 @@
   }
   function closeConv() {
     closeThread(true);
+    openSeq++;
     app.classList.remove('show-conv'); S.current = null; renderList();
   }
   window.addEventListener('popstate', async () => {
     const p = new URLSearchParams(location.search);
     const c = p.get('c'), t = p.get('t');
     if (!c) { if (S.current) closeConv(); return; }
-    if (!S.current || S.current.id !== c) await openChannel(c, { keepUrl: true });
-    if (t) { if (!S.threadRoot || S.threadRoot.id !== t) await openThread(t, { keepUrl: true }); }
-    else if (S.threadRoot) closeThread(true);
+    if ((!S.current || S.current.id !== c) && !await openChannel(c, { keepUrl: true })) return;
+    if (t) { if (S.threadId !== t) await openThread(t, { keepUrl: true }); }
+    else if (S.threadId) closeThread(true);
   });
 
   // ---------- conversation ----------
+  // The header and Loading... are on screen before anything is read. Gives back true when this
+  // chat is still the one open once its messages are in.
   async function openChannel(id, opts = {}) {
     let c = chanById(id);
-    if (!c) { await loadChannels(); c = chanById(id); }
-    if (!c) { toast('That chat could not be found, or you are not in it.'); return; }
+    if (!c) {
+      const was = openSeq;
+      await loadChannels(); c = chanById(id);
+      if (was !== openSeq) return false;
+    }
+    if (!c) { toast('That chat could not be found, or you are not in it.'); return false; }
+    const seq = ++openSeq;
     const wasOpen = app.classList.contains('show-conv');
-    S.current = c; S.messages = []; S.hasOlder = false;
+    S.current = c; S.messages = []; S.hasOlder = false; S.convNote = LOADING;
     closeThread(true);
     app.classList.add('show-conv');
     renderList();
@@ -221,7 +260,7 @@
         <button type="button" class="secondary" id="ch-mute" title="${c.muted ? 'Unmute' : 'Mute'}">${c.muted ? '&#128263;' : '&#128276;'}</button>
         ${canManage(c) ? '<button type="button" class="secondary" id="ch-settings" title="Channel settings">&#9881;</button>' : ''}
       </div>
-      <div class="ch-msgs" id="ch-msgs"><p class="subtitle" style="padding:14px;">Loading...</p></div>
+      <div class="ch-msgs" id="ch-msgs">${LOADING}</div>
       <div id="ch-composer"></div>`;
     document.getElementById('ch-back').addEventListener('click', () => goBack(() => { closeConv(); history.replaceState(null, '', '/chat.html'); }));
     document.getElementById('ch-mute').addEventListener('click', toggleMute);
@@ -231,22 +270,27 @@
     if (!opts.keepUrl) setUrl(`/chat.html?c=${c.id}`, !wasOpen);
 
     try {
-      S.messages = await fetchMessages(c.id);
-      S.hasOlder = S.messages.length === PAGE;
-      // Opened from a notification for an older message: load back to it.
-      for (let i = 0; opts.messageId && i < 6 && S.hasOlder && !S.messages.some(m => m.id === opts.messageId); i++) {
-        const older = await fetchMessages(c.id, S.messages[0].created_at);
-        S.messages = older.concat(S.messages); S.hasOlder = older.length === PAGE;
+      let read = await fetchMessages(c.id), hasOlder = read.length === PAGE;
+      if (opts.messageId && hasOlder && !read.some(m => m.id === opts.messageId)) {
+        const back = await fetchBackTo(c.id, opts.messageId, read[0].created_at);
+        read = back.rows.concat(read); hasOlder = back.hasOlder;
       }
-      await prepare(S.messages);
+      await prepare(read);
+      if (seq !== openSeq) return false;
+      S.messages = withNew(read, S.messages); S.hasOlder = hasOlder; S.convNote = '';
     } catch (err) {
-      document.getElementById('ch-msgs').innerHTML = `<div class="error-box" style="margin:14px;">${esc(err.message)}</div>`;
-      return;
+      if (seq !== openSeq) return false;
+      S.convNote = errorNote(err);
     }
-    if (!S.current || S.current.id !== c.id) return;
     renderMessages();
+    if (S.convNote) return true;
     if (opts.messageId) showMessage(opts.messageId);
     markRead();
+    return true;
+  }
+  // A link, a notification or a search result: the chat, the thread when it is a reply, at the message
+  async function openAt(channelId, threadId, messageId, opts) {
+    if (await openChannel(channelId, { ...opts, messageId: threadId ? null : messageId }) && threadId) await openThread(threadId, { messageId });
   }
 
   function pendingFor(channelId, parentId) {
@@ -259,8 +303,9 @@
     const prevH = el.scrollHeight, prevTop = el.scrollTop;
     const list = S.messages;
     let html = S.hasOlder ? '<div class="ch-more-older"><button type="button" class="secondary" id="ch-older">Load earlier messages</button></div>' : '';
-    if (!list.length && !pendingFor(S.current.id, null).length) {
-      html += `<p class="subtitle" style="padding:20px 14px; text-align:center;">No messages yet. Say g'day.</p>`;
+    if (S.convNote) html = S.convNote;
+    else if (!list.length && !pendingFor(S.current.id, null).length) {
+      html += '<p class="subtitle" style="padding:20px 14px; text-align:center;">No messages yet. Type # to tag a job, @ to mention someone, or tap the mic.</p>';
     }
     html += listHtml(list, false);
     html += pendingFor(S.current.id, null).map(r => pendingHtml(r)).join('');
@@ -310,17 +355,20 @@
 
   function tagHtml(m) {
     if (m.deleted_at) return '';
+    const busy = S.tagging[m.id] || {};
+    const btn = (act, label) => `<button type="button" class="cm-link" data-act="${act}" data-id="${m.id}"${busy.act ? ' disabled' : ''}>${busy.act === act ? 'Tagging...' : label}</button>`;
+    const failed = busy.error ? `<span class="cm-status err">Not saved. ${esc(busy.error)}</span>` : '';
     if (m.project_id) {
       const p = S.projects[m.project_id];
       const byAi = m.tagged_by === 'ai';
       const confirmed = byAi && m.tagged_by_profile_id;
       return `<div class="cm-tag"><a class="cm-chip" href="/project.html?id=${m.project_id}&tab=feed">&#128204; ${esc(jobLabel(p))}</a>
-        ${byAi ? `<span>tagged by ${esc(S.botName)}${confirmed ? ', confirmed' : ''}</span> <button type="button" class="cm-link" data-act="untag" data-id="${m.id}">Undo</button>` : ''}</div>`;
+        ${byAi ? `<span>tagged by ${esc(S.botName)}${confirmed ? ', confirmed' : ''}</span> ${btn('untag', 'Undo')}` : ''}${failed}</div>`;
     }
     if (m.tag_suggested_project_id) {
       const p = S.projects[m.tag_suggested_project_id];
       return `<div class="cm-tag"><span class="cm-suggest">${esc(S.botName)} thinks this is <a class="cm-chip" href="/project.html?id=${m.tag_suggested_project_id}">${esc(jobLabel(p))}</a>
-        <button type="button" class="cm-link" data-act="yes" data-id="${m.id}">Yes</button><button type="button" class="cm-link" data-act="no" data-id="${m.id}">No</button></span></div>`;
+        ${btn('yes', 'Yes')}${btn('no', 'No')}</span>${failed}</div>`;
     }
     return '';
   }
@@ -369,8 +417,9 @@
     missing.forEach(i => { const u = S.urls[i.dataset.path]; if (u) i.src = u.url; });
   }
 
+  const wireActs = (el) => el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); onAction(b.dataset.act, b.dataset.id, b, b.dataset.cid); }));
   function wireMessages(el) {
-    el.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); onAction(b.dataset.act, b.dataset.id, b, b.dataset.cid); }));
+    wireActs(el);
     el.querySelectorAll('.cm-imgs img').forEach(img => img.addEventListener('click', () => {
       const all = [...img.parentElement.querySelectorAll('img')];
       openPhotoLightbox(all.map(i => i.src), all.indexOf(img));
@@ -395,9 +444,11 @@
 
   async function loadOlder() {
     if (!S.current || !S.messages.length) return;
+    const seq = openSeq;
     const older = await fetchMessages(S.current.id, S.messages[0].created_at);
-    S.hasOlder = older.length === PAGE;
     await prepare(older);
+    if (seq !== openSeq) return;
+    S.hasOlder = older.length === PAGE;
     S.messages = older.concat(S.messages);
     renderMessages('top');
   }
@@ -427,13 +478,10 @@
 
   // ---------- threads ----------
   async function openThread(rootId, opts = {}) {
-    const root = findMsg(rootId) || (await supabaseClient.from('chat_messages').select('*').eq('id', rootId).maybeSingle()).data;
-    if (!root) return;
-    const wasOpen = !!S.threadRoot;
-    S.threadRoot = root;
-    const { data } = await supabaseClient.from('chat_messages').select('*').eq('parent_id', rootId).order('created_at').limit(300);
-    S.threadMsgs = data || [];
-    await prepare([root, ...S.threadMsgs]);
+    if (!S.current) return;
+    const wasOpen = !!S.threadId;
+    S.threadRoot = findMsg(rootId);
+    S.threadId = rootId; S.threadMsgs = []; S.threadNote = LOADING;
     app.classList.add('thread-open', 'show-thread');
     const el = document.getElementById('ch-thread');
     el.innerHTML = `
@@ -446,19 +494,40 @@
       <div id="th-composer"></div>`;
     document.getElementById('th-back').addEventListener('click', () => goBack(() => closeThread()));
     document.getElementById('th-close').addEventListener('click', () => goBack(() => closeThread()));
-    mountComposer(document.getElementById('th-composer'), { channelId: root.channel_id, parentId: root.id, placeholder: 'Reply in thread' });
+    mountComposer(document.getElementById('th-composer'), { channelId: S.current.id, parentId: rootId, placeholder: 'Reply in thread' });
     renderThread();
-    if (opts.messageId) showMessage(opts.messageId);
-    if (!opts.keepUrl) setUrl(`/chat.html?c=${root.channel_id}&t=${root.id}`, !wasOpen);
+    if (!opts.keepUrl) setUrl(`/chat.html?c=${S.current.id}&t=${rootId}`, !wasOpen);
+    if (await readThread() && opts.messageId) showMessage(opts.messageId);
+  }
+  // Reads the open thread again. True when it is still the one open and its messages are in.
+  async function readThread() {
+    const seq = ++threadSeq, rootId = S.threadId, channelId = S.current.id;
+    const messages = () => supabaseClient.from('chat_messages').select('*');
+    try {
+      const [root, replies] = await Promise.all([
+        messages().eq('id', rootId).eq('channel_id', channelId).maybeSingle(),
+        messages().eq('parent_id', rootId).order('created_at').limit(1000),
+      ]);
+      if (root.error || replies.error) throw root.error || replies.error;
+      if (!root.data) throw new Error('That thread could not be found.');
+      await prepare([root.data, ...replies.data]);
+      if (seq !== threadSeq) return false;
+      S.threadRoot = root.data; S.threadMsgs = withNew(replies.data, S.threadMsgs); S.threadNote = '';
+    } catch (err) {
+      if (seq !== threadSeq) return false;
+      if (S.threadNote) S.threadNote = errorNote(err); // a refresh that failed keeps what is there
+    }
+    renderThread();
+    return !S.threadNote;
   }
   function renderThread() {
     const el = document.getElementById('th-msgs');
-    if (!el || !S.threadRoot) return;
-    const key = S.threadRoot.channel_id + ':' + S.threadRoot.id;
-    el.innerHTML = msgHtml(S.threadRoot, { compact: false, inThread: true })
-      + `<div class="ch-day"><span>${S.threadMsgs.length} ${S.threadMsgs.length === 1 ? 'reply' : 'replies'}</span></div>`
+    if (!el || !S.threadId) return;
+    const key = S.current.id + ':' + S.threadId;
+    el.innerHTML = (S.threadRoot ? msgHtml(S.threadRoot, { compact: false, inThread: true }) : '')
+      + (S.threadNote || `<div class="ch-day"><span>${S.threadMsgs.length} ${S.threadMsgs.length === 1 ? 'reply' : 'replies'}</span></div>`)
       + listHtml(S.threadMsgs, true)
-      + pendingFor(S.threadRoot.channel_id, S.threadRoot.id).map(pendingHtml).join('')
+      + pendingFor(S.current.id, S.threadId).map(pendingHtml).join('')
       + (S.botWaiting[key] ? `<div class="cm-bot-typing">${esc(S.botName)} is looking into it...</div>` : '');
     wireMessages(el);
     el.scrollTop = el.scrollHeight;
@@ -466,7 +535,8 @@
     teUrgent.fill(el);
   }
   function closeThread(silent) {
-    S.threadRoot = null; S.threadMsgs = [];
+    threadSeq++;
+    S.threadId = null; S.threadRoot = null; S.threadMsgs = []; S.threadNote = '';
     app.classList.remove('thread-open', 'show-thread');
     document.getElementById('ch-thread').innerHTML = '';
     if (!silent && S.current) history.replaceState(history.state, '', `/chat.html?c=${S.current.id}`);
@@ -480,14 +550,35 @@
     const m = id ? findMsg(id) : null;
     if (act === 'thread') return openThread(id);
     if (act === 'menu') return showMenu(m, btn);
-    if (act === 'untag') { const { error } = await supabaseClient.rpc('chat_set_tag', { p_id: id, p_project: null }); if (error) toast(error.message); return; }
-    if (act === 'yes' || act === 'no') { const { error } = await supabaseClient.rpc('chat_answer_suggestion', { p_id: id, p_accept: act === 'yes' }); if (error) toast(error.message); return; }
+    if (act === 'yes' || act === 'no' || act === 'untag') return answerTag(m, act);
     if (act === 'retry' || act === 'discard') {
       const r = S.outbox.find(x => x.client_id === cid); if (!r) return;
       if (act === 'discard') { if (!confirm('Delete this unsent message?')) return; await outboxDel(cid); S.outbox = S.outbox.filter(x => x !== r); }
       else { r.status = 'pending'; r.error = null; await outboxPut(stripLocal(r)); flush(); }
       rerenderOpen();
     }
+  }
+
+  // Sparky's Yes, No and Undo: grey at once, "Tagging..." on the one pressed until the message is read
+  // back, and on again with the reason beside them if it fails.
+  async function answerTag(m, act) {
+    if (!m || (S.tagging[m.id] || {}).act) return;
+    const redraw = () => document.querySelectorAll(`.cm[data-id="${m.id}"] .cm-tag`).forEach(old => {
+      const box = document.createElement('div');
+      box.innerHTML = tagHtml(findMsg(m.id) || m);
+      wireActs(box);
+      old.replaceWith(...box.childNodes);
+    });
+    S.tagging[m.id] = { act };
+    redraw();
+    const { error } = act === 'untag'
+      ? await supabaseClient.rpc('chat_set_tag', { p_id: m.id, p_project: null })
+      : await supabaseClient.rpc('chat_answer_suggestion', { p_id: m.id, p_accept: act === 'yes' });
+    if (error) { S.tagging[m.id] = { error: friendlyError(error) }; redraw(); return; }
+    const { data: row } = await supabaseClient.from('chat_messages').select('*').eq('id', m.id).maybeSingle();
+    if (row) await prepare([row]);
+    delete S.tagging[m.id];
+    if (row && findMsg(m.id)) upsertMessage(row); else redraw();
   }
 
   function showMenu(m, btn) {
@@ -649,7 +740,7 @@
       <div class="cc-row" data-wh-anchor>
         <button type="button" class="cc-icon cc-attach" title="Photo or file">&#128206;</button>
         <input type="file" class="cc-file-input" multiple style="display:none;" />
-        <button type="button" class="cc-icon cc-job" title="Tag a job">#</button>
+        <button type="button" class="cc-icon cc-job" title="Tag a job"># Job</button>
         <textarea rows="1" placeholder="${esc(ctx.placeholder)}"></textarea>
         <button type="button" class="cc-icon cc-mic" title="Voice message">&#127908;</button>
         <button type="button" class="cc-send">Send</button>
@@ -885,7 +976,7 @@
 
   function rerenderOpen() {
     if (S.current) renderMessages();
-    if (S.threadRoot) renderThread();
+    if (S.threadId) renderThread();
   }
 
   // ---------- live updates ----------
@@ -914,8 +1005,8 @@
         renderMessages(nearBottom || row.author_id === S.me ? undefined : 'stay');
       }
     }
-    if (S.threadRoot && (row.parent_id === S.threadRoot.id || row.id === S.threadRoot.id)) {
-      if (row.id === S.threadRoot.id) S.threadRoot = row;
+    if (S.threadId && (row.parent_id === S.threadId || row.id === S.threadId)) {
+      if (row.id === S.threadId) S.threadRoot = row;
       else {
         const i = S.threadMsgs.findIndex(m => m.id === row.id);
         if (i >= 0) S.threadMsgs[i] = row; else S.threadMsgs.push(row);
@@ -955,17 +1046,18 @@
   // Coming back to the app (or getting signal back): catch up.
   async function catchUp() {
     await loadChannels();
-    if (S.current) {
+    if (S.current && S.convNote !== LOADING) {
+      const seq = openSeq;
       const fresh = await fetchMessages(S.current.id).catch(() => null);
-      if (fresh) {
+      if (fresh && seq === openSeq) {
         const ids = new Set(fresh.map(m => m.id));
         S.messages = S.messages.filter(m => !ids.has(m.id) && m.created_at < (fresh[0] ? fresh[0].created_at : '')).concat(fresh);
+        if (S.convNote) { S.convNote = ''; S.hasOlder = fresh.length === PAGE; }
         await prepare(fresh);
-        renderMessages();
-        markRead();
+        if (seq === openSeq) { renderMessages(); markRead(); }
       }
     }
-    if (S.threadRoot) openThread(S.threadRoot.id, { keepUrl: true });
+    if (S.threadId && S.threadNote !== LOADING) readThread();
     flush();
   }
 
@@ -1005,7 +1097,13 @@
 
     document.getElementById('ch-new-dm').addEventListener('click', newDmModal);
     document.getElementById('ch-new-channel').addEventListener('click', () => channelModal(null));
-    document.getElementById('ch-filter').addEventListener('input', (e) => { S.filter = e.target.value; renderList(); });
+    const findMessages = chatSearch(document.getElementById('ch-found'), {
+      who: (row) => (row.is_bot ? S.botName : (S.staffById[row.author_id] || {}).full_name || 'Former staff'),
+      where: (channelId) => chanTitle(chanById(channelId)) || 'Chat',
+      when: whenShort,
+      open: (row) => openAt(row.channel_id, row.parent_id, row.id),
+    });
+    document.getElementById('ch-filter').addEventListener('input', (e) => { S.filter = e.target.value; renderList(); findMessages(S.filter); });
 
     subscribe();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) catchUp(); });
@@ -1024,11 +1122,9 @@
     if (c && isPhone()) {
       // Opened from a link or notification: put the list behind it so back lands there.
       history.replaceState(null, '', '/chat.html');
-      await openChannel(c, { messageId: params.get('t') ? null : params.get('m') });
-      if (params.get('t')) await openThread(params.get('t'), { messageId: params.get('m') });
+      await openAt(c, params.get('t'), params.get('m'));
     } else if (c) {
-      await openChannel(c, { messageId: params.get('t') ? null : params.get('m'), keepUrl: true });
-      if (params.get('t')) await openThread(params.get('t'), { messageId: params.get('m') });
+      await openAt(c, params.get('t'), params.get('m'), { keepUrl: true });
       // once: a refresh does not go back to that message
       if (params.has('m') && S.current && S.current.id === c) { params.delete('m'); history.replaceState(history.state, '', `/chat.html?${params}`); }
     } else if (!isPhone()) {

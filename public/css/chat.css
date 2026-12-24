@@ -36,6 +36,17 @@ body.chat-page #ai-chat-toggle, body.chat-page #ai-chat-panel { display: none !i
 .ch-badge { min-width: 19px; height: 19px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-contrast); font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .ch-badge.at { background: #e5484d; color: #fff; }
 .ch-item.muted .ch-badge { background: var(--surface-2); color: var(--muted); }
+/* Messages found by the search box (js/chat-search.js) */
+.ch-hit { display: block; width: 100%; min-width: 0; text-align: left; background: none; color: var(--text); border-radius: 0; padding: 7px 14px; font-weight: 400; font-family: inherit; }
+.ch-hit:hover { background: var(--surface-2); }
+.ch-hit-top { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.ch-hit-top b, .ch-hit-top span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ch-hit-top span, .ch-hit-top time { font-size: 12px; color: var(--muted); }
+.ch-hit-top time { margin-left: auto; flex: none; }
+.ch-hit-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.ch-hit-text mark { background: var(--accent-dim); color: var(--accent); font-weight: 600; border-radius: 3px; padding: 0 1px; }
+.ch-hit-note { padding: 4px 14px; margin: 0; font-size: 13px; }
+.ch-hit-again { margin: 4px 14px 12px; }
 
 .ch-conv, .ch-thread { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--bg); }
 .ch-thread { display: none; border-left: 1px solid var(--border); }
@@ -101,11 +112,13 @@ body.chat-page #ai-chat-toggle, body.chat-page #ai-chat-panel { display: none !i
 .cc-file img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
 .cc-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cc-x { background: none !important; border: none !important; color: var(--muted) !important; padding: 0 2px !important; font-size: 15px !important; }
-.cc-row { display: flex; gap: 6px; align-items: flex-end; }
+/* style.css has a .cc-row of its own, the boxed row on a job's cost table: no box here */
+.cc-row { display: flex; gap: 6px; align-items: flex-end; padding: 0; margin: 0; border: 0; background: none; }
 .cc-row textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-row textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 160px; resize: none; padding: 9px 12px; border-radius: 20px; line-height: 1.4; }
 .cc-icon { background: none !important; border: none !important; color: var(--muted) !important; font-size: 21px !important; padding: 6px 6px !important; flex: none; }
 .cc-icon.on { color: #e5484d !important; }
+.cc-icon.cc-job { font-size: 13px !important; font-weight: 600; white-space: nowrap; min-height: 40px; }
 .cc-send { border-radius: 20px; padding: 9px 16px; flex: none; }
 .cc-pop { position: absolute; left: 10px; right: 10px; bottom: 100%; margin-bottom: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 -6px 24px rgba(0,0,0,.3); max-height: 260px; overflow-y: auto; z-index: 20; }
 .cc-pop button { display: flex; width: 100%; gap: 8px; align-items: center; background: none; color: var(--text); padding: 9px 12px; font-weight: 500; border-radius: 0; text-align: left; }
