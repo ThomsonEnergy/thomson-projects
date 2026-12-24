@@ -34,7 +34,7 @@
 2. Question 1: what could not be added on SI3070? If it was the price: on a price list job the price each is locked to the price list. Proposed: Finance and Admin can change it on the invoice (the server takes it from them only, history line says old and new price); everyone else stays locked.
 3. Question 2: should a claim invoice on a quoted job take extra lines too? Proposed: no. An extra on a quoted job stays a variation, so the job's quoted total and costing stay right.
 
-**SI3070 itself (by hand, on Jasper's yes, before the build):** backup of the four rows to `backups`; the credit note and its two claims removed; $384.00 back on Disconnection and $1,536.00 back on Reconnection; the Xero link cleared so Edit amounts opens; one history line. Jasper voids SI3070 in Xero first, edits it on J7074, and emailing it pushes it up again as SI3070.
+**SI3070 itself (done by hand 24 Dec 2026, on Jasper's yes, after he voided it in Xero):** the credit note and its two claims removed; $384.00 back on Disconnection and $1,536.00 back on Reconnection; the Xero link cleared so Edit amounts opens; one history line. Backup in `backups.r20261224_si3070_*` (four tables). Jasper edits it on J7074, and emailing it pushes it up again as SI3070 (not yet seen: Xero taking a number a voided invoice holds).
 
 **Done means:**
 1. Finance login, an invoice in Xero with a credit note: hold Undo. The note goes, the amount to pay is back, the stage's invoiced figure is back, the history says who.
