@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-153 built items, newest number first.
+154 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 219 | [Swap between jobs at the same site](archive/backlog/219-swap-jobs-at-the-same-site.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A56. |
 | 216 | [A lost reply never breaks a meeting recording](archive/backlog/216-recording-reply-lost.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 215, older than items 214 and 215. |
 | 215 | [Three rare gaps left in meeting recordings](archive/backlog/215-recording-uploads-rare-gaps.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 214. |
 | 214 | [Recording a meeting again can lose the first recording](archive/backlog/214-recording-a-meeting-twice.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found while building item 17. |

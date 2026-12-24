@@ -79,6 +79,7 @@ This page is the index; each section is its own file in `docs/spec/`, so a chat 
 - [A53. Job page around the crew's day, Before you leave on Home, My Day and Stock on a phone (backlog item 197, built 24 Dec 2026, migration 20270221000000)](spec/A53-job-page-around-the-crews-day.md)
 - [A54. Gear entry: say it, type it or tap it (backlog item 202, built 24 Dec 2026, no migration)](spec/A54-gear-entry-say-it-type-it-or-tap-it.md)
 - [A55. Ease of use: own details, chat, incidents and office pages (backlog item 17, built 24 Dec 2026, migration 20270226000000)](spec/A55-ease-of-use-details-chat-incidents-office.md)
+- [A56. Swap between jobs at one site (backlog item 219, built 25 Dec 2026, migration 20270228000000)](spec/A56-swap-between-jobs-at-one-site.md)
 
 ### Parts 0 and B to M: priorities and what is still missing
 

@@ -18,9 +18,9 @@
 
 **Item 217 reworked these lists (24 Dec 2026).** Never release this one without it. The one-off sort below was rewritten for it: these lines now go to On site checklist, where the AI finds the gear.
 
-**Going live:** migration 20270216000000 (no table is rewritten, safe to run twice), 20270221000000 and 20270227000000 (item 217), then the one-off sort below. Items 201, 197 and 217 go live in the same release.
+**Going live:** migration 20270216000000 (no table is rewritten, safe to run twice), 20270221000000 and 20270228100000 (item 217), then the one-off sort below. Items 201, 197 and 217 go live in the same release.
 
-**Sort the open tasks once, at the release: Cooper said yes to these lines on 24 Dec 2026.** **The list they go to changed with item 217 (On site, not Before you leave): show Cooper once more before running it.** The release chat runs the SQL under the list on production, straight after migration 20270227000000. It changes the list only, never the words, person or date, and skips any ticked by then. A gear line added since is not on this list: show Cooper first. These 31 move to **On site checklist**, where Before you leave picks the gear out of them:
+**Sort the open tasks once, at the release: Cooper said yes to these lines on 24 Dec 2026.** **The list they go to changed with item 217 (On site, not Before you leave): show Cooper once more before running it.** The release chat runs the SQL under the list on production, straight after migration 20270228100000. It changes the list only, never the words, person or date, and skips any ticked by then. A gear line added since is not on this list: show Cooper first. These 31 move to **On site checklist**, where Before you leave picks the gear out of them:
 - J7041 "Prep for job... Bring mc4's and dc cable"; J7087 "contact Tom when going to the job"; J7098 "logger 1000s", "omadas"
 - J7099 "Grab gear on job shelf", "Bring SMA crimper...", "You may need a little bracket or saddle..."; J7101 "pack sigenergy inverter"
 - J7103 "Air con exhaust fan, main switch for switch board"; J7111 "Bring wall bracket"; J7112 "Bring c54 archer modem"

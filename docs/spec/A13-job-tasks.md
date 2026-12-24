@@ -1,6 +1,6 @@
 # A13. Job tasks
 
-Rebuilt by backlog items 201 (23 Dec 2026) and 217 (24 Dec 2026, migration 20270227000000).
+Rebuilt by backlog items 201 (23 Dec 2026) and 217 (24 Dec 2026, migration 20270228100000).
 
 ## The lists on a job (`js/job-tasks.js`, rows `js/task-core.js`, look `css/tasks.css`)
 - **Before you leave is an AI suggestion nobody edits.** The AI reads the open lines of On site checklist and Saved for next visit and shows only the things a line names or says to bring ("Silicone", "Fix wall, bring 2 powerpoints" gives "2 powerpoints"). A line that only names a part counts ("Smoke detectors"); "bring back" means bring it next trip unless it is coming off site, a place to work does not count ("House switchboard"), and work never becomes a list of tools. A tick there means packed, with who and when; the line it came from says "Packed by Sam, 6:41 am" and stays open. A line it could not read is said ("Could not check the lists for gear, read the checklist"), never called empty or packed. Jobs only, not quotes.

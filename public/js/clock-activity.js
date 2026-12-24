@@ -6,12 +6,13 @@
 //     clocked into, and under them a Stage picker when the job has more than one stage. One button
 //     is always lit; tapping another, or picking another stage, ends the shift and starts the next
 //     one on the same job at the same moment (switch_open_shift does both in the database, all or
-//     nothing). Time that is not on a job shows neither.
+//     nothing). Under those, the other jobs at this site with Hold to swap (js/site-swap.js, item
+//     219). Time that is not on a job shows none of it.
 //   shiftRunRows, beforeClockOutSave   for the clock-out steps (openClockOutModal in
 //     supabase-client.js): a shift cut into pieces is one run for the 6 hour break question, the
 //     break goes on the piece it was taken in, a piece with no stage takes the one picked at
 //     clock-out, and a shift already ended on another page is not written over.
-// Who calls it: home.html and my-day.html (the buttons), timesheets.html and js/job-time.js (the
+// Who calls it: home.html, my-day.html and js/job-quick-bar.js (the buttons), timesheets.html and js/job-time.js (the
 // names and the tag), and openClockOutModal, which fetches this file itself on pages without it.
 // Needs supabase-client.js (supabaseClient, escapeHtml, friendlyError, loadClockableCostCentres,
 // longDayOk, roundToQuarterHour) and LongDay (js/long-day-check.js, which longDayOk fetches).
@@ -36,8 +37,8 @@ function shiftActivityTagHtml(entry) {
 }
 
 // `el` is the element to draw into, `entry` the open shift (needs id, staff_id, clock_in, project_id, activity,
-// cost_centre_id and selected_cost_centre_ids, or null when clocked out), `onChanged` runs after a
-// change has saved.
+// cost_centre_id, selected_cost_centre_ids and projects.job_number, or null when clocked out), `onChanged`
+// runs after a change has saved, with { swappedTo: job id } after a swap to another job.
 function renderClockActivityButtons(el, entry, onChanged) {
   if (!el) return;
   // a newer draw (or clocking out) cancels a stage list still on its way for an older one
@@ -51,7 +52,8 @@ function renderClockActivityButtons(el, entry, onChanged) {
         <button type="button" class="clock-activity-btn${a.value === current ? '' : ' secondary'}" data-activity="${a.value}" aria-pressed="${a.value === current}" style="flex:1; justify-content:center; padding:8px 6px; white-space:nowrap;">${escapeHtml(a.label)}</button>`).join('')}
     </div>
     <div class="clock-stage-row"></div>
-    <div class="clock-activity-msg"></div>`;
+    <div class="clock-activity-msg"></div>
+    <div class="clock-site-jobs"></div>`;
   const controls = () => [...el.querySelectorAll('.clock-activity-btn, .clock-stage-select')];
   // one save at a time: a second tap while the first is on its way would cut the shift twice
   const change = async (args) => {
@@ -80,6 +82,9 @@ function renderClockActivityButtons(el, entry, onChanged) {
     if (btn.dataset.activity !== current) change({ p_activity: btn.dataset.activity });
   }));
   drawClockStagePicker(el, entry, drawing, change);
+  loadSiteSwap()
+    .then(() => { if (el._clockActivityDraw === drawing) return siteSwap.mount(el.querySelector('.clock-site-jobs'), entry, onChanged); })
+    .catch((err) => console.error('Other jobs at this site:', err)); // Switch job still works
 }
 
 // The Stage picker under the three buttons: the job's stages in one list, the one the shift is on

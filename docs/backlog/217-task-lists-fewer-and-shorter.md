@@ -8,7 +8,7 @@
 
 **Summary:** Before you leave becomes an AI suggestion nobody edits, three lines a list, Handover paperwork on its own card, drag to reorder
 
-**Before it goes live:** Cooper marks what the AI picks from the real open jobs, right or wrong, and says yes to migration 20270227000000 on the live database. What was built is spec A13 and A53.
+**Before it goes live:** Cooper marks what the AI picks from the real open jobs, right or wrong, and says yes to migration 20270228100000 on the live database. What was built is spec A13 and A53.
 
 **What it picks from the real open jobs (24 Dec 2026, for Cooper to mark).** 202 open lines read with the same prompt, by the same kind of model in a chat, not yet by the app itself. Read again on 25 Dec after Cooper said the fan inlet, water pump, smoke detectors and gasket on J7058 are gear: a line that only names a part now counts, a place to work ("House switchboard", "Power points in kitchen") does not. 34 lines picked:
 - J7002: 32mm conduit, 2.5mm 3 phase, 1.5 twin, mains cable. J7041: mc4's and dc cable. J7047: ends 40mm and 35mm, Clenergy tilts and rail, more DC.

@@ -33,7 +33,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=200"></script>
+  <script src="/js/supabase-client.js?v=201"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -59,7 +59,7 @@
   <script src="/js/job-contacts.js?v=9"></script>
   <script src="/js/task-core.js?v=4"></script>
   <script src="/js/job-tasks.js?v=3"></script>
-  <script src="/js/job-quick-bar.js?v=6"></script>
+  <script src="/js/job-quick-bar.js?v=7"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
@@ -78,7 +78,7 @@
     function withJobTime(fn) {
       if (window.initJobTime) return fn();
       const s = document.createElement('script');
-      s.src = '/js/job-time.js?v=4';
+      s.src = '/js/job-time.js?v=5';
       s.onload = fn;
       s.onerror = () => showToast('Could not load the Time tab. Check the connection and try again.', { error: true });
       document.head.appendChild(s);

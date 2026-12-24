@@ -70,6 +70,11 @@ a.sched-item:hover .sched-what { color: var(--accent); }
 .feed-comment { padding-top: 8px; }
 
 @media (min-width: 901px) {
+  /* Other jobs at this site (js/site-swap.js): across the top, not down it */
+  #home-clock .ss-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 20px; max-height: 150px; }
+  #home-clock .ss-row { min-height: 50px; padding: 3px 0; border: 0; }
+  #home-clock .ss-row small { max-width: 200px; }
+  #home-clock .ss-head { margin-top: 8px; padding-top: 6px; text-align: right; }
   .home-phone { display: none !important; }
   .ha-group:first-child h3 { margin-top: 6px; }
   .ha-group:not(:last-child) .action-item:last-child { border-bottom: 1px solid var(--border); }

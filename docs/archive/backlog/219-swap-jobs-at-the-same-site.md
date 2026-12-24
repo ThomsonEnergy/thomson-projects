@@ -1,8 +1,6 @@
 # 219. Swap between jobs at the same site
 
-**Status:** Building in `feat/batch-219-swap-same-site`. Live only with 220.
-
-**Stage:** building
+**Status:** Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A56.
 
 **By:** Cooper
 
