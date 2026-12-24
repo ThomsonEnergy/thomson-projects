@@ -8,7 +8,7 @@
 
 **Summary:** Before you leave becomes an AI suggestion nobody edits, three lines a list, Handover paperwork on its own card, drag to reorder
 
-From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-ups: `docs/mockups/217/tasks-phone.webp` (the lists) and `tasks-detail-phone.webp` (subtasks, descriptions, who it is for; where the two differ, this one wins).
+From Cooper's try of the test site on his phone, 24 Dec 2026. Mock-ups: `docs/mockups/217/tasks-phone.webp` (the lists) and `tasks-detail-phone.webp` (subtasks, descriptions, who it is for; where the two differ, this one wins). **The whole thing on a real job page: `job-page-phone.webp` (morning and afternoon) and `job-page-laptop.webp`; these win over the earlier ones.**
 
 **His six points**
 1. Too many lists. Before you leave is an AI read of the On site checklist and the next visit list: only lines that name something that could be packed at the workshop. "Connect aircon" never becomes a list of tools. Very clear it is an AI suggestion. Nobody can edit it.
