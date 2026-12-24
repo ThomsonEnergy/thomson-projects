@@ -1,8 +1,10 @@
 # 17. Ease of use: crew details, chat, incidents and office pages
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. 16 fixes, one PR. Cooper says when.
+**Status:** Building in `claude/exciting-fermi-u4wc0b`. 16 fixes, one PR.
 
-**Stage:** ready to build
+**Stage:** building
+
+**By:** Cooper
 
 **Title until 23 Dec 2026:** User-friendliness upgrades (whole-app review) (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
