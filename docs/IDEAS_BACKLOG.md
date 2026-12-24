@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-64 open items. Next free item number: **221**.
+63 open items. Next free item number: **221**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -72,8 +72,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 201 | [Tasks: two crew lists and one way tasks work, on the job and the Tasks page](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | Built, on `staging` (PR 1239), live with item 197. AI parts not run yet (no key on the test site). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
-| 217 | [Task lists on a job: fewer, shorter, and Before you leave written by the AI](backlog/217-task-lists-fewer-and-shorter.md) | building | Cooper | Building in `claude/funny-pascal-6xxy74` (approved 24 Dec 2026, Cooper). Goes ahead of item 165 on his word. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
+| 217 | [Task lists on a job: fewer, shorter, and Before you leave written by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built 25 Dec 2026, on `staging` for the next release with items 201 and 197. Two steps are Cooper's before it goes live. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
 | 218 | [Complete is the checkpoint](backlog/218-complete-is-the-checkpoint.md) | building | Cooper | Building in `claude/practical-knuth-udu7w6`. | `project.html`, `supabase-client.js`, `job-tiles.js`, `job-ready-pill.js` +7 more |
-| 219 | [Swap between jobs at the same site](backlog/219-swap-jobs-at-the-same-site.md) | building | Cooper | Building in `feat/batch-219-swap-same-site`. Live only with 220. | `project.html`, `supabase-client.js`, `site-swap.js`, `clock-activity.js` +5 more |
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | planned |  | For Jasper, on Fable. From item 219, not planned in full. | `supabase-client.js`, `clock-activity.js` |
 <!-- index:end -->

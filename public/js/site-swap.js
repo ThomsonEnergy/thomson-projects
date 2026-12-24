@@ -1,13 +1,13 @@
-// Several jobs for one client at one address (backlog item 219, spec A57). "Same site" is worked out in the
+// Several jobs for one client at one address (backlog item 219, spec A56). "Same site" is worked out in the
 // database (jobs_at_this_site). This file holds:
 //   siteSwap.mount(box, entry, onChanged)   Other jobs at this site, under Packing, Travelling, On site, each
 //     with Hold to swap: a one second hold ends this job and starts that one at the same quarter hour
 //     (swap_open_shift, both or neither). Only a stage is asked, and only when there is more than one.
 //     onChanged({ swappedTo }) runs after a swap has saved. Draws nothing when there are no other jobs.
-//   siteSwap.links(box, projectId)   the same list as plain links, for a job nobody here is clocked in to
+//   siteSwap.links(box, jobs)        the same list as plain links, for a job nobody here is clocked in to
 //   siteSwap.jobsAt(projectId)       the list: [{ id, job_number, name, on_now, my_minutes, mine_open }]
 //   siteSwap.holdToSwap(btn, label, opts)   makes any button (the job page's Switch) that same hold
-//   siteSwap.clockOut(opts)          the clock-out part, or null when there is no other job at the site:
+//   siteSwap.clockOut(opts)          the clock-out part, for a job with others at its site:
 //     which jobs were swapped away from and still have their questions to come, and "Did you also work on
 //     these here today?" with the sliders for a swap nobody made (share_shift_at_site)
 // Who calls it: renderClockActivityButtons (js/clock-activity.js: Home, My Day, the job page),
@@ -41,12 +41,6 @@
     .ss-label > :last-child, .holding .ss-label > :first-child { visibility: hidden; }
     .holding .ss-label > :last-child { visibility: visible; }
     #jqb-clock .ss-label { white-space: normal; text-align: center; line-height: 1.15; }
-    @media (min-width: 901px) { /* Home on a laptop: across the top bar, not down it */
-      #home-clock .ss-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 20px; max-height: 150px; }
-      #home-clock .ss-row { min-height: 50px; padding: 3px 0; border: 0; }
-      #home-clock .ss-row small { max-width: 200px; }
-      #home-clock .ss-head { margin-top: 8px; padding-top: 6px; text-align: right; }
-    }
     .ss-stages button { display: block; width: 100%; min-height: 48px; margin: 0 0 8px; text-align: left; }
   </style>`);
 
@@ -67,8 +61,7 @@
     <h3 class="ss-head">Other jobs at this site</h3>
     <div class="ss-list">${jobs.map((j) => `<div class="ss-row"><div><a class="link-quiet" href="/project.html?id=${j.id}">J${j.job_number}</a><small>${details(j)}</small></div>${button(j)}</div>`).join('')}</div>`;
 
-  async function links(box, projectId) {
-    const jobs = await jobsAt(projectId);
+  function links(box, jobs) {
     if (jobs.length) box.innerHTML = `<div class="card ss-links">${listHtml(jobs)}</div>`;
   }
 
@@ -85,6 +78,16 @@
     box.querySelectorAll('[data-job]').forEach((btn) => holdToSwap(btn, btn, { entry, job: jobs.find((j) => j.id === btn.dataset.job), onChanged, say }));
   }
 
+  // As loadClockableCostCentres, which gives an empty list when the read fails: that must not pass for a job with no stages
+  async function stagesOf(projectId) {
+    const stages = await loadClockableCostCentres(projectId);
+    if (stages.length) return stages;
+    const { data, error } = await supabaseClient.from('cost_centres').select('id').eq('project_id', projectId).is('variation_entry_id', null).limit(1);
+    if (error) throw error;
+    if (data.length) throw new Error('The stages did not load. Try again.');
+    return [];
+  }
+
   const loadHold = () => loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function');
 
   // `label` is the element in the button that holds its words. say(html) shows what went wrong.
@@ -96,12 +99,13 @@
     btn.title = `Hold for one second to swap to ${ref(job)}`;
     let heldAt = 0;
     holdToConfirm(btn, async () => {
+      if (!btn.isConnected) return; // redrawn under the finger, so letting go was never heard
       heldAt = Date.now();
       btn.disabled = true;
       words('Swapping...');
       say('');
       let problem;
-      try { problem = await swap(entry, job); } catch (err) { problem = errorBox(`Not swapped, you are still on ${ref(entry.projects)}. ${friendlyError(err)}`); }
+      try { problem = await swap(entry, job); } catch (err) { problem = errorBox(`Not swapped${isNetworkError(err) ? `, you are still on ${ref(entry.projects)}` : ''}. ${friendlyError(err)}`); }
       if (problem === undefined) { await onChanged({ swappedTo: job.id }); return; }
       btn.disabled = false;
       words(ready);
@@ -113,27 +117,35 @@
   // Nothing back: swapped. Else the words to show ('' when it was cancelled), and the clock is as it was.
   async function swap(entry, job) {
     const at = roundToQuarterHour(new Date()).toISOString();
-    const ends = ms(at) > ms(entry.clock_in); // else the shift began this quarter hour and only changes job
     const dayAgo = new Date(Date.now() - 86400000).toISOString();
     const [stages, leftStages, { data: mine, error }] = await Promise.all([
-      loadClockableCostCentres(job.id),
-      loadClockableCostCentres(entry.project_id),
-      supabaseClient.from('time_entries').select('id, cost_centre_id, selected_cost_centre_ids').eq('staff_id', entry.staff_id).eq('project_id', entry.project_id)
+      stagesOf(job.id),
+      stagesOf(entry.project_id),
+      supabaseClient.from('time_entries').select('id, created_at, cost_centre_id, selected_cost_centre_ids').eq('staff_id', entry.staff_id).eq('project_id', entry.project_id)
         .is('sm8_activity_uuid', null).is('xero_pushed_at', null).or(`id.eq.${entry.id},clock_in.gte."${dayAgo}"`),
     ]);
     if (error) throw error;
+    // false: the shift only changes job (the same test as swap_open_shift)
+    const now = mine.find((r) => r.id === entry.id), ran = ms(at) - ms(entry.clock_in);
+    const ends = ran > 0 && !(ran <= 900000 && now && Date.now() - ms(now.created_at) < 450000);
     // Over 12 hours for the day asks first, as every save of a finish time does (item 200)
     if (ends && !(await longDayOk({ staffId: entry.staff_id, added: [{ clock_in: entry.clock_in, clock_out: at }], replaced: [entry.id] }))) {
       return LongDay.earlierHtml(entry) || errorBox('Not swapped. If you finished earlier, tap Clock out and put in the time.');
     }
     // The real clock-out will not ask the stage of the job being left, so time on it with none is asked now
     const bare = mine.some((r) => !r.cost_centre_id && !(r.selected_cost_centre_ids || []).length && (r.id !== entry.id || ends));
-    const leftStage = bare ? await pickStage(leftStages, `Which stage were you on, on ${ref(entry.projects)}?`) : null;
+    const leftStage = bare ? await pickStage(leftStages, `Which stage of ${ref(entry.projects)} were you on?`) : null;
     if (leftStage === undefined) return '';
     const stage = await pickStage(stages, `Which stage on ${ref(job)}?`);
     if (stage === undefined) return '';
 
-    const { data, error: swapError } = await supabaseClient.rpc('swap_open_shift', { p_project_id: job.id, p_stage_id: stage, p_left_stage_id: leftStage });
+    // The answer can get lost after it saved, so ask again: a swap already made is not made twice
+    const send = () => supabaseClient.rpc('swap_open_shift', { p_project_id: job.id, p_stage_id: stage, p_left_stage_id: leftStage });
+    let { data, error: swapError } = await send();
+    if (isNetworkError(swapError)) {
+      ({ data, error: swapError } = await send());
+      if (isNetworkError(swapError)) return errorBox('The signal dropped part way. Open this page again to see which job you are on.');
+    }
     if (swapError) throw swapError;
     const text = `Now on ${ref(job)} from ${clockSinceText(data.clock_in)}.${data.left_minutes ? ` ${ref(entry.projects)} has ${hm(data.left_minutes)}.` : ''}`;
     try { sessionStorage.setItem(SAID, JSON.stringify({ jobId: job.id, text, at: Date.now() })); } catch (err) { /* private mode */ }
@@ -157,7 +169,6 @@
   // job. recentEntries: the person's time since yesterday. runRows: this job's own earlier pieces
   // (shiftRunRows). switchToId: the job a Switch job is going to.
   async function clockOut({ entry, project, jobs, columns, recentEntries, runRows, switchToId }) {
-    if (!jobs.length) return null;
     const { data: rows, error } = await supabaseClient.from('projects').select(columns).in('id', jobs.map((j) => j.id));
     if (error) throw error;
     const rowOf = (id) => rows.find((r) => r.id === id);
@@ -182,12 +193,13 @@
     const offer = Date.now() - ms(runStart) < 86400000
       ? jobs.filter((j) => rowOf(j.id) && !j.my_minutes && !j.mine_open && j.id !== switchToId && !swapped.has(j.id)) : [];
     const ticked = new Map(); // job id: { stages, stage }, stages null while they load
+    let notLoaded = '';       // the job whose stages did not load
     let shares = [];          // percent: this job first, then the ticked ones in the order they are listed
     const also = () => offer.filter((j) => ticked.has(j.id));
 
     // Only On site time is shared: the packing and the drive stay on the job they were tapped on
-    const minutesOf = (piece, outIso) => ((piece.activity || 'onsite') === 'onsite' ? Math.max(0, Math.round((ms(piece.clock_out || outIso) - ms(piece.clock_in)) / 60000)) : 0);
-    const onSite = (outIso) => [...runRows, { ...entry, clock_out: outIso }].reduce((sum, p) => sum + minutesOf(p, outIso), 0);
+    const minutesOf = (piece) => ((piece.activity || 'onsite') === 'onsite' ? Math.max(0, Math.round((ms(piece.clock_out) - ms(piece.clock_in)) / 60000)) : 0);
+    const onSite = (outIso) => [...runRows, { ...entry, clock_out: outIso }].reduce((sum, p) => sum + minutesOf(p), 0);
     function parts(outIso) {
       const total = onSite(outIso);
       let left = total;
@@ -202,11 +214,13 @@
     let draws = 0;
     function draw(section, outIso, onMove) {
       const total = onSite(outIso);
-      if (!offer.length || total <= 0) { ticked.clear(); section.innerHTML = ''; return; }
+      // nothing to share: also for a moment while a time is typed in, so the ticks are kept
+      if (!offer.length || total <= 0) { section.innerHTML = ''; return; }
       const picks = also().filter((j) => (ticked.get(j.id).stages || []).length > 1);
       section.innerHTML = `
         <label>Did you also work on these here today?</label>
         <div>${offer.map((j) => `<button type="button" class="cc-chip${ticked.has(j.id) ? ' selected' : ''}" aria-pressed="${ticked.has(j.id)}" data-also="${j.id}"><span class="cc-chip-num">J${j.job_number}</span> ${escapeHtml(j.name)}</button>`).join('')}</div>
+        ${notLoaded ? errorBox(`The stages on ${notLoaded} did not load. Tap it to try again.`) : ''}
         ${picks.map((j) => `<label>Stage on J${j.job_number}<select data-stage-for="${j.id}"><option value="">Pick a stage</option>${ticked.get(j.id).stages.map((s) => `<option value="${s.id}"${s.id === ticked.get(j.id).stage ? ' selected' : ''}>${escapeHtml(`${s.number} ${s.name}`)}</option>`).join('')}</select></label>`).join('')}
         <div class="ss-split" style="margin-top:10px;"></div>`;
       const again = () => { if (section.isConnected) { draw(section, outIso, onMove); onMove(); } };
@@ -214,10 +228,12 @@
       section.querySelectorAll('[data-also]').forEach((chip) => chip.addEventListener('click', () => {
         const id = chip.dataset.also;
         shares = [];
+        notLoaded = '';
         if (ticked.delete(id)) { again(); return; }
         const pick = { stages: null, stage: null };
         ticked.set(id, pick);
-        loadClockableCostCentres(id).then((stages) => { pick.stages = stages; pick.stage = stages.length === 1 ? stages[0].id : null; if (stages.length > 1) again(); });
+        stagesOf(id).then((stages) => { pick.stages = stages; pick.stage = stages.length === 1 ? stages[0].id : null; if (stages.length > 1) again(); })
+          .catch(() => { if (ticked.get(id) !== pick) return; ticked.delete(id); shares = []; notLoaded = ref(offer.find((j) => j.id === id)); again(); });
         again();
       }));
 
@@ -253,11 +269,12 @@
     // The other jobs worked here that still have their questions to come
     const others = () => [...swapped.keys(), ...also().map((j) => j.id)].map(rowOf);
 
-    async function write(outIso, nights, done) {
-      if (also().length && !done.shared) {
+    let shared = false; // the ticked jobs have their time
+    async function write(outIso, nights) {
+      if (also().length && !shared) {
         const { error: shareError } = await supabaseClient.rpc('share_shift_at_site', { p_project_id: entry.project_id, p_since: runStart, p_parts: parts(outIso) });
         if (shareError) return shareError;
-        done.shared = true;
+        shared = true;
       }
       for (const job of others()) {
         if (nights[job.id] === undefined) continue;
@@ -268,11 +285,12 @@
       return null;
     }
     // Runs once the clock-out itself has saved, with every hour on this job. If the rest will not save, the
-    // person tries again or leaves the hours where they are: the total is right either way.
+    // person tries again or leaves the hours where they are: the total is right either way. False when the
+    // hours for the ticked jobs were left on this one.
     async function save(overlay, outIso, nights) {
-      const done = { shared: false };
-      for (let failed; (failed = await write(outIso, nights, done));) {
-        const hours = also().length && !done.shared;
+      let left = false;
+      for (let failed; (failed = await write(outIso, nights));) {
+        const hours = also().length && !shared;
         const what = hours ? `the time for ${also().map(ref).join(' and ')}` : 'your overnight answer';
         const again = await new Promise((answer) => {
           overlay.innerHTML = `
@@ -285,10 +303,18 @@
           overlay.querySelector('[data-leave]').addEventListener('click', () => answer(false));
         });
         if (again) continue;
-        if (hours) ticked.clear();
+        if (hours) {
+          // It may have saved with only the answer lost. Then go round again: sharing twice moves nothing
+          const { data: saved, error: readError } = await supabaseClient.from('time_entries').select('id').eq('staff_id', entry.staff_id)
+            .in('project_id', also().map((j) => j.id)).gte('clock_in', runStart).limit(1);
+          if (saved && saved.length) continue;
+          ticked.clear();
+          left = !readError; // not known: the stages stay as they saved
+        }
         break;
       }
       lsSet(ASKED, { day: today, jobs: { ...asked, ...Object.fromEntries([project, ...others()].map((j) => [j.id, outIso])) } });
+      return !left;
     }
 
     return {
@@ -300,7 +326,7 @@
       began: (id) => (swapped.get(id) || entry).clock_in,
       allMoved: () => also().length > 0 && shares[0] === 0, // none of the On site time stays on this job
       // minutes the ticked jobs take off the end of the shift being closed now (not its earlier pieces)
-      takenFromLast: (outIso) => Math.min(parts(outIso).reduce((sum, p) => sum + p.minutes, 0), minutesOf({ ...entry, clock_out: outIso }, outIso)),
+      takenFromLast: (outIso) => Math.min(parts(outIso).reduce((sum, p) => sum + p.minutes, 0), minutesOf({ ...entry, clock_out: outIso })),
     };
   }
 

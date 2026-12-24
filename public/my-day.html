@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=31" />
+<link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   .day-item {
@@ -133,9 +134,10 @@
 
   <script src="/js/supabase-client.js?v=202"></script>
   <script src="/js/leave-hours.js?v=3"></script>
+  <script src="/js/task-core.js?v=4"></script>
   <script src="/js/clock-activity.js?v=3"></script>
   <script src="/js/tafe-day.js?v=1"></script>
-  <script src="/js/site-reports-list.js?v=4"></script>
+  <script src="/js/site-reports-list.js?v=5"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -438,7 +440,7 @@
     // The Clock in box, fetched when nobody is clocked in. It says what is booked today once it has read it.
     let clockBox = null, bookedToday = [];
     async function loadClockBox() {
-      await loadJsOnce('/js/my-day-clock.js?v=1', () => typeof myDayClock === 'function');
+      await loadJsOnce('/js/my-day-clock.js?v=2', () => typeof myDayClock === 'function');
       if (clockBox) return;
       clockBox = myDayClock({
         el: document.getElementById('clock-idle'), msg: document.getElementById('clock-msg'), userId: myUserId,
@@ -472,8 +474,8 @@
         </details>`).join(''));
     }
 
-    // Before you leave, for the jobs booked today (js/job-today.js). A tick there is a tick on the job.
-    const beforeYouLeave = () => loadJsOnce('/js/job-today.js?v=1', () => window.jobToday)
+    // Before you leave, for the jobs booked today (js/job-today.js)
+    const beforeYouLeave = () => loadJsOnce('/js/job-today.js?v=2', () => window.jobToday)
       .then(() => jobToday.show({ el: document.getElementById('job-today'), userId: myUserId, changed: loadTasks })).catch(() => {});
 
     // "Your schedule" card - Day/Week toggle, separate from the
@@ -523,7 +525,7 @@
 
       // Time for paperwork today: how many tags are waiting for an answer
       if ((assignments || []).some(a => a.assignment_date === todayStrVal && ['maintenance', 'admin', 'office'].includes(a.block_type))) {
-        loadJsOnce('/js/home-tags.js?v=2', () => typeof tagsToAnswerLine === 'function').then(() => tagsToAnswerLine(document.getElementById('tags-to-answer'))).catch(() => {});
+        loadJsOnce('/js/home-tags.js?v=3', () => typeof tagsToAnswerLine === 'function').then(() => tagsToAnswerLine(document.getElementById('tags-to-answer'))).catch(() => {});
       }
 
       const days = [];
@@ -556,19 +558,18 @@
     document.getElementById('my-sched-week-btn').addEventListener('click', () => { myScheduleView = 'week'; loadMySchedule(); });
 
     // Tasks are shown as main tasks only (subtasks are counted under their task,
-    // not listed), split Before leaving, Prejob / office, Handover, Onsite, then grouped by job.
+    // not listed), split Prejob / office, Handover, Onsite, then grouped by job.
     const TASK_SECTIONS = [
-      { key: 'leaving', label: 'Before leaving' },
       { key: 'prejob', label: 'Prejob / office' },
       { key: 'handover', label: 'Handover' },
       { key: 'onsite', label: 'Onsite' },
     ];
     const JOBS_SHOWN = 10;
-    let taskData = { mine: [], open: [], subCounts: {}, byId: {} };
+    let taskData = { mine: [], open: [], subCounts: {}, byId: {}, store: null }; // store: who is who, for the rows' chips (js/task-core.js)
     const expandedSections = new Set();
 
     function taskSection(t) {
-      return ['leaving', 'handover', 'onsite'].includes(t.task_type) ? t.task_type : 'prejob';
+      return ['handover', 'onsite'].includes(t.task_type) ? t.task_type : 'prejob';
     }
 
     function taskRow(task, showPickUp) {
@@ -589,6 +590,8 @@
         <div class="day-item">
           <div>
             ${task.project_id ? `<a href="/project.html?id=${task.project_id}" class="link-quiet">${escapeHtml(task.description)}</a>` : `<span>${escapeHtml(task.description)}</span>`}
+            ${teTasks.notesHtml(task)}
+            <div class="tk-tags">${teTasks.tags(taskData.store, task)}</div>
             ${notes.length ? `<p class="subtitle small" style="margin:2px 0 0;">${notes.join(' &middot; ')}</p>` : ''}
           </div>
           <div class="day-item-actions">
@@ -666,10 +669,11 @@
       ].some(v => v && String(v).toLowerCase().includes(q))) : open;
 
       // Your own tasks are few, so their job groups start open.
-      document.getElementById('my-tasks').innerHTML = mine.length ? renderTaskCard(mine, 'mine', false, true) : '<p class="subtitle">Nothing scheduled to you right now.</p>';
-      document.getElementById('open-tasks').innerHTML = !open.length
+      const paint = (id, html) => { const el = document.getElementById(id); teTasks.keep(el, () => { el.innerHTML = html; }); };
+      paint('my-tasks', mine.length ? renderTaskCard(mine, 'mine', false, true) : '<p class="subtitle">Nothing scheduled to you right now.</p>');
+      paint('open-tasks', !open.length
         ? '<p class="subtitle">Nothing unassigned right now.</p>'
-        : openFiltered.length ? renderTaskCard(openFiltered, 'open', true, !!q) : '<p class="subtitle">No free tasks match that search.</p>';
+        : openFiltered.length ? renderTaskCard(openFiltered, 'open', true, !!q) : '<p class="subtitle">No free tasks match that search.</p>');
 
       document.querySelectorAll('.show-more-tasks-btn').forEach(btn => {
         btn.addEventListener('click', () => { expandedSections.add(btn.dataset.section); renderTasks(); });
@@ -685,7 +689,6 @@
             }).eq('id', btn.dataset.id);
             if (doneErr) throw doneErr;
             // The job's column follows by itself (job_tasks_sync_stage, item 62).
-            if (task.task_type === 'leaving') beforeYouLeave();
             await loadTasks();
           } catch (err) {
             btn.disabled = false; btn.textContent = label;
@@ -722,6 +725,8 @@
         return;
       }
 
+      const [me] = await Promise.all([getMyProfile(), loadUrgent()]);
+      const store = { userId: myUserId, staff: [{ id: myUserId, full_name: (me && me.full_name) || '' }] };
       const byId = {};
       allTasks.forEach(t => { byId[t.id] = t; });
       const isMine = t => t.assigned_to_user_id === myUserId || (!t.assigned_to_user_id && t.assigned_to_role === myRole);
@@ -742,7 +747,7 @@
         });
       }
 
-      taskData = { mine, open, subCounts, byId };
+      taskData = { mine, open, subCounts, byId, store };
       renderTasks();
     }
 
@@ -775,6 +780,7 @@
       await clock;
 
       document.getElementById('open-task-search').addEventListener('input', renderTasks);
+      ['my-tasks', 'open-tasks'].forEach(id => teTasks.wireAreas(document.getElementById(id)));
       document.getElementById('report-incident-btn').addEventListener('click', openReportIncidentModal);
       await lists;
     })();

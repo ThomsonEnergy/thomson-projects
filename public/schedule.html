@@ -307,9 +307,9 @@
   <script src="/js/supabase-client.js?v=202"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/time-list.js?v=2"></script>
-  <script src="/js/schedule-menu.js?v=6"></script>
-  <script src="/js/motion.js?v=3"></script>
-  <script src="/js/schedule-week.js?v=6"></script>
+  <script src="/js/schedule-menu.js?v=7"></script>
+  <script src="/js/motion.js?v=4"></script>
+  <script src="/js/schedule-week.js?v=7"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let viewYear, viewMonth; // month view state (0-indexed month)
@@ -846,7 +846,7 @@
       block.setPointerCapture(e.pointerId);
       // held near an edge, the board (sideways), the day (up and down) or the page scrolls
       let lastMove = null;
-      const edge = ScheduleMenu.edgeScroller([board, document.getElementById('day-view'), document.scrollingElement], () => { if (lastMove) onMove(lastMove); });
+      const edge = edgeScroller([board, document.getElementById('day-view'), document.scrollingElement], () => { if (lastMove) onMove(lastMove); });
 
       function rowAt(x, y) {
         const els = document.elementsFromPoint(x, y);
@@ -1029,7 +1029,7 @@
 
     // Find a job (item 207, js/schedule-find-job.js): only for those who can change the Schedule.
     async function findJob() {
-      await loadJsOnce('/js/schedule-find-job.js?v=2', () => typeof ScheduleFindJob !== 'undefined');
+      await loadJsOnce('/js/schedule-find-job.js?v=3', () => typeof ScheduleFindJob !== 'undefined');
       const el = document.getElementById('find-job');
       if (el.hasChildNodes()) return ScheduleFindJob;
       ScheduleFindJob.init({ el, me: myId, staffList: () => staffList, date: () => dayViewDate, board: () => ({ startHour: dayStartHour, pxPerHour }), onChanged: reloadView });
@@ -1074,7 +1074,7 @@
       document.getElementById('period-badges').innerHTML = '';
       try {
         await loadJsOnce('/js/plan-calc.js?v=3', () => typeof PlanCalc !== 'undefined');
-        await loadJsOnce('/js/plan-chart.js?v=10', () => typeof PlanChart !== 'undefined');
+        await loadJsOnce('/js/plan-chart.js?v=11', () => typeof PlanChart !== 'undefined');
         await PlanChart.show({
           el: document.getElementById('plan-view'), canEdit: canEditSchedule(), role: myRole, myId, focus: planFocus,
           onLabel: (text, start) => { document.getElementById('period-label').textContent = text; document.getElementById('period-jump').value = start; },

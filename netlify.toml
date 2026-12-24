@@ -86,8 +86,8 @@
   schedule = "20 20,21 * * *"
 
 # Every 15 minutes, 17:00 to 08:45 UTC: 4am to 7:45pm Sydney with daylight saving, 3am to 6:45pm
-# without. Half an hour before each person's booked start on a job, a notification when something on
-# Before you leave is not ticked - see remind-before-leaving.js (item 197).
+# without. Half an hour before each person's first booked job of the day, a notification with the gear still
+# to pack for all of their jobs - see remind-before-leaving.js (items 197 and 217).
 [functions.remind-before-leaving]
   schedule = "*/15 0-8,17-23 * * *"
 

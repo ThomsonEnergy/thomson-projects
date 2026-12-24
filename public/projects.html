@@ -472,7 +472,13 @@
         openQuickJobPanel((project) => { window.location.href = `/project.html?id=${project.id}`; });
       });
       document.getElementById('jobs-columns-btn').addEventListener('click', async () => {
-        await loadJsOnce('/js/jobs-columns-panel.js?v=1', () => typeof openJobsColumnsPanel === 'function');
+        try {
+          await Promise.all([
+            loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function'),
+            loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function'),
+            loadJsOnce('/js/jobs-columns-panel.js?v=2', () => typeof openJobsColumnsPanel === 'function'),
+          ]);
+        } catch (err) { showToast(friendlyError(err), { error: true }); return; }
         openJobsColumnsPanel(jobCols, (keys) => { jobCols = keys; renderProjects(); });
       });
       // the columns saved on the profile (another device may have changed them) replace the device's copy

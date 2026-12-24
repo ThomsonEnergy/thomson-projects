@@ -12,8 +12,6 @@
 // Photos go through js/photo-outbox.js, which keeps them on the phone until they are on the job, and
 // show greyed on Site Photos while they wait. Call and Email read job_contacts on the tap, so they are
 // always current. A button with nothing behind it is not shown.
-// Fires 'te-job-clock' on document when the clock has been read: { onSite } (js/job-tasks.js opens the On
-// site checklist on it).
 // Who calls it: project.html, on every draw of the job. Uses its openJobEmailComposer and loadSitePhotos,
 // and supabase-client.js (the clock windows, loadFeed, loadPhotoOutbox). Reads time_entries, job_contacts.
 (function () {
@@ -34,7 +32,7 @@
   let job = null; // the job on screen, as project.html last read it
 
   // ---------- the clock: the bar's button and the card on Summary ----------
-  const clockParts = () => Promise.all([loadJsOnce('/js/clock-activity.js?v=3', () => typeof renderClockActivityButtons === 'function'), loadJsOnce('/js/site-swap.js?v=2', () => !!window.siteSwap)]);
+  const clockParts = () => Promise.all([loadJsOnce('/js/clock-activity.js?v=3', () => typeof renderClockActivityButtons === 'function'), loadSiteSwap().catch(() => {})]); // the card works without the second
   const DOING = { packing: 'Packing', travel: 'Travelling', onsite: 'On site' };
   async function loadClockHereCard(project) {
     const el = byId('clock-here-card');
@@ -43,10 +41,13 @@
     const user = session && session.user;
     if (!user) { clockAgain(project); return; } // no signal: leave what is there
     const since = new Date(Date.now() - 2 * 86400000).toISOString();
+    const parts = clockParts().catch(() => {});
+    // the other jobs at this site, read alongside; only the Switch button waits for it
+    const atSite = parts.then(() => (project.job_number && window.siteSwap ? siteSwap.jobsAt(project.id) : [])).catch((err) => { console.error('Other jobs at this site:', err); return []; });
     const [here, { data: recent, error }] = await Promise.all([
       fetchActiveClockIns(project.id),
       supabaseClient.from('time_entries').select('*, projects(name, job_number, quote_number)').eq('staff_id', user.id).or(`clock_out.is.null,clock_in.gte."${since}"`).order('clock_in', { ascending: false }),
-      clockParts().catch(() => {}),
+      parts,
     ]);
     if (error || job !== project) { if (error) clockAgain(project); return; }
     const mine = recent.find((r) => !r.clock_out);
@@ -64,10 +65,9 @@
     const canClock = mineHere || !!project.job_number; // only jobs take a clock in; a quote shows who is clocked to it
     const label = mineHere ? 'Clock out' : mine ? 'Switch' : 'Clock in';
     // Clocked in to another job at this site: Switch is the same one second hold as on the card (item 219)
-    const swap = canClock && label === 'Switch' && await swapHere(project, mine, refresh);
+    const swap = canClock && label === 'Switch' && (await atSite).some((j) => j.id === mine.project_id) && await swapHere(project, mine, refresh);
     if (job !== project) return;
     drawClockButton(canClock && label, press, swap);
-    document.dispatchEvent(new CustomEvent('te-job-clock', { detail: { onSite: !!mineHere && (mine.activity || 'onsite') === 'onsite' } }));
     if (!project.job_number && !here.length) { el.innerHTML = ''; return; }
 
     const others = here.filter((r) => r.staff_id !== user.id);
@@ -104,12 +104,11 @@
     if (mineHere && typeof renderClockActivityButtons === 'function') renderClockActivityButtons(el.querySelector('.jc-doing'), mine, refresh);
     if (!mineHere && project.job_number && window.siteSwap) {
       const jobs = el.appendChild(document.createElement('div')); // so the right one is picked at the start
-      siteSwap.links(jobs, project.id).catch((err) => console.error('Other jobs at this site:', err));
+      atSite.then((list) => siteSwap.links(jobs, list));
     }
   }
   // null when that job is somewhere else, or it could not be read: Switch then goes through clock-out as always
   async function swapHere(project, mine, refresh) {
-    if (!mine.project_id || !window.siteSwap) return null;
     try {
       const target = (await siteSwap.jobsAt(mine.project_id)).find((j) => j.id === project.id);
       if (!target) return null;
@@ -377,7 +376,7 @@
       loadJsOnce('/js/job-note.js?v=1', () => typeof drawJobNote === 'function'), loadJsOnce('/js/job-summary.js?v=1', () => typeof drawInstallerSummary === 'function'),
       loadJsOnce('/js/job-onsite.js?v=1', () => typeof drawJobToday === 'function')]);
     await loadJsOnce('/js/quote-tiles.js?v=2', () => !!window.quoteTiles);
-    await loadJsOnce('/js/job-tiles.js?v=3', () => !!window.jobTiles);
+    await loadJsOnce('/js/job-tiles.js?v=4', () => !!window.jobTiles);
   }
   let drawn = null; // the draw of the page these are on
   function drawParts() {

@@ -15,7 +15,7 @@
 // Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, showToast, openModal,
 // searchProjects, projectRef, pipelineStageLabel, requiredTasksBlockingSchedule, loadFormbayNote,
 // sydneyDateKey, dayKeyLabel, SCHEDULE_AWAY, scheduleAwayReach, noJobLabel, loadJsOnce; LeaveHours;
-// ScheduleWeek; ScheduleMenu; js/time-list.js; dragTilt from motion.js; css/schedule-find-job.css, which it loads.
+// ScheduleWeek; ScheduleMenu; js/time-list.js; dragTilt and edgeScroller from motion.js; css/schedule-find-job.css, which it loads.
 
 const ScheduleFindJob = (() => {
   const DAY = { start: 7 * 60, end: 15 * 60 }; // the usual day a job fills, 7:00 am to 3:00 pm (Cooper, 24 Dec 2026)
@@ -181,7 +181,7 @@ const ScheduleFindJob = (() => {
     const startX = e.clientX, startY = e.clientY;
     let float = null, tilt = null, words = null, on = null, target = null, plan = null, shown = null, mark = null, overBoard = false, lastX = startX, lastY = startY;
     const boxes = [document.querySelector('.wk-scroll'), document.querySelector('.day-board-main'), document.getElementById('day-view'), document.scrollingElement];
-    const edge = ScheduleMenu.edgeScroller(boxes, () => aim());
+    const edge = edgeScroller(boxes, () => aim());
 
     function start() {
       onDragged();

@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/css/style.css?v=31" />
 <link rel="stylesheet" href="/css/motion.css?v=2" />
 <link rel="stylesheet" href="/css/job.css?v=8" />
-<link rel="stylesheet" href="/css/tasks.css?v=2" />
+<link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -54,16 +54,16 @@
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=20"></script>
   <script src="/js/po-bills-match.js?v=4"></script>
-  <script src="/js/job-pos.js?v=3"></script>
+  <script src="/js/job-pos.js?v=4"></script>
   <script src="/js/job-schedule.js?v=12"></script>
   <script src="/js/job-contacts.js?v=9"></script>
-  <script src="/js/task-core.js?v=3"></script>
-  <script src="/js/job-tasks.js?v=2"></script>
-  <script src="/js/job-quick-bar.js?v=6"></script>
+  <script src="/js/task-core.js?v=4"></script>
+  <script src="/js/job-ccew.js?v=1"></script>
+  <script src="/js/job-tasks.js?v=3"></script>
+  <script src="/js/job-quick-bar.js?v=8"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
-  <script src="/js/assets.js?v=6"></script>
   <script src="/js/electrical-symbols.js?v=4"></script>
   <script src="/js/card-fold.js?v=1"></script>
   <script src="/js/variation-sign.js?v=1"></script>
@@ -2739,110 +2739,6 @@
     // the same invoices); an email, reminder or note only refreshes this tab.
     const onInvoicePanelChange = (project) => ({ money }) => { if (money) location.reload(); else loadJobInvoices(project); };
 
-    // Needs attention line on the Summary tab: shown until a certificate is
-    // uploaded or a not-required reason is saved (both re-run initCcewSection).
-    function renderCcewNudge(project) {
-      const line = document.getElementById('summary-ccew-line');
-      if (!line) return;
-      line.innerHTML = project.job_number && !project.ccew_file_path && !project.ccew_not_required_reason
-        ? '<p class="subtitle" style="margin-bottom:6px;">No CCEW uploaded yet. Add it under Compliance - CCEW on this tab.</p>'
-        : '';
-    }
-
-    async function initCcewSection(project) {
-      renderCcewNudge(project);
-      const el = document.getElementById('ccew-section');
-      if (!el) return;
-
-      if (project.ccew_file_path) {
-        el.innerHTML = `
-          <div class="success-box" style="margin-bottom:10px;">CCEW uploaded.</div>
-          <button type="button" class="secondary" id="ccew-view-btn">View certificate</button>
-          <button type="button" class="secondary" id="ccew-replace-btn" style="margin-left:8px;">Replace</button>
-          <div id="ccew-view-msg"></div>`;
-        el.querySelector('#ccew-replace-btn').addEventListener('click', () => renderCcewUploadForm(project));
-        el.querySelector('#ccew-view-btn').addEventListener('click', async () => {
-          const msg = el.querySelector('#ccew-view-msg');
-          msg.innerHTML = '';
-          try {
-            // Tab is opened on the tap itself (no await before it) so iPhone Safari does not block it.
-            await openSignedDocInNewTab(project.ccew_file_path);
-          } catch (err) {
-            msg.innerHTML = `<div class="error-box" style="margin-top:10px;">Could not open: ${escapeHtml(friendlyError(err))}</div>`;
-          }
-        });
-      } else if (project.ccew_not_required_reason) {
-        el.innerHTML = `
-          <div class="badge draft" style="margin-bottom:10px; display:inline-block;">Not required</div>
-          <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(project.ccew_not_required_reason)}</p>
-          <button type="button" class="secondary" id="ccew-change-btn">Upload one instead / change reason</button>`;
-        el.querySelector('#ccew-change-btn').addEventListener('click', () => renderCcewUploadForm(project));
-      } else {
-        renderCcewUploadForm(project);
-      }
-    }
-
-    function renderCcewUploadForm(project) {
-      const el = document.getElementById('ccew-section');
-      el.innerHTML = `
-        <label class="btn" id="ccew-upload-btn" style="margin:0; cursor:pointer;">Upload the CCEW (photo or PDF)<input type="file" id="ccew-file-input" accept="image/*,.pdf,application/pdf" style="display:none;" /></label>
-        <p class="subtitle" style="margin:10px 0 4px;">Or, if this job isn't electrical work and no CCEW applies:</p>
-        <input id="ccew-reason-input" placeholder="e.g. Not electrical work" />
-        <button type="button" class="secondary" id="ccew-save-reason-btn" style="margin-top:8px;">Save reason</button>
-        <div id="ccew-msg"></div>`;
-
-      el.querySelector('#ccew-file-input').addEventListener('change', async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const msg = el.querySelector('#ccew-msg');
-        const input = e.target;
-        const labelBtn = el.querySelector('#ccew-upload-btn');
-        const saveBtn = el.querySelector('#ccew-save-reason-btn');
-        input.disabled = true;
-        labelBtn.firstChild.textContent = 'Uploading...';
-        labelBtn.style.opacity = '0.5';
-        labelBtn.style.pointerEvents = 'none';
-        saveBtn.disabled = true;
-        msg.innerHTML = '';
-        try {
-          const path = await uploadPrivateFile(file, `ccew/${project.id}`);
-          const { error } = await supabaseClient.from('projects').update({ ccew_file_path: path, ccew_not_required_reason: null }).eq('id', project.id);
-          if (error) throw error;
-          project.ccew_file_path = path;
-          project.ccew_not_required_reason = null;
-          await initCcewSection(project);
-        } catch (err) {
-          msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-          input.disabled = false;
-          input.value = '';
-          labelBtn.firstChild.textContent = 'Upload the CCEW (photo or PDF)';
-          labelBtn.style.opacity = '';
-          labelBtn.style.pointerEvents = '';
-          saveBtn.disabled = false;
-        }
-      });
-
-      el.querySelector('#ccew-save-reason-btn').addEventListener('click', async () => {
-        const reason = el.querySelector('#ccew-reason-input').value.trim();
-        const msg = el.querySelector('#ccew-msg');
-        if (!reason) { msg.innerHTML = `<div class="error-box">Enter a reason.</div>`; return; }
-        const btn = el.querySelector('#ccew-save-reason-btn');
-        const label = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = 'Saving...';
-        try {
-          const { error } = await supabaseClient.from('projects').update({ ccew_not_required_reason: reason, ccew_file_path: null }).eq('id', project.id);
-          if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-          project.ccew_not_required_reason = reason;
-          project.ccew_file_path = null;
-          await initCcewSection(project);
-        } finally {
-          // initCcewSection replaces the card on success, so only restore a button still on the page.
-          if (el.contains(btn)) { btn.disabled = false; btn.textContent = label; }
-        }
-      });
-    }
-
     // ---------- the quote in steps (item 27) ----------
     // Create is just client details and the proposal type (new-project.html); everything else is
     // done here on the saved quote, one card per step, each with its own Save.
@@ -3547,7 +3443,6 @@
                 ${project.service_price_job ? '' : '<div id="job-type-area" data-in="settings" style="margin:6px 0;"></div>'}
                 <div id="job-merge-area" data-in="settings" style="margin:6px 0;"></div>
                 <div id="summary-rate-card" data-in="settings" data-at="-1" style="margin:6px 0;"></div>
-                <div id="summary-ccew-line"></div>
                 <div id="summary-po-line">${project.job_number ? `<p class="subtitle">Loading purchase orders...</p>` : `<p class="subtitle">Purchase orders start once this quote is approved and becomes a job.</p>`}</div>
               </div>
               ${pricingVisible && !isQuoteFree && project.job_number ? jobCostBarsHtml(m) : ''}
@@ -5643,7 +5538,8 @@
     }
     async function loadAssetsCard(project) {
       const el = document.getElementById('assets-card');
-      if (!el || !project.job_number || typeof openAssetPanel !== 'function') return;
+      if (!el || !project.job_number) return;
+      try { await loadJsOnce('/js/assets.js?v=6', () => typeof openAssetPanel === 'function'); } catch (err) { cardUnread(el, err); return; }
       const { data: assets, error } = await supabaseClient.from('customer_assets').select('*').eq('project_id', project.id).order('created_at');
       if (error) { cardUnread(el, error); return; }
       const finished = ['client_handover', 'ready_to_invoice', 'awaiting_payment', 'complete', 'archived'].includes(project.pipeline_stage);

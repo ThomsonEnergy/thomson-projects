@@ -44,7 +44,7 @@
   let getting = null;
   function ready() {
     getting = getting || (async () => {
-      await Promise.all([css('/css/gear-tiles.css?v=1'), loadJsOnce('/js/gear-words.js?v=1', () => !!window.gearWords)]);
+      await Promise.all([css('/css/gear-tiles.css?v=2'), loadJsOnce('/js/gear-words.js?v=1', () => !!window.gearWords)]);
       W = window.gearWords;
       const { data: { session } } = await supabaseClient.auth.getSession();
       me = session.user.id;
@@ -269,7 +269,7 @@
 
   // ---------- Edit tiles: drag, remove, add, their own sizes ----------
   async function edit() {
-    try { await Promise.all([loadJsOnce('/js/home-edit.js?v=2', () => typeof homeDragRows === 'function'), loadJsOnce('/js/motion.js?v=3', () => typeof dragTilt === 'function')]); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
+    try { await Promise.all([loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function'), loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function')]); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
     const overlay = openModal(`
       <div class="gear-head"><h2>Edit tiles</h2><button type="button" class="secondary btn-sm" data-standard>Back to standard</button></div>
       <p class="subtitle" style="margin:4px 0 0;">Yours only, on every phone and laptop you use. It saves by itself.</p>
@@ -281,11 +281,11 @@
     escapes(overlay);
     const $ = (sel) => overlay.querySelector(sel);
     let sizing = null; // the tile whose sizes are open
-    const keyOf = (x) => x.t || `own:${encodeURIComponent(x.own)}`; // homeDragRows joins them with commas
+    const keyOf = (x) => x.t || `own:${x.own}`;
     const sizesOf = (x) => { const g = x.t && W.TYPES[x.t].ask({}).find((k) => OWN_SIZES.includes(k.key)); return g ? x.s || g.options.map(([v]) => v) : null; };
     function draw() {
       const now = tiles();
-      $('[data-rows]').innerHTML = now.map((x) => `<div class="gear-row he-row" data-key="${escapeHtml(keyOf(x))}"><span class="he-grip" aria-hidden="true">&#9776;</span><span class="he-name">${escapeHtml(labelOf(x))}</span>
+      $('[data-rows]').innerHTML = now.map((x) => `<div class="gear-row" data-key="${escapeHtml(keyOf(x))}">${dragGrip(labelOf(x))}<span class="gear-name">${escapeHtml(labelOf(x))}</span>
         ${sizesOf(x) ? `<button type="button" class="secondary btn-sm" data-sizes>Sizes</button>` : ''}<button type="button" class="secondary btn-sm" data-remove>Remove</button>
         ${sizing === keyOf(x) ? `<input data-list value="${sizesOf(x).join(', ')}" inputmode="text" aria-label="Sizes, with a comma between" />` : ''}</div>`).join('');
       $('[data-rest]').innerHTML = W.STANDARD.filter((t) => !now.some((x) => x.t === t)).map((t) => `<button type="button" class="secondary" data-put="${t}">+ ${escapeHtml(W.TYPES[t].label)}</button>`).join('');
@@ -306,7 +306,7 @@
       if (!tiles().some((x) => labelOf(x).toLowerCase() === own.toLowerCase())) change([{ own }, ...tiles()]);
     }
     draw();
-    homeDragRows($('[data-rows]'), (keys) => change(keys.map((k) => tiles().find((x) => keyOf(x) === k)).filter(Boolean)));
+    dragRows($('[data-rows]'), { name: '.gear-name', onDrop: (keys) => change(keys.map((k) => tiles().find((x) => keyOf(x) === k)).filter(Boolean)) });
     $('.gear-new input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addOwn(); } });
     overlay.addEventListener('click', (e) => {
       const b = e.target.closest('button');

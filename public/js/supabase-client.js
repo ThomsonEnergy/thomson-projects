@@ -3543,7 +3543,9 @@ async function clockOutActiveEntry(entry, opts = {}) {
 // (item 218, js/job-wrapup.js): the one person asked "How's the job?"
 // cannot clock out until photos, the site report and the tasks due are done
 // or have a reason. Everyone else gets "Before you go", a photo box.
+
 // The waterfall sliders for a split (js/split-sliders.js), loaded the first time a split is shown.
+const loadSiteSwap = () => loadJsOnce('/js/site-swap.js?v=2', () => !!window.siteSwap);
 const loadSplitSliders = () => loadJsOnce('/js/split-sliders.js?v=2', () => typeof mountSplitSliders === 'function');
 
 // `entry` needs id/staff_id/project_id/cost_centre_id/
@@ -3567,7 +3569,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   document.body.appendChild(overlay);
 
   const jobColumns = 'id, name, job_number, quote_number, laha_approved, proposal_template';
-  let project = null, centres = [], recentEntries = [], loadError = null;
+  let project = null, centres = [], recentEntries = [], runRows = [], loadError = null;
   let site = null, siteJobs = []; // the other jobs at this site; a clock-out never waits on them being readable
   let chosenCentres = (entry.selected_cost_centre_ids && entry.selected_cost_centre_ids.length)
     ? entry.selected_cost_centre_ids.slice()
@@ -3575,9 +3577,13 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   let splitPercentages = [];
   try {
     const noSite = (err) => console.error('Other jobs at this site:', err);
+    // The person's time since yesterday (a wide UTC window, matched on the Sydney date below), read alongside the rest
+    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
+    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
+      .eq('staff_id', entry.staff_id).gte('clock_in', windowStart.toISOString()).then(r => r);
     await Promise.all([
       loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftRunRows === 'function'),
-      loadJsOnce('/js/site-swap.js?v=2', () => !!window.siteSwap).catch(noSite),
+      loadSiteSwap().catch(noSite),
     ]);
     if (entry.project_id) {
       const [{ data: proj, error: projErr }, { data: cc, error: ccErr }, atSite] = await Promise.all([
@@ -3602,20 +3608,13 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       centres = usable.map((c, i) => ({ id: c.id, name: c.name, number: costCentreNumber(proj ? proj.job_number : null, i + 1) }));
     }
 
-    // Has today's mandatory break already been answered against another
-    // entry today? Generous UTC window, exact Sydney-date match in JS -
-    // same pattern used server-side for day banding.
-    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
-    const { data: recent, error: recentErr } = await supabaseClient
-      .from('time_entries')
-      .select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
-      .eq('staff_id', entry.staff_id)
-      .gte('clock_in', windowStart.toISOString());
+    const { data: recent, error: recentErr } = await recentRead;
     if (recentErr) loadError = recentErr;
     recentEntries = recent || [];
+    runRows = shiftRunRows(entry, recentEntries); // Packing, Travelling and On site pieces (item 141) are one run
     if (siteJobs.length && project && !loadError) {
       site = await siteSwap.clockOut({
-        entry, project, jobs: siteJobs, columns: jobColumns, recentEntries, runRows: shiftRunRows(entry, recentEntries), switchToId: opts.switchTo && opts.switchTo.projectId,
+        entry, project, jobs: siteJobs, columns: jobColumns, recentEntries, runRows, switchToId: opts.switchTo && opts.switchTo.projectId,
       }).catch(noSite) || null;
     }
   } catch (e) {
@@ -3629,15 +3628,11 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   const todayKey = sydneyDateKey(new Date());
   const todaysEntries = (recentEntries || []).filter(r => sydneyDateKey(new Date(r.clock_in)) === todayKey);
   const breakAlreadyLogged = todaysEntries.some(r => r.break_taken !== null && r.break_taken !== undefined);
-  // Overnight-stay is asked once per (day, job) - a mobilisation job
-  // usually runs several consecutive days, so this only needs answering
-  // once per day even if it's clocked in and out of more than once.
+  // The overnight stay is asked once a day for each job, however often it is clocked in and out of.
   const lahaAlreadyLogged = (jobId) => todaysEntries.some(r => r.project_id === jobId && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
   // The jobs the questions are about: this one, then any others worked at this site since the last clock-out
   const jobsWorked = () => [...(project && !(site && site.allMoved()) ? [project] : []), ...(site ? site.others() : [])];
 
-  // Packing, Travelling and On site pieces (item 141) are one run for the break question.
-  const runRows = shiftRunRows(entry, recentEntries);
   const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
 
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, signedOff: [], results: null }; // nights: job id -> stayed overnight. signedOff: the jobs this person signed off
@@ -3817,9 +3812,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     });
   }
 
-  // Break's been asked (or didn't need to be) - LAHA is the last
-  // question before actually clocking out, only for a job approved for
-  // it and not already answered today.
+  // LAHA is the last question before clocking out: only for a job approved for it, once a day.
   function proceedAfterBreak() {
     const ask = jobsWorked().find(j => j.laha_approved && state.nights[j.id] === undefined && !lahaAlreadyLogged(j.id));
     if (ask) renderStepLaha(ask); else signOffFirst();
@@ -3963,6 +3956,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     }
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
+    let resplit = null; // puts the stages' split right when the time for another job stayed here after all
     // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
     let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
 
@@ -3971,35 +3965,32 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     } else if (!doingSplit) {
       const carryFields = {};
       if (chosenCentres.length === 1) { carryFields.cost_centre_id = chosenCentres[0]; carryFields.selected_cost_centre_ids = null; }
-      else { carryFields.cost_centre_id = null; carryFields.selected_cost_centre_ids = null; }
+      else { carryFields.cost_centre_id = null; carryFields.selected_cost_centre_ids = chosenCentres.length ? chosenCentres : null; } // two or more: other jobs at the site take all of it
       const { error } = await clockOutActiveEntry(entry, { clockOutIso: state.outIso, carryFields, onceFields });
       saveError = error;
     } else {
-      // Physically split today's segment across stages (sequential time
-      // ranges, same as the Timesheets split) - any portion carried past
-      // midnight keeps crediting all the ticked stages evenly rather than
-      // re-splitting again, since that combination is rare enough not to
-      // need its own slider.
+      // Split today's segment across stages, one time range after the other, same as Timesheets.
+      // Anything past midnight (rare) credits all the ticked stages evenly.
       const segments = splitAtSydneyMidnight(entry.clock_in, state.outIso);
       const splitCentres = centres.filter(c => chosenCentres.includes(c.id));
       const totalMin = Math.round((new Date(segments[0].clock_out) - new Date(segments[0].clock_in)) / 60000);
       // what other jobs at the site take off the end is not the stages' to share: it sits on the last one until site.save
       const later = Math.round((new Date(state.outIso) - new Date(segments[0].clock_out)) / 60000);
-      const shareMin = totalMin - Math.max(0, (site ? site.takenFromLast(state.outIso) : 0) - later);
-      const rows = [];
-      let cursor = new Date(segments[0].clock_in);
-      splitCentres.forEach((c, i) => {
-        const isLast = i === splitCentres.length - 1;
-        const minutes = isLast ? totalMin - rows.reduce((s, r) => s + r.minutes, 0) : Math.round(shareMin * splitPercentages[i] / 100);
-        const segStart = new Date(cursor);
-        const segEnd = new Date(cursor.getTime() + minutes * 60000);
-        rows.push({ minutes, clock_in: segStart.toISOString(), clock_out: segEnd.toISOString(), cost_centre_id: c.id });
-        cursor = segEnd;
-      });
+      const taken = Math.max(0, (site ? site.takenFromLast(state.outIso) : 0) - later);
+      const cut = (shareMin) => {
+        let at = new Date(segments[0].clock_in).getTime(), left = totalMin;
+        return splitCentres.map((c, i) => {
+          const minutes = i === splitCentres.length - 1 ? left : Math.round(shareMin * splitPercentages[i] / 100);
+          left -= minutes;
+          return { minutes, clock_in: new Date(at).toISOString(), clock_out: new Date(at += minutes * 60000).toISOString(), cost_centre_id: c.id };
+        });
+      };
+      const rows = cut(totalMin - taken);
+      if (taken) resplit = () => Promise.all(cut(totalMin).map((r, i) => supabaseClient.from('time_entries').update({ clock_in: r.clock_in, clock_out: r.clock_out })
+        .eq('staff_id', entry.staff_id).eq('project_id', entry.project_id).eq('cost_centre_id', r.cost_centre_id).eq('clock_in', rows[i].clock_in)));
 
-      // The open entry becomes the first stage's segment (updated, never
-      // deleted: deleting an open entry fires sync_project_booked and can
-      // unbook the job, migration 20261023000000). The rest are inserted.
+      // The open entry becomes the first stage's segment (never deleted: that can unbook the job,
+      // migration 20261023000000). The rest are inserted.
       // The break sits on the longest segment so it always comes off in full (a short first segment
       // could not hold 30 minutes); the overnight flag stays on the first.
       const breakKeys = ['break_taken', 'break_start', 'break_minutes', 'break_skip_reason'];
@@ -4036,23 +4027,23 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (saveError) { stopWith(`<div class="error-box">${escapeHtml(friendlyError(saveError))}</div>`); return; }
     state.saving = false;
     lsSet(CLOCK_OUT_HELD, 0);
-    if (site) await site.save(overlay, state.outIso, state.nights);
-    worked = jobsWorked();
-    toAsk = worked.filter(job => !state.signedOff.includes(job.id));
+    if (site && !(await site.save(overlay, state.outIso, state.nights)) && resplit) {
+      const failed = (await resplit()).find(r => r.error);
+      if (failed) showToast('The split between stages did not save. Check it in Timesheets.', { error: true, ms: 8000 });
+    }
+    toAsk = jobsWorked().filter(job => !state.signedOff.includes(job.id));
     await askNextJob();
   }
 
   // Before you go, for each job this person did not sign off. After the last one, the Site reports.
-  let worked = [], toAsk = [];
+  let toAsk = [];
   async function askNextJob() {
     const job = toAsk.shift();
     if (job) renderStep3(job); else await finishAndMaybeSwitch();
   }
 
-  // Clocking out is done at this point - if this clock-out was part of a
-  // job switch (see openJobSwitchModal), this is where the new job's
-  // clock-in actually happens, so the gap between jobs is exactly however
-  // long the before-you-go step took, not zero and not backdated.
+  // Clocked out by now. On a job switch the new job's clock-in happens here, so the gap between
+  // jobs is however long the before-you-go step took.
   async function finishAndMaybeSwitch() {
     if (opts.switchTo) {
       const { error } = await supabaseClient.from('time_entries').insert({
@@ -4078,12 +4069,12 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     }
     overlay.remove();
     if (state.results) {
-      const said = `Clocked out at ${clockSinceText(state.outIso)}. ${jobSignOff.resultWords(state.results, worked)}`;
+      const said = `Clocked out at ${clockSinceText(state.outIso)}. ${jobSignOff.resultWords(state.results, jobsWorked())}`;
       if (opts.held) lsSet(CLOCK_OUT_SAID, said); else showToast(said, { ms: 6000 }); // a picked up one reloads the page, which says it then
     }
     // The Site report (item 151): what I did, what I used, what is left (js/site-report.js). It is
     // asked before onDone, which on the job page moves to another page.
-    for (const job of worked) {
+    for (const job of jobsWorked()) {
       try { await loadSiteReport(); await maybeAskSiteReport({ ...entry, project_id: job.id, clock_in: site ? site.began(job.id) : entry.clock_in }, job, { signedOff: state.signedOff.includes(job.id) }); } catch (e) { /* never blocks a clock-out */ }
     }
     if (onDone) await onDone();
@@ -4105,9 +4096,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
         <button type="button" id="cko-finish-btn" style="width:100%;">${toAsk.length ? `Next: J${toAsk[0].job_number}` : opts.switchTo ? `Clock into ${escapeHtml(opts.switchTo.label)}` : 'Done'}</button>
       </div>`;
 
-    // Fires the moment photos are chosen - previously needed a second
-    // "Upload" click that staff often skipped, assuming picking the file
-    // was already the whole job done.
+    // Uploads the moment photos are chosen: staff skipped a second "Upload" button.
     wireSitePhotoInput(overlay.querySelector('#cko-photo-file'), overlay.querySelector('#cko-photo-msg'), { projectId: job.id, staffId: entry.staff_id });
 
     overlay.querySelector('#cko-finish-btn').addEventListener('click', (e) => { e.currentTarget.disabled = true; askNextJob(); });

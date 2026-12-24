@@ -38,6 +38,13 @@
     @keyframes jw-bar { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
     .jw-foot { margin: 8px 0 0; text-align: center; font-size: 13px; }
     .jw-bar { margin: 0 0 8px; } .jw-bar > button.jw-ask { display: block; width: 100%; min-height: 44px; margin: 0; padding: 12px 14px; border: 0; border-radius: 8px; background: #c0272d; color: #fff; text-align: left; font-weight: 600; line-height: 1.4; }
+    .jw-bar textarea { min-width: 0; }
+    @media (min-width: 701px) { /* one line on a laptop */
+      .jw-bar.jw-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 14px; }
+      .jw-bar.jw-line > small { flex: 1 1 200px; } .jw-bar.jw-line > textarea { flex: 2 1 260px; width: auto; height: 40px; } .jw-bar.jw-line > label:not(.btn) { margin: 0; }
+      .jw-bar.jw-line > .jw-btns { margin: 0; flex: none; } .jw-bar .jw-btns > * { flex: none; min-height: 36px; padding: 6px 14px; }
+      .jw-bar-msg:not(:empty) { flex-basis: 100%; }
+    }
     @media (prefers-reduced-motion: reduce) { .jw-line, .jw-go { transition: none; } .jw-go.busy::after { animation: none; transform: scaleX(.92); } }
   </style>`);
 
@@ -381,7 +388,7 @@
           busy = false;
           await read(); // something changed since the lines were read: show it
           if (s) draw();
-          say(errorBox(friendlyError(err)));
+          say(errorBox(`${friendlyError(err)}${isNetworkError(err) && outIso ? ` ${when}` : ''}`));
           return;
         }
         busy = false;

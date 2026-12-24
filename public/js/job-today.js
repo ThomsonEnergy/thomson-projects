@@ -1,69 +1,62 @@
-// "Before you leave" for the jobs a person is booked on today (item 197): the same list as on the job
-// page, on Home and My Day, so it is seen in the morning. Drawn only when one of those jobs has gear on
-// its list. With nothing to show, the element stays hidden and only the two small reads below are done.
-//   jobToday.show({ el, userId, changed })   reads and draws in el. Call it again when the person comes
-//                    back to the page: a read that fails leaves what is on screen and is tried again.
-//                    changed(): a tick or a change to a task has saved (My Day's own task lists)
-//   The first job, by booked time, with something left to pack is open; the others are a line under it.
-//   All packed: one green line. From noon, when today is packed, tomorrow is one closed line.
-//   On a laptop every one of them starts as one closed line.
-// Who calls it: home.html and my-day.html, with loadJsOnce once it is known who is logged in.
-// The rows and the ticking are js/task-core.js (css/tasks.css), fetched here only when they are needed;
-// a tap on a task opens it in js/task-panel.js. Reads schedule_assignments and job_tasks; a tick writes
-// job_tasks and the job's activity log (teTasks.setDone). Needs supabase-client.js. Look: css/job-today.css.
+// "Before you leave" on Home and My Day (items 197 and 217): the gear for every job a person is booked on today,
+// in one tile, because all of it is packed at the workshop in the morning. The AI finds it on the jobs'
+// checklists (js/job-pack.js). Nothing is drawn when none of the jobs has any.
+//   jobToday.show({ el, userId, above })   reads and draws in el. Call it again when the person comes back to the
+//                    page: a read that fails leaves what is on screen and is tried again. above: on a phone the
+//                    tile sits right over this element, in place of where it is on a laptop
+//   Starts small, with the only amber ring in the app. Open, every job is in there in booked order, and more than
+//   about eight lines scroll inside the tile. A packed job is one green line, and so is the tile when all are.
+//   From noon tomorrow's tile is under it. Today's goes once the person has clocked out for the day.
+//   A job's line opens the job at its On site checklist. Holding a thing's words for half a second opens the line
+//   it came from (js/hold-confirm.js, js/land-on.js); Back finds the tile as it was left.
+//   ?pack=1 (the morning reminder) opens the tile.
+// Who calls it: home.html and my-day.html, with loadJsOnce once it is known who is logged in. Reads
+// schedule_assignments, job_tasks, job_pack_reads and time_entries. Needs supabase-client.js. Look:
+// css/job-today.css on top of css/tasks.css, fetched only when there is something to pack.
 (function () {
   if (window.jobToday) return;
   const phone = matchMedia('(max-width: 900px)');
-  const unfolded = new Set(); // what the person has opened: 'today', 'tomorrow', a job's key, 'old' + key
-  const seenTomorrow = new Set(); // a job of tomorrow that was shown stays when it is packed here
-  let T = null, root = null, me = null, changed = () => {};
-  let jobs = [], day = '', withTomorrow = false, reading = 0, wait = 0, again = null, mainKey = '';
+  const KEPT = 'te-pack'; // what was open when a job was opened from here, for Back
+  const HOLD_MS = 500, SETTLE_MS = 1600; // a job packed just now stays open that long, so a wrong tap can be undone
+  const unfolded = new Set(); // 'today', 'tomorrow', a packed job's key
+  const settling = new Map(); // by a job's key: the timer that folds it, started again by every tick
+  let T = null, root = null, home = null, me = null, kept = null;
+  let jobs = [], tasks = [], pack = null, day = '', done = false, reading = 0, wait = 0, again = null;
 
   const isPm = () => Number(new Date().toLocaleTimeString('en-GB', { timeZone: 'Australia/Sydney', hour: '2-digit' }).slice(0, 2)) >= 12;
   const timeText = (t) => (t ? new Date(`2000-01-01T${t}`).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : '');
-  const find = (key) => jobs.find((j) => j.key === key);
   const css = (href) => new Promise((ok, fail) => {
     if (document.querySelector(`link[href="${href}"]`)) { ok(); return; }
     const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok });
     link.onerror = () => { link.remove(); fail(new TypeError('Failed to fetch')); };
     document.head.append(link);
   });
+  const rows = async (query) => { const { data, error } = await query; if (error) throw error; return data || []; };
 
   // ---------- reading ----------
   // The person's jobs of these days, in booked order: one entry for a job booked twice in a day
   async function booked(days) {
-    const { data, error } = await supabaseClient.from('schedule_assignments')
+    const out = [];
+    (await rows(supabaseClient.from('schedule_assignments')
       .select('project_id, assignment_date, start_time, note, projects(name, job_number)')
       .eq('staff_id', me).in('assignment_date', days).not('project_id', 'is', null)
-      .order('assignment_date').order('start_time');
-    if (error) throw error;
-    const out = [];
-    (data || []).filter((b) => b.projects && b.projects.job_number).forEach((b) => {
+      .order('assignment_date').order('start_time'))).filter((b) => b.projects && b.projects.job_number).forEach((b) => {
       const key = `${b.assignment_date}:${b.project_id}`, note = String(b.note || '').trim();
       let job = out.find((j) => j.key === key);
       if (!job) out.push(job = { key, id: b.project_id, day: b.assignment_date, no: `J${b.projects.job_number}`, name: b.projects.name || '', at: timeText(b.start_time), notes: [] });
+      job.last = b.start_time;
       if (note && !job.notes.includes(note)) job.notes.push(note);
     });
-    if (!out.length) return out;
-    const { data: gear, error: noGear } = await supabaseClient.from('job_tasks').select('project_id')
-      .eq('task_type', 'leaving').eq('for_next_visit', false).in('project_id', [...new Set(out.map((j) => j.id))]);
-    if (noGear) throw noGear;
-    return out.filter((j) => (gear || []).some((g) => g.project_id === j.id));
+    return out;
   }
-
-  async function readStore(job, staff) {
-    const old = find(job.key);
-    job.store = await T.loadStore({
-      projectId: job.id, staff, redraw: draw,
-      after: (t, done) => {
-        changed();
-        if ((done && t.recurrence) || (isPm() && !withTomorrow)) read(); // the next one of a repeat, or tomorrow's turn
-      },
-    });
-    if (old) Object.assign(job.store, { err: old.store.err, blocked: old.store.blocked });
-    // The same element for as long as the job is here: the ticks are wired to it once
-    job.el = (old && old.el) || document.createElement('div');
-    T.wire(job.el, () => (find(job.key) || job).store, (id) => openTask(job.key, id));
+  // In the afternoon: clocked on today, and off since, with no job still to start (off for lunch is not finished)
+  async function finished(today, list) {
+    const since = new Date(Date.now() - 20 * 3600000).toISOString();
+    const mine = await rows(supabaseClient.from('time_entries').select('clock_in, clock_out').eq('staff_id', me).gte('clock_in', since));
+    const now = mine.filter((e) => sydneyDateKey(new Date(e.clock_in)) === today);
+    if (!now.length || now.some((e) => !e.clock_out)) return false;
+    const off = new Date(Math.max(...now.map((e) => new Date(e.clock_out)))).toLocaleTimeString('en-GB', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit' });
+    return list.every((j) => j.day !== today || !j.last || j.last.slice(0, 5) <= off);
   }
 
   async function read() {
@@ -74,126 +67,101 @@
       const next = new Date(`${today}T12:00:00Z`);
       next.setUTCDate(next.getUTCDate() + 1);
       const list = await booked(pm ? [today, next.toISOString().slice(0, 10)] : [today]);
-      if (list.length) {
-        await Promise.all([
-          css('/css/tasks.css?v=2'), css('/css/job-today.css?v=1'),
-          loadJsOnce('/js/task-core.js?v=3', () => !!window.teTasks),
+      const off = pm && list.length > 0 && await finished(today, list);
+      const ids = [...new Set(list.map((j) => j.id))];
+      let lines = [];
+      if (ids.length) {
+        [lines] = await Promise.all([
+          rows(supabaseClient.from('job_tasks').select('id, project_id, parent_task_id, description, task_type, for_next_visit, source_task_id, completed, sort_order, created_at').in('project_id', ids).eq('completed', false)),
+          css('/css/tasks.css?v=3'), css('/css/job-today.css?v=2'),
+          loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function'),
+          loadJsOnce('/js/task-core.js?v=4', () => !!window.teTasks).then(() => loadJsOnce('/js/job-pack.js?v=1', () => !!window.jobPack)),
         ]);
-        T = window.teTasks;
-        const staff = T.readStaff(); // once for all of them
-        await Promise.all(list.map((job) => readStore(job, staff)));
+        if (!T) { T = window.teTasks; T.wireAreas(root); }
       }
       if (mine !== reading) return;
-      jobs = list; day = today; withTomorrow = pm; wait = 0;
-      draw();
+      jobs = list; day = today; done = off; tasks = lines; wait = 0;
+      if (ids.length) {
+        if (!pack || pack.ids !== ids.join()) pack = Object.assign(jobPack.watch({ ids, userId: me, tasks: () => tasks, changed: draw }), { ids: ids.join() });
+        pack.look(); // draws it, and again once the lines nobody has read yet are read
+      } else draw();
     } catch (err) {
       // Nothing is said here: a list that could not be read is never called packed. It tries again.
       if (mine !== reading) return;
+      console.error('job-today:', err.message);
       wait = Math.min((wait || 2500) * 2, 60000);
       again = setTimeout(read, wait);
     }
   }
 
-  // ---------- the lines of one job ----------
-  // Its own tasks with their steps, then gear under "For: <task>", in the order the job page has them
-  function linesOf({ store }) {
-    const out = [], shown = (t, more) => out.push({ t, ...more });
-    const { own, apart: gear } = T.crewList(store, 'leaving');
-    own.sort(T.sort).forEach((t) => {
-      shown(t);
-      T.kidsOf(store, t.id).filter((k) => !T.isApart(k, t)).forEach((k) => shown(k, { sub: true }));
-    });
-    [...new Set(gear.map((t) => t.parent_task_id))].map((id) => store.tasks.find((p) => p.id === id)).sort(T.sort)
-      .forEach((p) => gear.filter((k) => k.parent_task_id === p.id).sort(T.sort).forEach((k) => shown(k, { of: p })));
-    return out;
-  }
-  const leftOf = (job) => linesOf(job).filter((l) => !l.t.completed).length;
-
-  function rowHtml(store, { t, sub }) {
-    const meta = [];
-    if (T.fromOf(t)) meta.push(`From last visit, ${escapeHtml(T.fromOf(t))}`);
-    if (t.assigned_to_user_id && t.assigned_to_user_id !== store.userId) meta.push(escapeHtml(T.nameOf(store, t.assigned_to_user_id)));
-    if (t.due_date && !t.completed) meta.push(`<span${T.isLate(t) ? ' class="tk-red"' : ''}>Due ${T.dayOf(t.due_date)}</span>`);
-    if (!t.completed || t.completed_by !== store.userId) meta.push(...T.bits(store, t));
-    return T.row(store, t, { meta, sub, below: T.blockedHtml(store, t) });
-  }
-  function rowsHtml(job) {
-    const all = linesOf(job), isOld = (l) => l.t.completed && !T.doneToday(l.t);
-    // Packed on an earlier day: folded away while something is still to pack
-    const old = all.some((l) => !l.t.completed) ? all.filter(isOld) : [], key = `old${job.key}`;
-    const now = all.filter((l) => !old.includes(l) || unfolded.has(key));
-    let under = null;
-    const rows = now.map((l) => {
-      const head = l.of && l.of !== under ? `<p class="tk-for">For: <b>${escapeHtml(T.titleOf(l.of))}</b></p>` : '';
-      under = l.of || null;
-      return head + rowHtml(job.store, l);
-    }).join('');
-    return rows + (old.length ? `<button type="button" class="tk-link quiet" data-fold="${key}" aria-expanded="${unfolded.has(key)}">Packed earlier (${old.length}) ${arrow(key)}</button>` : '');
-  }
-
-  // ---------- the card ----------
+  // ---------- the tile ----------
   const arrow = (key) => (unfolded.has(key) ? '&#9652;' : '&#9662;');
-  const pill = (n) => `<span class="tk-pill amber">${n} to do</span>`;
   const fold = (key, left, right, cls = '') => `<button type="button" class="tk-fold ${cls}" data-fold="${key}" aria-expanded="${unfolded.has(key)}"><b>${left}</b><span>${right} ${arrow(key)}</span></button>`;
-  const slot = (job) => `<div data-slot="${job.key}"></div>`;
-  const notesHtml = (job) => (job.notes.length ? `<div class="jt-note"><b>Booking note: read before starting</b>${job.notes.map((n) => `<p>${escapeHtml(n)}</p>`).join('')}</div>` : '');
-  const jobHtml = (job, time = true) => `<div class="jt-job"><a href="/project.html?id=${job.id}"><b>${job.no}</b> <span>${escapeHtml(job.name)}</span></a>${time ? `<small>${job.at}</small>` : ''}</div>${notesHtml(job)}`;
-  const listed = (list) => list.map((j) => j.no).join(', ');
+  const leftOf = (j) => j.found.rows.filter((r) => !r.packed_at).length;
+  const isPacked = (j) => j.found.rows.length > 0 && !leftOf(j) && !j.found.unread && !j.found.busy;
+  const linkTo = (j) => `/project.html?id=${j.id}&list=onsite`;
 
-  function todayHtml(today) {
-    const main = today.find(leftOf), wide = !phone.matches;
-    if (!main) {
-      const n = today.length, words = n === 1 ? `${today[0].no} packed` : `${n === 2 ? 'Both' : `All ${n}`} jobs packed: ${listed(today)}`;
-      return `<div class="card tk-list shut packed">${fold('today', `<i>&#10003;</i>${words}`, '')}${unfolded.has('today') ? `<div class="jt-in">${today.map(slot).join('')}</div>` : ''}</div>`;
+  function jobHtml(j) {
+    const left = leftOf(j), { rows: found, unread, busy } = j.found;
+    const things = found.map((r) => jobPack.rowHtml(r, { hold: true })).join('');
+    if (isPacked(j) && !settling.has(j.key)) {
+      const on = unfolded.has(j.key);
+      return `<div class="jt-job packed">${fold(j.key, `<i>&#10003;</i>${j.no} ${escapeHtml(j.name)}`, 'packed')}${on ? things : ''}</div>`;
     }
-    const open = today.filter(leftOf), sum = open.reduce((n, j) => n + leftOf(j), 0);
-    if (wide && !unfolded.has('today')) {
-      const note = open.some((j) => j.notes.length) ? '<em>Note</em>' : '';
-      return `<div class="card tk-list amber shut">${fold('today', `Before you leave, <u>${listed(open)}</u>`, note + pill(sum))}</div>`;
-    }
-    const others = today.filter((j) => j !== main).map((j) => {
-      const left = leftOf(j), then = today.indexOf(j) > today.indexOf(main) ? 'Then ' : '';
-      return `<div class="jt-then">${fold(j.key, `${then}${j.no}${j.at ? `, ${j.at}` : ''}`, left ? `${left} to pack` : '<span class="tk-green">packed</span>')}${unfolded.has(j.key) ? slot(j) : ''}</div>`;
-    }).join('');
-    return `<div class="card tk-list amber">${wide ? fold('today', `Before you leave, <u>${listed(open)}</u>`, pill(sum), 'jt-top') : ''}${slot(main)}${others}</div>`;
+    const note = j.notes.length ? `<p class="jt-note"><b>Note:</b> ${j.notes.map(escapeHtml).join(', ')}</p>` : '';
+    const say = busy ? 'Reading its lists for gear' : unread ? 'Could not check all of its lists for gear, read the checklist' : found.length ? '' : 'Nothing found to pack';
+    return `<div class="jt-job"><div class="jt-head"><a href="${linkTo(j)}"><b>${j.no}</b> ${escapeHtml(j.name)}</a><small>${j.at}</small>${left ? `<span class="tk-pill amber" aria-label="${left} to pack">${left}</span>` : ''}</div>${note}${things}${say ? `<p class="jt-say">${say}</p>` : ''}</div>`;
   }
-  function tomorrowHtml(list) {
-    const left = list.reduce((n, j) => n + leftOf(j), 0);
-    return `<div class="card tk-list shut">${fold('tomorrow', `Tomorrow, ${listed(list)}`, left ? `${left} to pack` : '<span class="tk-green">packed</span>')}${unfolded.has('tomorrow') ? `<div class="jt-in">${list.map(slot).join('')}</div>` : ''}</div>`;
+  // which: 'today' or 'tomorrow'. Nothing when none of its jobs has gear, unless a list could not be read.
+  function tileHtml(which, list) {
+    const some = list.some((j) => j.found.rows.length), unread = list.some((j) => j.found.unread);
+    if (!some && !unread) return '';
+    const on = unfolded.has(which), left = list.reduce((n, j) => n + leftOf(j), 0), n = list.length, tomorrow = which === 'tomorrow';
+    const inside = () => `<p class="tk-say-so">${jobPack.tag} <span>Can miss some, read the ${n > 1 ? 'checklists' : 'checklist'} too</span></p>${T.scrollBox(which, list.map(jobHtml).join(''), '.tk-item:not(.done)')}`;
+    if (!some) return `<div class="card tk-list quiet"><p>${tomorrow ? 'Tomorrow' : 'Before you leave'}: could not check the lists for gear, read the ${n > 1 ? 'checklists' : 'checklist'}</p></div>`;
+    if (!left && !unread && !list.some((j) => j.found.busy || settling.has(j.key))) {
+      const words = n === 1 ? `${list[0].no} packed` : `${n === 2 ? 'Both' : `All ${n}`} jobs packed`;
+      return `<div class="card tk-list shut packed">${fold(which, `<i>&#10003;</i>${tomorrow ? 'Tomorrow: ' : ''}${words}`, 'AI suggestion')}${on ? `<div class="jt-in">${inside()}</div>` : ''}</div>`;
+    }
+    const title = tomorrow ? 'Tomorrow' : 'Before you leave', count = left ? jobPack.pill(left) : '';
+    const jobsText = n === 1 ? `${list[0].no}${tomorrow ? '' : ' today'}` : `${n} jobs${tomorrow ? '' : ' today'}`;
+    return `<div class="card tk-list shut${tomorrow ? '' : ' ring'}">${fold(which, `${title}${on ? '' : `<small>${jobPack.tag} ${jobsText}</small>`}`, count)}${on ? `<div class="jt-in">${inside()}</div>` : ''}</div>`;
   }
 
   function draw() {
-    const listOf = (on) => jobs.filter((j) => on(j.day) && linesOf(j).length);
-    const today = listOf((d) => d === day), parts = [];
-    if (today.length) parts.push(todayHtml(today));
-    if (isPm() && !today.some(leftOf)) {
-      const tomorrow = listOf((d) => d > day).filter((j) => leftOf(j) || seenTomorrow.has(j.key));
-      tomorrow.forEach((j) => seenTomorrow.add(j.key));
-      if (tomorrow.length) parts.push(tomorrowHtml(tomorrow));
-    }
-    root.hidden = !parts.length;
-    root.innerHTML = parts.join('');
-    const main = today.find(leftOf);
-    // The next job has just come up under the finger: the second half of a double tap must not tick it
-    if (mainKey && main && main.key !== mainKey) { root.classList.add('jt-still'); setTimeout(() => root.classList.remove('jt-still'), 400); }
-    mainKey = main ? main.key : '';
-    root.querySelectorAll('[data-slot]').forEach((s) => {
-      const job = find(s.dataset.slot), top = job === main;
-      const head = top && phone.matches ? `<div class="tk-head"><h2>Before you leave</h2>${pill(leftOf(job))}</div>` : '';
-      job.el.innerHTML = jobHtml(job, top || job.day !== day || !main) + head + rowsHtml(job);
-      s.replaceWith(job.el);
+    const withGear = jobs.map((j) => ({ ...j, found: pack.view(j.id) }));
+    const today = done ? [] : withGear.filter((j) => j.day === day), tomorrow = withGear.filter((j) => j.day > day);
+    const html = T ? tileHtml('today', today) + (isPm() ? tileHtml('tomorrow', tomorrow) : '') : '';
+    place();
+    root.hidden = !html;
+    if (!T) return;
+    T.keep(root, () => { root.innerHTML = html; });
+    root.querySelectorAll('[data-hold]').forEach((el) => {
+      el.classList.add('jt-hold');
+      holdToConfirm(el, () => go(`/project.html?id=${el.dataset.job}&task=${el.dataset.hold}`), HOLD_MS);
     });
-    if (T) teUrgent.fill(root);
+    if (kept) { // Back from a job: as it was left
+      const box = root.querySelector('[data-scroll]');
+      if (box) { box.scrollTop = kept.top; kept = null; }
+    }
+  }
+  // On a phone it sits over the tags to answer; on a laptop where the page has it
+  function place() {
+    if (!home) return;
+    const { above, parent, next } = home;
+    if (phone.matches) { if (root.nextElementSibling !== above) above.before(root); } else if (root.parentElement !== parent) parent.insertBefore(root, next);
   }
 
   // ---------- taps ----------
-  function openTask(key, id) {
-    const job = find(key); // its last gear can be deleted in the panel, and then the job is not on the card
-    T.loadPanel().then((panel) => panel.open(id, { getStore: () => (find(key) || job).store, reload: async () => { await read(); changed(); }, edited: () => changed() }),
-      (err) => showToast(friendlyError(err), { error: true }));
+  function go(href) {
+    const box = root.querySelector('[data-scroll]');
+    sessionStorage.setItem(KEPT, JSON.stringify({ day, open: [...unfolded], top: box ? box.scrollTop : 0 }));
+    location.href = href;
   }
   function onClick(e) {
-    const b = e.target.closest('[data-fold]');
+    const a = e.target.closest('.jt-head a'), hold = e.target.closest('[data-hold]'), b = e.target.closest('[data-fold]');
+    if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); go(a.getAttribute('href')); }
+    if (hold) showToast('Hold to see it on the job');
     if (!b) return;
     const key = b.dataset.fold;
     if (!unfolded.delete(key)) unfolded.add(key);
@@ -203,16 +171,51 @@
     now.focus({ preventScroll: true });
     if (now.nextElementSibling) now.nextElementSibling.classList.add('jt-open'); // only on this tap, not on every tick
   }
+  // With a keyboard Enter opens it straight away
+  function onKey(e) {
+    if (e.key !== 'Enter' || !e.target.dataset.hold) return;
+    e.preventDefault();
+    e.stopPropagation();
+    go(`/project.html?id=${e.target.dataset.job}&task=${e.target.dataset.hold}`);
+  }
+  function onTick(e) {
+    const id = e.target.dataset.pack;
+    if (!id) return;
+    const row = pack.view().rows.find((r) => r.task_id === id);
+    const mine = row ? jobs.filter((j) => j.id === row.project_id).map((j) => j.key) : [];
+    // The next job comes up under the finger as this one folds: the second half of a double tap must not tick it
+    mine.forEach((k) => {
+      clearTimeout(settling.get(k));
+      settling.set(k, setTimeout(() => {
+        settling.delete(k);
+        const was = root.offsetHeight;
+        draw();
+        if (root.offsetHeight !== was) { root.classList.add('jt-still'); setTimeout(() => root.classList.remove('jt-still'), 400); }
+      }, SETTLE_MS));
+    });
+    pack.tick(id, e.target.checked);
+  }
 
   window.jobToday = {
     show(opts) {
       if (!root) {
         root = opts.el;
+        if (opts.above) home = { above: opts.above, parent: root.parentElement, next: root.nextElementSibling };
         root.addEventListener('click', onClick);
-        phone.addEventListener('change', draw);
+        root.addEventListener('keydown', onKey, true);
+        root.addEventListener('change', onTick);
+        phone.addEventListener('change', () => { if (T) draw(); });
+        const url = new URL(location.href);
+        if (url.searchParams.has('pack')) {
+          unfolded.add('today');
+          url.searchParams.delete('pack');
+          history.replaceState(history.state, '', url);
+        }
+        const was = JSON.parse(sessionStorage.getItem(KEPT) || 'null');
+        sessionStorage.removeItem(KEPT);
+        if (was && was.day === sydneyDateKey(new Date())) { kept = was; was.open.forEach((k) => unfolded.add(k)); }
       }
       me = opts.userId;
-      changed = opts.changed || changed;
       return read();
     },
   };

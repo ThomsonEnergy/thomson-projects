@@ -18,7 +18,7 @@
 //   ScheduleWeek.trackFor(bookings, timesOf)  the hours the Day board opens on, { start, end } in minutes
 // Reads schedule_assignments, leave_requests, public_holidays; writes through ScheduleMenu.change.
 // Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, sydneyDateKey, SCHEDULE_AWAY;
-// ScheduleMenu; LeaveHours; dragTilt from motion.js. Grey "Not available" time (item 145) is a grey bar and not counted; dropping a booking on it asks
+// ScheduleMenu; LeaveHours; dragTilt and edgeScroller from motion.js. Grey "Not available" time (item 145) is a grey bar and not counted; dropping a booking on it asks
 // first (ScheduleMenu.change).
 
 const ScheduleWeek = (() => {
@@ -214,7 +214,7 @@ const ScheduleWeek = (() => {
     const rect = chipEl.getBoundingClientRect();
     const scroller = chipEl.closest('.wk-scroll');
     let float = null, tilt = null, target = null, lastX = startX, lastY = startY;
-    const edge = ScheduleMenu.edgeScroller([scroller, document.scrollingElement], () => aim());
+    const edge = edgeScroller([scroller, document.scrollingElement], () => aim());
 
     function aim() {
       const under = document.elementFromPoint(lastX, lastY);

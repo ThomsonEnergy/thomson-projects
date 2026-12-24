@@ -189,7 +189,7 @@
       const lock = (on) => { el.querySelectorAll('button, select').forEach((b) => { b.disabled = on; }); box.readOnly = on; send.classList.toggle('going', on); };
       lock(true);
       err.textContent = '';
-      const text = `@${to.full_name} ${words}`, about = rows.map((r) => r.key);
+      const text = words, about = rows.map((r) => r.key); // the Feed shows who it is to as a tag under the post
       let res;
       try {
         res = await supabaseClient.rpc('job_wrapup_ask', { p_id: pid, p_project_id: job.project_id, p_person: to.id, p_day: job.day, p_about: about, p_text: text });
