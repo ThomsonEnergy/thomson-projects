@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Jasper): item 213 built (PR 1313, bug fix into `main`): on a price list job Admin and Finance can type Price each on the invoice and it saves, for that invoice only; Sales sees it locked. Detail in spec item 109.
 - 24 Dec 2026 (Cooper): item 211 built, straight to the live site (PR 1299, migration 20270222000000): task, booking, lead, chat, variation, call request and licence notifications land on the exact one with the amber spark. Spec A19.
 - 24 Dec 2026 (Cooper): item 167 is being built: photo zoom in the one photo viewer (wheel, double click, drag, pinch). Backlog 167.
 - 24 Dec 2026 (Jasper): item 213 (bug fix, building): on a price list job Finance and Admin can change Price each on the invoice and it saves; Sales sees it locked. For that invoice only, the job's own price is not changed. Replaces 212 part C2. Backlog 213.
