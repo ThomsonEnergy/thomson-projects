@@ -15,7 +15,7 @@
 **The plan**
 1. **Check before undoing** (`maiProcessAudio`): when saving the recording on the meeting gets no answer, read the meeting again. It has this recording: carry on as landed. It does not: take the file back, as now. It cannot be read either: keep the file and leave the recording waiting.
 2. **The app knows its own recording again.** The file's name carries the recording's id (the time it started) as well as the time it was sent. A waiting recording the meeting already has is never sent twice and never asks to replace itself: opening the meeting, or pressing Write it up, clears its line and starts the write-up if none has started.
-3. **Only a real no from the server marks a write-up as failed** (`maiTranscribe`). With no answer, the app reads the meeting: running means carry on. Otherwise it says so on screen and writes nothing on the meeting. The AI write-up step gets the same care: today no answer there leaves the page on "analysing" for up to 12 minutes.
+3. **Only a real no from the server marks a write-up as failed** (`maiTranscribe`). With no answer, the app reads the meeting: running means carry on. Otherwise it says so on screen and writes nothing on the meeting.
 4. **A picked file** has no line to wait on, so if nothing can be read the message says to open the meeting again and check before picking it again, instead of "Nothing on the meeting has changed".
 
 **Done means** (staging, `sales@staging.test`, Meetings)
@@ -38,6 +38,6 @@ Test on staging: `sales@staging.test`, Meetings. Losing an answer at the right m
 
 Simpler: nobody sends a recording twice or works out whether it really failed. No new button, question or setting.
 
-Not covered: a file sent in full whose own answer is lost is sent again, and the spare copy stays in storage. Nobody sees it.
+Not covered: the AI write-up step after the transcript copes already (no answer there, and the page offers a retry within a minute, measured 24 Dec 2026). A file sent in full whose own answer is lost is sent again, and the spare copy stays in storage. Nobody sees it.
 
 Best model: Opus 5.5, effort high, because the cause is known but it is about timing, and a mistake loses someone's recording.
