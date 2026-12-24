@@ -11,6 +11,9 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 24 Dec 2026
 
 - 24 Dec 2026 (Cooper): item 217 is building now, ahead of Jasper's item 165 though both change `my-day.html`. His lines are left alone and a note is on item 165.
+- 24 Dec 2026 (Cooper): item 218 also asks about the job's tasks at clock-out: all open On site ones on Complete, only due or required ones on Not complete. Done or why not, kept on the job by day; the office gets Ask and Sorted. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 218 is a hard lock: no clocking out or switching job until photos, report and materials are in or have a reason, no Finish later. The time first tapped is kept, so hours stay right. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 218: materials count only when they are in the site report; a report with no parts asks why not and does not save without a reason, on every job. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): anything dragged scrolls by itself when held near an edge, everywhere in the app (`docs/MOTION.md`). Built with item 217: task lists, Edit Home, gear tiles, Jobs columns, the job plan. The Schedule already does.
 - 24 Dec 2026 (Cooper): new item 218: Complete at clock-out is blocked while photos, the site report or materials are missing, unless a reason is given; the office gets one list of who, when and what. Mock-ups added. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 217 approved, ready to build. Added: tomorrow's gear from noon, no star, subtasks open only on the first task and your own, and Cooper marks the AI's picks on real jobs before it goes live. Items 201 and 197 wait for it.
