@@ -269,8 +269,9 @@ const ScheduleFindJob = (() => {
     const open = week().filter((d, i) => d >= today() && (i < 5 || d === seen)); // Monday to Friday, and a weekend day being looked at
     if (!open.length) { showToast('That week is over. Go to this week or a later one first.', { error: true }); return; }
     let date = open.includes(seen) && (view === 'day' || seen === today()) ? seen : open[0], on = null;
+    const newTab = matchMedia('(max-width: 700px), (pointer: coarse)').matches ? '' : ' target="_blank" rel="noopener"'; // a new tab means nothing on a phone
     const overlay = openModal(`
-      <h2 style="margin:0 0 10px;">${escapeHtml(projectRef(job))}</h2>
+      <div class="fj-head"><h2>${escapeHtml(projectRef(job))}</h2><a href="/project.html?id=${escapeHtml(job.id)}"${newTab}>Open ${job.job_number ? 'job' : 'quote'}</a></div>
       <div class="fj-days">${open.map((d) => `<button type="button" class="secondary" data-date="${d}">${escapeHtml(dayKeyLabel(d))}</button>`).join('')}</div>
       <div class="fj-people"><div class="te-shimmer"></div><div class="te-shimmer"></div><div class="te-shimmer"></div></div>
       <button type="button" class="secondary" data-close style="width:100%; margin-top:10px; justify-content:center;">Cancel</button>`, { maxWidth: 420, zIndex: 200, closeOnBackdrop: true });

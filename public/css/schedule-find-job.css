@@ -20,6 +20,9 @@
 .fj-note:empty { display: none; }
 .fj-full { background: color-mix(in srgb, var(--red) 22%, var(--surface)) !important; outline: 2px dashed var(--red); outline-offset: -2px; }
 .fj-full-word { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2; padding: 1px 10px; border-radius: 999px; background: var(--red); color: #fff; font-weight: 700; font-size: 12px; pointer-events: none; }
+.fj-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.fj-head h2 { margin: 0; }
+.fj-head a { flex: none; font-size: 13px; padding: 6px 0; color: var(--link); }
 .fj-days { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .fj-days button { flex: 1 0 auto; padding: 8px 10px; font-size: 13px; justify-content: center; }
 .fj-days .on { border-color: var(--accent); color: var(--accent); }
