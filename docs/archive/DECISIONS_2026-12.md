@@ -2,6 +2,11 @@
 
 Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read when the history matters. On a merge clash keep both sides, never one: `npm run docs` drops the repeats. The entries for 1 to 3 Dec 2026 are here in full as they were first written (the log was cut to one short line per decision on 3 Dec 2026); their short lines land beside them when they roll.
 
+## 24 Dec 2026
+
+- 24 Dec 2026 (Cooper): new item 206, waiting on yes: a tag stays on Home until the person replies or ticks it. Today opening it takes it off Home (the bell keeps it, marked read); 25 of 29 questions to apprentices have no reply. Backlog 206.
+- 24 Dec 2026 (Cooper): items 199 and 200 built, on `staging`, live only on release. A missed booked day is amber with + Add, a past day needs a finish time, over 12 hours asks "Is that right?" everywhere hours are saved. Spec A52.
+
 ## 23 Dec 2026
 
 - 23 Dec 2026 (Cooper): item 205 covers any group time: on Wednesdays tradesmen in the operations meeting, apprentices on Maintenance (cleaning vehicles). Groups come from the job title. Still waiting on yes. Backlog 205.

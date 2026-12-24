@@ -10,6 +10,11 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): new item 219: other jobs at this site on the clocked in card, hold one second to swap, and clock-out catches a forgotten swap. Mock-up added. Waiting on his yes. New item 220 for Jasper: the break question counts the whole day, not one job.
+- 24 Dec 2026 (Cooper): item 218: the CCEW is a Completed tick at clock-out (it is done online), with an Upload button that opens the device's file picker and saves the copy to the job. No photo. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 218: the only tasks asked at clock-out are ones dated today, plus, on Complete, the CCEW and the Disconnect and Reconnect sheets. Undated tasks are never asked. Mock-ups redrawn. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 218 does not change the Site report: the clock-out screen reads it and, when it has no materials, asks why not itself. Mock-up redrawn. Waiting on his yes.
+- 24 Dec 2026 (Cooper): item 218: no Materials line at clock-out, it doubled up with the site report. Three lines now: Photos, Site report, Tasks. A report with no materials still needs a reason. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 217 is building now, ahead of Jasper's item 165 though both change `my-day.html`. His lines are left alone and a note is on item 165.
 - 24 Dec 2026 (Cooper): item 218 also asks about the job's tasks at clock-out: all open On site ones on Complete, only due or required ones on Not complete. Done or why not, kept on the job by day; the office gets Ask and Sorted. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 218 is a hard lock: no clocking out or switching job until photos, report and materials are in or have a reason, no Finish later. The time first tapped is kept, so hours stay right. Waiting on his yes.
@@ -66,9 +71,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 24 Dec 2026 (Cooper): item 201 built, on `staging` (PR 1239): two crew lists on every job (Before you leave, On site checklist), one Add task screen, one task panel, Tasks page one line per task. Migration 20270216000000. Spec A13, item 201.
 - 24 Dec 2026 (Cooper): the Schedule no longer deletes past bookings nobody clocked on to: they stay, marked "no time yet", so the day stays amber on Timesheets. On `staging`. Spec A52.
 - 24 Dec 2026 (Cooper): a job booked over a meeting asks, with "Start at 7:30" as the main button (items 204, 205). Apprentices start on Maintenance, never Admin, wherever the app picks the kind of time. Still being finalised. Backlog 205.
-- 24 Dec 2026 (Cooper): new item 206, waiting on yes: a tag stays on Home until the person replies or ticks it. Today opening it takes it off Home (the bell keeps it, marked read); 25 of 29 questions to apprentices have no reply. Backlog 206.
-- 24 Dec 2026 (Cooper): items 199 and 200 built, on `staging`, live only on release. A missed booked day is amber with + Add, a past day needs a finish time, over 12 hours asks "Is that right?" everywhere hours are saved. Spec A52.
-
-## 23 Dec 2026
-
-- 23 Dec 2026 (Cooper): item 205 covers any group time: on Wednesdays tradesmen in the operations meeting, apprentices on Maintenance (cleaning vehicles). Groups come from the job title. Still waiting on yes. Backlog 205.

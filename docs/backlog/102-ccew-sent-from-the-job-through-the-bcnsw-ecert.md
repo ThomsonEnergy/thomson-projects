@@ -1,6 +1,6 @@
 # 102. CCEW sent from the job through the BCNSW eCert API
 
-**Status:** Planned 20 Nov 2026; cannot start until BCNSW gives API access.
+**Status:** Cannot start until BCNSW gives API access.
 
 **Stage:** waiting on others
 

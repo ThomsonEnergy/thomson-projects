@@ -1,6 +1,6 @@
 # 122. Job plan: book the crew from the plan, and jobs nearby
 
-**Status:** Parts 2 and 3 left for Jasper to plan his own way (Cooper, 23 Dec 2026).
+**Status:** Parts 2 and 3 left for Jasper to plan his own way.
 
 **Stage:** planned
 

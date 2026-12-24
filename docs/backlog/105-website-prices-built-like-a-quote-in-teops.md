@@ -1,6 +1,6 @@
 # 105. Website prices built like a quote in TEops
 
-**Status:** Part 1 live; parts 2 and 3 paused in draft PR 560, waiting on yes to the SQL.
+**Status:** Part 1 live; 2 and 3 paused in PR 560, SQL waits on yes.
 
 **Stage:** waiting on you
 

@@ -1,6 +1,6 @@
 # 153. Plan builder: its own page for drawing plans, with a Plans dashboard
 
-**Status:** Planned 17 Dec 2026, mockups sent, waiting on yes and two questions.
+**Status:** Mockups sent, waiting on yes and two questions.
 
 **Stage:** waiting on you
 

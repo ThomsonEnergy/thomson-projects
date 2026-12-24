@@ -1,6 +1,6 @@
 # 198. Edit a saved Site report
 
-**Status:** Planned 23 Dec 2026 (Cooper), for Jasper on Fable (money and stock). Waiting on his yes.
+**Status:** Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes.
 
 **Stage:** waiting on you
 
