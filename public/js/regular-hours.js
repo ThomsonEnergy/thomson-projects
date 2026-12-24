@@ -48,7 +48,7 @@ const RegularHours = (() => {
       .eq('block_type', SCHEDULE_AWAY).or(`until.is.null,until.gte.${today}`).order('weekday').order('start_time');
     if (staffId) q = q.eq('staff_id', staffId);
     const [rows, day] = await Promise.all([q, normal ? {} : supabaseClient.rpc('regular_hours_day'),
-      loadJsOnce('/js/time-list.js?v=1', () => typeof timeOptionsHtml === 'function')]);
+      loadJsOnce('/js/time-list.js?v=2', () => typeof timeSpan === 'function')]);
     if (rows.error || day.error) throw rows.error || day.error;
     normal = normal || day.data;
     // one with no day left before its last date ("This and all after" was deleted) is over, as in the save

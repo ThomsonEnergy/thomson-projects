@@ -130,7 +130,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=194"></script>
+  <script src="/js/supabase-client.js?v=195"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/clock-activity.js?v=2"></script>
   <script src="/js/tafe-day.js?v=1"></script>
@@ -490,8 +490,7 @@
     function labelForAssignment(a) {
       if (a.block_type === 'site_inspection') return 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '');
       if (a.projects) return `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`;
-      if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a); // grey "Not available" time (item 145)
-      return `${{ training: 'Training', tafe: 'TAFE', meeting: 'Meeting', office: 'Office / admin', other: 'Other' }[a.block_type] || 'Office / admin'}${a.note ? ' - ' + a.note : ''}`;
+      return noJobLabel(a);
     }
     function linkForAssignment(a) {
       if (a.site_inspection_id) return `/site-inspection.html?id=${a.site_inspection_id}`;
