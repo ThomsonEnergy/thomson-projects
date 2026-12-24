@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-65 open items. Next free item number: **214**.
+64 open items. Next free item number: **214**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -74,7 +74,6 @@ Open work only. This page is the index: read it, then only the item file being w
 | 202 | [Gear entry: say it, type it or tap it, in the Site report](backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. Screens only, after item 197, in the same chat. | `site-report.js`, `gear-tiles.js`, `job-tasks.js` |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable (money and stock). Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 207 | [Drag a job into free time](backlog/207-drag-a-job-on.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `schedule.html`, `schedule-find-job.js`, `schedule-week.js`, `schedule-menu.js` +2 more |
-| 208 | [Like a comment](backlog/208-like-a-comment.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `feed.js`, `home-tags.js`, `home.css` +2 more |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
 | 213 | [Price list job: a typed invoice price sticks](backlog/213-price-sticks.md) | building | Jasper | Building in `claude/peaceful-bell-7aw2hz` (bug fix). | `supabase-client.js`, `project-invoice-actuals.js`, `service-invoice-prices.js`, `job-actuals.js` +2 more |
 <!-- index:end -->

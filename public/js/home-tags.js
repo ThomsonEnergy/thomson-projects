@@ -1,15 +1,16 @@
 // "Tags to answer" (item 206): the yellow tile at the top of Home, there only while a tag is waiting for
 // this person's answer. Small, it shows the oldest three; More opens it to about five, and the rest
-// scroll inside it. Reply opens a box under that tag: Send puts a normal comment on the post, which
+// scroll inside it. The thumb likes the words that tagged them,
+// which answers it (item 208). Reply opens a box under that tag: Send puts a normal comment on the post, which
 // answers every tag of theirs on it (trigger answer_tags). No reply needed takes just that one off.
 //   homeTags({ el, userId, onAnswered })   gives back load(): reads the tags and draws them. A read that
 //        fails, or comes back while a reply is being typed, leaves what is on screen. onAnswered(postId): a reply went on
 //   tagsToAnswerLine(el)   My Day: "4 tags to answer" in el, a link that opens the tile (/home.html#tags)
 // Who calls it: home.html, and my-day.html on a day with Maintenance or Admin booked. Needs
 // supabase-client.js (supabaseClient, escapeHtml, projectNumberOnly, friendlyError, showToast) and, for the
-// tile, js/tag-light.js. Its look is in css/home.css.
+// tile, js/tag-light.js, and js/feed.js (feedLike, fetched on the first like). Its look is in css/home.css.
 // Reads rpc tags_to_answer (the person's own open tags, oldest first, an urgent one only once it is Seen).
-// Writes feed_comments (edit_feed_comment when a send tried again has new words), and feed_mentions.answered_at and seen_at (their own rows, held by the table's policy).
+// Writes feed_likes and feed_comment_likes (feedLike), feed_comments (edit_feed_comment when a send tried again has new words), and feed_mentions.answered_at and seen_at (their own rows, held by the table's policy).
 const tagsWaiting = (n) => `${n} tag${n === 1 ? '' : 's'} to answer`;
 
 function homeTags({ el, userId, onAnswered = () => {} }) {
@@ -39,7 +40,7 @@ function homeTags({ el, userId, onAnswered = () => {} }) {
         <button type="submit">Send</button>
         <button type="button" class="tg-none">No reply needed</button>
         <span class="tg-msg" role="alert"></span>
-      </form>` : '<button type="button" class="tg-reply">Reply</button>'}
+      </form>` : '<button type="button" class="secondary tg-like" title="Like it, which answers the tag" aria-label="Like it, which answers the tag">&#128077;</button><button type="button" class="tg-reply">Reply</button>'}
     </div>`;
   }
   function draw() {
@@ -70,29 +71,31 @@ function homeTags({ el, userId, onAnswered = () => {} }) {
     draw();
   }
   // busy: nothing else is tapped or drawn over while one is being saved
-  async function save(form, write, done) {
+  async function save(line, write, done) {
     if (busy) return;
     busy = true;
+    const input = line.querySelector('.tg-text'), msg = line.querySelector('.tg-msg');
     const lock = (on) => {
-      form.querySelectorAll('button').forEach((b) => { b.disabled = on; });
-      form.querySelector('.tg-text').readOnly = on;
+      line.querySelectorAll('button').forEach((b) => { b.disabled = on; });
+      if (input) input.readOnly = on;
     };
     lock(true);
-    form.querySelector('.tg-msg').textContent = '';
+    if (msg) msg.textContent = '';
     const { error } = await write();
     asked++; // a read that set out before this still has the old list
     if (error) {
       lock(false);
-      form.querySelector('.tg-msg').textContent = friendlyError(error);
+      if (msg) msg.textContent = friendlyError(error);
+      else showToast(friendlyError(error), { error: true });
     } else await done();
     busy = false;
   }
-  function send(t, form) {
+  function send(t, line) {
     const draft = drafts[t.id] || {}, words = (draft.words || '').trim();
     if (!words) { focus(); return; }
     // tried again, it keeps its id: a send that did get there is not posted twice, only its words change
     if (!draft.id) Object.assign(draft, { id: crypto.randomUUID(), sent: words });
-    save(form, async () => {
+    save(line, async () => {
       const res = await supabaseClient.from('feed_comments').insert({ id: draft.id, post_id: t.post_id, author_id: userId, message: words });
       if (!res.error || res.error.code !== '23505') return res;
       return words === draft.sent ? { error: null } : supabaseClient.rpc('edit_feed_comment', { p_comment: draft.id, p_message: words });
@@ -108,16 +111,24 @@ function homeTags({ el, userId, onAnswered = () => {} }) {
   });
   el.addEventListener('submit', (e) => {
     e.preventDefault();
-    send(tags.find((t) => t.id === openId), e.target);
+    send(tags.find((t) => t.id === openId), e.target.closest('.tg-row'));
   });
   el.addEventListener('click', (e) => {
     const line = e.target.closest('.tg-row'), t = line && tags.find((x) => x.id === line.dataset.id);
     if (busy) return;
     if (e.target.closest('.tg-more')) { more = !more; draw(); return; }
     if (e.target.closest('.tg-reply')) { openId = t.id; draw(); focus(); return; }
+    if (e.target.closest('.tg-like')) {
+      const like = () => (t.comment_id ? feedLike('comment', t.comment_id, userId, true) : feedLike('post', t.post_id, userId, true));
+      save(line, () => loadFeed().then(like).catch((err) => ({ error: err })), async () => {
+        await answered((x) => x.id === t.id);
+        onAnswered(t.post_id);
+      });
+      return;
+    }
     if (e.target.closest('.tg-none')) {
       const now = new Date().toISOString();
-      save(line.querySelector('form'), () => supabaseClient.from('feed_mentions').update({ answered_at: now, seen_at: now }).eq('id', t.id),
+      save(line, () => supabaseClient.from('feed_mentions').update({ answered_at: now, seen_at: now }).eq('id', t.id),
         () => answered((x) => x.id === t.id));
       return;
     }
