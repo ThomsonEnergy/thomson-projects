@@ -85,6 +85,7 @@ module.exports = async (page, { base, shot }) => {
     await row(1).locator('[data-f="description"]').fill('Circuit breaker');
     await row(1).locator('[data-f="quantity"]').fill('3');
     await row(1).locator('[data-f="unit_cost"]').fill('10');
+    await row(1).locator('[data-f="note"]').fill('OFFICE ONLY: check the breaker size'); // PR 2: a note on a line, never the client's
     await page.fill('.var-totals .vs-markup input', '50');
     await page.click('[data-add="discount"]');
     await row(2).locator('[data-f="discount_mode"]').selectOption('percent');
@@ -100,6 +101,12 @@ module.exports = async (page, { base, shot }) => {
     const client = await page.context().newPage();
     await client.goto(`${base}${new URL(link).pathname}${new URL(link).search}`, { waitUntil: 'load', timeout: 45000 });
     await client.waitForFunction(() => /Electrician/.test(document.body.innerText) && /220\.50|242\.55/.test(document.body.innerText), null, { timeout: 30000 });
+    // the note is saved on the line, and neither the client's page nor the data behind it carries it
+    const noteSaved = await page.evaluate(async (id) => JSON.stringify((await supabaseClient.from('job_variation_entries').select('fixed_lines').eq('id', id).single()).data.fixed_lines), made[made.length - 1]);
+    if (!/OFFICE ONLY/.test(noteSaved)) throw new Error('the note on the quoted line was not saved');
+    const sent = await client.evaluate(async (token) => JSON.stringify((await supabaseClient.rpc('get_variation_by_token', { p_token: token })).data), new URL(link).searchParams.get('variation'));
+    if (/OFFICE ONLY/.test(sent) || /OFFICE ONLY/.test(await client.evaluate(() => document.body.innerText))) throw new Error('the client can read the office note on a line');
+    if (!/Circuit breaker/.test(sent)) throw new Error('the client page data could not be read to check for the note');
     await client.screenshot({ path: require('path').join(process.env.SMOKE_OUT || 'smoke/after', 'client-preview.png'), fullPage: true }).catch(() => {});
     await client.close();
 
