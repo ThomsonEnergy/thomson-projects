@@ -3,26 +3,22 @@
 //   attentionItems(myUserId, myRole)   reads every check at once and returns { items, failed }. failed:
 //     a read did not come back, so its lines are missing. Each item is
 //     { group, label (HTML, already escaped), link, late (makes the count red), rank (what goes on the
-//     closed tile first: 1 a tag, 2 an overdue follow-up, 3 my own timesheet, 4 an overdue invoice,
-//     5 someone else's timesheet, then the rest), tagId and postId (a tag: its feed_mentions row, which
-//     gets the tick, and its post) }
-//   attentionSeen(el, isSeen, onChange)   takes the tags off the list that isSeen(item) says have been
-//     seen: a tick, or the feed was opened (js/home-feed.js)
+//     closed tile first: 1 an overdue follow-up, 2 my own timesheet, 3 an overdue invoice, 4 someone
+//     else's timesheet, 5 a job not done as expected, then the rest) }. Tags have their own tile above it
+//     (js/home-tags.js). A job not done as expected (item 218; Admin, Finance and Sales) has job in place
+//     of link: js/signoff-office.js, fetched here, draws those with their Ask buttons
 //   attentionSummary(items)            { count, late, split, top } for the closed tile
-//   drawAttention(el, items, onChange) draws the groups. On a phone each group is folded (css/home.css)
-//     and data-inner on its tile holds the ones that are open, so a redraw or Back keeps them.
+//   drawAttention(el, items)           draws the groups. On a phone each group is folded (css/home.css)
+//     and data-inner on its tile holds the ones that are open, so a redraw or Back keeps them. While a
+//     question is being typed it waits, and draws the newest list once the draft is sent or closed.
 // Who calls it: home.html. Needs supabase-client.js first (supabaseClient, escapeHtml, projectRef,
-// sydneyDateKey, findTimesheetProblems, friendlyError, showToast).
-// Reads job_tasks, feed_mentions, projects, invoices, time_entries, customer_assets,
+// sydneyDateKey, findTimesheetProblems).
+// Reads rpc job_wrapups_missing, job_tasks, projects, invoices, time_entries, customer_assets,
 // asset_reminder_log, job_variation_entries, leave_requests, employee_contracts, profiles,
-// company_credentials and profile_licences. Writes feed_mentions.seen_at (the person's own tags only,
-// held by the table's own policy).
-
-const attentionSeenTests = []; // each attentionSeen on this visit, so a read that started before it cannot bring the tag back
+// company_credentials and profile_licences. Writes nothing.
 
 async function attentionItems(myUserId, myRole) {
   const items = [];
-  const seenBefore = attentionSeenTests.length;
   const today = new Date();
   // Date checks use the Sydney date, whatever the device clock says.
   const todayStr = sydneyDateKey(today);
@@ -50,14 +46,12 @@ async function attentionItems(myUserId, myRole) {
   // Every check is independent, so they all go out at once; a failed
   // one just leaves its own lines out.
   const queries = {
+    signoffs: isPricing ? loadJsOnce('/js/signoff-office.js?v=3', () => !!window.signoffOffice).then(() => signoffOffice.missing()) : none,
     myTasks: supabaseClient.from('job_tasks').select('id').eq('completed', false).eq('for_next_visit', false)
       .or(`assigned_to_user_id.eq.${myUserId},assigned_to_role.eq.${myRole}`),
     meetingActs: supabaseClient.from('job_tasks')
       .select('id, description, due_date, remind_at, completed, followed_up_at, assigned_to_user_id, meeting_id, meetings(id, title, created_by)')
       .not('meeting_id', 'is', null).is('followed_up_at', null),
-    tags: supabaseClient.from('feed_mentions')
-      .select('id, post_id, comment_id, feed_comments(message, profiles(full_name)), feed_posts(message, project_id, profiles(full_name), projects(id, name, job_number, quote_number))')
-      .eq('profile_id', myUserId).is('seen_at', null).order('created_at', { ascending: false }),
     notComplete: supabaseClient.from('projects').select('id, name, job_number').eq('pipeline_stage', 'job_not_complete'),
     draftQuotes: isPricing ? supabaseClient.from('projects').select('id, name, quote_number').eq('pipeline_stage', 'draft_quote') : none,
     invoices: isPricing ? supabaseClient.from('invoices').select('id, invoice_number, sent_at').is('paid_at', null) : none,
@@ -84,6 +78,11 @@ async function attentionItems(myUserId, myRole) {
   const failed = {};
   keys.forEach((k, i) => { r[k] = results[i].data; failed[k] = !!(results[i].failed || results[i].error); });
 
+  // Jobs signed off with something missing, or finished without it: gone by itself once it is there or explained
+  (r.signoffs || []).forEach(job => {
+    items.push({ group: 'signoff', rank: 5, late: true, label: `Not done as expected: ${escapeHtml(projectRef(job))}`, job });
+  });
+
   // Tasks assigned to you or your role
   if (r.myTasks && r.myTasks.length) {
     items.push({ group: 'job', label: `${r.myTasks.length} task${r.myTasks.length === 1 ? '' : 's'} assigned to you`, link: '/tasks.html' });
@@ -100,33 +99,13 @@ async function attentionItems(myUserId, myRole) {
       const title = t.meetings ? escapeHtml(t.meetings.title) : 'a meeting';
       const snippet = escapeHtml(t.description.length > 60 ? t.description.slice(0, 60) + '...' : t.description);
       if (!t.completed && t.assigned_to_user_id === myUserId) {
-        if (t.due_date && t.due_date < todayStr) items.push({ group: 'job', rank: 2, late: true, label: `Overdue follow-up from "${title}": ${snippet}`, link });
+        if (t.due_date && t.due_date < todayStr) items.push({ group: 'job', rank: 1, late: true, label: `Overdue follow-up from "${title}": ${snippet}`, link });
         else if (t.remind_at && t.remind_at <= nowIso) items.push({ group: 'job', label: `Reminder, follow up from "${title}": ${snippet}`, link });
       }
       if (t.completed && t.meetings && t.meetings.created_by === myUserId) { awaiting++; awaitingMeeting = awaitingMeeting === null ? t.meeting_id : (awaitingMeeting === t.meeting_id ? awaitingMeeting : ''); }
     });
     if (awaiting) items.push({ group: 'job', label: `${awaiting} meeting follow-up${awaiting === 1 ? '' : 's'} done and waiting for you to confirm`, link: awaitingMeeting ? `/meetings.html?id=${awaitingMeeting}` : '/meetings.html' });
   } catch (err) { console.error('Meeting follow-up check failed:', err); }
-
-  // Posts someone's tagged you in that you haven't opened yet.
-  try {
-    (r.tags || []).forEach(t => {
-      const post = t.feed_posts;
-      if (!post) return;
-      // Tagged in a comment: say who commented and show the comment; in a
-      // post: who posted and the post.
-      const source = t.feed_comments || post;
-      const who = (source.profiles && source.profiles.full_name) || 'Someone';
-      const snippet = escapeHtml(source.message.length > 60 ? source.message.slice(0, 60) + '...' : source.message);
-      const at = `post=${t.post_id}${t.comment_id ? `&comment=${t.comment_id}` : ''}`; // js/feed.js lands on it
-      const where = post.projects ? 'on ' + escapeHtml(projectRef(post.projects)) : (t.feed_comments ? 'in a comment' : 'in a post');
-      items.push({
-        group: 'tags', rank: 1, tagId: t.id, postId: t.post_id,
-        label: `${escapeHtml(who)} tagged you ${t.feed_comments && post.projects ? 'in a comment ' : ''}${where}: "${snippet}"`,
-        link: post.projects ? `/project.html?id=${post.projects.id}&tab=feed&${at}` : `/home.html?${at}`,
-      });
-    });
-  } catch (err) { console.error('Tag check failed:', err); }
 
   // Jobs flagged Not Complete - relevant to everyone, no $ involved
   (r.notComplete || []).forEach(p => {
@@ -140,7 +119,7 @@ async function attentionItems(myUserId, myRole) {
     (r.invoices || []).sort((x, y) => (x.sent_at < y.sent_at ? -1 : 1)).forEach(inv => { // oldest first
       const daysSince = (today - new Date(inv.sent_at)) / 86400000;
       if (daysSince > 14) {
-        items.push({ group: 'invoices', rank: 4, late: true, label: `Overdue: invoice ${escapeHtml(inv.invoice_number)} (${Math.floor(daysSince)} days)`, link: '/invoices.html' });
+        items.push({ group: 'invoices', rank: 3, late: true, label: `Overdue: invoice ${escapeHtml(inv.invoice_number)} (${Math.floor(daysSince)} days)`, link: '/invoices.html' });
       }
     });
   }
@@ -152,10 +131,10 @@ async function attentionItems(myUserId, myRole) {
       const nameOf = (id) => (id === myUserId ? 'Your' : escapeHtml(people.find(p => p.id === id)?.full_name || 'A staff member') + "'s");
       const ref = (e) => (e.projects ? escapeHtml(projectRef(e.projects)) : 'General / Office');
       overlaps.forEach(o => {
-        items.push({ group: 'timesheets', rank: o.staffId === myUserId ? 3 : 5, late: true, label: `${nameOf(o.staffId)} timesheet overlaps on ${new Date(o.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}: ${ref(o.a)} and ${ref(o.b)} - fix it`, link: `/timesheets.html?fix=${o.date}&staff=${o.staffId}` });
+        items.push({ group: 'timesheets', rank: o.staffId === myUserId ? 2 : 4, late: true, label: `${nameOf(o.staffId)} timesheet overlaps on ${new Date(o.date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}: ${ref(o.a)} and ${ref(o.b)} - fix it`, link: `/timesheets.html?fix=${o.date}&staff=${o.staffId}` });
       });
       stale.forEach(s => {
-        items.push({ group: 'timesheets', rank: s.staff_id === myUserId ? 3 : 5, late: true, label: `${nameOf(s.staff_id)} still clocked in to ${ref(s)} since ${new Date(s.clock_in).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} - add the clock-out`, link: `/timesheets.html?fix=${sydneyDateKey(new Date(s.clock_in))}&staff=${s.staff_id}` });
+        items.push({ group: 'timesheets', rank: s.staff_id === myUserId ? 2 : 4, late: true, label: `${nameOf(s.staff_id)} still clocked in to ${ref(s)} since ${new Date(s.clock_in).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} - add the clock-out`, link: `/timesheets.html?fix=${sydneyDateKey(new Date(s.clock_in))}&staff=${s.staff_id}` });
       });
     }
   } catch (err) { console.error('Timesheet check failed:', err); }
@@ -228,13 +207,12 @@ async function attentionItems(myUserId, myRole) {
       items.push({ group: 'licences', late: isExpired, label: `${isExpired ? 'Expired' : 'Expiring soon'}: ${escapeHtml(who)}'s ${escapeHtml(l.licence_name)} (${new Date(l.expiry_date).toLocaleDateString('en-AU')})${l.notes ? `. Note: ${escapeHtml(l.notes)}` : ''}`, link: '/team.html' });
     });
   }
-  const seenSince = attentionSeenTests.slice(seenBefore);
-  return { items: items.filter(i => !(i.tagId && seenSince.some(isSeen => isSeen(i)))), failed: Object.values(failed).some(Boolean) };
+  return { items, failed: Object.values(failed).some(Boolean) };
 }
 
 // word: how the closed tile counts the group ("4 quotes, 1 invoice").
 const ATTENTION_GROUPS = [
-  { key: 'tags', title: 'Tags', word: ['tag', 'tags'] },
+  { key: 'signoff', title: 'Not done as expected', word: ['not done as expected', 'not done as expected'] },
   { key: 'job', title: 'Job specific', word: ['job', 'jobs'] },
   { key: 'timesheets', title: 'Timesheets', word: ['timesheet', 'timesheets'] },
   { key: 'quotes', title: 'Quotes', word: ['quote', 'quotes'] },
@@ -251,15 +229,9 @@ function attentionSummary(items) {
   return { count: items.length, late: items.some(i => i.late), split, top: top ? top.label : 'Nothing needs your attention right now' };
 }
 
-function attentionSeen(el, isSeen, onChange) {
-  attentionSeenTests.push(isSeen);
-  const now = el._items || []; // what is on screen by now, not when the tick was drawn
-  const gone = now.filter(i => i.tagId && isSeen(i));
-  if (gone.length) onChange(now.filter(i => !gone.includes(i)));
-}
-
-function drawAttention(el, items, onChange) {
-  el._items = items;
+function drawAttention(el, items) {
+  el._next = null;
+  if (window.signoffOffice && signoffOffice.busy(el)) { el._next = items; return; }
   const groups = attentionGroups(items);
   if (!groups.length) { el.innerHTML = '<p class="subtitle">Nothing needs your attention right now.</p>'; return; }
   const tile = el.closest('.te-tile');
@@ -271,31 +243,26 @@ function drawAttention(el, items, onChange) {
       <div class="ha-head">
         <h3 class="home-laptop">${g.title} (${g.items.length})</h3>
         <button type="button" class="ha-toggle home-phone" aria-expanded="${isOpen}">${g.title} <span class="ht-count">${g.items.length}</span></button>
-        ${g.key === 'tags' && g.items.length > 1 ? '<button type="button" class="secondary btn-sm ha-clear" title="Mark all of these as seen">Clear all</button>' : ''}
       </div>
       <div class="ha-items">
-        ${g.items.map(i => `
+        ${g.key === 'signoff' ? signoffOffice.listHtml(g.items.map(i => i.job)) : g.items.map(i => `
         <div class="action-item">
           <span>${i.label}</span>
           ${i.link ? `<a class="link-quiet ha-view" href="${i.link}">View</a>` : ''}
-          ${i.tagId ? `<button type="button" class="secondary btn-sm ha-tick" data-tag="${i.tagId}" title="Mark this tag as seen" aria-label="Mark this tag as seen">&#10003;</button>` : ''}
         </div>`).join('')}
       </div>
     </section>`;
   }).join('');
+
+  if (window.signoffOffice) {
+    const caughtUp = () => { if (el._next) drawAttention(el, el._next); };
+    signoffOffice.wire(el, { onSent: caughtUp, onFree: caughtUp });
+    signoffOffice.slot(el);
+  }
 
   el.querySelectorAll('.ha-toggle').forEach(btn => btn.addEventListener('click', () => {
     const group = btn.closest('.ha-group');
     btn.setAttribute('aria-expanded', String(group.classList.toggle('open')));
     tile.dataset.inner = [...el.querySelectorAll('.ha-group.open')].map(s => s.dataset.group).join(' ');
   }));
-  // A tick, or Clear all: the tag is seen, so its line goes and the count drops.
-  const seen = async (btn, ids) => {
-    btn.disabled = true;
-    const { error } = await supabaseClient.from('feed_mentions').update({ seen_at: new Date().toISOString() }).in('id', ids);
-    if (error) { btn.disabled = false; showToast(friendlyError(error), { error: true }); return; }
-    attentionSeen(el, i => ids.includes(i.tagId), onChange);
-  };
-  el.querySelectorAll('.ha-tick').forEach(btn => btn.addEventListener('click', () => seen(btn, [btn.dataset.tag])));
-  el.querySelectorAll('.ha-clear').forEach(btn => btn.addEventListener('click', () => seen(btn, items.filter(i => i.tagId).map(i => i.tagId))));
 }

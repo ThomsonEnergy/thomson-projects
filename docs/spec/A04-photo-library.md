@@ -1,3 +1,4 @@
 # A4. Photo library
 
 - Tagged electrical / solar / general; templates surface the relevant category. Every upload goes through `compressImage()`.
+- **Zoom in the photo viewer (item 167, 24 Dec 2026).** Every photo in the app opens in one viewer (`openPhotoLightbox` in `supabase-client.js`), and `js/photo-zoom.js`, loaded the first time a photo is opened, adds the zoom. Laptop: the wheel zooms where the pointer is (up to 5 times), double click zooms in or back to fit, drag moves the photo, and minus, plus and Fit sit top left. Phone: pinch zooms the photo and not the page, double tap zooms in or back, drag moves it, and a swipe changes photo only at fit. The next photo starts at fit. The buttons stay on top of a zoomed photo. No signal to fetch the file: the viewer works as before, without zoom. The PDF viewer and Mark up keep their own zoom (`wirePinchZoom`).
