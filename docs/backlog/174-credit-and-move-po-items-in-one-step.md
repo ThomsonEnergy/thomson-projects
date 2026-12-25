@@ -1,6 +1,6 @@
 # 174. Move PO items off a credited invoice, credit and move in one step
 
-**Status:** Building in `claude/vibrant-noether-ebghe0`. Approved 22 Dec 2026 (Cooper).
+**Status:** On `staging` 25 Dec 2026 (PR 1413). Live on release night.
 
 **Stage:** building
 
