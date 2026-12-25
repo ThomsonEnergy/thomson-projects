@@ -442,7 +442,7 @@
     // The Clock in box, fetched when nobody is clocked in. It says what is booked today once it has read it.
     let clockBox = null, bookedToday = [];
     async function loadClockBox() {
-      await loadJsOnce('/js/my-day-clock.js?v=3', () => typeof myDayClock === 'function');
+      await loadJsOnce('/js/my-day-clock.js?v=4', () => typeof myDayClock === 'function');
       if (clockBox) return;
       clockBox = myDayClock({
         el: document.getElementById('clock-idle'), msg: document.getElementById('clock-msg'), userId: myUserId,
