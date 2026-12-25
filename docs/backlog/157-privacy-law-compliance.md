@@ -57,4 +57,4 @@ Size: large, about 6 hours of chat build over 5 PRs. Owner's time: the four answ
 
 Simpler: nobody has to remember who asked not to be emailed (the send skips them); nobody writes a privacy line into an email (the footer carries it); a privacy request has one written answer to follow.
 
-**One notice for all of TEops (Cooper, 25 Dec 2026):** he does not want to send another email each time something changes. Draft v1 is `policies/Thomson Energy TEops Staff Notice Email.txt`: one email that would replace the item 182 sign-off email and the notice part of item 157. Still needing their own notice or yes: location tracking, cameras, anything on a personal phone, AI reading a person's own Gmail, texts and calls, and AI scoring people. Waiting on Cooper's and Jasper's read, then the adviser.
+**One notice for everything (Cooper, 26 Dec 2026):** the general surveillance notice (draft v3) also covers the job sign-off record (item 182, section 4) and future updates to TEops (section 10). No separate email.

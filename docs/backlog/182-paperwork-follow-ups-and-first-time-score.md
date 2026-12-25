@@ -28,8 +28,8 @@ Built as Cooper settled it, in place of the first version: the missed 3 times li
 **To switch it on, in this order:**
 
 1. The release goes live (217 to 223 and this). The notice says TEops already asks how the job went, which is only true after that.
-2. The adviser checks the notice email: `policies/Thomson Energy Job Sign-off Records Email.txt` (draft v4). Ask at the same time about the amber line on My Day (223).
-3. The email goes to each person, who replies to confirm they have read it. The start date is at least 14 days after the last one is sent (15 is safe).
+2. The adviser checks the general notice, `policies/Thomson Energy Workplace Surveillance Notice and Computer Surveillance Policy.txt` (draft v3): section 4 is this record. One notice covers everything (Cooper, 26 Dec 2026), so the separate email is dropped (old wording in `docs/archive/`). Ask at the same time about the amber line on My Day (223).
+3. The notice goes into TEops > Settings > Onboarding with the start date filled in, and everyone signs it at their next login. The start date is at least 14 days after the last person has it (15 is safe).
 4. Tell the crew at a Monday meeting, then "start item 182 on <date>" in any chat: `update company_settings set signoff_record_from = '<date>' where id = 1` on production, after the owner's yes.
 
 **Known gap:** someone who never signs off (the red bar left there, or the office clocked them out) has nothing on their record for that day. If that turns out to be common, count those days too.
@@ -48,7 +48,7 @@ Built as Cooper settled it, in place of the first version: the missed 3 times li
 
 - **A Reasons list:** date, job, what was not done, their words, and how it ended: Happy with that, Followed up (Ask, with the answer) or Not looked at. The person sees the same list on their own card.
 - **"Photos missed 3 times this month"**, a line at the top of the card from 3 times in a calendar month (Sydney). Photos, site report, tasks and CCEW are each counted on their own. A reason ticked Happy with that does not count, and one put right later comes off. "No materials used" with a reason is not a miss. No notification to anyone.
-- A person decides if a reason is lazy, never AI. The notice email says missed work is followed up.
+- A person decides if a reason is lazy, never AI. The notice says missed work is followed up.
 
 Done means: 2 misses show no line and the 3rd does; ticking one as happy takes it away again; adding the photos later does too; the person sees the same list on their own card; another crew member cannot open it.
 
@@ -102,7 +102,7 @@ Done means: 2 misses show no line and the 3rd does; ticking one as happy takes i
 - Add a Job sign-off KPI at 90%: the result fills itself in and matches the card.
 - A staff login opening someone else's card, or asking the server for their record, is refused. So is sales.
 
-Touches: `public/staff.html` (one mount in the KPIs tab), `public/team.html` (one mount), `public/my-day.html` (one line), `public/js/signoff-record.js` (new), `public/settings.html` (one mount for the target), one migration.
+Touches: `public/staff.html` (one mount in the KPIs tab), `public/js/signoff-record.js` (new), `public/js/site-reports-list.js`, one migration.
 
 Overlaps: item 218 (Cooper, waiting on his yes: makes the record this counts, so it goes first), item 204 (Cooper, building in `claude/amazing-bell-713nkd`: `staff.html`), item 154 (Jasper's, not planned: same tab later), items 6 and 9 (the staff notice).
 
@@ -115,5 +115,3 @@ Test on staging: staff@staging.test clocks out of a job with one thing missing a
 Simpler: nobody keeps a list of who had to be chased, nobody marks anyone, and a catch-up opens with the jobs already there. Adds no step for the crew or the office. Well done and Don't count this are there for when someone wants them.
 
 Best model: Fable 5.2, effort xhigh, because it is a person's score with RLS and a server function (Opus at max where the account has no Fable).
-
-**One notice for all of TEops (Cooper, 25 Dec 2026):** he does not want to send another email each time something changes. Draft v1 is `policies/Thomson Energy TEops Staff Notice Email.txt`: one email that would replace the item 182 sign-off email and the notice part of item 157. Still needing their own notice or yes: location tracking, cameras, anything on a personal phone, AI reading a person's own Gmail, texts and calls, and AI scoring people. Waiting on Cooper's and Jasper's read, then the adviser.
