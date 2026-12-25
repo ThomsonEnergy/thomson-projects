@@ -1,7 +1,8 @@
 // The Clock in box on My Day (item 197). Booked today: the bookings as a list, the first one with no time
 // on it today already picked (all have time: the last one worked), its stages under it, "Clock in to J5014".
 // Something else, or a day with nothing booked: search, recent jobs, + New job, and Quoting, Admin,
-// Maintenance, TAFE and Training, none picked for anyone. Picking never clocks in by itself.
+// Maintenance, TAFE and Training, none picked for anyone. Picking never clocks in by itself. Tapping what
+// is picked lets it go again.
 //   myDayClock({ el, msg, userId, saved, booked })   draws in el and gives back:
 //     show()             reads today's bookings and time, and draws: when nobody is clocked in, and when
 //                        the person comes back to the page. What they picked themselves stays picked
@@ -15,6 +16,7 @@ function myDayClock({ el, msg, userId, saved, booked }) {
   const RECENT = 4; // recent jobs on screen before "More recent jobs"
   let rows = [], worked = [], day = ''; // day: the Sydney day the rows are for, '' until they are read
   let row = null, other = null; // row: a booking's key or 'else'. other: what is picked under Something else
+  let kept = null; // the job last picked there: it stays on screen when it is let go, a new or searched one is not in recent
   let touched = false, busy = false, wanted = null;
   let recent = null, allRecent = false, found = null; // found: search results, null while nothing is typed
   let stages = [], chosen = [], stagesOf = null, stagesReady = Promise.resolve();
@@ -97,7 +99,7 @@ function myDayClock({ el, msg, userId, saved, booked }) {
   function useWanted() {
     const r = rows.find((x) => x.projectId === wanted.id);
     touched = true;
-    if (r) row = r.key; else { row = 'else'; other = { projectId: wanted.id, no: wanted.no, label: wanted.label }; }
+    if (r) row = r.key; else { row = 'else'; other = kept = { projectId: wanted.id, no: wanted.no, label: wanted.label }; }
     wanted = null;
   }
 
@@ -111,7 +113,7 @@ function myDayClock({ el, msg, userId, saved, booked }) {
     draw();
   }
   function pickOther(o) {
-    pick(() => { row = 'else'; other = o; search.value = ''; found = null; });
+    pick(() => { row = 'else'; other = o; if (o.projectId) kept = o; search.value = ''; found = null; });
   }
 
   // The stages of the picked job, and any variation with work still to do (loadClockableCostCentres)
@@ -153,13 +155,12 @@ function myDayClock({ el, msg, userId, saved, booked }) {
   function drawJobs() {
     const on = other && other.projectId;
     const jobLine = (p) => line(`data-job="${p.id}"`, p.id === on, p.label, p.client);
-    const picked = on ? { id: on, label: other.label } : null;
     let html;
     if (found) html = found.length ? found.map(jobLine).join('') : '<p class="subtitle">No matches.</p>';
     else {
       const all = (recent || []).filter((p) => !rows.some((r) => r.projectId === p.id));
       const some = all.slice(0, allRecent ? all.length : RECENT);
-      html = `${picked && !some.some((p) => p.id === on) ? jobLine(picked) : ''}
+      html = `${kept && !some.some((p) => p.id === kept.projectId) ? jobLine({ id: kept.projectId, label: kept.label }) : ''}
         ${some.length ? `<p class="subtitle">Recent jobs</p>${some.map(jobLine).join('')}` : ''}
         ${all.length > some.length ? '<button type="button" class="mc-more" data-more>More recent jobs</button>' : ''}`;
     }
@@ -200,12 +201,15 @@ function myDayClock({ el, msg, userId, saved, booked }) {
     const b = e.target.closest('button');
     if (!b) return;
     const { row: key, job, cat, stage } = b.dataset;
-    if (key) pick(() => { row = key; });
+    if (key) pick(() => { row = row === key ? null : key; });
     else if (job) {
       const p = [...(found || []), ...(recent || [])].find((x) => x.id === job);
       asked += 1;
-      if (p) pickOther({ projectId: p.id, no: p.no, label: p.label });
-    } else if (cat) pickOther({ category: cat });
+      if (other && other.projectId === job) pick(() => { other = null; });
+      else if (p) pickOther({ projectId: p.id, no: p.no, label: p.label });
+      else if (kept && kept.projectId === job) pickOther(kept);
+    } else if (cat && other && other.category === cat) pick(() => { other = null; });
+    else if (cat) pickOther({ category: cat });
     else if (stage && !busy) { chosen = chosen.includes(stage) ? chosen.filter((x) => x !== stage) : [...chosen, stage]; drawStages(); }
     else if ('more' in b.dataset) { allRecent = true; drawJobs(); }
     else if (b.id === 'new-quick-job-btn') openQuickJobPanel((p) => pickOther({ projectId: p.id, no: projectNumberOnly(p), label: projectRef(p) }));
@@ -233,7 +237,7 @@ function myDayClock({ el, msg, userId, saved, booked }) {
     btn.disabled = false;
     btn.classList.remove('mc-busy');
     if (!done) return;
-    if (done === 'in') { touched = false; recent = null; stagesOf = null; stages = []; chosen = []; } // next time the box picks again, stage too
+    if (done === 'in') { touched = false; kept = null; recent = null; stagesOf = null; stages = []; chosen = []; } // next time the box picks again, stage too
     await saved();
   }
   async function logTafe() {

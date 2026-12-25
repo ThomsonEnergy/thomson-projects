@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Cooper): on My Day's clock-in box (test site only, item 197), tapping a picked job, Quoting or a booking again lets it go. Spec A53.
 - 26 Dec 2026 (Cooper): the general notice goes out by email so the 14 days run over the holidays: draft v4, job sign-off records start Monday 11 January 2027. 11 Gmail drafts, not sent; must go by 27 Dec. Release live by then. Backlog 182.
 - 26 Dec 2026 (Cooper): item 226 fixed and live (migration 20270223100000): crew can add a job from My Day, and leaving "What's this job about" blank no longer stops anyone. Spec A03.
 - 26 Dec 2026 (Cooper): one general surveillance notice covers everything (draft v3): the job sign-off record is its section 4, and sign-ins, clock times and future updates are added. The separate item 182 email is dropped. Not sent, waits for the adviser. Backlog 182, 6.
