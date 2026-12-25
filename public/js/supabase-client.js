@@ -3577,8 +3577,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   let splitPercentages = [];
   try {
     const noSite = (err) => console.error('Other jobs at this site:', err);
-    // The person's time since yesterday (a wide UTC window, matched on the Sydney date below), read alongside the rest
-    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
+    // The person's time since a day before this shift began, so a clock-out finished the next morning still sees
+    // the whole run (matched on the Sydney date below), read alongside the rest
+    const windowStart = new Date(new Date(entry.clock_in).getTime() - 86400000);
     const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight, xero_pushed_at, sm8_activity_uuid')
       .eq('staff_id', entry.staff_id).gte('clock_in', windowStart.toISOString()).then(r => r);
     // a clock-out left part way, if nothing has reopened it yet: its time and answers are the ones that count
@@ -3641,7 +3642,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
   // The break question counts the day's run, not this job's (clock-activity.js)
   const dayStartIso = dayRows.length ? dayRows[0].clock_in : entry.clock_in;
-  const dayWorkedMs = (outIso) => dayRows.reduce((sum, r) => sum + (new Date(r.clock_out) - new Date(r.clock_in)), 0) + (new Date(outIso) - new Date(entry.clock_in));
+  const dayWorkedMs = (outIso) => longestRunMs([...dayRows, { clock_in: entry.clock_in, clock_out: outIso }]);
   const breakDue = (outIso) => dayWorkedMs(outIso) > BREAK_AFTER_MS;
 
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, signedOff: [], results: null }; // nights: job id -> stayed overnight. signedOff: the jobs this person signed off
@@ -3798,7 +3799,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       overlay.querySelector('#cko-break-yes').style.borderColor = '';
       detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason)}" />`;
     });
-    // Back forgets the default answer below: a shift shortened to 6 hours or less on step 1 is never
+    // Back forgets the default answer below: a day shortened to 6 hours or less on step 1 is never
     // asked again, and must not carry a break it was never asked about.
     overlay.querySelector('#cko-back-btn').addEventListener('click', () => { state.breakTaken = null; state.breakStart = ''; renderStep1(); });
     // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap (and stays picked after "Change the times").

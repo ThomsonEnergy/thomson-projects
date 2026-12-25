@@ -125,8 +125,8 @@ function clockActivityPhrase(entry, jobLabel) {
 }
 
 // Earlier shifts on the same job that lead straight into the open one (each ends the moment the
-// next starts), oldest first. `entry` is the open shift, `recentEntries` the person's rows since
-// yesterday (id, project_id, clock_in, clock_out), so a run over midnight is still one run. Empty
+// next starts), oldest first. `entry` is the open shift, `recentEntries` the person's rows since the
+// day before it began (id, project_id, clock_in, clock_out), so a run over midnight is still one run. Empty
 // for time that is not on a job.
 function shiftRunRows(entry, recentEntries) {
   const run = [];
@@ -146,19 +146,18 @@ function shiftRunRows(entry, recentEntries) {
 // itself). A run past 6 hours on the clock with no break answer that day is asked about the break.
 var BREAK_GAP_MS = 30 * 60000, BREAK_AFTER_MS = 6 * 3600000; // var: see SHIFT_ACTIVITIES
 // `rows`: shifts in any order (clock_in, clock_out as Dates or ISO text); open ones and ServiceM8
-// imports are left out. Returns [{ rows, workedMs }] oldest first, gaps not counted as worked.
+// imports are left out. Returns [{ rows, workedMs, end }] oldest first, gaps not counted as worked.
 function unbrokenRuns(rows) {
   const ms = (t) => new Date(t).getTime();
   const runs = [];
-  let end = 0;
   (rows || []).filter(r => r.clock_in && r.clock_out && !r.sm8_activity_uuid)
     .sort((a, b) => ms(a.clock_in) - ms(b.clock_in))
     .forEach((r) => {
-      if (!runs.length || ms(r.clock_in) - end >= BREAK_GAP_MS) { runs.push({ rows: [], workedMs: 0 }); end = 0; }
-      const run = runs[runs.length - 1];
+      let run = runs[runs.length - 1];
+      if (!run || ms(r.clock_in) - run.end >= BREAK_GAP_MS) runs.push(run = { rows: [], workedMs: 0, end: 0 });
       run.rows.push(r);
-      run.workedMs += Math.max(0, ms(r.clock_out) - ms(r.clock_in));
-      end = Math.max(end, ms(r.clock_out));
+      run.workedMs += Math.max(0, ms(r.clock_out) - Math.max(ms(r.clock_in), run.end)); // shifts that overlap count once
+      run.end = Math.max(run.end, ms(r.clock_out));
     });
   return runs;
 }
@@ -174,11 +173,8 @@ function runLengthText(workedMs) {
 // `recentEntries` as for shiftRunRows.
 function dayRunRows(entry, recentEntries) {
   const start = new Date(entry.clock_in).getTime();
-  const before = (recentEntries || []).filter(r => r.id !== entry.id && new Date(r.clock_in).getTime() < start);
-  const last = unbrokenRuns(before).pop();
-  if (!last) return [];
-  const end = Math.max(...last.rows.map(r => new Date(r.clock_out).getTime()));
-  return start - end < BREAK_GAP_MS ? last.rows : [];
+  const last = unbrokenRuns((recentEntries || []).filter(r => r.id !== entry.id && new Date(r.clock_in).getTime() < start)).pop();
+  return last && start - last.end < BREAK_GAP_MS ? last.rows : [];
 }
 
 // Runs first when the clock-out steps save, before the closing shift is written. Returns an error
@@ -203,7 +199,7 @@ async function beforeClockOutSave(entry, runRows, dayRows, state, onceFields, ch
     if (openErr) return openErr;
     if (!stillOpen) return new Error('This shift was already ended from another page. Reload this page to see what you are clocked into now.');
   }
-  const error = runRows.length || dayRows.length ? await saveClockOutRunFixes(entry, runRows, dayRows, state, onceFields, chosenStageIds) : null;
+  const error = await saveClockOutRunFixes(entry, runRows, dayRows, state, onceFields, chosenStageIds);
   if (!error) state.closeTried = true; // the caller writes the closing shift next
   return error;
 }
