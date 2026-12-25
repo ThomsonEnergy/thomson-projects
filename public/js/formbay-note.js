@@ -2,7 +2,7 @@
 //   formbayInstallerNote(projectId, anchor)   puts one amber line above `anchor` and marks that
 //                                             person in any staff tick list in the same card
 // Used by the job's Schedule tab (job-schedule.js), its Book people panel (project.html) and the
-// Schedule page's day board (schedule.html). An FYI only: it never stops a booking.
+// Schedule page's Find a job box (js/schedule-find-job.js). An FYI only: it never stops a booking.
 // Reads the database function formbay_installers (names only; the form itself is pricing roles only).
 
 async function formbayInstallerNote(projectId, anchor) {

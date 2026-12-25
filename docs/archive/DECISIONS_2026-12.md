@@ -38,11 +38,20 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 24 Dec 2026 (Cooper): item 217 redrawn: an amber bubble on every list and no amber rings, a long list scrolls inside its tile, a tick on Before you leave marks the checklist line Packed but leaves it open. Waiting on his yes.
 - 24 Dec 2026 (Cooper): new item 217, waiting on his yes: Before you leave becomes an AI suggestion nobody edits, three lines a list, done lines drop down, Handover on its own card, drag to reorder. Items 201 and 197 wait for it. Backlog 217.
 - 24 Dec 2026 (Cooper): item 215 built, live: a slow upload never replaces a newer meeting recording without asking, one on its way says Uploading now, and one the phone cannot store survives leaving the meeting. No migration. Spec A19.
+- 24 Dec 2026 (Cooper): Find a job on the Schedule shows Recent, the last four jobs you booked that have left Ready to Book, beside the empty box. No migration. Spec A37.
 - 24 Dec 2026 (Cooper): item 214 built, live: each meeting recording waits on the phone on its own line, so recording again or uploading never loses the first, and no internet no longer hangs on Uploading. No migration. Spec A19.
-- 24 Dec 2026 (Cooper): item 17 is being built: 16 ease of use fixes (own next of kin and address, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and more). Backlog 17.
+- 24 Dec 2026 (Cooper): item 17 built: own address and emergency contact, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and 11 more. Migration 20270226000000. Spec A55. New item 214: recording a meeting twice can lose sound.
+- 24 Dec 2026 (Cooper): item 207 built: Find a job at the top of the Schedule, drag it onto a day and it fills the free time; the client is told only on Inform client. Resting the mouse on a booking opens its menu. No migration. Spec A37.
+- 24 Dec 2026 (Cooper): item 208 built: comments get the same Like as posts, a like answers the tag (also from the tile on Home), and liking no longer wipes a half typed comment. Migration 20270225000000. Spec A19.
+- 24 Dec 2026 (Cooper): item 206 built: tags wait on a yellow tile on Home, with a light by working days, until answered; reply in place, and the asker is told. Migration 20270224000000. Spec A45 and A19.
+- 24 Dec 2026 (Cooper): item 205 built: + Group on the Schedule books a meeting, maintenance or training for everyone, tradesmen or apprentices, once or every week; a job booked over it asks to start after it; apprentices start on Maintenance, not Admin. Spec A37.
+- 24 Dec 2026 (Cooper): item 167 is being built: photo zoom in the one photo viewer (wheel, double click, drag, pinch). Backlog 167.
+- 24 Dec 2026 (Cooper): item 167 built, on `staging`: zoom in the photo viewer everywhere (wheel, double click, drag and buttons on a laptop; pinch, double tap and drag on a phone). New `js/photo-zoom.js`. Spec A04.
+- 24 Dec 2026 (Cooper): item 197 is built and on `staging`: the job page around the crew's day, Before you leave on Home and My Day, Stock on a phone, a reminder half an hour before a booked start. Migration 20270221000000 is on staging only, he has said yes to that. Spec A53.
+- 24 Dec 2026 (Cooper): item 202 is built and on `staging`: gear in the Site report by plain words, voice, photo or tiles, and Pick from a list in Add task. No migration, the save is not touched. Item 203 (cable by the metre) is best live before it or with it. Spec A54.
 - 24 Dec 2026 (Jasper): item 213 built (PR 1313, bug fix into `main`): on a price list job Admin and Finance can type Price each on the invoice and it saves, for that invoice only; Sales sees it locked. Detail in spec item 109.
 - 24 Dec 2026 (Cooper): item 211 built, straight to the live site (PR 1299, migration 20270222000000): task, booking, lead, chat, variation, call request and licence notifications land on the exact one with the amber spark. Spec A19.
-- 24 Dec 2026 (Cooper): item 167 is being built: photo zoom in the one photo viewer (wheel, double click, drag, pinch). Backlog 167.
+- 24 Dec 2026 (Cooper): item 17 is being built: 16 ease of use fixes (own next of kin and address, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and more). Backlog 17.
 - 24 Dec 2026 (Jasper): item 213 (bug fix, building): on a price list job Finance and Admin can change Price each on the invoice and it saves; Sales sees it locked. For that invoice only, the job's own price is not changed. Replaces 212 part C2. Backlog 213.
 - 24 Dec 2026 (Jasper): item 212 part C: on a price list job Finance and Admin can change Price each on the invoice; it saves as that job's own price, so sheet, invoice and Left to invoice follow. From J7074. Backlog 212.
 - 24 Dec 2026 (Jasper): SI3070 (J7074) unlocked by hand on production: credit note CN-20047 removed, $1,920.00 back on the two stages, Xero link cleared (voided there). Backup `backups.r20261224_si3070_*`. Backlog 212.
@@ -52,6 +61,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 24 Dec 2026 (Cooper): items 205, 206 and 207 are built now, ahead of Jasper's 165. Notes for Jasper on what changed, and that 165's migration needs a new number, are at the bottom of item 165's file.
 - 24 Dec 2026 (Cooper): item 197 (job page, Home, My Day, Stock) is ready to build, on its own and next. It does not wait for item 165; items 205, 206 and 208 come after it.
 - 24 Dec 2026 (Cooper): item 209 built (PR 1282, migration 20270218000000): one notification per comment, it opens at the comment with an amber ring flashing for 2 seconds, and the top bar windows swap. Spec A19.
+- 24 Dec 2026 (Cooper): item 204 built: regular hours per person, grey every week, and one pop-up on every booking screen that fixes the time in a tap. Book more people now lets you tick someone with grey time and asks. Migration 20270217000000. Spec A41.
 - 24 Dec 2026 (Cooper): item 208 approved, ready to build: Like on feed comments, a like answers the tag, Like on the Tags to answer tile. Built in batch 17, after item 206.
 - 24 Dec 2026 (Cooper): liking the post or comment that tagged you answers the tag (off the Home tile, green tick); taking the like back brings it back. Like also sits on the tile. Items 206 and 208; 208 waits on his yes.
 - 24 Dec 2026 (Cooper): new item 208: a Like button on feed comments, the same as on posts (count, take it back, who liked it). A like no longer wipes a half typed comment. Waiting on his yes. Backlog 208.
@@ -64,6 +74,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 24 Dec 2026 (Cooper): item 204: regular hours start at 6:00 to 4:00 on every day, the same as the Schedule, so only the odd days are typed. Job bookings still start at 7:00 to 3:30. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 205: the + Group panel gets two buttons, Just once and Recurring (opens on Just once), and Book says which it will do. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 206 redrawn: a small yellow "Tags to answer" tile on Home, oldest three, More scrolls inside the box, traffic light by working day (today green, 1 yellow, 2 or more red), reply in place. Mock-ups for 204, 205 and 206 in `docs/mockups/`. Waiting on his yes.
+
 - 24 Dec 2026 (Cooper): item 201 built, on `staging` (PR 1239): two crew lists on every job (Before you leave, On site checklist), one Add task screen, one task panel, Tasks page one line per task. Migration 20270216000000. Spec A13, item 201.
 - 24 Dec 2026 (Cooper): the Schedule no longer deletes past bookings nobody clocked on to: they stay, marked "no time yet", so the day stays amber on Timesheets. On `staging`. Spec A52.
 - 24 Dec 2026 (Cooper): a job booked over a meeting asks, with "Start at 7:30" as the main button (items 204, 205). Apprentices start on Maintenance, never Admin, wherever the app picks the kind of time. Still being finalised. Backlog 205.
@@ -121,6 +132,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 23 Dec 2026 (Cooper): yes to item 194 (show password eye), straight to the site, building in `claude/sleepy-goldberg-69xt4t`, ahead of Jasper's items 15 and 165. Backlog 194.
 - 23 Dec 2026 (Cooper): item 194 planned, waiting on yes: a show password eye inside every password box (client portal, staff login, join link, Settings). The portal's "Type it again" box stays (Cooper). Mockups sent. Backlog 194.
 - 23 Dec 2026 (Cooper): "push it live": batch 193 released (closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets). Laptop unchanged, no migration. Item 169 still held on `staging`. Spec A50, built 193.
+- 23 Dec 2026 (Cooper): batch 193 built and on `staging`: closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets. Laptop unchanged, no migration. Spec A50, built 193.
 - 23 Dec 2026 (Cooper): batch 193 (closed tiles on a phone: job card, quote steps, Settings My Profile, Timesheets) claimed, building in `claude/adoring-pascal-ykf1n9`, ahead of Jasper's item 15 on Cooper's yes (version numbers only). Backlog 193.
 - 23 Dec 2026 (Cooper): yes to item 193, all three parts, ready to build: closed tiles on a phone for the job card, the quote steps, Settings My Profile and Timesheets. Tiles stay open until tapped closed; Home stays one at a time. Backlog 193.
 - 23 Dec 2026 (Cooper): item 193 planned, waiting on yes: Home's closed tiles on the job card on a phone (6 screens to about 1.4), then the quote steps (12.8 screens), Settings My Profile and Timesheets. Mockups made. Backlog 193.
@@ -284,7 +296,6 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 17 Dec 2026
 
-- 17 Dec 2026 (Jasper): backlog 155 built, on `staging`: Build board cards show whose chat is building (`**By:**` line, `check` fails without it on building or on staging items) and an Open pull requests card with names. No migration. Spec A42.
 - 17 Dec 2026 (Jasper): bug found: every timesheet entry is marked billable, admin and shed time too. Rule: billable is job hours only. Plan in `docs/backlog/156-billable-only-on-job-hours.md`.
 - 17 Dec 2026 (Jasper): found the TEops repo is public on GitHub; checked it is safe to make private (nothing needs it public). Owner's call, steps and the three checks after in `docs/OWNER_TODOS.md`. Also: `main` has no rule making `check` required.
 - 17 Dec 2026 (Jasper): changed the same day: Boss's Claude gets Supabase too (he needs fixes run straight away), so his chats do everything on his yes, production included; only Netlify dashboard jobs come to Jasper. `CLAUDE.md` "Two people build", `docs/CLAUDE_CODE_SETUP.md`.
