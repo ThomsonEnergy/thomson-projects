@@ -7,7 +7,7 @@
 // never changed, unless it is itself a marked-up copy. Untouched pages stay as they were and the drawings go on
 // as vectors over the original page (flattened to a picture only if that fails). Pages marked while the viewer is
 // open stay editable: each save is built again from the document as it was opened.
-// Reads and writes project_documents and its files. Without pdf.js (no signal) the browser's own viewer is shown.
+// Reads and writes project_documents and its files; the version before each save is kept by the database (js/pdf-versions.js). Without pdf.js (no signal) the browser's own viewer is shown.
 
 async function showPdf(path, title, opts = {}) {
   ensureDarkOverlayStyles();
@@ -272,7 +272,6 @@ async function showPdf(path, title, opts = {}) {
     const { data, error } = await supabaseClient.from('project_documents').select('id, file_name').eq('file_path', unsure).maybeSingle();
     if (error) return false; // still no signal: it is looked at again on the next Done
     if (data) copy = { id: data.id, path: unsure, name: data.file_name };
-    else supabaseClient.storage.from('project-documents').remove([unsure]).catch(() => {});
     unsure = null;
     return !!data;
   }
@@ -296,9 +295,7 @@ async function showPdf(path, title, opts = {}) {
         if (error) throw error;
         if (!data || !data.length) { copy = null; } // someone else saved over it or deleted it: never write over theirs, make a new one
         else {
-          const before = copy.path;
           copy = { id: copy.id, path: outPath, name: data[0].file_name || copy.name };
-          files.remove([before]).catch(() => {}); // a leftover file is harmless, the row no longer points at it
         }
       }
       if (!copy) {
@@ -312,13 +309,14 @@ async function showPdf(path, title, opts = {}) {
         copy = { id: data.id, path: outPath, name };
       }
     } catch (err) {
-      // No reply does not mean it was not saved: look before calling it a failure, or removing the file.
+      // No reply does not mean it was not saved: look before calling it a failure.
       unsure = outPath;
       if (!await settle()) throw err;
     }
     docRowId = copy.id;
     title = copy.name;
     getSignedDocUrl(copy.path).then((u) => { signedUrl = u; }).catch(() => {});
+    lookForVersions();
     if (opts.onSaved) opts.onSaved();
     drafts.forEach((from, i) => { if (i !== marked) markupDraft.move(from, draftKey(i)); });
   }
@@ -358,13 +356,25 @@ async function showPdf(path, title, opts = {}) {
     });
   }
 
+  // Saved over before: the versions from then can be looked at or put back (js/pdf-versions.js).
+  let hasVersions = false;
+  const lookForVersions = () => {
+    if (docRowId && canMarkup) loadJsOnce('/js/pdf-versions.js?v=2', () => typeof hasPdfVersions === 'function').then(() => hasPdfVersions(docRowId)).then((yes) => { hasVersions = yes; }).catch(() => {});
+  };
+  lookForVersions();
+  const showVersions = () => openPdfVersions({ id: docRowId, path: copy ? copy.path : path, title }, (newPath, name) => {
+    close();
+    if (opts.onSaved) opts.onSaved();
+    openPdfViewer(newPath, name, { ...opts, startPage: index });
+  });
+
   const actions = {
-    close, markup: markUp, name: nameThisPage, plan: () => openPlanPagesDialog(),
+    close, markup: markUp, name: nameThisPage, versions: showVersions, plan: () => openPlanPagesDialog(),
     prev: () => goTo(index - 1), next: () => goTo(index + 1),
     in: () => zoomer.zoomBy(1.5), out: () => zoomer.zoomBy(1 / 1.5), fit: () => { zoom = 1; applyZoom(); },
     menu: () => {
       const m = $('.mu-menu');
-      m.innerHTML = `${docRowId ? '<button type="button" data-pv="name">Name this page</button>' : ''}${canMarkup ? '<button type="button" data-pv="plan">Copy into plan pages</button>' : ''}<a href="${escapeHtml(signedUrl)}" target="_blank" rel="noopener">Download</a>`;
+      m.innerHTML = `${docRowId ? '<button type="button" data-pv="name">Name this page</button>' : ''}${canMarkup ? '<button type="button" data-pv="plan">Copy into plan pages</button>' : ''}${hasVersions ? '<button type="button" data-pv="versions">Earlier versions</button>' : ''}<a href="${escapeHtml(signedUrl)}" target="_blank" rel="noopener">Download</a>`;
       m.hidden = !m.hidden;
     },
   };
@@ -377,7 +387,7 @@ async function showPdf(path, title, opts = {}) {
   });
   document.removeEventListener('keydown', onKey);
   onKey = (e) => {
-    if (document.querySelector('.photo-markup-overlay, .pp-dialog')) return; // something is open on top
+    if (document.querySelector('.pp-dialog') || [...document.querySelectorAll('.te-dark-overlay, .pdf-versions')].pop() !== overlay) return; // something is open on top
     if (e.key === 'Escape') close();
     else if (e.key === 'ArrowLeft' && pageCount > 1) goTo(index - 1);
     else if (e.key === 'ArrowRight' && pageCount > 1) goTo(index + 1);

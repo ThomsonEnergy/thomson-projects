@@ -527,7 +527,7 @@ const markUpFiles = (src, isLoaded) => Promise.all([loadCssOnce('/css/mark-up.cs
 // The one PDF viewer: quotes, invoices, documents and signed papers (js/pdf-viewer.js, fetched when it is first used).
 // opts: { projectId (can be marked up, the copy goes on this job), folder, onSaved, bucket, startPage }
 async function openPdfViewer(...args) {
-  try { await markUpFiles('/js/pdf-viewer.js?v=1', () => typeof showPdf === 'function'); }
+  try { await markUpFiles('/js/pdf-viewer.js?v=2', () => typeof showPdf === 'function'); }
   catch { showToast('The PDF could not open. Check your signal and try again.', { error: true }); return; }
   await showPdf(...args);
 }

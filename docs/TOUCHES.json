@@ -224,5 +224,6 @@
 "227": {"files":["public/css/job-tiles.css","public/js/job-quick-bar.js","public/project.html"],"size":"0.5 to 1 hour, one PR."},
 "228": {"files":["public/js/supabase-client.js","public/js/pdf-viewer.js","public/js/photo-markup.js","public/js/pdf-sharp.js","supabase-client.js"],"size":"4 to 5 hours, one PR."},
 "229": {"files":["public/js/pdf-viewer.js","public/js/supabase-client.js"]},
-"230": {"files":["public/js/pdf-viewer.js"]}
+"230": {"files":["public/js/pdf-viewer.js"]},
+"231": {"files":["public/js/pdf-versions.js","public/js/supabase-client.js","20270223200000_document_versions.sql"]}
 }

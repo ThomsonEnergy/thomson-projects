@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Cooper): straight to live: a PDF saved over keeps its earlier versions, to look at or put back (item 231, migration 20270223200000). Spec A17.
 - 26 Dec 2026 (Cooper): on `staging`: simpler Mark up and PDF controls (item 228). One row of tools, tap a mark to change it, a drawing is never lost, Done saves in one step and the original stays clean. Spec A17.
 - 26 Dec 2026 (Cooper): on `staging`: item 227 (job rows as boxes), long notes scroll in their box, Hold to share instead of the tick, photos and PDFs zoom 20 times and stay sharp, photos saved at 2560 px. Specs A50, A53, A35, A04, A17.
 - 26 Dec 2026 (Cooper): backlog ideas for later: plans with no signal (229) and page pictures (230).
