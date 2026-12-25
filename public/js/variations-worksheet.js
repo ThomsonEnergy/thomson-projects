@@ -110,6 +110,7 @@
       }
       tab.hours.splice(tab.hours.indexOf(h), 1);
       draw();
+      s.showStatus();
       if (h.id) s.workChanged();
     }
 
@@ -358,7 +359,7 @@
 
     const nameOf = (l) => String(l.description || '').trim() || (l.item_type === 'labour' && tierById(l.rate_tier_id)?.name) || '';
     const finished = (l) => (l.item_type === 'discount' ? Math.abs(num(l.discount_value)) > 0 : !!nameOf(l) && signedQty(l) !== 0 && r2(l.unit_cost) > 0);
-    const started = (l) => (l.item_type === 'discount' ? !!l.description : !!(l.description || num(l.quantity) || num(l.unit_cost)));
+    const started = (l) => !!(l.description || num(l.item_type === 'discount' ? l.discount_value : l.quantity) || num(l.unit_cost));
     const subtotal = () => r2(lines.reduce((t, l) => t + lineAmount(l, markup), 0));
     // l.saved: the amount the server answered with, until something on the lines changes
     const amountOf = (l) => l.saved ?? (l.item_type === 'discount' ? discountOf(l, subtotal()) : lineAmount(l, markup));
@@ -388,13 +389,16 @@
       priced.forEach((p, i) => { sent[i].saved = num(p.amount); if (sent[i].rate_tier_id) sent[i].unit_cost = num(p.unit_cost); });
       refresh();
     }
-    const unfinished = () => lines.filter(l => started(l) && !finished(l)).length; // started, not yet priced
+    const halfTyped = () => lines.filter(l => started(l) && !finished(l)).length;
+    // a % discount takes nothing off lines that come to $0 or less, so the server would drop it
+    const emptyPercent = () => lines.some(l => l.item_type === 'discount' && l.discount_mode === 'percent' && finished(l)) && !(subtotal() > 0);
+    const unfinished = () => halfTyped() + (emptyPercent() ? 1 : 0); // what stops the lines being saved as they stand
     // Why these lines cannot go to the client yet, or '' when they can.
     function problem() {
-      const n = unfinished();
+      const n = halfTyped();
       if (n) return `${n === 1 ? 'A line is' : `${n} lines are`} not finished: each needs a description, a quantity and a price`;
+      if (emptyPercent()) return 'A % discount needs lines that add up to more than $0. Use a $ discount instead';
       if (!lines.some(l => l.item_type !== 'discount' && finished(l))) return 'Add at least one priced line first';
-      if (lines.some(l => l.discount_mode === 'percent' && finished(l)) && !(subtotal() > 0)) return 'A % discount needs lines that add up to more than $0. Use a $ discount instead';
       return totals().total === 0 ? 'This comes to $0.00. Change a line so there is something to charge or credit' : '';
     }
 
@@ -506,7 +510,8 @@
         lines.push(blankLine('material', { description: pick.name, quantity, unit_cost: r2(m?.cost_price) }));
       } else {
         const pb = (await getPrebuilds()).find(p => p.id === pick.id);
-        const parts = ((pb && pb.prebuild_components) || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+        // a component with no price is left out: a $0 line is never saved, and would hold the others back
+        const parts = ((pb && pb.prebuild_components) || []).filter(c => r2(c.unit_cost) > 0 && num(c.quantity)).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
         const group = { prebuild_group_id: crypto.randomUUID(), prebuild_client_description: (pb && (pb.client_description || pb.name)) || pick.name };
         parts.forEach(c => lines.push(blankLine(c.item_type === 'labour' ? 'labour' : 'material', { description: `${pick.name} - ${c.description}`, quantity: r2(num(c.quantity) * quantity), unit_cost: r2(c.unit_cost), ...group })));
         if (!parts.length) lines.push(blankLine('material', { description: pick.name, quantity }));

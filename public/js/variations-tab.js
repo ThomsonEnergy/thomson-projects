@@ -287,7 +287,7 @@
       me2.touch = () => { me2.dirty = true; me2.error = ''; clearTimeout(timer); timer = setTimeout(me2.flush, 800); showStatus(); };
       me2.flush = () => { clearTimeout(timer); return me2.running || (me2.dirty ? (me2.running = go().finally(() => { me2.running = null; showStatus(); })) : Promise.resolve(true)); };
       // its row is going: nothing more is saved for it, even when the save in flight fails
-      me2.drop = () => { clearTimeout(timer); Object.assign(me2, { dropped: true, dirty: false, error: '' }); const i = savers.indexOf(me2); if (i >= 0) savers.splice(i, 1); return me2.running; };
+      me2.drop = () => { clearTimeout(timer); Object.assign(me2, { dropped: true, dirty: false, error: '' }); const i = savers.indexOf(me2); if (i >= 0) savers.splice(i, 1); showStatus(); return me2.running; };
       async function go() {
         while (me2.dirty && !me2.dropped) {
           me2.dirty = false;
@@ -295,9 +295,12 @@
           showStatus();
           try { await save(); everSaved = true; } catch (err) {
             if (me2.dropped) return true;
-            me2.dirty = !err.settled; // settled: the server has said no, and the old words are back
+            // settled: the server has said no, and the old words are back. What was typed meanwhile goes
+            // next; either way this save did not happen, so nothing that waits on it goes ahead.
+            if (err.settled && me2.dirty) continue;
+            if (!err.settled) me2.dirty = true;
             me2.error = friendlyError(err);
-            return !!err.settled;
+            return false;
           }
         }
         return true;
@@ -489,8 +492,9 @@
     async function saveApproved(btn) {
       const on = pane.querySelector('.var-approved-on').value, keys = [...typed], repriced = linesNow() !== before;
       const send = { ...body(keys), changeApproved: true, ...(repriced ? { lines: s.lines.payload(), markupPercent: s.lines.markup() } : {}) };
-      const stop = wordsStop(send) || (send.reason === '' ? 'Add the reason, so the client knows why' : '') || (repriced ? s.lines.problem() : '') || (/^\d{4}-\d\d-\d\d$/.test(on) ? '' : 'Pick the day it was approved');
+      const stop = wordsStop(send) || (send.reason === '' ? 'Add the reason, so the client knows why' : '') || (repriced || s.lines.unfinished() ? s.lines.problem() : '') || (/^\d{4}-\d\d-\d\d$/.test(on) ? '' : 'Pick the day it was approved');
       if (stop) { showToast(stop, { error: true }); return; }
+      pane.inert = true; // nothing typed while it saves: the page loads again after it
       try {
         await whileBar(btn, async () => {
           if (keys.length || repriced) await api('/.netlify/functions/create-variation', send);
@@ -499,7 +503,7 @@
         });
         unsavedApproved = false;
         location.reload();
-      } catch (err) { showToast(friendlyError(err), { error: true, ms: 8000 }); }
+      } catch (err) { pane.inert = false; showToast(friendlyError(err), { error: true, ms: 8000 }); }
     }
 
     // ----- the buttons -----
@@ -542,7 +546,8 @@
         if (row.pdf_path) items.push(['View PDF', makePdf]);
         items.push([row.pdf_path ? 'Make the PDF again' : 'Make PDF', async () => {
           if (!(await allSaved())) return;
-          await makeVariationPdf(row.id);
+          pane.inert = true; // the worksheet is drawn again after it: nothing typed meanwhile to lose
+          try { await makeVariationPdf(row.id); } finally { pane.inert = false; }
           await reload();
         }, 'wait']);
         items.push([approved ? 'View approved copy' : 'Preview as client', link]);
@@ -559,6 +564,7 @@
       return items;
     }
     async function removeIt() {
+      await s.flush(); // if the delete fails, what was typed is not lost with it
       [...savers].forEach(x => x.drop());
       unsavedApproved = false;
       try {

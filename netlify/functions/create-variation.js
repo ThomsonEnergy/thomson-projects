@@ -126,17 +126,24 @@ exports.handler = async (event) => {
     // stage, and nothing is priced again, so a changed title never moves the price to today's rates.
     if (type === 'fixed' && entryId && !Array.isArray(lines)) {
       const patch = { ...wordsPatch, ...notesPatch };
-      if (changeApproved && Object.keys(wordsPatch).length) Object.assign(patch, { changed_after_approval_at: new Date().toISOString(), changed_after_approval_by: user.id });
+      const reworded = changeApproved && Object.keys(wordsPatch).length > 0;
+      const { data: was } = reworded ? await supabaseAdmin.from('job_variation_entries').select('description, reason, work_date').eq('id', entryId).eq('project_id', projectId).maybeSingle() : { data: null };
+      if (reworded) Object.assign(patch, { changed_after_approval_at: new Date().toISOString(), changed_after_approval_by: user.id });
       let write = supabaseAdmin.from('job_variation_entries').update(patch).eq('id', entryId).eq('project_id', projectId).eq('variation_type', 'fixed');
       write = changeApproved ? write.eq('approval_status', 'approved') : write.or('approval_status.is.null,approval_status.eq.draft');
       const { data: saved, error: wErr } = Object.keys(patch).length ? await write.select('id, variation_number, cost_centre_id, description, reason') : { data: [{ id: entryId }] };
       if (wErr) throw wErr;
       if (!saved || !saved.length) return reply(409, { error: `This variation is no longer ${changeApproved ? 'approved' : 'a draft (it has been sent, approved or declined since it was opened)'}, so it was not changed. Reload the page.` });
-      if (changeApproved && saved[0].cost_centre_id && Object.keys(wordsPatch).length) {
+      if (reworded && saved[0].cost_centre_id) {
         const { error: sErr } = await supabaseAdmin.from('cost_centres')
           .update({ name: stageName(saved[0].variation_number, saved[0].description), description: saved[0].reason || saved[0].description })
           .eq('id', saved[0].cost_centre_id).eq('variation_entry_id', saved[0].id);
         if (sErr) throw sErr;
+      }
+      // what the client signed is kept in the job's log, as a changed price is (variation_restage)
+      const changedWords = reworded && was ? Object.keys(wordsPatch).filter(k => (wordsPatch[k] || null) !== (was[k] || null)).map(k => `${{ description: 'title', reason: 'reason', work_date: 'date' }[k]} was "${was[k] || ''}"`) : [];
+      if (changedWords.length) {
+        await supabaseAdmin.from('activity_log').insert({ entity_type: 'project', entity_id: projectId, action: 'variation_changed', description: `Variation ${saved[0].variation_number || ''} reworded after approval, same price: ${changedWords.join(', ')}`.slice(0, 900), changed_by: user.id });
       }
       return reply(200, { ok: true, id: saved[0].id, number: saved[0].variation_number });
     }
@@ -181,7 +188,10 @@ exports.handler = async (event) => {
         });
         if (rErr) return { statusCode: 400, body: JSON.stringify({ error: rErr.message }) };
         const rest = { ...notesPatch, ...(workDate ? { work_date: workDate } : {}) };
-        if (Object.keys(rest).length) await supabaseAdmin.from('job_variation_entries').update(rest).eq('id', entryId);
+        if (Object.keys(rest).length) {
+          const { error: nErr } = await supabaseAdmin.from('job_variation_entries').update(rest).eq('id', entryId);
+          if (nErr) throw nErr;
+        }
         return { statusCode: 200, body: JSON.stringify({ ok: true, id: entryId, lines: fixedLines }) };
       }
       if (entryId) {
