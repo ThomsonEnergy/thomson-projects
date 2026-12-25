@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-78 open items. Next free item number: **226**.
+79 open items. Next free item number: **227**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -74,7 +74,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 198 | [Edit a saved Site report](backlog/198-edit-a-saved-site-report.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes. | `project.html`, `supabase-client.js`, `site-report.js`, `site-reports-list.js` +2 more |
 | 199 | [Timesheets: your own week made plain](backlog/199-timesheets-your-own-week-made-plain.md) | on staging | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. | `timesheets.html`, `my-week.js` |
 | 200 | [Check with the person when a day goes over 12 hours](backlog/200-check-a-day-over-12-hours.md) | on staging | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. Built: spec A52. | `supabase-client.js`, `timesheets.html`, `job-time.js`, `ai-actions.js` +1 more |
-| 201 | [Tasks: two crew lists and one way tasks work](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | Built, on `staging` (PR 1239), live with 197. AI parts not run yet (no test site key). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
+| 201 | [Tasks: two crew lists and one way tasks work](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | PR 1239, live with 197. AI parts not run yet (no test site key). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
 | 202 | [Gear entry: say it, type it or tap it, in the Site report](backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | building | Cooper | Building in `claude/optimistic-hopper-t6vejy`. | `site-report.js`, `gear-tiles.js`, `job-tasks.js` |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 204 | [Regular hours](backlog/204-regular-hours.md) | building | Cooper | Building in `claude/amazing-bell-713nkd`. | `supabase-client.js`, `staff.html`, `regular-hours.js`, `booking-check.js` +8 more |
@@ -89,5 +89,6 @@ Open work only. This page is the index: read it, then only the item file being w
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | on staging | Jasper | PR 1418. | `supabase-client.js`, `clock-activity.js`, `timesheets.html`, `home.html` +1 more |
 | 221 | [Office clock-out reason](backlog/221-office-clock-out-reason.md) | on staging | Cooper | PR 1386. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
-| 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | building | Cooper | Building in `claude/gallant-hopper-sbrunl`. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
+| 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
+| 226 | [Crew cannot add a job](backlog/226-crew-add-job.md) | waiting on you | Cooper | Needs a yes. | not listed |
 <!-- index:end -->

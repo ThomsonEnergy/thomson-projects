@@ -1,8 +1,8 @@
 # 225. Assigned to and a calmer Home
 
-**Status:** Building in `claude/gallant-hopper-sbrunl`.
+**Status:** PR 1415.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 

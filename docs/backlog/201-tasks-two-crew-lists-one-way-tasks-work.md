@@ -1,6 +1,6 @@
 # 201. Tasks: two crew lists and one way tasks work
 
-**Status:** Built, on `staging` (PR 1239), live with 197. AI parts not run yet (no test site key).
+**Status:** PR 1239, live with 197. AI parts not run yet (no test site key).
 
 **Stage:** on staging
 
