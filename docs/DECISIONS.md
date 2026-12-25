@@ -12,6 +12,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 - 25 Dec 2026 (Cooper): found live, not fixed: crew cannot use "+ New job (no quote)" on My Day, a database rule refuses every one. One line fix, waiting on a yes. Backlog 226.
 - 25 Dec 2026 (Cooper): item 225 is on `staging` (PR 1415, migration 20270305000000), all nine checks passed there. No "Gone quiet" list on Home: the Pipeline's own signs of inactivity cover it. Not live before items 218 and 220. Backlog 225.
+- 25 Dec 2026 (Cooper): item 182 is on `staging` (PR 1389, migration 20270305100000), switched off until a start date is set, so it can go live with the rest. The staff notice is drafted to all 9 in Cooper's Gmail, not sent: adviser, release, then 14 days. Backlog 182.
 - 25 Dec 2026 (Jasper): found, not fixed: the Timesheets day form can put a break on a row already in Xero (TEops shows 30 minutes less than Xero paid). Needs a yes for a bug fix. Backlog 220, OWNER_TODOS.
 - 25 Dec 2026 (Jasper): item 220 is on `staging` (PR 1418, no migration): the break question counts the whole day, 30 minutes off the clock is the break. Six checks passed in a browser. my-day and timesheets budgets up 5 KB each. Spec A1; test steps in OWNER_TODOS.
 - 25 Dec 2026 (Jasper): Tweed council moves all quotes and tenders to VendorPanel from 11 Jan 2027 (old portal closed 11 Dec). Register before then: steps in `docs/GROWTH_PLAN.md` 3.3, to-do in OWNER_TODOS.

@@ -1,6 +1,6 @@
 # 199. Timesheets: your own week made plain
 
-**Status:** On `staging` 24 Dec 2026, waiting on Cooper's test.
+**Status:** Waiting on Cooper's test.
 
 **Stage:** on staging
 
