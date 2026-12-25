@@ -1,4 +1,4 @@
-# A58. Job sign-off record on the employee card (backlog item 182, built 25 Dec 2026, migration 20270304100000)
+# A58. Job sign-off record on the employee card (backlog item 182, built 25 Dec 2026, migration 20270305100000)
 
 What each person was asked at clock-out (A57), what was not done, in their words, and how it ended. It is for following up and for looking back: paperwork is an expectation of the role, so a lazy reason needs a talk. **It stays off until a start date is set, at least 14 days after the staff notice email has gone out** (backlog 182): until that day the server gives nothing, the card has no trace of it, and Well done cannot be written. A chat sets the date on the owner's yes: `update company_settings set signoff_record_from = '<date>' where id = 1`. Setting it back to null turns it off.
 

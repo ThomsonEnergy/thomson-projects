@@ -10,7 +10,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
-- 25 Dec 2026 (Cooper): item 182 (the record on the employee card) goes on `staging` with the rest, switched off: nothing shows or counts until a start date is set, 14 days after the staff notice. Migration is now 20270304100000. Spec A58.
+- 25 Dec 2026 (Cooper): item 182 (the record on the employee card) goes on `staging` with the rest, switched off: nothing shows or counts until a start date is set, 14 days after the staff notice. Migration is now 20270305100000. Spec A58.
+- 25 Dec 2026 (Cooper): item 225 built (PR 1415, migration 20270305000000): Assigned to on quotes and jobs, jobs to book go to the bookings owner, Home shows your own work first and its tiles scroll and drag taller. Not live before items 218 and 220. Spec A59.
 - 25 Dec 2026 (Jasper): found, not fixed: the Timesheets day form can put a break on a row already in Xero (TEops shows 30 minutes less than Xero paid). Needs a yes for a bug fix. Backlog 220, OWNER_TODOS.
 - 25 Dec 2026 (Jasper): item 220 is on `staging` (PR 1418, no migration): the break question counts the whole day, 30 minutes off the clock is the break. Six checks passed in a browser. my-day and timesheets budgets up 5 KB each. Spec A1; test steps in OWNER_TODOS.
 - 25 Dec 2026 (Jasper): Tweed council moves all quotes and tenders to VendorPanel from 11 Jan 2027 (old portal closed 11 Dec). Register before then: steps in `docs/GROWTH_PLAN.md` 3.3, to-do in OWNER_TODOS.

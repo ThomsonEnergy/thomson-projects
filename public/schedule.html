@@ -304,7 +304,7 @@
   </div>
 
 
-  <script src="/js/supabase-client.js?v=205"></script>
+  <script src="/js/supabase-client.js?v=206"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/time-list.js?v=2"></script>
   <script src="/js/schedule-menu.js?v=7"></script>
@@ -1029,7 +1029,7 @@
 
     // Find a job (item 207, js/schedule-find-job.js): only for those who can change the Schedule.
     async function findJob() {
-      await loadJsOnce('/js/schedule-find-job.js?v=3', () => typeof ScheduleFindJob !== 'undefined');
+      await loadJsOnce('/js/schedule-find-job.js?v=4', () => typeof ScheduleFindJob !== 'undefined');
       const el = document.getElementById('find-job');
       if (el.hasChildNodes()) return ScheduleFindJob;
       ScheduleFindJob.init({ el, me: myId, staffList: () => staffList, date: () => dayViewDate, board: () => ({ startHour: dayStartHour, pxPerHour }), onChanged: reloadView });
@@ -1152,6 +1152,18 @@
       // a link from a task, a notification or the quote's When card opens the Plan on that job or quote
       const params = new URLSearchParams(window.location.search);
       planFocus = params.get('job') || params.get('quote');
+      const bookId = params.get('book'); // Book on Home (item 225): the Week view with that job picked
+      if (bookId) { // once: a refresh does not open it again
+        params.delete('book');
+        history.replaceState(history.state, '', `${location.pathname}${String(params) && `?${params}`}`);
+      }
+      if (bookId && canEditSchedule()) {
+        const weekday = dayViewDate.getDay();
+        if (weekday === 0 || weekday === 6) dayViewDate.setDate(dayViewDate.getDate() + (weekday ? 2 : 1)); // on a weekend the week to book is the next one
+        setView('week');
+        findJob().then(f => f.pick(bookId)).catch(err => showToast(friendlyError(err), { error: true }));
+        return;
+      }
       if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('day') || '')) { openDayView(params.get('day')); return; } // a link to one day
       // opens on Week, or on the view this device used last
       let last = null;
