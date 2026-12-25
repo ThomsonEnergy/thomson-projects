@@ -32,6 +32,8 @@
     ['settings', 'Job settings', ''],
   ];
   const FAILED = '<span class="ht-bad">Could not load. Reload the page.</span>';
+  // Job notes: the first two lines with something on them, as they were typed
+  const noteLines = (text) => String(text || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 2).join('\n');
   let view = null; // what is drawn now
   let first = true;
 
@@ -111,12 +113,13 @@
       if (!area || !area.firstElementChild) return undefined;
       return { line: area.querySelector(':scope > .error-box') ? FAILED : escapeHtml(textOf('#job-service-area > div > div').replace(/\s+/g, ' ')) };
     },
-    note: () => ({ line: byId('job-note-card').dataset.unsaved ? '<span class="ht-bad">Not saved yet, open to see why</span>' : escapeHtml(firstLine(view.project.notes)) || '+ Add a job note' }),
+    note: () => ({ line: byId('job-note-card').dataset.unsaved ? '<span class="ht-bad">Not saved yet, open to see why</span>' : escapeHtml(noteLines(view.project.notes)) || '+ Add a job note' }),
     photos() {
       const { photos, error } = window.jobPhotosToday;
       if (error) return { line: FAILED };
       if (!photos) return undefined;
-      return { line: photos.length ? `${photos.length}, last one ${new Date(photos[0].created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}` : 'None yet' };
+      const pics = photos.filter((p) => !isVideoUrl(p.url)).slice(0, 3);
+      return { line: photos.length ? `${photos.length}${pics.map((p) => ` <img class="ht-pic" src="${escapeHtml(supaImageVariant(p.url, 200, 60))}" alt="" decoding="async" />`).join('')}` : 'None yet' };
     },
     people() {
       const card = byId('job-key-people');
@@ -180,6 +183,7 @@
     queued = false;
     if (!view) return;
     latestActivity();
+    edges.forEach((check) => check());
     Object.keys(set.tiles).forEach((key) => {
       if (key === 'attention') { drawAttention(); return; }
       const parts = LINES[key]();
@@ -223,9 +227,11 @@
     set.tiles[key].querySelector('.ht-side').append(b);
   }
 
-  let rows = null; // the card the lines sit in
+  let rows = null; // what the boxes sit in
+  let edges = [];
   function clear() {
     changes.disconnect();
+    edges = [];
     set.undo();
     if (rows) rows.remove();
     rows = null;
@@ -240,7 +246,9 @@
     const spare = document.createElement('i'); // where the next one goes
     const make = (key, title, cards) => {
       set.gather(key, title, cards, spare);
-      changes.observe(set.tiles[key].querySelector('.ht-body'), { childList: true, subtree: true, characterData: true });
+      const body = set.tiles[key].querySelector('.ht-body');
+      if (key !== 'note') edges.push(fadeEdge(body)); // a full one scrolls in its own box (css/job-tiles.css)
+      changes.observe(body, { childList: true, subtree: true, characterData: true });
     };
     if (small && document.querySelector('.job-money')) {
       byId('job-tabs').before(spare);

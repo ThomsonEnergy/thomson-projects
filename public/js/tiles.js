@@ -194,5 +194,15 @@
     return { tiles, isPhone, isOpen, openKeys, add, gather, undo, fill, whenOpened, open, reveal, back, again };
   }
 
+  // A box that scrolls inside itself fades at its bottom edge while there is more (an iPhone hides the scroll
+  // bar): .more-below, css/job-tiles.css. Gives back the check, for when what is in it changes.
+  function fadeEdge(el) {
+    const check = () => el.classList.toggle('more-below', el.scrollTop + el.clientHeight < el.scrollHeight - 16);
+    el.addEventListener('scroll', check, { passive: true });
+    new ResizeObserver(check).observe(el); // its tile opening counts too
+    return check;
+  }
+
   window.makeTiles = makeTiles;
+  window.fadeEdge = fadeEdge;
 })();

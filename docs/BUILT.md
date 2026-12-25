@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-162 built items, newest number first.
+163 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 227 | [Job rows as boxes](archive/backlog/227-job-page-boxes.md) | Cooper | Built 26 Dec 2026, on `staging`, with the job notes, hold to share and zoom work Cooper asked for in the same chat. Specs A50, A53, A04, A17, A35. |
 | 226 | [Crew cannot add a job](archive/backlog/226-crew-add-job.md) | Cooper | Built and live 26 Dec 2026 (migration 20270223100000). Spec A03. |
 | 225 | [Assigned to and a calmer Home](archive/backlog/225-assigned-to.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live with or after items 206, 218 and 220. Spec A59. |
 | 223 | [Happy client, and the amber line on My Day](archive/backlog/223-happy-client-and-the-amber-line.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with items 218 and 220. Spec A57. |

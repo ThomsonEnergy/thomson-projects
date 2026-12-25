@@ -5,9 +5,10 @@
 // typed is kept on this phone until it has saved (localStorage, one per job), so a lost signal or a closed
 // app loses nothing. Two people at once: the second save writes nothing and shows both (job_note_save).
 // Old copies: the database keeps the note as it was before each change (project_note_copies).
+// A long note scrolls inside the card, read or typed, so what is under it stays in reach (css/job-tiles.css).
 // Never shown to a client. Passwords typed here can be read by every staff login.
 // Who calls it: js/job-quick-bar.js, for project.html. Reads projects.notes and project_note_copies;
-// writes projects.notes through the job_note_save RPC. Needs supabase-client.js.
+// writes projects.notes through the job_note_save RPC. Needs supabase-client.js and js/tiles.js.
 (function () {
   const WAIT = 1000, AGAIN = 8000;
   const draftKey = (id) => `teops-job-note:${id}`;
@@ -54,7 +55,8 @@
     n.el.classList.remove('editing');
     const text = clean(n.was);
     part('edit').textContent = text ? 'Edit' : '+ Add a job note';
-    part('body').innerHTML = text ? `<div class="jn-text" data-fold>${escapeHtml(text)}</div>` : '';
+    part('body').innerHTML = text ? `<div class="jn-text">${escapeHtml(text)}</div>` : '';
+    if (text) fadeEdge(part('body').firstElementChild);
     say('');
   }
   // data-unsaved: for the closed line on a phone (js/job-tiles.js)
@@ -86,9 +88,10 @@
     part('body').innerHTML = '<textarea class="jn-box" aria-label="Job notes" placeholder="The wifi, where the key is, who to ask for"></textarea>';
     const box = part('body').firstElementChild;
     n.box = box;
+    n.edge = fadeEdge(box);
     box.value = typed ? text : n.was ? `\n${n.was}` : '';
     grow(box);
-    if (!typed) { box.focus(); box.setSelectionRange(0, 0); say(''); }
+    if (!typed) { box.focus(); toTop(box); say(''); }
     box.addEventListener('input', () => {
       grow(box);
       keep(mine);
@@ -105,10 +108,11 @@
     mine.project.notes = data.notes;
     box.value = n.was ? `\n${n.was}` : '';
     grow(box);
-    box.setSelectionRange(0, 0);
+    toTop(box);
   }
   const keep = (note) => lsSet(draftKey(note.project.id), { was: note.was, text: note.box.value, tries: note.tries });
-  function grow(box) { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; }
+  function grow(box) { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; n.edge(); }
+  function toTop(box) { box.setSelectionRange(0, 0); box.scrollTop = 0; }
   function soon(ms) { clearTimeout(n.timer); n.timer = setTimeout(save, ms); }
   async function done() {
     const mine = n;

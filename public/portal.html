@@ -54,7 +54,12 @@
   .pl-card h3 { font-size:14px; margin:14px 0 4px; }
   .pl-btn { display:inline-block; padding:6px 12px; font-size:13px; text-decoration:none; }
   .pl-lightbox { position:fixed; inset:0; background:rgba(0,0,0,0.92); display:flex; align-items:center; justify-content:center; z-index:50; }
-  .pl-lightbox img { max-width:96vw; max-height:92vh; object-fit:contain; }
+  .pl-lightbox img { max-width:96vw; max-height:92vh; object-fit:contain; user-select:none; -webkit-user-select:none; -webkit-user-drag:none; }
+  .pl-lightbox { touch-action:none; }
+  .pl-lb-btn { position:absolute; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:44px; height:44px; min-width:0; margin:0; padding:0; border:0; border-radius:50%; background:rgba(51,65,85,0.8); color:#fff; font-size:22px; cursor:pointer; }
+  .pl-lb-btn[data-lb="-1"] { left:12px; }
+  .pl-lb-btn[data-lb="1"] { right:12px; }
+  .pl-lb-btn[data-lb="close"] { top:calc(env(safe-area-inset-top, 0px) + 12px); right:12px; transform:none; }
   /* the dates chart (item 92): only dates we told the client */
   .pc { font-size:12px; }
   .pc-weeks { position:relative; height:16px; color:var(--muted); font-size:11px; margin-left:0; }
@@ -99,6 +104,7 @@
     <p class="subtitle">Loading...</p>
   </div>
   <script src="/js/address-box.js?v=3"></script>
-  <script src="/js/portal.js?v=14"></script>
+  <script src="/js/photo-zoom.js?v=2"></script>
+  <script src="/js/portal.js?v=15"></script>
 </body>
 </html>

@@ -221,5 +221,8 @@
 "223": {"files":["public/js/happy-client.js","public/js/signoff-gaps.js","public/js/job-wrapup.js","public/js/site-reports-list.js","public/js/job-tiles.js","public/js/job-quick-bar.js","public/js/supabase-client.js","public/css/job.css","public/project.html","public/my-day.html","supabase/migrations/20270302200000_happy_client.sql"]},
 "225": {"files":["public/project.html","public/settings.html","public/css/home.css","public/home.html","public/js/home-attention.js","public/js/home-feed.js","public/js/tiles.js","public/js/home-size.js","public/js/assigned-to.js","public/js/settings-bookings.js","public/new-project.html","public/quotes.html","public/schedule.html","public/js/schedule-find-job.js","scripts/steps/keep/home-phone.js","docs/spec/A45-short-home-page-on-a-phone.md"],"size":"large, 4.5 to 6 hours of chat build time, 3 PRs (Assigned to and To book first, then Needs attention and the feed, then the computer tiles)."},
 "226": {"files":["public/js/supabase-client.js","public/js/email-compose.js","netlify/functions/sm8-import-jobs.js"],"size":"small, under an hour, 1 PR."},
-"227": {"files":["public/css/job-tiles.css","public/js/job-quick-bar.js","public/project.html"],"size":"0.5 to 1 hour, one PR."}
+"227": {"files":["public/css/job-tiles.css","public/js/job-quick-bar.js","public/project.html"],"size":"0.5 to 1 hour, one PR."},
+"228": {"files":["public/js/supabase-client.js","public/js/pdf-viewer.js","public/js/photo-markup.js","public/js/pdf-sharp.js","supabase-client.js"],"size":"4 to 5 hours, one PR."},
+"229": {"files":["public/js/pdf-viewer.js","public/js/supabase-client.js"]},
+"230": {"files":["public/js/pdf-viewer.js"]}
 }

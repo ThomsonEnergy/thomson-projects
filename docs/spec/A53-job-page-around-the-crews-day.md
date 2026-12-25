@@ -14,6 +14,8 @@ Four columns, each scrolling on its own: all the tasks; Installer summary, a pri
 ## The cards
 - **Installer summary** (`js/job-summary.js`): Included (green heading), Not included (red), Watch for (amber), plain dots, so a green tick only means done on a checklist. A long one shortens Included and keeps the other two whole. One without those headings shows as plain text.
 - **Job notes** (`js/job-note.js`): `projects.notes`, one note per job anyone on staff can change, moved here from Details. Saves a second after the last key; kept on the phone until it has. Two people at once: the second save writes nothing and shows both (`job_note_save`). Old copies (`project_note_copies`, newest 20 a job, one per person per 10 minutes, always one when most of it is wiped) can be put back. Never shown to a client. Every staff login can read it: no bank or email passwords.
+- **A long note** scrolls inside its box and opens for typing at its top. Closed, the note is the one bigger line on the phone: its first two lines, with a thin blue edge, only when there is a note (26 Dec 2026).
+- **Photos today** closed on a phone shows the count and three tiny pictures.
 - **Photos today and Gear used today** (`js/job-onsite.js`). Gear fills in when a report is saved; until then it is only on that person's phone, and the laptop's box says so.
 
 ## Gear used and clock-out

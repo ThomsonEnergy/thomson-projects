@@ -72,7 +72,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=207"></script>
+  <script src="/js/supabase-client.js?v=208"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/leads-staff.js?v=2"></script>
   <script src="/js/lead-client.js?v=2"></script>
@@ -201,9 +201,11 @@
             if (!u.data) return '';
             const name = attachments[i].name || 'file';
             return isImage(name)
-              ? `<a href="${u.data.signedUrl}" target="_blank" rel="noopener"><img src="${u.data.signedUrl}" style="width:100px; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" /></a>`
+              ? `<img class="ld-pic" src="${u.data.signedUrl}" alt="${escapeHtml(name)}" style="cursor:pointer; width:100px; height:100px; object-fit:cover; border-radius:8px; border:1px solid var(--border);" />`
               : `<a class="link-quiet" href="${u.data.signedUrl}" target="_blank" rel="noopener" style="display:block; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:12px;">${escapeHtml(name)}</a>`;
           }).join('') || '(could not load files)';
+          const pics = [...el.querySelectorAll('.ld-pic')];
+          pics.forEach((img, i) => img.addEventListener('click', () => openPhotoLightbox(pics.map((x) => x.src), i)));
         });
       }
 
