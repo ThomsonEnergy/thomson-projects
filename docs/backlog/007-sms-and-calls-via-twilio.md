@@ -1,6 +1,6 @@
 # 7. SMS and calls via Twilio
 
-**Status:** Planned 25 Nov 2026 in five PRs, waiting on yes and answers.
+**Status:** Planned 25 Nov 2026, waiting on yes and answers.
 
 **Stage:** waiting on you
 
