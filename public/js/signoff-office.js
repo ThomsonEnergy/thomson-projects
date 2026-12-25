@@ -9,13 +9,16 @@
 //   movedHtml(row)             "New date Tue 29 Dec. Moved 3 times, first due 14 Dec", or ''
 //   askHtml(job, rows, { small })   for each person to ask about these rows: who asked them already and the
 //                              Ask button. small: the pill's text button. Nobody can ask themselves
-//   wire(el, { onSent, onFree })    makes the Ask buttons in el work, once. onSent(): the question is in the
-//                              Feed. onFree(): the draft was closed, so a list held back can be drawn
+//   okHtml(job, rows, { small })     "Happy with that" for the reasons in these rows, or '' (item 222)
+//   okdHtml(row)               "Sal is happy with that" and Undo, for a row ticked already
+//   wire(el, { onSent, onFree })    makes the buttons in el work, once. onSent(): the question is in the
+//                              Feed, or a reason was ticked or unticked. onFree(): the draft was closed, so a list held back can be drawn
 //   slot(el)                   after el was drawn again: puts an open draft back under its button
 //   busy(el)                   true while a draft in el is being typed or sent: do not draw over it
 // Ask opens a draft, already written, that can be changed. Nothing goes until Send, which posts it in the
 // job's Feed and tags them (rpc job_wrapup_ask, with an id kept for the retry, so it is there once). Only a
-// written reply answers it. No other way to put a line away: it goes when the thing is there.
+// written reply answers it. Happy with that (rpc job_reasons_ok) puts a reason away for the whole office; left
+// alone it goes from Home by itself after 2 working days. Nothing else is ever put away: it goes when it is there.
 // Who calls it: js/home-attention.js and js/job-ready-pill.js, which fetch it for Admin, Finance and Sales.
 // Needs js/supabase-client.js. Reads profiles (who works here). Writes through the rpc only.
 (function () {
@@ -25,7 +28,10 @@
     .so-job.more { display: none; }
     .so-all .so-job.more { display: block; }
     .so-bad { color: var(--red); font-weight: 700; }
-    .so-why { color: var(--amber); }
+    .so-why, .so-soft { color: var(--amber); }
+    .so-soft { font-weight: 700; }
+    .so-okd { color: var(--muted); font-size: 13px; }
+    .so-okd button { display: inline; width: auto; margin: 0; padding: 4px 8px; min-height: 0; background: none; color: var(--link); font-size: 13px; }
     .so-by { color: var(--muted); font-size: 13px; }
     .so-ask { display: inline-block; margin: 6px 8px 0 0; vertical-align: top; }
     .so-ask > button { margin: 0; width: auto; }
@@ -50,7 +56,7 @@
     .so-rest { width: 100%; justify-content: center; margin: 4px 0 8px; }
     @keyframes so-in { from { opacity: 0; transform: translateY(-6px); } }
     @keyframes so-go { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
-    @media (max-width: 900px) { .so-ask > button, .so-btns button, .so-rest { min-height: 44px; } .so-ask, .so-btns button { flex: 1; } }
+    @media (max-width: 900px) { .so-ask > button, .so-btns button, .so-rest, .so-okd button { min-height: 44px; } .so-ask, .so-btns button { flex: 1; } }
     @media (prefers-reduced-motion: reduce) { .so-draft { animation: none; } .so-send.going::after { animation: none; transform: scaleX(.92); } }`;
   if (!document.getElementById('signoff-office-style')) {
     const s = document.createElement('style');
@@ -144,6 +150,43 @@
     }).join('');
   }
 
+  // ---------- happy with the reason ----------
+  const oks = new Map(); // what a tick is about: id to { job, rows }
+  const canOk = (r) => r.state === 'amber' && r.item_id;
+  function okHtml(job, rows, { small = false } = {}) {
+    const about = rows.filter(canOk);
+    if (!about.length) return '';
+    const id = about.map((r) => r.item_id).join();
+    oks.set(id, { job, rows: about });
+    return `<div class="so-ask"><button type="button" class="${small ? 'so-small' : 'btn-sm secondary'}" data-ok="${escapeHtml(id)}" aria-label="${escapeHtml(`Happy with the reason for ${about.map(title).join(', ')}, J${job.job_number}`)}">&#10003; Happy with that</button></div>`;
+  }
+  const undoHtml = (ids) => `<button type="button" data-unok="${escapeHtml(ids)}">Undo</button>`;
+  const okdHtml = (row) => `<span class="so-okd">${escapeHtml(first(row.ok_by))} is happy with that ${undoHtml(row.item_id)}</span>`;
+  async function setOk(button, ids, on) {
+    button.disabled = true;
+    let error;
+    try { ({ error } = await supabaseClient.rpc('job_reasons_ok', { p_items: ids.split(','), p_ok: on })); } catch (err) { error = err; }
+    if (!error) return true;
+    button.disabled = false;
+    showToast(friendlyError(error), { error: true });
+    return false;
+  }
+  async function tick(button, onDone) {
+    const id = button.dataset.ok, { job, rows } = oks.get(id), line = button.closest('.so-job');
+    if (!(await setOk(button, id, true))) return;
+    if (line && line.isConnected) { // Home: said on the line, with Undo, until the list is next read
+      if (draft && line.contains(draft.el)) close(false);
+      const rest = job.rows.filter((r) => !rows.includes(r)), said = `<div class="so-okd" role="status">&#10003; J${escapeHtml(job.job_number)}: happy with that ${undoHtml(id)}</div>`;
+      line.innerHTML = rest.length ? jobInner({ ...job, rows: rest }) + said : said;
+      line.querySelector('[data-unok]').addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (await setOk(e.target, id, false)) line.innerHTML = jobInner(job);
+      });
+      return;
+    }
+    onDone();
+  }
+
   // ---------- the draft: one open at a time, kept as it is when the list around it is drawn again ----------
   let draft = null; // { id, el, done(sent) }
   const kept = new Map(); // words left in a draft when another was opened: there again when it is
@@ -219,6 +262,9 @@
     root.addEventListener('click', (e) => {
       const rest = e.target.closest('.so-rest');
       if (rest) { showAll = true; rest.parentElement.classList.add('so-all'); rest.remove(); return; }
+      const ok = e.target.closest('[data-ok]'), un = e.target.closest('[data-unok]');
+      if (ok) { tick(ok, onSent); return; }
+      if (un) { setOk(un, un.dataset.unok, false).then((done) => { if (done) onSent(); }); return; }
       const button = e.target.closest('[data-ask] > button');
       if (!button) return;
       const { ask } = button.parentElement.dataset, group = groups.get(ask);
@@ -249,7 +295,8 @@
     }
     return res;
   }
-  function jobHtml(job, more) {
+  const jobHtml = (job, more) => `<div class="so-job${more ? ' more' : ''}">${jobInner(job)}</div>`;
+  function jobInner(job) {
     const reasons = job.rows.map((r) => {
       const said = r.kind === 'signoff' ? `${escapeHtml(officeOut(r))}: ${quoted(r)}` : job.rows.length === 1 && r.kind !== 'task' && r.reason ? quoted(r) : `${escapeHtml(title(r))}: ${r.reason ? quoted(r) : r.kind === 'task' ? `not done${r.due ? `, due ${dayKeyLabel(r.due)}` : ''}` : ''}`;
       const moved = movedHtml(r);
@@ -257,9 +304,9 @@
     }).join('');
     const day = job.last_day && (!job.at || sydneyDateKey(new Date(job.at)) !== job.last_day) ? `, ${dayKeyLabel(job.last_day)}` : '';
     const by = `${[job.complete ? 'Complete' : 'Not complete', job.who && first(job.who), job.at && when(job.at)].filter(Boolean).join(', ')}.${job.last_on ? ` Last on site: ${first(job.last_on)}${day}` : ''}`;
-    return `<div class="so-job${more ? ' more' : ''}">
-      <a class="link-quiet" href="/project.html?id=${escapeHtml(job.project_id)}&day=${escapeHtml(job.day)}"><b>J${escapeHtml(job.job_number)} ${escapeHtml(job.name)}</b></a> <span class="so-bad">${escapeHtml(missingWords(job.rows))}</span>
-      ${reasons}<div class="so-by">${escapeHtml(by)}</div>${askHtml(job, job.rows)}</div>`;
+    return `
+      <a class="link-quiet" href="/project.html?id=${escapeHtml(job.project_id)}&day=${escapeHtml(job.day)}"><b>J${escapeHtml(job.job_number)} ${escapeHtml(job.name)}</b></a> <span class="${job.rows.every((r) => r.reason) ? 'so-soft' : 'so-bad'}">${escapeHtml(missingWords(job.rows))}</span>
+      ${reasons}<div class="so-by">${escapeHtml(by)}</div>${okHtml(job, job.rows)}${askHtml(job, job.rows)}`;
   }
   function listHtml(jobs) {
     const extra = jobs.length - SHOWN;
@@ -267,5 +314,5 @@
       ${extra > 0 && !showAll ? `<button type="button" class="secondary so-rest">Show ${extra} more</button>` : ''}</div>`;
   }
 
-  window.signoffOffice = { ready, missing, listHtml, title, first, when, quoted, officeOut, movedHtml, askHtml, wire, slot, busy };
+  window.signoffOffice = { ready, missing, listHtml, title, first, when, quoted, officeOut, movedHtml, askHtml, okHtml, okdHtml, wire, slot, busy };
 })();

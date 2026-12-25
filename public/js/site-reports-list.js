@@ -7,7 +7,7 @@
 //     The job Summary: one record a day, newest first: the report (who, work done, used, left to do),
 //     how the job was signed off that day (item 218: Complete or Not complete, each thing asked with a tick
 //     or its reason, and what the office asked with the written answer), and a Site report button for
-//     anyone on the job. ?day=2026-12-23 in the address goes to that day. A day with two or more reports (item 169)
+//     anyone on the job. Happy client (js/happy-client.js, item 223) sits at the top. ?day=2026-12-23 in the address goes to that day. A day with two or more reports (item 169)
 //     shows the combined report on top (each job and part once, written by
 //     netlify/functions/site-report-combine-background.js) with its double ups: counted once,
 //     or "Check: possible double up" with Count once and Keep both for the office (Admin, Finance,
@@ -61,14 +61,14 @@ const siteReportIds = (ids) => (ids || []).slice().sort().join();
 async function siteReportSignoffs(project) {
   const byDay = new Map();
   const [signed, asked, office] = await Promise.all([
-    supabaseClient.from('job_wrapups').select('id, day, staff_id, answer, answered_at, job_wrapup_items(kind, words, done, reason, reason_by, new_date, owed_by)').eq('project_id', project.id).order('answered_at'),
+    supabaseClient.from('job_wrapups').select('id, day, staff_id, answer, answered_at, job_wrapup_items(kind, words, done, reason, reason_by, new_date, owed_by, ok_by)').eq('project_id', project.id).order('answered_at'),
     supabaseClient.from('job_wrapup_asks').select('id, day, person_id, asked_by, asked_at, feed_posts(message, feed_comments(author_id, message, created_at))').eq('project_id', project.id).order('asked_at'),
     supabaseClient.from('clock_out_overrides').select('day, staff_id, by_id, reason, out_at').eq('project_id', project.id).not('ended_at', 'is', null).order('out_at'),
   ]);
   const failed = signed.error || asked.error || office.error;
   if (failed) { console.error('The sign-offs could not be read:', failed.message); return byDay; }
   const ids = new Set();
-  signed.data.forEach(w => { ids.add(w.staff_id); w.job_wrapup_items.forEach(i => { ids.add(i.reason_by); ids.add(i.owed_by); }); });
+  signed.data.forEach(w => { ids.add(w.staff_id); w.job_wrapup_items.forEach(i => { ids.add(i.reason_by); ids.add(i.owed_by); ids.add(i.ok_by); }); });
   asked.data.forEach(a => { ids.add(a.person_id); ids.add(a.asked_by); });
   office.data.forEach(o => { ids.add(o.staff_id); ids.add(o.by_id); });
   ids.delete(null);
@@ -91,7 +91,8 @@ async function siteReportSignoffs(project) {
       const by = i.reason_by && i.reason_by !== w.staff_id ? ` (${escapeHtml(name(i.reason_by))})` : '';
       const not = ['photos', 'report', 'materials'].includes(i.kind) ? 'none' : 'not done';
       const said = i.reason ? `${since(i) ? 'at the time' : not}, "${escapeHtml(i.reason)}"${by}` : i.owed_by ? `waiting on ${escapeHtml(name(i.owed_by))}` : i.kind === 'ccew' ? 'not done, no tradesman on this job' : not;
-      return `<div class="sr-why">${escapeHtml(title(i))}: ${said}${i.new_date ? `. New date ${dayKeyLabel(i.new_date)}` : ''}</div>`;
+      const fine = i.ok_by || (i.kind === 'materials' && i.reason); // someone in the office ticked it, or none were needed (item 222)
+      return `<div class="${fine ? 'subtitle' : 'sr-why'}" style="margin:0;">${escapeHtml(title(i))}: ${said}${i.new_date ? `. New date ${dayKeyLabel(i.new_date)}` : ''}${i.ok_by ? `. ${escapeHtml(name(i.ok_by))} is happy with that` : ''}</div>`;
     });
     return `${ticks.length ? `<div class="sr-ticks">${ticks.join('')}</div>` : ''}${whys.join('')}`;
   };
@@ -191,9 +192,11 @@ async function renderSiteReportsCard(project, el) {
         <h2 style="margin:0;">Site reports</h2>
         <button type="button" class="secondary" id="site-report-add" style="font-size:12px; padding:6px 10px;">+ Site report</button>
       </div>
+      <div id="happy-clients"></div>
       ${rows ? `<div data-fold>${rows}</div>` : '<p class="subtitle" style="margin:0;">Nothing written yet. The crew are asked at clock-out: what they did, what they used and what is left.</p>'}
     </div>`;
   if (['admin', 'finance'].includes(role)) loadJsOnce('/js/signoff-record.js?v=1', () => !!window.signoffRecord).then(() => signoffRecord.dayPraise(el, project)).catch(() => {}); // Well done (item 182)
+  loadJsOnce('/js/happy-client.js?v=1', () => !!window.happyClient).then(() => happyClient.show(project, el.querySelector('#happy-clients'))).catch(() => {}); // item 223
   const url = new URL(location.href), linked = url.searchParams.get('day'); // Home's link to one day, once
   if (linked) {
     url.searchParams.delete('day');

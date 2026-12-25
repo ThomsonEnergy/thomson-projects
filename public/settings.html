@@ -627,7 +627,6 @@
             <div id="users-match-msg"></div>
             <div id="users-list"><p class="subtitle">Loading...</p></div>
           </div>
-          <div class="card" id="signoff-target-card"></div><!-- js/signoff-record.js: item 182 -->
         </div>
 
         <!-- Onboarding Documents -->
@@ -773,7 +772,7 @@
   </div>
 
   <script src="/js/page-tiles.js?v=2" data-lines="/js/profile-tiles.js?v=2"></script><!-- slim tiles on a phone (item 193) -->
-  <script src="/js/supabase-client.js?v=202"></script>
+  <script src="/js/supabase-client.js?v=203"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
   <script src="/js/new-hire.js?v=1"></script>
   <script src="/js/staff-xero-link.js?v=1"></script>
@@ -829,7 +828,6 @@
       renderLogoPreview();
       loadJsOnce('/js/settings-proposal-pictures.js?v=3', () => typeof loadProposalPicturesCard === 'function').then(() => loadProposalPicturesCard(data)).catch(() => {});
       loadJsOnce('/js/settings-photo-tags.js?v=1', () => typeof loadPhotoTagsCard === 'function').then(() => loadPhotoTagsCard(data)).catch(() => {});
-      loadJsOnce('/js/signoff-record.js?v=1', () => !!window.signoffRecord).then(() => signoffRecord.target(document.getElementById('signoff-target-card'), data)).catch(() => {});
       loadJsOnce('/js/settings-rewards.js?v=4', () => typeof loadRewardsCard === 'function').then(() => loadRewardsCard(data)).catch(() => {});
       loadJsOnce('/js/settings-product-pictures.js?v=1', () => typeof loadProductPicturesCard === 'function').then(() => loadProductPicturesCard()).catch(() => {});
       loadJsOnce('/js/settings-products.js?v=1', () => typeof loadProductSheetsCards === 'function').then(() => loadProductSheetsCards(data)).catch(() => {});

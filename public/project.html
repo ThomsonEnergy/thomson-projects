@@ -13,7 +13,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=31" />
 <link rel="stylesheet" href="/css/motion.css?v=2" />
-<link rel="stylesheet" href="/css/job.css?v=8" />
+<link rel="stylesheet" href="/css/job.css?v=9" />
 <link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
@@ -33,7 +33,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=202"></script>
+  <script src="/js/supabase-client.js?v=203"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -60,7 +60,7 @@
   <script src="/js/task-core.js?v=4"></script>
   <script src="/js/job-ccew.js?v=1"></script>
   <script src="/js/job-tasks.js?v=3"></script>
-  <script src="/js/job-quick-bar.js?v=8"></script>
+  <script src="/js/job-quick-bar.js?v=9"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
@@ -3376,6 +3376,7 @@
         <div id="quote-options"></div>
         </div><div class="job-head-side">
         <div class="job-head-btns">
+          ${project.job_number && !editMode ? '<button type="button" id="happy-client-btn" class="secondary">+ Happy client</button>' : ''}
           ${pricingVisible && !editMode ? `
             ${project.job_number ? `<button id="edit-toggle-btn" class="secondary">Edit stages</button>` : ''}
             ${!isFrozenQuote ? `<button type="button" id="schedule-staff-btn" class="secondary">Schedule staff</button>` : ''}
@@ -4211,8 +4212,8 @@
       if (document.getElementById('panel-quote')) wireQuoteSteps(project);
       if (document.getElementById('client-due-card') && project.portal_requested_at) loadJsOnce('/js/client-due.js?v=1', () => typeof initClientDue === 'function').then(() => initClientDue(project)); // item 74
       if (document.getElementById('referral-chip') && (project.referrer_client_id || project.lead_id)) loadJsOnce('/js/referral-chip.js?v=3', () => typeof initReferralChip === 'function').then(() => initReferralChip(project)); // item 74b
-      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=7', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
-      if (project.job_number && pricingVisible) loadJsOnce('/js/job-ready-pill.js?v=2', () => window.jobReadyPill).then(() => jobReadyPill(project)).catch(console.error); // item 218
+      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=9', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
+      if (project.job_number && pricingVisible) loadJsOnce('/js/job-ready-pill.js?v=3', () => window.jobReadyPill).then(() => jobReadyPill(project)).catch(console.error); // item 218
       if (document.getElementById('booking-notes-banner')) loadJsOnce('/js/booking-notes-banner.js?v=1', () => typeof initBookingNotesBanner === 'function').then(() => initBookingNotesBanner(project)).catch(() => {}); // booking notes on the Summary
       if (document.getElementById('job-window-card')) loadJsOnce('/js/job-window.js?v=5', () => typeof initJobWindow === 'function').then(() => initJobWindow(project)); // item 92
 

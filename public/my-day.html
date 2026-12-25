@@ -85,6 +85,7 @@
       <div class="page-col" style="flex-grow:1.3">
         <div id="signoff-bars"></div>
         <div id="site-reports-owing"></div>
+        <div id="signoff-gaps"></div><!-- js/signoff-gaps.js, item 223 -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><h2 id="clock-heading">Clock</h2><span id="tags-to-answer"></span></div><!-- js/home-tags.js, on a Maintenance or Admin day (item 206) -->
           <div id="clock-checking"><p class="subtitle" style="margin:0;">Checking your clock...</p></div>
@@ -103,7 +104,6 @@
           <button type="button" class="secondary" id="report-incident-btn">Report an incident or near miss</button>
         </div>
         <div id="job-today" hidden></div><!-- js/job-today.js: Before you leave (item 197) -->
-        <div id="signoff-mine"></div><!-- js/signoff-record.js: item 182 -->
         <div class="card" id="day-briefs" style="display:none;"></div><!-- booked today: the job briefs, and Report an incident with them -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
@@ -133,12 +133,12 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=202"></script>
+  <script src="/js/supabase-client.js?v=203"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/task-core.js?v=4"></script>
   <script src="/js/clock-activity.js?v=3"></script>
   <script src="/js/tafe-day.js?v=1"></script>
-  <script src="/js/site-reports-list.js?v=7"></script>
+  <script src="/js/site-reports-list.js?v=9"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -167,6 +167,7 @@
     const showSiteReportsOwing = () => {
       renderSiteReportsOwing(document.getElementById('site-reports-owing')).catch(() => {});
       jobSignOffBars(document.getElementById('signoff-bars')).catch(() => {}); // item 218
+      signoffGapsLine(document.getElementById('signoff-gaps')).catch(() => {}); // item 223
     };
 
     async function checkActiveClock() {
@@ -768,7 +769,6 @@
 
       const clock = checkActiveClock();
       beforeYouLeave();
-      loadJsOnce('/js/signoff-record.js?v=1', () => !!window.signoffRecord).then(() => signoffRecord.mine(document.getElementById('signoff-mine'))).catch(() => {});
       const lists = Promise.all([findLinkedDay().then(loadMySchedule), loadTasks()]);
       // Coming back to the page later in the day, or the next morning: what is booked is read again
       let fresh = Date.now();

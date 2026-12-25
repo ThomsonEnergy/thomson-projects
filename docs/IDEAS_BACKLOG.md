@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **222**.
+62 open items. Next free item number: **224**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -63,7 +63,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable; held until 157 is on staging. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
 | 174 | [Move PO items off a credited invoice, credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Ask Finance yes. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
-| 182 | [Job sign-off record on the employee card](backlog/182-paperwork-follow-ups-and-first-time-score.md) | waiting on you | Cooper | Draft PR. Waits on the staff notice. | `settings.html`, `staff.html`, `team.html`, `my-day.html` +1 more |
+| 182 | [Job sign-off record](backlog/182-paperwork-follow-ups-and-first-time-score.md) | waiting on you | Cooper | Built, in draft PR 1389 on purpose. Waits for the staff notice email and its 14 days. | `settings.html`, `staff.html`, `team.html`, `my-day.html` +1 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | ready to build |  | Approved 24 Dec 2026 (Jasper). Ready to build. | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |
 | 195 | [Money fixes from the ease of use list](backlog/195-money-fixes-from-the-ease-of-use-list.md) | planned |  | For Jasper, on Fable. From item 17, not planned yet. | `project.html`, `timesheets.html`, `stcs.html`, `overheads.html` +3 more |

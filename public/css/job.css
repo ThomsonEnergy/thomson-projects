@@ -102,7 +102,7 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
    bar at the bottom of the screen on every tab, with Sparky at its right hand end. */
 #job-quick-bar, #jqb-icons, #site-photos-waiting:empty, .job-no { display: none; }
 @media (max-width: 900px) {
-  .jqb-laptop, #edit-toggle-btn, #schedule-staff-btn, #go-quote-link { display: none; }
+  .jqb-laptop, #happy-client-btn, #edit-toggle-btn, #schedule-staff-btn, #go-quote-link { display: none; }
   .job-head, .job-head-main { display: contents; }
   .job-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .job-title h1 { min-width: 0; overflow-wrap: anywhere; }

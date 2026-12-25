@@ -1,6 +1,6 @@
-# 182. Job sign-off record on the employee card
+# 182. Job sign-off record
 
-**Status:** Draft PR. Waits on the staff notice.
+**Status:** Built, in draft PR 1389 on purpose. Waits for the staff notice email and its 14 days.
 
 **Stage:** waiting on you
 
@@ -8,7 +8,7 @@
 
 **Order:** build after item 218, in the same chat. Hold it off the live site until the staff notice is changed and its 14 days are up (point 16).
 
-**Summary:** Each person's own record from the clock-out checkpoint (218): all done, reason given or chased, with the jobs behind it, on the KPIs tab of their card
+**Summary:** Each person's own record from the clock-out checkpoint (218): their reasons and how each ended, percentages by month, and Well done, on the KPIs tab of their card
 
 **Where it came from:** Cooper, 21 Dec 2026 (record d6bc4c34) asked for a "complete first time" score per person; saved for later 22 Dec 2026. On 24 Dec 2026 he asked for the item 218 record "linked to each employee and recorded on the employee card", to track "if they are meeting or exceeding expectations". This plan replaces the first one: its part A (ask the crew from the invoice panels) is now item 218's Ask button and ready to invoice pill.
 
@@ -19,15 +19,22 @@
 
 **Mock-up:** `docs/mockups/182/employee-card-laptop.webp` (the test site's page with the new parts drawn in, figures made up).
 
-## Built 25 Dec 2026 (draft PR into `staging`, spec A58)
+## Built 25 Dec 2026, second version (draft PR 1389, spec A58)
 
-As planned. What is left, in this order:
+Built as Cooper settled it, in place of the first version: the missed 3 times line, the Reasons list, percentages by month, Well done and happy clients. Out: the score, Meeting and Exceeding, the target in Settings, the KPI that marks itself, the list on Team, the line on My Day, "Don't count this", every notification. Added while building: Happy with that can be ticked on the card, because the pill goes once a job is invoiced; and "Added later" as an outcome.
 
-1. **The staff notice is one email (Cooper, 25 Dec 2026, draft v4):** `policies/Thomson Energy Job Sign-off Records Email.txt`. The whole notice is in it; each person replies to confirm they have read it. Date sent = the email's date, proof = the reply. The start date is at least 14 days later. The surveillance notice's section 2 no longer says nobody is scored. It matches what stays, below.
-2. The adviser reads the notice with the rest of item 9, it goes to the crew, and 14 days pass.
-3. Tell the crew at a Monday meeting (point 17), then merge the draft PR into `staging`. Counting starts the day after its database change runs live.
+**Before it goes live, in this order:**
 
-**What stays (Cooper, 25 Dec 2026, yes to all five).** Planned, not to be built until he says. The draft PR still has the first version. This replaces the matching points in the Plan below.
+1. Items 217 to 219 and 221 to 223 are live (after Jasper's 220).
+2. The adviser checks the notice email: `policies/Thomson Energy Job Sign-off Records Email.txt` (draft v4). The whole notice is in it and each person replies to confirm they have read it. Ask at the same time about the amber line on My Day (223).
+3. The email goes to each person. The start date is at least 14 days later (15 is safe).
+4. Tell the crew at a Monday meeting, then merge PR 1389 into `staging` and release it. The record starts the day after its database change runs live, so release it no earlier than the day before the start date in the email.
+
+**Known gap:** someone who never signs off (the red bar left there, or the office clocked them out) has nothing on their record for that day. If that turns out to be common, count those days too.
+
+**Item 224, dropped for now (Cooper, 25 Dec 2026: "just make it an email then"):** sending the notice from TEops and signing it there.
+
+**What stays (Cooper, 25 Dec 2026, yes to all five).** Built. This replaces the matching points in the Plan below.
 
 1. **Out:** Meeting, Exceeding and Under target, the target in Settings, and the KPI that marks itself Met or Not met.
 2. **Out:** the side by side list on Team. Staff are never compared.
@@ -35,7 +42,7 @@ As planned. What is left, in this order:
 4. **My Day:** nothing when all is done. One amber line that opens, "1 job needs photos", with Add photos, in place of the score line (`docs/mockups/182/my-day-amber.webp`). One line however many jobs. It goes when the thing is added, the office ticks the reason, or 2 working days pass; an Ask keeps it until answered.
 5. **Well done stays,** on the card and beside the sign-off, with no notification.
 
-**Why the reasons are kept (Cooper, 25 Dec 2026):** the paperwork is an expectation of the role, so lazy reasons need following up. Every reason is already saved for good (`job_wrapup_items`, item 218). **Yes to both of these on the card (Cooper, 25 Dec 2026), planned, not to be built until he says:**
+**Why the reasons are kept (Cooper, 25 Dec 2026):** the paperwork is an expectation of the role, so lazy reasons need following up. Every reason is already saved for good (`job_wrapup_items`, item 218). **Yes to both of these on the card (Cooper, 25 Dec 2026):**
 
 - **A Reasons list:** date, job, what was not done, their words, and how it ended: Happy with that, Followed up (Ask, with the answer) or Not looked at. The person sees the same list on their own card.
 - **"Photos missed 3 times this month"**, a line at the top of the card from 3 times in a calendar month (Sydney). Photos, site report, tasks and CCEW are each counted on their own. A reason ticked Happy with that does not count, and one put right later comes off. "No materials used" with a reason is not a miss. No notification to anyone.
@@ -43,25 +50,7 @@ As planned. What is left, in this order:
 
 Done means: 2 misses show no line and the 3rd does; ticking one as happy takes it away again; adding the photos later does too; the person sees the same list on their own card; another crew member cannot open it.
 
-**Item 224, not now (Cooper, 25 Dec 2026: "just make it an email then, don't build yet"): send the notice from TEops and get it signed there.** TEops already has read and sign (`onboarding_documents`, `policy-update.html`, signed PDF, version, `signed_at`). Missing: who it was sent to and when, the email, the start date.
-- Settings > Onboarding, a "Send to staff" button on a document: each active person gets the email with the whole notice in it, and the send date and time is kept per person. The start date fills in as 15 days after the last send and cannot be set earlier.
-- They sign in TEops, as for the other policies. A list shows Sent, Signed, or Not signed for each person, with Send again (the first send date stays).
-- The record does not show or count until the start date. Someone who has not signed is still notified: the sent date is what counts, the signature is proof they saw it. New staff get it with their onboarding, and their own record waits 14 days from their own send date.
-
-**Item 223, planned, not to be built yet (Cooper, 25 Dec 2026): Happy client.** "+ Happy client" at the top of the job (in the ... menu on a phone): type what the client said, Save. Green box in Site reports, a Feed line, and Well done on the card of everyone with on-site time on the job. No notifications. The red bar "Is J7139 finished?" becomes "You missed some questions for J7139 on Wednesday. Answer now".
-
-**Changed while building (Cooper, 25 Dec 2026):**
-
-- **"No materials used" is an answer, not a miss.** With the photos and the report in, it counts as All done and is not in What gets missed. The words still show, and the office can still Ask. (Only one person a job is asked anyway, and parts in anyone's site report that day count.)
-- **"Reason given" is plain, not amber,** so a good reason never looks like a mark. It never lowers the score.
-- He asked if AI should read the reasons and sort the good ones. Not built: no reason costs anything, so there is nothing to sort, and the staff notice and the AI consent form both say AI is not used to score staff.
-- An Ask only counts for a line that person was asked at that sign-off. A task given to someone else, or something that went missing on a later day, is no mark against them.
-
-**Waiting on a yes (item 218's screens, already on the test site):** the same for the clock-out screen, the pill and Home, where "no materials" with a reason is still amber and still listed under Not done as expected.
-
-**Worth deciding before then:** someone who never signs off (hours typed in later, the red bar left there, or the office clocked them out) has no sign-off, so nothing is counted for that day, good or bad. They show on Home as not signed off. If that turns out to be common, count those days too.
-
-## Plan
+## The first plan (24 Dec 2026, replaced where it differs from the above)
 
 **What is counted (Cooper, 24 Dec 2026: no extra admin, so nobody judges anything)**
 1. **One count each time a person signs off a job at clock-out** (218's checkpoint). The app works out which of three it is from what already happened:

@@ -55,7 +55,6 @@
         </div>
       </div>
       <div class="page-col" style="flex-grow:2">
-        <div id="signoff-team"></div><!-- js/signoff-record.js, Admin and Finance: item 182 -->
         <div id="insurance-section" style="display:none;">
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
@@ -94,7 +93,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=202"></script>
+  <script src="/js/supabase-client.js?v=203"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/licence-share.js?v=1"></script>
   <script src="/js/new-hire.js?v=1"></script>
@@ -654,7 +653,6 @@
       if (!teamCanEditTitles) hint.textContent = 'Click your own card to see your profile, documents, letters and KPIs.';
       hint.style.display = '';
       renderClockedInNowCard(document.getElementById('clocked-in-now'));
-      if (['admin', 'finance'].includes(myRole)) loadJsOnce('/js/signoff-record.js?v=1', () => !!window.signoffRecord).then(() => signoffRecord.team(document.getElementById('signoff-team'))).catch(() => {});
       await loadTeam();
       // Company insurance/licences and every employee's licences: admin only,
       // same as when this lived under Settings.

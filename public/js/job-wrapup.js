@@ -14,7 +14,7 @@
 //     back()             Back to work, or Close on the bar
 //     next        what comes after, for a Switch job ("J7150")
 //   jobSignOff.bars(el, rows, redraw)   the red bars on Home and My Day: rows from job_wrapups_owing()
-//     ("Is J7145 finished?" for a day whose hours were typed in later, "J7145 needs its CCEW" for a tradesman)
+//     ("You missed some questions for J7145 on Wednesday" for a day whose hours were typed in later, "J7145 needs its CCEW" for a tradesman)
 // Who calls it: openClockOutModal and jobSignOffBars (js/supabase-client.js), which fetch it on demand.
 // Needs supabase-client.js, js/photo-outbox.js (photos count as soon as the phone has them) and
 // js/site-report.js, both fetched here. What is missing comes from job_wrapup_state; job_wrapups_save checks
@@ -216,7 +216,7 @@
         if (s.report) {
           const by = `<small>${esc((s.report.who || 'Someone').split(' ')[0])}, ${esc(timeOf(s.report.at))}</small>`;
           if (Number(s.materials) > 0) return line('green', 'Site report', 'Done', '');
-          if (reason('materials') && open !== 'materials') return line('amber', 'Site report', 'Done, no materials', by + said('materials'));
+          if (reason('materials') && open !== 'materials') return line('green', 'Site report', 'Done, no materials', by + said('materials'));
           return line('red', 'Site report', 'No materials', by + form('materials', 'No materials in the report. Why not?', 'e.g. Same rails and clips reused'));
         }
         if (open === 'report') return line('red', 'Site report', 'No report', form('report', 'Why not?', 'e.g. Only dropped off gear'));
@@ -417,12 +417,18 @@
   }
 
   // ---------- the red bars ----------
+  // "today", "yesterday", "on Wednesday" within the last week, or "on Wed 16 Dec"
+  function onDay(day) {
+    const ago = Math.round((Date.parse(sydneyDateKey(new Date())) - Date.parse(day)) / 86400000);
+    if (ago < 2) return ago < 1 ? 'today' : 'yesterday';
+    return `on ${ago < 7 ? new Date(`${day}T12:00:00Z`).toLocaleDateString('en-AU', { weekday: 'long', timeZone: 'UTC' }) : dayKeyLabel(day)}`;
+  }
   function bars(el, rows, redraw) {
     let why = -1; // the CCEW bar whose reason is being typed
     const draw = () => {
       el.innerHTML = rows.map((r, i) => {
         const job = `J${esc(r.job_number)}`;
-        if (r.kind === 'signoff') return `<div class="jw-bar"><button type="button" class="jw-ask" data-i="${i}">Is ${job} finished? ${esc(r.name)}, ${esc(dayKeyLabel(r.day))}. <span style="text-decoration:underline;">Sign it off</span></button></div>`;
+        if (r.kind === 'signoff') return `<div class="jw-bar"><button type="button" class="jw-ask" data-i="${i}">You missed some questions for ${job} ${esc(onDay(r.day))}. <span style="text-decoration:underline;">Answer now</span></button></div>`;
         return `<div class="jw-line red jw-bar" data-ccew-bar="${i}"><b>${job} needs its CCEW</b><small>${esc(r.name)}, marked complete ${esc(dayKeyLabel(r.day))}</small>
           ${why === i ? `<label for="jw-ccew-why">Why not?</label><textarea id="jw-ccew-why" rows="2" style="margin:0;" placeholder="e.g. Waiting on the level 2"></textarea>` : ''}
           <div class="jw-btns">${why === i ? '<button type="button" data-act="reason">Save reason</button><button type="button" class="secondary" data-act="cancel">Cancel</button>'
@@ -469,5 +475,5 @@
     }).join(' ');
   }
 
-  window.jobSignOff = { run, bars, resultWords };
+  window.jobSignOff = { run, bars, resultWords, uploadCcew };
 })();
