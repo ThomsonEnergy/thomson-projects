@@ -1,6 +1,6 @@
 # 182. Job sign-off record
 
-**Status:** On `staging` (PR 1389), switched off. Waits for the staff notice email and its 14 days, then a start date.
+**Status:** PR 1389, switched off until the notice is 14 days old.
 
 **Stage:** on staging
 
@@ -102,7 +102,7 @@ Done means: 2 misses show no line and the 3rd does; ticking one as happy takes i
 - Add a Job sign-off KPI at 90%: the result fills itself in and matches the card.
 - A staff login opening someone else's card, or asking the server for their record, is refused. So is sales.
 
-Touches: `public/staff.html` (one mount in the KPIs tab), `public/team.html` (one mount), `public/my-day.html` (one line), `public/js/signoff-record.js` (new), `public/settings.html` (one mount for the target), one migration.
+Touches: `public/staff.html` (one mount in the KPIs tab), `public/js/signoff-record.js` (new), `public/js/site-reports-list.js`, one migration.
 
 Overlaps: item 218 (Cooper, waiting on his yes: makes the record this counts, so it goes first), item 204 (Cooper, building in `claude/amazing-bell-713nkd`: `staff.html`), item 154 (Jasper's, not planned: same tab later), items 6 and 9 (the staff notice).
 
