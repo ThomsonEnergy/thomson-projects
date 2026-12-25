@@ -1,6 +1,6 @@
 // Syntax check for everything that ships: every JS file, every inline
 // <script> block in the HTML pages, and every SQL migration, plus the policy
-// pairs, the dead code check (scripts/deadcode.js), the page weight budgets
+// pairs, the gear words (scripts/gear-words-check.js), the dead code check (scripts/deadcode.js), the page weight budgets
 // (scripts/page-budgets.js), the docs kept short (scripts/docs-index.js) and the
 // code map kept current (scripts/code-map.js). Run with: npm run check
 const fs = require('fs');
@@ -133,6 +133,13 @@ for (const file of sqlFiles) {
       if (linksBefore(table, ref[1], file)) fail(file, new Error(`${table} already has a foreign key to ${ref[1]}: a second one breaks every embed between them (mark the line "-- second link ok" only if every embed names its key)`));
     }
   }
+}
+
+// 4d. The gear words (item 202) against real part names: 6 mm 2C+E is never taken for 6 mm 4C+E.
+checked++;
+{
+  const run = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'gear-words-check.js')], { encoding: 'utf8' });
+  if (run.status) { failures++; console.error(run.stderr.trim()); } else console.log(run.stdout.trim());
 }
 
 // 5. Dead code (new findings only, see scripts/deadcode-baseline.json) and page weight

@@ -11,9 +11,10 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=30" />
-<link rel="stylesheet" href="/css/motion.css?v=2" />
-<link rel="stylesheet" href="/css/job.css?v=7" />
+<link rel="stylesheet" href="/css/style.css?v=31" />
+<link rel="stylesheet" href="/css/motion.css?v=3" />
+<link rel="stylesheet" href="/css/job.css?v=10" />
+<link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -53,14 +54,16 @@
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=21"></script>
   <script src="/js/po-bills-match.js?v=4"></script>
-  <script src="/js/job-pos.js?v=3"></script>
-  <script src="/js/job-schedule.js?v=9"></script>
+  <script src="/js/job-pos.js?v=5"></script>
+  <script src="/js/job-schedule.js?v=12"></script>
   <script src="/js/job-contacts.js?v=9"></script>
-  <script src="/js/job-quick-bar.js?v=3"></script>
+  <script src="/js/task-core.js?v=5"></script>
+  <script src="/js/job-ccew.js?v=1"></script>
+  <script src="/js/job-tasks.js?v=4"></script>
+  <script src="/js/job-quick-bar.js?v=10"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
-  <script src="/js/assets.js?v=6"></script>
   <script src="/js/electrical-symbols.js?v=4"></script>
   <script src="/js/card-fold.js?v=1"></script>
   <script src="/js/variation-sign.js?v=1"></script>
@@ -76,7 +79,7 @@
     function withJobTime(fn) {
       if (window.initJobTime) return fn();
       const s = document.createElement('script');
-      s.src = '/js/job-time.js?v=3';
+      s.src = '/js/job-time.js?v=6';
       s.onload = fn;
       s.onerror = () => showToast('Could not load the Time tab. Check the connection and try again.', { error: true });
       document.head.appendChild(s);
@@ -148,7 +151,7 @@
       const [centreCols, liCols] = await Promise.all([costCentreColumns(), lineItemColumns()]);
       const { data: project, error } = await supabaseClient
         .from('projects')
-        .select(`*, cost_centres(${centreCols}, invoices(*), invoice_claims(*, invoices(id, invoice_number, invoice_token, sent_at, created_at, paid_at, xero_invoice_id)), credit_note_claims(*), cost_centre_line_items(${liCols}, rate_tier_id, prebuild_group_id, prebuild_client_description, prebuild_base_quantity), cost_centre_photo_groups(*)),
+        .select(`*, next_step_person, cost_centres(${centreCols}, invoices(*), invoice_claims(*, invoices(id, invoice_number, invoice_token, sent_at, created_at, paid_at, xero_invoice_id)), credit_note_claims(*), cost_centre_line_items(${liCols}, rate_tier_id, prebuild_group_id, prebuild_client_description, prebuild_base_quantity), cost_centre_photo_groups(*)),
           payment_milestones(*)`)
         .eq('id', projectId)
         .single();
@@ -318,6 +321,7 @@
         let html;
         if (tab === 'summary') {
           const lines = groupJobActivity(entries);
+          containerEl._lines = lines;
           html = lines.length ? lines.map(l => activityEntryHtml(l.text, l.entry)).join('') : `<p class="subtitle">No activity logged yet.</p>`;
         } else {
           const mine = entries.filter(e => jobActivityTab(e.action) === tab);
@@ -2735,110 +2739,6 @@
     // the same invoices); an email, reminder or note only refreshes this tab.
     const onInvoicePanelChange = (project) => ({ money }) => { if (money) location.reload(); else loadJobInvoices(project); };
 
-    // Needs attention line on the Summary tab: shown until a certificate is
-    // uploaded or a not-required reason is saved (both re-run initCcewSection).
-    function renderCcewNudge(project) {
-      const line = document.getElementById('summary-ccew-line');
-      if (!line) return;
-      line.innerHTML = project.job_number && !project.ccew_file_path && !project.ccew_not_required_reason
-        ? '<p class="subtitle" style="margin-bottom:6px;">No CCEW uploaded yet. Add it under Compliance - CCEW on this tab.</p>'
-        : '';
-    }
-
-    async function initCcewSection(project) {
-      renderCcewNudge(project);
-      const el = document.getElementById('ccew-section');
-      if (!el) return;
-
-      if (project.ccew_file_path) {
-        el.innerHTML = `
-          <div class="success-box" style="margin-bottom:10px;">CCEW uploaded.</div>
-          <button type="button" class="secondary" id="ccew-view-btn">View certificate</button>
-          <button type="button" class="secondary" id="ccew-replace-btn" style="margin-left:8px;">Replace</button>
-          <div id="ccew-view-msg"></div>`;
-        el.querySelector('#ccew-replace-btn').addEventListener('click', () => renderCcewUploadForm(project));
-        el.querySelector('#ccew-view-btn').addEventListener('click', async () => {
-          const msg = el.querySelector('#ccew-view-msg');
-          msg.innerHTML = '';
-          try {
-            // Tab is opened on the tap itself (no await before it) so iPhone Safari does not block it.
-            await openSignedDocInNewTab(project.ccew_file_path);
-          } catch (err) {
-            msg.innerHTML = `<div class="error-box" style="margin-top:10px;">Could not open: ${escapeHtml(friendlyError(err))}</div>`;
-          }
-        });
-      } else if (project.ccew_not_required_reason) {
-        el.innerHTML = `
-          <div class="badge draft" style="margin-bottom:10px; display:inline-block;">Not required</div>
-          <p class="subtitle" style="margin-bottom:10px;">${escapeHtml(project.ccew_not_required_reason)}</p>
-          <button type="button" class="secondary" id="ccew-change-btn">Upload one instead / change reason</button>`;
-        el.querySelector('#ccew-change-btn').addEventListener('click', () => renderCcewUploadForm(project));
-      } else {
-        renderCcewUploadForm(project);
-      }
-    }
-
-    function renderCcewUploadForm(project) {
-      const el = document.getElementById('ccew-section');
-      el.innerHTML = `
-        <label class="btn" id="ccew-upload-btn" style="margin:0; cursor:pointer;">Upload the CCEW (photo or PDF)<input type="file" id="ccew-file-input" accept="image/*,.pdf,application/pdf" style="display:none;" /></label>
-        <p class="subtitle" style="margin:10px 0 4px;">Or, if this job isn't electrical work and no CCEW applies:</p>
-        <input id="ccew-reason-input" placeholder="e.g. Not electrical work" />
-        <button type="button" class="secondary" id="ccew-save-reason-btn" style="margin-top:8px;">Save reason</button>
-        <div id="ccew-msg"></div>`;
-
-      el.querySelector('#ccew-file-input').addEventListener('change', async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const msg = el.querySelector('#ccew-msg');
-        const input = e.target;
-        const labelBtn = el.querySelector('#ccew-upload-btn');
-        const saveBtn = el.querySelector('#ccew-save-reason-btn');
-        input.disabled = true;
-        labelBtn.firstChild.textContent = 'Uploading...';
-        labelBtn.style.opacity = '0.5';
-        labelBtn.style.pointerEvents = 'none';
-        saveBtn.disabled = true;
-        msg.innerHTML = '';
-        try {
-          const path = await uploadPrivateFile(file, `ccew/${project.id}`);
-          const { error } = await supabaseClient.from('projects').update({ ccew_file_path: path, ccew_not_required_reason: null }).eq('id', project.id);
-          if (error) throw error;
-          project.ccew_file_path = path;
-          project.ccew_not_required_reason = null;
-          await initCcewSection(project);
-        } catch (err) {
-          msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-          input.disabled = false;
-          input.value = '';
-          labelBtn.firstChild.textContent = 'Upload the CCEW (photo or PDF)';
-          labelBtn.style.opacity = '';
-          labelBtn.style.pointerEvents = '';
-          saveBtn.disabled = false;
-        }
-      });
-
-      el.querySelector('#ccew-save-reason-btn').addEventListener('click', async () => {
-        const reason = el.querySelector('#ccew-reason-input').value.trim();
-        const msg = el.querySelector('#ccew-msg');
-        if (!reason) { msg.innerHTML = `<div class="error-box">Enter a reason.</div>`; return; }
-        const btn = el.querySelector('#ccew-save-reason-btn');
-        const label = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = 'Saving...';
-        try {
-          const { error } = await supabaseClient.from('projects').update({ ccew_not_required_reason: reason, ccew_file_path: null }).eq('id', project.id);
-          if (error) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-          project.ccew_not_required_reason = reason;
-          project.ccew_file_path = null;
-          await initCcewSection(project);
-        } finally {
-          // initCcewSection replaces the card on success, so only restore a button still on the page.
-          if (el.contains(btn)) { btn.disabled = false; btn.textContent = label; }
-        }
-      });
-    }
-
     // ---------- the quote in steps (item 27) ----------
     // Create is just client details and the proposal type (new-project.html); everything else is
     // done here on the saved quote, one card per step, each with its own Save.
@@ -3429,7 +3329,7 @@
       setJobTitle(project);
       const content = document.getElementById('content');
       const numberLine = [
-        project.job_number ? `J${project.job_number}` : null,
+        project.job_number ? `J${project.job_number}<span id="job-ready"></span>` : null,
         project.quote_number ? `Q${project.quote_number}` : null,
         project.sm8_job_number ? `ServiceM8 #${escapeHtml(project.sm8_job_number)}` : null,
       ].filter(Boolean).join(' &middot; ');
@@ -3467,8 +3367,9 @@
 
       keepColumnScroll(content, () => { content.innerHTML = `
         <div class="job-head"><div class="job-head-main">
-        <div class="job-title"><h1>${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
-        <p class="subtitle">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
+        <div class="job-title"><h1>${project.job_number ? `<span class="job-no">J${escapeHtml(String(project.job_number))} </span>` : ''}${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
+        <p class="subtitle job-line${project.job_number && !editMode ? ' for-job' : ''}">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
+        ${project.alternative_of ? '' : '<div id="job-assigned" style="min-height:35px"></div>'}
         ${!editMode ? '<div id="job-quick-bar"></div>' : '' /* js/job-quick-bar.js, phones only */}
         ${isFrozenQuote && project.approved_at ? `<p class="subtitle" style="margin-top:2px;">Approved ${new Date(project.approved_at).toLocaleDateString('en-AU')}${project.approval_note ? ' - ' + escapeHtml(project.approval_note) : ' - approved online by the client'}${project.approval_email_thread_id ? ` &middot; <a class="link-quiet" href="/inbox.html?thread=${project.approval_email_thread_id}">View the email</a>` : ''}</p>` : ''}
         ${!project.job_number && project.status === 'declined' ? `<div class="error-box" style="margin:6px 0 12px;">${approvalProofHtml(project)}${pricingVisible ? (project.expired ? ' <button type="button" class="secondary vu-extend" data-key="quote" style="font-size:12px; padding:4px 10px; margin-left:6px;">Extend...</button>' : ' <button type="button" class="secondary" id="quote-reopen-btn" style="font-size:12px; padding:4px 10px; margin-left:6px;">Reopen quote</button>') : ''}</div>` : ''}
@@ -3476,6 +3377,7 @@
         <div id="quote-options"></div>
         </div><div class="job-head-side">
         <div class="job-head-btns">
+          ${project.job_number && !editMode ? '<button type="button" id="happy-client-btn" class="secondary">+ Happy client</button>' : ''}
           ${pricingVisible && !editMode ? `
             ${project.job_number ? `<button id="edit-toggle-btn" class="secondary">Edit stages</button>` : ''}
             ${!isFrozenQuote ? `<button type="button" id="schedule-staff-btn" class="secondary">Schedule staff</button>` : ''}
@@ -3505,57 +3407,19 @@
         </div>
 
         <div class="job-tab-layout">
-          ${!editMode ? `<div class="job-side">
-            <div id="clock-here-card"></div>
-            <div class="card" id="job-key-people" data-in="people" style="display:none;"></div>
-            <div class="card" data-in="tasks">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h2 style="margin:0;">Tasks</h2>
-                <button type="button" id="add-task-btn" class="secondary">+ Add task</button>
-              </div>
-              <div id="job-tasks-list"><p class="subtitle">Loading...</p></div>
-            </div>
-          </div>` : ''}
           <div class="job-tab-main">
 
             ${isStepQuote ? quoteStepsPanelHtml(project, centres) : ''}
 
-            <div class="settings-panel${isStepQuote ? '' : ' active'}${!editMode ? ' job-card-grid' : ''}" id="panel-summary">
-              ${project.job_number && !editMode ? '<div id="booking-notes-banner" style="grid-column:1 / -1; column-span:all;"></div>' : ''}
-              ${!editMode && !isStepQuote && (project.notes || Object.keys(project.template_answers || {}).length) ? `
-              <div class="card job-shell">
-                ${project.notes ? `<div data-in="job">
-                  <h2>Notes</h2>
-                  <p data-fold style="white-space:pre-wrap; margin:0 0 ${Object.keys(project.template_answers || {}).length ? '18px' : '0'};">${escapeHtml(project.notes)}</p></div>` : ''}
-                ${Object.keys(project.template_answers || {}).length ? `<div data-in="job" data-at="1">
-                  <h2>Pre-quote information</h2>
-                  ${templateAnswersSummaryHtml(project.proposal_template, project.template_answers)}</div>` : ''}
-              </div>` : ''}
-              ${project.job_number && !editMode ? '<div id="site-reports-mount" data-in="reports"></div>' : ''}
-              ${project.job_number && !editMode ? `
-              <div class="card" id="installer-summary-card" data-in="job">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
-                  <h2 style="margin:0;">Installer summary</h2>
-                  <button type="button" class="secondary" id="installer-summary-btn" style="font-size:12px; padding:6px 10px;">${project.installer_summary ? 'Regenerate' : 'Generate summary'}</button>
-                </div>
-                <p class="subtitle" style="margin:0 0 8px;">What is and is not included, in plain language for whoever is doing the job on site. Written by AI from the scope of works and kept up to date when the scope changes. It also shows on My Day when you clock in.</p>
-                <div id="installer-summary-text" data-fold style="white-space:pre-wrap; font-size:14px;">${project.installer_summary ? escapeHtml(project.installer_summary) : (project.sow_text && project.sow_text.trim() ? '<span class="subtitle">Writing the summary...</span>' : '<span class="subtitle">No scope of works on this job yet, so there is nothing to summarise.</span>')}</div>
-                <p id="installer-summary-stamp" class="subtitle" style="margin-top:8px; font-size:11px;">${project.installer_summary && project.installer_summary_generated_at ? 'Generated ' + new Date(project.installer_summary_generated_at).toLocaleString('en-AU') : ''}</p>
-                <div id="installer-summary-msg"></div>
-              </div>
-              ` : ''}
-              ${!editMode ? '<div id="meetings-card" data-in="linked"></div><div id="assets-card" data-in="ccew"></div>' : ''}
-              ${project.job_number && !editMode ? `
-              <div class="card" data-in="ccew" data-at="-1">
-                <h2>Compliance - CCEW</h2>
-                <p class="subtitle" style="margin-bottom:10px;">Submitted through the Building and Energy Commission's own website - upload the resulting certificate here for the record, or state why one isn't needed.</p>
-                <div id="ccew-section"></div>
-              </div>
-              ` : ''}
-              ${!editMode ? '<div id="related-jobs-card" data-in="linked" data-at="-1"></div><div id="plan-schedule-card" data-in="ccew"></div>' : ''}
-              ${pricingVisible && !isQuoteFree && project.job_number ? jobCostBarsHtml(m) : ''}
-
-              ${project.warranty_of_project_id && !editMode ? `
+            <div class="settings-panel${isStepQuote ? '' : ' active'}" id="panel-summary">
+              ${project.job_number && !editMode ? '<div id="booking-notes-banner"></div><div id="job-merged-note"></div>' : ''}
+              <div class="job-cols"><!-- item 197: tasks, the job, today on site, the office. A phone: js/job-tiles.js -->
+              ${!editMode ? `
+              <div class="job-col"><div id="job-tasks-list"></div></div>
+              <div class="job-col">
+              ${project.job_number ? '<div class="card" id="installer-summary-card"></div>' : ''}
+              ${project.service_price_job ? '<div class="card" id="job-type-area" data-in="sheets"></div>' : ''}
+              ${project.warranty_of_project_id ? `
               <div class="card" data-in="job" data-at="-1" style="border-color:#eab308;">
                 <h2 style="margin:0 0 8px;">Warranty job</h2>
                 <p class="subtitle" style="margin:0 0 8px;">This is a warranty job for ${project.warranty_original ? `<a class="link-quiet" href="/project.html?id=${escapeHtml(project.warranty_original.id)}">${escapeHtml(projectRef(project.warranty_original))}</a>` : 'a closed-out job'}.</p>
@@ -3567,7 +3431,55 @@
                 ${project.warranty_outcome ? `<p class="subtitle" style="margin-top:10px;">Closed out ${new Date(project.warranty_closed_at).toLocaleDateString('en-AU')} - ${{ no_bill: 'absorbed, no bill', manufacturer: 'billed to manufacturer', client: 'partly billed to client' }[project.warranty_outcome]}.</p>` : ''}
               </div>
               ` : ''}
-
+              ${!isStepQuote && Object.keys(project.template_answers || {}).length ? `<div class="card" id="pre-quote-card" data-in="job"><h2>Pre-quote information</h2>${templateAnswersSummaryHtml(project.proposal_template, project.template_answers)}</div>` : ''}
+              ${isStepQuote ? '' : '<div class="card" id="job-note-card" data-in="note"></div>'}
+              <div class="card" id="job-key-people" data-in="people" style="display:none;"></div>
+              </div>
+              <div class="job-col">
+              <div id="clock-here-card"></div>
+              ${project.job_number ? '<div class="card" id="job-photos-today" data-in="photos"></div><div class="card" id="job-gear-today"></div><div id="site-reports-mount" data-in="reports"></div>' : ''}
+              </div>` : ''}
+              <div class="job-col" id="job-office">
+              <div class="card job-shell">
+                <h2>Needs attention</h2>
+                ${project.service_price_job ? '' : '<div id="job-type-area" data-in="settings" style="margin:6px 0;"></div>'}
+                <div id="job-merge-area" data-in="settings" style="margin:6px 0;"></div>
+                <div id="summary-rate-card" data-in="settings" data-at="-1" style="margin:6px 0;"></div>
+                <div id="summary-po-line">${project.job_number ? `<p class="subtitle">Loading purchase orders...</p>` : `<p class="subtitle">Purchase orders start once this quote is approved and becomes a job.</p>`}</div>
+              </div>
+              ${pricingVisible && !isQuoteFree && project.job_number ? jobCostBarsHtml(m) : ''}
+              ${pricingVisible ? jobSplitCardsHtml(m) : ''}
+              ${jobLabourCardHtml(m, pricingVisible)}
+              ${project.job_number && !editMode ? `
+              <div class="card" data-in="ccew" data-at="-1">
+                <h2>Compliance - CCEW</h2>
+                <p class="subtitle" style="margin-bottom:10px;">Submitted through the Building and Energy Commission's own website - upload the resulting certificate here for the record, or state why one isn't needed.</p>
+                <div id="ccew-section"></div>
+              </div>
+              ` : ''}
+              ${!editMode ? '<div id="assets-card" data-in="ccew"></div><div id="plan-schedule-card" data-in="ccew"></div>' : ''}
+              ${project.job_number && project.proposal_template === 'solar' && !editMode ? `
+              <div class="card" data-in="ccew">
+                <h2>Handover / STC details</h2>
+                <p class="subtitle" style="margin-bottom:10px;">Recorded once install is done - feeds the handover checklist${pricingVisible ? ' and, eventually, the Formbay STC lodgement' : ''}.</p>
+                <label style="margin-top:0">NMI</label>
+                <input id="hd-nmi" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" value="${escapeHtml(project.nmi || '')}" placeholder="National Metering Identifier" />
+                <p class="subtitle" style="margin-top:4px;">NMI: the 10 or 11 digit number on the power bill or meter box.</p>
+                <label>Panel serial numbers (one per line)</label>
+                <textarea id="hd-panel-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.panel_serial_numbers || '')}</textarea>
+                <label>Inverter serial numbers (one per line)</label>
+                <textarea id="hd-inverter-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.inverter_serial_numbers || '')}</textarea>
+                <button type="button" id="hd-save-btn" style="margin-top:10px;">Save</button>
+                <div id="hd-save-msg"></div>
+                ${pricingVisible ? `
+                <div style="margin-top:16px; padding-top:16px; border-top:0.5px solid var(--border);">
+                  <button type="button" class="secondary" id="handover-check-btn">Check handover checklist</button>
+                  <div id="handover-check-result" style="margin-top:12px;"></div>
+                </div>
+                ` : ''}
+              </div>
+              ` : ''}
+              ${!editMode ? '<div id="related-jobs-card" data-in="linked" data-at="-1"></div><div id="meetings-card" data-in="linked"></div>' : ''}
               ${pricingVisible && project.job_number && !project.warranty_of_project_id && !editMode ? `
               <div class="card" data-in="linked">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -3593,42 +3505,9 @@
                 <div id="warranty-jobs-msg"></div>
               </div>
               ` : ''}
-
-
-              <div class="card job-shell">
-                <h2>Needs attention</h2>
-                <div id="job-type-area" data-in="settings" style="margin:6px 0;"></div>
-                <div id="job-merge-area" data-in="${pricingVisible ? 'settings' : 'job'}" style="margin:6px 0;"></div>
-                <div id="summary-rate-card" data-in="settings" data-at="-1" style="margin:6px 0;"></div>
-                <div id="summary-ccew-line"></div>
-                <div id="summary-po-line">${project.job_number ? `<p class="subtitle">Loading purchase orders...</p>` : `<p class="subtitle">Purchase orders start once this quote is approved and becomes a job.</p>`}</div>
+              ${!editMode ? '<div id="job-latest"></div>' : ''}
               </div>
-
-              ${project.job_number && project.proposal_template === 'solar' && !editMode ? `
-              <div class="card" data-in="ccew">
-                <h2>Handover / STC details</h2>
-                <p class="subtitle" style="margin-bottom:10px;">Recorded once install is done - feeds the handover checklist${pricingVisible ? ' and, eventually, the Formbay STC lodgement' : ''}.</p>
-                <label style="margin-top:0">NMI</label>
-                <input id="hd-nmi" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" value="${escapeHtml(project.nmi || '')}" placeholder="National Metering Identifier" />
-                <p class="subtitle" style="margin-top:4px;">NMI: the 10 or 11 digit number on the power bill or meter box.</p>
-                <label>Panel serial numbers (one per line)</label>
-                <textarea id="hd-panel-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.panel_serial_numbers || '')}</textarea>
-                <label>Inverter serial numbers (one per line)</label>
-                <textarea id="hd-inverter-serials" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" style="min-height:70px;">${escapeHtml(project.inverter_serial_numbers || '')}</textarea>
-                <button type="button" id="hd-save-btn" style="margin-top:10px;">Save</button>
-                <div id="hd-save-msg"></div>
-                ${pricingVisible ? `
-                <div style="margin-top:16px; padding-top:16px; border-top:0.5px solid var(--border);">
-                  <button type="button" class="secondary" id="handover-check-btn">Check handover checklist</button>
-                  <div id="handover-check-result" style="margin-top:12px;"></div>
-                </div>
-                ` : ''}
               </div>
-              ` : ''}
-
-              ${pricingVisible ? jobSplitCardsHtml(m) : ''}
-
-              ${jobLabourCardHtml(m, pricingVisible)}
             </div>
 
             <div class="settings-panel" id="panel-costcentres">
@@ -3763,32 +3642,7 @@
             ` : ''}
 
             ${project.job_number && !editMode ? `
-            <div class="settings-panel${!editMode ? ' job-card-grid' : ''}" id="panel-variations">
-              <div class="card">
-                <h2>Variations - work outside the scope</h2>
-                <p class="subtitle" style="margin-bottom:6px;"><strong>Schedule of rates:</strong> log it here, then hand your phone to the client to sign it (Sign on this device). Clock time to it on My Day and add materials from Stock as you go. It's billed for what it takes.</p>
-                ${pricingVisible ? `<p class="subtitle" style="margin-bottom:12px;"><strong>Quoted price:</strong> price it up front. The client signs it on your device or by email, and it's added to the job.</p>
-                <button type="button" id="var-fixed-new-btn" class="secondary" style="margin-bottom:14px;">+ Quoted price variation</button>` : '<div style="height:6px;"></div>'}
-                <h3 style="margin:0 0 4px; font-size:15px;">Log a schedule of rates variation</h3>
-                <label style="margin-top:0;">What was the extra work?</label>
-                <input id="var-desc" placeholder="e.g. Moved the meter box 2m left at the builder's request" />
-                <div class="grid cols-3">
-                  <div><label>Hours so far (optional)</label><input id="var-hours" type="number" step="0.25" min="0" placeholder="e.g. 2.5" /></div>
-                  <div><label>Date</label><input id="var-date" type="date" value="${new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' })}" /></div>
-                </div>
-                <label>Notes (optional)</label>
-                <textarea id="var-materials" style="min-height:60px;" placeholder="Anything else worth knowing. Add materials from Stock after you've logged it."></textarea>
-                <button type="button" id="var-add-btn" style="margin-top:10px; min-height:44px;">Log variation</button>
-                <div id="var-msg"></div>
-              </div>
-              <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                  <h2 style="margin:0;">Logged variations</h2>
-                  <span id="var-invoice-wrap"></span>
-                </div>
-                <div id="variations-list" style="margin-top:12px;"><p class="subtitle">Loading...</p></div>
-              </div>
-            </div>
+            <div class="settings-panel" id="panel-variations"><div id="variations-root"></div></div>
             ` : ''}
 
             ${project.job_number && !editMode && pricingVisible ? `
@@ -3920,14 +3774,6 @@
               </div>` : ''}
               ${isStepQuote ? '' : `
               <div class="card">
-                <h2>Notes</h2>
-                <p class="subtitle" style="margin-bottom:8px;">Background/context that sticks around regardless of how the job progresses - e.g. what a lead originally asked for. Not shown to the client.</p>
-                <textarea id="job-notes-text" placeholder="Internal notes...">${escapeHtml(project.notes || '')}</textarea>
-                <button type="button" class="secondary" id="job-notes-save-btn" style="margin-top:8px; font-size:12px; padding:6px 10px;">Save notes</button>
-                <div id="job-notes-msg"></div>
-              </div>
-
-              <div class="card">
                 <label style="display:flex; align-items:center; gap:8px; margin-top:0; font-weight:400;">
                   <input type="checkbox" id="proj-needs-visit" style="width:auto;" ${project.needs_site_visit ? 'checked' : ''} /> Needs a site visit
                 </label>
@@ -4037,7 +3883,7 @@
           </div>
         </div>
       `; });
-      drawJobTiles(editMode ? null : { project, m, office: pricingVisible }); // js/job-quick-bar.js, phones only (item 193)
+      drawJobTiles(editMode ? null : { project, m, office: pricingVisible }); // js/job-quick-bar.js (items 193, 197)
 
       // Item 32: each tab has its own address (?tab=photos and so on), so a refresh,
       // a shared link or a notification lands on it. replaceState, so Back still leaves the job.
@@ -4069,7 +3915,13 @@
         if (btn) btn.click();
       };
 
-      const jobActivityLog = renderJobActivityLogCapped(project.id, 'job-activity-log', 'job-activity-title');
+      let jobActivityLog = renderJobActivityLogCapped(project.id, 'job-activity-log', 'job-activity-title');
+      // who has the next step (item 225). An option on another quote (item 133) goes with that quote.
+      if (!project.alternative_of) loadJsOnce('/js/assigned-to.js?v=1', () => typeof mountAssigned === 'function').then(() => mountAssigned(document.getElementById('job-assigned'), {
+        project, canAssign: pricingVisible,
+        // the note is in the feed and the log: both read again, on the tab that is open
+        onChanged: () => { jobActivityLog = renderJobActivityLogCapped(project.id, 'job-activity-log', 'job-activity-title'); tabStrip.querySelector('.settings-tab.active').click(); },
+      })).catch(err => console.error('Assigned to:', err.message));
 
       // Wired before the edit mode return below: the Details tab shows this tick in Edit stages too,
       // and it saves on its own, not with Save changes.
@@ -4105,7 +3957,7 @@
         .catch(err => { document.getElementById('supplier-quotes-root').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
       if (document.getElementById('job-invoices-list')) tabLoaders.invoices = () => { loadJobInvoices(project); loadSm8Invoices(project.id); if (project.sm8_job_uuid) loadJsOnce('/js/sm8-invoiced.js?v=2', () => typeof renderSm8Invoiced === 'function').then(() => renderSm8Invoiced(project)).catch(err => console.error('sm8 invoiced:', err.message)); };
       if (document.getElementById('variation-records-list')) loadVariations(project.id);
-      loadJobTasks(project.id);
+      loadJobTasks(project.id, { isJob: !!project.job_number });
       initJobSearch(project, pricingVisible);
       initJobEmails(project);
       initJobSchedule(project, pricingVisible);
@@ -4156,7 +4008,6 @@
       if (document.getElementById('plan-schedule-card')) loadPlanScheduleCard(project);
       if (document.getElementById('related-jobs-card')) loadRelatedJobsCard(project);
       initJobQuickBar(project);
-      loadClockHereCard(project);
       if (document.getElementById('assets-card')) loadAssetsCard(project);
       if (document.getElementById('meetings-card')) loadMeetingsCard(project);
       applyOverheadsToCosts(project);
@@ -4182,7 +4033,16 @@
           await renderJobChat(document.getElementById('job-chat-list'), project.id);
         });
       }
-      if (document.getElementById('variations-list')) loadVariationEntries(project, pricingVisible);
+      // Variations (item 192): js/variations-tab.js, downloaded when the tab opens; until then only its count is read
+      if (document.getElementById('variations-root')) {
+        tabLoaders.variations = () => loadJsOnce('/js/variations-tab.js?v=1', () => typeof mountVariationsTab === 'function')
+          .then(() => mountVariationsTab({ el: document.getElementById('variations-root'), project, pricingVisible }))
+          .catch(err => { document.getElementById('variations-root').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
+        const varTab = tabStrip.querySelector('[data-panel="variations"]');
+        if (pricingVisible && !['quote', null].includes(new URLSearchParams(location.search).get('extend'))) varTab.click(); // a valid until reminder's link: the tab opens it
+        else supabaseClient.from('job_variation_entries').select('id', { count: 'exact', head: true }).eq('project_id', project.id).eq('status', 'to_bill').or('variation_type.neq.fixed,approval_status.eq.approved')
+          .then(({ count }) => { if (count && tabLoaders.variations) varTab.textContent = `Variations (${count})`; });
+      }
       if (document.getElementById('ccew-section')) initCcewSection(project);
 
       const costAllocatedEl = document.getElementById('cost-allocated-value');
@@ -4224,24 +4084,6 @@
           msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
           addCostCentreBtn.disabled = false;
         }
-      });
-
-      const jobNotesSaveBtn = document.getElementById('job-notes-save-btn');
-      if (jobNotesSaveBtn) jobNotesSaveBtn.addEventListener('click', async () => {
-        const msgEl = document.getElementById('job-notes-msg');
-        jobNotesSaveBtn.disabled = true;
-        jobNotesSaveBtn.textContent = 'Saving...';
-        try {
-          const notesVal = document.getElementById('job-notes-text').value.trim() || null;
-          const { error } = await supabaseClient.from('projects').update({ notes: notesVal }).eq('id', project.id);
-          if (error) throw error;
-          project.notes = notesVal;
-          msgEl.innerHTML = `<div class="success-box" style="margin-top:6px; font-size:12px;">Saved.</div>`;
-        } catch (err) {
-          msgEl.innerHTML = `<div class="error-box" style="margin-top:6px; font-size:12px;">${escapeHtml(friendlyError(err))}</div>`;
-        }
-        jobNotesSaveBtn.disabled = false;
-        jobNotesSaveBtn.textContent = 'Save notes';
       });
 
       const needsVisitCheckbox = document.getElementById('proj-needs-visit');
@@ -4286,8 +4128,8 @@
       }
 
       renderJobRateCard(project, 'summary-rate-card').catch(err => console.error('charge rate chip:', err.message));
-      loadJsOnce('/js/job-merge.js?v=2', () => typeof renderJobMerge === 'function').then(() => renderJobMerge(project, 'job-merge-area')).catch(err => console.error('merge jobs:', err.message));
-      loadJsOnce('/js/job-type.js?v=4', () => typeof renderJobType === 'function').then(() => renderJobType(project, 'job-type-area')).catch(err => console.error('job type:', err.message));
+      loadJsOnce('/js/job-merge.js?v=3', () => typeof renderJobMerge === 'function').then(() => renderJobMerge(project, 'job-merge-area')).catch(err => console.error('merge jobs:', err.message));
+      loadJsOnce('/js/job-type.js?v=5', () => typeof renderJobType === 'function').then(() => renderJobType(project, 'job-type-area')).catch(err => console.error('job type:', err.message));
       loadJsOnce('/js/job-stage.js?v=1', () => typeof initJobStagePicker === 'function').then(() => initJobStagePicker(project)).catch(err => console.error('job stage:', err.message));
       const createWarrantyJobBtn = document.getElementById('create-warranty-job-btn');
       if (createWarrantyJobBtn) createWarrantyJobBtn.addEventListener('click', () => {
@@ -4296,41 +4138,6 @@
       document.querySelectorAll('.close-warranty-btn').forEach(btn => {
         btn.addEventListener('click', () => openCloseWarrantyJobPanel(btn.dataset.warrantyId, project));
       });
-
-      const installerSummaryBtn = document.getElementById('installer-summary-btn');
-      if (installerSummaryBtn) {
-        const textEl = document.getElementById('installer-summary-text');
-        const msgEl = document.getElementById('installer-summary-msg');
-        const stampEl = document.getElementById('installer-summary-stamp');
-        const showSummary = (data) => {
-          project.installer_summary = data.summary;
-          textEl.textContent = data.summary;
-          if (data.generated_at) { project.installer_summary_generated_at = data.generated_at; stampEl.textContent = 'Generated ' + new Date(data.generated_at).toLocaleString('en-AU'); }
-          installerSummaryBtn.textContent = 'Regenerate';
-        };
-        const run = async (opts, quiet) => {
-          installerSummaryBtn.disabled = true;
-          const label = installerSummaryBtn.textContent;
-          installerSummaryBtn.textContent = 'Writing...';
-          msgEl.innerHTML = '';
-          try {
-            const data = await requestInstallerSummary(project.id, opts);
-            if (!data.skipped) { showSummary(data); await logActivity('project', project.id, 'installer_summary_generated', 'Generated the installer job summary'); }
-            else installerSummaryBtn.textContent = label;
-          } catch (err) {
-            installerSummaryBtn.textContent = label;
-            if (!quiet) msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-            else textEl.innerHTML = '<span class="subtitle">Could not write the summary automatically. Press Generate summary to try again.</span>';
-          }
-          installerSummaryBtn.disabled = false;
-        };
-        installerSummaryBtn.addEventListener('click', () => {
-          if (!project.sow_text || !project.sow_text.trim()) { msgEl.innerHTML = '<div class="error-box">This job has no scope of works to summarise yet (it comes from step 4 of the quote).</div>'; return; }
-          run({ force: true }, false);
-        });
-        // A job with a scope of works but no summary yet gets one written automatically.
-        if (!project.installer_summary && project.sow_text && project.sow_text.trim()) run({ onlyIfStale: true }, true);
-      }
 
       // Emails the quote from sales@ through the app: makes a fresh quote PDF first (so it
       // matches the quote as it stands) and attaches it, with the view-and-accept button.
@@ -4396,7 +4203,8 @@
       if (document.getElementById('panel-quote')) wireQuoteSteps(project);
       if (document.getElementById('client-due-card') && project.portal_requested_at) loadJsOnce('/js/client-due.js?v=1', () => typeof initClientDue === 'function').then(() => initClientDue(project)); // item 74
       if (document.getElementById('referral-chip') && (project.referrer_client_id || project.lead_id)) loadJsOnce('/js/referral-chip.js?v=3', () => typeof initReferralChip === 'function').then(() => initReferralChip(project)); // item 74b
-      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=2', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
+      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=9', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
+      if (project.job_number && pricingVisible) loadJsOnce('/js/job-ready-pill.js?v=4', () => window.jobReadyPill).then(() => jobReadyPill(project)).catch(console.error); // item 218
       if (document.getElementById('booking-notes-banner')) loadJsOnce('/js/booking-notes-banner.js?v=1', () => typeof initBookingNotesBanner === 'function').then(() => initBookingNotesBanner(project)).catch(() => {}); // booking notes on the Summary
       if (document.getElementById('job-window-card')) loadJsOnce('/js/job-window.js?v=5', () => typeof initJobWindow === 'function').then(() => initJobWindow(project)); // item 92
 
@@ -5255,7 +5063,6 @@
       let expanded = new Set();
 
       const goTab = (panel) => { const t = document.querySelector(`#job-tabs .settings-tab[data-panel="${panel}"]`); if (t) t.click(); };
-      const notesCard = () => (document.querySelector('[data-in="job"]') || document.querySelector('#panel-summary .card')).closest('.card');
       const flash = (el) => { if (!el) return; window.jobTiles?.reveal(el); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.remove('js-flash'); void el.offsetWidth; el.classList.add('js-flash'); };
       const textModal = (title, text) => {
         const o = document.createElement('div');
@@ -5271,7 +5078,7 @@
         const [docs, photos, tasks, posts, comments, meetings, fieldNotes, assets, pos, varEntries, emailLinks] = await Promise.all([
           q(sb.from('project_documents').select('id, folder, file_path, file_name, mime_type, page_names, plan_summary').eq('project_id', pid).neq('folder', SM8_INVOICE_FOLDER)),
           q(sb.from('project_photos').select('id, url, caption, created_at').eq('project_id', pid).order('created_at', { ascending: false })),
-          q(sb.from('job_tasks').select('id, description, notes, parent_task_id, completed').eq('project_id', pid)),
+          q(sb.from('job_tasks').select('id, description, notes').eq('project_id', pid)),
           q(sb.from('feed_posts').select('id, message').eq('project_id', pid)),
           q(sb.from('feed_comments').select('id, post_id, message, feed_posts!inner(project_id)').eq('feed_posts.project_id', pid)),
           q(sb.from('meetings').select('id, title, notes, location').eq('project_id', pid)),
@@ -5308,15 +5115,13 @@
             if (img) { flash(img); if (img.classList.contains('site-photo-view')) img.click(); }
           });
         });
-        tasks.forEach(t => add('Tasks', t.description, [t.description, t.notes], () => {
-          goTab('summary'); flash(showJobTask(t.id, true));
-        }));
+        tasks.forEach(t => add('Tasks', t.description, [t.description, t.notes], () => { goTab('summary'); flash(showJobTask(t.id)); }));
         posts.forEach(p => add('Feed', p.message.length > 70 ? p.message.slice(0, 70) + '...' : p.message, [p.message], () => goTab('feed')));
         comments.forEach(c => add('Feed', 'Comment: ' + (c.message.length > 60 ? c.message.slice(0, 60) + '...' : c.message), [c.message], () => goTab('feed')));
         meetings.forEach(m => add('Meetings', m.title, [m.title, m.notes, m.location], () => { window.location.href = `/meetings.html?id=${m.id}`; }));
 
-        if (project.notes) add('Notes', 'Job notes', [project.notes], () => { goTab('summary'); flash(notesCard()); });
-        if (project.template_answers) { const t = jsCollectStrings(project.template_answers); if (t.length) add('Notes', 'Job questions and answers', t, () => { goTab('summary'); flash(notesCard()); }); }
+        if (project.notes) add('Notes', 'Job notes', [project.notes], () => { goTab('summary'); flash(document.getElementById('job-note-card')); });
+        if (project.template_answers) { const t = jsCollectStrings(project.template_answers); if (t.length) add('Notes', 'Job questions and answers', t, () => { goTab('summary'); flash(document.getElementById('pre-quote-card')); }); }
         if (project.installer_summary) add('Notes', 'Installer summary', [project.installer_summary], () => { goTab('summary'); flash(document.getElementById('installer-summary-text')); });
         if (project.sow_text) add('Notes', 'Scope of work', [project.sow_text], () => textModal('Scope of work', project.sow_text));
         add('Notes', 'Job details', [project.name, project.client_name, project.client_address, project.client_email, project.client_phone, project.nmi, project.panel_serial_numbers, project.inverter_serial_numbers], () => goTab('details'));
@@ -5409,701 +5214,6 @@
       });
       clearBtn.addEventListener('click', () => { input.value = ''; expanded = new Set(); run(); input.focus(); });
       document.addEventListener('click', (e) => { if (!wrap.contains(e.target)) resultsEl.style.display = 'none'; });
-    }
-
-    // ---------- Job card checklist (Google Tasks style) ----------
-    // Tasks are grouped Prejob / Onsite / Handover. Each group has a quick-add
-    // line (type + Enter), tasks tick off with a checkbox (ticked ones drop
-    // into a collapsed "Completed" list and can be un-ticked), and tapping a
-    // task opens its details: title, notes, who, due date, star, subtasks,
-    // move up / down and delete. The full "+ Add task" panel is still there
-    // for the calendar / repeat / required-before-scheduling options.
-    let jtExpanded = new Set();
-    let jtDoneOpen = new Set();
-
-    function ensureJobTaskStyles() {
-      if (document.getElementById('jt-styles')) return;
-      const st = document.createElement('style');
-      st.id = 'jt-styles';
-      st.textContent = `
-        .jt-group { margin-bottom:18px; }
-        .jt-photos { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
-        .jt-photo { width:64px; height:64px; object-fit:cover; border-radius:6px; border:1px solid var(--border); cursor:pointer; }
-        .jt-video { display:flex; align-items:center; justify-content:center; background:#000; color:#fff; text-decoration:none; font-size:20px; }
-        .jt-photo-btn { font-size:13px; padding:6px 10px; border:1px solid var(--border); border-radius:8px; }
-        .jt-group h3 { font-size:14px; margin:0 0 6px; }
-        .jt-item { border-bottom:1px solid var(--border); }
-        .jt-item.sub { margin-left:30px; }
-        .jt-row { display:flex; align-items:flex-start; gap:4px; padding:9px 0; }
-        .jt-check-hit { flex:0 0 48px; align-self:stretch; display:flex; justify-content:center; align-items:flex-start; margin:-9px 0; padding:9px 0; min-height:44px; cursor:pointer; }
-        .jt-check { width:26px; height:26px; margin:0; padding:0; flex-shrink:0; cursor:pointer; }
-        .jt-main { flex:1; min-width:0; cursor:pointer; }
-        .jt-title { font-size:15px; color:var(--text); word-break:break-word; }
-        .jt-item.done .jt-title { text-decoration:line-through; color:var(--muted); }
-        .jt-meta { font-size:12px; color:var(--muted); margin-top:2px; }
-        .jt-star { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; padding:0; line-height:1; min-width:44px; min-height:44px; margin:-9px 0; display:inline-flex; align-items:center; justify-content:center; }
-        .jt-star.on { color:#e0a030; }
-        .jt-detail { padding:2px 0 12px 52px; display:grid; gap:8px; }
-        .jt-detail label { margin:0; font-size:12px; color:var(--muted); }
-        .jt-detail textarea { min-height:60px; }
-        .jt-detail .jt-req { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text); cursor:pointer; }
-        .jt-detail .jt-req input { width:auto; margin:0; }
-        .jt-detail-row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-        .jt-actions { display:flex; gap:6px; flex-wrap:wrap; }
-        .jt-actions button { font-size:12px; padding:5px 10px; }
-        .jt-quick { margin:4px 0 8px; }
-        .jt-done-toggle { background:none; border:none; color:var(--muted); font-size:13px; cursor:pointer; padding:6px 0; }
-        @media (max-width: 600px) { .jt-detail-row { grid-template-columns:1fr; } .jt-item.sub { margin-left:18px; } .jt-detail { padding-left:18px; } }
-      `;
-      document.head.appendChild(st);
-    }
-
-    const JT_GROUPS = [
-      { key: 'prejob', label: 'Prejob / office', types: ['prejob', 'quote'] },
-      { key: 'onsite', label: 'Onsite', types: ['onsite'] },
-      { key: 'handover', label: 'Handover (STC/compliance paperwork)', types: ['handover'] },
-      // Backlog 142: seen on site, for next time. Copied onto every open and future job at this address by the database.
-      { key: 'next_visit', label: 'Next visit at this site (goes onto every open and future job here)', types: [] },
-    ];
-
-    const jtGroupOf = (t) => t.for_next_visit ? 'next_visit' : (JT_GROUPS.find(g => g.types.includes(t.task_type)) || JT_GROUPS[0]).key;
-    // A next-visit task is saved as a prejob task with for_next_visit on.
-    const jtTypeFields = (groupKey) => groupKey === 'next_visit' ? { task_type: 'prejob', for_next_visit: true } : { task_type: groupKey, for_next_visit: false };
-
-    async function loadJobTasks(projectId, focusSelector) {
-      const listEl = document.getElementById('job-tasks-list');
-      if (!listEl) return;
-      ensureJobTaskStyles();
-
-      // Wired up unconditionally, before any early return below - otherwise
-      // a load error (e.g. job_tasks not migrated yet) leaves "+ Add task"
-      // silently unresponsive with no listener attached at all.
-      const addBtn = document.getElementById('add-task-btn');
-      if (addBtn) addBtn.onclick = () => openAddTaskPanel(projectId);
-
-      const [{ data: tasks, error }, { data: staff }, { data: taskPhotos }, { data: { session } }, myRole] = await Promise.all([
-        supabaseClient.from('job_tasks').select('*').eq('project_id', projectId).order('created_at', { ascending: true }),
-        supabaseClient.from('profiles').select('id, full_name, active'),
-        supabaseClient.from('project_photos').select('id, url, task_id').eq('project_id', projectId).not('task_id', 'is', null).order('created_at'),
-        supabaseClient.auth.getSession(),
-        getMyRole(),
-        loadUrgent(),
-      ]);
-      if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-
-      // A task carried from an earlier job shows that job's photos of it.
-      const carried = (tasks || []).filter(t => t.source_task_id);
-      const photos = taskPhotos || [];
-      if (carried.length) {
-        const { data: srcPhotos } = await supabaseClient.from('project_photos').select('id, url, task_id').in('task_id', carried.map(t => t.source_task_id)).order('created_at');
-        (srcPhotos || []).forEach(p => carried.filter(t => t.source_task_id === p.task_id).forEach(t => photos.push({ ...p, task_id: t.id })));
-      }
-      // canBook: only the people who can book (Admin, Finance, Sales) get the "Required before..." tick (item 159).
-      listEl._jt = { projectId, tasks: tasks || [], staff: staff || [], photos, userId: session?.user?.id || null, canBook: isPricingRole(myRole) };
-      bindJobTaskEvents(listEl);
-      renderJobTasks(listEl);
-      if (focusSelector) { const f = listEl.querySelector(focusSelector); if (f) f.focus(); }
-      // the task title box grows to fit (item 159); no box is open on first paint, so it loads alongside
-      loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').then(() => growBoxes(listEl), () => {});
-    }
-
-    // The Summary tab's task count, redrawn with the list so a tick or "Required" change shows at once.
-    function jtSummaryLine(tasks) {
-      const summaryEl = document.getElementById('summary-tasks-line');
-      if (!summaryEl) return;
-      const outstanding = tasks.filter(t => !t.completed && !t.for_next_visit);
-      const requiredOutstanding = outstanding.filter(t => t.required_before_scheduling);
-      summaryEl.innerHTML = !outstanding.length
-        ? `<p class="subtitle">No open tasks.</p>`
-        : `<p class="subtitle">${outstanding.length} task${outstanding.length === 1 ? '' : 's'} outstanding${requiredOutstanding.length ? `, <span style="color:var(--red);">${requiredOutstanding.length} required before scheduling</span>` : ''}.</p>`;
-    }
-
-    function jtSort(a, b) {
-      return (Number(b.starred) - Number(a.starred))
-        || ((a.sort_order ?? 1e9) - (b.sort_order ?? 1e9))
-        || String(a.created_at).localeCompare(String(b.created_at));
-    }
-
-    // Item 34: ticks, stars, assignees and due dates change on screen straight
-    // away and save in the background; a failed save flips back with a red note.
-    function renderJobTasks(listEl) {
-      listEl.innerHTML = jobTasksHtml(listEl);
-      jtSummaryLine(listEl._jt.tasks);
-      if (typeof growBoxes === 'function') growBoxes(listEl);
-      teUrgent.fill(listEl);
-    }
-
-    // Unfolds whatever hides a task and gives back its row (js/land-on.js, and the job search, which opens its details too)
-    function showJobTask(id, open) {
-      const listEl = document.getElementById('job-tasks-list');
-      const row = () => listEl.querySelector(`.jt-item[data-id="${id}"]`);
-      const t = listEl._jt && listEl._jt.tasks.find(x => x.id === id);
-      if (open) jtExpanded.add(id);
-      if (t && (open || !row())) {
-        const top = listEl._jt.tasks.find(x => x.id === t.parent_task_id) || t;
-        if (top !== t) jtExpanded.add(top.id);
-        if (top.completed) jtDoneOpen.add(jtGroupOf(top));
-        renderJobTasks(listEl);
-      }
-      return row() || listEl;
-    }
-
-    // Redraws one task's title and meta line only, leaving its open detail panel and focus alone.
-    function jtRefreshRow(listEl, id) {
-      const tmp = document.createElement('div');
-      tmp.innerHTML = jobTasksHtml(listEl);
-      const fresh = tmp.querySelector(`.jt-item[data-id="${id}"] > .jt-row .jt-main`);
-      const live = listEl.querySelector(`.jt-item[data-id="${id}"] > .jt-row .jt-main`);
-      if (fresh && live) live.replaceWith(fresh);
-    }
-
-    // Red note under a task row (anchor is an element or a task id). Cleared by the next redraw.
-    function jtShowError(listEl, anchor, message) {
-      listEl.querySelectorAll('.jt-err').forEach(el => el.remove());
-      const box = document.createElement('div');
-      box.className = 'error-box jt-err';
-      box.style.cssText = 'margin:4px 0 8px; font-size:13px;';
-      box.textContent = message;
-      const target = anchor instanceof Element ? anchor : listEl.querySelector(`.jt-item[data-id="${anchor}"] > .jt-row`);
-      if (target) target.after(box); else listEl.prepend(box);
-    }
-
-    function jobTasksHtml(listEl) {
-      const { tasks, staff, photos, canBook } = listEl._jt;
-      const photosOf = (id) => photos.filter(p => p.task_id === id);
-      const staffName = (id) => (staff.find(s => s.id === id) || {}).full_name || 'Someone';
-      const today = new Date(); today.setHours(0, 0, 0, 0);
-      const subsOf = (id) => tasks.filter(t => t.parent_task_id === id).sort((a, b) => (Number(a.completed) - Number(b.completed)) || jtSort(a, b));
-
-      function itemHtml(t, isSub) {
-        const subs = isSub ? [] : subsOf(t.id);
-        const who = t.assigned_to_user_id ? staffName(t.assigned_to_user_id) : t.assigned_to_role ? `Anyone in ${t.assigned_to_role}` : '';
-        const overdue = t.due_date && !t.completed && new Date(t.due_date + 'T00:00:00') < today;
-        const due = t.due_date ? new Date(t.due_date + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) : '';
-        const bits = [];
-        if (who) bits.push(escapeHtml(who));
-        if (due) bits.push(`<span style="${overdue ? 'color:var(--red);' : ''}">Due ${due}</span>`);
-        if (subs.length) bits.push(`${subs.filter(s => s.completed).length}/${subs.length} subtasks`);
-        if (t.completed && t.completed_at) bits.push(`Done${t.completed_by ? ' by ' + escapeHtml(staffName(t.completed_by)) : ''} ${new Date(t.completed_at).toLocaleDateString('en-AU')}`);
-        const tPhotos = photosOf(t.id);
-        if (tPhotos.length) bits.push(`${tPhotos.length} photo${tPhotos.length === 1 ? '' : 's'}`);
-        if (t.notes) bits.push('Has notes');
-        if (t.recurrence) bits.push(`Repeats ${t.recurrence}`);
-        if (t.schedule_assignment_id) bits.push('On calendar');
-        if (t.required_before_scheduling && !t.completed) bits.push('<span style="color:var(--red);">Required before scheduling</span>');
-        if (t.urgent && !t.completed) bits.push(teUrgent.taskMark(t));
-        const open = jtExpanded.has(t.id);
-        return `
-          <div class="jt-item ${isSub ? 'sub' : ''} ${t.completed ? 'done' : ''}" data-id="${t.id}">
-            <div class="jt-row">
-              <label class="jt-check-hit" title="${t.completed ? 'Mark as not done' : 'Tick off'}"><input type="checkbox" class="jt-check" data-id="${t.id}" ${t.completed ? 'checked' : ''} /></label>
-              <div class="jt-main" data-toggle="${t.id}">
-                <div class="jt-title">${escapeHtml(t.description)}</div>
-                ${bits.length ? `<div class="jt-meta">${bits.join(' &middot; ')}</div>` : ''}
-              </div>
-              <button type="button" class="jt-star ${t.starred ? 'on' : ''}" data-act="star" data-id="${t.id}" title="${t.starred ? 'Remove star' : 'Star this task'}">${t.starred ? '&#9733;' : '&#9734;'}</button>
-            </div>
-            ${open ? `
-              <div class="jt-detail">
-                <div><label>Task</label><textarea class="jt-title-edit grow-box" rows="1" data-no-writing-help data-id="${t.id}">${escapeHtml(t.description)}</textarea></div>
-                ${canBook && !t.for_next_visit ? `<label class="jt-req"><input type="checkbox" class="jt-required" data-id="${t.id}" ${t.required_before_scheduling ? 'checked' : ''} /> Required before this job can be scheduled</label>` : ''}
-                <div><label>Notes</label><textarea class="jt-notes" data-id="${t.id}" placeholder="Add details...">${escapeHtml(t.notes || '')}</textarea></div>
-                <div class="jt-detail-row">
-                  <div><label>Assigned to</label><select class="jt-assign" data-id="${t.id}">
-                    <option value="">${t.assigned_to_role && !t.assigned_to_user_id ? 'Anyone in ' + escapeHtml(t.assigned_to_role) : 'Unassigned'}</option>
-                    ${staff.filter(s => s.active !== false || s.id === t.assigned_to_user_id).sort((a, b) => String(a.full_name).localeCompare(String(b.full_name))).map(s => `<option value="${s.id}" ${s.id === t.assigned_to_user_id ? 'selected' : ''}>${escapeHtml(s.full_name || 'Unnamed')}</option>`).join('')}
-                  </select></div>
-                  <div><label>Due date</label><input type="date" class="jt-due" data-id="${t.id}" value="${t.due_date || ''}" /></div>
-                </div>
-                ${teUrgent.taskEdit(t, listEl._jt.userId)}
-                <div><label>Photos</label>
-                  ${tPhotos.length ? `<div class="jt-photos">${tPhotos.map(p => isVideoUrl(p.url)
-                    ? `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener" class="jt-photo jt-video">&#9654;</a>`
-                    : `<img src="${supaImageVariant(p.url, 200, 60)}" class="jt-photo" data-act="task-photo-view" data-id="${t.id}" data-url="${escapeHtml(p.url)}" alt="" />`).join('')}</div>` : ''}
-                  <label class="secondary jt-photo-btn" style="display:inline-block; margin-top:4px; cursor:pointer;">&#128247; Add photo<input type="file" accept="image/*" multiple class="jt-photo-input" data-id="${t.id}" style="display:none;" /></label>
-                </div>
-                ${(() => {
-                  // Move: a subtask to another task (or out on its own); a
-                  // task with no subtasks of its own under another task.
-                  if (!isSub && subs.length) return '';
-                  const targets = tasks.filter(x => !x.parent_task_id && x.id !== t.id && x.id !== t.parent_task_id).sort(jtSort);
-                  if (!targets.length && !isSub) return '';
-                  return `<div><label>${isSub ? 'Move to another task' : 'Make it a subtask of'}</label><select class="jt-move" data-id="${t.id}">
-                    <option value="">${isSub ? 'Keep where it is' : 'Choose a task...'}</option>
-                    ${isSub ? '<option value="__top">Make it its own task</option>' : ''}
-                    ${targets.map(x => `<option value="${x.id}">${escapeHtml(x.description)}${x.completed ? ' (done)' : ''}</option>`).join('')}
-                  </select></div>`;
-                })()}
-                ${!isSub ? `<div><label>Subtasks</label>
-                  <input class="jt-sub-add" data-parent="${t.id}" placeholder="Add a subtask and press Enter" style="margin-top:4px;" /></div>` : ''}
-                <div class="jt-actions">
-                  <button type="button" class="secondary" data-act="up" data-id="${t.id}">Move up</button>
-                  <button type="button" class="secondary" data-act="down" data-id="${t.id}">Move down</button>
-                  <button type="button" class="secondary" data-act="delete" data-id="${t.id}">Delete</button>
-                </div>
-              </div>` : ''}
-            ${subs.map(s => itemHtml(s, true)).join('')}
-          </div>`;
-      }
-
-      return JT_GROUPS.map(g => {
-        const tops = tasks.filter(t => !t.parent_task_id && jtGroupOf(t) === g.key);
-        const openTops = tops.filter(t => !t.completed).sort(jtSort);
-        const doneTops = tops.filter(t => t.completed).sort((a, b) => String(b.completed_at || '').localeCompare(String(a.completed_at || '')));
-        const showDone = jtDoneOpen.has(g.key);
-        return `
-          <div class="jt-group" data-group="${g.key}">
-            <h3>${g.label}</h3>
-            <input class="jt-quick" data-type="${g.key}" placeholder="+ Add a task and press Enter" />
-            ${openTops.map(t => itemHtml(t, false)).join('') || (doneTops.length ? '<p class="subtitle" style="margin:4px 0;">All done.</p>' : '<p class="subtitle" style="margin:4px 0;">None.</p>')}
-            ${doneTops.length ? `
-              <button type="button" class="jt-done-toggle" data-act="toggle-done" data-group="${g.key}">${showDone ? '&#9662;' : '&#9656;'} Completed (${doneTops.length})</button>
-              ${showDone ? doneTops.map(t => itemHtml(t, false)).join('') : ''}` : ''}
-          </div>`;
-      }).join('');
-    }
-
-    function bindJobTaskEvents(listEl) {
-      if (listEl._jtBound) return;
-      listEl._jtBound = true;
-      const state = () => listEl._jt;
-      const find = (id) => state().tasks.find(t => t.id === id);
-      const reload = (focus) => loadJobTasks(state().projectId, focus);
-      const save = async (id, fields) => {
-        try {
-          const { error } = await supabaseClient.from('job_tasks').update(fields).eq('id', id);
-          return error || null;
-        } catch (err) { return err; }
-      };
-      // Saves for one task run in order, so a quick tick then untick land in order.
-      const chains = new Map();
-      const queued = (id, fn) => {
-        const p = (chains.get(id) || Promise.resolve()).then(fn, fn);
-        chains.set(id, p);
-        return p;
-      };
-      const patch = async (id, fields) => {
-        const err = await save(id, fields);
-        if (err) jtShowError(listEl, id, 'Could not save that: ' + friendlyError(err));
-        return !err;
-      };
-      // Change on screen first, save in the background, flip back with a note if the save fails.
-      async function optimistic(t, fields, failText, rowOnly) {
-        const before = {};
-        Object.keys(fields).forEach(k => { before[k] = t[k]; });
-        Object.assign(t, fields);
-        const redraw = () => (rowOnly ? jtRefreshRow(listEl, t.id) : renderJobTasks(listEl));
-        redraw();
-        const err = await queued(t.id, () => save(t.id, fields));
-        if (err) {
-          Object.assign(t, before);
-          redraw();
-          jtShowError(listEl, t.id, failText + ': ' + friendlyError(err));
-        }
-        return !err;
-      }
-
-      async function setCompleted(t, done) {
-        const { projectId, tasks, userId } = state();
-        const fields = done ? { completed: true, completed_by: userId, completed_at: new Date().toISOString() } : { completed: false, completed_by: null, completed_at: null };
-        // A task is only done once every subtask is ticked (the database
-        // enforces this too, for every other place tasks get ticked).
-        const openSubs = done && !t.parent_task_id ? tasks.filter(x => x.parent_task_id === t.id && !x.completed) : [];
-        if (openSubs.length) {
-          jtExpanded.add(t.id);
-          renderJobTasks(listEl);
-          jtShowError(listEl, t.id, `Tick off its ${openSubs.length} open subtask${openSubs.length === 1 ? '' : 's'} first.`);
-          return;
-        }
-        // Reopening a subtask reopens its ticked parent too.
-        const parent = !done && t.parent_task_id ? tasks.find(p => p.id === t.parent_task_id && p.completed) : null;
-        const snap = (x) => ({ completed: x.completed, completed_by: x.completed_by, completed_at: x.completed_at });
-        const tBefore = snap(t), parentBefore = parent ? snap(parent) : null;
-        Object.assign(t, fields);
-        if (parent) Object.assign(parent, fields);
-        renderJobTasks(listEl);
-        const err = await queued(t.id, () => save(t.id, fields));
-        if (err) {
-          Object.assign(t, tBefore);
-          if (parent) Object.assign(parent, parentBefore);
-          renderJobTasks(listEl);
-          jtShowError(listEl, t.id, (done ? 'Could not tick that off: ' : 'Could not reopen that: ') + friendlyError(err));
-          return;
-        }
-        if (parent) {
-          const err2 = await queued(parent.id, () => save(parent.id, fields));
-          if (err2) {
-            Object.assign(parent, parentBefore);
-            renderJobTasks(listEl);
-            jtShowError(listEl, parent.id, 'Could not reopen the main task: ' + friendlyError(err2));
-          }
-        }
-        followUp(projectId, done ? 'task_completed' : 'task_reopened', `Task ${done ? 'completed' : 'reopened'}: ${t.description || ''}`);
-      }
-
-      // Follow-ups to a tick (activity log, then the header badge after the database's stage check) run
-      // without holding the screen.
-      async function followUp(projectId, action, text) {
-        try {
-          await logActivity('project', projectId, action, text);
-          await refreshStageBadge(projectId);
-        } catch (e) { console.error('Task follow-up failed:', e); }
-      }
-
-      // The header badge follows a stage move the database made (Awaiting Our Action to Ready to Book, handover; item 62)
-      async function refreshStageBadge(projectId) {
-        const badge = document.getElementById('pipeline-stage-badge');
-        if (!badge) return;
-        const { data: p } = await supabaseClient.from('projects').select('pipeline_stage').eq('id', projectId).maybeSingle();
-        if (p && p.pipeline_stage) { if (badge.tagName === 'SELECT') badge.value = p.pipeline_stage; else badge.textContent = pipelineStageLabel(p.pipeline_stage); } // a dropdown for pricing roles (js/job-stage.js)
-      }
-
-      // Item 159: a task can stop (or start) holding up the booking without being deleted. The database
-      // re-checks the job's stage on the change (job_tasks_sync_stage, item 62); the badge and the
-      // "required before scheduling" count follow.
-      async function setRequired(t, on) {
-        if (!(await optimistic(t, { required_before_scheduling: on }, 'Could not change that', true))) return false;
-        jtSummaryLine(state().tasks);
-        followUp(state().projectId, 'task_updated', `Task ${on ? 'now required' : 'no longer required'} before scheduling: ${t.description || ''}`);
-        return true;
-      }
-
-      async function addTask(description, groupKey, parentId) {
-        const { projectId, tasks, userId } = state();
-        const parent = parentId ? find(parentId) : null;
-        const siblings = tasks.filter(t => (t.parent_task_id || null) === (parentId || null) && (parent || jtGroupOf(t) === groupKey));
-        // Tasks made before ordering existed have no position yet - number
-        // them in their current order first so a new one lands at the bottom.
-        const ordered = siblings.slice().sort(jtSort);
-        if (ordered.some(t => t.sort_order == null)) {
-          await Promise.all(ordered.map((t, n) => supabaseClient.from('job_tasks').update({ sort_order: n + 1 }).eq('id', t.id)));
-          ordered.forEach((t, n) => { t.sort_order = n + 1; });
-        }
-        const max = ordered.reduce((m, t) => Math.max(m, t.sort_order ?? 0), 0);
-        const { error } = await supabaseClient.from('job_tasks').insert({
-          project_id: projectId, description, ...(parent ? { task_type: parent.task_type, for_next_visit: parent.for_next_visit } : jtTypeFields(groupKey)),
-          parent_task_id: parentId || null, sort_order: max + 1, created_by: userId,
-        });
-        if (error) throw error;
-        if (!parentId) await logActivity('project', projectId, 'task_added', `Task added: ${description}`);
-        if (parentId) jtExpanded.add(parentId);
-        await reload(parentId ? `.jt-sub-add[data-parent="${parentId}"]` : `.jt-quick[data-type="${groupKey}"]`);
-        return true;
-      }
-
-      async function move(t, dir) {
-        const { tasks } = state();
-        const sibs = tasks.filter(x => (x.parent_task_id || null) === (t.parent_task_id || null) && !x.completed && (t.parent_task_id || jtGroupOf(x) === jtGroupOf(t))).sort(jtSort);
-        const i = sibs.findIndex(x => x.id === t.id), j = i + dir;
-        if (i < 0 || j < 0 || j >= sibs.length) return;
-        [sibs[i], sibs[j]] = [sibs[j], sibs[i]];
-        // starred tasks always float to the top, so only reorder within that tier
-        await Promise.all(sibs.map((x, n) => (x.sort_order === n + 1 ? null : supabaseClient.from('job_tasks').update({ sort_order: n + 1 }).eq('id', x.id))));
-        await reload();
-      }
-
-      listEl.addEventListener('click', async (e) => {
-        const actEl = e.target.closest('[data-act]');
-        if (actEl) {
-          const act = actEl.dataset.act;
-          if (act === 'task-photo-view') {
-            const pics = state().photos.filter(p => p.task_id === actEl.dataset.id && !isVideoUrl(p.url)).map(p => p.url);
-            openPhotoLightbox(pics, Math.max(0, pics.indexOf(actEl.dataset.url)));
-            return;
-          }
-          if (act === 'toggle-done') {
-            const g = actEl.dataset.group;
-            if (jtDoneOpen.has(g)) jtDoneOpen.delete(g); else jtDoneOpen.add(g);
-            renderJobTasks(listEl);
-            return;
-          }
-          const t = find(actEl.dataset.id);
-          if (!t) return;
-          if (act === 'star') await optimistic(t, { starred: !t.starred }, 'Could not star that');
-          else if (act === 'up') await move(t, -1);
-          else if (act === 'down') await move(t, 1);
-          else if (act === 'delete') {
-            const subs = state().tasks.filter(x => x.parent_task_id === t.id).length;
-            if (!confirm(subs ? `Delete this task and its ${subs} subtask${subs === 1 ? '' : 's'}?` : 'Delete this task?')) return;
-            const { error } = await supabaseClient.from('job_tasks').delete().eq('id', t.id);
-            if (error) { jtShowError(listEl, t.id, 'Could not delete that: ' + friendlyError(error)); return; }
-            jtExpanded.delete(t.id);
-            await logActivity('project', state().projectId, 'task_deleted', `Task deleted: ${t.description || ''}`);
-            await reload();
-          }
-          return;
-        }
-        const tog = e.target.closest('[data-toggle]');
-        if (tog) {
-          const id = tog.dataset.toggle;
-          if (jtExpanded.has(id)) jtExpanded.delete(id); else jtExpanded.add(id);
-          renderJobTasks(listEl);
-        }
-      });
-
-      listEl.addEventListener('change', async (e) => {
-        const el = e.target;
-        const t = el.dataset.id ? find(el.dataset.id) : null;
-        if (!t) return;
-        if (el.classList.contains('jt-photo-input')) {
-          // A photo taken from a task is a normal site photo (Photos tab),
-          // captioned "#task <task>" and linked back to the task.
-          if (!el.files.length) return;
-          const label = el.closest('label');
-          label.firstChild.textContent = 'Uploading... ';
-          try {
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            const urls = await uploadPhotos(el.files, state().projectId, 'site-photos');
-            const { error } = await supabaseClient.from('project_photos').insert(urls.map(url => ({
-              project_id: state().projectId, staff_id: user.id, url, task_id: t.id, caption: `#task ${t.description}`.slice(0, 200),
-            })));
-            if (error) throw error;
-            requestPhotoTags(state().projectId);
-            jtExpanded.add(t.id);
-            await reload();
-          } catch (err) {
-            alert('Could not save the photo: ' + friendlyError(err));
-            label.firstChild.textContent = 'Add photo ';
-          }
-          return;
-        }
-        if (el.classList.contains('jt-check')) await setCompleted(t, el.checked);
-        else if (el.classList.contains('jt-required')) { if (!(await setRequired(t, el.checked))) el.checked = !!t.required_before_scheduling; }
-        else if (el.classList.contains('jt-urgent')) { if (!(await optimistic(t, { urgent: el.checked }, 'Could not change that', true))) el.checked = !!t.urgent; teUrgent.fill(listEl); }
-        else if (el.classList.contains('jt-assign')) {
-          const ok = await optimistic(t, { assigned_to_user_id: el.value || null, assigned_to_role: el.value ? null : t.assigned_to_role }, 'Could not change who it is for', true);
-          if (!ok) el.value = t.assigned_to_user_id || '';
-          teUrgent.fill(listEl);
-        }
-        else if (el.classList.contains('jt-due')) {
-          const ok = await optimistic(t, { due_date: el.value || null }, 'Could not change the due date', true);
-          if (!ok) el.value = t.due_date || '';
-        }
-        else if (el.classList.contains('jt-move') && el.value) {
-          const parentId = el.value === '__top' ? null : el.value;
-          const siblings = state().tasks.filter(x => (x.parent_task_id || null) === parentId);
-          const fields = { parent_task_id: parentId, sort_order: Math.max(0, ...siblings.map(x => x.sort_order || 0)) + 1 };
-          // Out on its own it lands in the old parent's group (pre-job, on site...).
-          if (!parentId) { const old = find(t.parent_task_id); if (old) Object.assign(fields, { task_type: old.task_type, for_next_visit: old.for_next_visit }); }
-          else { const to = find(parentId); if (to) fields.for_next_visit = to.for_next_visit; }
-          if (await patch(t.id, fields)) {
-            if (parentId) jtExpanded.add(parentId);
-            jtExpanded.delete(t.id);
-            await reload();
-          }
-        }
-      });
-
-      listEl.addEventListener('keydown', async (e) => {
-        if (e.key !== 'Enter' || e.isComposing) return;
-        const el = e.target;
-        if (el.classList.contains('jt-quick') || el.classList.contains('jt-sub-add')) {
-          e.preventDefault();
-          const text = el.value.trim();
-          if (!text) return;
-          if (el.disabled) return;
-          el.disabled = true;
-          let ok = false;
-          try {
-            ok = await addTask(text, el.dataset.type, el.dataset.parent || null);
-          } catch (err) {
-            jtShowError(listEl, el, 'Could not add that: ' + friendlyError(err));
-          } finally {
-            // On success the list reloads (new empty box, focused); on failure this box keeps its text.
-            if (el.isConnected) { el.disabled = false; if (!ok) el.focus(); }
-          }
-        } else if (el.classList.contains('jt-title-edit')) { e.preventDefault(); el.blur(); }
-      });
-
-      // Notes / title save when you click away, without re-rendering (which
-      // would swallow whatever you clicked on next).
-      listEl.addEventListener('focusout', async (e) => {
-        const el = e.target;
-        const t = el.dataset && el.dataset.id ? find(el.dataset.id) : null;
-        if (!t) return;
-        if (el.classList.contains('jt-notes')) {
-          const v = el.value.trim() || null;
-          if (v !== (t.notes || null) && await patch(t.id, { notes: v })) t.notes = v;
-        } else if (el.classList.contains('jt-title-edit')) {
-          const v = el.value.trim();
-          if (!v) { el.value = t.description; return; }
-          if (v !== t.description && await patch(t.id, { description: v })) {
-            t.description = v;
-            const titleEl = listEl.querySelector(`.jt-item[data-id="${t.id}"] .jt-title`);
-            if (titleEl) titleEl.textContent = v;
-          }
-        }
-      });
-    }
-
-    async function openAddTaskPanel(projectId) {
-      const [{ data: staff }, { data: project }, myRole] = await Promise.all([
-        supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
-        supabaseClient.from('projects').select('job_number').eq('id', projectId).single(),
-        getMyRole(),
-        loadJsOnce('/js/grow-box.js?v=3', () => typeof growBoxes === 'function').catch(() => {}), // the description grows to fit (item 159)
-        loadUrgent(),
-      ]);
-      // A Schedule booking is a pricing-role write (schedule_assignments policy), so only they get the tick.
-      const canBook = isPricingRole(myRole);
-      const overlay = openModal(`
-          <h2>Add task</h2>
-          <label style="margin-top:0">Description</label>
-          <textarea id="at-desc" class="grow-box" rows="1" data-no-writing-help placeholder="e.g. Check POs and order stock"></textarea>
-          <label>Type</label>
-          <select id="at-task-type">
-            <option value="quote">Quote - required before this quote is sent</option>
-            <option value="prejob">Prejob - office / before install</option>
-            <option value="onsite">Onsite</option>
-            <option value="handover">Handover - STC/compliance paperwork after install</option>
-            <option value="next_visit">Next visit - seen on site, goes onto every open and future job at this address</option>
-          </select>
-          <label>Assign to</label>
-          <select id="at-assign-type">
-            <option value="none">Leave unassigned - anyone can pick it up</option>
-            <option value="person">A specific person</option>
-            <option value="role">A role</option>
-          </select>
-          <div id="at-person-section" style="display:none; margin-top:8px;">
-            <select id="at-person">${(staff || []).map(s => `<option value="${s.id}">${escapeHtml(s.full_name)}</option>`).join('')}</select>
-          </div>
-          <div id="at-role-section" style="display:none; margin-top:8px;">
-            <select id="at-role">
-              <option value="admin">Admin</option>
-              <option value="finance">Finance</option>
-              <option value="sales">Sales</option>
-              <option value="staff">Staff</option>
-            </select>
-          </div>
-          <label>Due date (optional)</label>
-          <input type="date" id="at-due-date" />
-          <label id="at-calendar-row" style="margin-top:14px; display:none; align-items:center; gap:8px;">
-            <input type="checkbox" id="at-add-to-calendar" style="width:auto;" /> Also put this on their Schedule for that date
-          </label>
-          <label style="display:flex; align-items:center; gap:8px; margin-top:10px;">
-            <input type="checkbox" id="at-recurring" style="width:auto;" /> Repeats
-          </label>
-          <div id="at-recurrence-section" style="display:none; margin-top:8px;">
-            <select id="at-recurrence">
-              <option value="daily">Daily</option>
-              <option value="weekly" selected>Weekly</option>
-              <option value="monthly">Monthly</option>
-            </select>
-            <p class="subtitle" id="at-recurrence-hint" style="margin:4px 0 0;"></p>
-          </div>
-          <label style="margin-top:14px; display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="at-required" style="width:auto;" /> Required before this job can be scheduled
-          </label>
-          <div style="margin-top:14px;">
-            <button id="at-save-btn">Add task</button>
-            <button type="button" class="secondary" id="at-cancel-btn">Cancel</button>
-          </div>
-          <div id="at-msg"></div>`, { maxWidth: 420 });
-
-      // "Add to calendar" only makes sense with a specific person and a
-      // date to schedule them on - shown as a plain label/checkbox rather
-      // than disabled, so it's obvious why it's hidden rather than looking
-      // broken.
-      function refreshCalendarRowVisibility() {
-        const assignType = overlay.querySelector('#at-assign-type').value;
-        const hasDate = !!overlay.querySelector('#at-due-date').value;
-        const show = canBook && assignType === 'person' && hasDate;
-        overlay.querySelector('#at-calendar-row').style.display = show ? 'flex' : 'none';
-        if (!show) overlay.querySelector('#at-add-to-calendar').checked = false;
-      }
-
-      overlay.querySelector('#at-assign-type').addEventListener('change', (e) => {
-        overlay.querySelector('#at-person-section').style.display = e.target.value === 'person' ? 'block' : 'none';
-        overlay.querySelector('#at-role-section').style.display = e.target.value === 'role' ? 'block' : 'none';
-        refreshCalendarRowVisibility();
-      });
-      overlay.querySelector('#at-due-date').addEventListener('change', refreshCalendarRowVisibility);
-      teUrgent.taskTick(overlay);
-
-      function refreshRecurrenceHint() {
-        const checked = overlay.querySelector('#at-recurring').checked;
-        overlay.querySelector('#at-recurrence-section').style.display = checked ? 'block' : 'none';
-        overlay.querySelector('#at-recurrence-hint').textContent = (checked && !overlay.querySelector('#at-due-date').value)
-          ? 'Set a due date above - the next occurrence is created that many days/weeks/months after it.' : '';
-      }
-      overlay.querySelector('#at-recurring').addEventListener('change', refreshRecurrenceHint);
-      overlay.querySelector('#at-due-date').addEventListener('input', refreshRecurrenceHint);
-
-      overlay.querySelector('#at-cancel-btn').addEventListener('click', () => overlay.remove());
-      overlay.querySelector('#at-save-btn').addEventListener('click', async () => {
-        const msg = overlay.querySelector('#at-msg');
-        const description = overlay.querySelector('#at-desc').value.trim();
-        if (!description) { msg.innerHTML = `<div class="error-box">Enter a description.</div>`; return; }
-        const assignType = overlay.querySelector('#at-assign-type').value;
-        const dueDate = overlay.querySelector('#at-due-date').value || null;
-        const addToCalendar = overlay.querySelector('#at-add-to-calendar').checked;
-        const personId = assignType === 'person' ? overlay.querySelector('#at-person').value : null;
-        const isRecurring = overlay.querySelector('#at-recurring').checked;
-        if (isRecurring && !dueDate) { msg.innerHTML = `<div class="error-box">A repeating task needs a due date to count forward from.</div>`; return; }
-
-        const saveBtn = overlay.querySelector('#at-save-btn');
-        saveBtn.disabled = true;
-        saveBtn.textContent = 'Adding...';
-        try {
-          const { data: { user } } = await supabaseClient.auth.getUser();
-
-          const bookIt = canBook && addToCalendar && personId && dueDate;
-          if (bookIt) {
-            const blocking = await requiredTasksBlockingSchedule(projectId);
-            if (blocking.length) {
-              msg.innerHTML = `<div class="error-box">This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done: ${escapeHtml(blocking.join('; '))}</div>`;
-              saveBtn.disabled = false;
-              saveBtn.textContent = 'Add task';
-              return;
-            }
-          }
-
-          // The task is saved first and the booking after it: a failed booking never loses the task,
-          // and a retry cannot book the person twice for a task that was never added.
-          const { data: task, error } = await supabaseClient.from('job_tasks').insert({
-            project_id: projectId,
-            description,
-            ...jtTypeFields(overlay.querySelector('#at-task-type').value),
-            assigned_to_user_id: personId,
-            assigned_to_role: assignType === 'role' ? overlay.querySelector('#at-role').value : null,
-            required_before_scheduling: overlay.querySelector('#at-task-type').value !== 'next_visit' && overlay.querySelector('#at-required').checked,
-            due_date: dueDate,
-            recurrence: isRecurring ? overlay.querySelector('#at-recurrence').value : null,
-            schedule_assignment_id: null,
-            urgent: teUrgent.ticked(overlay),
-            created_by: user.id,
-          }).select('id').single();
-          if (error) throw error;
-          const who = personId ? staff.find(s => s.id === personId)?.full_name : (assignType === 'role' ? overlay.querySelector('#at-role').value : null);
-          await logActivity('project', projectId, 'task_added', `Task added: ${description}${who ? ` (assigned to ${who})` : ''}`);
-
-          let bookErr = null;
-          if (bookIt) {
-            const { data: assignment, error: schedErr } = await supabaseClient
-              .from('schedule_assignments')
-              .insert({
-                staff_id: personId, project_id: projectId,
-                block_type: project?.job_number ? 'job' : 'site_visit',
-                assignment_date: dueDate, start_time: '07:00', end_time: '15:00',
-              })
-              .select('id')
-              .single();
-            bookErr = schedErr;
-            if (!bookErr) {
-              const { error: linkErr } = await supabaseClient.from('job_tasks').update({ schedule_assignment_id: assignment.id }).eq('id', task.id);
-              bookErr = linkErr;
-            }
-          }
-          overlay.remove();
-          await loadJobTasks(projectId);
-          // The task is in; only the booking failed, so say so instead of offering a retry that would add the task twice.
-          if (bookErr) showToast(`Task added, but it could not be put on the Schedule: ${friendlyError(bookErr)} Book it from the Schedule page.`, { error: true });
-        } catch (err) {
-          msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-          saveBtn.disabled = false;
-          saveBtn.textContent = 'Add task';
-        }
-      });
     }
 
     // The "Cost allocated" stat's accrued labour figure is a sum of real
@@ -6420,7 +5530,8 @@
     }
     async function loadAssetsCard(project) {
       const el = document.getElementById('assets-card');
-      if (!el || !project.job_number || typeof openAssetPanel !== 'function') return;
+      if (!el || !project.job_number) return;
+      try { await loadJsOnce('/js/assets.js?v=6', () => typeof openAssetPanel === 'function'); } catch (err) { cardUnread(el, err); return; }
       const { data: assets, error } = await supabaseClient.from('customer_assets').select('*').eq('project_id', project.id).order('created_at');
       if (error) { cardUnread(el, error); return; }
       const finished = ['client_handover', 'ready_to_invoice', 'awaiting_payment', 'complete', 'archived'].includes(project.pipeline_stage);
@@ -6478,366 +5589,6 @@
       document.getElementById('assets-add-blank').addEventListener('click', (e) => openAssetPanel({ prefill: { client_id: project.client_id || null, client_name: project.client_name, site_address: project.client_address, project_id: project.id, installed_at: assetToday() }, trigger: e.currentTarget, onSaved: refresh }));
       document.getElementById('assets-add-job').addEventListener('click', addFromJob);
       el.querySelectorAll('.job-asset-edit').forEach(b => b.addEventListener('click', (e) => openAssetPanel({ asset: assets.find(a => a.id === b.dataset.id), trigger: e.currentTarget, onSaved: refresh })));
-    }
-
-    // Per-job log of out-of-scope work (job_variation_entries), two kinds:
-    //  - Do and charge: logged by anyone. It has its own stage, so the team clocks
-    //    time to it on My Day; they also add Stock materials as they use them (and
-    //    can log hours by hand). Pricing roles add it to an invoice - the "Invoice
-    //    project" panel prices it (bill-variations.js) - or mark it No charge.
-    //  - Fixed price: pricing roles quote it, email it to the client with the
-    //    original quote, the client signs it online (quote.html?variation=...), and
-    //    it is then added to the job as a stage (accept-variation.js).
-    // Staff never see dollar amounts for a do-and-charge one: prices are only worked
-    // out at billing.
-    async function loadVariationEntries(project, pricingVisible) {
-      const listEl = document.getElementById('variations-list');
-      const { data: { user } } = await supabaseClient.auth.getUser();
-      const { data: rows, error } = await supabaseClient
-        .from('job_variation_entries')
-        .select('*, profiles:created_by(full_name)')
-        .eq('project_id', project.id)
-        .order('work_date', { ascending: false }).order('created_at', { ascending: false });
-      if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-
-      const ids = (rows || []).map(r => r.id);
-      const centreIds = (rows || []).filter(r => r.variation_type !== 'fixed').map(r => r.cost_centre_id).filter(Boolean);
-      const [{ data: hourRows }, { data: matRows }, { data: staffRows }, { data: clockRows }] = await Promise.all([
-        ids.length ? supabaseClient.from('job_variation_hours').select('*, profiles:staff_id(full_name)').in('variation_id', ids).order('work_date').order('created_at') : Promise.resolve({ data: [] }),
-        ids.length ? supabaseClient.from('job_variation_materials').select('*').in('variation_id', ids).order('created_at') : Promise.resolve({ data: [] }),
-        pricingVisible ? supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name') : Promise.resolve({ data: [] }),
-        // Clocked to the variation's stage itself, or to it as one stage of a split entry (cost_centre_id
-        // null, the stages in selected_cost_centre_ids): the same two shapes variation-lines.js prices.
-        centreIds.length ? supabaseClient.from('time_entries').select('cost_centre_id, selected_cost_centre_ids, staff_id, clock_in, clock_out, break_minutes, profiles(full_name)')
-          .or(`cost_centre_id.in.(${centreIds.join(',')}),selected_cost_centre_ids.ov.{${centreIds.join(',')}}`).not('clock_out', 'is', null) : Promise.resolve({ data: [] }),
-      ]);
-
-      const isOpenToBill = (r) => r.status === 'to_bill' && !(r.variation_type === 'fixed' && r.approval_status !== 'approved');
-      const toBill = (rows || []).filter(isOpenToBill).length;
-      const tab = document.querySelector('#job-tabs .settings-tab[data-panel="variations"]');
-      if (tab) tab.textContent = toBill ? `Variations (${toBill})` : 'Variations';
-
-      const wrap = document.getElementById('var-invoice-wrap');
-      if (wrap) {
-        const anyDoCharge = (rows || []).some(r => r.variation_type !== 'fixed' && r.status === 'to_bill');
-        wrap.innerHTML = pricingVisible && anyDoCharge ? `<button type="button" id="var-invoice-btn" class="secondary" style="font-size:13px; padding:7px 12px;">Add variations to an invoice...</button>` : '';
-        const invBtn = document.getElementById('var-invoice-btn');
-        if (invBtn) invBtn.addEventListener('click', () => loadInvoiceClaim().then(() => openInvoiceProjectPanel(project, pricingVisible, { variationsOnly: true })).catch(err => alert(err.message)));
-      }
-
-      const fmtDate = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
-      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
-      const STATUS = { to_bill: ['To bill', 'draft'], billed: ['Billed', 'accepted'], no_charge: ['No charge', 'sent'] };
-      const APPROVAL = { draft: ['Draft', 'draft'], sent: ['Sent to client', 'sent'], approved: ['Approved', 'accepted'], declined: ['Declined', 'declined'] };
-      const qtyText = (n) => String(Math.round((Number(n) || 0) * 100) / 100);
-      const btnStyle = 'font-size:12px; padding:5px 10px;';
-      const linkFor = (r) => `${shareOrigin()}/quote.html?variation=${r.variation_token}`;
-      const linesTotal = (r) => (r.fixed_lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0);
-      // How a fixed-price line was priced (item 43): hours at a rate, or quantity at cost plus markup; older lines only say which kind.
-      const fixedLineHow = (l) => l.quantity == null ? (l.item_type === 'labour' ? 'labour' : 'materials')
-        : l.item_type === 'discount' ? (l.discount_percent ? `discount, ${qtyText(l.discount_percent)}% off` : 'discount')
-        : l.item_type === 'labour' ? `labour, ${qtyText(l.quantity)} hrs at ${money(l.unit_cost)}` : `materials, ${qtyText(l.quantity)} at ${money(l.unit_cost)}${Number(l.markup_percent) ? ' + ' + qtyText(l.markup_percent) + '%' : ''}`;
-      const entryStages = (t) => (t.selected_cost_centre_ids && t.selected_cost_centre_ids.length) ? t.selected_cost_centre_ids : (t.cost_centre_id ? [t.cost_centre_id] : []);
-
-      listEl.innerHTML = (rows || []).length ? rows.map(r => {
-        const isFixed = r.variation_type === 'fixed';
-        const badge = isFixed && r.status === 'to_bill' ? APPROVAL[r.approval_status || 'draft'] : STATUS[r.status];
-        const kindText = `Variation ${r.variation_number || ''} &middot; ${isFixed ? 'Quoted price' : 'Schedule of rates'}`;
-        const hrs = (hourRows || []).filter(h => h.variation_id === r.id);
-        const mats = (matRows || []).filter(m => m.variation_id === r.id);
-        const clocks = (clockRows || []).filter(t => r.cost_centre_id && entryStages(t).includes(r.cost_centre_id));
-        const clockedByStaff = {};
-        clocks.forEach(t => {
-          const name = (t.profiles && t.profiles.full_name) || 'Someone';
-          // paid hours (the unpaid break taken off), and a split entry gives this stage its even share, as billing does
-          const paid = Math.max(0, (new Date(t.clock_out) - new Date(t.clock_in)) / 3600000 - (Number(t.break_minutes) || 0) / 60);
-          clockedByStaff[name] = (clockedByStaff[name] || 0) + paid / entryStages(t).length;
-        });
-        const clockedTotal = Object.values(clockedByStaff).reduce((s, n) => s + n, 0);
-        const hoursTotal = hrs.reduce((s, h) => s + Number(h.hours), 0) + clockedTotal;
-        const open = !isFixed && r.status === 'to_bill'; // hours / materials can still be added
-        const mine = r.created_by === user.id;
-        const canRemove = (h) => open && (pricingVisible || h.created_by === user.id);
-        const canDelete = pricingVisible ? r.approval_status !== 'approved' : (mine && r.status === 'to_bill' && !isFixed);
-        return `
-        <div class="var-card" data-id="${r.id}" style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start;">
-            <div>
-              <span class="badge ${badge[1]}">${badge[0]}</span>
-              <strong style="margin-left:6px;">${escapeHtml(r.description)}</strong>
-              <p class="subtitle" style="margin:4px 0 0; font-size:12px;">${kindText} &middot; ${fmtDate(r.work_date)} &middot; ${escapeHtml((r.profiles && r.profiles.full_name) || 'Someone')}${!isFixed && hoursTotal ? ' &middot; ' + qtyText(hoursTotal) + ' hrs' : (!isFixed && r.hours ? ' &middot; ' + r.hours + ' hrs' : '')}</p>
-              ${r.cost_centre_id && !isFixed && r.status === 'to_bill' && pricingVisible ? '' : ''}
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              ${!isFixed && pricingVisible && r.status !== 'billed' ? `<button type="button" class="secondary var-status" data-id="${r.id}" data-status="billed" style="${btnStyle}">Mark billed</button>` : ''}
-              ${!isFixed && pricingVisible && r.status !== 'no_charge' ? `<button type="button" class="secondary var-status" data-id="${r.id}" data-status="no_charge" style="${btnStyle}">No charge</button>` : ''}
-              ${!isFixed && pricingVisible && r.status !== 'to_bill' ? `<button type="button" class="secondary var-status" data-id="${r.id}" data-status="to_bill" style="${btnStyle}">Reopen</button>` : ''}
-              ${canDelete ? `<button type="button" class="secondary var-delete" data-id="${r.id}" style="${btnStyle}">Delete</button>` : ''}
-            </div>
-          </div>
-          ${r.materials ? `<p style="margin:8px 0 0; white-space:pre-wrap; font-size:13px;"><strong>Notes:</strong> ${escapeHtml(r.materials)}</p>` : ''}
-
-          ${isFixed ? `
-          <div style="margin-top:12px; padding-top:10px; border-top:0.5px solid var(--border);">
-            ${r.reason ? `<p style="margin:0 0 8px; white-space:pre-wrap; font-size:13px;"><strong>Reason:</strong> ${escapeHtml(r.reason)}</p>` : ''}
-            ${pricingVisible ? `
-              ${(r.fixed_lines || []).map(l => `<div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:2px 0;"><span>${escapeHtml(l.description)} <span class="subtitle">(${Number(l.quantity) < 0 ? 'credit, ' : ''}${fixedLineHow(l)})</span></span><span${Number(l.amount) < 0 ? ' style="color:var(--red);"' : ''}>${money(l.amount)}</span></div>`).join('')}
-              <div style="display:flex; justify-content:space-between; font-weight:600; font-size:13px; padding-top:6px; margin-top:4px; border-top:0.5px solid var(--border);"><span>Total ex GST${linesTotal(r) < 0 ? ' (a credit, comes off the next invoice)' : ''}</span><span${linesTotal(r) < 0 ? ' style="color:var(--red);"' : ''}>${money(linesTotal(r))}</span></div>
-              <div class="subtitle" style="display:flex; justify-content:space-between; font-size:12px;"><span>Inc GST</span><span>${money(linesTotal(r) * 1.1)}</span></div>
-            ` : `<p class="subtitle" style="margin:0; font-size:12px;">Quoted price variation, priced by the office.</p>`}
-            ${variationSignHtml(r, pricingVisible)}
-            ${r.approval_status === 'declined' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px; color:var(--red);">${approvalProofHtml(r)} It won't go on an invoice.</p>` : ''}
-            ${validUntilHtml(r, r.id, pricingVisible)}
-            ${r.approval_status === 'approved' && r.approval_method && r.approval_method !== 'online' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">${approvalProofHtml(r)} It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
-            ${r.approval_status === 'approved' && !(r.approval_method && r.approval_method !== 'online') ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Signed by ${escapeHtml(r.signed_by_name || '')}${r.on_site_by ? ' on site' : ''} on ${new Date(r.approved_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}. It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
-            ${r.approval_status === 'approved' && r.changed_after_approval_at ? `<p class="subtitle" style="margin:4px 0 0; font-size:12px;">Changed after approval on ${new Date(r.changed_after_approval_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}.</p>` : ''}
-            ${r.approval_status === 'sent' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Sent ${new Date(r.sent_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} - waiting for the client to sign.</p>` : ''}
-            ${pricingVisible ? `
-              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-                ${r.approval_status === 'draft' || !r.approval_status || r.approval_status === 'approved' ? `<button type="button" class="secondary var-fixed-edit" data-id="${r.id}" style="${btnStyle}">Edit</button>` : ''}
-                ${!['approved', 'declined'].includes(r.approval_status) ? `<button type="button" class="var-fixed-send" data-id="${r.id}" style="${btnStyle}">${r.approval_status === 'sent' ? 'Resend to client...' : 'Email to client...'}</button>` : ''}
-                ${r.approval_status === 'draft' || !r.approval_status ? `<button type="button" class="secondary var-fixed-marksent" data-id="${r.id}" style="${btnStyle}">I've sent it myself</button>` : ''}
-                ${r.approval_status === 'sent' ? `<button type="button" class="secondary var-fixed-withdraw" data-id="${r.id}" style="${btnStyle}">Back to draft</button>` : ''}
-                ${!['approved', 'declined'].includes(r.approval_status) ? `<button type="button" class="secondary var-fixed-approve" data-id="${r.id}" style="${btnStyle}">Mark approved...</button><button type="button" class="secondary var-fixed-decline" data-id="${r.id}" style="${btnStyle}">Mark declined...</button>` : ''}
-                ${r.approval_status === 'declined' && !r.expired ? `<button type="button" class="secondary var-fixed-reopen" data-id="${r.id}" style="${btnStyle}">Reopen</button>` : ''}
-                ${r.pdf_path ? `<button type="button" class="secondary var-fixed-pdf" data-id="${r.id}" style="${btnStyle}">View PDF</button>` : ''}
-                <button type="button" class="secondary var-fixed-makepdf" data-id="${r.id}" style="${btnStyle}">${r.pdf_path ? 'Regenerate PDF' : 'Make PDF'}</button>
-                <button type="button" class="secondary var-fixed-copy" data-link="${linkFor(r)}" style="${btnStyle}">Copy link</button>
-                <a class="btn secondary" target="_blank" href="${linkFor(r)}" style="${btnStyle}">${r.approval_status === 'approved' ? 'View approved copy' : 'Preview as client'}</a>
-              </div>` : ''}
-          </div>` : `
-          ${variationSignHtml(r, pricingVisible)}
-          <div style="margin-top:12px; padding-top:10px; border-top:0.5px solid var(--border);">
-            <div style="font-weight:600; font-size:13px; margin-bottom:6px;">Hours${hoursTotal ? ` <span class="subtitle" style="font-weight:400;">(${qtyText(hoursTotal)} total)</span>` : ''}</div>
-            ${Object.keys(clockedByStaff).length ? Object.entries(clockedByStaff).map(([name, h]) => `<div style="font-size:13px; padding:3px 0;">Clocked: ${escapeHtml(name)} &middot; ${qtyText(h)} hrs</div>`).join('') : ''}
-            ${hrs.map(h => `
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:3px 0;">
-                <span>${fmtDate(h.work_date)} &middot; ${escapeHtml((h.profiles && h.profiles.full_name) || 'Someone')} &middot; ${qtyText(h.hours)} hrs <span class="subtitle">(logged by hand)</span>${h.note ? ' &middot; ' + escapeHtml(h.note) : ''}</span>
-                ${canRemove(h) ? `<button type="button" class="secondary var-hours-del" data-id="${h.id}" style="font-size:18px; line-height:1; min-width:40px; min-height:40px; padding:0 10px;" title="Remove" aria-label="Remove">&times;</button>` : ''}
-              </div>`).join('')}
-            ${!hrs.length && !Object.keys(clockedByStaff).length ? `<p class="subtitle" style="margin:0; font-size:12px;">${r.hours ? r.hours + ' hrs noted when this was logged. ' : ''}No time yet - clock in to "${escapeHtml('Variation ' + (r.variation_number || ''))}" on My Day, or log hours by hand below.</p>` : ''}
-            ${open ? `
-              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end; margin-top:8px;">
-                <div><label style="margin:0; font-size:11px;">Hours (by hand)</label><input type="number" class="var-h-hours" step="0.25" min="0" placeholder="2.5" style="width:90px; margin:0;" /></div>
-                <div><label style="margin:0; font-size:11px;">Date</label><input type="date" class="var-h-date" value="${today}" style="margin:0;" /></div>
-                ${pricingVisible && (staffRows || []).length ? `<div><label style="margin:0; font-size:11px;">Who</label><select class="var-h-staff" style="margin:0;">${staffRows.map(s => `<option value="${s.id}" ${s.id === user.id ? 'selected' : ''}>${escapeHtml(s.full_name)}</option>`).join('')}</select></div>` : ''}
-                <button type="button" class="var-hours-add" data-id="${r.id}" style="${btnStyle}">Log hours</button>
-              </div>` : ''}
-          </div>
-
-          <div style="margin-top:12px; padding-top:10px; border-top:0.5px solid var(--border);">
-            <div style="font-weight:600; font-size:13px; margin-bottom:6px;">Materials</div>
-            ${mats.length ? mats.map(m => `
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:3px 0;">
-                <span${m.kind === 'discount' || Number(m.quantity) < 0 ? ' style="color:var(--red);"' : ''}>${m.kind === 'discount' ? `${escapeHtml(m.description)} <span class="subtitle">(${m.discount_percent != null ? qtyText(m.discount_percent) + '% off the total' : money(-m.other_unit_cost) + ' ex GST'})</span>` : `${qtyText(m.quantity)} &times; ${escapeHtml(m.description)}${Number(m.quantity) < 0 ? ' <span class="subtitle">(credit, no stock moved)</span>' : ''}${m.kind === 'prebuild' ? ' <span class="subtitle">(prebuild)</span>' : ''}${m.kind === 'other' ? ' <span class="subtitle">(not from Stock)</span>' : ''}`}</span>
-                ${open && (pricingVisible || m.created_by === user.id) ? `<button type="button" class="secondary var-mat-del" data-id="${m.id}" style="font-size:18px; line-height:1; min-width:40px; min-height:40px; padding:0 10px;" title="Remove" aria-label="Remove">&times;</button>` : ''}
-              </div>`).join('') : `<p class="subtitle" style="margin:0; font-size:12px;">None added yet.</p>`}
-            ${open ? `
-              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-                <button type="button" class="secondary var-mat-add" data-id="${r.id}" style="${btnStyle}">+ Material or prebuild from Stock</button>
-                ${pricingVisible ? `<button type="button" class="secondary var-other-add" data-id="${r.id}" style="${btnStyle}">+ Other item (not in Stock)</button><button type="button" class="secondary var-discount-add" data-id="${r.id}" style="${btnStyle}">+ Discount</button>` : ''}
-              </div>` : ''}
-          </div>`}
-        </div>`;
-      }).join('') : `<p class="subtitle">Nothing logged - no variations on this job so far.</p>`;
-
-      const reload = () => loadVariationEntries(project, pricingVisible);
-      const rowById = (id) => (rows || []).find(r => r.id === id);
-
-      listEl.querySelectorAll('.var-status').forEach(btn => btn.addEventListener('click', async () => {
-        const { error: upErr } = await supabaseClient.from('job_variation_entries')
-          .update({ status: btn.dataset.status, status_changed_by: user.id, status_changed_at: new Date().toISOString() }).eq('id', btn.dataset.id);
-        if (upErr) { alert(friendlyError(upErr)); return; }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-delete').forEach(btn => btn.addEventListener('click', async () => {
-        if (!confirm('Delete this variation? Any Stock materials added to it go back into stock.')) return;
-        btn.disabled = true;
-        try {
-          const { data: { session } } = await supabaseClient.auth.getSession();
-          const res = await fetch('/.netlify/functions/delete-variation', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ id: btn.dataset.id }),
-          });
-          const d = await res.json();
-          if (!res.ok || !d.ok) throw new Error(d.error || 'Could not delete it');
-        } catch (err) { alert(friendlyError(err)); }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-hours-add').forEach(btn => btn.addEventListener('click', async () => {
-        const card = btn.closest('.var-card');
-        const hours = parseFloat(card.querySelector('.var-h-hours').value);
-        if (!(hours > 0)) { alert('Enter the hours worked.'); return; }
-        const staffSel = card.querySelector('.var-h-staff');
-        btn.disabled = true;
-        const { error: hErr } = await supabaseClient.from('job_variation_hours').insert({
-          variation_id: btn.dataset.id, project_id: project.id, staff_id: staffSel ? staffSel.value : user.id,
-          work_date: card.querySelector('.var-h-date').value || today, hours, created_by: user.id,
-        });
-        if (hErr) { alert(friendlyError(hErr)); btn.disabled = false; return; }
-        await logActivity('project', project.id, 'variation_hours_logged', `${hours} hrs logged on variation: ${rowById(btn.dataset.id)?.description || ''}`);
-        await reload();
-      }));
-      listEl.querySelectorAll('.var-hours-del').forEach(btn => btn.addEventListener('click', async () => {
-        const h = (hourRows || []).find(x => x.id === btn.dataset.id);
-        if (!confirm(h ? `Remove ${qtyText(h.hours)} hrs for ${(h.profiles && h.profiles.full_name) || 'Someone'} on ${fmtDate(h.work_date)}?` : 'Remove these hours?')) return;
-        btn.disabled = true;
-        const { error: dErr } = await supabaseClient.from('job_variation_hours').delete().eq('id', btn.dataset.id);
-        if (dErr) { alert('Could not remove the hours: ' + friendlyError(dErr)); btn.disabled = false; return; }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-mat-add').forEach(btn => btn.addEventListener('click', async () => {
-        await loadStockPicker();
-        const picked = await openVariationStockPicker(pricingVisible, false, { credit: pricingVisible }); // the Credit tick, pricing roles (item 136)
-        if (!picked) return;
-        btn.disabled = true;
-        try {
-          // One server step: the row plus, for a Stock material, the Warehouse count (stops at 0 and
-          // logs a correction when the app had fewer). A prebuild is not one Stock item, so nothing comes off.
-          const { error: mErr } = await supabaseClient.rpc('variation_material_add', {
-            p_variation_id: btn.dataset.id, p_kind: picked.kind,
-            p_material_id: picked.kind === 'material' ? picked.id : null,
-            p_prebuild_id: picked.kind === 'prebuild' ? picked.id : null,
-            p_description: picked.name, p_quantity: picked.quantity,
-          });
-          if (mErr) throw mErr;
-          await logActivity('project', project.id, 'variation_materials_added', `${picked.quantity} x ${picked.name} added to variation: ${rowById(btn.dataset.id)?.description || ''}`);
-        } catch (err) {
-          alert(friendlyError(err));
-        }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-mat-del').forEach(btn => btn.addEventListener('click', async () => {
-        const m = (matRows || []).find(x => x.id === btn.dataset.id);
-        if (!confirm(`Remove ${m ? qtyText(m.quantity) + ' x ' + m.description : 'this material'}?${m && m.stock_deducted && m.material_id ? ' It goes back into Warehouse stock.' : ''}`)) return;
-        btn.disabled = true;
-        // Stock goes back on the Warehouse shelf and the row is deleted in one database step, all or nothing.
-        const { error: dErr } = await supabaseClient.rpc('variation_material_delete', { p_id: btn.dataset.id });
-        if (dErr) { alert('Could not remove it, nothing was changed: ' + friendlyError(dErr)); btn.disabled = false; return; }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-discount-add').forEach(btn => btn.addEventListener('click', async () => {
-        await loadStockPicker(); // js/stock-picker.js: openDiscountPrompt
-        const d = await openDiscountPrompt();
-        if (!d) return;
-        const { error: dErr } = await supabaseClient.from('job_variation_materials').insert({
-          variation_id: btn.dataset.id, project_id: project.id, kind: 'discount', quantity: 1,
-          description: d.description, other_unit_cost: d.dollars, discount_percent: d.percent, created_by: user.id,
-        });
-        if (dErr) { alert(friendlyError(dErr)); return; }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-other-add').forEach(btn => btn.addEventListener('click', async () => {
-        await loadStockPicker(); // js/stock-picker.js: the prompt, with its Add to Stock tick
-        const item = await openOneOffItemPrompt(`a variation on ${projectRef(project)}`);
-        if (!item) return;
-        const { error: oErr } = await supabaseClient.from('job_variation_materials').insert({
-          variation_id: btn.dataset.id, project_id: project.id, kind: 'other',
-          description: item.description, quantity: item.quantity, other_unit_cost: item.unitCost, created_by: user.id,
-        });
-        if (oErr) { alert(friendlyError(oErr)); return; }
-        await reload();
-      }));
-
-      // ----- fixed-price variations -----
-      listEl.querySelectorAll('.var-fixed-edit').forEach(btn => btn.addEventListener('click', () => { const row = rowById(btn.dataset.id); openFixedVariationEditor(project, row, row.approval_status === 'approved' ? async () => location.reload() : reload); })); // an approved one changes its stage: the whole job reloads
-      listEl.querySelectorAll('.var-fixed-send').forEach(btn => btn.addEventListener('click', () => sendFixedVariationEmail(project, rowById(btn.dataset.id), reload, btn)));
-      listEl.querySelectorAll('.var-fixed-approve').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'approve', project, entry: rowById(btn.dataset.id), onDone: async () => location.reload() /* the approval adds a stage: the whole job reloads so it can be invoiced */ })));
-      listEl.querySelectorAll('.var-fixed-decline').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'decline', project, entry: rowById(btn.dataset.id), onDone: reload })));
-      wireValidUntil(listEl, project, (key) => ({ kind: 'variation', row: rowById(key) }), reload);
-      const extendParam = new URLSearchParams(window.location.search).get('extend');
-      if (pricingVisible && extendParam && extendParam !== 'quote' && !loadVariationEntries.extendOpened) {
-        const er = rowById(extendParam);
-        if (er && (er.approval_status === 'sent' || (er.approval_status === 'declined' && er.expired))) {
-          loadVariationEntries.extendOpened = true;
-          const vt = document.querySelector('#job-tabs .settings-tab[data-panel="variations"]');
-          if (vt) vt.click();
-          openExtendPanel('variation', project, er, reload);
-        }
-      }
-      listEl.querySelectorAll('.var-fixed-reopen').forEach(btn => btn.addEventListener('click', () => reopenDeclined('variation', btn.dataset.id, reload)));
-      listEl.querySelectorAll('.var-fixed-pdf').forEach(btn => btn.addEventListener('click', () => {
-        const r = rowById(btn.dataset.id);
-        openPdfViewer(r.pdf_path, `${projectRef(project)} - Variation ${r.variation_number || ''}`, { projectId: project.id, folder: 'Variations' });
-      }));
-      listEl.querySelectorAll('.var-fixed-makepdf').forEach(btn => btn.addEventListener('click', async () => {
-        const label = btn.textContent;
-        btn.disabled = true; btn.textContent = 'Making the PDF...';
-        try { await makeVariationPdf(btn.dataset.id); await reload(); }
-        catch (err) { alert(friendlyError(err)); btn.disabled = false; btn.textContent = label; }
-      }));
-      listEl.querySelectorAll('.var-fixed-marksent').forEach(btn => btn.addEventListener('click', async () => {
-        const { error: sErr } = await supabaseClient.from('job_variation_entries').update({ approval_status: 'sent', sent_at: new Date().toISOString() }).eq('id', btn.dataset.id);
-        if (sErr) { alert(friendlyError(sErr)); return; }
-        await logActivity('project', project.id, 'variation_sent', `Variation sent to the client: ${rowById(btn.dataset.id)?.description || ''}`);
-        await reload();
-      }));
-      listEl.querySelectorAll('.var-fixed-withdraw').forEach(btn => btn.addEventListener('click', async () => {
-        if (!confirm('Take this back to a draft? The client cannot sign it until you send it again.')) return;
-        const { error: wErr } = await supabaseClient.from('job_variation_entries').update({ approval_status: 'draft' }).eq('id', btn.dataset.id);
-        if (wErr) { alert(friendlyError(wErr)); return; }
-        await reload();
-      }));
-      listEl.querySelectorAll('.var-fixed-copy').forEach(btn => btn.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(btn.dataset.link); btn.textContent = 'Copied'; } catch (e) { prompt('Copy this link:', btn.dataset.link); }
-      }));
-
-      wireVariationSign(listEl, { project, rowById, reload, openEditor: openFixedVariationEditor, sendEmail: sendFixedVariationEmail }); // js/variation-sign.js (item 147)
-
-      const fixedNewBtn = document.getElementById('var-fixed-new-btn');
-      if (fixedNewBtn && !fixedNewBtn.dataset.wired) {
-        fixedNewBtn.dataset.wired = '1';
-        fixedNewBtn.addEventListener('click', () => openFixedVariationEditor(project, null, reload));
-      }
-
-      const addBtn = document.getElementById('var-add-btn');
-      if (addBtn && !addBtn.dataset.wired) {
-        addBtn.dataset.wired = '1';
-        addBtn.addEventListener('click', async () => {
-          const msg = document.getElementById('var-msg');
-          const description = document.getElementById('var-desc').value.trim();
-          if (!description) { msg.innerHTML = `<div class="error-box">Say what the extra work was.</div>`; return; }
-          addBtn.disabled = true;
-          try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            const res = await fetch('/.netlify/functions/create-variation', {
-              method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-              body: JSON.stringify({
-                projectId: project.id, type: 'do_and_charge', description,
-                workDate: document.getElementById('var-date').value || undefined,
-                notes: document.getElementById('var-materials').value.trim() || undefined,
-                startHours: parseFloat(document.getElementById('var-hours').value) || undefined,
-              }),
-            });
-            const d = await res.json();
-            if (!res.ok || !d.ok) throw new Error(d.error || 'Could not log it');
-            ['var-desc', 'var-hours', 'var-materials'].forEach(id => { document.getElementById(id).value = ''; });
-            msg.innerHTML = `<div class="success-box">Logged as Variation ${d.number}. You can now clock in to it on My Day, and add materials from Stock below.</div>`;
-            await logActivity('project', project.id, 'variation_logged', `Variation ${d.number} logged: ${description}`);
-            await reload();
-          } catch (err) {
-            msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-          }
-          addBtn.disabled = false;
-        });
-      }
-    }
-
-    // The fixed-price variation editor lives in js/variation-fixed-editor.js (backlog item 43), downloaded
-    // the first time it is opened, like the Time tab, so the job page itself stays light.
-    function openFixedVariationEditor(project, entry, onSaved, opts) {
-      if (window.openFixedVariationEditorPanel) return window.openFixedVariationEditorPanel(project, entry, onSaved, opts);
-      const s = document.createElement('script');
-      s.src = '/js/variation-fixed-editor.js?v=7';
-      s.onload = () => window.openFixedVariationEditorPanel(project, entry, onSaved, opts);
-      s.onerror = () => showToast('Could not load the variation editor. Check the connection and try again.', { error: true });
-      document.head.appendChild(s);
     }
 
     // Makes (or remakes) a fixed-price variation's PDF: the variation document from
@@ -7644,6 +6395,7 @@
         await supabaseClient.auth.signOut();
         window.location.href = '/login.html';
       });
+      loadJsOnce('/js/assigned-to.js?v=1', () => typeof mountAssigned === 'function').then(() => assignStaff()).catch(() => {}); // beside the job, so the name is there with it
       const [project, myRole] = await Promise.all([loadProject(), getMyRole(), jobTilesReady()]);
       if (project) render(project, isPricingRole(myRole));
       if (project && isPricingRole(myRole)) sendSm8DepositsToXero(project);
