@@ -28,7 +28,7 @@ Built as Cooper settled it, in place of the first version: the missed 3 times li
 **To switch it on, in this order:**
 
 1. The release goes live (217 to 223 and this). The notice says TEops already asks how the job went, which is only true after that.
-2. The adviser checks the notice email: `policies/Thomson Energy Job Sign-off Records Email.txt` (draft v4). Ask at the same time about the amber line on My Day (223).
+2. The adviser checks the notice email: `policies/Thomson Energy Job Sign-off Records Email.txt` (draft v5, 25 Dec 2026: the personal phone line made clearer, and Cooper is showing it to Jasper). It sits as 11 unsent Gmail drafts in Cooper's mailbox, one per person, Cooper and Jasper included. Ask at the same time about the amber line on My Day (223).
 3. The email goes to each person, who replies to confirm they have read it. The start date is at least 14 days after the last one is sent (15 is safe).
 4. Tell the crew at a Monday meeting, then "start item 182 on <date>" in any chat: `update company_settings set signoff_record_from = '<date>' where id = 1` on production, after the owner's yes.
 
