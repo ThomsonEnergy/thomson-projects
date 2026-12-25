@@ -45,7 +45,9 @@ module.exports = async (page, { base, shot }) => {
   await filled();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForSelector('#job-latest .jl-row');
-  must(await columns() === laptop, `turned back, every card should be where it was: ${laptop} // ${await columns()}`);
+  let back = await columns(); // the cards take a moment to move
+  for (let i = 0; i < 25 && back !== laptop; i++) { await page.waitForTimeout(200); back = await columns(); }
+  must(back === laptop, `turned back, every card should be where it was: ${laptop} // ${back}`);
   await page.setViewportSize({ width: 390, height: 844 });
 
   try {

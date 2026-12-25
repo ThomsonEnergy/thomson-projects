@@ -413,144 +413,6 @@ async function renderPdfThumbnail(url, longEdge = 360) {
   return dataUrl;
 }
 
-// Draws markup-editor shapes (pen, arrow, box, text, plus the plan tools:
-// symbols, schedule, scale, measure, cable - coordinates in the editor's own
-// image pixels, y down) onto a PDF page as real vector graphics. Throws if
-// anything can't be drawn (e.g. text pdf-lib can't encode) so the caller can
-// fall back to flattening that page.
-// `shown` is what renderPdfPageToDataUrl returned for the page ({ width,
-// height, toPdf }): the shapes are placed on the page as it was shown and the
-// whole lot is wrapped in that one transform, so they land where they were
-// drawn even when the page's box does not start at 0,0, is cropped, or is
-// rotated. Without it the page's own media box is used as is.
-function drawShapesOnPdfPage(PDFLib, page, font, shapes, W, H, shown = null) {
-  const { rgb, LineCapStyle } = PDFLib;
-  const { width: pw, height: ph } = shown || page.getSize();
-  const k = pw / W;
-  if (shown && shown.toPdf) {
-    if (!PDFLib.concatTransformationMatrix || !PDFLib.pushGraphicsState) throw new Error('PDF editor cannot place the markup');
-    page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(...shown.toPdf));
-  }
-  try { drawShapesInPageSpace(); } finally { if (shown && shown.toPdf) page.pushOperators(PDFLib.popGraphicsState()); }
-  function drawShapesInPageSpace() {
-  const X = (x) => x * k;
-  const Y = (y) => ph - y * k;
-  const map = { X, Y, k, ph };
-  const col = (hex) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255);
-  const planLoaded = typeof scalePxPerMetre === 'function';
-  const ppm = planLoaded ? scalePxPerMetre(shapes) : null;
-
-  // One piece of text drawn "fill and outline" (a PDF text render mode),
-  // not several offset copies - so searching/selecting the PDF finds the
-  // words once. `size` is in PDF points; (x, baseline y) in PDF points.
-  const outlinedText = (text, x, y, size, hex) => {
-    const c = col(hex);
-    const outline = hex === '#000000' ? rgb(1, 1, 1) : rgb(0, 0, 0);
-    const safe = String(text).replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
-    if (PDFLib.TextRenderingMode && PDFLib.setTextRenderingMode && PDFLib.setStrokingColor && PDFLib.setLineWidth) {
-      page.pushOperators(
-        PDFLib.pushGraphicsState(),
-        PDFLib.setTextRenderingMode(PDFLib.TextRenderingMode.FillAndOutline),
-        PDFLib.setLineWidth(size * 0.07),
-        PDFLib.setStrokingColor(outline),
-      );
-      page.drawText(safe, { x, y, size, font, color: c });
-      page.pushOperators(PDFLib.popGraphicsState());
-    } else {
-      page.drawText(safe, { x, y, size, font, color: c });
-    }
-  };
-  // A centred label at an editor-pixel position.
-  const centredLabel = (text, cx, cy, sizePx, hex) => {
-    const size = sizePx * k;
-    const w = font.widthOfTextAtSize(String(text), size);
-    outlinedText(text, X(cx) - w / 2, Y(cy) - size * 0.35, size, hex);
-  };
-  const midpointOf = (points) => {
-    const half = polylineLength(points) / 2;
-    let acc = 0;
-    for (let i = 1; i < points.length; i++) {
-      const seg = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-      if (acc + seg >= half && seg > 0) {
-        const t = (half - acc) / seg;
-        return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
-      }
-      acc += seg;
-    }
-    return points[0];
-  };
-  const endTicks = (s, c, lw) => {
-    const a = Math.atan2(s.y2 - s.y1, s.x2 - s.x1) + Math.PI / 2;
-    const t = s.width * 2.5;
-    [[s.x1, s.y1], [s.x2, s.y2]].forEach(([x, y]) => {
-      page.drawLine({
-        start: { x: X(x - Math.cos(a) * t), y: Y(y - Math.sin(a) * t) }, end: { x: X(x + Math.cos(a) * t), y: Y(y + Math.sin(a) * t) },
-        thickness: lw, color: c, lineCap: LineCapStyle.Round,
-      });
-    });
-  };
-  const metresText = (px) => {
-    const m = px / ppm;
-    return `${m.toFixed(m < 10 ? 2 : 1)} m`;
-  };
-
-  for (const s of shapes) {
-    const c = col(s.colour);
-    const lw = (s.width || 4) * k;
-    if (s.type === 'pen') {
-      const pts = s.points.length === 1 ? [s.points[0], [s.points[0][0] + 0.01, s.points[0][1]]] : s.points;
-      for (let i = 1; i < pts.length; i++) {
-        page.drawLine({
-          start: { x: X(pts[i - 1][0]), y: Y(pts[i - 1][1]) }, end: { x: X(pts[i][0]), y: Y(pts[i][1]) },
-          thickness: lw, color: c, lineCap: LineCapStyle.Round,
-        });
-      }
-    } else if (s.type === 'box') {
-      const rect = {
-        x: X(Math.min(s.x1, s.x2)), y: Y(Math.max(s.y1, s.y2)),
-        width: Math.abs(s.x2 - s.x1) * k, height: Math.abs(s.y2 - s.y1) * k,
-      };
-      if (s.fill === 1) page.drawRectangle({ ...rect, color: c });
-      else if (s.fill === 2) page.drawRectangle({ ...rect, color: c, opacity: 0.35, borderColor: c, borderWidth: lw, borderOpacity: 1 });
-      else page.drawRectangle({ ...rect, borderColor: c, borderWidth: lw });
-    } else if (s.type === 'arrow') {
-      const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
-      const head = s.width * 5;
-      page.drawLine({ start: { x: X(s.x1), y: Y(s.y1) }, end: { x: X(s.x2), y: Y(s.y2) }, thickness: lw, color: c, lineCap: LineCapStyle.Round });
-      const ax = s.x2 - head * Math.cos(angle - 0.45), ay = s.y2 - head * Math.sin(angle - 0.45);
-      const bx = s.x2 - head * Math.cos(angle + 0.45), by = s.y2 - head * Math.sin(angle + 0.45);
-      // SVG paths are drawn from the top-left and y-down, same as the editor.
-      page.drawSvgPath(`M ${s.x2} ${s.y2} L ${ax} ${ay} L ${bx} ${by} Z`, { x: 0, y: ph, scale: k, color: c, borderWidth: 0 });
-    } else if (s.type === 'text') {
-      const size = Math.round(s.width * 6) * k;
-      outlinedText(s.text, X(s.x1), Y(s.y1) - size * 0.82, size, s.colour);
-    } else if (s.type === 'symbol' && planLoaded) {
-      drawSymbolPdf(PDFLib, page, font, s.symbolId, s.x1, s.y1, s.side, s.colour, Math.max(1.5, s.side * 0.06), map);
-      if (s.label) { const fs = Math.max(11, s.side * 0.42); centredLabel(s.label, s.x1 + s.side / 2, s.y1 + s.side + fs * 0.7, fs, s.colour); }
-    } else if (s.type === 'schedule' && planLoaded && s.rows) {
-      drawSchedulePdf(PDFLib, page, font, s, s.rows, map);
-    } else if ((s.type === 'scale' || s.type === 'measure') && planLoaded) {
-      page.drawLine({ start: { x: X(s.x1), y: Y(s.y1) }, end: { x: X(s.x2), y: Y(s.y2) }, thickness: lw, color: c, lineCap: LineCapStyle.Round });
-      endTicks(s, c, lw);
-      const label = s.type === 'scale' ? `Scale: ${s.metres} m` : (ppm ? metresText(Math.hypot(s.x2 - s.x1, s.y2 - s.y1)) : '?');
-      centredLabel(label, (s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2 - Math.max(14, s.width * 4), Math.max(14, s.width * 4.5), s.colour);
-    } else if (s.type === 'cable' && planLoaded) {
-      for (let i = 1; i < s.points.length; i++) {
-        page.drawLine({
-          start: { x: X(s.points[i - 1][0]), y: Y(s.points[i - 1][1]) }, end: { x: X(s.points[i][0]), y: Y(s.points[i][1]) },
-          thickness: lw, color: c, lineCap: LineCapStyle.Round, dashArray: [lw * 3, lw * 2],
-        });
-      }
-      s.points.forEach(([x, y]) => page.drawCircle({ x: X(x), y: Y(y), size: lw * 0.9, color: c }));
-      if (ppm && s.points.length > 1) {
-        const [mx, my] = midpointOf(s.points);
-        centredLabel(metresText(polylineLength(s.points)), mx, my - Math.max(12, s.width * 3.5), Math.max(13, s.width * 4), s.colour);
-      }
-    }
-  }
-  }
-}
-
 // Pinch to zoom (two fingers), ctrl/cmd + wheel and, when `dragPans` is on, a
 // one-finger or mouse drag to pan, on a scrolling `holder` whose zoomed
 // picture getEl() returns. setZoom(z) applies a level; the helper keeps the
@@ -622,383 +484,52 @@ function wirePinchZoom(holder, getEl, { getZoom, setZoom, min = 1, max = 8, drag
   return { zoomAt, zoomBy };
 }
 
-// Keeps a page sharp however far in (js/pdf-sharp.js). Without it (no signal) the picture is still there.
-function sharpPdf(pdf, pageNumber, holder, pageEl, marked) {
-  loadJsOnce('/js/pdf-sharp.js?v=1', () => typeof sharpenPdfPage === 'function')
-    .then(() => { if (pageEl.isConnected) sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked); }).catch(() => {});
+// Turning the phone keeps what was in the middle of the screen in the middle: call the answer on a resize.
+function keepMiddle(holder, el, applyZoom) {
+  let at = [0.5, 0.5];
+  const middle = () => { const h = holder.getBoundingClientRect(); return [h.left + holder.clientWidth / 2, h.top + holder.clientHeight / 2]; };
+  holder.addEventListener('scroll', () => { const r = el.getBoundingClientRect(), m = middle(); at = [(m[0] - r.left) / r.width, (m[1] - r.top) / r.height]; }, { passive: true });
+  return () => {
+    const [x, y] = at;
+    applyZoom();
+    const r = el.getBoundingClientRect(), m = middle();
+    holder.scrollLeft += r.left + x * r.width - m[0];
+    holder.scrollTop += r.top + y * r.height - m[1];
+  };
 }
 
-// Shared in-app PDF viewer - one place quotes, invoices, documents and signed
-// onboarding documents all show up. Pages are rendered to images (pdf.js)
-// so a PDF looks and behaves like a photo: click through the pages, zoom
-// (buttons, pinch, ctrl + wheel) and - when `opts.projectId` is given - mark
-// a page up with the same editor photos use. "Save markup" either replaces
-// the document that was opened (new file stored, its row pointed at it, the
-// old file removed) or saves a new document with a name of your choosing;
-// untouched pages are kept as they were, marked-up pages get the drawings as
-// vectors over the original page (flattened to a picture only if that fails).
-// opts: { projectId, folder, onSaved, bucket, startPage }. Falls back to the
-// browser's own PDF viewer in an iframe if pdf.js can't be loaded.
-async function openPdfViewer(path, title, opts = {}) {
-  ensureDarkOverlayStyles();
-  const overlay = document.createElement('div');
-  overlay.className = 'te-dark-overlay te-sideways';
-  overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:300; display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px;';
-  overlay.innerHTML = `<p style="color:#fff;">Loading...</p>`;
-  document.body.appendChild(overlay);
-  const close = () => overlay.remove();
-
-  let signedUrl, bytes, pdf;
-  try {
-    signedUrl = await getSignedDocUrl(path, opts.bucket);
-    const [pdfjs, res] = await Promise.all([loadPdfJs(), fetch(signedUrl)]);
-    if (!res.ok) throw new Error('Could not load the PDF');
-    bytes = new Uint8Array(await res.arrayBuffer());
-    pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
-  } catch (err) {
-    // pdf.js unavailable (offline CDN, etc.) - the browser's own viewer
-    // still shows the document, just without page images or markup.
-    if (signedUrl) {
-      overlay.className = '';
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; z-index:300; padding:16px;';
-      overlay.innerHTML = `
-        <div class="card" style="max-width:900px; width:100%; height:90vh; display:flex; flex-direction:column; padding:0; overflow:hidden;">
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--border); flex-shrink:0;">
-            <strong>${escapeHtml(title || 'Document')}</strong>
-            <button type="button" class="secondary" id="pdf-fallback-close" style="font-size:12px; padding:6px 10px;">Close</button>
-          </div>
-          <iframe src="${signedUrl}" style="flex:1; width:100%; border:none;"></iframe>
-        </div>`;
-      overlay.querySelector('#pdf-fallback-close').addEventListener('click', close);
-      overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-    } else {
-      overlay.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div><button type="button" id="pdf-err-close">Close</button>`;
-      overlay.querySelector('#pdf-err-close').addEventListener('click', close);
-    }
-    return;
-  }
-
-  const pageCount = pdf.numPages;
-  const canMarkup = !!opts.projectId;
-  // Page names (Lighting plan, Power plan...) live on the document's row in
-  // project_documents. A PDF with no row there (a generated quote/invoice)
-  // simply has no names and can't be renamed.
-  let docRowId = null;
-  let pageNames = [];
-  let planSummary = null; // what's already marked up on this document (see mergePlanSummary)
-  try {
-    const { data: docRow } = await supabaseClient.from('project_documents').select('id, page_names, plan_summary').eq('file_path', path).maybeSingle();
-    if (docRow) { docRowId = docRow.id; pageNames = Array.isArray(docRow.page_names) ? docRow.page_names.slice() : []; planSummary = docRow.plan_summary || null; }
-  } catch { /* names are a nicety - the viewer works without them */ }
-  const pageLabel = (i) => pageNames[i] || `Page ${i + 1}`;
-  const rendered = {};            // pageIndex -> { dataUrl, width, height }
-  const annotated = new Map();    // pageIndex -> { blob (flattened JPEG), shapes, width, height }
-  const annotatedUrls = new Map(); // pageIndex -> object URL of that blob (for display only)
-  let index = Math.min(Math.max(0, parseInt(opts.startPage, 10) || 0), pageCount - 1);
-  let zoom = 1; // 1 = the page fitted to the screen; kept while paging
-
-  async function pageImage(i) {
-    if (!rendered[i]) rendered[i] = await renderPdfPageToDataUrl(pdf, i + 1, 1800);
-    return { url: annotatedUrls.has(i) ? annotatedUrls.get(i) : rendered[i].dataUrl };
-  }
-
-  // Copies one page of this PDF into a NEW PDF, once per name given - the
-  // builder's blank electrical page becomes a Lighting, a Power and a Cable
-  // paths page, each ready to mark up. The original is untouched; the new
-  // document lands in the job's Plans folder and opens straight away.
-  function openPlanPagesDialog() {
-    const baseName = String(title || 'Plan').replace(/\.pdf$/i, '');
-    const dlg = document.createElement('div');
-    dlg.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:350; display:flex; align-items:center; justify-content:center; padding:16px;';
-    const rowHtml = (name) => `<div class="pp-row" style="display:flex; gap:6px; margin-bottom:6px;"><input class="pp-name" value="${escapeHtml(name)}" style="flex:1; margin:0;" /><button type="button" class="secondary pp-remove" style="padding:6px 10px;">&times;</button></div>`;
-    dlg.innerHTML = `
-      <div class="card" style="max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
-        <h2>Copy a page into plan pages</h2>
-        <p class="subtitle" style="margin-bottom:10px;">Makes a new PDF with one copy of the chosen page for each name below - e.g. the blank electrical page, once each for lighting, power and cable paths. The original stays as it is.</p>
-        <label style="margin-top:0;">Page to copy (1-${pageCount})</label>
-        <input id="pp-page" type="number" min="1" max="${pageCount}" value="${index + 1}" />
-        <label>One copy for each</label>
-        <div id="pp-list">${['Lighting plan', 'Power plan', 'Cable paths'].map(rowHtml).join('')}</div>
-        <button type="button" class="secondary" id="pp-add" style="font-size:12px; padding:6px 10px;">+ Add another page</button>
-        <label style="display:flex; align-items:center; gap:8px; font-weight:400;"><input type="checkbox" id="pp-title" checked style="width:auto;" /> Print the name at the top of each page</label>
-        <label>Save as</label>
-        <input id="pp-save-name" value="${escapeHtml(baseName)} - Electrical plans" />
-        <div id="pp-msg"></div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button type="button" id="pp-go">Create plan pages</button>
-          <button type="button" class="secondary" id="pp-cancel">Cancel</button>
-        </div>
-      </div>`;
-    document.body.appendChild(dlg);
-    const wireRemove = () => dlg.querySelectorAll('.pp-remove').forEach(b => { b.onclick = () => b.closest('.pp-row').remove(); });
-    wireRemove();
-    dlg.querySelector('#pp-add').addEventListener('click', () => {
-      dlg.querySelector('#pp-list').insertAdjacentHTML('beforeend', rowHtml(''));
-      wireRemove();
-    });
-    dlg.querySelector('#pp-cancel').addEventListener('click', () => dlg.remove());
-    dlg.querySelector('#pp-go').addEventListener('click', async () => {
-      const msgEl = dlg.querySelector('#pp-msg');
-      const goBtn = dlg.querySelector('#pp-go');
-      const pageNum = parseInt(dlg.querySelector('#pp-page').value, 10);
-      const names = [...dlg.querySelectorAll('.pp-name')].map(i => i.value.trim()).filter(Boolean);
-      const saveName = dlg.querySelector('#pp-save-name').value.trim();
-      if (!(pageNum >= 1 && pageNum <= pageCount)) { msgEl.innerHTML = `<div class="error-box">Pick a page between 1 and ${pageCount}.</div>`; return; }
-      if (!names.length) { msgEl.innerHTML = `<div class="error-box">Add at least one page name.</div>`; return; }
-      if (!saveName) { msgEl.innerHTML = `<div class="error-box">Give the new PDF a name.</div>`; return; }
-      goBtn.disabled = true; goBtn.textContent = 'Creating...'; msgEl.innerHTML = '';
-      try {
-        const PDFLib = await loadPdfLib();
-        const src = await PDFLib.PDFDocument.load(bytes);
-        const out = await PDFLib.PDFDocument.create();
-        const font = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
-        const printTitle = dlg.querySelector('#pp-title').checked;
-        for (const name of names) {
-          const [copy] = await out.copyPages(src, [pageNum - 1]);
-          const page = out.addPage(copy);
-          if (printTitle) {
-            const { height } = page.getSize();
-            page.drawText(name.toUpperCase().replace(/[^\x20-\x7E\xA0-\xFF]/g, '?'), { x: 28, y: height - 40, size: 20, font, color: PDFLib.rgb(0, 0, 0) });
-          }
-        }
-        const outBytes = await out.save();
-        const { data: { user } } = await supabaseClient.auth.getUser();
-        const outPath = `documents/${opts.projectId}/${Date.now()}-plan-pages.pdf`;
-        const { error: upErr } = await supabaseClient.storage.from('project-documents').upload(outPath, new Blob([outBytes], { type: 'application/pdf' }), { contentType: 'application/pdf' });
-        if (upErr) throw upErr;
-        const fileName = `${saveName.replace(/\.pdf$/i, '')}.pdf`;
-        const { error: insErr } = await supabaseClient.from('project_documents').insert({
-          project_id: opts.projectId, folder: 'Plans', file_path: outPath, file_name: fileName, mime_type: 'application/pdf', uploaded_by: user.id,
-          page_names: names,
-        });
-        if (insErr) throw insErr;
-        dlg.remove();
-        annotatedUrls.forEach(u => URL.revokeObjectURL(u));
-        close();
-        if (opts.onSaved) opts.onSaved();
-        openPdfViewer(outPath, fileName, { ...opts, folder: 'Plans' });
-      } catch (err) {
-        msgEl.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
-        goBtn.disabled = false; goBtn.textContent = 'Create plan pages';
-      }
-    });
-  }
-
-  async function render() {
-    overlay.innerHTML = `
-      <div class="te-side" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; color:#fff; width:100%;">
-        <strong style="margin-right:8px;">${escapeHtml(title || 'Document')}</strong>
-        ${pageCount > 1 ? `<button type="button" class="secondary" id="pv-prev" style="padding:6px 12px;">&larr;</button><span>${escapeHtml(pageLabel(index))} (${index + 1} / ${pageCount})</span><button type="button" class="secondary" id="pv-next" style="padding:6px 12px;">&rarr;</button>` : `<span>${escapeHtml(pageLabel(index))}</span>`}
-        ${docRowId ? `<button type="button" class="secondary" id="pv-rename" style="padding:6px 12px;">Rename page</button>` : ''}
-        ${canMarkup ? `<button type="button" id="pv-markup" style="padding:6px 12px;">Mark up this page</button>` : ''}
-        ${canMarkup ? `<button type="button" class="secondary" id="pv-planpages" style="padding:6px 12px;">Copy page into plan pages</button>` : ''}
-        ${canMarkup && annotated.size ? `<button type="button" id="pv-save" style="padding:6px 12px;">Save markup (${annotated.size} page${annotated.size === 1 ? '' : 's'})</button>` : ''}
-        <span style="display:inline-flex; gap:4px; align-items:center;">
-          <button type="button" class="secondary" id="pv-zoom-out" aria-label="Zoom out" style="padding:6px 12px;">&minus;</button>
-          <button type="button" class="secondary" id="pv-zoom-fit" style="padding:6px 10px; font-size:12px; min-width:52px;">${Math.round(zoom * 100)}%</button>
-          <button type="button" class="secondary" id="pv-zoom-in" aria-label="Zoom in" style="padding:6px 12px;">+</button>
-        </span>
-        <a id="pv-download" class="link-quiet" href="${signedUrl}" target="_blank" style="color:#fff; font-size:13px;">Download original</a>
-        <button type="button" class="secondary" id="pv-close" style="padding:6px 12px;">Close</button>
-      </div>
-      ${pageCount > 1 && pageNames.some(Boolean) ? `<div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">${Array.from({ length: pageCount }, (_, i) => `<button type="button" class="secondary pv-tab" data-i="${i}" style="padding:5px 12px; font-size:12px; ${i === index ? 'outline:2px solid #fff;' : ''}">${escapeHtml(pageLabel(i))}</button>`).join('')}</div>` : ''}
-      <div id="pv-msg" style="color:#fca5a5; font-size:12px; min-height:14px;"></div>
-      <div id="pv-holder" class="te-page" style="flex:1; min-height:0; width:100%; overflow:auto; display:flex; touch-action:none; overscroll-behavior:contain; cursor:grab;">
-        <p id="pv-loading" style="color:#fff; margin:0 auto;">Rendering page...</p>
-      </div>`;
-    overlay.querySelector('#pv-close').addEventListener('click', close);
-    if (pageCount > 1) {
-      overlay.querySelector('#pv-prev').addEventListener('click', () => { index = (index - 1 + pageCount) % pageCount; render(); });
-      overlay.querySelector('#pv-next').addEventListener('click', () => { index = (index + 1) % pageCount; render(); });
-    }
-
-    const img = await pageImage(index);
-    const holder = overlay.querySelector('#pv-loading') && overlay.querySelector('#pv-loading').parentElement;
-    if (!holder) return; // navigated away / closed while rendering
-    // At 100% the page fits the space (contain); zoomed in, its width is that
-    // fitted width times the zoom and the holder scrolls. margin:auto (not
-    // justify-content) centres a small page without clipping a big one's left edge.
-    holder.innerHTML = `<img id="pv-page" src="${img.url}" draggable="false" style="flex:none; max-width:100%; max-height:100%; object-fit:contain; background:#fff; border-radius:4px; align-self:flex-start; margin:0 auto; user-select:none; -webkit-user-drag:none;" />`;
-    const pageEl = holder.querySelector('#pv-page');
-    const fitWidth = () => {
-      const iw = pageEl.naturalWidth || 1, ih = pageEl.naturalHeight || 1;
-      return Math.min(holder.clientWidth, holder.clientHeight * iw / ih, iw);
-    };
-    const applyZoom = () => {
-      if (zoom <= 1) { zoom = 1; pageEl.style.width = ''; pageEl.style.maxWidth = '100%'; pageEl.style.maxHeight = '100%'; }
-      else { pageEl.style.maxWidth = 'none'; pageEl.style.maxHeight = 'none'; pageEl.style.width = `${Math.round(fitWidth() * zoom)}px`; }
-      const fitBtn = overlay.querySelector('#pv-zoom-fit');
-      if (fitBtn) fitBtn.textContent = `${Math.round(zoom * 100)}%`;
-    };
-    if (pageEl.complete && pageEl.naturalWidth) applyZoom(); else pageEl.addEventListener('load', applyZoom, { once: true });
-    const zoomer = wirePinchZoom(holder, () => pageEl, { getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 20, dragPans: true });
-    sharpPdf(pdf, index + 1, holder, pageEl, annotated.get(index));
-    overlay.querySelector('#pv-zoom-in').addEventListener('click', () => zoomer.zoomBy(1.5));
-    overlay.querySelector('#pv-zoom-out').addEventListener('click', () => zoomer.zoomBy(1 / 1.5));
-    overlay.querySelector('#pv-zoom-fit').addEventListener('click', () => { zoom = 1; applyZoom(); });
-
-    overlay.querySelectorAll('.pv-tab').forEach(b => b.addEventListener('click', () => { index = parseInt(b.dataset.i, 10); render(); }));
-    const renameBtn = overlay.querySelector('#pv-rename');
-    if (renameBtn) renameBtn.addEventListener('click', async () => {
-      const name = window.prompt('Name for this page (e.g. Lighting plan):', pageNames[index] || '');
-      if (name === null) return;
-      const next = Array.from({ length: pageCount }, (_, i) => pageNames[i] || '');
-      next[index] = name.trim();
-      const { error: renameErr } = await supabaseClient.from('project_documents').update({ page_names: next.some(Boolean) ? next : null }).eq('id', docRowId);
-      if (renameErr) { overlay.querySelector('#pv-msg').textContent = `Could not save the name: ${renameErr.message}`; return; }
-      pageNames = next;
-      render();
-    });
-    const planBtn = overlay.querySelector('#pv-planpages');
-    if (planBtn) planBtn.addEventListener('click', openPlanPagesDialog);
-    const markupBtn = overlay.querySelector('#pv-markup');
-    if (markupBtn) {
-      markupBtn.addEventListener('click', async () => {
-        // Always starts from the clean page with any earlier shapes reloaded,
-        // so a page can be edited again rather than drawn over a flattened copy.
-        const pageIndex = index;
-        const prev = annotated.get(pageIndex);
-        // Plan tools (symbol schedule, cable lengths, scale) work across a
-        // document's pages: an "all pages" schedule adds up the other
-        // marked-up pages, and a scale set on one page is offered to the rest.
-        const others = [...annotated.entries()].filter(([i]) => i !== pageIndex).map(([, a]) => a);
-        const planExtra = typeof summariseMarkup === 'function' ? {
-          otherSummaries: others.map(a => summariseMarkup(a.shapes)),
-          inheritedScale: (others.map(a => a.shapes.find(sh => sh.type === 'scale')).find(Boolean)) || null,
-        } : {};
-        planExtra.saveLabel = 'Done, back to the document';
-        planExtra.page = { pdf, number: pageIndex + 1 };
-        markupBtn.disabled = true; markupBtn.textContent = 'Opening...';
-        const big = await renderPdfPageToDataUrl(pdf, pageIndex + 1, 2560).catch(() => rendered[pageIndex]);
-        if (!overlay.isConnected || index !== pageIndex) return; // closed, or on another page, while it was drawn
-        markupBtn.disabled = false; markupBtn.textContent = 'Mark up this page';
-        openPhotoMarkup(big.dataUrl, async (blob, shapes, size) => {
-          if (annotatedUrls.has(pageIndex)) URL.revokeObjectURL(annotatedUrls.get(pageIndex));
-          annotated.set(pageIndex, { blob, shapes, width: size.width, height: size.height, paintMarks: size.paintMarks });
-          annotatedUrls.set(pageIndex, URL.createObjectURL(blob));
-          render();
-        }, prev ? prev.shapes : null, planExtra);
-      });
-    }
-    const saveBtn = overlay.querySelector('#pv-save');
-    if (saveBtn) saveBtn.addEventListener('click', openSaveDialog);
-  }
-
-  // Builds the marked-up PDF: untouched pages as they were, each marked-up
-  // page with its drawings laid over the ORIGINAL page as vector shapes (text
-  // stays selectable, file stays small), placed with the renderer's own
-  // page transform so they sit exactly where they were drawn. Only if that
-  // fails is the page swapped for the flattened picture.
-  async function buildMarkedUpPdf() {
-    const PDFLib = await loadPdfLib();
-    const doc = await PDFLib.PDFDocument.load(bytes);
-    const font = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-    for (const [i, a] of annotated) {
-      if (!rendered[i]) rendered[i] = await renderPdfPageToDataUrl(pdf, i + 1, 1800);
-      const { width, height } = rendered[i];
-      const page = doc.getPage(i);
-      let drawn = false;
-      try { drawShapesOnPdfPage(PDFLib, page, font, a.shapes, a.width, a.height, rendered[i]); drawn = true; }
-      catch (shapeErr) { console.warn('Could not draw markup as vectors, flattening this page instead:', shapeErr.message); }
-      if (!drawn) {
-        const jpg = await doc.embedJpg(await a.blob.arrayBuffer());
-        doc.insertPage(i, [width, height]).drawImage(jpg, { x: 0, y: 0, width, height });
-        doc.removePage(i + 1);
-      }
-    }
-    return doc.save();
-  }
-
-  // Save markup: replace the document that was opened (keeps its name and
-  // tile; the new file is stored, the row pointed at it and the old file
-  // removed) or save a new document with a name of your choosing. Either
-  // way the saved document opens straight back up on the same page.
-  function openSaveDialog() {
-    const cleanTitle = String(title || 'Document').replace(/\.pdf$/i, '').replace(/(\s*\(marked up\)|\s*-\s*marked up(\s+\d+)?)+$/i, '').trim() || 'Document';
-    const suggested = `${cleanTitle} - marked up` === String(title || '').replace(/\.pdf$/i, '').trim() ? `${cleanTitle} - marked up 2` : `${cleanTitle} - marked up`;
-    const canReplace = !!docRowId;
-    const dlg = document.createElement('div');
-    dlg.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:350; display:flex; align-items:center; justify-content:center; padding:16px;';
-    dlg.innerHTML = `
-      <div class="card" style="max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
-        <h2>Save markup</h2>
-        <p class="subtitle" style="margin-bottom:10px;">${annotated.size} page${annotated.size === 1 ? '' : 's'} marked up. The drawings are kept as part of the PDF.</p>
-        ${canReplace ? `<label style="display:flex; align-items:flex-start; gap:8px; font-weight:400; margin-top:0;"><input type="radio" name="pv-save-how" value="replace" checked style="width:auto; margin-top:3px;" /> <span><strong>Replace this document</strong><br /><span class="subtitle">${escapeHtml(title || 'Document')} is updated in place.</span></span></label>` : ''}
-        <label style="display:flex; align-items:flex-start; gap:8px; font-weight:400; margin-top:${canReplace ? '8px' : '0'};"><input type="radio" name="pv-save-how" value="new" ${canReplace ? '' : 'checked'} style="width:auto; margin-top:3px;" /> <span><strong>Save as a new document</strong><br /><span class="subtitle">The one you opened stays as it is.</span></span></label>
-        <div id="pv-save-new" style="margin-top:8px; ${canReplace ? 'display:none;' : ''}">
-          <label>Name</label>
-          <input id="pv-save-name" value="${escapeHtml(suggested)}" />
-        </div>
-        <div id="pv-save-msg"></div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button type="button" id="pv-save-go">Save</button>
-          <button type="button" class="secondary" id="pv-save-cancel">Cancel</button>
-        </div>
-      </div>`;
-    document.body.appendChild(dlg);
-    const how = () => (dlg.querySelector('input[name="pv-save-how"]:checked') || {}).value || 'new';
-    dlg.querySelectorAll('input[name="pv-save-how"]').forEach(r => r.addEventListener('change', () => { dlg.querySelector('#pv-save-new').style.display = how() === 'new' ? '' : 'none'; }));
-    dlg.querySelector('#pv-save-cancel').addEventListener('click', () => dlg.remove());
-    dlg.querySelector('#pv-save-go').addEventListener('click', async () => {
-      const msgEl = dlg.querySelector('#pv-save-msg');
-      const goBtn = dlg.querySelector('#pv-save-go');
-      const replace = how() === 'replace' && canReplace;
-      const newName = dlg.querySelector('#pv-save-name').value.trim().replace(/\.pdf$/i, '');
-      if (!replace && !newName) { msgEl.innerHTML = '<div class="error-box">Give the new document a name.</div>'; return; }
-      goBtn.disabled = true; goBtn.textContent = 'Saving...'; msgEl.innerHTML = '';
-      try {
-        const outBytes = await buildMarkedUpPdf();
-        const { data: { user } } = await supabaseClient.auth.getUser();
-        const outPath = `documents/${opts.projectId}/${Date.now()}-marked-up.pdf`;
-        const { error: upErr } = await supabaseClient.storage.from('project-documents').upload(outPath, new Blob([outBytes], { type: 'application/pdf' }), { contentType: 'application/pdf' });
-        if (upErr) throw upErr;
-        // Counts of what's now marked up, so the job/quote can export a
-        // schedule PDF later (carries forward what was already on the plan).
-        const summary = (() => {
-          if (typeof mergePlanSummary !== 'function') return planSummary;
-          const merged = mergePlanSummary(planSummary, annotated);
-          return planSummaryIsEmpty(merged) ? null : merged;
-        })();
-        const names = pageNames.some(Boolean) ? pageNames : null;
-        let savedTitle = title;
-        if (replace) {
-          const { data: updated, error: updErr } = await supabaseClient.from('project_documents')
-            .update({ file_path: outPath, page_names: names, plan_summary: summary }).eq('id', docRowId).select('id, file_name');
-          if (updErr) throw updErr;
-          if (!updated || !updated.length) throw new Error('Could not update the document. Refresh and try again.');
-          savedTitle = updated[0].file_name || title;
-          // A leftover file is harmless; the row no longer points at it.
-          await supabaseClient.storage.from('project-documents').remove([path]).catch(() => {});
-        } else {
-          savedTitle = `${newName}.pdf`;
-          const { error: insErr } = await supabaseClient.from('project_documents').insert({
-            project_id: opts.projectId, folder: opts.folder || 'Marked up', file_path: outPath,
-            file_name: savedTitle, mime_type: 'application/pdf', uploaded_by: user.id,
-            page_names: names, plan_summary: summary,
-          });
-          if (insErr) throw insErr;
-        }
-        dlg.remove();
-        annotatedUrls.forEach(u => URL.revokeObjectURL(u));
-        close();
-        if (opts.onSaved) opts.onSaved();
-        if (typeof showToast === 'function') showToast(replace ? `Saved over ${savedTitle}` : `Saved as ${savedTitle}`);
-        openPdfViewer(outPath, savedTitle, { ...opts, startPage: index });
-      } catch (err) {
-        msgEl.innerHTML = `<div class="error-box">Could not save: ${escapeHtml(err.message)}</div>`;
-        goBtn.disabled = false; goBtn.textContent = 'Save';
-      }
-    });
-  }
-
-  document.addEventListener('keydown', function onKey(e) {
-    if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
-    if (document.querySelector('.photo-markup-overlay')) return; // markup editor is on top
-    if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
-    else if (e.key === 'ArrowLeft' && pageCount > 1) { index = (index - 1 + pageCount) % pageCount; render(); }
-    else if (e.key === 'ArrowRight' && pageCount > 1) { index = (index + 1) % pageCount; render(); }
+// A drawing kept on this phone until Done has saved it, so a call, a flat battery or a wrong tap never loses it.
+// key: what is drawn on (a document's id or a file's path, with #page for a PDF). Gone after 30 days. A mark that is
+// already on the saved page carries `saved`; `sameOpen`: those are still in the caller's hands, not only on the page.
+const markupDraft = {
+  name: (key) => `teops-markup:${key}`,
+  read(key, sameOpen = false) {
+    try {
+      const d = JSON.parse(localStorage.getItem(this.name(key)) || 'null');
+      return d && Date.now() - d.at < 30 * 864e5 && (sameOpen || d.shapes.some((sh) => !sh.saved)) ? d : null;
+    } catch { return null; }
+  },
+  write(key, shapes, width) { try { localStorage.setItem(this.name(key), JSON.stringify({ at: Date.now(), width, shapes })); } catch { /* the phone is full: the drawing is still on screen */ } },
+  move(from, to) { const d = from !== to && this.read(from, true); if (d) { this.write(to, d.shapes, d.width); this.clear(from); } },
+  clear(key) { try { localStorage.removeItem(this.name(key)); } catch { /* nothing kept */ } },
+};
+// Fetches a page part's stylesheet once, and waits for it.
+function loadCssOnce(href) {
+  if (document.querySelector(`link[href="${href}"]`)) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
+    l.onload = ok;
+    l.onerror = () => { l.remove(); fail(new Error('Could not load part of the app.')); };
+    document.head.appendChild(l);
   });
-  render();
+}
+const markUpFiles = (src, isLoaded) => Promise.all([loadCssOnce('/css/mark-up.css?v=1'), loadJsOnce(src, isLoaded)]);
+// The one PDF viewer: quotes, invoices, documents and signed papers (js/pdf-viewer.js, fetched when it is first used).
+// opts: { projectId (can be marked up, the copy goes on this job), folder, onSaved, bucket, startPage }
+async function openPdfViewer(...args) {
+  try { await markUpFiles('/js/pdf-viewer.js?v=1', () => typeof showPdf === 'function'); }
+  catch { showToast('The PDF could not open. Check your signal and try again.', { error: true }); return; }
+  await showPdf(...args);
 }
 
 // Resizes/re-encodes an image client-side before upload, so a multi-MB
@@ -1264,7 +795,6 @@ function supaImageVariant(url, width = 1200, quality = 70) {
 // background whatever the app theme is, so the theme's own button/input
 // colours (dark text on a light theme) vanish there. This gives everything
 // inside them their own readable colours.
-const PHONE_SIDEWAYS = '(orientation: landscape) and (max-height: 500px)';
 function ensureDarkOverlayStyles() {
   if (document.getElementById('te-dark-overlay-styles')) return;
   const style = document.createElement('style');
@@ -1276,16 +806,6 @@ function ensureDarkOverlayStyles() {
     .te-dark-overlay input, .te-dark-overlay select { background:#0f172a !important; color:#f8fafc !important; border:1px solid #64748b !important; }
     .te-dark-overlay input::placeholder { color:#94a3b8; }
     .te-dark-overlay label, .te-dark-overlay .subtitle { color:#e2e8f0 !important; }
-    @media ${PHONE_SIDEWAYS} {
-      .te-sideways:has(.te-side) { display:grid !important; grid-template:minmax(0, 1fr) auto auto / 232px minmax(0, 1fr); gap:6px 10px !important; overflow:hidden !important;
-        padding:8px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important; }
-      .te-sideways > * { grid-column:1; }
-      .te-sideways > .te-side { grid-row:1; display:flex !important; flex-flow:row wrap; align-content:flex-start; justify-content:center; gap:8px; width:auto !important; height:100%; overflow-y:auto; }
-      .te-sideways > .te-page { grid-area:1 / 2 / -1 / -1; place-self:center; max-width:100% !important; }
-      .te-sideways > #pv-holder { place-self:stretch; }
-      .te-sideways > .te-foot { justify-content:center; }
-      .te-sideways > .te-foot button { padding:8px 10px; font-size:13px; }
-    }
   `;
   document.head.appendChild(style);
 }
@@ -1430,8 +950,8 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
 
 // Mark up a photo or a PDF page: the editor is its own file, js/photo-markup.js, fetched when it is first used.
 async function openPhotoMarkup(...args) {
-  try { await loadJsOnce('/js/photo-markup.js?v=1', () => typeof drawOnPhoto === 'function'); }
-  catch { showToast('Mark up could not open. Check your signal and try again.'); return; }
+  try { await markUpFiles('/js/photo-markup.js?v=2', () => typeof drawOnPhoto === 'function'); }
+  catch { showToast('Mark up could not open. Check your signal and try again.', { error: true }); return; }
   await drawOnPhoto(...args);
 }
 

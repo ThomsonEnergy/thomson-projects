@@ -3,8 +3,8 @@
 // screen's full resolution, and lays it over the picture. The picture shows until the sharp part is ready.
 //   sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked)   holder scrolls, pageEl is the page's picture in it
 // `marked` is a page's markup not saved yet ({ width, paintMarks }), drawn again on top just as sharp. The
-// markup editor uses this under its own drawing canvas. Follows zoom and scroll by itself and stops when the
-// page is closed or changed. Reads and writes no tables.
+// markup editor uses this under its own drawing canvas. Follows zoom and scroll by itself, stops when the
+// page is closed, and returns what stops it sooner. Reads and writes no tables.
 function sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked) {
   const MOST = 12e6; // pixels in one drawing: an iPhone gives up on a canvas over 16.7 million
   let sharp = null, task = null, timer = null, turn = 0;
@@ -57,4 +57,6 @@ function sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked) {
   });
   sizes.observe(pageEl);
   sizes.observe(holder);
+  soon();
+  return () => { turn++; clearTimeout(timer); sizes.disconnect(); holder.removeEventListener('scroll', soon); clear(); };
 }
