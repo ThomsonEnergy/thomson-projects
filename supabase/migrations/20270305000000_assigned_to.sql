@@ -12,26 +12,33 @@
 --   * next_step_person: read as a column (projects?select=*,next_step_person). The one place that
 --     works out the real person: assigned_to while that person is active and Admin, Finance or Sales,
 --     else bookings_owner(). Someone who leaves: theirs count as the bookings owner's.
---   * projects_zz_next_step (trigger): a new quote or job starts on its quote's person, else on
---     whoever made it. A job that moves INTO Ready to Book or Job Not Complete goes to bookings; a
---     hand over made after that stays until the next such move. It tells nobody. The name matters:
---     triggers run in name order and this one has to come after aaa_guard_projects_writes (or a
---     field login finishing a job would be refused for changing the column), on_project_stage_change
---     (the job number), projects_job_booked_gate and projects_stage_rules (they change the stage).
+--   * projects_zz_next_step (trigger): a new quote or job starts on its quote's person (the main
+--     quote's, when the job came from an alternative option), else on whoever made it. A job that
+--     moves INTO Ready to Book or Job Not Complete goes to bookings, and a hand over made after that
+--     stays until the next such move. One move is left alone: a booking that is undone (Job Booked
+--     back to Ready to Book) on a job a person handed over stays theirs. It tells nobody. The name
+--     matters: triggers run in name order and this one has to come after aaa_guard_projects_writes
+--     (or a field login finishing a job would be refused for changing the column),
+--     on_project_stage_change (the job number), projects_job_booked_gate and projects_stage_rules
+--     (they change the stage).
 --   * assign_project(project, person, note): the hand over, by Admin, Finance or Sales. Saves it,
 --     puts the note in the feed as an ordinary post (no tag), writes one Activity line and tells
---     the person (notification kind 'assigned', in the bell like any new kind).
+--     the person (notification kind 'assigned', in the bell like any new kind). A job waiting to be
+--     booked that is handed to the bookings owner is saved as empty, so it stays with whoever owns
+--     bookings.
 --   * my_next_steps(): Home > Needs attention (js/home-attention.js), for the person asking. Draft
 --     quotes and jobs to book with who has each, business days waiting and whether that is past the
 --     days quiet limit in Settings. While the bookings owner is on approved full-day leave the cover
---     sees the jobs to book: nothing is moved, it is only who sees them. Crew get the not complete
---     jobs they clocked time on.
+--     sees the jobs to book: nothing is moved, it is only who sees them (person_id is whose list it
+--     is on today, holder_id who really has it). A job signed off Not complete again on a later
+--     visit counts from that sign-off. Crew get the not complete jobs they clocked time on.
 --   * Once, when the column is added: every quote and job starts on whoever made it (a job on its
 --     quote's person), and jobs now at Ready to Book or Job Not Complete on bookings. No Activity
 --     line, no notification, no other column touched.
 -- No policy changes: projects and company_settings keep theirs, and both are granted by table, so
 -- the new columns read and write as the rest of the row does. No price, pay or stock.
--- Safe to run twice: the once-only part runs only when the column is new.
+-- Safe to run twice: the once-only part runs only when the column is new, and my_next_steps is
+-- dropped and made again (its columns changed while this was being built).
 
 -- Adding a column that points at another table locks both for a moment. Give up rather than queue
 -- behind something slow (run it again: every step is safe to repeat).
@@ -54,7 +61,9 @@ begin
     from (
       select j.id, coalesce(qp.id, jp.id) as person
         from public.projects j
-        left join public.projects q on q.id = j.source_quote_id
+        left join public.projects o on o.id = j.source_quote_id
+        -- a job made from an alternative option (item 133) goes with the main quote's person
+        left join public.projects q on q.id = coalesce(o.alternative_of, o.id)
         left join public.profiles qp on qp.id = q.created_by and qp.active and qp.role in ('admin', 'finance', 'sales')
         left join public.profiles jp on jp.id = j.created_by and jp.active and jp.role in ('admin', 'finance', 'sales')
        where not (j.job_number is not null and j.pipeline_stage in ('ready_to_book', 'job_not_complete'))
@@ -83,7 +92,8 @@ create index if not exists company_settings_bookings_owner_id_idx on public.comp
 create index if not exists company_settings_bookings_cover_id_idx on public.company_settings (bookings_cover_id);
 
 -- ---------- who owns bookings ----------
--- Runs as the person asking: every logged-in person can read company_settings and who is active.
+-- Runs as the person asking (every logged-in person can read company_settings and who is active),
+-- or as the function that calls it.
 create or replace function public.bookings_owner()
 returns uuid
 language sql
@@ -101,16 +111,34 @@ revoke execute on function public.bookings_owner() from public, anon;
 grant execute on function public.bookings_owner() to authenticated;
 
 -- read as a column: projects?select=*,next_step_person
+-- Security definer on purpose. The Quotes list reads this for every quote ever made, and run as the
+-- person asking each call paid for the row rules on profiles again (measured on 4,000 projects:
+-- 160 millionths of a second a row, against 17 this way). It answers only with what every active login
+-- can already read (who is active in which role, who owns bookings), and makes the gate's own test
+-- (api_gate, 20270131000000): a logged-in caller has to be an active staff login. The server has no
+-- person and is let through; a visitor cannot run it at all.
 create or replace function public.next_step_person(p public.projects)
 returns uuid
-language sql
+language plpgsql
 stable
+security definer
 set search_path = public
 as $$
-  select coalesce(
-    (select pf.id from profiles pf
-      where pf.id = p.assigned_to and pf.active and pf.role in ('admin', 'finance', 'sales')),
-    bookings_owner())
+declare
+  v_ok boolean;
+  v_person uuid;
+begin
+  -- one read for both: may the caller ask, and is the person on the row still active in a pricing role
+  select coalesce(auth.jwt() ->> 'role', '') <> 'authenticated'
+         or exists (select 1 from profiles me where me.id = auth.uid() and me.active),
+         (select pf.id from profiles pf
+           where pf.id = p.assigned_to and pf.active and pf.role in ('admin', 'finance', 'sales'))
+    into v_ok, v_person;
+  if not v_ok then
+    return null;
+  end if;
+  return coalesce(v_person, bookings_owner());
+end;
 $$;
 revoke execute on function public.next_step_person(public.projects) from public, anon;
 grant execute on function public.next_step_person(public.projects) to authenticated;
@@ -136,11 +164,14 @@ begin
       end if;
       new.assigned_by := coalesce(new.assigned_by, auth.uid());
     else
-      -- the job made from a quote starts on the quote's person; anything else on whoever made it
+      -- the job made from a quote starts on the quote's person; anything else on whoever made it.
+      -- An accepted alternative option (item 133) is a row of its own: the person is on its main quote.
       if new.source_quote_id is not null then
         select pf.id into new.assigned_to
-          from projects q join profiles pf on pf.id = q.assigned_to
-         where q.id = new.source_quote_id and pf.active and pf.role in ('admin', 'finance', 'sales');
+          from projects o
+          join projects q on q.id = coalesce(o.alternative_of, o.id)
+          join profiles pf on pf.id = q.assigned_to
+         where o.id = new.source_quote_id and pf.active and pf.role in ('admin', 'finance', 'sales');
       end if;
       if new.assigned_to is null then
         select pf.id into new.assigned_to
@@ -152,7 +183,10 @@ begin
   end if;
 
   -- UPDATE
-  if v_to_book and new.pipeline_stage is distinct from old.pipeline_stage then
+  if v_to_book and new.pipeline_stage is distinct from old.pipeline_stage
+     -- the one move that keeps a hand over: a booking undone (Job Booked back to Ready to Book) on a
+     -- job a person handed over. Whoever they gave it to still has it, the three columns untouched.
+     and not (old.pipeline_stage = 'job_booked' and new.pipeline_stage = 'ready_to_book' and new.assigned_by is not null) then
     -- only the move INTO the stage: a hand over made while it sits there stays
     new.assigned_to := null;
     new.assigned_by := null;
@@ -163,9 +197,11 @@ begin
        and not exists (select 1 from profiles pf where pf.id = new.assigned_to and pf.active and pf.role in ('admin', 'finance', 'sales')) then
       raise exception 'Assigned to has to be an active Admin, Finance or Sales person.';
     end if;
-    -- a write that did not say who and when is stamped, so the three never disagree
+    -- A write that did not say who and when is stamped with who is doing it (nobody for the server),
+    -- so the three never disagree. Also when the column is emptied: handing a job to bookings is a
+    -- hand over too, and assign_project naming the same person as last time must not lose its stamp.
     if new.assigned_by is not distinct from old.assigned_by then
-      new.assigned_by := case when new.assigned_to is not null then auth.uid() end;
+      new.assigned_by := auth.uid();
     end if;
     if new.assigned_at is not distinct from old.assigned_at then
       new.assigned_at := now();
@@ -184,6 +220,9 @@ create trigger projects_zz_next_step
 -- ---------- handing over ----------
 -- Returns { assigned_to, name }. The same person again with no note does nothing; with a note it is
 -- a message to them (the post and the notification) and the row is left as it is.
+-- A job waiting to be booked (Ready to Book or Job Not Complete) that is handed to the bookings owner
+-- is saved as empty with who and when: it then moves with the owner when Settings changes and shows on
+-- the cover's list while the owner is on leave. What is returned and who is told do not change.
 create or replace function public.assign_project(p_project uuid, p_person uuid, p_note text default null)
 returns jsonb
 language plpgsql
@@ -196,6 +235,7 @@ declare
   v_name text;
   v_my_name text;
   v_job record;
+  v_owner uuid;
   v_same boolean;
 begin
   if v_me is null or not is_active_staff() or not is_pricing_role() then
@@ -208,7 +248,7 @@ begin
   end if;
 
   -- two people handing the same one over at once go one after the other
-  select pr.id, pr.name, pr.job_number, pr.quote_number, pr.merged_into_project_id, pr.assigned_to
+  select pr.id, pr.name, pr.job_number, pr.quote_number, pr.merged_into_project_id, pr.assigned_to, pr.pipeline_stage
     into v_job from projects pr where pr.id = p_project for update;
   if not found then
     raise exception 'That quote or job is not there any more.';
@@ -218,16 +258,23 @@ begin
   end if;
 
   -- who has it now, worked out the way next_step_person does
+  v_owner := bookings_owner();
   v_same := p_person is not distinct from coalesce(
     (select pf.id from profiles pf
       where pf.id = v_job.assigned_to and pf.active and pf.role in ('admin', 'finance', 'sales')),
-    bookings_owner());
+    v_owner);
   if v_same and v_note is null then
     return jsonb_build_object('assigned_to', p_person, 'name', v_name);
   end if;
 
   if not v_same then
-    update projects set assigned_to = p_person, assigned_by = v_me, assigned_at = now() where id = p_project;
+    update projects
+       set assigned_to = case when v_job.job_number is not null
+                                   and v_job.pipeline_stage in ('ready_to_book', 'job_not_complete')
+                                   and p_person = v_owner
+                              then null else p_person end,
+           assigned_by = v_me, assigned_at = now()
+     where id = p_project;
     insert into activity_log (entity_type, entity_id, action, description, changed_by)
     values ('project', p_project, 'assigned', 'Assigned to ' || v_name, v_me);
   end if;
@@ -260,11 +307,19 @@ grant execute on function public.assign_project(uuid, uuid, text) to authenticat
 -- One row for each draft quote (kind quote) and each job at Ready to Book or Job Not Complete (kind
 -- book), oldest first, for Admin, Finance and Sales: every one, with mine saying whose list it is on.
 -- Anyone else gets only kind not_complete: the not complete jobs they clocked time on.
+-- person_id is whose list it is on today (the cover while the bookings owner is away), holder_id who
+-- really has it (the one to pass to assign_project's sheet, so the cover can take a job on for good).
+-- "Since" is when it landed in its stage, or for a not complete job the last Not complete sign-off
+-- when that is later (a second visit that was not finished either): the days count from there.
 -- Left out: an alternative option of a quote, a merged job, and a not complete job that is already
--- booked again (a job booking today or later, after the day it went not complete).
+-- booked again (a job booking today or later, after the day of "since": the visit just signed off
+-- does not count).
 -- Security definer so the list is the same whoever asks, whatever they can read themselves (leave,
 -- other people's time); it gives back nothing a logged-in person cannot already read on the job.
-create or replace function public.my_next_steps()
+-- Dropped first: the columns it returns changed while this was being built, and a function cannot be
+-- replaced with a different set.
+drop function if exists public.my_next_steps();
+create function public.my_next_steps()
 returns table (
   id uuid,
   kind text,
@@ -281,7 +336,8 @@ returns table (
   person_id uuid,
   person text,
   quoted_by text,
-  reason text
+  reason text,
+  holder_id uuid
 )
 language plpgsql
 stable
@@ -327,17 +383,33 @@ begin
   end if;
 
   return query
-  with open_rows as (
+  -- materialized: each row's "since", and its days, are worked out once, not at every place they are used
+  with open_rows as materialized (
     select pr.id, pr.name, pr.job_number, pr.quote_number, pr.client_name, pr.client_address,
            pr.pipeline_stage as stage, pr.assigned_to, pr.source_quote_id,
-           -- when it landed in this stage. pipeline_stage_changed_at is empty on anything that last
-           -- moved before 21 Dec 2026: then the last move in the Activity log, else when it was made.
-           coalesce(pr.pipeline_stage_changed_at,
-                    (select al.created_at from activity_log al
-                      where al.entity_type = 'project' and al.entity_id = pr.id and al.action = 'stage_moved'
-                      order by al.created_at desc limit 1),
-                    pr.created_at) as since
+           greatest(m.moved, nc.answered_at) as since,
+           -- the visit the crew's reason is read from: none when the job was put back in the stage
+           -- after its last Not complete sign-off (those words are about an earlier time)
+           case when nc.answered_at >= m.moved then nc.day end as signed_day
       from projects pr
+      -- when it landed in this stage. pipeline_stage_changed_at is empty on anything that last
+      -- moved before 21 Dec 2026: then the last move in the Activity log, else when it was made.
+      cross join lateral (
+        select coalesce(pr.pipeline_stage_changed_at,
+                        (select al.created_at from activity_log al
+                          where al.entity_type = 'project' and al.entity_id = pr.id and al.action = 'stage_moved'
+                          order by al.created_at desc limit 1),
+                        pr.created_at) as moved
+      ) m
+      -- the newest Not complete sign-off. A job stays in Job Not Complete when a later visit is not
+      -- finished either (the stage does not move), so this is what says the wait started again.
+      left join lateral (
+        select jw.answered_at, jw.day
+          from job_wrapups jw
+         where pr.pipeline_stage = 'job_not_complete' and jw.project_id = pr.id and jw.answer = 'not_complete'
+         order by jw.answered_at desc, jw.id desc
+         limit 1
+      ) nc on true
      where pr.pipeline_stage in ('draft_quote', 'ready_to_book', 'job_not_complete')
        and pr.alternative_of is null and pr.merged_into_project_id is null
        and (pr.pipeline_stage = 'draft_quote') = (pr.job_number is null)
@@ -345,8 +417,12 @@ begin
             or (pr.pipeline_stage = 'job_not_complete'
                 and exists (select 1 from time_entries te where te.project_id = pr.id and te.staff_id = v_me)))
   ),
-  waiting as (
-    select o.*, case when v_office then coalesce(ap.id, v_owner) end as holder
+  waiting as materialized (
+    select o.*,
+           tag_days(o.since) as days,
+           (v_limits ->> o.stage)::numeric::int as quiet_limit,
+           -- who has it, as next_step_person works it out
+           case when v_office then coalesce(ap.id, v_owner) end as holder
       from open_rows o
       left join profiles ap on v_office and ap.id = o.assigned_to and ap.active and ap.role in ('admin', 'finance', 'sales')
      where o.stage <> 'job_not_complete'
@@ -358,34 +434,37 @@ begin
   select w.id,
          case when not v_office then 'not_complete' when w.job_number is null then 'quote' else 'book' end,
          w.name, w.job_number, w.quote_number, w.client_name, w.client_address, w.stage,
-         d.days,
-         d.quiet_limit,
-         coalesce(d.days > d.quiet_limit, false),
+         w.days,
+         w.quiet_limit,
+         coalesce(w.days > w.quiet_limit, false),
          case when v_office then coalesce(who.id = v_me, false) else true end,
          who.id,
          pp.full_name,
          case when q.id is not null then coalesce(qp.full_name, v_owner_name) end,
-         r.reason
+         r.reason,
+         w.holder
     from waiting w
-    cross join lateral (select tag_days(w.since) as days, (v_limits ->> w.stage)::numeric::int as quiet_limit) d
     -- the bookings owner's jobs to book are on the cover's list while the owner is away
     cross join lateral (select case when w.job_number is not null and w.holder = v_owner then v_pile else w.holder end as id) who
     left join profiles pp on pp.id = who.id
-    -- "Quoted by": who has the quote the job was made from
-    left join projects q on v_office and q.id = w.source_quote_id
+    -- "Quoted by": who has the quote the job was made from (the main quote, when the job came from
+    -- an alternative option, item 133)
+    left join projects o on v_office and o.id = w.source_quote_id
+    left join projects q on q.id = coalesce(o.alternative_of, o.id)
     left join profiles qp on qp.id = q.assigned_to and qp.active and qp.role in ('admin', 'finance', 'sales')
-    -- The crew's own words: at the last Not complete sign-off since it landed here, why a task was
-    -- not done (the one due first). One line, 160 characters at most.
+    -- The crew's own words: why a task was not done, from the Not complete sign-offs of the visit
+    -- "since" comes from. Two people can sign the same job off on one day: the newest sign-off first,
+    -- the other's reason when the newest gave none, then the task that was due first. One line, 160
+    -- characters at most.
     left join lateral (
       select left(btrim(regexp_replace(i.reason, '\s+', ' ', 'g')), 160) as reason
-        from job_wrapup_items i
-       where i.wrapup_id = (select jw.id from job_wrapups jw
-                             where jw.project_id = w.id and jw.answer = 'not_complete' and jw.answered_at >= w.since
-                             order by jw.answered_at desc limit 1)
+        from job_wrapups jw
+        join job_wrapup_items i on i.wrapup_id = jw.id
+       where jw.project_id = w.id and jw.day = w.signed_day and jw.answer = 'not_complete'
          and i.kind = 'task' and not i.done and btrim(coalesce(i.reason, '')) <> ''
-       order by i.old_date nulls last, i.id
+       order by jw.answered_at desc, jw.id desc, i.old_date nulls last, i.id
        limit 1
-    ) r on w.stage = 'job_not_complete'
+    ) r on true
    order by w.since, w.id;
 end;
 $$;
