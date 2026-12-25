@@ -23,23 +23,23 @@
 
 As planned. What is left, in this order:
 
-1. **The staff notice is one email (Cooper, 25 Dec 2026, draft v3):** `policies/Thomson Energy Job Sign-off Records Email.txt`. The whole notice is in it; each person replies to confirm they have read it. Date sent = the email's date, proof = the reply. The start date is at least 14 days later. The surveillance notice's section 2 no longer says nobody is scored. It covers every original feature; cut it back if Cooper drops any.
+1. **The staff notice is one email (Cooper, 25 Dec 2026, draft v4):** `policies/Thomson Energy Job Sign-off Records Email.txt`. The whole notice is in it; each person replies to confirm they have read it. Date sent = the email's date, proof = the reply. The start date is at least 14 days later. The surveillance notice's section 2 no longer says nobody is scored. It matches what stays, below.
 2. The adviser reads the notice with the rest of item 9, it goes to the crew, and 14 days pass.
 3. Tell the crew at a Monday meeting (point 17), then merge the draft PR into `staging`. Counting starts the day after its database change runs live.
 
-**Original features kept for now (Cooper, 25 Dec 2026).** He looked at a version with no score, then one with percentages only, then asked for all the original features back, to decide what stays. The built code never changed. Still to decide:
+**What stays (Cooper, 25 Dec 2026, yes to all five).** Planned, not to be built until he says. The draft PR still has the first version. This replaces the matching points in the Plan below.
 
-- Meeting, Exceeding and Under target, and the target in Settings: keep or drop.
-- The side by side list on Team: he said "do not compare staff members", so drop it unless he says otherwise.
-- "31 of 34, no chasing needed", or percentages for each thing (`docs/mockups/182/percent-card.webp`).
-- Offered with it: a reason the office is happy with (item 222) counts as done; photos added later turn the day to all done; no notification for Well done (he finds notifications too busy).
-- My Day: nothing when all is done. One amber line that opens, "1 job needs photos", with Add photos, only while something is missing (`docs/mockups/182/my-day-amber.webp`). It goes when the thing is added, the office ticks the reason, or 2 working days pass; an Ask keeps it until answered. Replaces the score line on My Day.
+1. **Out:** Meeting, Exceeding and Under target, the target in Settings, and the KPI that marks itself Met or Not met.
+2. **Out:** the side by side list on Team. Staff are never compared.
+3. **Percentages for each thing** (photos, site report, tasks, CCEW) and for everything done, by month, instead of "31 of 34" (`docs/mockups/182/percent-card.webp`). They sit under the Reasons list. A reason ticked Happy with that (item 222) counts as done, and so does a thing added later.
+4. **My Day:** nothing when all is done. One amber line that opens, "1 job needs photos", with Add photos, in place of the score line (`docs/mockups/182/my-day-amber.webp`). One line however many jobs. It goes when the thing is added, the office ticks the reason, or 2 working days pass; an Ask keeps it until answered.
+5. **Well done stays,** on the card and beside the sign-off, with no notification.
 
 **Why the reasons are kept (Cooper, 25 Dec 2026):** the paperwork is an expectation of the role, so lazy reasons need following up. Every reason is already saved for good (`job_wrapup_items`, item 218). **Yes to both of these on the card (Cooper, 25 Dec 2026), planned, not to be built until he says:**
 
 - **A Reasons list:** date, job, what was not done, their words, and how it ended: Happy with that, Followed up (Ask, with the answer) or Not looked at. The person sees the same list on their own card.
 - **"Photos missed 3 times this month"**, a line at the top of the card from 3 times in a calendar month (Sydney). Photos, site report, tasks and CCEW are each counted on their own. A reason ticked Happy with that does not count, and one put right later comes off. "No materials used" with a reason is not a miss. No notification to anyone.
-- A person decides if a reason is lazy, never AI. The notice email says missed work is followed up (v3).
+- A person decides if a reason is lazy, never AI. The notice email says missed work is followed up.
 
 Done means: 2 misses show no line and the 3rd does; ticking one as happy takes it away again; adding the photos later does too; the person sees the same list on their own card; another crew member cannot open it.
 
