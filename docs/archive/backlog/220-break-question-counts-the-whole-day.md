@@ -1,8 +1,6 @@
 # 220. The break question counts the whole day
 
-**Status:** Building in `claude/elegant-newton-q6daup`.
-
-**Stage:** building
+**Status:** Built 25 Dec 2026, on `staging` (PR 1418). Goes live at the next release, first, with items 217 to 219 and 221 to 223. Spec A1.
 
 **By:** Jasper
 
@@ -49,7 +47,7 @@
 - Break answered at a Switch job earlier that day: not asked again at the last clock-out.
 - A clock-out left at the sign-off and picked up ten minutes later: the break answer is still there, and the paid hours stop at the time first tapped.
 
-Touches: `public/js/supabase-client.js`, `public/js/clock-activity.js`, `public/timesheets.html`, `public/home.html`, `public/my-day.html` (the last two: version numbers only)
+Touches: `public/js/supabase-client.js`, `public/js/clock-activity.js`, `public/timesheets.html`, `scripts/page-budgets.json`, and version numbers only in `public/home.html`, `public/my-day.html`, `public/project.html`, `public/js/job-time.js`, `public/js/job-quick-bar.js` and every page that loads `supabase-client.js`
 
 Overlaps: none building on the clock-out steps (checked 25 Dec 2026: branches, open PRs, backlog). Items 217 to 219 and 221 to 223 are on `staging` already: build on top of them. Item 165 (Jasper, `claude/vigilant-cannon-x955i5`) and item 15 part 3 (PR 1158) change only version numbers in `timesheets.html`, so a Hold from either can be passed. Item 108 (payroll in one push) and item 195 name `timesheets.html` and are not started.
 
@@ -62,3 +60,12 @@ Test on staging: staff@staging.test. The build chat sets that login up with a da
 Simpler: nobody has to check long days over two jobs for a missing break, and the office no longer chases a "Break not recorded" that was a lunch off the clock. No toggle and no new step: one question, asked at the right time.
 
 Best model: Fable 5.2, effort xhigh, because it changes paid hours.
+
+**Built (25 Dec 2026, PR 1418).** As planned, with three things the review added:
+- Shifts that overlap count once in a run (a block typed over a clocked shift no longer makes a short day look long).
+- A clock-out left at the sign-off and finished the next morning still reads the whole run, so the break answer is kept.
+- `my-day.html` and `timesheets.html` budgets went up one 5 KB step each: the rule is 2.2 KB of new shared code and `staging` had left 2 KB and 0.4 KB.
+
+Proved in a browser on a build of the branch against the staging database (the preview link is not reachable from a cloud chat): all six Done means, plus 3 hours, 15 minutes off, 5 hours (asked), the Timesheets day form, and Team timesheets' "Break not recorded".
+
+Known edge, left as the rule says: on a Switch job, 23 minutes or more spent on the sign-off steps leaves 30 minutes between the two shifts, and that counts as the break (it is off the clock and unpaid).
