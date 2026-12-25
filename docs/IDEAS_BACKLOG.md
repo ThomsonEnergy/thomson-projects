@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-80 open items. Next free item number: **233**.
+79 open items. Next free item number: **232**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -57,7 +57,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 150 | [The deposit invoice emails itself on approval](backlog/150-deposit-invoice-emails-itself-on-approval.md) | waiting on you |  | Waiting on yes and one question. | `create-job-from-quote.js`, `accept-quote.js`, `manually-approve-quote.js`, `deposit-invoice-email.js` +3 more |
 | 153 | [Plan builder: its own page for drawing plans, with a Plans dashboard](backlog/153-plan-builder-its-own-page.md) | waiting on you |  | Mockups sent, waiting on yes and two questions. | `project.html`, `supabase-client.js`, `plans.html`, `plan-builder.html` +7 more |
 | 154 | [Crew scorecard: KPIs from what the app already records](backlog/154-crew-scorecard-kpis-from-what-the-app-records.md) | waiting on you |  | Idea 17 Dec 2026; team, roles and numbers in. Waiting on three answers. | `my-day.html`, `scorecard.html`, `scorecard.js` |
-| 157 | [Privacy law: policy, notices, unsubscribe, private photos](backlog/157-privacy-law-compliance.md) | building | Jasper | Building: PR 935, draft, waits on the yes to the SQL. | `supabase-client.js`, `style.css`, `assets.html`, `quote.html` +16 more |
+| 157 | [Privacy law: policy, notices, unsubscribe, private photos](backlog/157-privacy-law-compliance.md) | building | Jasper | Building: PR 935, draft, waits on the yes to the SQL. | `supabase-client.js`, `style.css`, `assets.html`, `quote.html` +20 more |
 | 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | building | Jasper | Building in `claude/vigilant-cannon-x955i5` (approved 23 Dec 2026, Jasper). | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
 | 167 | [Photo zoom on job photos](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | building | Cooper | Building in `claude/vibrant-dirac-drggwn`. Approved 23 Dec 2026 (Cooper). Part C (photo zoom) only. | `supabase-client.js`, `photo-zoom.js` |
 | 168 | [Leads: ignore spam, merge a double enquiry, delete](backlog/168-leads-ignore-merge-delete.md) | waiting on you |  | Waiting on yes. For Jasper, on Fable. | `leads.html`, `leads-tidy.js`, `hold-confirm.js`, `20270203000000_lead_ignore_merge.sql` |
@@ -91,5 +91,4 @@ Open work only. This page is the index: read it, then only the item file being w
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
 | 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 | 227 | [Job rows as boxes](backlog/227-job-page-boxes.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-tiles.css`, `job-quick-bar.js` |
-| 232 | [A required policy cannot be put off](backlog/232-required-policies-cannot-be-put-off.md) | building | Jasper | Building in `claude/nice-rubin-6tuis2` | `policy-update.html`, `onboarding.html`, `generate-signed-document.js`, `smoke.js` |
 <!-- index:end -->

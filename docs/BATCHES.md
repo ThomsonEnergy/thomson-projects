@@ -14,6 +14,6 @@ Plans that have their yes, grouped into batches. One new chat builds one batch o
 | Batch | Items | Shared files | Hours | Model | Hold | Could join |
 |---|---|---|---|---|---|---|
 | 171 | 171, 172 | `quote.html` | 8 to 9.5 h, long | Fable xhigh | 157 (Jasper) on `quote.html` | 58, 74, 113, 114, 137, 153 |
-| 196 | 196 |  | 1.5 to 2 h | Opus high | 15 (Jasper) on `login.html`; 157 (Jasper) on `assets.html`; 232 (Jasper) on `policy-update.html` | 38, 74, 84, 87, 91, 148 |
+| 196 | 196 |  | 1.5 to 2 h | Opus high | 15 (Jasper) on `login.html`; 157 (Jasper) on `assets.html` | 38, 74, 84, 87, 91, 148 |
 | 227 | 227 |  | 0.5 to 1 h | Sonnet medium | 197 (Cooper) on `job-tiles.css` |  |
 <!-- batches:end -->
