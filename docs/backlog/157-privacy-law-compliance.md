@@ -56,3 +56,5 @@ Kind: feature (into `staging`); website part straight to its `main`. Migration y
 Size: large, about 6 hours of chat build over 5 PRs. Owner's time: the four answers, the adviser, a staging test of each part.
 
 Simpler: nobody has to remember who asked not to be emailed (the send skips them); nobody writes a privacy line into an email (the footer carries it); a privacy request has one written answer to follow.
+
+**One notice for everything (Cooper, 26 Dec 2026):** the general surveillance notice (draft v3) also covers the job sign-off record (item 182, section 4) and future updates to TEops (section 10). No separate email.
