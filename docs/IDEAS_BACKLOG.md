@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-78 open items. Next free item number: **227**.
+79 open items. Next free item number: **228**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -60,7 +60,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 157 | [Privacy law: policy, notices, unsubscribe, private photos](backlog/157-privacy-law-compliance.md) | building | Jasper | Building: PR 935, draft, waits on the yes to the SQL. | `supabase-client.js`, `style.css`, `assets.html`, `quote.html` +16 more |
 | 165 | [Subcontract solar install rate card](backlog/165-subcontract-solar-install-rate-card.md) | building | Jasper | Building in `claude/vigilant-cannon-x955i5` (approved 23 Dec 2026, Jasper). | `supabase-client.js`, `prebuilds.html`, `service-prices.js`, `prebuild-form.js` +13 more |
 | 167 | [Photo zoom on job photos](backlog/167-contact-roles-photo-zoom-invoice-sent.md) | building | Cooper | Building in `claude/vibrant-dirac-drggwn`. Approved 23 Dec 2026 (Cooper). Part C (photo zoom) only. | `supabase-client.js`, `photo-zoom.js` |
-| 168 | [Leads: ignore spam, merge a double enquiry, delete](backlog/168-leads-ignore-merge-delete.md) | waiting on you |  | Planned 21 Dec 2026 (Cooper), waiting on yes. Jasper builds it on Fable. | `leads.html`, `leads-tidy.js`, `hold-confirm.js`, `20270203000000_lead_ignore_merge.sql` |
+| 168 | [Leads: ignore spam, merge a double enquiry, delete](backlog/168-leads-ignore-merge-delete.md) | waiting on you |  | Planned 21 Dec 2026, waiting on yes. For Jasper, on Fable. | `leads.html`, `leads-tidy.js`, `hold-confirm.js`, `20270203000000_lead_ignore_merge.sql` |
 | 169 | [Site report double ups](backlog/169-site-report-double-ups.md) | on staging | Jasper | Built, on `staging` (PR 1128), held until the AI read is tested there (no key yet). | `project.html`, `supabase-client.js`, `my-day.html`, `site-report.js` +5 more |
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
@@ -90,4 +90,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 221 | [Office clock-out reason](backlog/221-office-clock-out-reason.md) | on staging | Cooper | PR 1386. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
 | 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
+| 227 | [Job rows as boxes](backlog/227-job-page-boxes.md) | waiting on you | Cooper | Needs a yes. | `project.html`, `job-tiles.css`, `job-quick-bar.js` |
 <!-- index:end -->
