@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
+- 25 Dec 2026 (Cooper): item 223 built (migration 20270302200000): + Happy client on a job, nobody notified; one amber line on My Day for photos, report or CCEW still to add. Not live before item 220. Item 224 (sign a notice in TEops) dropped for an email. Spec A57.
 - 25 Dec 2026 (Cooper): item 222: "Happy with that" on Home and the pill puts a good reason away for the whole office; left alone it leaves Home after 2 working days. No materials with a reason is green at clock-out. Spec A57.
 - 25 Dec 2026 (Cooper): item 218 built (migration 20270301000000): clock-out is locked until photos, site report and tasks are done or have a reason, Home lists what was not done with Ask, and a Ready to invoice pill sits by the job number. Not live before item 220. Spec A57.
 - 25 Dec 2026 (Cooper): item 217 is built (PR 1374, migration 20270228100000): fewer, shorter task lists, drag to reorder, and Before you leave read by the AI from the checklists. Spec A13, A53. Item 201's one-off sort was rewritten for it.
@@ -50,3 +51,9 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 24 Dec 2026 (Cooper): item 204: regular hours start at 6:00 to 4:00 on every day, the same as the Schedule, so only the odd days are typed. Job bookings still start at 7:00 to 3:30. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 205: the + Group panel gets two buttons, Just once and Recurring (opens on Just once), and Book says which it will do. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 206 redrawn: a small yellow "Tags to answer" tile on Home, oldest three, More scrolls inside the box, traffic light by working day (today green, 1 yellow, 2 or more red), reply in place. Mock-ups for 204, 205 and 206 in `docs/mockups/`. Waiting on his yes.
+- 25 Dec 2026 (Cooper): item 182 plan settled: reasons list, a line from 3 misses a month, percentages, amber line on My Day. No targets, no comparing staff, no notifications. Staff notice is one email. All in PR 1389. Not to be built yet.
+- 25 Dec 2026 (Cooper): numbers 223 (log a happy client on the job) and 224 (send and sign a notice in TEops, not now) are taken. Plans are in PR 1389, backlog 182. Not to be built yet.
+- 25 Dec 2026 (Cooper): item 222: "Happy with that" on Home and the pill puts a good reason away for the whole office; left alone it leaves Home after 2 working days. No materials with a reason is green at clock-out. Backlog 222.
+- 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221, on `staging` (PR 1386). Backlog 221. Not live before item 220.
+- 25 Dec 2026 (Cooper): item 182 (job sign-off record on the employee card) is built in a draft PR. It stays off `staging` until the staff notice is changed and 14 days old. Backlog 182.
+- 25 Dec 2026 (Cooper): item 182: "no materials used" with a reason counts as all done on a person's record, and a reason is never amber there. No AI reads the reasons: none lowers the score. Backlog 182.

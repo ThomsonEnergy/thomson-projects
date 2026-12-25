@@ -357,7 +357,8 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **gear-words.js**: What a gear part is (item 202): reads plain words ("18 metres of 6 mil 4 core") and Stock's own names into the same few choices (size, cores ... Loaded by: gear-tiles.js.
 - **global-search.js**: Search box in the top bar that looks across the whole database (jobs, quotes, clients, leads, suppliers, POs, invoices, stock, staff, vehicles ... Loaded by: supabase-client.js.
 - **grow-box.js**: One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a <textarea class="grow-box" rows="1"> grows to fit, never a cut-off ... Loaded by: task-core.js.
-- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: 11 pages, scripts and functions.
+- **happy-client.js**: Happy client (item 223, spec A57): a client rang to say they are happy, logged against the job. Loaded by: job-quick-bar.js, site-reports-list.js.
+- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: 12 pages, scripts and functions.
 - **home-attention.js**: Home > Needs attention (moved out of home.html for item 180): everything waiting on this person, as one list for the card on a laptop and the slim ... Loaded by: home.html.
 - **home-edit.js**: The Edit Home panel (item 180), opened by the pencil on Home: the order of the sections (on a phone only: a laptop shows them all side by side) and ... Loaded by: home.html.
 - **home-feed.js**: Home > Company feed (item 180). On a laptop the feed shows straight away. Loaded by: home.html.
@@ -482,6 +483,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **settings-rewards.js**: Settings > Company Details > Lead rewards (backlog item 74b): what a client earns for a job they send us through their referral link. Loaded by: settings.html.
 - **share-with-client.js**: The "client can see" ticks on a job's Photos and Documents tabs (backlog item 74). Loaded by: project.html.
 - **show-password.js**: Show password eye (backlog item 194): puts an eye inside the right end of every password box on the page, including boxes drawn later (the client ... Loaded by: join.html, login.html, portal.html, settings.html.
+- **signoff-gaps.js**: The amber line on My Day (item 223, spec A57): what this person gave a reason for at a sign-off that can still be added. Loaded by: supabase-client.js.
 - **signoff-office.js**: The office's half of the sign-off (item 218): what is not there on a job, in words, and Ask. Loaded by: home-attention.js, job-ready-pill.js.
 - **site-inspection.js**: The site inspection page (site-inspection.html?id=, item 112). Loaded by: site-inspection.html.
 - **site-report.js**: The Site report (backlog item 151): what I did, what I used and what is left to do, asked once at clock-out on a job and from the Site report buttons ... Loaded by: supabase-client.js. Calls: `site-report-combine-background`, `site-report-read`.
@@ -637,6 +639,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - openClockOutModal
     - resumeHeldClockOut
     - jobSignOffBars
+    - signoffGapsLine
     - fetchActiveClockIns
     - clockElapsedText
     - clockSinceText
@@ -1361,11 +1364,12 @@ In square brackets: the caller checks the file names (none means it is public by
 - **invoice_client_type**: fn create-credit-note
 - **is_pricing_role**: _shared/ops-actions
 - **job_activity**: js/job-activity.js
-- **job_ccew_done**: js/job-wrapup.js
+- **job_ccew_done**: js/job-wrapup.js, js/signoff-gaps.js
 - **job_ccew_reason**: js/job-wrapup.js
 - **job_email_recipients**: _shared/schedule-emails, js/email-compose.js
 - **job_material_costs**: project.html
 - **job_note_save**: js/job-note.js
+- **job_onsite_crew**: js/happy-client.js
 - **job_pack_save**: _shared/job-pack-read
 - **job_pack_tick**: js/job-pack.js
 - **job_ready_state**: js/job-ready-pill.js
@@ -1399,6 +1403,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **material_unit_add**: js/stock-kinds.js
 - **material_unit_set**: js/stock-kinds.js
 - **my_pending_documents**: js/supabase-client.js, policy-update.html
+- **my_signoff_gaps**: js/supabase-client.js
 - **my_staff_link**: js/my-link.js
 - **overhead_people_calc**: _shared/compute-labour-cost
 - **plan_capacity**: _shared/job-plan, js/job-window.js, js/plan-chart.js

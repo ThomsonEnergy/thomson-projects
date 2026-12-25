@@ -5,13 +5,14 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-157 built items, newest number first.
+158 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 223 | [Happy client, and the amber line on My Day](archive/backlog/223-happy-client-and-the-amber-line.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with items 218 and 220. Spec A57. |
 | 222 | [Happy with that: one tick for a good reason](archive/backlog/222-happy-with-that-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57. |
-| 221 | [Office gives a reason to clock someone out](archive/backlog/221-office-clock-out-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live with items 218 and 220. Spec A57. |
-| 219 | [Swap between jobs at the same site](archive/backlog/219-swap-jobs-at-the-same-site.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A56. |
+| 221 | [Office clock-out reason](archive/backlog/221-office-clock-out-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live with items 218 and 220. Spec A57. |
+| 219 | [Swap jobs at one site](archive/backlog/219-swap-jobs-at-the-same-site.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A56. |
 | 218 | [Complete is the checkpoint](archive/backlog/218-complete-is-the-checkpoint.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57. |
 | 216 | [A lost reply never breaks a meeting recording](archive/backlog/216-recording-reply-lost.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 215, older than items 214 and 215. |
 | 215 | [Three rare gaps left in meeting recordings](archive/backlog/215-recording-uploads-rare-gaps.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 214. |

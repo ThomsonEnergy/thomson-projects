@@ -4120,7 +4120,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 // ---------- the sign-off (item 218) ----------
 const CLOCK_OUT_HELD = 'teops-clock-out-held'; // on this phone: a clock-out was left part way
 const CLOCK_OUT_SAID = 'teops-clock-out-said'; // what to say once the page has reloaded
-const loadJobWrapup = () => loadJsOnce('/js/job-wrapup.js?v=1', () => !!window.jobSignOff);
+const loadJobWrapup = () => loadJsOnce('/js/job-wrapup.js?v=2', () => !!window.jobSignOff);
 
 // A clock-out left part way: opening TEops goes straight back to it. Home, My Day and the job page ask
 // the server, so it works on any device; every other page only when it was left on this one.
@@ -4148,6 +4148,15 @@ async function jobSignOffBars(el) {
   if (error || !data.length) { el.innerHTML = ''; return; }
   await loadJobWrapup();
   jobSignOff.bars(el, data, () => jobSignOffBars(el));
+}
+
+// My Day: the amber line for what was not done with a reason and can still be added (js/signoff-gaps.js, item 223).
+async function signoffGapsLine(el) {
+  const { data, error } = await supabaseClient.rpc('my_signoff_gaps');
+  if (error) return;
+  if (!data.length) { el.innerHTML = ''; return; }
+  await loadJsOnce('/js/signoff-gaps.js?v=1', () => !!window.signoffGaps);
+  await signoffGaps(el, data, () => signoffGapsLine(el));
 }
 
 // Switch job, on My Day and Home: js/switch-job.js, loaded on the first tap.

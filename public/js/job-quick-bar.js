@@ -1,6 +1,6 @@
 // The buttons a job has under the thumb (items 181 and 197). On a phone: Directions, Call and Email under
 // the job's name; a bar at the bottom of the screen on every tab with Photo, Gear used, Post and Clock in,
-// Clock out or Switch (Sparky keeps its own place beside them); and the "..." menu for the rest of the header.
+// Clock out or Switch (Sparky keeps its own place beside them); and the "..." menu for the rest of the header, + Happy client first.
 // On every screen: the clock card, which shares the clock with the bar, and the files the Summary is made of.
 //   initJobQuickBar(project)      draws the bar, the clock card (with the other jobs at this site,
 //                                 js/site-swap.js), the notes, the Installer summary, and today's photos
@@ -335,7 +335,7 @@
   // ---------- the "..." menu ----------
   // The buttons themselves stay where a laptop shows them; on a phone css/job.css hides them and the menu
   // presses them. Its last line is what a laptop has beside the name: status, stage and the other numbers.
-  const MENU = [['go-quote-link', 'Go to quote'], ['edit-toggle-btn', 'Edit stages'], ['schedule-staff-btn', 'Schedule staff'], ['job-address-email-btn', 'Change address, phone or email']];
+  const MENU = [['happy-client-btn', '+ Happy client'], ['go-quote-link', 'Go to quote'], ['edit-toggle-btn', 'Edit stages'], ['schedule-staff-btn', 'Schedule staff'], ['job-address-email-btn', 'Change address, phone or email']];
   function headMenu() {
     const items = MENU.filter(([id]) => byId(id));
     const stage = byId('pipeline-stage-badge');
@@ -376,7 +376,7 @@
       loadJsOnce('/js/job-note.js?v=1', () => typeof drawJobNote === 'function'), loadJsOnce('/js/job-summary.js?v=1', () => typeof drawInstallerSummary === 'function'),
       loadJsOnce('/js/job-onsite.js?v=1', () => typeof drawJobToday === 'function')]);
     await loadJsOnce('/js/quote-tiles.js?v=2', () => !!window.quoteTiles);
-    await loadJsOnce('/js/job-tiles.js?v=4', () => !!window.jobTiles);
+    await loadJsOnce('/js/job-tiles.js?v=5', () => !!window.jobTiles);
   }
   let drawn = null; // the draw of the page these are on
   function drawParts() {
@@ -403,6 +403,8 @@
     const bar = byId('job-quick-bar');
     if (!bar) return;
     drawn = null;
+    const happy = byId('happy-client-btn'); // item 223
+    if (happy) happy.onclick = () => loadJsOnce('/js/happy-client.js?v=1', () => !!window.happyClient).then(() => happyClient.add(project), (err) => showToast(friendlyError(err), { error: true }));
     if (!phone.matches) { bar.innerHTML = ''; byId('jqb-icons').innerHTML = ''; }
     drawParts();
     loadClockHereCard(project);
