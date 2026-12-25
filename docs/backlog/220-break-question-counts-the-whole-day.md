@@ -1,8 +1,10 @@
 # 220. The break question counts the whole day
 
-**Status:** Waiting on yes.
+**Status:** Building in `claude/elegant-newton-q6daup`.
 
-**Stage:** waiting on you
+**Stage:** building
+
+**By:** Jasper
 
 **Summary:** Clock-out asks about the break only when one job runs past 6 hours, so a long day over two jobs can be paid with no break taken off
 
@@ -33,7 +35,7 @@
 2. **Where the break goes** (`saveClockOutRunFixes` in `js/clock-activity.js`): the same rule as today, over every piece of the day's run instead of the pieces on one job: the piece the break started in when it is long enough to hold it, else the longest piece. A piece already pushed to Xero is never picked. The stage fix in that function stays on the same job's pieces. The break comes off the labour cost of the job that holds it, as it does today.
 3. **Team timesheets** (`timesheets.html`): "Break not recorded" and the day form's "Let us know if a lunch break was taken today" use the same run test in place of the day's total, so a day with 30 minutes or more off the clock is not flagged and nobody adds a break that takes the half hour off twice.
 
-**The one answer needed (it is a pay rule):** does 30 minutes or more off the clock count as the break, so nothing is asked and nothing is flagged? The plan says yes. Today any gap at all, even 15 minutes, starts the 6 hours again at clock-out; the plan makes that 30 minutes. If the answer is no, the rule is the day's total over 6 hours and the person answers "No, clocked out for lunch".
+**Answered (Jasper, 25 Dec 2026, with the yes):** 30 minutes or more off the clock counts as the break: nothing is asked and nothing is flagged. Before this, any gap at all, even 15 minutes, started the 6 hours again at clock-out; now it takes 30.
 
 **Not changing:** the hold and pick up of a clock-out left part way (the break answers keep their names, nothing to add to `hold` or `pickUp`), the 12 hour check (item 200), the sign-off (item 218), `share_shift_at_site` (it already keeps a break in one piece), past days, and Sparky's add time. No migration: staff already edit their own shifts under "Staff can manage own time entries".
 
