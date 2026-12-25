@@ -432,6 +432,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **notifications.js**: Notification bell in the top bar + phone push setup. Loaded on every page by renderMainNav() in supabase-client.js. Loaded by: supabase-client.js. Calls: `notify-test`.
 - **offer-check.js**: Which dates offered to a client are taken (spec A34 and A37). Loaded by: job-schedule.js.
 - **page-tiles.js**: Slim tiles on a phone for a page whose cards are already in its HTML (item 193): folds each card marked data-in="<key>" into a closed tile ... Loaded by: settings.html, stock.html, timesheets.html.
+- **pdf-sharp.js**: Keeps a PDF page sharp when it is zoomed in. The viewer (openPdfViewer in supabase-client.js) shows each page as a picture; past that picture's own ... Loaded by: supabase-client.js.
 - **photo-compose.js**: The picture editor on step 4 of a quote (backlog item 73c): shows the equipment on the client's own wall. Loaded by: quote-pictures.js. Calls: `cut-out-picture`.
 - **photo-outbox.js**: Site photos that never get lost (item 181). A photo is kept on the phone the moment it is taken or picked (IndexedDB, squashed first, with its job ... Loaded by: supabase-client.js.
 - **photo-tags.js**: Picture tags in the browser (backlog item 73b): the tags the picture tagger put on a job picture (project_photos.tags: brands, what it shows, models ... Loaded by: project.html, quote-pictures.js.
@@ -545,6 +546,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - renderPdfThumbnail
     - drawShapesOnPdfPage
     - wirePinchZoom
+    - sharpPdf
     - openPdfViewer
     - shareOrigin
     - smallLogoUrl

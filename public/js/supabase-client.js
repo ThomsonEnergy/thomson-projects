@@ -622,6 +622,12 @@ function wirePinchZoom(holder, getEl, { getZoom, setZoom, min = 1, max = 8, drag
   return { zoomAt, zoomBy };
 }
 
+// Keeps a page sharp however far in (js/pdf-sharp.js). Without it (no signal) the picture is still there.
+function sharpPdf(pdf, pageNumber, holder, pageEl, marked) {
+  loadJsOnce('/js/pdf-sharp.js?v=1', () => typeof sharpenPdfPage === 'function')
+    .then(() => { if (pageEl.isConnected) sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked); }).catch(() => {});
+}
+
 // Shared in-app PDF viewer - one place quotes, invoices, documents and signed
 // onboarding documents all show up. Pages are rendered to images (pdf.js)
 // so a PDF looks and behaves like a photo: click through the pages, zoom
@@ -812,7 +818,7 @@ async function openPdfViewer(path, title, opts = {}) {
     // At 100% the page fits the space (contain); zoomed in, its width is that
     // fitted width times the zoom and the holder scrolls. margin:auto (not
     // justify-content) centres a small page without clipping a big one's left edge.
-    holder.innerHTML = `<img id="pv-page" src="${img.url}" draggable="false" style="max-width:100%; max-height:100%; object-fit:contain; background:#fff; border-radius:4px; align-self:flex-start; margin:0 auto; user-select:none; -webkit-user-drag:none;" />`;
+    holder.innerHTML = `<img id="pv-page" src="${img.url}" draggable="false" style="flex:none; max-width:100%; max-height:100%; object-fit:contain; background:#fff; border-radius:4px; align-self:flex-start; margin:0 auto; user-select:none; -webkit-user-drag:none;" />`;
     const pageEl = holder.querySelector('#pv-page');
     const fitWidth = () => {
       const iw = pageEl.naturalWidth || 1, ih = pageEl.naturalHeight || 1;
@@ -825,7 +831,8 @@ async function openPdfViewer(path, title, opts = {}) {
       if (fitBtn) fitBtn.textContent = `${Math.round(zoom * 100)}%`;
     };
     if (pageEl.complete && pageEl.naturalWidth) applyZoom(); else pageEl.addEventListener('load', applyZoom, { once: true });
-    const zoomer = wirePinchZoom(holder, () => pageEl, { getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 8, dragPans: true });
+    const zoomer = wirePinchZoom(holder, () => pageEl, { getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 20, dragPans: true });
+    sharpPdf(pdf, index + 1, holder, pageEl, annotated.get(index));
     overlay.querySelector('#pv-zoom-in').addEventListener('click', () => zoomer.zoomBy(1.5));
     overlay.querySelector('#pv-zoom-out').addEventListener('click', () => zoomer.zoomBy(1 / 1.5));
     overlay.querySelector('#pv-zoom-fit').addEventListener('click', () => { zoom = 1; applyZoom(); });
@@ -846,7 +853,7 @@ async function openPdfViewer(path, title, opts = {}) {
     if (planBtn) planBtn.addEventListener('click', openPlanPagesDialog);
     const markupBtn = overlay.querySelector('#pv-markup');
     if (markupBtn) {
-      markupBtn.addEventListener('click', () => {
+      markupBtn.addEventListener('click', async () => {
         // Always starts from the clean page with any earlier shapes reloaded,
         // so a page can be edited again rather than drawn over a flattened copy.
         const pageIndex = index;
@@ -860,9 +867,13 @@ async function openPdfViewer(path, title, opts = {}) {
           inheritedScale: (others.map(a => a.shapes.find(sh => sh.type === 'scale')).find(Boolean)) || null,
         } : {};
         planExtra.saveLabel = 'Done, back to the document';
-        openPhotoMarkup(rendered[pageIndex].dataUrl, async (blob, shapes, size) => {
+        planExtra.page = { pdf, number: pageIndex + 1 };
+        markupBtn.disabled = true;
+        const big = await renderPdfPageToDataUrl(pdf, pageIndex + 1, 2560).catch(() => rendered[pageIndex]);
+        markupBtn.disabled = false;
+        openPhotoMarkup(big.dataUrl, async (blob, shapes, size) => {
           if (annotatedUrls.has(pageIndex)) URL.revokeObjectURL(annotatedUrls.get(pageIndex));
-          annotated.set(pageIndex, { blob, shapes, width: size.width, height: size.height });
+          annotated.set(pageIndex, { blob, shapes, width: size.width, height: size.height, paintMarks: size.paintMarks });
           annotatedUrls.set(pageIndex, URL.createObjectURL(blob));
           render();
         }, prev ? prev.shapes : null, planExtra);
@@ -991,9 +1002,9 @@ async function openPdfViewer(path, title, opts = {}) {
 
 // Resizes/re-encodes an image client-side before upload, so a multi-MB
 // phone-camera photo doesn't end up stored (and later re-fetched into a
-// Chromium PDF render) at its full original size. 1920px on the long edge
-// and JPEG quality 0.82 are well past what's visible on a screen or in a
-// printed PDF, so this is a size win with no perceptible quality loss.
+// Chromium PDF render) at its full original size. 2560px on the long edge
+// and JPEG quality 0.82 keep a label or serial number readable zoomed in,
+// at a fraction of the size.
 // Falls back to the original file untouched if the browser can't decode it
 // (e.g. some HEIC variants) rather than blocking the upload.
 // The address clients see. Links for clients (quote, invoice, review, licence sharing) always use it, even if
@@ -1408,7 +1419,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
 // Draw-on-a-photo editor: freehand pen, arrow, box and text in a few
 // colours/sizes, with undo. Hands the finished picture to `onSave(blob, shapes,
 // size)` as a JPEG plus the drawings as data - the caller decides where it goes
-// (the original is never touched here). Output is capped at 1920px on the long
+// (the original is never touched here). Output is capped at 2560px on the long
 // edge, same as uploads.
 //
 // When electrical-symbols.js is also loaded it becomes a plan editor: a
@@ -1438,7 +1449,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
   }
 
   const plan = typeof ELECTRICAL_SYMBOLS !== 'undefined';
-  const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height));
   const W = Math.round(bitmap.width * scale);
   const H = Math.round(bitmap.height * scale);
   const COLOURS = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ffffff', '#000000'];
@@ -1536,7 +1547,10 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
       <span style="color:#94a3b8; font-size:11px;">Pinch (or ctrl + scroll) to zoom, two fingers to pan</span>
     </div>
     <div id="mk-zoom" style="max-width:94vw; max-height:${plan ? '52vh' : '62vh'}; overflow:auto; flex-shrink:0; touch-action:none; overscroll-behavior:contain; border-radius:6px;">
-      <canvas id="mk-canvas" width="${W}" height="${H}" style="display:block; touch-action:none; cursor:crosshair;"></canvas>
+      <div style="position:relative; width:max-content;">
+        <img id="mk-under" src="${escapeHtml(url)}" alt="" draggable="false" style="position:absolute; inset:0; width:100%; height:100%; background:#fff;" />
+        <canvas id="mk-canvas" width="${W}" height="${H}" style="display:block; position:relative; touch-action:none; cursor:crosshair;"></canvas>
+      </div>
     </div>
     <div id="mk-msg" style="color:#fca5a5; font-size:12px;"></div>
     <div style="display:flex; gap:8px;">
@@ -1545,7 +1559,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     </div>`;
 
   const canvas = overlay.querySelector('#mk-canvas');
-  const ctx = canvas.getContext('2d');
+  let ctx = canvas.getContext('2d'); // only paintMarks() points it elsewhere, for one drawing
   // Zoom: 100% is the page fitted to the space the canvas has; above that the
   // canvas is shown bigger and its holder scrolls. Drawing already maps the
   // pointer through the canvas's on-screen size, so nothing else changes.
@@ -1563,10 +1577,12 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
   const onResize = () => { if (document.body.contains(overlay)) applyZoom(); else window.removeEventListener('resize', onResize); };
   window.addEventListener('resize', onResize);
   const zoomer = wirePinchZoom(zoomHolder, () => canvas, {
-    getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 8,
+    getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 20,
     // A second finger means zoom, not draw: drop whatever the first finger started.
     onPinchStart: () => { current = null; dragging = null; resizing = null; pendingTap = null; redraw(); },
   });
+  // The picture sits under the drawings at its full size, and a PDF page is drawn again as it is zoomed.
+  if (extra.page) sharpPdf(extra.page.pdf, extra.page.number, zoomHolder, overlay.querySelector('#mk-under'));
   overlay.querySelector('#mk-zoom-in').addEventListener('click', () => zoomer.zoomBy(1.5));
   overlay.querySelector('#mk-zoom-out').addEventListener('click', () => zoomer.zoomBy(1 / 1.5));
   overlay.querySelector('#mk-zoom-fit').addEventListener('click', () => { zoom = 1; applyZoom(); });
@@ -1782,8 +1798,18 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     });
   }
 
+  // The drawings alone onto another canvas, `k` times the size and moved by x, y: the PDF viewer
+  // uses it to show a page marked up but not saved yet as sharp as the page itself.
+  function paintMarks(to, k, x, y) {
+    const own = ctx;
+    ctx = to;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k, k);
+    try { shapes.forEach(drawShape); } finally { ctx.restore(); ctx = own; }
+  }
   function redraw() {
-    ctx.drawImage(bitmap, 0, 0, W, H);
+    if (exporting) ctx.drawImage(bitmap, 0, 0, W, H); else ctx.clearRect(0, 0, W, H);
     const g = gridPx();
     if (g >= 5 && !exporting) {
       ctx.save();
@@ -2106,7 +2132,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     try {
       cableDraft = null; dragging = null; current = null; selected = null; resizing = null;
       exporting = true; redraw();
-      const blobPromise = new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+      const blobPromise = new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
       exporting = false; redraw();
       const blob = await blobPromise;
       if (!blob) throw new Error('Could not export the picture');
@@ -2116,7 +2142,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
       if (plan) out.forEach(s => { if (s.type === 'schedule') s.rows = scheduleRows(s); });
       // Second/third arguments are for callers that want the drawings as data
       // (shapes in image-pixel coordinates) as well as the flattened picture.
-      await onSave(blob, out, { width: W, height: H });
+      await onSave(blob, out, { width: W, height: H, paintMarks });
       overlay.remove();
     } catch (err) {
       msgEl.textContent = err.message;
