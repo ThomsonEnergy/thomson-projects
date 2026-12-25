@@ -109,7 +109,7 @@
     btn.addEventListener('click', async () => {
       try {
         if (!drawn) {
-          await loadJsOnce('/js/gear-tiles.js?v=2', () => !!window.gearTiles);
+          await loadJsOnce('/js/gear-tiles.js?v=3', () => !!window.gearTiles);
           await gearTiles.ready();
           if (!drawn) gearTiles.list(at, { stock: () => null, add: ({ text }) => take(text) });
           drawn = true;

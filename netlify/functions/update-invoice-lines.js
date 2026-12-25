@@ -15,6 +15,11 @@
 // dates, the PDF dropped, one history line. Pricing roles only. Refused once the invoice is in Xero or
 // paid (a credit note is the correction then). On a price list job Admin and Finance can change a price
 // list line's price each; for Sales it stays as the invoice has it (_shared/service-invoice-prices.js, item 213).
+//
+// Body: { invoiceId, removeLineIds: [invoice line ids], note? } (item 174) takes named PO gear lines off
+// instead: Move on a PO line that is billed on an invoice not yet in Xero and not paid (js/po-send.js).
+// invoice_take_lines_off (migration 20270304000000) does it in one transaction and checks it all again;
+// the other lines are not touched or priced again.
 
 const { requirePricingRole } = require('./_shared/require-pricing-role');
 const { priceInvoiceItems, commercialAgreementRow, r2 } = require('./_shared/invoice-items');
@@ -42,7 +47,16 @@ exports.handler = async (event) => {
   const { supabaseAdmin, user, role } = auth;
 
   try {
-    const { invoiceId, claims, billable, notBillable, sentAt, dueDate, notes, showLines } = JSON.parse(event.body || '{}');
+    const { invoiceId, claims, billable, notBillable, sentAt, dueDate, notes, showLines, removeLineIds, note } = JSON.parse(event.body || '{}');
+    if (removeLineIds !== undefined) {
+      if (!UUID.test(invoiceId || '') || !Array.isArray(removeLineIds) || !removeLineIds.length || removeLineIds.some(id => !UUID.test(id || ''))) return bad('invoiceId and removeLineIds are required');
+      const { data: off, error: offErr } = await supabaseAdmin.rpc('invoice_take_lines_off', {
+        p_invoice_id: invoiceId, p_line_ids: [...new Set(removeLineIds)], p_actor: user.id, p_note: String(note || '').trim().slice(0, 200) || null,
+      });
+      if (offErr) return bad(offErr.message);
+      const { data: inv } = await supabaseAdmin.from('invoices').select('invoice_number').eq('id', invoiceId).maybeSingle();
+      return { statusCode: 200, body: JSON.stringify({ ok: true, invoiceId, invoiceNumber: inv?.invoice_number || null, oldTotal: Number(off?.old_total), newTotal: Number(off?.new_total) }) };
+    }
     if (!UUID.test(invoiceId || '') || !Array.isArray(claims)) return bad('invoiceId and claims are required');
 
     const { data: invoice, error: invErr } = await supabaseAdmin

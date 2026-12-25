@@ -258,7 +258,7 @@ function myDayClock({ el, msg, userId, saved, booked }) {
     return 'open';
   }
 
-  btn.addEventListener('pointerenter', () => loadJsOnce('/js/motion.js?v=4', () => typeof magnet === 'function').then(() => magnet(btn)).catch(() => {}), { once: true });
+  btn.addEventListener('pointerenter', () => loadJsOnce('/js/motion.js?v=5', () => typeof magnet === 'function').then(() => magnet(btn)).catch(() => {}), { once: true });
   return {
     show,
     want(id, no, label) { wanted = { id, no, label }; },
