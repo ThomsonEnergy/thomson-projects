@@ -1,6 +1,6 @@
 # 150. The deposit invoice emails itself on approval
 
-**Status:** Waiting on yes and one question.
+**Status:** One question open.
 
 **Stage:** waiting on you
 

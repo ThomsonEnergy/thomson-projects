@@ -1,8 +1,10 @@
 # 114. Air Conditioning quote type with the duct and pipe plan
 
-**Status:** Planned 24 Nov 2026, answers in, waiting on yes.
+**Status:** Answers in, waiting on yes.
 
 **Stage:** waiting on you
+
+Planned 24 Nov 2026.
 
 **Summary:** Air Conditioning quote type, split or ducted: upload the house plan, draw the duct plan and the pipe work plan with marks that stay movable, schedule to quote lines, plans in the proposal; then Sparky drafts it (item 89)
 

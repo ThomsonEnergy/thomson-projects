@@ -1,8 +1,10 @@
 # 127. PO extras: add to an unsent PO, billed not delivered tag, one scan path
 
-**Status:** Three small things left, listed at the foot.
+**Status:** Three small things left.
 
 **Stage:** planned
+
+The three things left are listed at the foot.
 
 **Title until 23 Dec 2026:** A photo of the delivery note receives the PO (the title now names only what is left; the live parts are below and in `docs/spec/`)
 
