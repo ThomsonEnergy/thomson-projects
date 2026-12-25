@@ -44,7 +44,10 @@ button.jt-fix::after { content: attr(data-do); flex: none; padding: 6px 14px; bo
 /* Job notes (js/job-note.js) */
 .jn-text, .jn-theirs { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
 .jn-text { cursor: text; }
-textarea.jn-box { width: 100%; min-height: 120px; margin: 0; font-size: 16px; line-height: 1.5; resize: none; overflow: hidden; }
+textarea.jn-box { width: 100%; min-height: 120px; margin: 0; font-size: 16px; line-height: 1.5; resize: none; }
+/* a long note scrolls in here, and at its end the page moves on: never overscroll-behavior: contain */
+.jn-text, textarea.jn-box { max-height: 40dvh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+.jn-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent); mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
 #job-note-card.editing { border-color: var(--accent); }
 .jn-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--muted); }
 .jn-foot .bad { color: var(--red); }
@@ -139,6 +142,12 @@ textarea.jn-box { width: 100%; min-height: 120px; margin: 0; font-size: 16px; li
   #site-reports-card > div:first-of-type, .ht-slot > #job-photos-today .jn-head,
   .te-tile[data-tile="activity"] h2, #job-key-people h2, #job-note-card h2 { display: none !important; }
   .ht-slot > #job-note-card .jn-head { justify-content: flex-end; }
+  textarea.jn-box { max-height: 30dvh; } /* the box and Done both show above the keyboard */
+  /* a job with a note: its closed line has two lines of it and a thin blue edge */
+  .te-tile[data-tile="note"]:not(.open):has(.jn-text, .jn-box:not(:placeholder-shown)) .ht-toggle { flex-direction: column; align-items: stretch; gap: 2px; padding: 9px 0; }
+  .te-tile[data-tile="note"]:not(.open):has(.jn-text, .jn-box:not(:placeholder-shown)) .ht-title { font-weight: 600; }
+  .te-tile[data-tile="note"]:not(.open):has(.jn-text, .jn-box:not(:placeholder-shown)) .ht-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; text-align: left; }
+  .te-tile[data-tile="note"]:not(.open):has(.jn-text, .jn-box:not(:placeholder-shown)) .ht-head::before { content: ''; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
 
   /* Building a quote (js/quote-tiles.js): the step buttons stay at the top */
   #panel-quote.active:has(> #qt-steps) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; --tile-top: calc(env(safe-area-inset-top, 0px) + 56px); }

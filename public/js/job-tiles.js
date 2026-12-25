@@ -32,6 +32,8 @@
     ['settings', 'Job settings', ''],
   ];
   const FAILED = '<span class="ht-bad">Could not load. Reload the page.</span>';
+  // Job notes: the first two lines with something on them, as they were typed
+  const noteLines = (text) => String(text || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 2).join('\n');
   let view = null; // what is drawn now
   let first = true;
 
@@ -111,7 +113,7 @@
       if (!area || !area.firstElementChild) return undefined;
       return { line: area.querySelector(':scope > .error-box') ? FAILED : escapeHtml(textOf('#job-service-area > div > div').replace(/\s+/g, ' ')) };
     },
-    note: () => ({ line: byId('job-note-card').dataset.unsaved ? '<span class="ht-bad">Not saved yet, open to see why</span>' : escapeHtml(firstLine(view.project.notes)) || '+ Add a job note' }),
+    note: () => ({ line: byId('job-note-card').dataset.unsaved ? '<span class="ht-bad">Not saved yet, open to see why</span>' : escapeHtml(noteLines(view.project.notes)) || '+ Add a job note' }),
     photos() {
       const { photos, error } = window.jobPhotosToday;
       if (error) return { line: FAILED };
