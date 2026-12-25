@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
+- 25 Dec 2026 (Jasper): batch 192 claimed (item 192, Variations tab as a full page worksheet): building in `claude/zealous-curie-f8ffx0`, 2 PRs into `staging`, the second with the migration. Backlog 192.
 - 25 Dec 2026 (Jasper): batch 174 claimed (item 174, move PO items off a credited invoice): building in `claude/vibrant-noether-ebghe0`. Migration number moves to 20270304000000 (20270205 is now behind what staging has run). Backlog 174.
 - 25 Dec 2026 (Cooper): plan for item 225: an Assigned to button on quotes and jobs, all bookings go to Cooper (he can hand one to Nathan, Jasper covers his leave), Needs attention shows your own work first. Waiting on yes. Overdue invoice date fix is Jasper's, item 195.
 - 25 Dec 2026 (Cooper): item 223 built (migration 20270302200000): + Happy client on a job, nobody notified; one amber line on My Day for photos, report or CCEW still to add. Not live before item 220. Item 224 (sign a notice in TEops) dropped for an email. Spec A57.

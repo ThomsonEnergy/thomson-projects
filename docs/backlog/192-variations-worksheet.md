@@ -1,8 +1,10 @@
 # 192. Variations tab: full page worksheet
 
-**Status:** Approved 24 Dec 2026 (Jasper). Ready to build.
+**Status:** Building in `claude/zealous-curie-f8ffx0` (approved 24 Dec 2026, Jasper).
 
-**Stage:** ready to build
+**Stage:** building
+
+**By:** Jasper
 
 **The ask (Jasper, 23 Dec 2026):** "Have a look at the variations tab and make it more user friendly. It needs full functionality to put time and pricing in place, it should use the full page too. Allow to change markup, add discounts, change quantities, put a note in etc."
 
