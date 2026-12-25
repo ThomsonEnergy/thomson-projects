@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Cooper): the closed rows on the job page become separate boxes with a small gap, the open one outlined in blue (mock-up option B). Plan written, waiting on a yes to build. Backlog 227.
 - 26 Dec 2026 (Cooper): on My Day's clock-in box (test site only, item 197), tapping a picked job, Quoting or a booking again lets it go. Spec A53.
 - 26 Dec 2026 (Cooper): the general notice goes out by email so the 14 days run over the holidays: draft v4, job sign-off records start Monday 11 January 2027. 11 Gmail drafts, not sent; must go by 27 Dec. Release live by then. Backlog 182.
 - 26 Dec 2026 (Cooper): item 226 fixed and live (migration 20270223100000): crew can add a job from My Day, and leaving "What's this job about" blank no longer stops anyone. Spec A03.
