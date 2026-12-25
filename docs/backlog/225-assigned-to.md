@@ -1,4 +1,4 @@
-# 224. Assigned to, shorter Needs attention
+# 225. Assigned to, shorter Needs attention
 
 **Status:** Waiting on yes.
 
@@ -17,7 +17,7 @@ Cooper, 25 Dec 2026: "Is it user friendly or too data heavy?", then "I will conv
 - 13 jobs are Ready to Book and do not show in Needs attention at all. 13 are Not Complete, one of them already booked again.
 - On a laptop nothing is folded or red. Invoices, leave and contracts open a whole page, not the thing.
 
-Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/224/home-phone.webp`, `home-laptop.webp`, `assigned-to.webp`.
+Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-phone.webp`, `home-laptop.webp`, `assigned-to.webp`.
 
 ## Plan
 
