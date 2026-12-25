@@ -10,6 +10,6 @@
 
 **Left out on purpose:** item 224 (send and sign a notice in TEops). Cooper chose a plain email instead.
 
-**For item 182 (PR 1389):** the amber line takes the place of its score line on My Day, and the happy clients go under Well done on the card of everyone with on-site time on the job. Its migration 20270303000000 stays the higher number.
+**For item 182 (PR 1389):** the amber line takes the place of its score line on My Day, and the happy clients go under Well done on the card of everyone with on-site time on the job. Its migration 20270305100000 stays the higher number.
 
 Touches: `public/js/happy-client.js`, `public/js/signoff-gaps.js`, `public/js/job-wrapup.js`, `public/js/site-reports-list.js`, `public/js/job-tiles.js`, `public/js/job-quick-bar.js`, `public/js/supabase-client.js`, `public/css/job.css`, `public/project.html`, `public/my-day.html`, `supabase/migrations/20270302200000_happy_client.sql`

@@ -260,7 +260,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 ### staff.html: Staff profile - TEops
 
 - Loads: `supabase-client.js`, `theme.js`, `hr-templates.js`, `hr-shared.js`, `staff-editor.js`, `staff-xero-link.js`
-- Loads when needed: `tafe-days.js`, `regular-hours.js`
+- Loads when needed: `tafe-days.js`, `regular-hours.js`, `signoff-record.js`
 - Calls functions: `list-staff-emails`, `sync-leave-balances-now`
 
 ### statement.html: Your statement
@@ -362,7 +362,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **global-search.js**: Search box in the top bar that looks across the whole database (jobs, quotes, clients, leads, suppliers, POs, invoices, stock, staff, vehicles ... Loaded by: supabase-client.js.
 - **grow-box.js**: One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a <textarea class="grow-box" rows="1"> grows to fit, never a cut-off ... Loaded by: task-core.js.
 - **happy-client.js**: Happy client (item 223, spec A57): a client rang to say they are happy, logged against the job. Loaded by: job-quick-bar.js, site-reports-list.js.
-- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: 13 pages, scripts and functions.
+- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: 14 pages, scripts and functions.
 - **home-attention.js**: Home > Needs attention (items 180 and 225): what is read and what counts as this person's own. Loaded by: home.html.
 - **home-edit.js**: The Edit Home panel (item 180), opened by the pencil on Home: the order of the sections (on a phone only: a laptop shows them all side by side) and ... Loaded by: home.html.
 - **home-feed.js**: Home > Company feed (item 180). On a laptop the feed shows straight away. Loaded by: home.html.
@@ -492,6 +492,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **show-password.js**: Show password eye (backlog item 194): puts an eye inside the right end of every password box on the page, including boxes drawn later (the client ... Loaded by: join.html, login.html, portal.html, settings.html.
 - **signoff-gaps.js**: The amber line on My Day (item 223, spec A57): what this person gave a reason for at a sign-off that can still be added. Loaded by: supabase-client.js.
 - **signoff-office.js**: The office's half of the sign-off (item 218): what is not there on a job, in words, and Ask. Loaded by: home-attention.js, job-ready-pill.js.
+- **signoff-record.js**: Each person's own job sign-off record, on the KPIs tab of their card (item 182, spec A58): what they were asked at clock-out (item 218), what was not ... Loaded by: site-reports-list.js, staff.html.
 - **site-inspection.js**: The site inspection page (site-inspection.html?id=, item 112). Loaded by: site-inspection.html.
 - **site-report.js**: The Site report (backlog item 151): what I did, what I used and what is left to do, asked once at clock-out on a job and from the Site report buttons ... Loaded by: supabase-client.js. Calls: `site-report-combine-background`, `site-report-read`.
 - **site-reports-list.js**: Site reports on show (backlog item 151). The report itself is written in js/site-report.js. Loaded by: my-day.html, project.html.
@@ -1288,6 +1289,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **staff_logins**: writes: fn record-login
 - **staff_referral_links**: reads: _shared/referrals, fn get-review-request, fn submit-review
 - **staff_warnings**: writes: js/hr-shared.js; reads: incident.html, letter.html, settings.html, staff.html
+- **staff_well_dones**: writes: js/signoff-record.js
 - **stock_low_flags**: reads: fn ops-digest, ops.html, stock.html
 - **sun_climate**: writes: _shared/sun-climate
 - **supplier_bill_inbox**: writes: _shared/ops-actions, _shared/price-list-intake, _shared/statement-intake, _shared/supplier-bill-intake, fn supplier-bill-inbox; reads: _shared/bill-check, _shared/email-agent, _shared/gmail-sync, _shared/po-delivery, _shared/routing-replies, _shared/supplier-email, fn ops-digest, js/po-bills-match.js, js/supabase-client.js, ops.html, supplier-bills.html, supplier-detail.html
@@ -1386,8 +1388,9 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_pack_save**: _shared/job-pack-read
 - **job_pack_tick**: js/job-pack.js
 - **job_ready_state**: js/job-ready-pill.js
-- **job_reasons_ok**: js/signoff-office.js
+- **job_reasons_ok**: js/signoff-office.js, js/signoff-record.js
 - **job_seen**: js/job-seen.js
+- **job_signoff_record**: js/signoff-record.js
 - **job_tasks_order**: js/task-core.js, js/task-panel.js
 - **job_wrapup_ask**: js/signoff-office.js
 - **job_wrapup_state**: js/job-wrapup.js
@@ -1452,6 +1455,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **send_hr_letter**: js/hr-shared.js
 - **share_shift_at_site**: js/site-swap.js
 - **sign_hr_letter**: letter.html
+- **signoff_record_on**: js/signoff-record.js
 - **site_report_day_apply**: _shared/site-report-combine
 - **site_report_double_settle**: js/site-reports-list.js
 - **site_report_save**: js/site-report.js

@@ -18,7 +18,7 @@
 - Best started once 218 is on `staging`, so you change the clock-out screens once. The break question is still `renderStep2` and its 6 hour check: nothing there was changed. A new break answer needs its name added to the list in `hold` and `pickUp`.
 - Check one day end to end when you test: two jobs at one site, a swap, over 6 hours in total, a thing missing at the checkpoint, clock out ten minutes later. One break question, and the paid hours stop at the time first tapped.
 
-- **Going live, the order (Cooper, 25 Dec 2026):** this item first, then 217 to 219 and 221 to 223 together in one release (migrations 20270228000000 to 20270302200000, in number order). Item 182 is not on `staging` and must not go with them: it waits in PR 1389 until the staff notice email has been checked, sent, and 14 days have passed. Ask the adviser at the same time whether the amber line on My Day (223) needs any notice: it shows only the person their own unfinished jobs.
+- **Going live, the order (Cooper, 25 Dec 2026):** this item first, then 217 to 219 and 221 to 223 together in one release (migrations 20270228000000 to 20270302200000, in number order). Item 182 can go with them (it is on `staging` since that evening): it is switched off until a start date is set, 14 days after the staff notice email. Ask the adviser at the same time whether the amber line on My Day (223) needs any notice: it shows only the person their own unfinished jobs.
 - 223 did not touch the clock-out steps. It added `signoffGapsLine` beside `jobSignOffBars` in `supabase-client.js` (now `?v=203`).
 
 **The plan (25 Dec 2026, Jasper's chat, read against `staging` with items 217 to 223 on it)**
