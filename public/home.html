@@ -13,7 +13,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=31" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
-<link rel="stylesheet" href="/css/motion.css?v=2" />
+<link rel="stylesheet" href="/css/motion.css?v=3" />
 <link rel="stylesheet" href="/css/tiles.css?v=1" />
 <link rel="stylesheet" href="/css/home.css?v=7" />
 </head>
@@ -101,7 +101,7 @@
 
   <script src="/js/tiles.js?v=2"></script>
   <script src="/js/home-tiles.js?v=5"></script><!-- first: the tiles are drawn while the big file below is still coming -->
-  <script src="/js/supabase-client.js?v=203"></script>
+  <script src="/js/supabase-client.js?v=204"></script>
   <script src="/js/home-attention.js?v=7"></script>
   <script src="/js/tag-light.js?v=1"></script>
   <script src="/js/home-tags.js?v=3"></script>
@@ -204,7 +204,7 @@
         const role = myRole || await getMyRole();
         const [shortcuts] = await Promise.all([
           homeShortcutsFor(role),
-          loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function'),
+          loadJsOnce('/js/motion.js?v=5', () => typeof edgeScroller === 'function'),
           loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function'),
           loadJsOnce('/js/home-edit.js?v=3', () => typeof openHomeEdit === 'function'),
         ]);
@@ -528,7 +528,7 @@
     }
 
     // Before you leave, for the jobs booked today: nothing is drawn, or fetched, for anyone else.
-    const beforeYouLeave = () => loadJsOnce('/js/job-today.js?v=2', () => window.jobToday)
+    const beforeYouLeave = () => loadJsOnce('/js/job-today.js?v=3', () => window.jobToday)
       .then(() => jobToday.show({ el: document.getElementById('job-today'), userId: myUserId, above: document.getElementById('home-tags') }));
 
     const settle = (cards) => Promise.allSettled(cards).then(results => results.forEach(r => { if (r.status === 'rejected') console.error('Home card failed to load:', r.reason); }));

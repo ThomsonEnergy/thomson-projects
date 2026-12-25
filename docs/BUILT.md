@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-158 built items, newest number first.
+159 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -47,6 +47,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 177 | [Inbox > Mine: real conversations only, one row per job](archive/backlog/177-mine-shows-conversations-not-notices.md) | Cooper | Built and live 23 Dec 2026, straight to the site (Cooper). What was built: spec A18. No migration. Point 9 (the Follow up button) was held back: backlog 188. |
 | 176 | [Edit amounts keeps a credit variation on the invoice](archive/backlog/176-edit-amounts-keeps-a-credit-variation.md) |  | Built 22 Dec 2026, straight to `main` (bug fix, migration 20270208000000). Spec A22. |
 | 175 | [Save changes on an invoice straight after creating it](archive/backlog/175-save-changes-after-an-invoice-is-created.md) |  | Built 22 Dec 2026, straight to `main` (bug fix). Spec A22. |
+| 174 | [Move PO items off a credited invoice, credit and move in one step](archive/backlog/174-credit-and-move-po-items-in-one-step.md) | Jasper | Built 25 Dec 2026, on `staging` (PR 1413, migration 20270304000000). Live on release night. Spec A10 and A22. |
 | 170 | [Change a job made from a lead by mistake back to a quote](archive/backlog/170-change-a-lead-job-back-to-a-quote.md) | Cooper | Built 22 Dec 2026 (Cooper), PR 1041, live 22 Dec 2026 (release PR 1053). Spec A03. |
 | 167 | [Photo zoom on job photos](archive/backlog/167-contact-roles-photo-zoom-invoice-sent.md) | Cooper | Built 24 Dec 2026, on `staging` for the next release. Photo zoom (part C): spec A04. Parts A and B went live with release PR 1001. |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](archive/backlog/166-feed-who-liked-and-edit-post.md) | Cooper | Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19. |

@@ -188,7 +188,7 @@
     }
     await Promise.all([
       loadJsOnce('/js/signoff-office.js?v=3', () => !!window.signoffOffice).then(() => signoffOffice.ready()),
-      loadJsOnce('/js/motion.js?v=3', () => typeof growFrom === 'function'),
+      loadJsOnce('/js/motion.js?v=5', () => typeof growFrom === 'function'),
     ]);
     draw(); // what was there before the job was drawn again, until the read is back
     return read();

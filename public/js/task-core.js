@@ -313,10 +313,10 @@
     return { projectId: projectId || null, tasks: tasks || [], staff: staff || [], photos, userId: session?.user?.id || null, role, canBook: isPricingRole(role), blocked: null, err: null, just: new Map(), redraw, after };
   }
 
-  const loadDrag = () => loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function').then(() => loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function'));
+  const loadDrag = () => loadJsOnce('/js/motion.js?v=5', () => typeof edgeScroller === 'function').then(() => loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function'));
   // The Add task screen and an opened task: fetched on the first tap
   const loadPanel = () => Promise.all([
-    loadJsOnce('/js/task-panel.js?v=3', () => !!window.taskPanel),
+    loadJsOnce('/js/task-panel.js?v=4', () => !!window.taskPanel),
     loadJsOnce('/js/grow-box.js?v=4', () => typeof growBoxes === 'function'),
     loadDrag(),
     loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function'),
