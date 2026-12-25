@@ -6,7 +6,7 @@
 
 **By:** Cooper
 
-**Summary:** A View client quote PDF button on the Installer summary for everyone, greyed and crossed out when the job has no quote
+**Summary:** A small View client quote button beside Regenerate on the Installer summary for everyone, greyed and crossed out when the job has no quote
 
 **Where it came from:** Cooper, 26 Dec 2026: crew need to go deeper when the summary is not enough, or check what the AI pulled from the scope. It replaces the first idea (a button on Cost Centres).
 
@@ -21,9 +21,9 @@
 
 **What changes:**
 
-1. **The button** sits under the text on the Installer summary card, phone and laptop: "View client quote PDF". It opens in the app's PDF viewer (`openPdfViewer`), the same document for crew and office.
+1. **The button** is small and sits beside Regenerate in the Installer summary heading (Cooper, 26 Dec 2026). A laptop says "View client quote"; a phone says "Quote", so the heading stays on one line. It opens in the app's PDF viewer (`openPdfViewer`), the same document for crew and office.
 2. **Which PDF:** the job's own (remade when a variation is signed), else the one on the quote it came from. A job made from a quote with neither: the PDF is made on the tap (`generateClientPdf`), the button says so while it works, and a failure shows in plain words.
-3. **No quote:** same place, greyed and crossed out, "No quote on this job", and a tap does nothing. A job has a quote when it came from one or has a quote PDF.
+3. **No quote:** same place, greyed and crossed out, and a tap does nothing ("No quote on this job" is its hover and screen reader text). A job has a quote when it came from one or has a quote PDF.
 4. **Details:** Email quote to client is hidden from crew, so nobody sends a quote by accident. The link and View PDF stay.
 
 **Watch for:** the My Day card shows the same summary, but the whole card is a link to the job, so the button is on the job page only. `project.html` must not grow.
@@ -38,9 +38,9 @@ Touches: `public/js/job-summary.js`, `public/css/job-tiles.css`, `public/js/job-
 
 **Done means:**
 
-- As crew, open a job made from a quote, Summary: View client quote PDF is under the Installer summary. A tap opens the client's quote, prices included.
+- As crew, open a job made from a quote, Summary: Quote is beside Regenerate on the Installer summary, all on one line on a phone. A tap opens the client's quote, prices included.
 - As office, the same button opens the same PDF.
-- Open a job with no quote: the button is greyed and crossed out, says No quote on this job, and a tap does nothing.
+- Open a job with no quote: the button is greyed and crossed out, and a tap does nothing.
 - A job whose PDF is only on its quote still opens it.
 - As crew, Details has no Email quote to client button.
 
