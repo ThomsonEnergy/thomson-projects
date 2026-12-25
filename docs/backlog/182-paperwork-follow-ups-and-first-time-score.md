@@ -1,6 +1,6 @@
 # 182. Job sign-off record
 
-**Status:** PR 1389, switched off until the notice is 14 days old.
+**Status:** On `staging` (PR 1389), switched off. Waits for the general surveillance notice (item 6) and its 14 days, then a start date.
 
 **Stage:** on staging
 
@@ -28,8 +28,8 @@ Built as Cooper settled it, in place of the first version: the missed 3 times li
 **To switch it on, in this order:**
 
 1. The release goes live (217 to 223 and this). The notice says TEops already asks how the job went, which is only true after that.
-2. The adviser checks the notice email: `policies/Thomson Energy Job Sign-off Records Email.txt` (draft v5, 25 Dec 2026: the personal phone line made clearer, and Cooper is showing it to Jasper). It sits as 11 unsent Gmail drafts in Cooper's mailbox, one per person, Cooper and Jasper included. Ask at the same time about the amber line on My Day (223).
-3. The email goes to each person, who replies to confirm they have read it. The start date is at least 14 days after the last one is sent (15 is safe).
+2. The adviser checks the general notice, `policies/Thomson Energy Workplace Surveillance Notice and Computer Surveillance Policy.txt` (draft v3): section 4 is this record. One notice covers everything (Cooper, 26 Dec 2026), so the separate email is dropped (old wording in `docs/archive/`). Ask at the same time about the amber line on My Day (223).
+3. The notice goes into TEops > Settings > Onboarding with the start date filled in, and everyone signs it at their next login. The start date is at least 14 days after the last person has it (15 is safe).
 4. Tell the crew at a Monday meeting, then "start item 182 on <date>" in any chat: `update company_settings set signoff_record_from = '<date>' where id = 1` on production, after the owner's yes.
 
 **Known gap:** someone who never signs off (the red bar left there, or the office clocked them out) has nothing on their record for that day. If that turns out to be common, count those days too.
@@ -48,7 +48,7 @@ Built as Cooper settled it, in place of the first version: the missed 3 times li
 
 - **A Reasons list:** date, job, what was not done, their words, and how it ended: Happy with that, Followed up (Ask, with the answer) or Not looked at. The person sees the same list on their own card.
 - **"Photos missed 3 times this month"**, a line at the top of the card from 3 times in a calendar month (Sydney). Photos, site report, tasks and CCEW are each counted on their own. A reason ticked Happy with that does not count, and one put right later comes off. "No materials used" with a reason is not a miss. No notification to anyone.
-- A person decides if a reason is lazy, never AI. The notice email says missed work is followed up.
+- A person decides if a reason is lazy, never AI. The notice says missed work is followed up.
 
 Done means: 2 misses show no line and the 3rd does; ticking one as happy takes it away again; adding the photos later does too; the person sees the same list on their own card; another crew member cannot open it.
 

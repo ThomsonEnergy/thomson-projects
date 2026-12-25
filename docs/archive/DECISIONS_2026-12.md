@@ -4,6 +4,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): item 167 is being built: photo zoom in the one photo viewer (wheel, double click, drag, pinch). Backlog 167.
 - 24 Dec 2026 (Cooper): build 218 then 182 now, ahead of Jasper's items, on top of item 219's branch. Item 220 (break, pay) stays Jasper's, with notes left in it. Nothing goes live before 220.
 - 24 Dec 2026 (Cooper): yes to items 218 (Complete is the checkpoint) and 182 (job sign-off record on the employee card), both ready to build, 218 first. Apprentices can fill in the Disconnect and Reconnect sheets.
 - 24 Dec 2026 (Cooper): item 218: the CCEW is only asked for once the job is marked complete. On a job over several days nobody is asked or needs a reason, and the pill stays grey until then. Backlog 218.
@@ -73,7 +74,6 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 24 Dec 2026 (Cooper): item 204: regular hours start at 6:00 to 4:00 on every day, the same as the Schedule, so only the odd days are typed. Job bookings still start at 7:00 to 3:30. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 205: the + Group panel gets two buttons, Just once and Recurring (opens on Just once), and Book says which it will do. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 206 redrawn: a small yellow "Tags to answer" tile on Home, oldest three, More scrolls inside the box, traffic light by working day (today green, 1 yellow, 2 or more red), reply in place. Mock-ups for 204, 205 and 206 in `docs/mockups/`. Waiting on his yes.
-
 - 24 Dec 2026 (Cooper): item 201 built, on `staging` (PR 1239): two crew lists on every job (Before you leave, On site checklist), one Add task screen, one task panel, Tasks page one line per task. Migration 20270216000000. Spec A13, item 201.
 - 24 Dec 2026 (Cooper): the Schedule no longer deletes past bookings nobody clocked on to: they stay, marked "no time yet", so the day stays amber on Timesheets. On `staging`. Spec A52.
 - 24 Dec 2026 (Cooper): a job booked over a meeting asks, with "Start at 7:30" as the main button (items 204, 205). Apprentices start on Maintenance, never Admin, wherever the app picks the kind of time. Still being finalised. Backlog 205.
