@@ -222,5 +222,5 @@
 "226": {"files":["public/js/supabase-client.js","public/js/email-compose.js","netlify/functions/sm8-import-jobs.js"],"size":"small, under an hour, 1 PR."},
 "227": {"files":["public/css/job-tiles.css","public/js/job-quick-bar.js","public/project.html"],"size":"0.5 to 1 hour, one PR."},
 "231": {"files":["public/js/pdf-versions.js","public/js/supabase-client.js","20270223200000_document_versions.sql"]},
-"232": {"files":["public/js/job-quote-button.js","public/project.html"],"size":"0.5 to 1 hour, one PR."}
+"232": {"files":["public/js/job-summary.js","public/css/job-tiles.css","public/js/job-quick-bar.js","public/quote.html","netlify/functions/generate-client-document-pdf.js","public/project.html"],"size":"1.5 to 2 hours, one PR."}
 }

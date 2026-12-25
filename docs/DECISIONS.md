@@ -10,7 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
-- 26 Dec 2026 (Cooper): item 232 planned: one button on Cost Centres opens the quote PDF (office) or the scope (crew, or no PDF). Found: Details shows crew the quote PDF and link, prices included. Waiting on his yes. Backlog 232.
+- 26 Dec 2026 (Cooper): item 232 replanned: View client quote PDF on the Installer summary (not Cost Centres), greyed when there is no quote, crew copy without prices. Found: Details shows crew the quote PDF and link, prices included. Waiting on yes. Backlog 232.
 - 26 Dec 2026 (Jasper): notice v4 loaded on `staging` as a required sign-off, signing tested; app copy in `policies/`. Found, not fixed: Remind me later lets people skip it, and signed PDFs take the UTC date. Not on production. Backlog 157.
 - 26 Dec 2026 (Cooper): straight to live: a PDF saved over keeps its earlier versions, to look at or put back (item 231, migration 20270223200000). Spec A17.
 - 26 Dec 2026 (Cooper): the closed rows on the job page become separate boxes with a small gap, the open one outlined in blue (mock-up option B). Approved 26 Dec 2026, ready to build. Backlog 227.
