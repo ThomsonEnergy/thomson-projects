@@ -5,13 +5,14 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-159 built items, newest number first.
+160 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
 | 223 | [Happy client, and the amber line on My Day](archive/backlog/223-happy-client-and-the-amber-line.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with items 218 and 220. Spec A57. |
 | 222 | [Happy with that: one tick for a good reason](archive/backlog/222-happy-with-that-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57. |
 | 221 | [Office clock-out reason](archive/backlog/221-office-clock-out-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live with items 218 and 220. Spec A57. |
+| 220 | [The break question counts the whole day](archive/backlog/220-break-question-counts-the-whole-day.md) | Jasper | Built 25 Dec 2026, on `staging` (PR 1418). Goes live at the next release, first, with items 217 to 219 and 221 to 223. Spec A1. |
 | 219 | [Swap jobs at one site](archive/backlog/219-swap-jobs-at-the-same-site.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A56. |
 | 218 | [Complete is the checkpoint](archive/backlog/218-complete-is-the-checkpoint.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57. |
 | 216 | [A lost reply never breaks a meeting recording](archive/backlog/216-recording-reply-lost.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 215, older than items 214 and 215. |
