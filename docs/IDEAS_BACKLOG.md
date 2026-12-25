@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-60 open items. Next free item number: **226**.
+61 open items. Next free item number: **227**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -68,8 +68,9 @@ Open work only. This page is the index: read it, then only the item file being w
 | 195 | [Money fixes from the ease of use list](backlog/195-money-fixes-from-the-ease-of-use-list.md) | planned |  | For Jasper, on Fable. Not planned yet. | `project.html`, `timesheets.html`, `stcs.html`, `overheads.html` +4 more |
 | 196 | [Ease of use: login, policies, signatures and dates](backlog/196-ease-of-use-login-and-policies.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `style.css`, `login.html` +19 more |
 | 198 | [Edit a saved Site report](backlog/198-edit-a-saved-site-report.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes. | `project.html`, `supabase-client.js`, `site-report.js`, `site-reports-list.js` +2 more |
-| 201 | [Tasks: two crew lists and one way tasks work](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | Built, on `staging` (PR 1239), live with 197. AI parts not run yet (no test site key). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
+| 201 | [Tasks: two crew lists and one way tasks work](backlog/201-tasks-two-crew-lists-one-way-tasks-work.md) | on staging | Cooper | PR 1239, live with 197. AI parts not run yet (no test site key). | `project.html`, `supabase-client.js`, `job-tasks.js`, `task-core.js` +11 more |
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
 | 217 | [Task lists: fewer, shorter, Before you leave by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built, on `staging`, live with 197. Two steps are Cooper's first. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
+| 226 | [Crew cannot add a job](backlog/226-crew-add-job.md) | waiting on you | Cooper | Needs a yes. | not listed |
 <!-- index:end -->

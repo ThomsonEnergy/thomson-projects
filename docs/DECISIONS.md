@@ -10,6 +10,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
+- 25 Dec 2026 (Cooper): found live, not fixed: crew cannot use "+ New job (no quote)" on My Day, a database rule refuses every one. One line fix, waiting on a yes. Backlog 226.
+- 25 Dec 2026 (Cooper): item 225 is on `staging` (PR 1415, migration 20270305000000), all nine checks passed there. No "Gone quiet" list on Home: the Pipeline's own signs of inactivity cover it. Not live before items 218 and 220. Backlog 225.
 - 25 Dec 2026 (Cooper): item 182 is on `staging` (PR 1389, migration 20270305100000), switched off until a start date is set, so it can go live with the rest. The staff notice is drafted to all 9 in Cooper's Gmail, not sent: adviser, release, then 14 days. Backlog 182.
 - 25 Dec 2026 (Cooper): item 225 built (PR 1415, migration 20270305000000): Assigned to on quotes and jobs, jobs to book go to the bookings owner, Home shows your own work first and its tiles scroll and drag taller. Not live before items 218 and 220. Spec A59.
 - 25 Dec 2026 (Jasper): found, not fixed: the Timesheets day form can put a break on a row already in Xero (TEops shows 30 minutes less than Xero paid). Needs a yes for a bug fix. Backlog 220, OWNER_TODOS.
