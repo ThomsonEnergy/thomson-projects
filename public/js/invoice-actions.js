@@ -29,7 +29,7 @@ const INVOICE_PANEL_SELECT = `*, balance_due, interest_accrued, interest_days, i
 const INVOICE_BTN = 'font-size:12px; padding:6px 10px;';
 const loadInvoiceNotes = () => loadJsOnce('/js/invoice-notes.js?v=4', () => typeof openInvoiceNotesPanel === 'function');
 const loadInvoiceMotion = () => loadJsOnce('/js/motion.js?v=5', () => typeof btnProgress === 'function');
-const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=4', () => typeof emailStatementForClient === 'function');
+const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=5', () => typeof emailStatementForClient === 'function');
 
 // One history line from the browser. The insert policy needs the actor to be the signed in person.
 // Throws when it could not be written: for "Sent another way" the line is the action itself, so the
