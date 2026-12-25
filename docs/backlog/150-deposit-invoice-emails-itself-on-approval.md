@@ -1,4 +1,4 @@
-# 150. The deposit invoice emails itself when a quote is approved
+# 150. The deposit invoice emails itself on approval
 
 **Status:** Waiting on yes and one question.
 
