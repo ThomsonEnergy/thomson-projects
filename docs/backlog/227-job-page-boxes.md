@@ -1,8 +1,8 @@
 # 227. Job rows as boxes
 
-**Status:** Needs a yes.
+**Status:** Approved 26 Dec 2026 (Cooper). Ready to build.
 
-**Stage:** waiting on you
+**Stage:** ready to build
 
 **By:** Cooper
 

@@ -10,7 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
-- 26 Dec 2026 (Cooper): the closed rows on the job page become separate boxes with a small gap, the open one outlined in blue (mock-up option B). Plan written, waiting on a yes to build. Backlog 227.
+- 26 Dec 2026 (Cooper): the closed rows on the job page become separate boxes with a small gap, the open one outlined in blue (mock-up option B). Approved 26 Dec 2026, ready to build. Backlog 227.
 - 26 Dec 2026 (Cooper): item 226 fixed and live (migration 20270223100000): crew can add a job from My Day, and leaving "What's this job about" blank no longer stops anyone. Spec A03.
 - 26 Dec 2026 (Cooper): one general surveillance notice covers everything (draft v3): the job sign-off record is its section 4, and sign-ins, clock times and future updates are added. The separate item 182 email is dropped. Not sent, waits for the adviser. Backlog 182, 6.
 
