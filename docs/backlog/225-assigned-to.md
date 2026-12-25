@@ -1,8 +1,8 @@
 # 225. Assigned to and a calmer Home
 
-**Status:** Approved 25 Dec 2026 (Cooper). Ready to build.
+**Status:** Building in `claude/gallant-hopper-sbrunl`.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 

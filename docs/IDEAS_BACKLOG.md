@@ -74,5 +74,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
 | 217 | [Task lists: fewer, shorter, Before you leave by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built, on `staging`, live with 197. Two steps are Cooper's first. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | building | Jasper | Building in `claude/elegant-newton-q6daup`. | `supabase-client.js`, `clock-activity.js`, `timesheets.html`, `home.html` +1 more |
-| 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | ready to build | Cooper | Approved 25 Dec 2026 (Cooper). Ready to build. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
+| 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | building | Cooper | Building in `claude/gallant-hopper-sbrunl`. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 <!-- index:end -->
