@@ -2124,6 +2124,7 @@
 ["_shared/time-entry-moves","t:activity_log","w"],
 ["fn approval-actions","t:activity_log","w"],
 ["fn client-referral","t:activity_log","w"],
+["fn create-variation","t:activity_log","w"],
 ["fn decline-by-client","t:activity_log","w"],
 ["fn job-client-message","t:activity_log","w"],
 ["fn pick-time","t:activity_log","w"],
