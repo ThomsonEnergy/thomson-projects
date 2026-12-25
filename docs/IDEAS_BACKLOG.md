@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-61 open items. Next free item number: **228**.
+63 open items. Next free item number: **231**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -72,5 +72,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 203 | [Cable by the metre in Stock, and conduit in metres or lengths](backlog/203-cable-by-the-metre-in-stock.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes. | `gear-tiles.js`, `site-report.js` |
 | 212 | [Undo a credit note and edit an invoice in Xero](backlog/212-undo-credit-note.md) | waiting on you |  | Planned 24 Dec 2026 (Jasper), waiting on yes and one answer. | `project.html`, `supabase-client.js`, `invoices.html`, `invoice-actions.js` +6 more |
 | 217 | [Task lists: fewer, shorter, Before you leave by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built, on `staging`, live with 197. Two steps are Cooper's first. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
-| 227 | [Job rows as boxes](backlog/227-job-page-boxes.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-tiles.css`, `job-quick-bar.js` |
+| 228 | [Simpler Mark up and PDF controls](backlog/228-simpler-mark-up-controls.md) | building | Cooper | Building in `claude/dreamy-archimedes-0gstge` (approved 26 Dec 2026, Cooper) | `supabase-client.js`, `pdf-viewer.js`, `photo-markup.js`, `pdf-sharp.js` |
+| 229 | [Today's plans open with no signal](backlog/229-plans-with-no-signal.md) | idea |  | Idea, 26 Dec 2026 (Cooper said yes to writing it up). Needs a plan. | `supabase-client.js`, `pdf-viewer.js` |
+| 230 | [Jump straight to a plan page](backlog/230-jump-to-a-plan-page.md) | idea |  | Idea, 26 Dec 2026 (Cooper said yes to writing it up). After item 228. | `pdf-viewer.js` |
 <!-- index:end -->

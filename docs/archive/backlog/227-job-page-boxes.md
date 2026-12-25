@@ -1,8 +1,6 @@
 # 227. Job rows as boxes
 
-**Status:** Approved 26 Dec 2026 (Cooper). Ready to build.
-
-**Stage:** ready to build
+**Status:** Built 26 Dec 2026, on `staging`, with the job notes, hold to share and zoom work Cooper asked for in the same chat. Specs A50, A53, A04, A17, A35.
 
 **By:** Cooper
 

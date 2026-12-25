@@ -10,10 +10,12 @@ function sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked) {
   let sharp = null, task = null, timer = null, turn = 0;
   holder.style.position = 'relative';
 
+  // Safari on an iPhone is slow to give a canvas's memory back, so it is emptied first.
+  const drop = (c) => { if (c) { c.width = c.height = 0; c.remove(); } };
   function clear() {
     if (task) task.cancel();
     task = null;
-    if (sharp) sharp.remove();
+    drop(sharp);
     sharp = null;
   }
   async function draw() {
@@ -37,11 +39,11 @@ function sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const viewport = page.getViewport({ scale: p.width * px / page.getViewport({ scale: 1 }).width, offsetX: (p.left - left) * px, offsetY: (p.top - top) * px });
     task = page.render({ canvasContext: ctx, viewport });
-    try { await task.promise; } catch { return; } // moved on before it was drawn: the next one is on its way
-    if (mine !== turn || !pageEl.isConnected) return;
+    try { await task.promise; } catch { drop(canvas); return; } // moved on before it was drawn: the next one is on its way
+    if (mine !== turn || !pageEl.isConnected) { drop(canvas); return; }
     task = null;
     if (marked) marked.paintMarks(ctx, p.width * px / marked.width, (p.left - left) * px, (p.top - top) * px);
-    if (sharp) sharp.remove();
+    drop(sharp);
     sharp = canvas;
     pageEl.after(canvas); // over the picture, under anything that comes after it
   }
