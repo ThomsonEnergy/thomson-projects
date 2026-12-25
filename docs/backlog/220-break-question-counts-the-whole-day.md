@@ -14,9 +14,12 @@
 
 **Notes for Jasper from Cooper's chat (24 Dec 2026):** Cooper is building item 218 (Complete is the checkpoint) ahead of this one, on top of item 219. It has not touched anything about breaks or pay, that is yours.
 - **219, 218 and 182 all wait for this before they go live.** They can sit on the test site until then.
-- 218 moves the end of the shift: the clock-out time is held on the server while the person answers the checkpoint, and the shift is ended with that held time in one database step. The break screen still comes first, before the checkpoint, so the break answer belongs with the held time.
-- Best started once 218 is on `staging`, so you change the clock-out screens once. Read `job_wrapup_save` and `openClockOutModal` first.
+- How 218 does it (`openClockOutModal`): time, break and LAHA first, as before. Then `signOffFirst` holds the clock-out time and every answer so far, break included, in `clock_out_holds`, runs the sign-off (`js/job-wrapup.js`), and only then does `finalizeClockOut` save the shift, as it always has. A clock-out left part way comes back with the break answer it had (`pickUp`).
+- Best started once 218 is on `staging`, so you change the clock-out screens once. The break question is still `renderStep2` and its 6 hour check: nothing there was changed. A new break answer needs its name added to the list in `hold` and `pickUp`.
 - Check one day end to end when you test: two jobs at one site, a swap, over 6 hours in total, a thing missing at the checkpoint, clock out ten minutes later. One break question, and the paid hours stop at the time first tapped.
+
+- **Going live, the order (Cooper, 25 Dec 2026):** this item first, then 217 to 219 and 221 to 223 together in one release (migrations 20270228000000 to 20270302200000, in number order). Item 182 is not on `staging` and must not go with them: it waits in PR 1389 until the staff notice email has been checked, sent, and 14 days have passed. Ask the adviser at the same time whether the amber line on My Day (223) needs any notice: it shows only the person their own unfinished jobs.
+- 223 did not touch the clock-out steps. It added `signoffGapsLine` beside `jobSignOffBars` in `supabase-client.js` (now `?v=203`).
 
 **Plan to start from:** ask when the hours clocked that day (all jobs, unbroken run) pass 6, once a day as now. The break goes on the longest piece that can hold it, whichever job that is, as it does for pieces of one job. Past days are left alone; the timesheet dashboard already flags days over 6 hours with no break.
 
