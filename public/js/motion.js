@@ -3,6 +3,10 @@
 //   movePill(pill, bar, el, was, now)  move 4, tab pill glide: slides the .te-pill in a tab bar
 //     onto the chosen tab el. was and now are the old and new tab positions (0, 1, 2, ...), so the
 //     leading edge moves first in whichever direction it goes. Call it with was = now to place it.
+//   btnProgress(btn)  move 6, button to progress: the button becomes the bar while its work runs and cannot be
+//     pressed twice. Returns { step(text, fraction), done(text), fail() }: step on each part of the work
+//     (fraction 0 to 1), done fills it, holds a moment and turns the button back (await it before closing the
+//     panel), fail turns it back at once so it can be pressed again.
 //   magnet(btn)  move 3, magnetic button: the button leans toward the cursor and its label leans
 //     further. For the main button on a page; does nothing on a phone, which has no cursor.
 //   growFrom(el, x, y)  move 7, origin-aware: replays the .te-grow animation on el so it grows from
@@ -26,6 +30,34 @@ function movePill(pill, bar, el, was, now) {
   pill.style.left = `${r.left - h.left + bar.scrollLeft}px`;
   pill.style.bottom = `${h.bottom - r.bottom - bar.scrollTop}px`;
   pill.style.right = `${h.right - r.right - bar.scrollLeft}px`;
+}
+
+function btnProgress(btn) {
+  const was = [...btn.childNodes], minWidth = btn.style.minWidth;
+  const rest = document.createElement('span'), text = document.createElement('span');
+  rest.className = 'te-progress-rest';
+  text.className = 'te-progress-text';
+  text.textContent = btn.textContent;
+  btn.style.minWidth = `${btn.offsetWidth}px`; // shorter words do not shrink it
+  btn.disabled = true;
+  btn.classList.add('te-progress');
+  btn.replaceChildren(rest, text);
+  void rest.offsetWidth; // so the first step slides
+  const back = () => {
+    btn.replaceChildren(...was);
+    btn.classList.remove('te-progress');
+    btn.style.minWidth = minWidth;
+    btn.disabled = false;
+  };
+  const step = (words, fraction) => {
+    text.textContent = words;
+    rest.style.transform = `translateX(${Math.max(0, Math.min(1, fraction)) * 100}%)`;
+  };
+  return {
+    step,
+    done(words = 'Done') { step(words, 1); return new Promise((ok) => setTimeout(() => { back(); ok(); }, 500)); },
+    fail: back,
+  };
 }
 
 function growFrom(el, x, y) {

@@ -89,7 +89,7 @@ async function siteReportPanel({ projectId, jobLabel, reportDate, onDone, gear }
   const day = reportDate || sydneyDateKey(new Date());
   const { data: { user } } = await supabaseClient.auth.getUser();
   // The tiles and the microphone are extras: on bad signal the report opens without them, and they load when used
-  const loadGear = () => loadJsOnce('/js/gear-tiles.js?v=2', () => !!window.gearTiles).then(() => gearTiles.ready());
+  const loadGear = () => loadJsOnce('/js/gear-tiles.js?v=3', () => !!window.gearTiles).then(() => gearTiles.ready());
   const loadSay = () => loadJsOnce('/js/say-it.js?v=1', () => !!window.sayIt);
   let gearOn = false;
   await Promise.all([loadStockKinds(), loadSay().catch(() => {}), loadGear().then(() => { gearOn = true; }, () => {}), gear && loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function')]);

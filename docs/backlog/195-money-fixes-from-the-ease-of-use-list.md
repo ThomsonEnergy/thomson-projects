@@ -1,10 +1,10 @@
 # 195. Money fixes from the ease of use list
 
-**Status:** For Jasper, on Fable. From item 17, not planned yet.
+**Status:** For Jasper, on Fable. Not planned yet.
 
 **Stage:** planned
 
-**Summary:** Nine small fixes to invoices, credit notes, payroll push, warranty close, STC payments and Overheads, left over from the October ease of use review
+**Summary:** Ten small fixes to invoices, credit notes, payroll push, warranty close, STC payments and Overheads, left over from the October ease of use review
 
 Cooper, 23 Dec 2026: "I'm not going to work on anything related to money. That is left to Jasper and fable." Each was checked against the code that day and is still there. Full wording under the same number in `docs/UX_REVIEW.md` (its line numbers are from October).
 
@@ -18,11 +18,12 @@ Cooper, 23 Dec 2026: "I'm not going to work on anything related to money. That i
 - **138. A blank STC sale price saves as $0** (`stcs.html`).
 - **145. The Overheads people table redraws while you type** (`overheads.html`). Item 100 rebuilds that page: do it there.
 - **From 149:** the Push rates to Xero result shows in a pop-up that an iPhone cuts short: show it in the page (`settings.html`).
+- **From item 225 (25 Dec 2026): Home counts overdue invoices from the wrong date** (`js/home-attention.js`): over 14 days since sent, not past `due_date`. That day 1 of the 16 shown was not due yet, and 5 past due were not shown. The Invoices page has its own overdue rule: use that one in both.
 - **From 165:** once item 196 is live, swap the dates on the money screens to its shared date functions.
 
 Overlaps: item 108 (payroll in one push) for 118 and 119; item 100 for 145; items 106 and 107 for the STCs page.
 
-Touches: `public/project.html`, `public/timesheets.html`, `public/stcs.html`, `public/overheads.html`, `public/js/invoice-actions.js`, `public/js/invoice-claim.js`, `netlify/functions/push-timesheets-to-xero.js`
+Touches: `public/project.html`, `public/timesheets.html`, `public/stcs.html`, `public/overheads.html`, `public/js/invoice-actions.js`, `public/js/invoice-claim.js`, `public/js/home-attention.js`, `netlify/functions/push-timesheets-to-xero.js`
 
 Kind: feature into `staging`; migration not expected; money and payroll yes.
 

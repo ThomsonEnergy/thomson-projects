@@ -1,8 +1,10 @@
 # 172. Variation approver: the client signs once that a named person can approve
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Holds behind Jasper's 157 (PR 935) on `quote.html`.
+**Status:** Approved 22 Dec 2026 (Cooper). Ready to build.
 
 **Stage:** ready to build
+
+**Note:** Holds behind Jasper's 157 (PR 935) on `quote.html`.
 
 **Who builds:** batched with Jasper's item 171 on `quote.html` (`docs/BATCHES.md`, batch 171, about 8 to 9.5 hours). Built in that chat on Fable after 171, unless Cooper and Jasper agree otherwise (22 Dec 2026).
 

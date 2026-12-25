@@ -1,6 +1,6 @@
-# A58. Job sign-off record on the employee card (backlog item 182, built 25 Dec 2026, migration 20270303000000)
+# A58. Job sign-off record on the employee card (backlog item 182, built 25 Dec 2026, migration 20270304100000)
 
-What each person was asked at clock-out (A57), what was not done, in their words, and how it ended. It is for following up and for looking back: paperwork is an expectation of the role, so a lazy reason needs a talk. **Not on `staging` and not live until the staff notice email has been checked and sent, and 14 days have passed** (backlog 182).
+What each person was asked at clock-out (A57), what was not done, in their words, and how it ended. It is for following up and for looking back: paperwork is an expectation of the role, so a lazy reason needs a talk. **It stays off until a start date is set, at least 14 days after the staff notice email has gone out** (backlog 182): until that day the server gives nothing, the card has no trace of it, and Well done cannot be written. A chat sets the date on the owner's yes: `update company_settings set signoff_record_from = '<date>' where id = 1`. Setting it back to null turns it off.
 
 No score, no target, no label, nobody compared, no notifications, no AI. It never changes pay.
 
@@ -21,7 +21,7 @@ In this order, side by side on a laptop, one under the other on a phone:
 - The app cannot tell which day a photo is of, so the next photo on that job clears an earlier day's miss, even an ordinary one on a later day. The same rule as My Day (A57).
 - A task deleted since is left out.
 - Only the person who signed the job off, never the rest of the crew. A day nobody signed off is on nobody's record (Home shows it as not signed off).
-- Nothing before `company_settings.signoff_record_from`, the day after the migration runs. Nobody signed in can move it.
+- Nothing before `company_settings.signoff_record_from`, happy clients included. Nobody signed in can move it.
 
 ## Who can see what
 

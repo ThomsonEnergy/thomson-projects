@@ -5,16 +5,15 @@
 -- Something not done counts as done once it is added later or the office ticks Happy with that (item 222).
 --
 -- What it adds
---  * company_settings.signoff_record_from: the record starts the day after this runs, so no older day is ever on it,
---    and nobody signed in can move it.
+--  * company_settings.signoff_record_from: empty until the staff notice has been out 14 days, and until that day nothing is on
+--    anyone's card (signoff_record_on). A chat sets the day after the owner's yes; nobody signed in can move it.
 --  * staff_well_dones: a line of praise with the job. Admin and Finance write them, the person reads their own.
 --  * job_signoff_record(person, from): one person's record. Their own, or anyone's for Admin and Finance. Always worked
 --    out, never stored. js/signoff-record.js turns it into the list, the percentages and "missed 3 times".
 -- Deletes and changes nothing already there. No money, pay or stock. Safe to run twice.
 
 alter table public.company_settings add column if not exists signoff_record_from date;
-comment on column public.company_settings.signoff_record_from is 'Item 182: sign-offs are on a person''s record from this day.';
-update public.company_settings set signoff_record_from = public.sydney_today() + 1 where id = 1 and signoff_record_from is null;
+comment on column public.company_settings.signoff_record_from is 'Item 182: sign-offs are on a person''s record from this day. Empty: the record is off.';
 
 create or replace function public.trg_signoff_record_from_kept()
 returns trigger
@@ -32,6 +31,18 @@ revoke execute on function public.trg_signoff_record_from_kept() from public, an
 drop trigger if exists signoff_record_from_kept on public.company_settings;
 create trigger signoff_record_from_kept before update of signoff_record_from on public.company_settings
   for each row execute function public.trg_signoff_record_from_kept();
+
+create or replace function public.signoff_record_on()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select is_active_staff() and coalesce((select signoff_record_from <= sydney_today() from company_settings where id = 1), false)
+$$;
+revoke execute on function public.signoff_record_on() from public, anon;
+grant execute on function public.signoff_record_on() to authenticated;
 
 create table if not exists public.staff_well_dones (
   id uuid primary key default gen_random_uuid(),
@@ -57,7 +68,7 @@ create policy "Own or admin and finance: read" on public.staff_well_dones for se
   using (person_id = (select auth.uid()) or (select public.is_finance_role()));
 drop policy if exists "Admin and finance: write, as themselves" on public.staff_well_dones;
 create policy "Admin and finance: write, as themselves" on public.staff_well_dones for insert to authenticated
-  with check ((select public.is_finance_role()) and by_id = (select auth.uid()));
+  with check ((select public.is_finance_role()) and by_id = (select auth.uid()) and (select public.signoff_record_on()));
 drop policy if exists "Admin and finance: take back their own" on public.staff_well_dones;
 create policy "Admin and finance: take back their own" on public.staff_well_dones for delete to authenticated
   using ((select public.is_finance_role()) and by_id = (select auth.uid()));
@@ -84,7 +95,7 @@ create trigger merge_carries_well_dones after update of merged_into_project_id o
   for each row execute function public.merge_carries_well_dones();
 
 -- ---------- the record ----------
--- signoffs: newest first, each with the things this person was asked. state: done, later (added since), happy (ticked by
+-- null until the first day. signoffs: newest first, each with the things this person was asked. state: done, later (added since), happy (ticked by
 -- the office), asked (someone followed it up), open (nobody has looked at it). The first three count as done.
 --   A CCEW is only ever on a tradesman's record: there at their own sign-off, or the reason they gave. A tradesman who gave
 --   the reason on somebody else's sign-off has that one line (mine: false). Nothing for one still waiting on someone.
@@ -106,6 +117,7 @@ declare
 begin
   if auth.uid() is null or not is_active_staff() then raise exception 'Sign in first.'; end if;
   if p_person is distinct from auth.uid() and not is_finance_role() then raise exception 'You can only open your own record.'; end if;
+  if not signoff_record_on() then return null; end if;
   select greatest(signoff_record_from, p_from) into v_from from company_settings where id = 1;
 
   with mine as materialized (
@@ -161,9 +173,10 @@ begin
           union all
           select 'happy_client', h.id, false, h.note, b.full_name, h.created_at, h.project_id, j.job_number
             from job_happy_clients h join profiles b on b.id = h.logged_by join projects j on j.id = h.project_id
-           where exists (select 1 from time_entries t where t.project_id = h.project_id and t.staff_id = p_person and t.activity = 'onsite')) x;
+           where (h.created_at at time zone 'Australia/Sydney')::date >= (select signoff_record_from from company_settings where id = 1)
+             and exists (select 1 from time_entries t where t.project_id = h.project_id and t.staff_id = p_person and t.activity = 'onsite')) x;
 
-  return jsonb_build_object('signoffs', v_signoffs, 'praise', v_praise, 'kept_from', (select signoff_record_from from company_settings where id = 1));
+  return jsonb_build_object('signoffs', v_signoffs, 'praise', v_praise);
 end $$;
 revoke execute on function public.job_signoff_record(uuid, date) from public, anon;
 grant execute on function public.job_signoff_record(uuid, date) to authenticated;

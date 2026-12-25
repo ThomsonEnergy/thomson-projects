@@ -716,7 +716,7 @@ const PlanChart = (() => {
     if (!S.start) S.start = mondayOf(today());
     S.el.innerHTML = '<p class="subtitle" style="padding:16px;">Loading the plan...</p>';
     // the popups are only needed when one opens, and the scrolling for a drag, so they load beside the data
-    await Promise.all([loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function'), loadJsOnce('/js/plan-panels.js?v=2', () => typeof PlanPanels !== 'undefined'), refresh(() => jumpTo(S.focus && find(S.focus)))]);
+    await Promise.all([loadJsOnce('/js/motion.js?v=5', () => typeof edgeScroller === 'function'), loadJsOnce('/js/plan-panels.js?v=2', () => typeof PlanPanels !== 'undefined'), refresh(() => jumpTo(S.focus && find(S.focus)))]);
     const g = S.focus && find(S.focus);
     if (g && g.isJob) PlanPanels.openDetail(S.focus);
   }

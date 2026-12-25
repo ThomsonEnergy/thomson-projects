@@ -1,8 +1,8 @@
 # 182. Job sign-off record
 
-**Status:** Built, in draft PR 1389 on purpose. Waits for the staff notice email and its 14 days.
+**Status:** On `staging` (PR 1389), switched off. Waits for the staff notice email and its 14 days, then a start date.
 
-**Stage:** waiting on you
+**Stage:** on staging
 
 **By:** Cooper
 
@@ -19,16 +19,18 @@
 
 **Mock-up:** `docs/mockups/182/employee-card-laptop.webp` (the test site's page with the new parts drawn in, figures made up).
 
-## Built 25 Dec 2026, second version (draft PR 1389, spec A58)
+## Built 25 Dec 2026, second version (PR 1389, spec A58)
 
 Built as Cooper settled it, in place of the first version: the missed 3 times line, the Reasons list, percentages by month, Well done and happy clients. Out: the score, Meeting and Exceeding, the target in Settings, the KPI that marks itself, the list on Team, the line on My Day, "Don't count this", every notification. Added while building: Happy with that can be ticked on the card, because the pill goes once a job is invoiced; and "Added later" as an outcome.
 
-**Before it goes live, in this order:**
+**On `staging`, switched off (Cooper, 25 Dec 2026: "send everything to staging").** What is on `staging` goes live at the next release, so the record has its own first day: empty until somebody sets it. The staff notice and its 14 days still come first.
 
-1. Items 217 to 219 and 221 to 223 are live (after Jasper's 220).
-2. The adviser checks the notice email: `policies/Thomson Energy Job Sign-off Records Email.txt` (draft v4). The whole notice is in it and each person replies to confirm they have read it. Ask at the same time about the amber line on My Day (223).
-3. The email goes to each person. The start date is at least 14 days later (15 is safe).
-4. Tell the crew at a Monday meeting, then merge PR 1389 into `staging` and release it. The record starts the day after its database change runs live, so release it no earlier than the day before the start date in the email.
+**To switch it on, in this order:**
+
+1. The release goes live (217 to 223 and this). The notice says TEops already asks how the job went, which is only true after that.
+2. The adviser checks the notice email: `policies/Thomson Energy Job Sign-off Records Email.txt` (draft v4). Ask at the same time about the amber line on My Day (223).
+3. The email goes to each person, who replies to confirm they have read it. The start date is at least 14 days after the last one is sent (15 is safe).
+4. Tell the crew at a Monday meeting, then "start item 182 on <date>" in any chat: `update company_settings set signoff_record_from = '<date>' where id = 1` on production, after the owner's yes.
 
 **Known gap:** someone who never signs off (the red bar left there, or the office clocked them out) has nothing on their record for that day. If that turns out to be common, count those days too.
 

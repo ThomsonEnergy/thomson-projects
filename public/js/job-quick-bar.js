@@ -32,7 +32,7 @@
   let job = null; // the job on screen, as project.html last read it
 
   // ---------- the clock: the bar's button and the card on Summary ----------
-  const clockParts = () => Promise.all([loadJsOnce('/js/clock-activity.js?v=3', () => typeof renderClockActivityButtons === 'function'), loadSiteSwap().catch(() => {})]); // the card works without the second
+  const clockParts = () => Promise.all([loadJsOnce('/js/clock-activity.js?v=4', () => typeof renderClockActivityButtons === 'function'), loadSiteSwap().catch(() => {})]); // the card works without the second
   const DOING = { packing: 'Packing', travel: 'Travelling', onsite: 'On site' };
   async function loadClockHereCard(project) {
     const el = byId('clock-here-card');

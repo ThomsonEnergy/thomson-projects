@@ -10,17 +10,31 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
-- 25 Dec 2026 (Cooper): item 182 rebuilt (draft PR 1389): reasons and how each ended, percentages by month, "missed 3 times this month", Well done. No score, targets, comparing or notifications. Off `staging` until the notice email has been out 14 days. Spec A58.
+- 25 Dec 2026 (Cooper): item 182 (the record on the employee card) goes on `staging` with the rest, switched off: nothing shows or counts until a start date is set, 14 days after the staff notice. Migration is now 20270304100000. Spec A58.
+- 25 Dec 2026 (Jasper): found, not fixed: the Timesheets day form can put a break on a row already in Xero (TEops shows 30 minutes less than Xero paid). Needs a yes for a bug fix. Backlog 220, OWNER_TODOS.
+- 25 Dec 2026 (Jasper): item 220 is on `staging` (PR 1418, no migration): the break question counts the whole day, 30 minutes off the clock is the break. Six checks passed in a browser. my-day and timesheets budgets up 5 KB each. Spec A1; test steps in OWNER_TODOS.
+- 25 Dec 2026 (Jasper): Tweed council moves all quotes and tenders to VendorPanel from 11 Jan 2027 (old portal closed 11 Dec). Register before then: steps in `docs/GROWTH_PLAN.md` 3.3, to-do in OWNER_TODOS.
+- 25 Dec 2026 (Jasper): item 174 is on `staging` (PR 1413, migration 20270304000000): a billed PO item moves with one button (take off or credit, then move), Ask Finance for other logins. Six checks passed on the preview. Spec A10, A22; release steps in OWNER_TODOS.
+- 25 Dec 2026 (Jasper): yes to item 220, built in the plan chat on his say (`claude/elegant-newton-q6daup`). 30 minutes or more off the clock counts as the break: not asked, not flagged. Backlog 220.
+- 25 Dec 2026 (Cooper): item 225 approved, ready to build: Assigned to on quotes and jobs, To book, a shorter Needs attention, and Home tiles that scroll inside themselves and drag taller on a computer. Backlog 225.
+- 25 Dec 2026 (Jasper): item 220 planned: the break question counts the whole day's unbroken run (any job, office time too), same rule at clock-out, the day form and Team timesheets. No migration. Waiting on yes and one answer. Backlog 220.
+- 25 Dec 2026 (Jasper): batch 192 claimed (item 192, Variations tab as a full page worksheet): building in `claude/zealous-curie-f8ffx0`, 2 PRs into `staging`, the second with the migration. Backlog 192.
+- 25 Dec 2026 (Jasper): batch 174 claimed (item 174, move PO items off a credited invoice): building in `claude/vibrant-noether-ebghe0`. Migration number moves to 20270304000000 (20270205 is now behind what staging has run). Backlog 174.
+- 25 Dec 2026 (Cooper): plan for item 225: an Assigned to button on quotes and jobs, all bookings go to Cooper (he can hand one to Nathan, Jasper covers his leave), Needs attention shows your own work first. Waiting on yes. Overdue invoice date fix is Jasper's, item 195.
 - 25 Dec 2026 (Cooper): item 223 built (migration 20270302200000): + Happy client on a job, nobody notified; one amber line on My Day for photos, report or CCEW still to add. Not live before item 220. Item 224 (sign a notice in TEops) dropped for an email. Spec A57.
 - 25 Dec 2026 (Cooper): item 222: "Happy with that" on Home and the pill puts a good reason away for the whole office; left alone it leaves Home after 2 working days. No materials with a reason is green at clock-out. Spec A57.
 - 25 Dec 2026 (Cooper): item 218 built (migration 20270301000000): clock-out is locked until photos, site report and tasks are done or have a reason, Home lists what was not done with Ask, and a Ready to invoice pill sits by the job number. Not live before item 220. Spec A57.
 - 25 Dec 2026 (Cooper): item 217 is built (PR 1374, migration 20270228100000): fewer, shorter task lists, drag to reorder, and Before you leave read by the AI from the checklists. Spec A13, A53. Item 201's one-off sort was rewritten for it.
 - 25 Dec 2026 (Cooper): item 219 built (PR 1376, migration 20270228000000): Other jobs at this site, hold one second to swap, one set of questions a job, and a forgotten swap put right at clock-out. Not live before item 220. Spec A56.
 - 25 Dec 2026 (Cooper): yes to item 218's database change on the test site. Merged into `staging` (PR 1383), sign-offs there start from 25 Dec. Not live before item 220.
-- 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221, on `staging` (PR 1386, spec A57). Not live before item 220.
-- 25 Dec 2026 (Cooper): item 182 (job sign-off record on the employee card) is built in a draft PR (spec A58). It stays off `staging` until the staff notice is changed and 14 days old. Backlog 182.
-- 25 Dec 2026 (Cooper): item 182: "no materials used" with a reason counts as all done on a person's record, and a reason is never amber there. No AI reads the reasons: none lowers the score. Backlog 182.
 - 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221 built (migration 20270302000000, spec A57). Then 182, which stays off `staging` until the staff notice is changed.
+- 25 Dec 2026 (Cooper): item 182 plan settled: reasons list, a line from 3 misses a month, percentages, amber line on My Day. No targets, no comparing staff, no notifications. Staff notice is one email. All in PR 1389. Not to be built yet.
+- 25 Dec 2026 (Cooper): item 223 is on `staging` (PR 1394, migration 20270302200000): + Happy client on a job, nobody notified, and one amber line on My Day for what is still to add. Live after item 220. Item 224 dropped for a plain email.
+- 25 Dec 2026 (Cooper): item 182 rebuilt in draft PR 1389, off `staging`: reasons, percentages by month, Well done; no score or comparing. Waits for the notice email plus 14 days. Go-live order and notes for Jasper are in backlog 220.
+- 25 Dec 2026 (Cooper): item 222: "Happy with that" on Home and the pill puts a good reason away for the whole office; left alone it leaves Home after 2 working days. No materials with a reason is green at clock-out. Backlog 222.
+- 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221, on `staging` (PR 1386). Backlog 221. Not live before item 220.
+- 25 Dec 2026 (Cooper): item 182 (job sign-off record on the employee card) is built in a draft PR. It stays off `staging` until the staff notice is changed and 14 days old. Backlog 182.
+- 25 Dec 2026 (Cooper): item 182: "no materials used" with a reason counts as all done on a person's record, and a reason is never amber there. No AI reads the reasons: none lowers the score. Backlog 182.
 
 ## 24 Dec 2026
 
@@ -55,8 +69,3 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 24 Dec 2026 (Cooper): item 204: regular hours start at 6:00 to 4:00 on every day, the same as the Schedule, so only the odd days are typed. Job bookings still start at 7:00 to 3:30. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 205: the + Group panel gets two buttons, Just once and Recurring (opens on Just once), and Book says which it will do. Mock-up redrawn. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 206 redrawn: a small yellow "Tags to answer" tile on Home, oldest three, More scrolls inside the box, traffic light by working day (today green, 1 yellow, 2 or more red), reply in place. Mock-ups for 204, 205 and 206 in `docs/mockups/`. Waiting on his yes.
-- 25 Dec 2026 (Cooper): item 182 plan settled: reasons list, a line from 3 misses a month, percentages, amber line on My Day. No targets, no comparing staff, no notifications. Staff notice is one email. All in PR 1389. Not to be built yet.
-- 25 Dec 2026 (Cooper): numbers 223 (log a happy client on the job) and 224 (send and sign a notice in TEops, not now) are taken. Plans are in PR 1389, backlog 182. Not to be built yet.
-- 25 Dec 2026 (Cooper): item 222: "Happy with that" on Home and the pill puts a good reason away for the whole office; left alone it leaves Home after 2 working days. No materials with a reason is green at clock-out. Backlog 222.
-- 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221, on `staging` (PR 1386). Backlog 221. Not live before item 220.
-- 25 Dec 2026 (Cooper): item 182 (job sign-off record on the employee card) is built in a draft PR. It stays off `staging` until the staff notice is changed and 14 days old. Backlog 182.

@@ -2936,7 +2936,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  loadJsOnce('/js/notifications.js?v=24', () => false).catch(() => {});
+  loadJsOnce('/js/notifications.js?v=25', () => false).catch(() => {});
 }
 
 // Item 77: run an innerHTML redraw and keep each scrolling column where it was.
@@ -3537,8 +3537,8 @@ async function clockOutActiveEntry(entry, opts = {}) {
 // ---------- clock-out confirmation wizard ----------
 // Runs whenever someone clocks out (My Day, and the quick button on
 // Home) - confirms which stage(s) the time counts against, lets them
-// nudge the rounded punch time, captures the mandatory break if they've
-// worked more than 6 hours today (or why it wasn't taken - asked once
+// nudge the rounded punch time, captures the mandatory break once the
+// day's run, on any job, passes 6 hours (or why it wasn't taken - asked once
 // per Sydney calendar day, not every single clock-out). Then the sign-off
 // (item 218, js/job-wrapup.js): the one person asked "How's the job?"
 // cannot clock out until photos, the site report and the tasks due are done
@@ -3569,7 +3569,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   document.body.appendChild(overlay);
 
   const jobColumns = 'id, name, job_number, quote_number, laha_approved, proposal_template';
-  let project = null, centres = [], recentEntries = [], runRows = [], loadError = null;
+  let project = null, centres = [], recentEntries = [], runRows = [], dayRows = [], loadError = null;
   let site = null, siteJobs = []; // the other jobs at this site; a clock-out never waits on them being readable
   let chosenCentres = (entry.selected_cost_centre_ids && entry.selected_cost_centre_ids.length)
     ? entry.selected_cost_centre_ids.slice()
@@ -3577,14 +3577,15 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   let splitPercentages = [];
   try {
     const noSite = (err) => console.error('Other jobs at this site:', err);
-    // The person's time since yesterday (a wide UTC window, matched on the Sydney date below), read alongside the rest
-    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
-    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
+    // The person's time since a day before this shift began, so a clock-out finished the next morning still sees
+    // the whole run (matched on the Sydney date below), read alongside the rest
+    const windowStart = new Date(new Date(entry.clock_in).getTime() - 86400000);
+    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight, xero_pushed_at, sm8_activity_uuid')
       .eq('staff_id', entry.staff_id).gte('clock_in', windowStart.toISOString()).then(r => r);
     // a clock-out left part way, if nothing has reopened it yet: its time and answers are the ones that count
     const heldRead = opts.held ? null : supabaseClient.from('clock_out_holds').select('out_at, answers').eq('time_entry_id', entry.id).maybeSingle().then(r => r);
     await Promise.all([
-      loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftRunRows === 'function'),
+      loadJsOnce('/js/clock-activity.js?v=4', () => typeof dayRunRows === 'function'),
       loadSiteSwap().catch(noSite),
     ]);
     if (entry.project_id) {
@@ -3617,6 +3618,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (held) opts = { ...opts, held };
     recentEntries = recent || [];
     runRows = shiftRunRows(entry, recentEntries); // Packing, Travelling and On site pieces (item 141) are one run
+    dayRows = dayRunRows(entry, recentEntries); // the day so far, any job (item 220)
     if (siteJobs.length && project && !loadError) {
       site = await siteSwap.clockOut({
         entry, project, jobs: siteJobs, columns: jobColumns, recentEntries, runRows, switchToId: opts.switchTo && opts.switchTo.projectId,
@@ -3632,13 +3634,16 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   }
   const todayKey = sydneyDateKey(new Date());
   const todaysEntries = (recentEntries || []).filter(r => sydneyDateKey(new Date(r.clock_in)) === todayKey);
-  const breakAlreadyLogged = todaysEntries.some(r => r.break_taken !== null && r.break_taken !== undefined);
+  const breakAlreadyLogged = [...todaysEntries, ...dayRows].some(r => r.break_taken !== null && r.break_taken !== undefined);
   // The overnight stay is asked once a day for each job, however often it is clocked in and out of.
   const lahaAlreadyLogged = (jobId) => todaysEntries.some(r => r.project_id === jobId && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
   // The jobs the questions are about: this one, then any others worked at this site since the last clock-out
   const jobsWorked = () => [...(project && !(site && site.allMoved()) ? [project] : []), ...(site ? site.others() : [])];
 
-  const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
+  // The break question counts the day's run, not this job's (clock-activity.js)
+  const dayStartIso = dayRows.length ? dayRows[0].clock_in : entry.clock_in;
+  const dayWorkedMs = (outIso) => longestRunMs([...dayRows, { clock_in: entry.clock_in, clock_out: outIso }]);
+  const breakDue = (outIso) => dayWorkedMs(outIso) > BREAK_AFTER_MS;
 
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, signedOff: [], results: null }; // nights: job id -> stayed overnight. signedOff: the jobs this person signed off
 
@@ -3647,7 +3652,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // Sensible break-start default so Yes then Continue works without the
   // picker: 12:00 when it falls inside the shift, else the shift midpoint.
   function defaultBreakStart() {
-    const inD = new Date(runStartIso), outD = new Date(state.outIso);
+    const inD = new Date(dayStartIso), outD = new Date(state.outIso);
     const noon = new Date(outD); noon.setHours(12, 0, 0, 0);
     if (noon > inD && noon < outD) return '12:00';
     return timePartLocal(roundToQuarterHour(new Date((inD.getTime() + outD.getTime()) / 2)));
@@ -3717,10 +3722,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const siteProblem = site ? site.problem(state.outIso) : '';
       if (siteProblem) { msg.innerHTML = `<div class="error-box">${escapeHtml(siteProblem)}</div>`; return; }
       state.nights = {};
-      // Only worth asking about a break when this shift runs past 6 hours: a shorter one does not
+      // Only worth asking about a break when the day's run is past 6 hours: a shorter one does not
       // need one, and the break sits on one row and comes off its paid hours (bug M1).
-      const shiftHours = (combined - new Date(runStartIso)) / 3600000;
-      if (breakAlreadyLogged || shiftHours <= 6) proceedAfterBreak(); else renderStep2();
+      if (breakAlreadyLogged || !breakDue(state.outIso)) proceedAfterBreak(); else renderStep2();
     });
 
     drawSite();
@@ -3764,7 +3768,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     overlay.innerHTML = `
       <div class="card" style="max-width:460px; width:100%; max-height:85vh; overflow-y:auto;">
         <h2>Did you take your break today?</h2>
-        <p class="subtitle" style="margin-bottom:12px;">It's mandatory to take at least 30 minutes - let us know when, or why not.</p>
+        <p class="subtitle" style="margin-bottom:12px;">You have been on the clock ${runLengthText(dayWorkedMs(state.outIso))} since ${escapeHtml(clockSinceText(dayStartIso))}. It's mandatory to take at least 30 minutes - let us know when, or why not.</p>
         <div style="display:flex; gap:10px; margin-bottom:12px;">
           <button type="button" id="cko-break-yes" class="secondary" style="flex:1;">Yes, I took it</button>
           <button type="button" id="cko-break-no" class="secondary" style="flex:1;">No, I didn't</button>
@@ -3795,7 +3799,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       overlay.querySelector('#cko-break-yes').style.borderColor = '';
       detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason)}" />`;
     });
-    // Back forgets the default answer below: a shift shortened to 6 hours or less on step 1 is never
+    // Back forgets the default answer below: a day shortened to 6 hours or less on step 1 is never
     // asked again, and must not carry a break it was never asked about.
     overlay.querySelector('#cko-back-btn').addEventListener('click', () => { state.breakTaken = null; state.breakStart = ''; renderStep1(); });
     // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap (and stays picked after "Change the times").
@@ -3946,10 +3950,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
 
     const onceFields = {};
-    // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
+    // The break question is only asked past 6 hours (step 1); a shorter day never gets break fields,
     // whatever an earlier pass through the break step left in state.
-    const shiftHoursNow = (new Date(state.outIso) - new Date(runStartIso)) / 3600000;
-    if (state.breakTaken !== null && shiftHoursNow > 6) {
+    if (state.breakTaken !== null && breakDue(state.outIso)) {
       onceFields.break_taken = state.breakTaken;
       if (state.breakTaken) {
         const [hh, mm] = state.breakStart.split(':').map(Number);
@@ -3969,8 +3972,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
     let resplit = null; // puts the stages' split right when the time for another job stayed here after all
-    // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
-    let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
+    // checks the shift is still open; a break taken in an earlier piece of the day goes on that row
+    let saveError = await beforeClockOutSave(entry, runRows, dayRows, state, onceFields, chosenCentres);
 
     if (saveError) {
       // nothing else is written
@@ -5960,7 +5963,7 @@ const loadPoLines = () => Promise.all([loadStockPicker(), loadPoSend(), loadJsOn
 const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=3', () => typeof wirePoScan === 'function')]);
 // Tick and send, and splitting a quantity (js/po-send.js, item 127); Gear arrived, the photo of the
 // delivery note (js/po-delivery.js, item 127). Both loaded when first used.
-const loadPoSend = () => loadJsOnce('/js/po-send.js?v=3', () => typeof openSplitEditor === 'function');
+const loadPoSend = () => loadJsOnce('/js/po-send.js?v=4', () => typeof openSplitEditor === 'function');
 const loadPoDelivery = () => Promise.all([loadPoSend(), loadJsOnce('/js/po-delivery.js?v=3', () => typeof openGearArrivedPanel === 'function')]);
 // The Gear arrived button on Home, My Day, Purchase Orders and a PO page. po: only when opened from that PO.
 function openGearArrived(po, onComplete) {
@@ -6296,7 +6299,7 @@ function renderPoTickLines(po, canEdit) {
       </div>
       ${canSplit ? `<button type="button" class="secondary btn-sm po-line-split" data-line-id="${escapeHtml(li.id)}" title="Send some of these somewhere else">Split</button>` : ''}
       ${canEdit ? `<button type="button" class="secondary btn-sm po-line-more" data-line-id="${escapeHtml(li.id)}" aria-label="More for this line" title="More for this line">&#8943;</button>` : ''}
-    </div>`;
+    </div>${li.finance_ask ? `<button type="button" class="po-line-ask" style="margin:0 0 6px 34px; padding:4px 10px; font-size:13px; text-align:left; background:var(--amber-dim); color:var(--amber);">${escapeHtml(li.finance_ask.text)}</button>` : ''}`;
   };
   return groups.map(g => {
     const first = g.lines[0];
@@ -6477,6 +6480,11 @@ function wirePoTickLines(container, po, { role, onComplete, bar, selectAll, line
     const li = lineOf(b.dataset.lineId);
     if (li) openPoLineMenu(li, po, role, onComplete, lineMenuMore);
   }));
+  // lines waiting on Finance (item 174): their note, and once when the bell link (?ask=1) opened the page
+  const asks = () => loadPoSend().then(() => openFinanceAsks(po, onComplete)).catch(err => alert(friendlyError(err)));
+  container.querySelectorAll('.po-line-ask').forEach(b => b.addEventListener('click', asks));
+  if (!wirePoTickLines.asked && new URLSearchParams(location.search).get('ask') && items.some(li => li.finance_ask)) asks();
+  wirePoTickLines.asked = true;
   update();
 }
 
@@ -6725,7 +6733,7 @@ async function addressColumnsFor(input, was, has = false) {
 }
 const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=5', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=4', () => typeof openSiteReportPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=5', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
@@ -6740,7 +6748,7 @@ const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=5', () => type
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=20', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
-  loadJsOnce('/js/invoice-actions.js?v=13', () => typeof openInvoicePanel === 'function'),
+  loadJsOnce('/js/invoice-actions.js?v=14', () => typeof openInvoicePanel === 'function'),
 ]);
 
 // Warehouse-or-van buttons for the Scan a part panel. place = { type, vehicleId }.

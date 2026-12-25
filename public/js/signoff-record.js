@@ -2,7 +2,7 @@
 // clock-out (item 218), what was not done, in their words, and how it ended. For following up and looking back:
 // no score, no target, and nobody is compared. A person reads the reasons, never AI.
 // The database gathers it and decides who may see whose (job_signoff_record): Admin and Finance anyone's, everybody
-// else only their own. Something added later, or ticked Happy with that, counts as done.
+// else only their own, and nothing at all until the first day. Something added later, or ticked Happy with that, counts as done.
 // window.signoffRecord:
 //   card(el, person, { manage })     staff.html: "Photos missed 3 times this month", the reasons, the percentages by
 //                                    month, and Well done with the happy clients (item 223) of their jobs.
@@ -62,6 +62,7 @@
         el.innerHTML = `<div class="card"><div class="sg-head"><h2>Job sign-offs</h2><button type="button" class="secondary" data-again>Try again</button></div><div class="error-box">${escapeHtml(friendlyError(error))}</div></div>`;
         return;
       }
+      if (!got) { el.innerHTML = ''; return; } // off until the first day (company_settings.signoff_record_from)
       data = got;
       draw();
     }
@@ -87,16 +88,15 @@
         </div>`;
       }).join('');
       const extra = rows.length - SHOWN;
-      return `<div class="${all ? 'sg-all' : ''}">${html || `<p class="subtitle" style="margin:0;">${data.signoffs.length ? 'Nothing left out. Every job was signed off with everything done.' : starts()}</p>`}</div>
+      return `<div class="${all ? 'sg-all' : ''}">${html || `<p class="subtitle" style="margin:0;">${data.signoffs.length ? 'Nothing left out. Every job was signed off with everything done.' : 'No jobs signed off yet.'}</p>`}</div>
         ${extra > 0 && !all ? `<button type="button" class="sg-link" data-older>Show ${extra} older</button>` : ''}`;
     }
-    const starts = () => (data.kept_from > sydneyDateKey(new Date()) ? `This starts ${dayKeyLabel(data.kept_from)}.` : 'No jobs signed off yet.');
 
     function percentHtml() {
       const now = inMonth(month), every = count(now);
       const months = [...new Set([thisMonth(), ...data.signoffs.map((s) => s.day.slice(0, 7))])].sort().reverse();
       const line = (t) => `<span><b>${pct(t)}%</b> <span class="subtitle">${t.good} of ${t.of}</span></span>`;
-      return `${every.of ? `<p class="sg-big"><b>${pct(every)}%</b> everything done, ${every.good} of ${every.of} jobs</p>` : `<p class="subtitle">${data.signoffs.length ? `No jobs signed off in ${monthName(month)}.` : starts()}</p>`}
+      return `${every.of ? `<p class="sg-big"><b>${pct(every)}%</b> everything done, ${every.good} of ${every.of} jobs</p>` : `<p class="subtitle">${data.signoffs.length ? `No jobs signed off in ${monthName(month)}.` : 'No jobs signed off yet.'}</p>`}
         ${THINGS.map(([, name, kinds]) => [name, count(now, kinds)]).filter(([, t]) => t.of).map(([name, t]) => `<div class="sg-line"><span>${name}</span>${line(t)}</div><div class="sg-bar"><i style="width:${pct(t)}%"></i></div>`).join('')}
         ${months.length > 1 ? `<h3>By month</h3><div class="sg-months">${months.map((key) => { const t = count(inMonth(key)); return `<button type="button" class="sg-line${key === month ? ' on' : ''}" data-month="${key}" aria-pressed="${key === month}"><span>${monthName(key)}</span>${t.of ? line(t) : '<span class="subtitle">None</span>'}</button>`; }).join('')}</div>` : ''}`;
     }
@@ -171,11 +171,13 @@
   async function dayPraise(el, project) {
     const spots = [...el.querySelectorAll('.sr-praise')];
     if (!spots.length) return;
-    const [{ data, error }, { data: { session } }] = await Promise.all([
+    const [{ data, error }, { data: { session } }, { data: on }] = await Promise.all([
       supabaseClient.from('staff_well_dones').select('person_id, day, note, by:profiles!staff_well_dones_by_id_fkey(full_name)').eq('project_id', project.id).order('created_at'),
       supabaseClient.auth.getSession(),
+      supabaseClient.rpc('signoff_record_on'),
     ]);
     if (error) { console.error('Well done could not be read:', error.message); return; }
+    if (!on) return;
     spots.forEach((spot) => {
       const { person, name, day } = spot.dataset;
       spot.innerHTML = `${data.filter((w) => w.person_id === person && w.day === day).map((w) => `<div class="sg-green">Well done ${escapeHtml(first(name))}, from ${escapeHtml(w.by ? w.by.full_name : 'someone')}: ${why(w.note)}</div>`).join('')}
