@@ -5,7 +5,8 @@
 // js/plan-panels.js, loaded from here.
 // Staff see it read only. Admin, Finance and Sales drag a bar to move it, drag its right edge to
 // stretch it, drag a job from No dates yet, On hold or a Pipeline tile onto a week, and Undo the last
-// change. Every job is on the chart, in No dates yet, or On hold with a reason.
+// change. Held near the left or right edge, any of these scrolls the weeks (edgeScroller of js/motion.js).
+// Every job is on the chart, in No dates yet, or On hold with a reason.
 // The crew load is measured against the Overheads calculator's people (the database's plan_capacity).
 // Reads job_windows, projects, schedule_assignments, purchase_orders, portal_booking_requests,
 // profiles, public_holidays, company_settings, cost_centres, plan_capacity(). Writes job_windows.
@@ -405,9 +406,14 @@ const PlanChart = (() => {
         ${undated.length ? `<div class="plan-sidecard" data-list="undated"><h4>No dates yet (${undated.length})</h4><p class="plan-muted">${S.canEdit ? (isPhone() ? 'Tap First gap to plan one.' : 'Drag one onto the chart, or tap First gap.') : ''}</p>${undated.map((g) => item(g, esc(`${daysText(g.main.onsite_days)} on site`))).join('')}</div>` : ''}
         ${held.length ? `<div class="plan-sidecard" data-list="held"><h4>On hold (${held.length})</h4><p class="plan-muted">Off the chart and out of the crew load until put back.</p>${held.map((g) => item(g, heldSub(g))).join('')}</div>` : ''}
       </div>` : '';
+    const was = S.drawnFrom === S.start && S.el.querySelector('.plan-scroll');
+    const scrolled = was && [was.scrollLeft, was.scrollTop]; // the same weeks drawn again stay where they were scrolled to
+    S.drawnFrom = S.start;
     const nothing = !dated.length && !d.quotes.length && !undated.length && !held.length;
     S.el.innerHTML = `${head}<div class="plan-main">${isPhone() ? side + listHtml(dated, quotesShown) : chartHtml(dated, quotesShown, !!side) + side}</div>${nothing ? '<p class="subtitle" style="padding:16px;">Nothing on the plan yet. A job appears here when its quote is approved, and a quote when it is sent or marked likely.</p>' : ''}`;
     wire();
+    const now = scrolled && S.el.querySelector('.plan-scroll');
+    if (now) [now.scrollLeft, now.scrollTop] = scrolled;
     if (S.focus) {
       const row = S.el.querySelector(`[data-row="${S.focus}"], [data-item="${S.focus}"]`);
       if (row) { row.classList.add('focus'); row.scrollIntoView({ block: 'nearest' }); }
@@ -500,21 +506,35 @@ const PlanChart = (() => {
     return `<div class="plan-list">${body}${likely.length ? `<div class="plan-weekhead" data-div="likely"><span>Likely quotes, holding a place</span></div>${likely.map(line).join('')}` : ''}${sent.length ? `<div class="plan-weekhead"><span>Quotes sent, if approved today</span></div>${sent.map(line).join('')}` : ''}</div>`;
   }
 
+  // Any drag over the chart scrolls the weeks while it is held near their left or right edge. The labels
+  // cover the left of the scroller, so the weeks start after them.
+  function weekScroller(onScrolled) {
+    // not here yet, or no signal: the drag works, it only does not scroll
+    if (typeof edgeScroller !== 'function') return { at() {}, stop() {}, left: () => 0 };
+    const scroll = S.el.querySelector('.plan-scroll');
+    const view = () => ({ left: scroll.getBoundingClientRect().left + scroll.clientLeft + LABEL_W });
+    const edge = edgeScroller([scroll], onScrolled, { across: true, view, within: S.el.querySelector('.plan-backdrop') });
+    return { ...edge, left: () => scroll.scrollLeft };
+  }
+
   // ---------- drag a bar to move it, drag its right edge to stretch it ----------
   function wireDrag(barEl) {
     const g = find(barEl.dataset.project);
     const w = g && g.rows.find((r) => r.id === barEl.dataset.window);
     if (!w) return;
-    let startX = 0, mode = null, moved = 0;
+    let startX = 0, lastX = 0, mode = null, moved = 0, edge = null;
     const leftPx = parseFloat(barEl.style.left), widthPx = parseFloat(barEl.style.width);
-    // a bar cannot be dragged off the weeks on screen, so it cannot be lost
-    const lo = Math.ceil(-leftPx / S.dayW), hi = Math.floor((S.dayW * (WEEKS * 7 - 1) - leftPx) / S.dayW);
-    const onMove = (e) => {
-      moved = Math.round((e.clientX - startX) / S.dayW);
-      if (mode === 'move') { moved = Math.max(lo, Math.min(hi, moved)); barEl.style.left = `${leftPx + moved * S.dayW}px`; }
-      else barEl.style.width = `${Math.max(S.dayW, widthPx + moved * S.dayW)}px`;
+    // a bar cannot be dragged or stretched off the 12 weeks, so it cannot be lost
+    const days = WEEKS * 7, first = Math.round(leftPx / S.dayW), long = Math.round(widthPx / S.dayW);
+    // the days it has moved: how far the pointer went, and how far the weeks scrolled under it
+    const draw = () => {
+      moved = Math.round((lastX + edge.left() - startX) / S.dayW);
+      if (mode === 'move') { moved = Math.max(-first, Math.min(days - 1 - first, moved)); barEl.style.left = `${leftPx + moved * S.dayW}px`; }
+      else { moved = Math.min(days - first - long, moved); barEl.style.width = `${Math.max(S.dayW, widthPx + moved * S.dayW)}px`; }
     };
+    const onMove = (e) => { lastX = e.clientX; draw(); edge.at(e.clientX, e.clientY); };
     const onUp = async () => {
+      edge.stop();
       barEl.removeEventListener('pointermove', onMove);
       barEl.removeEventListener('pointerup', onUp);
       barEl.removeEventListener('pointercancel', onUp);
@@ -543,9 +563,11 @@ const PlanChart = (() => {
       if (now && now.slip) PlanPanels.openDetail(g.project.id); // the client was told other dates: tell them now
     };
     barEl.addEventListener('pointerdown', (e) => {
-      if (e.button) return;
+      if (e.button || !e.isPrimary) return;
       e.preventDefault();
-      startX = e.clientX; moved = 0;
+      edge = weekScroller(draw);
+      lastX = e.clientX; startX = lastX + edge.left(); moved = 0;
+      edge.at(e.clientX, e.clientY);
       mode = e.target.classList.contains('plan-grip') ? 'stretch' : 'move';
       barEl.setPointerCapture(e.pointerId);
       barEl.addEventListener('pointermove', onMove);
@@ -584,8 +606,10 @@ const PlanChart = (() => {
     el.addEventListener('pointerdown', (e) => {
       if (e.button || e.pointerType !== 'mouse' || !S.canEdit || !S.data || e.target.closest('select, button, input')) return;
       const sx = e.clientX, sy = e.clientY;
-      let ghost = null, it = null;
+      let ghost = null, it = null, edge = null, x = sx, y = sy;
+      const aim = () => showDrop(dayAt(x, y), it.days);
       const move = (ev) => {
+        x = ev.clientX; y = ev.clientY;
         if (!ghost) {
           if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
           it = info(e);
@@ -595,10 +619,13 @@ const PlanChart = (() => {
           ghost.textContent = it.label;
           document.body.appendChild(ghost);
           document.body.classList.add('plan-dragging');
+          edge = weekScroller(aim);
         }
         ghost.style.left = `${ev.clientX + 10}px`;
         ghost.style.top = `${ev.clientY + 10}px`;
-        showDrop(dayAt(ev.clientX, ev.clientY), it.days);
+        aim();
+        // only while it is over the weeks: the lists it comes from are beside and above them
+        if (dayAt(x, y)) edge.at(x, y); else edge.stop();
       };
       const end = () => {
         document.removeEventListener('pointermove', move);
@@ -608,6 +635,7 @@ const PlanChart = (() => {
       const up = (ev) => {
         end();
         if (!ghost) return;
+        edge.stop();
         ghost.remove();
         document.body.classList.remove('plan-dragging');
         showDrop(null);
@@ -687,8 +715,8 @@ const PlanChart = (() => {
     Object.assign(S, opts, { fixed: null });
     if (!S.start) S.start = mondayOf(today());
     S.el.innerHTML = '<p class="subtitle" style="padding:16px;">Loading the plan...</p>';
-    // the popups are only needed when one opens, so they load beside the data
-    await Promise.all([loadJsOnce('/js/plan-panels.js?v=2', () => typeof PlanPanels !== 'undefined'), refresh(() => jumpTo(S.focus && find(S.focus)))]);
+    // the popups are only needed when one opens, and the scrolling for a drag, so they load beside the data
+    await Promise.all([loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function'), loadJsOnce('/js/plan-panels.js?v=2', () => typeof PlanPanels !== 'undefined'), refresh(() => jumpTo(S.focus && find(S.focus)))]);
     const g = S.focus && find(S.focus);
     if (g && g.isJob) PlanPanels.openDetail(S.focus);
   }

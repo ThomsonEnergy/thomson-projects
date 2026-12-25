@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/style.css?v=31" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <script src="/js/show-password.js?v=1" defer></script>
 </head>
@@ -61,7 +61,6 @@
         <button class="settings-tab" data-panel="billable-rates" data-pricing-only="1">Billable Rates</button>
         <button class="settings-tab" data-panel="auto-replies">Email Agent</button>
         <button class="settings-tab" data-panel="inspections" data-pricing-only="1">Inspection Checklists</button>
-        <button class="settings-tab" data-panel="sm8">Job Defaults</button>
         <button class="settings-tab" data-panel="terms" data-admin-only="1">Payment Terms &amp; T&amp;Cs</button>
         <button class="settings-tab" data-panel="users" data-admin-only="1">Users &amp; Roles</button>
         <button class="settings-tab" data-panel="onboarding-docs" data-admin-only="1">Onboarding Documents</button>
@@ -293,6 +292,7 @@
               <div style="flex:1;">
                 <label style="margin-top:0">Photo</label>
                 <input type="file" id="my-profile-photo-input" accept="image/*" />
+                <div id="my-photo-msg"></div>
               </div>
             </div>
             <label>Mobile number</label>
@@ -302,8 +302,24 @@
             <label style="display:flex; align-items:center; gap:8px; font-weight:400;">
               <input type="checkbox" id="my-profile-sig-photo" style="width:auto;" /> Show my profile photo in my email signature
             </label>
-            <button id="my-profile-save-btn" style="margin-top:14px;">Save</button>
-            <div id="my-profile-msg"></div>
+          </div>
+
+          <div class="card" data-in="contact">
+            <h2>My address and emergency contact</h2>
+            <p class="subtitle" style="margin-bottom:10px;">Kept on your staff file. Admin and Finance are told when you change them.</p>
+            <label style="margin-top:0">Home address</label>
+            <input id="my-address" autocomplete="street-address" placeholder="Street address" />
+            <div class="grid cols-3" style="margin-top:8px;">
+              <input id="my-suburb" autocomplete="address-level2" placeholder="Suburb" />
+              <select id="my-state" aria-label="State"><option value="">State</option><option>NSW</option><option>VIC</option><option>QLD</option><option>SA</option><option>WA</option><option>TAS</option><option>NT</option><option>ACT</option></select>
+              <input id="my-postcode" inputmode="numeric" maxlength="4" autocomplete="postal-code" placeholder="Postcode" />
+            </div>
+            <label>Emergency contact name</label>
+            <input id="my-em-name" autocomplete="off" />
+            <div class="grid cols-2">
+              <div><label>Their phone</label><input id="my-em-phone" type="tel" autocomplete="off" /></div>
+              <div><label>Relationship</label><input id="my-em-relationship" autocomplete="off" placeholder="e.g. Partner, Mum" /></div>
+            </div>
           </div>
 
           <div class="card" data-in="signature">
@@ -332,10 +348,8 @@
 
           <div class="card" id="my-licences" data-in="licences">
             <h2>My licences</h2>
+            <button type="button" class="secondary" id="my-add-licence-btn">+ Add licence</button>
             <div id="my-licence-rows"></div>
-            <button type="button" class="secondary" id="my-add-licence-btn" style="font-size:12px; padding:6px 10px;">+ Add licence</button>
-            <button id="my-licences-save-btn" style="margin-top:14px; display:block;">Save licences</button>
-            <div id="my-licences-msg"></div>
           </div>
 
           <div class="card" id="my-consent-card" data-in="consent" style="display:none;">
@@ -356,6 +370,9 @@
             <p class="subtitle" style="margin-bottom:10px;">Private letters sent to you, such as a letter of counselling or a written warning. Only you, admin and finance can see them.</p>
             <div id="my-letters-list"></div>
           </div>
+
+          <!-- one Save for the whole tab, shown once something is changed (js/my-details.js) -->
+          <div id="my-save-bar" hidden><button type="button" id="my-profile-save-btn">Save</button><div id="my-profile-msg" role="status"></div></div>
 
         </div>
 
@@ -547,17 +564,6 @@
           </div>
         </div>
 
-        <!-- Job Defaults (stub) -->
-        <div class="settings-panel" id="panel-sm8">
-          <div class="card">
-            <div class="empty-state">
-              <div class="empty-icon">&#128736;</div>
-              <h2>Coming in Phase 4</h2>
-              <p>Default checklist items per stage/job type will be set here once the Reactive Jobs workflow is built - shared between staged projects and quick reactive jobs.</p>
-            </div>
-          </div>
-        </div>
-
         <!-- Payment Terms & T&Cs -->
         <div class="settings-panel two-up" id="panel-terms" data-admin-only="1">
           <div class="card">
@@ -618,6 +624,7 @@
           <div class="card">
             <h2>Team</h2>
             <p class="subtitle" style="margin-bottom:10px;">Logins, roles and Xero Payroll here. Everything else about a person (details, rates, allowances, licences, contract, documents, letters) is on their staff profile: use Edit employee, or click them on the Team page.</p>
+            <div id="users-match-msg"></div>
             <div id="users-list"><p class="subtitle">Loading...</p></div>
           </div>
         </div>
@@ -764,11 +771,12 @@
     </div>
   </div>
 
-  <script src="/js/page-tiles.js?v=1" data-lines="/js/profile-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
-  <script src="/js/supabase-client.js?v=193"></script>
+  <script src="/js/page-tiles.js?v=2" data-lines="/js/profile-tiles.js?v=2"></script><!-- slim tiles on a phone (item 193) -->
+  <script src="/js/supabase-client.js?v=203"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
   <script src="/js/new-hire.js?v=1"></script>
   <script src="/js/staff-xero-link.js?v=1"></script>
+  <script src="/js/my-details.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let portfolioPhotos = [];
@@ -1375,114 +1383,7 @@
       ).join('');
     }
 
-    // --- My Profile (self-service, every role) ---
-    let myProfileUserId = null;
-    let myLicenceIds = [];
-
-    function myLicenceRowHtml(l) {
-      return `
-        <div class="my-licence-row" data-id="${escapeHtml(l.id || '')}" data-file-path="${escapeHtml(l.file_path || '')}" data-file-name="${escapeHtml(l.file_name || '')}" ${l.required ? 'data-required="1"' : ''} style="margin-bottom:12px; padding:10px; background:var(--surface-2); border-radius:8px;">
-          ${l.required ? `<div class="error-box" style="margin:0 0 8px; font-size:13px;">Required: add the number and a photo of your card, then Save licences.</div>` : ''}
-          ${l.update_requested_at ? `<div class="error-box" style="margin:0 0 8px; font-size:13px;">Please update this licence: upload the current one and its expiry date, then Save licences.</div>` : ''}
-          <div style="display:flex; gap:8px; align-items:center; margin-bottom:6px;">
-            <input class="my-licence-name" value="${escapeHtml(l.licence_name || '')}" placeholder="Licence name" style="flex:2; margin:0;" />
-            <input class="my-licence-number" value="${escapeHtml(l.licence_number || '')}" placeholder="Number" style="flex:1; margin:0;" />
-            <input class="my-licence-expiry" type="date" value="${l.expiry_date || ''}" style="flex:1; margin:0;" />
-            <button type="button" class="secondary remove-my-licence-btn" style="padding:8px 10px;">&times;</button>
-          </div>
-          <label style="margin:0 0 4px; font-size:12px;">Upload the certificate/licence document and it'll fill the fields above in automatically</label>
-          <input type="file" class="my-licence-file" accept="image/*,.pdf" style="margin:0;" />
-          <button type="button" class="secondary my-licence-view" style="font-size:12px; padding:4px 10px; margin-left:8px; ${l.file_path ? '' : 'display:none;'}">View uploaded file</button>
-          <div class="my-licence-scan-msg" style="margin-top:4px;"></div>
-          <textarea class="my-licence-notes" rows="1" placeholder="Notes, e.g. Paid for renewal, waiting on card" style="margin:6px 0 0;">${escapeHtml(l.notes || '')}</textarea>
-        </div>`;
-    }
-    function wireMyLicenceRows() {
-      document.querySelectorAll('.remove-my-licence-btn').forEach(btn => {
-        btn.onclick = () => btn.closest('.my-licence-row').remove();
-      });
-      document.querySelectorAll('.my-licence-view').forEach(a => {
-        a.onclick = async (e) => {
-          e.preventDefault();
-          const row = a.closest('.my-licence-row');
-          try { await viewStoredFile(row.dataset.filePath, row.querySelector('.my-licence-name').value || 'Licence'); } catch (err) { alert(err.message); }
-        };
-      });
-      document.querySelectorAll('.my-licence-file').forEach(input => {
-        input.onchange = async (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          const row = input.closest('.my-licence-row');
-          const scanMsg = row.querySelector('.my-licence-scan-msg');
-          scanMsg.innerHTML = `<p class="subtitle" style="margin:0; font-size:12px;">Uploading and reading document...</p>`;
-          try {
-            const filePath = await uploadPrivateFile(file, 'licence-docs');
-            row.dataset.filePath = filePath;
-            row.dataset.fileName = file.name;
-            row.querySelector('.my-licence-view').style.display = '';
-
-            const extracted = await runCredentialExtraction(file);
-            if (extracted.name) row.querySelector('.my-licence-name').value = extracted.name;
-            if (extracted.reference_number) row.querySelector('.my-licence-number').value = extracted.reference_number;
-            if (extracted.expiry_date) row.querySelector('.my-licence-expiry').value = extracted.expiry_date;
-            scanMsg.innerHTML = `<p class="subtitle" style="margin:0; font-size:12px; color:var(--green);">Read successfully - check the fields above before saving.</p>`;
-          } catch (err) {
-            scanMsg.innerHTML = `<div class="error-box" style="font-size:12px;">${err.message}</div>`;
-          }
-        };
-      });
-    }
-
-    // Leave balances (public.leave_balances, filled from Xero Payroll by sync-leave-balances):
-    // annual, sick and long service hours "as at" the Sydney date of the last sync.
-    function leaveBlockHtml(leave) {
-      if (!leave || !leave.as_at) return '<p class="subtitle" style="margin:0;">Not synced yet.</p>';
-      const hrs = (n) => n == null ? '-' : `${Number(n).toFixed(1)} hrs`;
-      const asAt = new Date(leave.as_at).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', day: 'numeric', month: 'short', year: 'numeric' });
-      return `
-        <div class="grid cols-3">
-          <div class="stat"><div class="label">Annual leave</div><div class="value">${hrs(leave.annual_leave_hours)}</div></div>
-          <div class="stat"><div class="label">Sick leave</div><div class="value">${hrs(leave.sick_leave_hours)}</div></div>
-          ${leave.long_service_hours != null ? `<div class="stat"><div class="label">Long service</div><div class="value">${hrs(leave.long_service_hours)}</div></div>` : ''}
-        </div>
-        <p class="subtitle" style="margin:8px 0 0; font-size:12px;">As at ${escapeHtml(asAt)}</p>`;
-    }
-
-    async function loadMyProfile(userId) {
-      myProfileUserId = userId;
-      const reads = await Promise.all([
-        supabaseClient.from('profiles').select('mobile_number, photo_url, email_signature, email_signature_include_photo').eq('id', userId).single(),
-        supabaseClient.from('profiles_pay_rates_secure').select('*').eq('id', userId).maybeSingle(),
-        supabaseClient.from('profile_licences').select('*').eq('profile_id', userId).order('expiry_date'),
-        supabaseClient.from('leave_balances').select('*').eq('profile_id', userId).maybeSingle(),
-      ]);
-      const [{ data: profile }, { data: rates }, { data: licences }, { data: leave }] = reads;
-      document.getElementById('my-leave-block').innerHTML = leaveBlockHtml(leave);
-
-      document.getElementById('my-profile-mobile').value = profile?.mobile_number || '';
-      document.getElementById('my-profile-signature').value = profile?.email_signature || '';
-      document.getElementById('my-profile-sig-photo').checked = profile?.email_signature_include_photo !== false;
-      refreshSignaturePreview();
-      const photoPreview = document.getElementById('my-profile-photo-preview');
-      if (profile?.photo_url) { photoPreview.src = profile.photo_url; photoPreview.style.display = 'block'; }
-
-      document.getElementById('my-rate-ordinary').textContent = rates?.ordinary_rate != null ? money(rates.ordinary_rate) : 'Not set';
-      document.getElementById('my-rate-1-5x').textContent = rates?.rate_1_5x != null ? money(rates.rate_1_5x) : 'Not set';
-      document.getElementById('my-rate-2x').textContent = rates?.rate_2x != null ? money(rates.rate_2x) : 'Not set';
-      document.getElementById('my-rate-2-5x').textContent = rates?.rate_2_5x != null ? money(rates.rate_2_5x) : 'Not set';
-
-      myLicenceIds = (licences || []).map(l => l.id);
-      // Item 146: a required licence they have not added yet is already in the list, ready to fill.
-      const required = missingLicences(await getMyProfile(), licences).map(r => ({ licence_name: r.name, required: true }));
-      document.getElementById('my-licence-rows').innerHTML = [...required, ...(licences || [])].map(myLicenceRowHtml).join('');
-      document.getElementById('my-licence-rows').dataset.unread = ['profile', 'rates', 'licences', 'leave'].filter((k, i) => reads[i].error).join(' '); // js/profile-tiles.js
-      wireMyLicenceRows();
-      // ?licence=<id>, from an "update your licence" notification, is js/land-on.js
-      if (location.hash === '#my-licences') (document.querySelector('.my-licence-row[data-required]') || document.getElementById('my-licences')).scrollIntoView({ block: 'center' });
-
-      await Promise.all([loadMySignedDocs(userId), loadMyLetters(userId), loadMyConsent(userId)]);
-    }
-
+    // --- My Profile: js/my-details.js. What is left here fills its other cards ---
     // AI and location consent (migration 20261018120000). Turning one off
     // is instant; turning it on means signing the consent form again. The
     // card only shows once an admin has added a consent form.
@@ -1599,87 +1500,6 @@
       if (dlBtn) dlBtn.addEventListener('click', () => openPdfViewer(sig.file_path, sig.document_title_snapshot));
     }
 
-    document.getElementById('my-profile-photo-input').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const msg = document.getElementById('my-profile-msg');
-      try {
-        const [url] = await uploadPhotos([file], 'staff-photos');
-        const { error } = await supabaseClient.from('profiles').update({ photo_url: url }).eq('id', myProfileUserId);
-        if (error) throw error;
-        const preview = document.getElementById('my-profile-photo-preview');
-        preview.src = url;
-        preview.style.display = 'block';
-        msg.innerHTML = `<div class="success-box">Photo updated.</div>`;
-        refreshSignaturePreview();
-      } catch (err) {
-        msg.innerHTML = `<div class="error-box">${err.message}</div>`;
-      }
-    });
-
-    // Renders the signature exactly as the server will send it (same
-    // builder as send-gmail.js) into the preview frame.
-    async function refreshSignaturePreview() {
-      const frame = document.getElementById('my-signature-preview');
-      try {
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        const res = await fetch('/.netlify/functions/preview-email-signature', {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error);
-        frame.srcdoc = `<body style="margin:12px; font-family:Arial,sans-serif;">${data.html}</body>`;
-      } catch (err) {
-        frame.srcdoc = `<body style="font-family:Arial,sans-serif; color:#b00; padding:12px;">Couldn't load the preview: ${err.message}</body>`;
-      }
-    }
-    document.getElementById('my-signature-refresh-btn').addEventListener('click', refreshSignaturePreview);
-
-    document.getElementById('my-profile-save-btn').addEventListener('click', async () => {
-      const msg = document.getElementById('my-profile-msg');
-      const { error } = await supabaseClient.from('profiles')
-        .update({
-          mobile_number: document.getElementById('my-profile-mobile').value.trim() || null,
-          email_signature: document.getElementById('my-profile-signature').value.trim() || null,
-          email_signature_include_photo: document.getElementById('my-profile-sig-photo').checked,
-        })
-        .eq('id', myProfileUserId);
-      msg.innerHTML = error ? `<div class="error-box">${error.message}</div>` : `<div class="success-box">Saved.</div>`;
-      if (!error) refreshSignaturePreview();
-    });
-
-    document.getElementById('my-add-licence-btn').addEventListener('click', () => {
-      document.getElementById('my-licence-rows').insertAdjacentHTML('beforeend', myLicenceRowHtml({ licence_name: '', licence_number: '', expiry_date: '' }));
-      wireMyLicenceRows();
-    });
-
-    document.getElementById('my-licences-save-btn').addEventListener('click', async () => {
-      const msg = document.getElementById('my-licences-msg');
-      try {
-        // Rows keep their id, so notes, update requests and reminders stay with the licence.
-        // A required row left empty is not saved (it stays on the list until filled).
-        const filled = (row) => ['.my-licence-number', '.my-licence-expiry'].some(c => row.querySelector(c).value.trim()) || row.dataset.filePath;
-        const rows = [...document.querySelectorAll('.my-licence-row')]
-          .filter(row => !row.dataset.required || filled(row))
-          .map(row => ({
-            id: row.dataset.id || null,
-            profile_id: myProfileUserId,
-            licence_name: row.querySelector('.my-licence-name').value.trim(),
-            licence_number: row.querySelector('.my-licence-number').value.trim() || null,
-            expiry_date: row.querySelector('.my-licence-expiry').value || null,
-            notes: row.querySelector('.my-licence-notes').value.trim() || null,
-            file_path: row.dataset.filePath || null,
-            file_name: row.dataset.fileName || null,
-          }))
-          .filter(l => l.licence_name);
-        await saveLicenceRows(myLicenceIds, rows);
-        msg.innerHTML = `<div class="success-box">Licences saved.</div>`;
-        await loadMyProfile(myProfileUserId);
-      } catch (err) {
-        msg.innerHTML = `<div class="error-box">${err.message}</div>`;
-      }
-    });
-
     // Onboarding hasn't started, is in progress, or is done and either
     // waiting on an admin to push it to Xero Payroll, already synced, or
     // came back with an error last time (shown so it's obvious why -
@@ -1786,6 +1606,8 @@
         const archivedUsers = data.users.filter(u => !u.active);
         const roleLabel = (r) => r ? r[0].toUpperCase() + r.slice(1) : '-';
 
+        // a password line that is open is put back after the redraw: it may hold one nobody has copied yet
+        const passwordRows = [...listEl.querySelectorAll('.set-password-row')].map(r => [r.previousElementSibling.dataset.id, r]);
         listEl.innerHTML = `
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px;">
             <button type="button" class="secondary" id="xero-link-all-btn">Match all staff to Xero</button>
@@ -1836,6 +1658,8 @@
                 </tbody>
               </table>
             </details>` : ''}`;
+
+        passwordRows.forEach(([id, r]) => listEl.querySelector(`tr[data-id="${id}"]`)?.after(r));
 
         listEl.querySelectorAll('.user-name-input').forEach(input => {
           input.addEventListener('change', async () => {
@@ -1902,15 +1726,16 @@
           const btn = e.currentTarget;
           btn.disabled = true;
           btn.textContent = 'Matching...';
+          const matchMsg = document.getElementById('users-match-msg');
           try {
             const data = await callLinkEmployee({ action: 'link_all' });
             if (!data.ok) throw new Error(data.error || 'Matching failed');
             const lines = [`Linked: ${data.linked.length ? data.linked.join(', ') : 'none'}`];
             if (data.ambiguous.length) lines.push(`More than one match in Xero (press Link to Xero on each to choose): ${data.ambiguous.join(', ')}`);
             if (data.notFound.length) lines.push(`Not found in Xero (add them there with Invite to onboard): ${data.notFound.join(', ')}`);
-            alert(lines.join('\n\n'));
+            matchMsg.innerHTML = `<div class="success-box">${lines.map(escapeHtml).join('<br>')}</div>`;
           } catch (err) {
-            alert(err.message);
+            matchMsg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
           }
           await loadUsers();
         });
@@ -1983,38 +1808,14 @@
           });
         });
 
-        listEl.querySelectorAll('.set-password-btn').forEach(btn => {
-          btn.addEventListener('click', async () => {
-            const newPassword = prompt(`Set a new password for ${btn.dataset.name}. They'll need to be given this directly - it isn't emailed.`, generatePassword());
-            if (!newPassword) return;
-            btn.disabled = true;
-            try {
-              const res = await authedFetch('/.netlify/functions/set-user-password', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: btn.dataset.id, password: newPassword }),
-              });
-              const data = await res.json();
-              if (!res.ok) throw new Error(data.error || 'Failed');
-              alert(`Password set for ${btn.dataset.name}: ${newPassword}\n\nGive this to them now - it won't be shown again.`);
-            } catch (err) {
-              alert(err.message);
-            }
-            btn.disabled = false;
-          });
-        });
+        listEl.querySelectorAll('.set-password-btn').forEach(btn => btn.addEventListener('click', () =>
+          loadJsOnce('/js/set-password.js?v=1', () => typeof openSetPassword === 'function').then(() => openSetPassword(btn, authedFetch)).catch(err => alert(err.message))));
 
       } catch (err) {
         listEl.innerHTML = `<div class="error-box">${err.message}</div>`;
       }
     }
 
-    function generatePassword() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-      let pw = '';
-      for (let i = 0; i < 12; i++) pw += chars[Math.floor(Math.random() * chars.length)];
-      return pw;
-    }
     // Adding a person is the New hire link (js/new-hire.js).
     initNewHireCard(document.getElementById('new-hire-btn'), document.getElementById('staff-invites-list'), loadUsers);
 
