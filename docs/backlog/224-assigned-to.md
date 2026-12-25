@@ -1,0 +1,85 @@
+# 224. Assigned to, shorter Needs attention
+
+**Status:** Waiting on yes.
+
+**Stage:** waiting on you
+
+**By:** Cooper
+
+**Summary:** Every quote and job shows who has the next step, bookings land on Cooper by themselves, and Needs attention lists your own work first with one line per type for the rest
+
+Cooper, 25 Dec 2026: "Is it user friendly or too data heavy?", then "I will convert a lot of enquiries to quotes and hand them over to Nathan. You will need to have an assigned to button", "I need to own all the bookings", "Nathan books some things", "No pattern to Nathan, Jasper will also book while I'm away".
+
+**What is there now** (production, read only, 25 Dec 2026)
+- Needs attention lists everything open in the business to everyone in the role. About 65 lines for Cooper, one of them his own; about 108 for Jasper, 43 of them tags (item 206 moves those). All 13 not complete jobs show to all 11 people.
+- Own tasks are one line, "10 tasks assigned to you", with no word that 8 are overdue.
+- 26 draft quotes: created by Cooper 11, Jasper 10, Nathan 5. Who created it is not who has to finish it, and nothing on a quote or job says who does. `projects.sales_contact_id` is the client's sales contact, not staff.
+- 13 jobs are Ready to Book and do not show in Needs attention at all. 13 are Not Complete, one of them already booked again.
+- On a laptop nothing is folded or red. Invoices, leave and contracts open a whole page, not the thing.
+
+Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/224/home-phone.webp`, `home-laptop.webp`, `assigned-to.webp`.
+
+## Plan
+
+**Assigned to: who has the next step**
+1. **A button at the top of every quote and job,** "Assigned to: You". Tap, pick an active Admin, Finance or Sales person, add a note if wanted, "Hand to Nathan". They get a notification that opens the quote, with the note in it, and it moves from one list to the other. The note is kept as a normal line in the quote's feed (not a tag, so nothing lands on the yellow tile). Crew see the name, not the button.
+2. **Also on New quote,** so an enquiry is turned into a quote and handed over in one go.
+3. **Never blank.** It starts on whoever makes the quote or job. One the app makes itself (a portal request, a crew member's own new job) starts on whoever owns bookings. Someone who leaves: theirs count as the bookings owner's.
+4. **The Quotes list** shows the name and has a filter by person.
+
+**To book**
+5. **Every job that reaches Ready to Book or Not Complete goes to Cooper by itself,** from any screen. The quote keeps its own person, so the line says "Quoted by Nathan".
+6. **Book** opens the Schedule with that job already picked in the Find a job box (item 207). Once it is booked, by anyone, the line goes.
+7. **Hand one to Nathan** with the same button. Cooper keeps one line: "Nathan has 3 to book, oldest 2 days". There is no pattern to what Nathan books, so nothing goes there by itself.
+8. **While Cooper is on approved full-day leave, they show on Jasper's list,** and go back when it ends. Nothing is moved, it is only who sees them, so there is nothing to switch back. Who owns bookings and who covers are two names in Settings.
+9. A Not Complete job that already has a later booking is not listed. The crew's reason shows where there is one.
+
+**Needs attention**
+10. **Yours first:** To book, Quotes to finish, your tasks (each on its own line, late ones first), your timesheet. Longest waiting on top, three to a group, then "Show all 12".
+11. **Red means late, by the limits already in Settings** for days quiet (`company_settings.pipeline_quiet_days`): over 3 business days for a draft quote or Ready to Book, over 7 for Not Complete. A task is red once its date has passed.
+12. **Office, one line per type** (Admin; Finance and Sales see the types they see today): "8 quotes with others, oldest 6 days, 2 late", invoices, variations to bill, leave, contracts, licences, other people's timesheets. A tap opens that list, already filtered, or the one thing when there is only one. This is how Cooper and Jasper see something stuck with someone else.
+13. **The number on the tile counts your own lines only.** At zero it says "All done".
+14. **Only what the person can act on.** Crew see a not complete job only if they clocked time on it. "Your contract is still being prepared" goes; "ready for you to sign" stays.
+15. **Tick off a task on the line.** Leave opens at that request: approving stays on Timesheets, where the payroll side is.
+
+**The first day:** open quotes start on whoever created them and the jobs to book on Cooper. Cooper goes through his 11 quotes once and hands over Nathan's.
+
+**Left out on purpose:** snooze or dismiss (that is how things get lost), settings for what shows, AI ranking. "Waiting on us" stays its own card above, because those are customers.
+
+**For Jasper, not in this build:** the invoice line only folds into one here. Which invoices count as overdue is wrong (item 195).
+
+## Done means
+
+1. As admin, turn a lead into a quote and pick Test Sales as Assigned to. Test Sales gets a notification, opens the quote from it, and it is in their Needs attention, not the admin's.
+2. On an existing quote tap Assigned to, pick another person with a note, Hand to. The name changes, the note is in the feed, the Quotes list shows the name and filters by it.
+3. Move a job to Ready to Book as a field login (finish its last required task). It is on the bookings owner's list, with "Quoted by" the right person.
+4. Tap Book: the Schedule opens with that job picked. Book it, go Home: the line is gone.
+5. Hand a job to another person: it leaves the list and the "has 1 to book" line shows. That person books it and the line goes.
+6. Give the bookings owner approved leave for today: the cover sees the list. Take the leave off: it goes back.
+7. As staff: only not complete jobs they worked on, and no office lines. On a phone every row is one tap wide enough for a finger and the names can be read.
+
+## For the build chat
+
+- **Database:** `projects.assigned_to` (to `profiles`, on delete set null, indexed), `assigned_by`, `assigned_at`; `company_settings.bookings_owner_id` and `bookings_cover_id` (indexed). Names go in as data on production and staging, not in the code.
+- **One before insert or update trigger on `projects` sets the default and the hand to bookings.** Triggers run by name: it must come after `aaa_guard_projects_writes` (or a field login finishing a job is refused for changing the column), `projects_job_booked_gate` and `projects_stage_rules` (they change the stage), so name it `projects_zz_next_step`. It acts only when the stage changes into `ready_to_book` or `job_not_complete`, so a hand over to Nathan stays.
+- The job is its own row (`source_quote_id`), so "Quoted by" is the quote's `assigned_to`. A job starts on the quote's person until it is ready to book: do it in the trigger, then `create-job-from-quote.js` (money) is not touched.
+- **Handing over is one function,** `assign_project(project, person, note)`: checks `is_pricing_role()` and that the person is active Admin, Finance or Sales, saves, posts the note, calls `create_notification` (a new kind, on by default, in `notification_channel`). The trigger's own moves send nothing.
+- **The list is one read,** `my_next_steps()`, for the caller only: their open quotes and jobs to book (cover worked out there on the Sydney date from `leave_requests`), days waiting in business days, and what others have. Leave out `alternative_of` and merged rows. `pipeline_stage_changed_at` is empty on jobs that last moved before 21 Dec: use the last `activity_log` stage move, else `created_at`. `job_activity` (item 160) already counts business days: reuse it.
+- `home-attention.js` keeps the reads and the order; the button is its own file, `js/assigned-to.js`, used by the job page, Home and New quote. The rows match the tag tile's (`js/tag-light.js`). On a phone the button is a 44 px person icon so the name has room (see the mock-up).
+- `schedule.html?book=<job id>` is new (today `?job=` only works on the plan view): it opens the Week view with the job picked in `schedule-find-job.js`.
+- 10 open jobs and quotes have nobody as creator: they start on the bookings owner.
+- Check nothing on `staging` that is not live yet is dropped: 206, 218 and 221 all changed `home-attention.js`, and the "Not done as expected" group stays as built.
+
+Touches: `public/project.html`, `public/settings.html`, `public/css/home.css`, `public/home.html`, `public/js/home-attention.js`, new `public/js/assigned-to.js`, new `public/js/settings-bookings.js`, `public/new-project.html`, `public/quotes.html`, `public/schedule.html`, `public/js/schedule-find-job.js`, `scripts/steps/keep/home-phone.js`, one migration (three columns on `projects`, two on `company_settings`, one trigger, two functions, `notification_channel`), `docs/spec/A45-short-home-page-on-a-phone.md`
+
+Overlaps: items 206, 218 and 221 (Cooper, on `staging`: `home-attention.js`, wait for them), item 182 (Cooper, draft PR 1389). Item 196 (ready, `home-attention.js`), item 197 (building, `project.html`), items 113 and 114 (`new-project.html`, not started), PRs 935 and 1158 (Jasper: `new-project.html`, `settings.html`).
+
+Kind: feature into `staging`; migration yes; money, stock and payroll no; RLS no new table, but one new function that writes to `projects`.
+
+Size: medium to large, 3 to 4 hours of chat build time, 2 PRs (Assigned to and To book first, then Needs attention).
+
+Test on staging: admin@staging.test as the bookings owner and sales@staging.test as the other person: hand a quote over, book a job from the line, then staff@staging.test for the crew's view. No outside keys needed.
+
+Simpler: nobody has to work out whose a quote or a booking is, remember which jobs still need booking, or read past 60 lines that are somebody else's. One manual tap is added, Assigned to, because the app cannot know who a quote is meant for; forgotten, it stays with whoever made it. Two names in Settings, set once.
+
+Best model: Opus 5.6, effort xhigh, because a trigger on every quote and job decides whose work it is.
