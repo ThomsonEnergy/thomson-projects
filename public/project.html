@@ -13,7 +13,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="stylesheet" href="/css/style.css?v=31" />
 <link rel="stylesheet" href="/css/motion.css?v=3" />
-<link rel="stylesheet" href="/css/job.css?v=9" />
+<link rel="stylesheet" href="/css/job.css?v=10" />
 <link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
@@ -33,7 +33,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=205"></script>
+  <script src="/js/supabase-client.js?v=206"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -60,7 +60,7 @@
   <script src="/js/task-core.js?v=5"></script>
   <script src="/js/job-ccew.js?v=1"></script>
   <script src="/js/job-tasks.js?v=4"></script>
-  <script src="/js/job-quick-bar.js?v=9"></script>
+  <script src="/js/job-quick-bar.js?v=10"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
@@ -79,7 +79,7 @@
     function withJobTime(fn) {
       if (window.initJobTime) return fn();
       const s = document.createElement('script');
-      s.src = '/js/job-time.js?v=5';
+      s.src = '/js/job-time.js?v=6';
       s.onload = fn;
       s.onerror = () => showToast('Could not load the Time tab. Check the connection and try again.', { error: true });
       document.head.appendChild(s);
@@ -3642,32 +3642,7 @@
             ` : ''}
 
             ${project.job_number && !editMode ? `
-            <div class="settings-panel${!editMode ? ' job-card-grid' : ''}" id="panel-variations">
-              <div class="card">
-                <h2>Variations - work outside the scope</h2>
-                <p class="subtitle" style="margin-bottom:6px;"><strong>Schedule of rates:</strong> log it here, then hand your phone to the client to sign it (Sign on this device). Clock time to it on My Day and add materials from Stock as you go. It's billed for what it takes.</p>
-                ${pricingVisible ? `<p class="subtitle" style="margin-bottom:12px;"><strong>Quoted price:</strong> price it up front. The client signs it on your device or by email, and it's added to the job.</p>
-                <button type="button" id="var-fixed-new-btn" class="secondary" style="margin-bottom:14px;">+ Quoted price variation</button>` : '<div style="height:6px;"></div>'}
-                <h3 style="margin:0 0 4px; font-size:15px;">Log a schedule of rates variation</h3>
-                <label style="margin-top:0;">What was the extra work?</label>
-                <input id="var-desc" placeholder="e.g. Moved the meter box 2m left at the builder's request" />
-                <div class="grid cols-3">
-                  <div><label>Hours so far (optional)</label><input id="var-hours" type="number" step="0.25" min="0" placeholder="e.g. 2.5" /></div>
-                  <div><label>Date</label><input id="var-date" type="date" value="${new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' })}" /></div>
-                </div>
-                <label>Notes (optional)</label>
-                <textarea id="var-materials" style="min-height:60px;" placeholder="Anything else worth knowing. Add materials from Stock after you've logged it."></textarea>
-                <button type="button" id="var-add-btn" style="margin-top:10px; min-height:44px;">Log variation</button>
-                <div id="var-msg"></div>
-              </div>
-              <div class="card">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-                  <h2 style="margin:0;">Logged variations</h2>
-                  <span id="var-invoice-wrap"></span>
-                </div>
-                <div id="variations-list" style="margin-top:12px;"><p class="subtitle">Loading...</p></div>
-              </div>
-            </div>
+            <div class="settings-panel" id="panel-variations"><div id="variations-root"></div></div>
             ` : ''}
 
             ${project.job_number && !editMode && pricingVisible ? `
@@ -4058,7 +4033,16 @@
           await renderJobChat(document.getElementById('job-chat-list'), project.id);
         });
       }
-      if (document.getElementById('variations-list')) loadVariationEntries(project, pricingVisible);
+      // Variations (item 192): js/variations-tab.js, downloaded when the tab opens; until then only its count is read
+      if (document.getElementById('variations-root')) {
+        tabLoaders.variations = () => loadJsOnce('/js/variations-tab.js?v=1', () => typeof mountVariationsTab === 'function')
+          .then(() => mountVariationsTab({ el: document.getElementById('variations-root'), project, pricingVisible }))
+          .catch(err => { document.getElementById('variations-root').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
+        const varTab = tabStrip.querySelector('[data-panel="variations"]');
+        if (pricingVisible && !['quote', null].includes(new URLSearchParams(location.search).get('extend'))) varTab.click(); // a valid until reminder's link: the tab opens it
+        else supabaseClient.from('job_variation_entries').select('id', { count: 'exact', head: true }).eq('project_id', project.id).eq('status', 'to_bill').or('variation_type.neq.fixed,approval_status.eq.approved')
+          .then(({ count }) => { if (count && tabLoaders.variations) varTab.textContent = `Variations (${count})`; });
+      }
       if (document.getElementById('ccew-section')) initCcewSection(project);
 
       const costAllocatedEl = document.getElementById('cost-allocated-value');
@@ -5605,366 +5589,6 @@
       document.getElementById('assets-add-blank').addEventListener('click', (e) => openAssetPanel({ prefill: { client_id: project.client_id || null, client_name: project.client_name, site_address: project.client_address, project_id: project.id, installed_at: assetToday() }, trigger: e.currentTarget, onSaved: refresh }));
       document.getElementById('assets-add-job').addEventListener('click', addFromJob);
       el.querySelectorAll('.job-asset-edit').forEach(b => b.addEventListener('click', (e) => openAssetPanel({ asset: assets.find(a => a.id === b.dataset.id), trigger: e.currentTarget, onSaved: refresh })));
-    }
-
-    // Per-job log of out-of-scope work (job_variation_entries), two kinds:
-    //  - Do and charge: logged by anyone. It has its own stage, so the team clocks
-    //    time to it on My Day; they also add Stock materials as they use them (and
-    //    can log hours by hand). Pricing roles add it to an invoice - the "Invoice
-    //    project" panel prices it (bill-variations.js) - or mark it No charge.
-    //  - Fixed price: pricing roles quote it, email it to the client with the
-    //    original quote, the client signs it online (quote.html?variation=...), and
-    //    it is then added to the job as a stage (accept-variation.js).
-    // Staff never see dollar amounts for a do-and-charge one: prices are only worked
-    // out at billing.
-    async function loadVariationEntries(project, pricingVisible) {
-      const listEl = document.getElementById('variations-list');
-      const { data: { user } } = await supabaseClient.auth.getUser();
-      const { data: rows, error } = await supabaseClient
-        .from('job_variation_entries')
-        .select('*, profiles:created_by(full_name)')
-        .eq('project_id', project.id)
-        .order('work_date', { ascending: false }).order('created_at', { ascending: false });
-      if (error) { listEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
-
-      const ids = (rows || []).map(r => r.id);
-      const centreIds = (rows || []).filter(r => r.variation_type !== 'fixed').map(r => r.cost_centre_id).filter(Boolean);
-      const [{ data: hourRows }, { data: matRows }, { data: staffRows }, { data: clockRows }] = await Promise.all([
-        ids.length ? supabaseClient.from('job_variation_hours').select('*, profiles:staff_id(full_name)').in('variation_id', ids).order('work_date').order('created_at') : Promise.resolve({ data: [] }),
-        ids.length ? supabaseClient.from('job_variation_materials').select('*').in('variation_id', ids).order('created_at') : Promise.resolve({ data: [] }),
-        pricingVisible ? supabaseClient.from('profiles').select('id, full_name').eq('active', true).order('full_name') : Promise.resolve({ data: [] }),
-        // Clocked to the variation's stage itself, or to it as one stage of a split entry (cost_centre_id
-        // null, the stages in selected_cost_centre_ids): the same two shapes variation-lines.js prices.
-        centreIds.length ? supabaseClient.from('time_entries').select('cost_centre_id, selected_cost_centre_ids, staff_id, clock_in, clock_out, break_minutes, profiles(full_name)')
-          .or(`cost_centre_id.in.(${centreIds.join(',')}),selected_cost_centre_ids.ov.{${centreIds.join(',')}}`).not('clock_out', 'is', null) : Promise.resolve({ data: [] }),
-      ]);
-
-      const isOpenToBill = (r) => r.status === 'to_bill' && !(r.variation_type === 'fixed' && r.approval_status !== 'approved');
-      const toBill = (rows || []).filter(isOpenToBill).length;
-      const tab = document.querySelector('#job-tabs .settings-tab[data-panel="variations"]');
-      if (tab) tab.textContent = toBill ? `Variations (${toBill})` : 'Variations';
-
-      const wrap = document.getElementById('var-invoice-wrap');
-      if (wrap) {
-        const anyDoCharge = (rows || []).some(r => r.variation_type !== 'fixed' && r.status === 'to_bill');
-        wrap.innerHTML = pricingVisible && anyDoCharge ? `<button type="button" id="var-invoice-btn" class="secondary" style="font-size:13px; padding:7px 12px;">Add variations to an invoice...</button>` : '';
-        const invBtn = document.getElementById('var-invoice-btn');
-        if (invBtn) invBtn.addEventListener('click', () => loadInvoiceClaim().then(() => openInvoiceProjectPanel(project, pricingVisible, { variationsOnly: true })).catch(err => alert(err.message)));
-      }
-
-      const fmtDate = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
-      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
-      const STATUS = { to_bill: ['To bill', 'draft'], billed: ['Billed', 'accepted'], no_charge: ['No charge', 'sent'] };
-      const APPROVAL = { draft: ['Draft', 'draft'], sent: ['Sent to client', 'sent'], approved: ['Approved', 'accepted'], declined: ['Declined', 'declined'] };
-      const qtyText = (n) => String(Math.round((Number(n) || 0) * 100) / 100);
-      const btnStyle = 'font-size:12px; padding:5px 10px;';
-      const linkFor = (r) => `${shareOrigin()}/quote.html?variation=${r.variation_token}`;
-      const linesTotal = (r) => (r.fixed_lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0);
-      // How a fixed-price line was priced (item 43): hours at a rate, or quantity at cost plus markup; older lines only say which kind.
-      const fixedLineHow = (l) => l.quantity == null ? (l.item_type === 'labour' ? 'labour' : 'materials')
-        : l.item_type === 'discount' ? (l.discount_percent ? `discount, ${qtyText(l.discount_percent)}% off` : 'discount')
-        : l.item_type === 'labour' ? `labour, ${qtyText(l.quantity)} hrs at ${money(l.unit_cost)}` : `materials, ${qtyText(l.quantity)} at ${money(l.unit_cost)}${Number(l.markup_percent) ? ' + ' + qtyText(l.markup_percent) + '%' : ''}`;
-      const entryStages = (t) => (t.selected_cost_centre_ids && t.selected_cost_centre_ids.length) ? t.selected_cost_centre_ids : (t.cost_centre_id ? [t.cost_centre_id] : []);
-
-      listEl.innerHTML = (rows || []).length ? rows.map(r => {
-        const isFixed = r.variation_type === 'fixed';
-        const badge = isFixed && r.status === 'to_bill' ? APPROVAL[r.approval_status || 'draft'] : STATUS[r.status];
-        const kindText = `Variation ${r.variation_number || ''} &middot; ${isFixed ? 'Quoted price' : 'Schedule of rates'}`;
-        const hrs = (hourRows || []).filter(h => h.variation_id === r.id);
-        const mats = (matRows || []).filter(m => m.variation_id === r.id);
-        const clocks = (clockRows || []).filter(t => r.cost_centre_id && entryStages(t).includes(r.cost_centre_id));
-        const clockedByStaff = {};
-        clocks.forEach(t => {
-          const name = (t.profiles && t.profiles.full_name) || 'Someone';
-          // paid hours (the unpaid break taken off), and a split entry gives this stage its even share, as billing does
-          const paid = Math.max(0, (new Date(t.clock_out) - new Date(t.clock_in)) / 3600000 - (Number(t.break_minutes) || 0) / 60);
-          clockedByStaff[name] = (clockedByStaff[name] || 0) + paid / entryStages(t).length;
-        });
-        const clockedTotal = Object.values(clockedByStaff).reduce((s, n) => s + n, 0);
-        const hoursTotal = hrs.reduce((s, h) => s + Number(h.hours), 0) + clockedTotal;
-        const open = !isFixed && r.status === 'to_bill'; // hours / materials can still be added
-        const mine = r.created_by === user.id;
-        const canRemove = (h) => open && (pricingVisible || h.created_by === user.id);
-        const canDelete = pricingVisible ? r.approval_status !== 'approved' : (mine && r.status === 'to_bill' && !isFixed);
-        return `
-        <div class="var-card" data-id="${r.id}" style="border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:12px;">
-          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start;">
-            <div>
-              <span class="badge ${badge[1]}">${badge[0]}</span>
-              <strong style="margin-left:6px;">${escapeHtml(r.description)}</strong>
-              <p class="subtitle" style="margin:4px 0 0; font-size:12px;">${kindText} &middot; ${fmtDate(r.work_date)} &middot; ${escapeHtml((r.profiles && r.profiles.full_name) || 'Someone')}${!isFixed && hoursTotal ? ' &middot; ' + qtyText(hoursTotal) + ' hrs' : (!isFixed && r.hours ? ' &middot; ' + r.hours + ' hrs' : '')}</p>
-              ${r.cost_centre_id && !isFixed && r.status === 'to_bill' && pricingVisible ? '' : ''}
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              ${!isFixed && pricingVisible && r.status !== 'billed' ? `<button type="button" class="secondary var-status" data-id="${r.id}" data-status="billed" style="${btnStyle}">Mark billed</button>` : ''}
-              ${!isFixed && pricingVisible && r.status !== 'no_charge' ? `<button type="button" class="secondary var-status" data-id="${r.id}" data-status="no_charge" style="${btnStyle}">No charge</button>` : ''}
-              ${!isFixed && pricingVisible && r.status !== 'to_bill' ? `<button type="button" class="secondary var-status" data-id="${r.id}" data-status="to_bill" style="${btnStyle}">Reopen</button>` : ''}
-              ${canDelete ? `<button type="button" class="secondary var-delete" data-id="${r.id}" style="${btnStyle}">Delete</button>` : ''}
-            </div>
-          </div>
-          ${r.materials ? `<p style="margin:8px 0 0; white-space:pre-wrap; font-size:13px;"><strong>Notes:</strong> ${escapeHtml(r.materials)}</p>` : ''}
-
-          ${isFixed ? `
-          <div style="margin-top:12px; padding-top:10px; border-top:0.5px solid var(--border);">
-            ${r.reason ? `<p style="margin:0 0 8px; white-space:pre-wrap; font-size:13px;"><strong>Reason:</strong> ${escapeHtml(r.reason)}</p>` : ''}
-            ${pricingVisible ? `
-              ${(r.fixed_lines || []).map(l => `<div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:2px 0;"><span>${escapeHtml(l.description)} <span class="subtitle">(${Number(l.quantity) < 0 ? 'credit, ' : ''}${fixedLineHow(l)})</span></span><span${Number(l.amount) < 0 ? ' style="color:var(--red);"' : ''}>${money(l.amount)}</span></div>`).join('')}
-              <div style="display:flex; justify-content:space-between; font-weight:600; font-size:13px; padding-top:6px; margin-top:4px; border-top:0.5px solid var(--border);"><span>Total ex GST${linesTotal(r) < 0 ? ' (a credit, comes off the next invoice)' : ''}</span><span${linesTotal(r) < 0 ? ' style="color:var(--red);"' : ''}>${money(linesTotal(r))}</span></div>
-              <div class="subtitle" style="display:flex; justify-content:space-between; font-size:12px;"><span>Inc GST</span><span>${money(linesTotal(r) * 1.1)}</span></div>
-            ` : `<p class="subtitle" style="margin:0; font-size:12px;">Quoted price variation, priced by the office.</p>`}
-            ${variationSignHtml(r, pricingVisible)}
-            ${r.approval_status === 'declined' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px; color:var(--red);">${approvalProofHtml(r)} It won't go on an invoice.</p>` : ''}
-            ${validUntilHtml(r, r.id, pricingVisible)}
-            ${r.approval_status === 'approved' && r.approval_method && r.approval_method !== 'online' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">${approvalProofHtml(r)} It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
-            ${r.approval_status === 'approved' && !(r.approval_method && r.approval_method !== 'online') ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Signed by ${escapeHtml(r.signed_by_name || '')}${r.on_site_by ? ' on site' : ''} on ${new Date(r.approved_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}. It is now a stage on the job${r.status === 'billed' ? ' and has been invoiced' : ' - invoice it from Invoice project'}.</p>` : ''}
-            ${r.approval_status === 'approved' && r.changed_after_approval_at ? `<p class="subtitle" style="margin:4px 0 0; font-size:12px;">Changed after approval on ${new Date(r.changed_after_approval_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}.</p>` : ''}
-            ${r.approval_status === 'sent' ? `<p class="subtitle" style="margin:8px 0 0; font-size:12px;">Sent ${new Date(r.sent_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })} - waiting for the client to sign.</p>` : ''}
-            ${pricingVisible ? `
-              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-                ${r.approval_status === 'draft' || !r.approval_status || r.approval_status === 'approved' ? `<button type="button" class="secondary var-fixed-edit" data-id="${r.id}" style="${btnStyle}">Edit</button>` : ''}
-                ${!['approved', 'declined'].includes(r.approval_status) ? `<button type="button" class="var-fixed-send" data-id="${r.id}" style="${btnStyle}">${r.approval_status === 'sent' ? 'Resend to client...' : 'Email to client...'}</button>` : ''}
-                ${r.approval_status === 'draft' || !r.approval_status ? `<button type="button" class="secondary var-fixed-marksent" data-id="${r.id}" style="${btnStyle}">I've sent it myself</button>` : ''}
-                ${r.approval_status === 'sent' ? `<button type="button" class="secondary var-fixed-withdraw" data-id="${r.id}" style="${btnStyle}">Back to draft</button>` : ''}
-                ${!['approved', 'declined'].includes(r.approval_status) ? `<button type="button" class="secondary var-fixed-approve" data-id="${r.id}" style="${btnStyle}">Mark approved...</button><button type="button" class="secondary var-fixed-decline" data-id="${r.id}" style="${btnStyle}">Mark declined...</button>` : ''}
-                ${r.approval_status === 'declined' && !r.expired ? `<button type="button" class="secondary var-fixed-reopen" data-id="${r.id}" style="${btnStyle}">Reopen</button>` : ''}
-                ${r.pdf_path ? `<button type="button" class="secondary var-fixed-pdf" data-id="${r.id}" style="${btnStyle}">View PDF</button>` : ''}
-                <button type="button" class="secondary var-fixed-makepdf" data-id="${r.id}" style="${btnStyle}">${r.pdf_path ? 'Regenerate PDF' : 'Make PDF'}</button>
-                <button type="button" class="secondary var-fixed-copy" data-link="${linkFor(r)}" style="${btnStyle}">Copy link</button>
-                <a class="btn secondary" target="_blank" href="${linkFor(r)}" style="${btnStyle}">${r.approval_status === 'approved' ? 'View approved copy' : 'Preview as client'}</a>
-              </div>` : ''}
-          </div>` : `
-          ${variationSignHtml(r, pricingVisible)}
-          <div style="margin-top:12px; padding-top:10px; border-top:0.5px solid var(--border);">
-            <div style="font-weight:600; font-size:13px; margin-bottom:6px;">Hours${hoursTotal ? ` <span class="subtitle" style="font-weight:400;">(${qtyText(hoursTotal)} total)</span>` : ''}</div>
-            ${Object.keys(clockedByStaff).length ? Object.entries(clockedByStaff).map(([name, h]) => `<div style="font-size:13px; padding:3px 0;">Clocked: ${escapeHtml(name)} &middot; ${qtyText(h)} hrs</div>`).join('') : ''}
-            ${hrs.map(h => `
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:3px 0;">
-                <span>${fmtDate(h.work_date)} &middot; ${escapeHtml((h.profiles && h.profiles.full_name) || 'Someone')} &middot; ${qtyText(h.hours)} hrs <span class="subtitle">(logged by hand)</span>${h.note ? ' &middot; ' + escapeHtml(h.note) : ''}</span>
-                ${canRemove(h) ? `<button type="button" class="secondary var-hours-del" data-id="${h.id}" style="font-size:18px; line-height:1; min-width:40px; min-height:40px; padding:0 10px;" title="Remove" aria-label="Remove">&times;</button>` : ''}
-              </div>`).join('')}
-            ${!hrs.length && !Object.keys(clockedByStaff).length ? `<p class="subtitle" style="margin:0; font-size:12px;">${r.hours ? r.hours + ' hrs noted when this was logged. ' : ''}No time yet - clock in to "${escapeHtml('Variation ' + (r.variation_number || ''))}" on My Day, or log hours by hand below.</p>` : ''}
-            ${open ? `
-              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end; margin-top:8px;">
-                <div><label style="margin:0; font-size:11px;">Hours (by hand)</label><input type="number" class="var-h-hours" step="0.25" min="0" placeholder="2.5" style="width:90px; margin:0;" /></div>
-                <div><label style="margin:0; font-size:11px;">Date</label><input type="date" class="var-h-date" value="${today}" style="margin:0;" /></div>
-                ${pricingVisible && (staffRows || []).length ? `<div><label style="margin:0; font-size:11px;">Who</label><select class="var-h-staff" style="margin:0;">${staffRows.map(s => `<option value="${s.id}" ${s.id === user.id ? 'selected' : ''}>${escapeHtml(s.full_name)}</option>`).join('')}</select></div>` : ''}
-                <button type="button" class="var-hours-add" data-id="${r.id}" style="${btnStyle}">Log hours</button>
-              </div>` : ''}
-          </div>
-
-          <div style="margin-top:12px; padding-top:10px; border-top:0.5px solid var(--border);">
-            <div style="font-weight:600; font-size:13px; margin-bottom:6px;">Materials</div>
-            ${mats.length ? mats.map(m => `
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; padding:3px 0;">
-                <span${m.kind === 'discount' || Number(m.quantity) < 0 ? ' style="color:var(--red);"' : ''}>${m.kind === 'discount' ? `${escapeHtml(m.description)} <span class="subtitle">(${m.discount_percent != null ? qtyText(m.discount_percent) + '% off the total' : money(-m.other_unit_cost) + ' ex GST'})</span>` : `${qtyText(m.quantity)} &times; ${escapeHtml(m.description)}${Number(m.quantity) < 0 ? ' <span class="subtitle">(credit, no stock moved)</span>' : ''}${m.kind === 'prebuild' ? ' <span class="subtitle">(prebuild)</span>' : ''}${m.kind === 'other' ? ' <span class="subtitle">(not from Stock)</span>' : ''}`}</span>
-                ${open && (pricingVisible || m.created_by === user.id) ? `<button type="button" class="secondary var-mat-del" data-id="${m.id}" style="font-size:18px; line-height:1; min-width:40px; min-height:40px; padding:0 10px;" title="Remove" aria-label="Remove">&times;</button>` : ''}
-              </div>`).join('') : `<p class="subtitle" style="margin:0; font-size:12px;">None added yet.</p>`}
-            ${open ? `
-              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-                <button type="button" class="secondary var-mat-add" data-id="${r.id}" style="${btnStyle}">+ Material or prebuild from Stock</button>
-                ${pricingVisible ? `<button type="button" class="secondary var-other-add" data-id="${r.id}" style="${btnStyle}">+ Other item (not in Stock)</button><button type="button" class="secondary var-discount-add" data-id="${r.id}" style="${btnStyle}">+ Discount</button>` : ''}
-              </div>` : ''}
-          </div>`}
-        </div>`;
-      }).join('') : `<p class="subtitle">Nothing logged - no variations on this job so far.</p>`;
-
-      const reload = () => loadVariationEntries(project, pricingVisible);
-      const rowById = (id) => (rows || []).find(r => r.id === id);
-
-      listEl.querySelectorAll('.var-status').forEach(btn => btn.addEventListener('click', async () => {
-        const { error: upErr } = await supabaseClient.from('job_variation_entries')
-          .update({ status: btn.dataset.status, status_changed_by: user.id, status_changed_at: new Date().toISOString() }).eq('id', btn.dataset.id);
-        if (upErr) { alert(friendlyError(upErr)); return; }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-delete').forEach(btn => btn.addEventListener('click', async () => {
-        if (!confirm('Delete this variation? Any Stock materials added to it go back into stock.')) return;
-        btn.disabled = true;
-        try {
-          const { data: { session } } = await supabaseClient.auth.getSession();
-          const res = await fetch('/.netlify/functions/delete-variation', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-            body: JSON.stringify({ id: btn.dataset.id }),
-          });
-          const d = await res.json();
-          if (!res.ok || !d.ok) throw new Error(d.error || 'Could not delete it');
-        } catch (err) { alert(friendlyError(err)); }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-hours-add').forEach(btn => btn.addEventListener('click', async () => {
-        const card = btn.closest('.var-card');
-        const hours = parseFloat(card.querySelector('.var-h-hours').value);
-        if (!(hours > 0)) { alert('Enter the hours worked.'); return; }
-        const staffSel = card.querySelector('.var-h-staff');
-        btn.disabled = true;
-        const { error: hErr } = await supabaseClient.from('job_variation_hours').insert({
-          variation_id: btn.dataset.id, project_id: project.id, staff_id: staffSel ? staffSel.value : user.id,
-          work_date: card.querySelector('.var-h-date').value || today, hours, created_by: user.id,
-        });
-        if (hErr) { alert(friendlyError(hErr)); btn.disabled = false; return; }
-        await logActivity('project', project.id, 'variation_hours_logged', `${hours} hrs logged on variation: ${rowById(btn.dataset.id)?.description || ''}`);
-        await reload();
-      }));
-      listEl.querySelectorAll('.var-hours-del').forEach(btn => btn.addEventListener('click', async () => {
-        const h = (hourRows || []).find(x => x.id === btn.dataset.id);
-        if (!confirm(h ? `Remove ${qtyText(h.hours)} hrs for ${(h.profiles && h.profiles.full_name) || 'Someone'} on ${fmtDate(h.work_date)}?` : 'Remove these hours?')) return;
-        btn.disabled = true;
-        const { error: dErr } = await supabaseClient.from('job_variation_hours').delete().eq('id', btn.dataset.id);
-        if (dErr) { alert('Could not remove the hours: ' + friendlyError(dErr)); btn.disabled = false; return; }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-mat-add').forEach(btn => btn.addEventListener('click', async () => {
-        await loadStockPicker();
-        const picked = await openVariationStockPicker(pricingVisible, false, { credit: pricingVisible }); // the Credit tick, pricing roles (item 136)
-        if (!picked) return;
-        btn.disabled = true;
-        try {
-          // One server step: the row plus, for a Stock material, the Warehouse count (stops at 0 and
-          // logs a correction when the app had fewer). A prebuild is not one Stock item, so nothing comes off.
-          const { error: mErr } = await supabaseClient.rpc('variation_material_add', {
-            p_variation_id: btn.dataset.id, p_kind: picked.kind,
-            p_material_id: picked.kind === 'material' ? picked.id : null,
-            p_prebuild_id: picked.kind === 'prebuild' ? picked.id : null,
-            p_description: picked.name, p_quantity: picked.quantity,
-          });
-          if (mErr) throw mErr;
-          await logActivity('project', project.id, 'variation_materials_added', `${picked.quantity} x ${picked.name} added to variation: ${rowById(btn.dataset.id)?.description || ''}`);
-        } catch (err) {
-          alert(friendlyError(err));
-        }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-mat-del').forEach(btn => btn.addEventListener('click', async () => {
-        const m = (matRows || []).find(x => x.id === btn.dataset.id);
-        if (!confirm(`Remove ${m ? qtyText(m.quantity) + ' x ' + m.description : 'this material'}?${m && m.stock_deducted && m.material_id ? ' It goes back into Warehouse stock.' : ''}`)) return;
-        btn.disabled = true;
-        // Stock goes back on the Warehouse shelf and the row is deleted in one database step, all or nothing.
-        const { error: dErr } = await supabaseClient.rpc('variation_material_delete', { p_id: btn.dataset.id });
-        if (dErr) { alert('Could not remove it, nothing was changed: ' + friendlyError(dErr)); btn.disabled = false; return; }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-discount-add').forEach(btn => btn.addEventListener('click', async () => {
-        await loadStockPicker(); // js/stock-picker.js: openDiscountPrompt
-        const d = await openDiscountPrompt();
-        if (!d) return;
-        const { error: dErr } = await supabaseClient.from('job_variation_materials').insert({
-          variation_id: btn.dataset.id, project_id: project.id, kind: 'discount', quantity: 1,
-          description: d.description, other_unit_cost: d.dollars, discount_percent: d.percent, created_by: user.id,
-        });
-        if (dErr) { alert(friendlyError(dErr)); return; }
-        await reload();
-      }));
-
-      listEl.querySelectorAll('.var-other-add').forEach(btn => btn.addEventListener('click', async () => {
-        await loadStockPicker(); // js/stock-picker.js: the prompt, with its Add to Stock tick
-        const item = await openOneOffItemPrompt(`a variation on ${projectRef(project)}`);
-        if (!item) return;
-        const { error: oErr } = await supabaseClient.from('job_variation_materials').insert({
-          variation_id: btn.dataset.id, project_id: project.id, kind: 'other',
-          description: item.description, quantity: item.quantity, other_unit_cost: item.unitCost, created_by: user.id,
-        });
-        if (oErr) { alert(friendlyError(oErr)); return; }
-        await reload();
-      }));
-
-      // ----- fixed-price variations -----
-      listEl.querySelectorAll('.var-fixed-edit').forEach(btn => btn.addEventListener('click', () => { const row = rowById(btn.dataset.id); openFixedVariationEditor(project, row, row.approval_status === 'approved' ? async () => location.reload() : reload); })); // an approved one changes its stage: the whole job reloads
-      listEl.querySelectorAll('.var-fixed-send').forEach(btn => btn.addEventListener('click', () => sendFixedVariationEmail(project, rowById(btn.dataset.id), reload, btn)));
-      listEl.querySelectorAll('.var-fixed-approve').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'approve', project, entry: rowById(btn.dataset.id), onDone: async () => location.reload() /* the approval adds a stage: the whole job reloads so it can be invoiced */ })));
-      listEl.querySelectorAll('.var-fixed-decline').forEach(btn => btn.addEventListener('click', () => openApprovalPanel({ kind: 'variation', mode: 'decline', project, entry: rowById(btn.dataset.id), onDone: reload })));
-      wireValidUntil(listEl, project, (key) => ({ kind: 'variation', row: rowById(key) }), reload);
-      const extendParam = new URLSearchParams(window.location.search).get('extend');
-      if (pricingVisible && extendParam && extendParam !== 'quote' && !loadVariationEntries.extendOpened) {
-        const er = rowById(extendParam);
-        if (er && (er.approval_status === 'sent' || (er.approval_status === 'declined' && er.expired))) {
-          loadVariationEntries.extendOpened = true;
-          const vt = document.querySelector('#job-tabs .settings-tab[data-panel="variations"]');
-          if (vt) vt.click();
-          openExtendPanel('variation', project, er, reload);
-        }
-      }
-      listEl.querySelectorAll('.var-fixed-reopen').forEach(btn => btn.addEventListener('click', () => reopenDeclined('variation', btn.dataset.id, reload)));
-      listEl.querySelectorAll('.var-fixed-pdf').forEach(btn => btn.addEventListener('click', () => {
-        const r = rowById(btn.dataset.id);
-        openPdfViewer(r.pdf_path, `${projectRef(project)} - Variation ${r.variation_number || ''}`, { projectId: project.id, folder: 'Variations' });
-      }));
-      listEl.querySelectorAll('.var-fixed-makepdf').forEach(btn => btn.addEventListener('click', async () => {
-        const label = btn.textContent;
-        btn.disabled = true; btn.textContent = 'Making the PDF...';
-        try { await makeVariationPdf(btn.dataset.id); await reload(); }
-        catch (err) { alert(friendlyError(err)); btn.disabled = false; btn.textContent = label; }
-      }));
-      listEl.querySelectorAll('.var-fixed-marksent').forEach(btn => btn.addEventListener('click', async () => {
-        const { error: sErr } = await supabaseClient.from('job_variation_entries').update({ approval_status: 'sent', sent_at: new Date().toISOString() }).eq('id', btn.dataset.id);
-        if (sErr) { alert(friendlyError(sErr)); return; }
-        await logActivity('project', project.id, 'variation_sent', `Variation sent to the client: ${rowById(btn.dataset.id)?.description || ''}`);
-        await reload();
-      }));
-      listEl.querySelectorAll('.var-fixed-withdraw').forEach(btn => btn.addEventListener('click', async () => {
-        if (!confirm('Take this back to a draft? The client cannot sign it until you send it again.')) return;
-        const { error: wErr } = await supabaseClient.from('job_variation_entries').update({ approval_status: 'draft' }).eq('id', btn.dataset.id);
-        if (wErr) { alert(friendlyError(wErr)); return; }
-        await reload();
-      }));
-      listEl.querySelectorAll('.var-fixed-copy').forEach(btn => btn.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText(btn.dataset.link); btn.textContent = 'Copied'; } catch (e) { prompt('Copy this link:', btn.dataset.link); }
-      }));
-
-      wireVariationSign(listEl, { project, rowById, reload, openEditor: openFixedVariationEditor, sendEmail: sendFixedVariationEmail }); // js/variation-sign.js (item 147)
-
-      const fixedNewBtn = document.getElementById('var-fixed-new-btn');
-      if (fixedNewBtn && !fixedNewBtn.dataset.wired) {
-        fixedNewBtn.dataset.wired = '1';
-        fixedNewBtn.addEventListener('click', () => openFixedVariationEditor(project, null, reload));
-      }
-
-      const addBtn = document.getElementById('var-add-btn');
-      if (addBtn && !addBtn.dataset.wired) {
-        addBtn.dataset.wired = '1';
-        addBtn.addEventListener('click', async () => {
-          const msg = document.getElementById('var-msg');
-          const description = document.getElementById('var-desc').value.trim();
-          if (!description) { msg.innerHTML = `<div class="error-box">Say what the extra work was.</div>`; return; }
-          addBtn.disabled = true;
-          try {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            const res = await fetch('/.netlify/functions/create-variation', {
-              method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-              body: JSON.stringify({
-                projectId: project.id, type: 'do_and_charge', description,
-                workDate: document.getElementById('var-date').value || undefined,
-                notes: document.getElementById('var-materials').value.trim() || undefined,
-                startHours: parseFloat(document.getElementById('var-hours').value) || undefined,
-              }),
-            });
-            const d = await res.json();
-            if (!res.ok || !d.ok) throw new Error(d.error || 'Could not log it');
-            ['var-desc', 'var-hours', 'var-materials'].forEach(id => { document.getElementById(id).value = ''; });
-            msg.innerHTML = `<div class="success-box">Logged as Variation ${d.number}. You can now clock in to it on My Day, and add materials from Stock below.</div>`;
-            await logActivity('project', project.id, 'variation_logged', `Variation ${d.number} logged: ${description}`);
-            await reload();
-          } catch (err) {
-            msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-          }
-          addBtn.disabled = false;
-        });
-      }
-    }
-
-    // The fixed-price variation editor lives in js/variation-fixed-editor.js (backlog item 43), downloaded
-    // the first time it is opened, like the Time tab, so the job page itself stays light.
-    function openFixedVariationEditor(project, entry, onSaved, opts) {
-      if (window.openFixedVariationEditorPanel) return window.openFixedVariationEditorPanel(project, entry, onSaved, opts);
-      const s = document.createElement('script');
-      s.src = '/js/variation-fixed-editor.js?v=7';
-      s.onload = () => window.openFixedVariationEditorPanel(project, entry, onSaved, opts);
-      s.onerror = () => showToast('Could not load the variation editor. Check the connection and try again.', { error: true });
-      document.head.appendChild(s);
     }
 
     // Makes (or remakes) a fixed-price variation's PDF: the variation document from

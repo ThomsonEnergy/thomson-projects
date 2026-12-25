@@ -172,3 +172,162 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 
 /* One column (a phone): Upload comes before the files, not under all of them */
 @media (max-width: 700px) { #doc-upload-card { order: -1; } }
+
+/* ---------- Variations (item 192, js/variations-tab.js and js/variations-worksheet.js) ----------
+   The whole window: the list on the left, the open variation as a worksheet on the right, each scrolling on
+   its own, the totals bar always at the foot. No Activity column: More opens it as a panel (.var-log-open).
+   On a phone the list, and the worksheet in its place (.is-open) once one is tapped. */
+.job-tab-layout:has(#panel-variations.active) { grid-template-columns: minmax(0, 1fr); }
+.job-tab-layout:not(.var-log-open):has(#panel-variations.active) > .job-activity-sidebar, .job-tab-layout:not(:has(#panel-variations.active)) .var-log-close { display: none; }
+.job-tab-layout.var-log-open:has(#panel-variations.active) > .job-activity-sidebar { position: fixed; top: var(--top-h); right: 0; bottom: 0; z-index: 210; width: min(380px, 100vw); padding: 12px 12px 24px; overflow-y: auto; background: var(--bg); border-left: 1px solid var(--border); box-shadow: -12px 0 28px rgba(0, 0, 0, 0.3); }
+.var-log-close { display: block; margin: 0 0 8px auto; padding: 5px 12px; font-size: 13px; }
+.var-panes { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; height: 100%; }
+.var-left, .var-right { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+@media (min-width: 901px) {
+  .job-tab-main:has(#panel-variations.active) { overflow: hidden; padding: 0 0 12px; }
+  #panel-variations.active { height: 100%; }
+  .var-left, .var-right { overflow: hidden; }
+  .var-back { display: none; }
+  .var-log-close { position: absolute; top: 26px; right: 28px; margin: 0; }
+}
+@media (min-width: 901px) and (max-width: 1180px) { .var-panes { grid-template-columns: 270px minmax(0, 1fr); } }
+
+.var-new { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 8px 12px 10px; border-bottom: 1px solid var(--border); }
+.var-new label { margin: 0; font-weight: 600; }
+.var-new select { width: auto; padding: 3px 6px; font-size: 12px; }
+.var-new > div { grid-column: 1 / -1; display: flex; gap: 6px; }
+.var-new input { flex: 1 1 0; min-width: 0; }
+.var-new button { flex: none; width: 36px; padding: 0; justify-content: center; font-size: 18px; line-height: 1; }
+#variations-list { flex: 1; min-height: 0; overflow-y: auto; }
+#variations-list > p { padding: 12px; }
+.var-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px 8px; align-items: baseline; width: 100%; min-height: 46px; margin: 0; padding: 7px 12px; border-radius: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font-size: 13px; font-weight: 400; text-align: left; box-shadow: none; }
+.var-card:hover { background: var(--surface-2); }
+.var-card.active { background: var(--accent-dim); }
+.vl-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vl-total { font-weight: 600; font-variant-numeric: tabular-nums; }
+.vl-under { grid-column: 2 / -1; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; }
+.vl-under .badge { font-size: 11px; padding: 1px 8px; }
+
+.var-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 20px; }
+.var-title { display: flex; gap: 8px; align-items: flex-start; }
+.var-title textarea { flex: 1; min-height: 0; padding: 3px 8px; margin-left: -9px; border-color: transparent; background: none; font-size: 17px; font-weight: 700; line-height: 1.35; resize: none; overflow: hidden; }
+.var-title textarea:not([readonly]):is(:hover, :focus) { border-color: var(--border); background: var(--surface-2); }
+.var-meta { margin: 2px 0 8px; }
+.var-meta .badge { margin: 0 4px; }
+.var-meta .var-date { width: auto; padding: 2px 6px; font: inherit; color: inherit; }
+/* one row of buttons: the sign box's own (js/variation-sign.js) and ours, its words under them */
+.var-actions { position: relative; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.var-sign, .var-sign > div { display: contents !important; }
+.var-actions p { order: 10; flex: 1 0 100%; margin: 2px 0 0 !important; }
+.var-actions button { min-height: 34px !important; margin: 0; padding: 6px 12px !important; font-size: 13px !important; }
+.var-menu { position: absolute; z-index: 30; min-width: 200px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); }
+.var-menu > * { display: flex !important; align-items: center; width: 100%; min-height: 38px !important; padding: 0 14px !important; border-radius: 0; background: none; color: var(--text); font-size: 13px !important; font-weight: 500; text-decoration: none; }
+.var-menu > .vs-red { border-top: 1px solid var(--border); }
+.var-menu > :hover { background: var(--surface-2); }
+.var-state p { margin: 6px 0 0; font-size: 12px; }
+.var-on { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+.var-on input { width: 160px; }
+.var-words { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.var-words label { margin: 0; font-weight: 600; }
+.var-words textarea { display: block; min-height: 50px; margin-top: 4px; font-weight: 400; resize: none; overflow: hidden; }
+.var-right [readonly], .var-right :disabled:not(button) { opacity: 1; background: none; border-color: transparent; appearance: none; }
+
+.vs-red { color: var(--red) !important; }
+.vs-sec { margin-top: 14px; }
+.vs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.vs-head h3 { margin: 0; font-size: 14px; }
+.vs-head .subtitle, .vs-empty { margin: 0; }
+.vs-empty { padding: 10px 0; }
+.var-right > .vs-empty { padding: 20px; }
+.vs-adds { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.vs-adds button { padding: 4px 10px; font-size: 12px; }
+.vs-markup { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; white-space: nowrap; }
+.vs-markup input { width: 72px; padding: 4px 8px; }
+.var-estimate > summary { padding: 6px 0; cursor: pointer; font-weight: 600; font-size: 14px; }
+.var-estimate > p { margin: 0; }
+.var-estimate > .vs-sec { margin-top: 6px; }
+.vs-table { table-layout: fixed; }
+.vs-table th { padding: 5px 4px; }
+.vs-table td { padding: 3px 4px; }
+.vs-table input, .vs-table select { min-width: 0; padding: 5px 7px; font-size: 13px; }
+.vs-table :is(.vc-rate, .vc-amt, .vc-cost, .vc-markup, .vc-sell) { text-align: right; font-variant-numeric: tabular-nums; }
+.vs-table .vc-amt { font-weight: 600; }
+.vs-time .vc-date { width: 140px; } .vs-time .vc-who { width: 170px; } .vs-table .vc-hours { width: 84px; }
+.vs-table .vc-qty { width: 78px; } .vs-table .vc-cost, .vs-table .vc-sell, .vs-time .vc-rate { width: 96px; } .vs-table .vc-markup { width: 66px; } .vs-table .vc-amt { width: 104px; }
+.vs-table .vc-x { width: 44px; text-align: right; }
+.vs-lines .vc-type { width: 104px; } .vs-lines .vc-rate { width: 190px; text-align: left; }
+.vs-table .vs-x { width: 32px; min-height: 30px; padding: 0; justify-content: center; font-size: 17px; line-height: 1; }
+.vs-table .subtitle { margin: 0; font-size: 12px; }
+.vs-in-group .vc-type { border-left: 3px solid var(--accent); }
+.vs-group td { padding-top: 8px; font-size: 12px; }
+
+.var-totals { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 84px 8px 14px; border-top: 1px solid var(--border); background: var(--surface); } /* room for the Ask AI button */
+.vt-save { flex: 1 1 130px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.vt-status { font-size: 12px; color: var(--muted); }
+.vt-status button { min-height: 0; padding: 2px 8px; font-size: 12px; }
+.vt-figures { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 4px 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.vt-fig > small:first-child { display: block; color: var(--muted); font-size: 11px; }
+.vt-total { font-size: 17px; font-weight: 700; line-height: 1.15; }
+.vt-total > small:first-child { font-weight: 400; }
+/* button to progress (docs/MOTION.md): the button is the bar while it saves, then turns back */
+.var-bar { position: relative; overflow: hidden; color: transparent !important; opacity: 1 !important; }
+.var-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: var(--green); transform-origin: left; animation: var-bar 6s cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes var-bar { from { transform: scaleX(0); } to { transform: scaleX(.95); } }
+@media (prefers-reduced-motion: reduce) { .var-bar::after { animation: none; transform: scaleX(.6); } }
+
+@media (max-width: 900px) {
+  .var-panes { display: block; height: auto; scroll-margin-top: calc(var(--top-h) + 8px); }
+  .var-panes:not(.is-open) .var-right, .var-panes.is-open .var-left { display: none; }
+  .var-new button { width: 44px; }
+  .var-card { min-height: 56px; }
+  .var-back { flex: none; width: 44px; min-height: 40px; padding: 0; justify-content: center; font-size: 18px; }
+  .var-title textarea { margin-left: 0; }
+  .var-scroll { overflow: visible; padding: 10px 12px 16px; }
+  .var-actions button { min-height: 44px !important; padding: 6px 10px !important; }
+  .var-actions .var-menu > * { min-height: 46px !important; padding: 0 14px !important; }
+  .var-words { grid-template-columns: 1fr; }
+  .vs-adds { margin-left: 0; width: 100%; }
+  .vs-adds button { min-height: 40px; }
+  /* over the bar at the foot of the screen (js/job-quick-bar.js) */
+  .var-totals { position: sticky; bottom: 0; z-index: 20; padding: 8px 12px; border-radius: 0 0 var(--radius) var(--radius); }
+  body:has(#jqb-dock) .var-totals { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  .vt-save { flex: 1 1 100%; }
+  .vt-save:not(:has(button, .vt-status:not(:empty))) { display: none; }
+  .vt-figures { width: 100%; justify-content: flex-start; align-items: baseline; gap: 2px 10px; font-size: 12px; }
+  .vt-fig > small:first-child { display: inline; margin-right: 4px; }
+  .vt-fig.vt-total, .vt-fig.vt-gst { order: -1; }
+  .vt-fig.vt-gst { flex: 1; text-align: right; }
+}
+/* a row of the worksheet with no room for its columns: a small card, each box with its label over it */
+@media (max-width: 1250px) {
+  .vs-table, .vs-table tbody { display: block !important; }
+  .vs-table thead, .vs-table td:empty, .vs-table .vs-no-rate .vc-rate { display: none; }
+  .vs-table tr { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .vs-table td { width: auto !important; flex: 1 1 70px; padding: 0; border: 0; text-align: left !important; }
+  .vs-table td::before { content: attr(data-l); display: block; color: var(--muted); font-size: 11px; }
+  .vs-table .vc-x { order: 1; flex: 0 0 40px; }
+  .vs-table .vs-x { width: 40px; min-height: 40px; }
+  .vs-time .vc-date, .vs-time .vc-who { flex: 1 1 calc(50% - 26px); }
+  .vs-time .vc-note { order: 2; flex: 1 1 100%; }
+  .vs-time :is(.vc-hours, .vc-rate, .vc-amt) { order: 1; }
+  .vs-table .vc-item { order: -1; flex: 1 1 100%; }
+  .vs-lines .vc-type { order: -2; flex: 1 1 calc(100% - 46px); }
+  .vs-lines .vc-x { order: -2; }
+  .vs-lines .vc-rate { flex: 1 1 100%; }
+  .vs-group { border: 0 !important; padding-bottom: 0 !important; }
+  .vs-group td { flex: 1 1 100%; }
+  .vs-group td::before { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1250px) { /* a tablet or a small window: two lines a row at most */
+  .vs-table :is(.vs-x, input, select) { min-height: 32px; }
+  .vs-table .vc-item { flex: 1 1 0; order: 0; }
+  .vs-table .vc-x { order: 1; }
+  .vs-table .vc-qty { flex: 0 0 64px; }
+  .vs-mats :is(.vc-cost, .vc-markup, .vc-sell, .vc-amt) { flex: 0 0 72px; }
+  .vs-time .vc-date { flex: 0 0 140px; }
+  .vs-time .vc-who { flex: 1 1 110px; }
+  .vs-time :is(.vc-hours, .vc-rate, .vc-amt) { flex: 0 0 76px; }
+  .vs-lines .vc-type { order: 0; flex: 0 0 110px; }
+  .vs-lines .vc-item { flex: 1 1 calc(100% - 320px); }
+  .vs-lines .vc-rate { flex: 0 0 190px; }
+}

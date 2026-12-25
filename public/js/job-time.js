@@ -59,7 +59,7 @@
     if (!S.role) S.role = await getMyRole();
     try {
       await Promise.all([
-        loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftActivityTagHtml === 'function'),
+        loadJsOnce('/js/clock-activity.js?v=4', () => typeof shiftActivityTagHtml === 'function'),
         loadJsOnce('/js/long-day-check.js?v=1', () => typeof askLongDay === 'function'),
       ]);
     } catch (err) { body.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; return; }
