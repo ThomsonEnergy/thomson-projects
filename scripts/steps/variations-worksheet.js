@@ -71,9 +71,14 @@ module.exports = async (page, { base, shot }) => {
     // 5. a quoted price variation: lines, markup and a discount in the page, and the client's preview shows them
     await create(`Smoke: quoted switchboard upgrade ${Date.now() % 100000}`, 'fixed');
     await page.fill('[data-w="reason"]', 'The board has no room for the new circuits');
+    await page.fill('.var-date', '2026-12-01'); // the date of the work is a box again
+    await page.locator('.var-date').blur();
+    await saved();
     await page.click('.vs-lines-sec [data-add="labour"], [data-add="labour"]');
     const row = (i) => page.locator('.vs-lines tr[data-i]').nth(i);
     await row(0).locator('[data-f="description"]').fill('Electrician');
+    // a half typed line is never saved (a client could be reading the price): the bar says what is missing
+    await page.waitForFunction(() => /^Not saved yet: A line is not finished/.test((document.querySelector('.vt-status') || {}).textContent || ''), null, { timeout: 30000 });
     await row(0).locator('[data-f="quantity"]').fill('2');
     await row(0).locator('[data-f="unit_cost"]').fill('100');
     await page.click('[data-add="material"]');
