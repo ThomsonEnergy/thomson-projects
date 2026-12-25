@@ -1,8 +1,8 @@
 # 192. Variations tab: full page worksheet
 
-**Status:** Building in `claude/zealous-curie-f8ffx0` (approved 24 Dec 2026, Jasper).
+**Status:** Built, on `staging` 25 Dec 2026 (PRs 1414 and 1420, migration 20270306000000). What was built is in spec A17. Approved 24 Dec 2026 (Jasper).
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Jasper
 
