@@ -49,7 +49,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 117 | [ServiceM8 deposits find their own way onto moved jobs](backlog/117-servicem8-deposits-find-their-own-way-onto-moved.md) | waiting on you |  | Bug. Step 1 of 4 done. | `sm8-import.js`, `sm8-import-jobs.js`, `sm8-import-lines.js`, `sm8-import.html` +2 more |
 | 119 | [Xero actuals against the forecast](backlog/119-xero-actuals-against-the-forecast.md) | waiting on you |  | Planned 29 Nov 2026, waiting on yes. | `supabase-client.js`, `forecast.html`, `forecast.js`, `xero-actuals.js` +4 more |
 | 122 | [Job plan: book the crew from the plan, and jobs nearby](backlog/122-the-job-plan-gantt-every-job-goes-on.md) | planned |  | Parts 2 and 3 left for Jasper to plan his own way. | `project.html`, `supabase-client.js`, `schedule.html`, `plan-chart.js` +16 more |
-| 127 | [PO extras: add to an unsent PO, billed not delivered tag, one scan path](backlog/127-delivery-note-photo-receives-the-po.md) | planned |  | Three small things left. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html` +12 more |
+| 127 | [PO extras: add to an unsent PO, billed not delivered tag, one scan path](backlog/127-delivery-note-photo-receives-the-po.md) | planned |  | 3 things left. | `supabase-client.js`, `po-lines.js`, `purchase-order.html`, `purchase-orders.html` +12 more |
 | 135 | [Materials from a PO with no stage show on the job's stage cards](backlog/135-po-materials-with-no-stage-show-on-the-job.md) | waiting on you |  | Planned 9 Dec 2026, waiting on yes. | `supabase-client.js`, `project-money.js`, `po-lines.js` |
 | 137 | [STC credits cannot go in twice](backlog/137-stc-credits-cannot-go-in-twice.md) | waiting on you |  | Planned 10 Dec 2026 after a read-only check, waiting on yes. | `project.html`, `supabase-client.js`, `quote-credits.js`, `solar-compliance-rules.js` +6 more |
 | 139 | [Thomson Energy Wrapped (year in numbers)](backlog/139-thomson-energy-wrapped.md) | idea |  | Parked 11 Dec 2026 for December 2027. | not listed |
@@ -91,5 +91,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
 | 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 | 227 | [Job rows as boxes](backlog/227-job-page-boxes.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-tiles.css`, `job-quick-bar.js` |
-| 232 | [Quote button on Cost Centres](backlog/232-quote-button-on-cost-centres.md) | waiting on you | Cooper | Waiting on yes. | `project.html`, `job-quote-button.js` |
+| 232 | [Quote PDF on the job](backlog/232-quote-pdf-button.md) | waiting on you | Cooper | Mocked up. | `project.html`, `job-summary.js`, `job-tiles.css`, `job-quick-bar.js` +2 more |
 <!-- index:end -->
