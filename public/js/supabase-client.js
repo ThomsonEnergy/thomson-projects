@@ -642,7 +642,7 @@ function sharpPdf(pdf, pageNumber, holder, pageEl, marked) {
 async function openPdfViewer(path, title, opts = {}) {
   ensureDarkOverlayStyles();
   const overlay = document.createElement('div');
-  overlay.className = 'te-dark-overlay';
+  overlay.className = 'te-dark-overlay te-sideways';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:300; display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px;';
   overlay.innerHTML = `<p style="color:#fff;">Loading...</p>`;
   document.body.appendChild(overlay);
@@ -786,7 +786,7 @@ async function openPdfViewer(path, title, opts = {}) {
 
   async function render() {
     overlay.innerHTML = `
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; color:#fff; width:100%;">
+      <div class="te-side" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; color:#fff; width:100%;">
         <strong style="margin-right:8px;">${escapeHtml(title || 'Document')}</strong>
         ${pageCount > 1 ? `<button type="button" class="secondary" id="pv-prev" style="padding:6px 12px;">&larr;</button><span>${escapeHtml(pageLabel(index))} (${index + 1} / ${pageCount})</span><button type="button" class="secondary" id="pv-next" style="padding:6px 12px;">&rarr;</button>` : `<span>${escapeHtml(pageLabel(index))}</span>`}
         ${docRowId ? `<button type="button" class="secondary" id="pv-rename" style="padding:6px 12px;">Rename page</button>` : ''}
@@ -803,7 +803,7 @@ async function openPdfViewer(path, title, opts = {}) {
       </div>
       ${pageCount > 1 && pageNames.some(Boolean) ? `<div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">${Array.from({ length: pageCount }, (_, i) => `<button type="button" class="secondary pv-tab" data-i="${i}" style="padding:5px 12px; font-size:12px; ${i === index ? 'outline:2px solid #fff;' : ''}">${escapeHtml(pageLabel(i))}</button>`).join('')}</div>` : ''}
       <div id="pv-msg" style="color:#fca5a5; font-size:12px; min-height:14px;"></div>
-      <div id="pv-holder" style="flex:1; min-height:0; width:100%; overflow:auto; display:flex; touch-action:none; overscroll-behavior:contain; cursor:grab;">
+      <div id="pv-holder" class="te-page" style="flex:1; min-height:0; width:100%; overflow:auto; display:flex; touch-action:none; overscroll-behavior:contain; cursor:grab;">
         <p id="pv-loading" style="color:#fff; margin:0 auto;">Rendering page...</p>
       </div>`;
     overlay.querySelector('#pv-close').addEventListener('click', close);
@@ -1263,6 +1263,7 @@ function supaImageVariant(url, width = 1200, quality = 70) {
 // background whatever the app theme is, so the theme's own button/input
 // colours (dark text on a light theme) vanish there. This gives everything
 // inside them their own readable colours.
+const PHONE_SIDEWAYS = '(orientation: landscape) and (max-height: 500px)';
 function ensureDarkOverlayStyles() {
   if (document.getElementById('te-dark-overlay-styles')) return;
   const style = document.createElement('style');
@@ -1274,6 +1275,16 @@ function ensureDarkOverlayStyles() {
     .te-dark-overlay input, .te-dark-overlay select { background:#0f172a !important; color:#f8fafc !important; border:1px solid #64748b !important; }
     .te-dark-overlay input::placeholder { color:#94a3b8; }
     .te-dark-overlay label, .te-dark-overlay .subtitle { color:#e2e8f0 !important; }
+    @media ${PHONE_SIDEWAYS} {
+      .te-sideways:has(.te-side) { display:grid !important; grid-template:minmax(0, 1fr) auto auto / 232px minmax(0, 1fr); gap:6px 10px !important; overflow:hidden !important;
+        padding:8px max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important; }
+      .te-sideways > * { grid-column:1; }
+      .te-sideways > .te-side { grid-row:1; display:flex !important; flex-flow:row wrap; align-content:flex-start; justify-content:center; gap:8px; width:auto !important; height:100%; overflow-y:auto; }
+      .te-sideways > .te-page { grid-area:1 / 2 / -1 / -1; place-self:center; max-width:100% !important; }
+      .te-sideways > #pv-holder { place-self:stretch; }
+      .te-sideways > .te-foot { justify-content:center; }
+      .te-sideways > .te-foot button { padding:8px 10px; font-size:13px; }
+    }
   `;
   document.head.appendChild(style);
 }
@@ -1410,7 +1421,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
   });
   render();
   document.body.appendChild(overlay);
-  loadJsOnce('/js/photo-zoom.js?v=1', () => typeof wirePhotoZoom === 'function').then(() => {
+  loadJsOnce('/js/photo-zoom.js?v=2', () => typeof wirePhotoZoom === 'function').then(() => {
     zoom = wirePhotoZoom(overlay);
     zoom.photo();
   }).catch(() => {});
@@ -1432,7 +1443,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
 async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
   const overlay = document.createElement('div');
   ensureDarkOverlayStyles();
-  overlay.className = 'photo-markup-overlay te-dark-overlay';
+  overlay.className = 'photo-markup-overlay te-dark-overlay te-sideways';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.96); z-index:400; display:flex; flex-direction:column; align-items:center; justify-content:center; justify-content:safe center; gap:8px; padding:12px; overflow:auto;';
   overlay.innerHTML = `<p style="color:#fff;">Loading photo...</p>`;
   document.body.appendChild(overlay);
@@ -1489,6 +1500,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
   const toolBtn = (id, label, extraId = '') => `<button type="button" class="secondary mk-tool" data-tool="${id}" ${extraId ? `id="${extraId}"` : ''} style="padding:6px 12px; font-size:13px;">${label}</button>`;
   const smallInput = 'padding:5px 8px; font-size:12px; margin:0; width:auto;';
   overlay.innerHTML = `
+    <div id="mk-side" class="te-side" style="display:contents;">
     <div id="mk-tools" style="display:flex; flex-direction:column; gap:8px; align-items:center; width:100%;">
     <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;">
       ${toolBtn('pen', 'Pen')}${toolBtn('arrow', 'Arrow')}${toolBtn('box', 'Box')}${toolBtn('text', 'Text')}${toolBtn('move', 'Move')}${toolBtn('erase', 'Delete')}
@@ -1546,35 +1558,55 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
       </span>
       <span style="color:#94a3b8; font-size:11px;">Pinch (or ctrl + scroll) to zoom, two fingers to pan</span>
     </div>
-    <div id="mk-zoom" style="max-width:94vw; max-height:${plan ? '52vh' : '62vh'}; overflow:auto; flex-shrink:0; touch-action:none; overscroll-behavior:contain; border-radius:6px;">
+    </div>
+    <div id="mk-zoom" class="te-page" style="max-width:94vw; overflow:auto; flex-shrink:0; touch-action:none; overscroll-behavior:contain; border-radius:6px;">
       <div style="position:relative; width:max-content;">
         <img id="mk-under" src="${escapeHtml(url)}" alt="" draggable="false" style="position:absolute; inset:0; width:100%; height:100%; background:#fff;" />
         <canvas id="mk-canvas" width="${W}" height="${H}" style="display:block; position:relative; touch-action:none; cursor:crosshair;"></canvas>
+        <canvas id="mk-view" style="position:absolute; pointer-events:none;"></canvas>
       </div>
     </div>
     <div id="mk-msg" style="color:#fca5a5; font-size:12px;"></div>
-    <div style="display:flex; gap:8px;">
+    <div class="te-foot" style="display:flex; gap:8px;">
       <button type="button" id="mk-save">${escapeHtml(saveLabel)}</button>
       <button type="button" class="secondary" id="mk-cancel">Cancel</button>
     </div>`;
 
   const canvas = overlay.querySelector('#mk-canvas');
-  let ctx = canvas.getContext('2d'); // only paintMarks() points it elsewhere, for one drawing
+  // #mk-canvas takes the taps and holds the saved picture. The drawings show on #mk-view, which covers only the
+  // part on screen at the screen's own resolution, so a thin line is sharp however far in.
+  const view = overlay.querySelector('#mk-view');
+  let ctx = canvas.getContext('2d'); // only drawOn() points it elsewhere, for one drawing
   // Zoom: 100% is the page fitted to the space the canvas has; above that the
   // canvas is shown bigger and its holder scrolls. Drawing already maps the
   // pointer through the canvas's on-screen size, so nothing else changes.
   const zoomHolder = overlay.querySelector('#mk-zoom');
   let zoom = 1;
+  let toolsHidden = false;
+  // The space the page has: a phone on its side has the tools down the left (ensureDarkOverlayStyles), the page beside them.
+  const room = () => {
+    if (!window.matchMedia(PHONE_SIDEWAYS).matches) return [window.innerWidth * 0.94, window.innerHeight * (toolsHidden ? 0.74 : plan ? 0.52 : 0.62)];
+    const all = overlay.getBoundingClientRect(), side = overlay.querySelector('#mk-side').getBoundingClientRect();
+    return [all.right - side.right - 20, all.height - 16];
+  };
   const fitScale = () => {
-    const maxW = Math.max(100, window.innerWidth * 0.94), maxH = Math.max(100, window.innerHeight * (plan ? 0.52 : 0.62));
-    return Math.min(1, maxW / W, maxH / H);
+    const [w, h] = room().map((x) => Math.max(100, x));
+    zoomHolder.style.maxHeight = `${h}px`;
+    return Math.min(1, w / W, h / H);
   };
   const applyZoom = () => {
     canvas.style.width = `${Math.round(W * fitScale() * zoom)}px`;
     overlay.querySelector('#mk-zoom-fit').textContent = `${Math.round(zoom * 100)}%`;
   };
   applyZoom();
-  const onResize = () => { if (document.body.contains(overlay)) applyZoom(); else window.removeEventListener('resize', onResize); };
+  // Turning the phone keeps what was in the middle in the middle.
+  let middle = [0.5, 0.5];
+  const onResize = () => {
+    if (!document.body.contains(overlay)) { window.removeEventListener('resize', onResize); return; }
+    applyZoom();
+    zoomHolder.scrollLeft = middle[0] * canvas.offsetWidth - zoomHolder.clientWidth / 2;
+    zoomHolder.scrollTop = middle[1] * canvas.offsetHeight - zoomHolder.clientHeight / 2;
+  };
   window.addEventListener('resize', onResize);
   const zoomer = wirePinchZoom(zoomHolder, () => canvas, {
     getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 20,
@@ -1588,6 +1620,9 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
   overlay.querySelector('#mk-zoom-fit').addEventListener('click', () => { zoom = 1; applyZoom(); });
   let pendingTap = null; // { tool, x, y }: a tap that acts when the finger lifts, so a pinch never places anything
   const baseWidth = () => Math.max(3, W / 300) * SIZES[sizeIdx];
+  // Zoomed in, the pen, arrow, box and text come out finer, so one small label can be circled. The plan tools
+  // (cables, measuring, symbols) stay one size over the whole page. Handles and tap areas follow the same way.
+  const finer = () => 1 / Math.sqrt(zoom);
   const symbolSide = () => Math.max(22, W / 45) * SYMBOL_SIZES[sizeIdx];
   const ppm = () => (plan ? scalePxPerMetre(shapes) : null);
   // Grid spacing in canvas pixels: real-world steps once a scale is set
@@ -1724,7 +1759,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     } else {
       x1 = Math.min(s.x1, s.x2); x2 = Math.max(s.x1, s.x2); y1 = Math.min(s.y1, s.y2); y2 = Math.max(s.y1, s.y2);
     }
-    const pad = padded ? Math.max((s.width || 4) * 2, 14) : 0;
+    const pad = padded ? Math.max((s.width || 4) * 2, 14 * finer()) : 0;
     return { x1: x1 - pad, y1: y1 - pad, x2: x2 + pad, y2: y2 + pad };
   }
   const isLineShape = (s) => s.type === 'arrow' || s.type === 'measure' || s.type === 'scale';
@@ -1763,7 +1798,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
   // not by their (often huge) bounding box, so a long cable run doesn't
   // swallow clicks meant for what's underneath it.
   function shapeHit(s, x, y) {
-    const tol = Math.max((s.width || 4) * 2, 12);
+    const tol = Math.max((s.width || 4) * 2, 12 * finer());
     if (s.points) {
       if (s.points.length === 1) return Math.hypot(x - s.points[0][0], y - s.points[0][1]) <= tol;
       for (let i = 1; i < s.points.length; i++) {
@@ -1798,18 +1833,31 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     });
   }
 
-  // The drawings alone onto another canvas, `k` times the size and moved by x, y: the PDF viewer
-  // uses it to show a page marked up but not saved yet as sharp as the page itself.
-  function paintMarks(to, k, x, y) {
+  // Draws on another canvas, `k` times the size and moved by x, y.
+  function drawOn(to, k, x, y, draw) {
     const own = ctx;
     ctx = to;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(k, k);
-    try { shapes.forEach(drawShape); } finally { ctx.restore(); ctx = own; }
+    try { draw(); } finally { ctx.restore(); ctx = own; }
   }
+  // The drawings alone: the PDF viewer shows a page marked up but not saved yet as sharp as the page itself.
+  const paintMarks = (to, k, x, y) => drawOn(to, k, x, y, () => shapes.forEach(drawShape));
   function redraw() {
-    if (exporting) ctx.drawImage(bitmap, 0, 0, W, H); else ctx.clearRect(0, 0, W, H);
+    if (exporting) { ctx.drawImage(bitmap, 0, 0, W, H); drawAll(); return; }
+    const c = canvas.getBoundingClientRect(), h = zoomHolder.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const left = Math.max(c.left, h.left), top = Math.max(c.top, h.top);
+    const w = Math.max(1, Math.min(c.right, h.right) - left), t = Math.max(1, Math.min(c.bottom, h.bottom) - top);
+    const [vw, vh] = [Math.ceil(w * dpr), Math.ceil(t * dpr)];
+    if (view.width !== vw || view.height !== vh) { view.width = vw; view.height = vh; }
+    view.style.cssText = `position:absolute; pointer-events:none; left:${left - c.left}px; top:${top - c.top}px; width:${vw / dpr}px; height:${vh / dpr}px;`;
+    const to = view.getContext('2d');
+    to.clearRect(0, 0, vw, vh);
+    drawOn(to, c.width * dpr / W, (c.left - left) * dpr, (c.top - top) * dpr, drawAll);
+    updateCounts();
+  }
+  function drawAll() {
     const g = gridPx();
     if (g >= 5 && !exporting) {
       ctx.save();
@@ -1825,7 +1873,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     if (cableDraft) drawShape(cableDraft);
     if (selected && tool === 'move') {
       const b = shapeBounds(selected);
-      const hs = Math.max(8, W / 110);
+      const hs = Math.max(8, W / 110) * finer();
       ctx.save();
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = Math.max(2, W / 600); ctx.setLineDash([8, 6]);
       if (!isLineShape(selected)) ctx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
@@ -1836,7 +1884,6 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
       });
       ctx.restore();
     }
-    updateCounts();
   }
   function refreshControls() {
     canvas.style.cursor = tool === 'move' ? 'move' : 'crosshair';
@@ -1858,10 +1905,6 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
   // Collapse the toolbars while drawing so the picture gets the screen; a
   // one-line summary of the current tool/colour stays visible, plus Undo.
   const TOOL_LABELS = { pen: 'Pen', arrow: 'Arrow', box: 'Box', text: 'Text', move: 'Move', erase: 'Delete', symbol: 'Symbol', label: 'Label', scale: 'Set scale', measure: 'Measure', cable: 'Cable path' };
-  let toolsHidden = false;
-  function sizeCanvas() {
-    canvas.style.maxHeight = toolsHidden ? '74vh' : (plan ? '52vh' : '62vh');
-  }
   function refreshSummary() {
     const s = overlay.querySelector('#mk-summary');
     if (!s) return;
@@ -1873,7 +1916,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     overlay.querySelector('#mk-toggle-tools').textContent = toolsHidden ? 'Show tools' : 'Hide tools';
     overlay.querySelector('#mk-summary').style.display = toolsHidden ? '' : 'none';
     overlay.querySelector('#mk-undo2').style.display = toolsHidden ? '' : 'none';
-    sizeCanvas();
+    applyZoom();
   });
   overlay.querySelector('#mk-undo2').addEventListener('click', () => overlay.querySelector('#mk-undo').click());
   function setTool(t) {
@@ -2003,7 +2046,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
       // A corner/end handle of the selected shape resizes it...
       if (selected) {
         const hs = handlePoints(selected);
-        const reach = Math.max(14, W / 70);
+        const reach = Math.max(14, W / 70) * finer();
         const idx = hs.findIndex(([hx, hy]) => Math.hypot(x - hx, y - hy) <= reach);
         if (idx >= 0) {
           canvas.setPointerCapture(e.pointerId);
@@ -2033,7 +2076,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     if (tool === 'text') {
       const text = window.prompt('Text to add:');
       if (text && text.trim()) {
-        shapes.push({ type: 'text', colour, width: baseWidth(), x1: x, y1: y, text: text.trim() });
+        shapes.push({ type: 'text', colour, width: baseWidth() * finer(), x1: x, y1: y, text: text.trim() });
         // Straight into Move so the text can be dragged to the right spot.
         setTool('move');
       }
@@ -2041,8 +2084,8 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
     }
     canvas.setPointerCapture(e.pointerId);
     current = tool === 'pen'
-      ? { type: 'pen', colour, width: baseWidth(), points: [[x, y]] }
-      : { type: tool, colour: tool === 'scale' ? '#0ea5e9' : colour, width: baseWidth(), x1: x, y1: y, x2: x, y2: y, ...(tool === 'box' ? { fill: fillMode } : {}) };
+      ? { type: 'pen', colour, width: baseWidth() * finer(), points: [[x, y]] }
+      : { type: tool, colour: tool === 'scale' ? '#0ea5e9' : colour, width: baseWidth() * (tool === 'arrow' || tool === 'box' ? finer() : 1), x1: x, y1: y, x2: x, y2: y, ...(tool === 'box' ? { fill: fillMode } : {}) };
     redraw();
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -2133,7 +2176,7 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
       cableDraft = null; dragging = null; current = null; selected = null; resizing = null;
       exporting = true; redraw();
       const blobPromise = new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-      exporting = false; redraw();
+      exporting = false; ctx.clearRect(0, 0, W, H); redraw();
       const blob = await blobPromise;
       if (!blob) throw new Error('Could not export the picture');
       // Schedules carry the rows they showed when saved, so the PDF export
@@ -2152,6 +2195,14 @@ async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
 
   refreshControls();
   redraw();
+  // zoomed, moved or turned round: the part on screen is drawn again
+  zoomHolder.addEventListener('scroll', () => {
+    middle = [(zoomHolder.scrollLeft + zoomHolder.clientWidth / 2) / canvas.offsetWidth, (zoomHolder.scrollTop + zoomHolder.clientHeight / 2) / canvas.offsetHeight];
+    redraw();
+  }, { passive: true });
+  const sizes = new ResizeObserver(() => { if (canvas.isConnected) redraw(); else sizes.disconnect(); });
+  sizes.observe(canvas);
+  sizes.observe(zoomHolder);
 }
 
 // Renders a small thumbnail strip with remove buttons into `containerEl`,

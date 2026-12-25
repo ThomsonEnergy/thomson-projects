@@ -30,7 +30,7 @@
     if (ready || !phone.matches) return;
     ready = Promise.all([
       add('link', { rel: 'stylesheet', href: '/css/tiles.css?v=1' }),
-      add('script', { src: '/js/tiles.js?v=2' }),
+      add('script', { src: '/js/tiles.js?v=3' }),
     ]);
     add('style', { textContent: LOOK });
     add('script', { src: linesFile });

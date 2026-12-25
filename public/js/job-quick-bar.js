@@ -372,7 +372,7 @@
       const look = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok, onerror: () => no(new Error(`no signal for ${href}`)) });
       document.head.append(look);
     });
-    await Promise.all([css('/css/tiles.css?v=1'), css('/css/job-tiles.css?v=4'), loadJsOnce('/js/tiles.js?v=2', () => typeof makeTiles === 'function'),
+    await Promise.all([css('/css/tiles.css?v=1'), css('/css/job-tiles.css?v=4'), loadJsOnce('/js/tiles.js?v=3', () => typeof makeTiles === 'function'),
       loadJsOnce('/js/job-note.js?v=2', () => typeof drawJobNote === 'function'), loadJsOnce('/js/job-summary.js?v=1', () => typeof drawInstallerSummary === 'function'),
       loadJsOnce('/js/job-onsite.js?v=1', () => typeof drawJobToday === 'function')]);
     await loadJsOnce('/js/quote-tiles.js?v=2', () => !!window.quoteTiles);
