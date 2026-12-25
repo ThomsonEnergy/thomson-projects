@@ -192,7 +192,7 @@ async function importRow(supabaseAdmin, userId, row, tierIds) {
     .from('projects')
     .insert({
       name,
-      sow_text: str(row.description) || null,
+      sow_text: str(row.description) || '',
       notes: (str(row.notesText, 100000) + stcNote).trim() || null,
       sm8_stcs: stcs.length ? stcs : null,
       ...(stcCredit ? { stc_quantity: stcCredit.qty, stc_price_per_certificate: stcCredit.price, stc_total: stcCredit.total } : {}),
