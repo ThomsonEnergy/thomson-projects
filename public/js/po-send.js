@@ -2,14 +2,21 @@
 // want to move and move to another job, also quantities. If one line is 20 and I want 2 on this
 // job, 5 on another and the rest in stock make it super simple").
 //
-// Three things, the same on Create PO, the Gear arrived screen and the PO page:
+// Four things, the first two the same on Create PO, the Gear arrived screen and the PO page:
 //   openPlacePicker   pick a job (and stage), Stock or a vehicle (or Don't know, on Gear arrived)
 //   openSplitEditor   "2 here, 5 there, the rest fills itself" for one quantity
 //   openSendPanel / openSplitSheet   the two above on real PO lines, saved in one database step
 //                     (po_lines_send: a received line moves, a line not in yet is planned)
+//   openFinanceAsks   the lines of a PO waiting on Finance, in the panel below, places already picked
+//                     (the amber note on the line, or the bell link /purchase-order.html?id=...&ask=1)
+// An item still billed on an invoice (item 174): po_lines_billed says so before anything moves, and
+// openBilledPanel sorts the invoice (update-invoice-lines takes the lines off one not in Xero and not
+// paid, create-credit-note credits just those items on any other) and moves them in one press. A login
+// that may not do it gets Ask Finance (po_lines_ask_finance, saved on the PO line as finance_ask).
 // Loaded on demand: loadPoSend() in supabase-client.js. Needs from supabase-client.js:
-// supabaseClient, escapeHtml, openModal, wirePanelJobSearch, stockVehicles, friendlyError,
-// showToast, poQty, poLineWhere, poLinePlaceOf. Used by js/po-delivery.js too (openPlacePicker, openSplitEditor).
+// supabaseClient, escapeHtml, openModal, wirePanelJobSearch, stockVehicles, friendlyError, money,
+// showToast, loadJsOnce, poQty, poLineWhere, poLinePlaceOf; from email-compose.js (on the PO page):
+// emailPostFn; js/motion.js for the button to progress, loaded when the panel opens. Used by js/po-delivery.js too (openPlacePicker, openSplitEditor).
 
 // A place a line can go: { dest: 'job' | 'warehouse' | 'vehicle', job_id, cost_centre_id, vehicle_id, label }.
 // Resolves with the place, or null when cancelled.
@@ -138,12 +145,195 @@ function openSplitEditor({ title, total, restLabel, parts = [], restPlace = null
   });
 }
 
-const poMove = (lineId, qty, place) => ({ line_id: lineId, qty, dest: place.dest, job_id: place.job_id, cost_centre_id: place.cost_centre_id, vehicle_id: place.vehicle_id });
+// label rides along for the words in the panel and on the credit note; the database reads the rest.
+const poMove = (lineId, qty, place) => ({ line_id: lineId, qty, dest: place.dest, job_id: place.job_id, cost_centre_id: place.cost_centre_id, vehicle_id: place.vehicle_id, label: place.label });
 
-async function poSendMoves(moves) {
-  const { error } = await supabaseClient.rpc('po_lines_send', { p_moves: moves });
-  if (error) { alert(friendlyError(error)); return false; }
-  return true;
+// Sends the moves. Nothing billed: straight away, as ever. Billed: the panel takes over and does it on
+// its button. said: the toast once they have moved.
+async function poSendMoves(moves, po, said, onComplete) {
+  const { data: billed, error } = await supabaseClient.rpc('po_lines_billed', { p_moves: moves });
+  if (error) { alert(friendlyError(error)); return; }
+  if (billed && billed.length) { await openBilledPanel({ moves, billed, po, said, onComplete }); return; }
+  const { error: sendError } = await supabaseClient.rpc('po_lines_send', { p_moves: moves });
+  if (sendError) { alert(friendlyError(sendError)); return; }
+  showToast(said);
+  if (onComplete) await onComplete();
+}
+
+// The lines waiting on Finance, as the moves that were asked for. Opened from a waiting line or the bell.
+async function openFinanceAsks(po, onComplete) {
+  const lines = (po.purchase_order_line_items || []).filter(li => li.finance_ask);
+  if (!lines.length) return;
+  const moves = lines.map(li => poMove(li.id, Math.min(Number(li.finance_ask.qty) || Number(li.quantity), Number(li.quantity)), li.finance_ask));
+  const { data: billed, error } = await supabaseClient.rpc('po_lines_billed', { p_moves: moves });
+  if (error) { alert(friendlyError(error)); return; }
+  const places = poPlacesOf(moves);
+  await openBilledPanel({ moves, billed: billed || [], po, said: `${moves.length === 1 ? lines[0].description : `${moves.length} lines`} sent to ${places}`, onComplete });
+}
+
+const poPlacesOf = (moves) => [...new Set(moves.map(m => m.label))].join(' and ');
+
+// One entry per invoice line: a line split between two places comes back once per place.
+function poBilledItems(entry) {
+  const items = [];
+  entry.items.forEach(it => {
+    const same = items.find(x => x.invoice_line_id === it.invoice_line_id);
+    if (!same) { items.push({ ...it, qty: Number(it.qty) }); return; }
+    same.qty += Number(it.qty);
+    if (it.amount != null) same.amount = Number(same.amount) + Number(it.amount);
+  });
+  return items;
+}
+const poItemName = (it) => `${it.description}${it.qty === 1 ? '' : ` x${poQty(it.qty)}`}`;
+
+// What the one button says: how the invoice lets go, then the move.
+function poBilledButton(billed, places) {
+  if (!billed.length) return `Move to ${places}`;
+  if (billed.length > 1) return `Sort ${billed.length} invoices and move`;
+  const [b] = billed;
+  if (b.mode === 'credit') return `Credit ${money(b.amount)} + GST on ${b.invoice_number} and move`;
+  return `Take ${poBilledItems(b).length === 1 ? 'it' : 'them'} off ${b.invoice_number} and move`;
+}
+
+// The panel for a move that an invoice is holding (item 174). billed: what po_lines_billed answered; none
+// means nothing is held any more (a waiting line credited since), so the button just moves them. After a
+// failure it asks po_lines_billed again, so what it shows and what the button does is always what is true,
+// even when an answer was lost on the way: pressing again never credits the same item twice.
+async function openBilledPanel({ moves, billed, po, said, onComplete }) {
+  await loadJsOnce('/js/motion.js?v=5', () => typeof btnProgress === 'function').catch(() => {});
+  const progressOn = (btn) => {
+    if (typeof btnProgress === 'function') return btnProgress(btn);
+    const label = btn.textContent;
+    btn.disabled = true;
+    return { step(text) { btn.textContent = text; }, async done(text) { btn.textContent = text; }, fail() { btn.textContent = label; btn.disabled = false; } };
+  };
+  const places = poPlacesOf(moves);
+  const credited = []; // the invoices a credit note was made on from this panel
+  const overlay = openModal('', { maxWidth: 480, zIndex: 120 });
+  const card = overlay.querySelector('.card');
+
+  const linesHtml = () => billed.map(b => {
+    const items = poBilledItems(b);
+    const all = items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+    const how = !b.can_do ? (b.mode === 'credit' ? `Only Finance or Admin can credit ${b.invoice_number}.` : `Only Admin, Finance or Sales can take ${items.length === 1 ? 'it' : 'them'} off ${b.invoice_number}.`)
+      : b.mode === 'credit' ? `A credit note for ${items.length === 1 ? 'just this item' : 'just these items'}, ${money(b.amount)} + GST. Labour stays billed.`
+      : `${b.invoice_number} is not in Xero and not paid, so its total just drops. No credit note.`;
+    const notes = [how];
+    if (b.can_do && b.mode === 'credit' && b.amount != null && Number(b.amount) < all - 0.005) notes.push(`Earlier credit notes leave only that much of these still billed.`);
+    if (b.can_do && b.mode === 'credit' && b.paid) notes.push(`${b.invoice_number} is paid: the credit stays as account credit for the client. Refunds are done on the invoice.`);
+    return `<div style="padding:10px 0; border-bottom:1px solid var(--border);">
+      <div>Billed on <strong>${escapeHtml(b.invoice_number)}</strong>${b.job_ref ? ` (${escapeHtml(b.job_ref)})` : ''}: ${items.map(it => `${escapeHtml(poItemName(it))}${it.amount == null ? '' : ` <strong>${money(it.amount)}</strong>`}`).join(', ')}</div>
+      ${notes.map(n => `<p class="subtitle" style="margin:4px 0 0; font-size:13px;">${escapeHtml(n)}</p>`).join('')}
+    </div>`;
+  }).join('');
+
+  function draw(problem = '') {
+    const cannot = billed.some(b => !b.can_do);
+    const billedIds = new Set(billed.flatMap(b => b.items.map(it => it.line_id)));
+    const waiting = (po.purchase_order_line_items || []).filter(li => li.finance_ask && billedIds.has(li.id));
+    const asked = cannot && waiting.length === billedIds.size;
+    const others = cannot ? new Set(moves.filter(m => !billedIds.has(m.line_id)).map(m => m.line_id)).size : 0;
+    const shared = cannot && !asked ? moves.filter((m, i) => billedIds.has(m.line_id) && moves.findIndex(x => x.line_id === m.line_id) !== i).length : 0;
+    card.innerHTML = `
+      <h2 style="margin-bottom:4px;">Move to ${escapeHtml(places)}</h2>
+      ${billed.length ? linesHtml() : problem ? '' : '<p class="subtitle" style="margin:6px 0 0;">Nothing here is still billed to a client, so it can move now.</p>'}
+      ${asked ? `<p style="margin:10px 0 0; color:var(--amber);">Waiting on Finance: ${escapeHtml([...new Set(waiting.map(li => li.finance_ask.asked_by_name || 'someone'))].join(' and '))} asked</p>` : ''}
+      ${others ? `<p class="subtitle" style="margin:10px 0 0; font-size:13px;">${others === 1 ? 'The other line can be sent on its own.' : `The other ${others} lines can be sent on their own.`}</p>` : ''}
+      ${shared ? '<p class="subtitle" style="margin:10px 0 0; font-size:13px;">Finance is asked for one place at a time: the first place picked for each line. Send the rest once that has moved.</p>' : ''}
+      <div id="pb-msg">${problem ? `<div class="error-box">${escapeHtml(problem)}</div>` : ''}</div>
+      <div style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap;">
+        ${asked ? '' : `<button type="button" id="pb-go">${escapeHtml(cannot ? 'Ask Finance' : poBilledButton(billed, places))}</button>`}
+        <button type="button" class="secondary" id="pb-cancel">${asked ? 'Close' : 'Cancel'}</button>
+      </div>`;
+    card.querySelector('#pb-cancel').addEventListener('click', () => { overlay.remove(); if (credited.length && onComplete) onComplete(); });
+    const go = card.querySelector('#pb-go');
+    if (go) go.addEventListener('click', () => (cannot ? ask(go) : sortAndMove(go)));
+  }
+
+  async function ask(btn) {
+    const cancel = card.querySelector('#pb-cancel');
+    const bar = progressOn(btn);
+    cancel.disabled = true;
+    bar.step('Asking...', 0.5);
+    const { error } = await supabaseClient.rpc('po_lines_ask_finance', { p_moves: moves });
+    if (error) { bar.fail(); cancel.disabled = false; card.querySelector('#pb-msg').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(error))}</div>`; return; }
+    await bar.done('Asked');
+    overlay.remove();
+    showToast('Finance has been asked');
+    if (onComplete) await onComplete();
+  }
+
+  // One invoice lets its lines go, its own way.
+  async function letGo(b) {
+    const items = poBilledItems(b);
+    const lineIds = new Set(b.items.map(it => it.line_id));
+    const to = poPlacesOf(moves.filter(m => lineIds.has(m.line_id)));
+    if (b.mode === 'credit') {
+      await emailPostFn('create-credit-note', {
+        invoiceId: b.invoice_id, reason: `Moved to ${to}: ${items.map(poItemName).join(', ')}`, refund: false,
+        lines: items.map(it => ({ invoiceLineId: it.invoice_line_id, quantity: it.qty })),
+      }, 'Could not create the credit note');
+      credited.push(b);
+    } else {
+      await emailPostFn('update-invoice-lines', { invoiceId: b.invoice_id, removeLineIds: items.map(it => it.invoice_line_id), note: `moved to ${to}` }, `Could not take the lines off ${b.invoice_number}`);
+    }
+  }
+
+  async function sortAndMove(btn) {
+    const bar = progressOn(btn);
+    card.querySelector('#pb-cancel').disabled = true;
+    card.querySelector('#pb-msg').innerHTML = '';
+    const before = billed, steps = before.length + 1;
+    try {
+      for (const [i, b] of before.entries()) {
+        bar.step(b.mode === 'credit' ? 'Crediting...' : 'Taking off...', (i + 0.4) / steps);
+        await letGo(b);
+      }
+      bar.step('Moving...', (steps - 0.6) / steps);
+      const { error } = await supabaseClient.rpc('po_lines_send', { p_moves: moves });
+      if (error) throw error;
+    } catch (err) {
+      await sayWhatHappened(before, friendlyError(err)); // redraws the panel, button and all, once it knows what is true
+      return;
+    }
+    await bar.done('Done');
+    showToast(said);
+    if (credited.length) drawCredited(); else overlay.remove();
+    if (onComplete) await onComplete();
+  }
+
+  // Something failed part way: read again what is still billed, and say what was done and what was not.
+  async function sayWhatHappened(before, why) {
+    const { data, error } = await supabaseClient.rpc('po_lines_billed', { p_moves: moves });
+    if (error) {
+      draw(`${why} It is not certain how far it got.`);
+      const go = card.querySelector('#pb-go');
+      const again = go.cloneNode(false); // without the credit and move click: this press only looks again
+      again.textContent = 'Check again';
+      go.replaceWith(again);
+      again.addEventListener('click', () => { again.disabled = true; sayWhatHappened(before, why); });
+      return;
+    }
+    billed = data || [];
+    const gone = before.filter(b => !billed.some(x => x.invoice_id === b.invoice_id));
+    gone.filter(b => b.mode === 'credit' && !credited.includes(b)).forEach(b => credited.push(b)); // it landed, only its answer was lost
+    const full = why.replace(/[.\s]*$/, '.');
+    const did = gone.map(b => (b.mode === 'credit' ? `${b.invoice_number} has been credited.` : `The lines are off ${b.invoice_number}.`)).join(' ');
+    draw(!billed.length ? `${did ? did + ' ' : ''}The move did not go through: ${full} Press again to just move ${moves.length === 1 ? 'it' : 'them'}.`
+      : did ? `${did} The rest was not done: ${full} Nothing has moved yet. Press again to finish.`
+      : `${full} Nothing was changed.`);
+  }
+
+  // Credit notes wait on the invoice with their Push to Xero button, so the panel ends by pointing there.
+  function drawCredited() {
+    card.innerHTML = `
+      <h2 style="margin-bottom:8px;">Moved to ${escapeHtml(places)}</h2>
+      ${credited.map(b => `<p style="margin:6px 0;">Credit note made: <a href="/invoices.html?id=${encodeURIComponent(b.invoice_id)}">${b.in_xero ? `push it to Xero from ${escapeHtml(b.invoice_number)}` : `it waits on ${escapeHtml(b.invoice_number)}`}</a>${b.in_xero ? '' : '. That invoice is not in Xero yet: push the invoice first, then the credit note.'}</p>`).join('')}
+      <button type="button" id="pb-done" style="margin-top:12px;">Done</button>`;
+    card.querySelector('#pb-done').addEventListener('click', () => overlay.remove());
+  }
+
+  draw();
 }
 
 // How many of one line go: the whole lot filled in, the rest stays where it is (item 129, after
@@ -186,14 +376,10 @@ async function openSendPanel(lines, po, onComplete) {
     const here = poLinePlaceOf(li, po);
     const n = await askHowMany(li, place, li.received ? here.on : `for ${here.label}`);
     if (n == null) return;
-    if (!(await poSendMoves([poMove(li.id, n, place)]))) return;
-    showToast(`${poQty(n)} ${li.description} sent to ${place.label}`);
-    if (onComplete) await onComplete();
+    await poSendMoves([poMove(li.id, n, place)], po, `${poQty(n)} ${li.description} sent to ${place.label}`, onComplete);
     return;
   }
-  if (!(await poSendMoves(lines.map(li => poMove(li.id, Number(li.quantity), place))))) return;
-  showToast(`${lines.length} lines sent to ${place.label}`);
-  if (onComplete) await onComplete();
+  await poSendMoves(lines.map(li => poMove(li.id, Number(li.quantity), place)), po, `${lines.length} line${lines.length === 1 ? '' : 's'} sent to ${place.label}`, onComplete);
 }
 
 // The number on a line: share it between places.
@@ -203,7 +389,5 @@ async function openSplitSheet(li, po, onComplete) {
   const moves = result.parts.map(p => poMove(li.id, p.qty, p.place));
   if (result.restPlace && result.restQty > 0) moves.push(poMove(li.id, result.restQty, result.restPlace));
   if (!moves.length) return;
-  if (!(await poSendMoves(moves))) return;
-  showToast(`${li.description}: ${result.parts.map(p => `${poQty(p.qty)} to ${p.place.label}`).concat(result.restPlace && result.restQty > 0 ? [`${poQty(result.restQty)} to ${result.restPlace.label}`] : []).join(', ')}`);
-  if (onComplete) await onComplete();
+  await poSendMoves(moves, po, `${li.description}: ${result.parts.map(p => `${poQty(p.qty)} to ${p.place.label}`).concat(result.restPlace && result.restQty > 0 ? [`${poQty(result.restQty)} to ${result.restPlace.label}`] : []).join(', ')}`, onComplete);
 }

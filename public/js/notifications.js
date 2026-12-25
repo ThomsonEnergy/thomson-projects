@@ -60,7 +60,7 @@ const NOTIF_GROUPS = [
     if (!document.querySelector('link[href^="/css/motion.css"]')) { // the loading list and the way the panel opens
       const css = document.createElement('link');
       css.rel = 'stylesheet';
-      css.href = '/css/motion.css?v=2';
+      css.href = '/css/motion.css?v=3';
       document.head.appendChild(css);
     }
     const st = document.createElement('style');

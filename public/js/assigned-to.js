@@ -1,6 +1,6 @@
 // Assigned to (item 225): who has the next step on a quote or job, and handing it to someone else.
 // Loaded with loadJsOnce('/js/assigned-to.js?v=1', () => typeof openAssign === 'function') by the job page,
-// New quote, Quotes and Home. Stands alone: it brings its own styles and needs supabase-client.js, and css/motion.css for the sheet.
+// New quote, Quotes and Home. Stands alone: it brings its own styles and needs supabase-client.js, and css/motion.css for the sheet (js/motion.js is fetched here).
 //   openAssign({ project: { id, name, job_number, quote_number }, personId, userId, anchor, onDone })
 //        the small sheet: pick a person, a note if wanted, "Hand to Nathan". personId has it now; userId is the
 //        signed-in person (looked up when left out). With anchor (the button tapped) it opens under it on a laptop.
@@ -11,8 +11,6 @@
 //   assignProject(projectId, personId, note)   the save on its own: gives { id, name }, throws in plain words
 //   assignPeople()   the active Admin, Finance and Sales people: [{ id, full_name, short }], read once a page
 //   assignNamer(userId)   gives name(id): "You", "Nathan" (the full name when two share a first name) or ''
-//   progressButton(btn, work)   move 6 of docs/MOTION.md: the button becomes the bar while work() runs, then turns
-//        back. A second tap does nothing. Give the button class at-go and its words a span.
 // Reads profiles; saves only through assign_project, which checks the role, puts the note in the feed and
 // tells the person. projects.assigned_to is never read: empty there means whoever owns bookings, and the
 // database's next_step_person column gives the real person.
@@ -40,18 +38,11 @@
     .at-sheet input.at-note { margin: 8px 0; }
     .at-sheet .at-go { width: 100%; justify-content: center; }
     .at-sheet .error-box { margin: 0 0 8px; }
-    .at-go { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; }
-    .at-go > span { position: relative; }
-    .at-go::before { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .22); transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
-    .at-go.busy::before { transform: scaleX(.9); transition: transform 3s cubic-bezier(.1,.7,.2,1); }
-    .at-go.done::before { transform: scaleX(1); transition: transform .15s ease-out; }
-    .at-go.busy:disabled { opacity: 1; }
     @media (max-width: 900px), (pointer: coarse) {
       .at-btn, .at-person, .at-sheet .at-go { min-height: 44px; }
       .at-btn, .at-person { font-size: 14px; }
       .at-x { width: 44px; height: 44px; margin: -10px -12px 0 0; }
-    }
-    @media (prefers-reduced-motion: reduce) { .at-go::before, .at-go.busy::before, .at-go.done::before { transition: none; } }`;
+    }`;
   document.head.appendChild(s);
 })();
 
@@ -82,21 +73,6 @@ async function assignProject(projectId, personId, note) {
   return { id: data.assigned_to, name: data.name };
 }
 
-async function progressButton(btn, work) {
-  if (btn.disabled) return undefined;
-  btn.disabled = true;
-  btn.classList.add('busy');
-  try {
-    const result = await work();
-    btn.classList.add('done');
-    await new Promise((ok) => setTimeout(ok, 160)); // the bar is seen to finish
-    return result;
-  } finally {
-    btn.classList.remove('busy', 'done');
-    btn.disabled = false;
-  }
-}
-
 // ---------- the sheet ----------
 async function openAssign({ project, personId = null, userId = null, anchor = null, onDone } = {}) {
   if (document.querySelector('.at-sheet')) return; // a double tap opens one
@@ -106,7 +82,7 @@ async function openAssign({ project, personId = null, userId = null, anchor = nu
     <div class="at-people"><p class="subtitle">Loading...</p></div>
     <input class="at-note" type="text" maxlength="1000" placeholder="Add a note (optional)" aria-label="Add a note (optional)" autocomplete="off" />
     <div class="at-msg"></div>
-    <button type="button" class="at-go" disabled><span>Pick a person</span></button>`, { maxWidth: 340, zIndex: 210 });
+    <button type="button" class="at-go" disabled>Pick a person</button>`, { maxWidth: 340, zIndex: 210 });
   const card = overlay.querySelector('.card'), list = overlay.querySelector('.at-people'), note = overlay.querySelector('.at-note'), msg = overlay.querySelector('.at-msg'), go = overlay.querySelector('.at-go');
   let picked = null, saving = false;
 
@@ -123,6 +99,7 @@ async function openAssign({ project, personId = null, userId = null, anchor = nu
   overlay.addEventListener('click', (e) => { if (e.target === overlay && !note.value.trim()) close(); });
 
   card.classList.add('at-sheet', 'te-grow');
+  const motion = loadJsOnce('/js/motion.js?v=5', () => typeof btnProgress === 'function').catch(() => {}); // the button that becomes the bar
   const me = await assignMe(userId);
   try {
     const people = await assignPeople();
@@ -135,7 +112,7 @@ async function openAssign({ project, personId = null, userId = null, anchor = nu
       list.querySelectorAll('.at-person').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
       msg.innerHTML = '';
       go.disabled = false;
-      go.firstElementChild.textContent = picked.id === me ? 'Take it on' : `Hand to ${picked.short}`;
+      go.textContent = picked.id === me ? 'Take it on' : `Hand to ${picked.short}`;
     });
   } catch (err) { list.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; }
 
@@ -144,8 +121,17 @@ async function openAssign({ project, personId = null, userId = null, anchor = nu
     saving = true;
     note.readOnly = true;
     msg.innerHTML = '';
+    go.disabled = true;
+    await motion;
+    const bar = typeof btnProgress === 'function' ? btnProgress(go) : null;
     let done = null;
-    try { done = await progressButton(go, () => assignProject(project.id, picked.id, note.value)); } catch (err) {
+    if (bar) bar.step('Handing over...', 0.7);
+    try {
+      done = await assignProject(project.id, picked.id, note.value);
+      if (bar) await bar.done();
+    } catch (err) {
+      if (bar) bar.fail();
+      go.disabled = false;
       msg.innerHTML = `<div class="error-box">Not handed over. ${escapeHtml(friendlyError(err))}</div>`;
       msg.scrollIntoView({ block: 'nearest' });
     }

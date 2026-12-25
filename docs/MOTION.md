@@ -19,9 +19,9 @@ Owner's rule from 16 Dec 2026: use these nine moves when building, so the app fe
 - Toggle squash: every on/off switch.
 - Hold to confirm: deletes and anything that cannot be undone, in place of an "Are you sure?" popup (one step fewer, and no accidental tap).
 - Magnetic button: the main button on a page, laptop only (a phone has no cursor).
-- Tab pill glide: tab bars (the job tabs, Settings tabs).
+- Tab pill glide: tab bars (the job tabs, Settings tabs). A small choice bar inside a panel uses `.te-tabs` (`motion.css`) with the same pill, as on the credit note form (`invoice-actions.js`).
 - Skeleton handoff: any list or card that loads from the database.
-- Button to progress: saves, sends and uploads that take more than a moment (also stops a double tap). `progressButton` in `js/assigned-to.js` (item 225).
+- Button to progress: saves, sends and uploads that take more than a moment (also stops a double tap). Built 25 Dec 2026 (item 174): `btnProgress(btn)` in `motion.js` gives `step(text, fraction)`, `done(text)` and `fail()`; the bar is `.te-progress` in `motion.css`. First used on the PO Move panel (`po-send.js`) and the Assigned to sheet (`assigned-to.js`).
 - Origin-aware menu: dropdowns, the three-dot menus, popovers.
 - Search expand: search boxes that sit in a top bar.
 - Velocity tilt: anything dragged (board cards, chat bubbles, reordering rows).

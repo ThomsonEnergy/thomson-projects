@@ -422,7 +422,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **long-day-check.js**: "Is that right?" before more than 12 hours is saved for a day (backlog item 200, spec A01), so a forgotten clock-out or a wrong time is caught by the ... Loaded by: _shared/ai-actions, job-time.js, supabase-client.js.
 - **meeting-recorder.js**: Meeting recording + AI write-up (used by meetings.html). Loaded by: meetings.html. Calls: `analyze-meeting-background`, `transcribe-meeting`.
 - **meeting-today.js**: Today's meetings from the Schedule, ready at the top of the Meetings page (backlog item 205): the name, time, place and people are already there, so ... Loaded by: meetings.html.
-- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: 10 pages, scripts and functions.
+- **motion.js**: Shared motion moves (docs/MOTION.md), the JS half of public/css/motion.css. Loaded by: 13 pages, scripts and functions.
 - **my-day-clock.js**: The Clock in box on My Day (item 197). Booked today: the bookings as a list, the first one with no time on it today already picked (all have time ... Loaded by: my-day.html.
 - **my-details.js**: Settings, My Profile (item 17): a person's own details with one Save. Loaded by: settings.html. Calls: `preview-email-signature`.
 - **my-link.js**: Home > My link (backlog item 74b, point 7a): a staff member's personal link to send to people they bring in. Loaded by: home.html.
@@ -445,7 +445,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **po-delivery.js**: Gear arrived (backlog item 127): the apprentice in the shed takes one photo of the delivery note (or the invoice that came with the gear) and presses ... Loaded by: supabase-client.js. Calls: `po-delivery`.
 - **po-lines.js**: Purchase order lines (backlog item 121): the item row every Create PO panel and "+ Add an item" use, saving a PO's lines, Edit the lines, and Add to ... Loaded by: supabase-client.js.
 - **po-scan.js**: Paid on the spot and the scanned invoice on a Create PO panel (backlog item 51). Loaded by: supabase-client.js. Calls: `extract-supplier-invoice`, `po-from-scan`, `run-supplier-payments`.
-- **po-send.js**: Tick and send, and splitting a quantity (backlog item 127, owner 6 Dec 2026: "tick the ones you want to move and move to another job, also quantities. Loaded by: supabase-client.js.
+- **po-send.js**: Tick and send, and splitting a quantity (backlog item 127, owner 6 Dec 2026: "tick the ones you want to move and move to another job, also quantities. Loaded by: supabase-client.js. Calls: `create-credit-note`, `update-invoice-lines`.
 - **portal.js**: The client portal page (backlog item 74): login by email code, then the lists (needs you, jobs, quotes), one job (?job=<id>) and the work so far on a ... Loaded by: portal.html. Calls: `portal-login`, `portal-read`, `portal-write`.
 - **prebuild-form.js**: The prebuild form, shared by the Prebuilds page (inline, with the library below it) and the quote pages (a popup from the stage's "+ Search material ... Loaded by: prebuilds.html, project.html. Calls: `cleanup-text`, `generate-prebuild-description`, `suggest-prebuild-components`.
 - **product-sheets.js**: Product sheets (backlog item 133): the sums and words every screen shares about the exact parts on a quote. Loaded by: _shared/solar-compliance-rules, fn suggest-quote-option, quote-option-advice.js, quote-system-products.js, quote.html, settings-products.js.
@@ -855,7 +855,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **client-cleanup-background** [requirePricingRole]: Background: the two clean-up scans on the Clients page (backlog item 110), started by a button and left to run while the person carries on (a scan ... Called by: js/client-cleanup.js. Shared: agent-log, client-abns, client-duplicates, require-pricing-role.
 - **client-cleanup** [requirePricingRole]: The review lists behind the Clients page's clean-up buttons (backlog item 110). Called by: js/client-cleanup.js, js/client-merge.js. Shared: client-abns, client-duplicates, require-pricing-role.
 - **client-referral** [requirePricingRole]: The lead reward and referral link on the Clients page: { action: 'set_kind', clientId, kind: 'off'  'credit' } a credit off our work, never a payout ... Called by: js/clients-portal.js. Shared: portal-mail, require-pricing-role, site-url.
-- **create-credit-note** [requireFinanceRole]: Records a credit note against an already-raised invoice - reduces what's still owed on it (account credit, the default) or, if refund is true, just ... Called by: js/invoice-actions.js. Shared: build-xero-credit-note-payload, invoice-events, lead-rewards, require-finance-role.
+- **create-credit-note** [requireFinanceRole]: Records a credit note against an already-raised invoice - reduces what's still owed on it (account credit, the default) or, if refund is true, just ... Called by: js/invoice-actions.js, js/po-send.js. Shared: build-xero-credit-note-payload, invoice-events, lead-rewards, require-finance-role.
 - **create-invoice** [requirePricingRole]: items (do-and-charge invoice builder): Stock materials, prebuilds and labour lines (item 41: hours x $/hr per clocked shift, naming the shifts ... Called by: js/invoice-claim.js, js/project-invoice-actuals.js, project.html. Shared: compute-due-date, credit-room, invoice-events, invoice-items, lead-rewards, rate-cards, require-pricing-role, service-invoice-prices.
 - **create-staff-invite** [requireAdmin]: The office side of the new hire join link (backlog item 131, see _shared/staff-invites.js). Called by: js/new-hire.js. Shared: require-admin, staff-invites.
 - **create-variation** [requireActiveUser]: Any active staff member can log a "do and charge" variation (work done first, billed for what it took). It gets its own cost centre straight away so ... Called by: js/variation-fixed-editor.js, project.html. Shared: credit-room, fixed-variation-lines, job-plan, rate-cards, require-active-user.
@@ -994,7 +994,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **toggle-user-active** [requireAdmin]: Admin-only. Deactivating both bans the account (so they truly can't log in, not just a cosmetic flag) and flips profiles.active for the UI. Called by: settings.html. Shared: require-admin.
 - **transcribe-meeting** [requireActiveUser]: Turns a meeting's uploaded recording (meetings.audio_path, in the private meeting-audio bucket) into a speaker-by-speaker transcript using AssemblyAI. Called by: js/meeting-recorder.js. Shared: get-integration-key, require-active-user.
 - **update-invoice-details** [requirePricingRole]: Pricing roles. Edit details on an invoice that is not paid, whether or not it is in Xero: the invoice date, due date and name, who it is billed to ... Called by: js/invoice-actions.js. Shared: address-parts, invoice-events, lead-rewards, regenerate-invoice-pdf, require-pricing-role, update-invoice-in-xero.
-- **update-invoice-lines** [requirePricingRole]: Edits a do-and-charge invoice before it reaches Xero (item 64): the Invoice actual costs panel (js/project-invoice-actuals.js) sends the whole new ... Called by: js/project-invoice-actuals.js. Shared: invoice-events, invoice-items, rate-cards, require-pricing-role, service-invoice-prices.
+- **update-invoice-lines** [requirePricingRole]: Edits a do-and-charge invoice before it reaches Xero (item 64): the Invoice actual costs panel (js/project-invoice-actuals.js) sends the whole new ... Called by: js/po-send.js, js/project-invoice-actuals.js. Shared: invoice-events, invoice-items, rate-cards, require-pricing-role, service-invoice-prices.
 - **variation-sign** [requireActiveUser]: Item 147: puts a variation up for the client to sign. on_site any active staff member, on the job: the variation moves to Sent with this person as ... Called by: js/variation-sign.js. Shared: require-active-user.
 - **verify-dev-mode** [requireAdmin]: Admin only. Checks the submitted password against the DEV_MODE_PASSWORD environment variable (never shipped to the browser, unlike a hardcoded ... Called by: settings.html. Shared: require-admin.
 - **warm-pdf** (*/4 * * * *): Scheduled every 4 minutes (see netlify.toml): pings the PDF function so it stays loaded and the Chromium it needs is already unpacked. A PDF asked ... Called by: nothing found. Calls: `generate-client-document-pdf`. Shared: require-internal, site-url.
@@ -1152,6 +1152,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **cost_centre_photo_groups**: writes: _shared/create-job-from-quote, js/quote-duplicate.js, js/supabase-client.js
 - **cost_centres**: writes: _shared/approve-variation, _shared/create-job-from-quote, _shared/portal-requests, _shared/service-jobs, fn bill-variations, fn create-variation, fn delete-variation, fn sm8-import-jobs, fn sync-sm8-deposits-to-xero, js/email-compose.js, js/invoice-actions.js, js/quote-duplicate.js, js/supabase-client.js, leads.html, project.html; reads: _shared/compute-labour-cost, _shared/credit-room, _shared/job-actuals, _shared/time-entry-moves, _shared/variation-lines, fn create-invoice, fn update-invoice-lines, js/job-time.js, js/job-type.js, js/job-window.js, js/my-week.js, js/plan-chart.js, js/po-send.js, js/site-swap.js, purchase-orders.html, timesheets.html
 - **credit_note_claims**: writes: fn create-credit-note; reads: fn create-invoice, js/invoice-actions.js
+- **credit_note_lines**: writes: fn create-credit-note; reads: js/invoice-actions.js
 - **credit_notes**: writes: fn create-credit-note, fn push-credit-note-to-xero; reads: _shared/build-xero-credit-note-payload
 - **customer_assets**: writes: _shared/formbay-sync, js/assets.js, js/formbay-card.js; reads: _shared/portal-data, assets.html, fn check-solar-compliance, js/global-search.js, js/home-attention.js, project.html
 - **dnsp_records**: writes: dnsp.html
@@ -1187,7 +1188,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **inspection_checklist_templates**: writes: js/inspection-templates.js; reads: _shared/service-jobs, js/site-inspection.js, js/supabase-client.js, project.html
 - **invoice_claims**: writes: _shared/create-job-from-quote, fn create-invoice, fn update-invoice-lines, js/invoice-actions.js, js/supabase-client.js; reads: fn delete-variation
 - **invoice_events**: writes: _shared/invoice-events, js/invoice-actions.js
-- **invoice_line_items**: writes: fn create-invoice; reads: _shared/job-actuals, _shared/time-entry-moves, fn generate-invoice-notes, fn update-invoice-lines, js/job-time.js
+- **invoice_line_items**: writes: fn create-invoice; reads: _shared/job-actuals, _shared/time-entry-moves, fn generate-invoice-notes, fn update-invoice-lines, js/invoice-actions.js, js/job-time.js
 - **invoices**: writes: _shared/create-job-from-quote, _shared/interest-invoice, _shared/push-invoice-to-xero, _shared/update-invoice-in-xero, fn airwallex-webhook, fn create-invoice, fn generate-client-document-pdf, fn get-or-create-payment-link, fn update-invoice-details, fn update-invoice-lines, fn xero-webhook, js/invoice-actions.js, js/invoice-notes.js, js/supabase-client.js; reads: _shared/build-xero-invoice-payload, _shared/job-actuals, _shared/lead-rewards, _shared/portal-data, _shared/service-jobs, fn create-credit-note, fn generate-invoice-notes, fn push-invoice-to-xero, fn raise-interest-invoice, invoices.html, js/global-search.js, js/home-attention.js, js/jobs-columns.js, project.html
 - **job_client_messages**: writes: _shared/portal-requests, fn job-client-message; reads: _shared/portal-data, js/feed-client.js
 - **job_contacts**: writes: _shared/create-job-from-quote, _shared/schedule-emails, _shared/service-jobs, js/job-contacts.js, js/quote-duplicate.js; reads: _shared/portal-data, _shared/portal-requests, _shared/portal-session, fn portal-write, js/job-quick-bar.js
@@ -1307,6 +1308,7 @@ In square brackets: the caller checks the file names (none means it is public by
 ## RPCs (database functions called from code)
 
 - **_bill_paid_from_po**: _shared/supplier-bill-intake
+- **_credit_lines_priced**: fn create-credit-note
 - **_material_by_code**: js/stock-scan.js, supplier-detail.html
 - **_material_for_part**: _shared/supplier-bill-intake, js/po-scan.js
 - **_po_delivery_seen**: _shared/po-delivery
@@ -1371,6 +1373,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **google_maps_browser_key**: js/address-box.js
 - **invoice_bill_to_client**: _shared/lead-rewards
 - **invoice_client_type**: fn create-credit-note
+- **invoice_take_lines_off**: fn update-invoice-lines
 - **is_pricing_role**: _shared/ops-actions
 - **job_activity**: js/job-activity.js
 - **job_ccew_done**: js/job-wrapup.js, js/signoff-gaps.js
@@ -1421,6 +1424,8 @@ In square brackets: the caller checks the file names (none means it is public by
 - **po_line_add_to_stock**: js/po-lines.js
 - **po_line_delete**: js/po-bills.js
 - **po_line_set_tool**: js/supabase-client.js
+- **po_lines_ask_finance**: js/po-send.js
+- **po_lines_billed**: js/po-send.js
 - **po_lines_edit**: js/po-lines.js
 - **po_lines_send**: js/po-send.js
 - **po_receive_delivery**: fn po-delivery
