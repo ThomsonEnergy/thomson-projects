@@ -21,6 +21,9 @@
 --     (or a field login finishing a job would be refused for changing the column),
 --     on_project_stage_change (the job number), projects_job_booked_gate and projects_stage_rules
 --     (they change the stage).
+--   * job_wrapups_to_bookings (trigger on job_wrapups): a job already at Job Not Complete that is
+--     signed off Not complete again on a later visit goes back to bookings too. The stage does not
+--     move that time, so the trigger above never sees it: this one asks it to clear the row.
 --   * assign_project(project, person, note): the hand over, by Admin, Finance or Sales. Saves it,
 --     puts the note in the feed as an ordinary post (no tag), writes one Activity line and tells
 --     the person (notification kind 'assigned', in the bell like any new kind). A job waiting to be
@@ -31,14 +34,16 @@
 --     days quiet limit in Settings. While the bookings owner is on approved full-day leave the cover
 --     sees the jobs to book: nothing is moved, it is only who sees them (person_id is whose list it
 --     is on today, holder_id who really has it). A job signed off Not complete again on a later
---     visit counts from that sign-off. Crew get the not complete jobs they clocked time on.
+--     visit counts from that sign-off, and one booked again since (for a later day, or made after
+--     it went not complete, the same day included) is left out. Crew get the not complete jobs they
+--     clocked time on.
 --   * Once, when the column is added: every quote and job starts on whoever made it (a job on its
 --     quote's person), and jobs now at Ready to Book or Job Not Complete on bookings. No Activity
 --     line, no notification, no other column touched.
 -- No policy changes: projects and company_settings keep theirs, and both are granted by table, so
 -- the new columns read and write as the rest of the row does. No price, pay or stock.
--- Safe to run twice: the once-only part runs only when the column is new, and my_next_steps is
--- dropped and made again (its columns changed while this was being built).
+-- Safe to run twice: the once-only part runs only when the column is new, my_next_steps is dropped
+-- and made again (its columns changed while this was being built) and both triggers likewise.
 
 -- Adding a column that points at another table locks both for a moment. Give up rather than queue
 -- behind something slow (run it again: every step is safe to repeat).
@@ -183,7 +188,14 @@ begin
   end if;
 
   -- UPDATE
-  if v_to_book and new.pipeline_stage is distinct from old.pipeline_stage
+  if new.job_number is not null and new.pipeline_stage = 'job_not_complete'
+     and current_setting('teops.to_bookings', true) = new.id::text then
+    -- job_wrapups_to_bookings asks for this row: a later visit was signed off Not complete as well.
+    -- The setting is its own, for its own transaction (as teops.po_step is); the page cannot set it.
+    new.assigned_to := null;
+    new.assigned_by := null;
+    new.assigned_at := now();
+  elsif v_to_book and new.pipeline_stage is distinct from old.pipeline_stage
      -- the one move that keeps a hand over: a booking undone (Job Booked back to Ready to Book) on a
      -- job a person handed over. Whoever they gave it to still has it, the three columns untouched.
      and not (old.pipeline_stage = 'job_booked' and new.pipeline_stage = 'ready_to_book' and new.assigned_by is not null) then
@@ -216,6 +228,53 @@ drop trigger if exists projects_zz_next_step on public.projects;
 create trigger projects_zz_next_step
   before insert or update on public.projects
   for each row execute function public.projects_next_step();
+
+-- ---------- a later visit that is not finished either ----------
+-- Every Not complete job goes to the bookings owner by itself. The first time the stage moves and
+-- projects_zz_next_step clears the row. A later visit signed off Not complete leaves the stage where
+-- it is, so nothing moved: this trigger sees the sign-off instead and sends the job back to bookings
+-- when all of these hold:
+--   * the sign-off is newly Not complete (saving the same answer again does nothing);
+--   * the job is at Job Not Complete now (the first time it is not yet, or was just cleared by the
+--     move, whichever of the two job_wrapup_save writes first);
+--   * a person handed it over (assigned_by), on or before the day of the visit being signed off, by
+--     the Sydney date (handed over after that visit, it stays theirs);
+--   * nobody else has signed the same visit off Not complete (a second person on the same day must
+--     not undo a hand over the office made in between).
+-- The crew are the ones signing off, and aaa_guard_projects_writes (left as it is) refuses a field
+-- login changing these columns. So nothing is changed here: the row is written back as it is, which
+-- the guard lets through, with a setting for this transaction naming the job, and
+-- projects_zz_next_step, which runs after the guard, does the clearing. No Activity line, nobody told.
+create or replace function public.job_wrapups_to_bookings()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.answer <> 'not_complete' or (tg_op = 'UPDATE' and old.answer = 'not_complete') then
+    return null;
+  end if;
+  if exists (select 1 from projects pr
+              where pr.id = new.project_id and pr.job_number is not null
+                and pr.pipeline_stage = 'job_not_complete' and pr.assigned_by is not null
+                and coalesce((pr.assigned_at at time zone 'Australia/Sydney')::date <= new.day, true))
+     and not exists (select 1 from job_wrapups o
+                      where o.project_id = new.project_id and o.day = new.day
+                        and o.answer = 'not_complete' and o.id <> new.id) then
+    perform set_config('teops.to_bookings', new.project_id::text, true);
+    update projects set assigned_by = assigned_by where id = new.project_id;
+    perform set_config('teops.to_bookings', '', true);
+  end if;
+  return null;
+end;
+$$;
+revoke all on function public.job_wrapups_to_bookings() from public, anon, authenticated;
+
+drop trigger if exists job_wrapups_to_bookings on public.job_wrapups;
+create trigger job_wrapups_to_bookings
+  after insert or update of answer on public.job_wrapups
+  for each row execute function public.job_wrapups_to_bookings();
 
 -- ---------- handing over ----------
 -- Returns { assigned_to, name }. The same person again with no note does nothing; with a note it is
@@ -312,8 +371,8 @@ grant execute on function public.assign_project(uuid, uuid, text) to authenticat
 -- "Since" is when it landed in its stage, or for a not complete job the last Not complete sign-off
 -- when that is later (a second visit that was not finished either): the days count from there.
 -- Left out: an alternative option of a quote, a merged job, and a not complete job that is already
--- booked again (a job booking today or later, after the day of "since": the visit just signed off
--- does not count).
+-- booked again: a job booking for today or later that is for a day after "since", or was made after
+-- "since" (booked again for the same afternoon). The booking of the visit just signed off is neither.
 -- Security definer so the list is the same whoever asks, whatever they can read themselves (leave,
 -- other people's time); it gives back nothing a logged-in person cannot already read on the job.
 -- Dropped first: the columns it returns changed while this was being built, and a function cannot be
@@ -429,7 +488,8 @@ begin
         or not exists (select 1 from schedule_assignments sa
                         where sa.project_id = o.id and sa.block_type = 'job'
                           and sa.assignment_date >= v_today
-                          and sa.assignment_date > (o.since at time zone 'Australia/Sydney')::date)
+                          and (sa.assignment_date > (o.since at time zone 'Australia/Sydney')::date
+                               or sa.created_at > o.since))
   )
   select w.id,
          case when not v_office then 'not_complete' when w.job_number is null then 'quote' else 'book' end,
