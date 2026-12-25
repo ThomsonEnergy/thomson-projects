@@ -8,6 +8,8 @@
 //   ScheduleFindJob.init({ el, me, staffList(), date(), board(), onChanged() })   draws the box in el
 //        me: the signed-in person's id; date(): the day the page is on; board(): { startHour, pxPerHour } of the Day board
 //   ScheduleFindJob.view('week' | 'day' | other)   which view is showing; hidden on any other
+//   ScheduleFindJob.pick(id)   schedule.html?book=<job id> (Book on Home, item 225): the box open with that job
+//        in it, lit up to drag or tap; on a phone its day and person sheet opens too. Says so when it is booked already
 //   ScheduleFindJob.inform(project, bookingIds)    the booking email, filled in, to check and send
 //   ScheduleFindJob.freeTime(bookings, leaveHours), pickTime(gaps, { visit, at })   the gap sum, no page
 // Reads projects, schedule_assignments, leave_requests; writes schedule_assignments (RLS: Admin, Finance
@@ -15,13 +17,13 @@
 // Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, showToast, openModal,
 // searchProjects, projectRef, pipelineStageLabel, requiredTasksBlockingSchedule, loadFormbayNote,
 // sydneyDateKey, dayKeyLabel, SCHEDULE_AWAY, scheduleAwayReach, noJobLabel, loadJsOnce; LeaveHours;
-// ScheduleWeek; ScheduleMenu; js/time-list.js; dragTilt and edgeScroller from motion.js; css/schedule-find-job.css, which it loads.
+// loadLandOn; ScheduleWeek; ScheduleMenu; js/time-list.js; dragTilt and edgeScroller from motion.js; css/schedule-find-job.css, which it loads.
 
 const ScheduleFindJob = (() => {
   const DAY = { start: 7 * 60, end: 15 * 60 }; // the usual day a job fills, 7:00 am to 3:00 pm (Cooper, 24 Dec 2026)
   const JOB_COLUMNS = 'id, name, job_number, quote_number, client_name, client_address, pipeline_stage';
   const HOUR = 60; // less than this is not free time, and the length of a site visit
-  let cfg = null, view = 'week', jobs = [], recent = [], seq = 0, styled = false;
+  let cfg = null, view = 'week', jobs = [], recent = [], picked = null, seq = 0, styled = false;
   const made = new Map(); // project id -> the bookings made here, which one email covers
 
   // ---------- the gap sum: no page in it ----------
@@ -54,10 +56,11 @@ const ScheduleFindJob = (() => {
 
   // ---------- what is on ----------
   const isVisit = (p) => !p.job_number;
+  const onPhone = () => matchMedia('(max-width: 700px), (pointer: coarse)').matches; // taps, no dragging
   const today = () => sydneyDateKey(new Date());
-  function week() {
+  function week(ahead = 0) {
     const d = ScheduleWeek.mondayOf(cfg.date());
-    return [...Array(7)].map((_, i) => ScheduleWeek.dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i)));
+    return [...Array(7)].map((_, i) => ScheduleWeek.dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + ahead * 7)));
   }
   const days = () => (view === 'day' ? [ScheduleWeek.dayKey(cfg.date())] : week()); // on screen
   async function read(dates, staffId) {
@@ -134,6 +137,8 @@ const ScheduleFindJob = (() => {
   function shut() {
     seq++;
     jobs = [];
+    picked = null;
+    say('');
     cfg.el.querySelector('#fj-q').value = '';
     cfg.el.querySelector('.fj-row').innerHTML = '';
     drawRecent([]);
@@ -146,6 +151,8 @@ const ScheduleFindJob = (() => {
     const ready = words.length < 2 || /^[jq]\s*$/i.test(words);
     if (!isOpen()) row.innerHTML = '<div class="te-shimmer"></div>';
     frame(true);
+    picked = null;
+    say('');
     let found = [], error = null, booked = [];
     if (ready) {
       [{ data: found, error }, booked] = await Promise.all([supabaseClient.from('projects').select(JOB_COLUMNS)
@@ -171,10 +178,35 @@ const ScheduleFindJob = (() => {
     cfg.el.querySelector('.fj-recent').innerHTML = list.length ? `<span class="fj-meta">Recent</span>${list.map((p) => `<button type="button" class="fj-pill" data-id="${escapeHtml(p.id)}">${escapeHtml(projectRef(p))}</button>`).join('')}` : '';
   }
   function draw(none) {
-    cfg.el.querySelector('.fj-row').innerHTML = jobs.map((p) => `<button type="button" class="fj-card" data-id="${escapeHtml(p.id)}">${cardHtml(p)}</button>`).join('')
+    cfg.el.querySelector('.fj-row').innerHTML = jobs.map((p) => `<button type="button" class="fj-card" data-id="${escapeHtml(p.id)}"${p.id === picked ? ' style="border-color:var(--accent); background:var(--accent-dim);"' : ''}>${cardHtml(p)}</button>`).join('')
       || `<p class="subtitle" style="margin:0;">${none}</p>`;
   }
   const cardHtml = (p) => `<span class="fj-name">${escapeHtml(projectRef(p))}</span><span class="fj-meta">${escapeHtml([pipelineStageLabel(p.pipeline_stage), p.client_address || p.client_name].filter(Boolean).join(' · '))}</span>`;
+
+  const say = (words) => { cfg.el.querySelector('.fj-note').innerHTML = words ? `<p class="subtitle" style="margin:6px 0 0;">${escapeHtml(words)}</p>` : ''; };
+  async function pick(id) {
+    const mine = ++seq, row = cfg.el.querySelector('.fj-row');
+    row.innerHTML = '<div class="te-shimmer"></div>';
+    frame(true);
+    const known = /^[0-9a-f-]{36}$/i.test(id);
+    const [{ data: job, error }, { data: ahead, error: bookedError }] = known ? await Promise.all([
+      supabaseClient.from('projects').select(JOB_COLUMNS).eq('id', id).is('alternative_of', null).is('merged_into_project_id', null).maybeSingle(),
+      supabaseClient.from('schedule_assignments').select('staff_id, assignment_date').eq('project_id', id).gte('assignment_date', today()).order('assignment_date').limit(20),
+    ]) : [{}, {}];
+    if (mine !== seq) return; // something was typed while it loaded
+    if (error || bookedError) { shut(); showToast(friendlyError(error || bookedError), { error: true }); return; }
+    if (!job) { shut(); showToast('That job is not here any more. Find another in the box.', { error: true }); return; }
+    jobs = [job];
+    picked = id;
+    cfg.el.querySelector('#fj-q').value = numberOf(job);
+    draw();
+    // still to book: a visit earlier today is the one that did not finish it, so only a later day counts
+    const toBook = ['ready_to_book', 'job_not_complete'].includes(job.pipeline_stage);
+    const next = ahead.find((a) => !toBook || a.assignment_date > today());
+    if (next) { say(`${numberOf(job)} is already booked: ${onDay(next.staff_id, next.assignment_date)}. Tap it to book another day as well.`); return; }
+    if (onPhone()) { openSheet(job); return; }
+    loadLandOn().then(() => landOn(row.querySelector('.fj-card'))).catch(() => {}); // the outline is there without it
+  }
 
   // ---------- drag ----------
   function beginDrag(e, card, job, onDragged) {
@@ -281,9 +313,10 @@ const ScheduleFindJob = (() => {
   async function openSheet(job) {
     const seen = ScheduleWeek.dayKey(cfg.date());
     const open = week().filter((d, i) => d >= today() && (i < 5 || d === seen)); // Monday to Friday, and a weekend day being looked at
+    if (open.length && open.length < 3) open.push(...week(1).slice(0, 5)); // late in the week: next week's days too
     if (!open.length) { showToast('That week is over. Go to this week or a later one first.', { error: true }); return; }
     let date = open.includes(seen) && (view === 'day' || seen === today()) ? seen : open[0], on = null;
-    const newTab = matchMedia('(max-width: 700px), (pointer: coarse)').matches ? '' : ' target="_blank" rel="noopener"'; // a new tab means nothing on a phone
+    const newTab = onPhone() ? '' : ' target="_blank" rel="noopener"'; // a new tab means nothing on a phone
     const overlay = openModal(`
       <div class="fj-head"><h2>${escapeHtml(projectRef(job))}</h2><a href="/project.html?id=${escapeHtml(job.id)}"${newTab}>Open ${job.job_number ? 'job' : 'quote'}</a></div>
       <div class="fj-days">${open.map((d) => `<button type="button" class="secondary" data-date="${d}">${escapeHtml(dayKeyLabel(d))}</button>`).join('')}</div>
@@ -344,6 +377,7 @@ const ScheduleFindJob = (() => {
     // The database moves Ready to Book to Job Booked on this booking, and back when it comes off (migration 20261023000000).
     const stage = job.pipeline_stage;
     if (stage === 'ready_to_book') restage(job, 'job_booked');
+    if (picked === job.id) { picked = null; draw(); }
     ScheduleMenu.toast(`, ${onDay(staffId, date)}, ${span(time)}. Client not told.`, async () => {
       const { error: undoErr } = await supabaseClient.from('schedule_assignments').delete().eq('id', data.id);
       if (undoErr) { alert(`Could not undo: ${friendlyError(undoErr)}`); return; }
@@ -396,5 +430,5 @@ const ScheduleFindJob = (() => {
     } catch (err) { showToast(friendlyError(err), { error: true }); } finally { informing = false; }
   }
 
-  return { init, view: showView, inform, freeTime, pickTime };
+  return { init, view: showView, pick, inform, freeTime, pickTime };
 })();
