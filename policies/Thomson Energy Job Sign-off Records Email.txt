@@ -1,22 +1,37 @@
-DRAFT v1, 25 Dec 2026. The email that carries the Job Sign-off Records Notice. Send the whole notice in the email or attached, not only a link. Backlog item 182.
+DRAFT v2, 25 Dec 2026. For adviser review before it is sent. One email, the whole notice is in it, nothing attached. Send to each person separately and keep their reply. Backlog item 182.
 
-Subject: Notice: job sign-off records start on [START DATE], please read and sign
+Subject: Notice: job sign-off records start [START DATE], please reply to confirm
 
 Hi [FIRST NAME],
 
-This is your written notice under the Workplace Surveillance Act 2005 (NSW). It is sent on [DATE SENT], at least 14 days before the change starts on [START DATE].
+This is your written notice under the Workplace Surveillance Act 2005 (NSW). It is given to you on the date of this email. The change below starts on [START DATE], which is at least 14 days from today.
 
-What is changing: from [START DATE], TEops will keep a record of how each person signs off their jobs at clock out (photos, site report, materials, tasks and CCEW) and show it on their employee card, with counts and percentages.
+What is changing
+TEops already asks how the job went when you clock out. From [START DATE] it will also keep a record for each person and show it on their employee card. This is a way of tracking how work is being completed.
 
-How: this is computer surveillance. It is worked out from what is entered in TEops. AI does not score you. It is continuous and ongoing from the start date.
+What is recorded
+- The jobs and days you signed off, and whether each was complete.
+- Photos, site report, materials, tasks and CCEW: what was done, what was not, and the reason you gave.
+- When the office had to follow something up, and your answer.
+- Counts and percentages worked out from these, and how they compare with any target we set.
+- Well done messages and good feedback from clients.
 
-Why: to see that jobs are being finished properly, to help where something gets in the way, and to recognise good work. It does not change your pay.
+How and when
+This is computer surveillance. It is worked out from what you and the office enter in TEops. AI does not score or judge you. It adds no camera, no location tracking and nothing from your personal phone. It is continuous and ongoing while you work for us. Nothing from before the start date is counted.
 
-Who sees it: you can see your own at any time. Admin and Finance can see everyone's. Other staff cannot see yours.
+What we use it for
+To see that jobs are finished properly, fix what gets in the way, help with training, recognise good work and talk with you about how you are going. It does not change your pay. No decision about your job is made from these numbers alone: we talk to you first and listen to your side.
 
-What to do: read the full notice attached, then open TEops and sign that you have seen it: [LINK]. Signing means you have received and read it, not that you agree with everything in it. Please do it by [START DATE].
+Who can see it
+You can see your own at any time. Admin and Finance can see everyone's. Other staff cannot see yours, but the reason you give on a job can be read by staff who open that job. If something is wrong, tell us and we will fix it. You can ask for a copy.
 
-If anything is unclear, call the office on 0455 415 464 or reply to this email.
+Please reply to this email with:
+"I have received and read this notice. [Your full name], [today's date]"
+
+Replying shows you have seen it. It does not mean you agree with everything in it.
+
+Any questions, call the office on 0455 415 464 or just reply.
 
 Thanks,
+[YOUR NAME]
 Thomson Energy Australia Pty Ltd

@@ -23,7 +23,7 @@
 
 As planned. What is left, in this order:
 
-1. **The staff notice is written (25 Dec 2026, draft v1):** `policies/Thomson Energy Job Sign-off Records Notice.txt` and the email that carries it, `... Email.txt`. The surveillance notice's section 2 now points to it instead of saying nobody is scored. It covers every original feature, target and labels included; cut section 2 back if Cooper drops any.
+1. **The staff notice is one email (Cooper, 25 Dec 2026, draft v2):** `policies/Thomson Energy Job Sign-off Records Email.txt`. The whole notice is in it; each person replies to confirm they have read it. Date sent = the email's date, proof = the reply. The start date is at least 14 days later. The surveillance notice's section 2 no longer says nobody is scored. It covers every original feature; cut it back if Cooper drops any.
 2. The adviser reads the notice with the rest of item 9, it goes to the crew, and 14 days pass.
 3. Tell the crew at a Monday meeting (point 17), then merge the draft PR into `staging`. Counting starts the day after its database change runs live.
 
@@ -35,12 +35,12 @@ As planned. What is left, in this order:
 - Offered with it: a reason the office is happy with (item 222) counts as done; photos added later turn the day to all done; no notification for Well done (he finds notifications too busy).
 - My Day: nothing when all is done. One amber line that opens, "1 job needs photos", with Add photos, only while something is missing (`docs/mockups/182/my-day-amber.webp`). It goes when the thing is added, the office ticks the reason, or 2 working days pass; an Ask keeps it until answered. Replaces the score line on My Day.
 
-**Item 224, planned, waiting on a yes: send the notice and get it signed.** TEops already has read and sign (`onboarding_documents`, `policy-update.html`, signed PDF, version, `signed_at`). Missing: who it was sent to and when, the email, the start date.
+**Item 224, not now (Cooper, 25 Dec 2026: "just make it an email then, don't build yet"): send the notice from TEops and get it signed there.** TEops already has read and sign (`onboarding_documents`, `policy-update.html`, signed PDF, version, `signed_at`). Missing: who it was sent to and when, the email, the start date.
 - Settings > Onboarding, a "Send to staff" button on a document: each active person gets the email with the whole notice in it, and the send date and time is kept per person. The start date fills in as 15 days after the last send and cannot be set earlier.
 - They sign in TEops, as for the other policies. A list shows Sent, Signed, or Not signed for each person, with Send again (the first send date stays).
 - The record does not show or count until the start date. Someone who has not signed is still notified: the sent date is what counts, the signature is proof they saw it. New staff get it with their onboarding, and their own record waits 14 days from their own send date.
 
-**Item 223, planned, waiting on a yes: Happy client.** "+ Happy client" at the top of the job (in the ... menu on a phone): type what the client said, Save. Green box in Site reports, a Feed line, and Well done on the card of everyone with on-site time on the job. No notifications. The red bar "Is J7139 finished?" becomes "You missed some questions for J7139 on Wednesday. Answer now".
+**Item 223, planned, not to be built yet (Cooper, 25 Dec 2026): Happy client.** "+ Happy client" at the top of the job (in the ... menu on a phone): type what the client said, Save. Green box in Site reports, a Feed line, and Well done on the card of everyone with on-site time on the job. No notifications. The red bar "Is J7139 finished?" becomes "You missed some questions for J7139 on Wednesday. Answer now".
 
 **Changed while building (Cooper, 25 Dec 2026):**
 
