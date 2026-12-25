@@ -17,7 +17,7 @@ Cooper, 25 Dec 2026: "Is it user friendly or too data heavy?", then "I will conv
 - 13 jobs are Ready to Book and do not show in Needs attention at all. 13 are Not Complete, one of them already booked again.
 - On a laptop nothing is folded or red. Invoices, leave and contracts open a whole page, not the thing.
 
-Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-phone.webp`, `home-laptop.webp`, `assigned-to.webp`.
+Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-phone.webp`, `home-laptop.webp`, `feed-phone.webp`, `assigned-to.webp`.
 
 ## Plan
 
@@ -30,7 +30,7 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 **To book**
 5. **Every job that reaches Ready to Book or Not Complete goes to Cooper by itself,** from any screen. The quote keeps its own person, so the line says "Quoted by Nathan".
 6. **Book** opens the Schedule with that job already picked in the Find a job box (item 207). Once it is booked, by anyone, the line goes.
-7. **Hand one to Nathan** with the same button. Cooper keeps one line: "Nathan has 3 to book, oldest 2 days". There is no pattern to what Nathan books, so nothing goes there by itself.
+7. **Hand one to Nathan** with the Assign button on the line (the word is on it on the phone too: Cooper could not tell what a head on its own was). Cooper keeps one line: "Nathan has 3 to book, oldest 2 days". There is no pattern to what Nathan books, so nothing goes there by itself.
 8. **While Cooper is on approved full-day leave, they show on Jasper's list,** and go back when it ends. Nothing is moved, it is only who sees them, so there is nothing to switch back. Who owns bookings and who covers are two names in Settings.
 9. A Not Complete job that already has a later booking is not listed. The crew's reason shows where there is one.
 
@@ -41,6 +41,8 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 13. **The number on the tile counts your own lines only.** At zero it says "All done".
 14. **Only what the person can act on.** Crew see a not complete job only if they clocked time on it. "Your contract is still being prepared" goes; "ready for you to sign" stays.
 15. **Tick off a task on the line.** Leave opens at that request: approving stays on Timesheets, where the payroll side is.
+
+16. **The Company feed scrolls inside its own tile too** (Cooper, 25 Dec 2026), so a long feed never pushes the page down. On a phone the open tile is about 60% of the screen high, the heading stays on top and My link stays in reach below; writing a post is at the top of the box. On a laptop the heading and the post box stay put and only the posts scroll. At the end of the box the page scrolls on as normal.
 
 **The first day:** open quotes start on whoever created them and the jobs to book on Cooper. Cooper goes through his 11 quotes once and hands over Nathan's.
 
@@ -56,7 +58,8 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 4. Tap Book: the Schedule opens with that job picked. Book it, go Home: the line is gone.
 5. Hand a job to another person: it leaves the list and the "has 1 to book" line shows. That person books it and the line goes.
 6. Give the bookings owner approved leave for today: the cover sees the list. Take the leave off: it goes back.
-7. As staff: only not complete jobs they worked on, and no office lines. With five or more to book, the list scrolls inside the tile and the tile stays the same height. On a phone every row is one tap wide enough for a finger and the names can be read.
+7. On a phone open Company feed and scroll: the posts move inside the tile and My link stays below it. Open a job from a post and go Back: same post. Tap a comment notification: it lands on that comment. On a laptop the post box stays put while the posts scroll.
+8. As staff: only not complete jobs they worked on, and no office lines. With five or more to book, the list scrolls inside the tile and the tile stays the same height. On a phone every row is one tap wide enough for a finger and the names can be read.
 
 ## For the build chat
 
@@ -65,18 +68,19 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 - The job is its own row (`source_quote_id`), so "Quoted by" is the quote's `assigned_to`. A job starts on the quote's person until it is ready to book: do it in the trigger, then `create-job-from-quote.js` (money) is not touched.
 - **Handing over is one function,** `assign_project(project, person, note)`: checks `is_pricing_role()` and that the person is active Admin, Finance or Sales, saves, posts the note, calls `create_notification` (a new kind, on by default, in `notification_channel`). The trigger's own moves send nothing.
 - **The list is one read,** `my_next_steps()`, for the caller only: their open quotes and jobs to book (cover worked out there on the Sydney date from `leave_requests`), days waiting in business days, and what others have. Leave out `alternative_of` and merged rows. `pipeline_stage_changed_at` is empty on jobs that last moved before 21 Dec: use the last `activity_log` stage move, else `created_at`. `job_activity` (item 160) already counts business days: reuse it.
-- `home-attention.js` keeps the reads and the order; the button is its own file, `js/assigned-to.js`, used by the job page, Home and New quote. The rows match the tag tile's (`js/tag-light.js`). On a phone the button is a 44 px person icon so the name has room (see the mock-up).
+- `home-attention.js` keeps the reads and the order; the button is its own file, `js/assigned-to.js`, used by the job page, Home and New quote. The rows match the tag tile's (`js/tag-light.js`). On a phone Assign is a 48 px button, the person icon with the word under it, so the name has room (see the mock-up).
 - `schedule.html?book=<job id>` is new (today `?job=` only works on the plan view): it opens the Week view with the job picked in `schedule-find-job.js`.
+- The feed in its own box: everything that moves the page to a post now has to move the box as well. That is Back to the same post (`js/tiles.js` scrolls the window), landing on a comment from a notification (`js/land-on.js`, already `scrollIntoView`), + Post, and a refresh while someone is part way down. The box shrinks when the phone keyboard is up, so the reply box stays in sight.
 - 10 open jobs and quotes have nobody as creator: they start on the bookings owner.
 - Check nothing on `staging` that is not live yet is dropped: 206, 218 and 221 all changed `home-attention.js`, and the "Not done as expected" group stays as built.
 
-Touches: `public/project.html`, `public/settings.html`, `public/css/home.css`, `public/home.html`, `public/js/home-attention.js`, new `public/js/assigned-to.js`, new `public/js/settings-bookings.js`, `public/new-project.html`, `public/quotes.html`, `public/schedule.html`, `public/js/schedule-find-job.js`, `scripts/steps/keep/home-phone.js`, one migration (three columns on `projects`, two on `company_settings`, one trigger, two functions, `notification_channel`), `docs/spec/A45-short-home-page-on-a-phone.md`
+Touches: `public/project.html`, `public/settings.html`, `public/css/home.css`, `public/home.html`, `public/js/home-attention.js`, `public/js/home-feed.js`, `public/js/tiles.js`, new `public/js/assigned-to.js`, new `public/js/settings-bookings.js`, `public/new-project.html`, `public/quotes.html`, `public/schedule.html`, `public/js/schedule-find-job.js`, `scripts/steps/keep/home-phone.js`, one migration (three columns on `projects`, two on `company_settings`, one trigger, two functions, `notification_channel`), `docs/spec/A45-short-home-page-on-a-phone.md`
 
 Overlaps: items 206, 218 and 221 (Cooper, on `staging`: `home-attention.js`, wait for them), item 182 (Cooper, draft PR 1389). Item 196 (ready, `home-attention.js`), item 197 (building, `project.html`), items 113 and 114 (`new-project.html`, not started), PRs 935 and 1158 (Jasper: `new-project.html`, `settings.html`).
 
 Kind: feature into `staging`; migration yes; money, stock and payroll no; RLS no new table, but one new function that writes to `projects`.
 
-Size: medium to large, 3 to 4 hours of chat build time, 2 PRs (Assigned to and To book first, then Needs attention).
+Size: medium to large, 3.5 to 4.5 hours of chat build time, 2 PRs (Assigned to and To book first, then Needs attention and the feed).
 
 Test on staging: admin@staging.test as the bookings owner and sales@staging.test as the other person: hand a quote over, book a job from the line, then staff@staging.test for the crew's view. No outside keys needed.
 
