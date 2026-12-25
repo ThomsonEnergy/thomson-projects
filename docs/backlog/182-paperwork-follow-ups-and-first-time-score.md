@@ -35,7 +35,13 @@ As planned. What is left, in this order:
 - Offered with it: a reason the office is happy with (item 222) counts as done; photos added later turn the day to all done; no notification for Well done (he finds notifications too busy).
 - My Day: nothing when all is done. One amber line that opens, "1 job needs photos", with Add photos, only while something is missing (`docs/mockups/182/my-day-amber.webp`). It goes when the thing is added, the office ticks the reason, or 2 working days pass; an Ask keeps it until answered. Replaces the score line on My Day.
 
-**Why the reasons are kept (Cooper, 25 Dec 2026):** the paperwork is an expectation of the role, so lazy reasons need following up. Every reason is already saved for good (`job_wrapup_items`, item 218). Offered for the card, waiting on his yes: a Reasons list with each one marked Happy with that, Followed up (Ask, with the answer) or Not looked at, and a line when something is missed again and again ("Photos missed 4 times this month"). A person decides if a reason is lazy, never AI. The notice email says so (v3).
+**Why the reasons are kept (Cooper, 25 Dec 2026):** the paperwork is an expectation of the role, so lazy reasons need following up. Every reason is already saved for good (`job_wrapup_items`, item 218). **Yes to both of these on the card (Cooper, 25 Dec 2026), planned, not to be built until he says:**
+
+- **A Reasons list:** date, job, what was not done, their words, and how it ended: Happy with that, Followed up (Ask, with the answer) or Not looked at. The person sees the same list on their own card.
+- **"Photos missed 3 times this month"**, a line at the top of the card from 3 times in a calendar month (Sydney). Photos, site report, tasks and CCEW are each counted on their own. A reason ticked Happy with that does not count, and one put right later comes off. "No materials used" with a reason is not a miss. No notification to anyone.
+- A person decides if a reason is lazy, never AI. The notice email says missed work is followed up (v3).
+
+Done means: 2 misses show no line and the 3rd does; ticking one as happy takes it away again; adding the photos later does too; the person sees the same list on their own card; another crew member cannot open it.
 
 **Item 224, not now (Cooper, 25 Dec 2026: "just make it an email then, don't build yet"): send the notice from TEops and get it signed there.** TEops already has read and sign (`onboarding_documents`, `policy-update.html`, signed PDF, version, `signed_at`). Missing: who it was sent to and when, the email, the start date.
 - Settings > Onboarding, a "Send to staff" button on a document: each active person gets the email with the whole notice in it, and the send date and time is kept per person. The start date fills in as 15 days after the last send and cannot be set earlier.
