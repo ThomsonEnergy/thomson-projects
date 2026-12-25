@@ -119,6 +119,8 @@ textarea.jn-box { width: 100%; min-height: 120px; margin: 0; font-size: 16px; li
 
 /* a laptop: Needs attention is read, not opened */
 @media (min-width: 901px) {
+  /* more room than a phone, so what is open or long goes further before it scrolls inside itself */
+  .jt-rows .te-tile:not([data-tile="note"]) > .ht-body, .jn-text, textarea.jn-box { max-height: 70dvh; }
   .te-tile[data-tile="attention"] { border-color: var(--amber); }
   .te-tile[data-tile="attention"] .ht-head { display: block; }
   .te-tile[data-tile="attention"] .ht-toggle { padding: 0; margin: 0; min-height: 0; background: none; border: 0; box-shadow: none; color: var(--text); font-family: inherit; pointer-events: none; }
