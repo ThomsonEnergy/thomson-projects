@@ -333,3 +333,9 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
   .vs-lines .vc-item { flex: 1 1 calc(100% - 320px); }
   .vs-lines .vc-rate { flex: 0 0 190px; }
 }
+
+/* Hold to share with the client, under each photo and document (js/share-with-client.js) */
+button.swc-hold { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 0; padding: 4px 8px; background: var(--surface-2); border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; color: var(--text); font-size: 13px; font-weight: 600; }
+button.swc-hold.on { background: var(--green-dim); color: var(--green); }
+button.swc-hold.hold-confirm { touch-action: pan-y; } /* a scroll that starts on it scrolls */
+button.swc-hold.hold-confirm:not(.on)::before { background: var(--accent); }

@@ -14,6 +14,7 @@ const NOTIF_GROUPS = [
     ['comment', 'Comments on my posts, and replies to my tags'],
     ['task_assigned', 'Tasks given to me'],
     ['task_reminder', 'Task reminders'],
+    ['assigned', 'A quote or job handed to me', 'pricing'],
     ['call_reminder', 'Call requests I have claimed (5 minutes before)'],
     ['followup_done', 'Meeting follow-ups finished (for meetings I ran)'],
     ['scheduled', 'Booked onto the schedule, or a booking of mine moved or cancelled'],
@@ -340,7 +341,7 @@ const NOTIF_GROUPS = [
     if (!session) return;
     me = session.user.id;
     // this page was opened by a link to one thing on it
-    if (/[?&](task|booking|variation|callback|licence)=/.test(location.search)) loadLandOn().then(() => landOnLink(), () => {});
+    if (/[?&](task|booking|variation|callback|licence|leave)=/.test(location.search)) loadLandOn().then(() => landOnLink(), () => {});
     await loadNative();
     addStyles();
 

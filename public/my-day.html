@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=31" />
+<link rel="stylesheet" href="/css/style.css?v=32" />
 <link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
@@ -133,12 +133,12 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=205"></script>
+  <script src="/js/supabase-client.js?v=212"></script>
   <script src="/js/leave-hours.js?v=3"></script>
   <script src="/js/task-core.js?v=5"></script>
-  <script src="/js/clock-activity.js?v=3"></script>
+  <script src="/js/clock-activity.js?v=4"></script>
   <script src="/js/tafe-day.js?v=1"></script>
-  <script src="/js/site-reports-list.js?v=8"></script>
+  <script src="/js/site-reports-list.js?v=9"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -442,7 +442,7 @@
     // The Clock in box, fetched when nobody is clocked in. It says what is booked today once it has read it.
     let clockBox = null, bookedToday = [];
     async function loadClockBox() {
-      await loadJsOnce('/js/my-day-clock.js?v=3', () => typeof myDayClock === 'function');
+      await loadJsOnce('/js/my-day-clock.js?v=4', () => typeof myDayClock === 'function');
       if (clockBox) return;
       clockBox = myDayClock({
         el: document.getElementById('clock-idle'), msg: document.getElementById('clock-msg'), userId: myUserId,

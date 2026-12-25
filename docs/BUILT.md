@@ -5,13 +5,19 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-160 built items, newest number first.
+166 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 231 | [Earlier versions of a PDF](archive/backlog/231-earlier-versions-of-a-pdf.md) | Cooper | Built 26 Dec 2026 and sent straight to live on Cooper's word. What it does is in spec A17. |
+| 228 | [Simpler Mark up and PDF controls](archive/backlog/228-simpler-mark-up-controls.md) | Cooper | Built 26 Dec 2026, on `staging`, goes live at the next release. What it does now is in spec A17. |
+| 227 | [Job rows as boxes](archive/backlog/227-job-page-boxes.md) | Cooper | Built 26 Dec 2026, on `staging`, with the job notes, hold to share and zoom work Cooper asked for in the same chat. Specs A50, A53, A04, A17, A35. |
+| 226 | [Crew cannot add a job](archive/backlog/226-crew-add-job.md) | Cooper | Built and live 26 Dec 2026 (migration 20270223100000). Spec A03. |
+| 225 | [Assigned to and a calmer Home](archive/backlog/225-assigned-to.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live with or after items 206, 218 and 220. Spec A59. |
 | 223 | [Happy client, and the amber line on My Day](archive/backlog/223-happy-client-and-the-amber-line.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with items 218 and 220. Spec A57. |
 | 222 | [Happy with that: one tick for a good reason](archive/backlog/222-happy-with-that-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57. |
 | 221 | [Office clock-out reason](archive/backlog/221-office-clock-out-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live with items 218 and 220. Spec A57. |
+| 220 | [The break question counts the whole day](archive/backlog/220-break-question-counts-the-whole-day.md) | Jasper | Built 25 Dec 2026, on `staging` (PR 1418). Goes live at the next release, first, with items 217 to 219 and 221 to 223. Spec A1. |
 | 219 | [Swap jobs at one site](archive/backlog/219-swap-jobs-at-the-same-site.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A56. |
 | 218 | [Complete is the checkpoint](archive/backlog/218-complete-is-the-checkpoint.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57. |
 | 216 | [A lost reply never breaks a meeting recording](archive/backlog/216-recording-reply-lost.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 215, older than items 214 and 215. |
@@ -27,8 +33,8 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 205 | [Group meetings on the Schedule](archive/backlog/205-group-meetings.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37. |
 | 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
 | 202 | [Gear entry: say it, type it or tap it, in the Site report](archive/backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A54. Waiting for Cooper's test and his release. |
-| 200 | [Check with the person when a day goes over 12 hours](archive/backlog/200-check-a-day-over-12-hours.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. Built: spec A52. |
-| 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. |
+| 200 | [Check with the person when a day goes over 12 hours](archive/backlog/200-check-a-day-over-12-hours.md) | Cooper | Waiting on Cooper's test. Built: spec A52. |
+| 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | Waiting on Cooper's test. |
 | 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](archive/backlog/197-job-page-built-around-the-crews-day.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release. |
 | 194 | [Show password eye in every password box](archive/backlog/194-show-password-eye.md) | Cooper | Live 23 Dec 2026, straight to the site (Cooper). What was built: spec A51. No migration. |
 | 193 | [Slim tiles on the job card (and the quote) on a phone](archive/backlog/193-job-card-tiles-on-a-phone.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A50. No migration. |

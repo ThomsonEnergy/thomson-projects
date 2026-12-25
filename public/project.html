@@ -11,9 +11,9 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=31" />
+<link rel="stylesheet" href="/css/style.css?v=32" />
 <link rel="stylesheet" href="/css/motion.css?v=3" />
-<link rel="stylesheet" href="/css/job.css?v=11" />
+<link rel="stylesheet" href="/css/job.css?v=12" />
 <link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
@@ -33,7 +33,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=205"></script>
+  <script src="/js/supabase-client.js?v=212"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -52,16 +52,16 @@
   </style>
   <script src="/js/prebuild-form.js?v=7"></script>
   <script src="/js/email-view.js?v=5"></script>
-  <script src="/js/email-compose.js?v=20"></script>
+  <script src="/js/email-compose.js?v=21"></script>
   <script src="/js/po-bills-match.js?v=4"></script>
   <script src="/js/job-pos.js?v=5"></script>
   <script src="/js/job-schedule.js?v=12"></script>
   <script src="/js/job-contacts.js?v=9"></script>
   <script src="/js/task-core.js?v=5"></script>
   <script src="/js/job-ccew.js?v=1"></script>
-  <script src="/js/job-tasks.js?v=3"></script>
-  <script src="/js/job-quick-bar.js?v=9"></script>
-  <script src="/js/share-with-client.js?v=1"></script>
+  <script src="/js/job-tasks.js?v=4"></script>
+  <script src="/js/job-quick-bar.js?v=11"></script>
+  <script src="/js/share-with-client.js?v=2"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
   <script src="/js/electrical-symbols.js?v=4"></script>
@@ -79,7 +79,7 @@
     function withJobTime(fn) {
       if (window.initJobTime) return fn();
       const s = document.createElement('script');
-      s.src = '/js/job-time.js?v=5';
+      s.src = '/js/job-time.js?v=6';
       s.onload = fn;
       s.onerror = () => showToast('Could not load the Time tab. Check the connection and try again.', { error: true });
       document.head.appendChild(s);
@@ -151,7 +151,7 @@
       const [centreCols, liCols] = await Promise.all([costCentreColumns(), lineItemColumns()]);
       const { data: project, error } = await supabaseClient
         .from('projects')
-        .select(`*, cost_centres(${centreCols}, invoices(*), invoice_claims(*, invoices(id, invoice_number, invoice_token, sent_at, created_at, paid_at, xero_invoice_id)), credit_note_claims(*), cost_centre_line_items(${liCols}, rate_tier_id, prebuild_group_id, prebuild_client_description, prebuild_base_quantity), cost_centre_photo_groups(*)),
+        .select(`*, next_step_person, cost_centres(${centreCols}, invoices(*), invoice_claims(*, invoices(id, invoice_number, invoice_token, sent_at, created_at, paid_at, xero_invoice_id)), credit_note_claims(*), cost_centre_line_items(${liCols}, rate_tier_id, prebuild_group_id, prebuild_client_description, prebuild_base_quantity), cost_centre_photo_groups(*)),
           payment_milestones(*)`)
         .eq('id', projectId)
         .single();
@@ -3212,7 +3212,7 @@
         // ----- step 4: scope of works -----
         renderEditSowDocList();
         // Pictures of your system: its own file, saves itself, and the PDF is remade once the changes settle
-        loadJsOnce('/js/quote-pictures.js?v=4', () => typeof mountQuotePictures === 'function').then(() => mountQuotePictures({ el: document.getElementById('quote-pictures'), project, onSettled: () => { if ((project.cost_centres || []).some(c => Number(c.quoted_amount) > 0)) autoGenerateQuotePdf(project); } }))
+        loadJsOnce('/js/quote-pictures.js?v=5', () => typeof mountQuotePictures === 'function').then(() => mountQuotePictures({ el: document.getElementById('quote-pictures'), project, onSettled: () => { if ((project.cost_centres || []).some(c => Number(c.quoted_amount) > 0)) autoGenerateQuotePdf(project); } }))
           .catch(() => say('quote-pictures', '<div class="error-box">The pictures box did not load. Refresh the page.</div>'));
         wireScopeTools(project);
         renderCustomerGets();
@@ -3369,6 +3369,7 @@
         <div class="job-head"><div class="job-head-main">
         <div class="job-title"><h1>${project.job_number ? `<span class="job-no">J${escapeHtml(String(project.job_number))} </span>` : ''}${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
         <p class="subtitle job-line${project.job_number && !editMode ? ' for-job' : ''}">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
+        ${project.alternative_of ? '' : '<div id="job-assigned" style="min-height:35px"></div>'}
         ${!editMode ? '<div id="job-quick-bar"></div>' : '' /* js/job-quick-bar.js, phones only */}
         ${isFrozenQuote && project.approved_at ? `<p class="subtitle" style="margin-top:2px;">Approved ${new Date(project.approved_at).toLocaleDateString('en-AU')}${project.approval_note ? ' - ' + escapeHtml(project.approval_note) : ' - approved online by the client'}${project.approval_email_thread_id ? ` &middot; <a class="link-quiet" href="/inbox.html?thread=${project.approval_email_thread_id}">View the email</a>` : ''}</p>` : ''}
         ${!project.job_number && project.status === 'declined' ? `<div class="error-box" style="margin:6px 0 12px;">${approvalProofHtml(project)}${pricingVisible ? (project.expired ? ' <button type="button" class="secondary vu-extend" data-key="quote" style="font-size:12px; padding:4px 10px; margin-left:6px;">Extend...</button>' : ' <button type="button" class="secondary" id="quote-reopen-btn" style="font-size:12px; padding:4px 10px; margin-left:6px;">Reopen quote</button>') : ''}</div>` : ''}
@@ -3914,7 +3915,13 @@
         if (btn) btn.click();
       };
 
-      const jobActivityLog = renderJobActivityLogCapped(project.id, 'job-activity-log', 'job-activity-title');
+      let jobActivityLog = renderJobActivityLogCapped(project.id, 'job-activity-log', 'job-activity-title');
+      // who has the next step (item 225). An option on another quote (item 133) goes with that quote.
+      if (!project.alternative_of) loadJsOnce('/js/assigned-to.js?v=1', () => typeof mountAssigned === 'function').then(() => mountAssigned(document.getElementById('job-assigned'), {
+        project, canAssign: pricingVisible,
+        // the note is in the feed and the log: both read again, on the tab that is open
+        onChanged: () => { jobActivityLog = renderJobActivityLogCapped(project.id, 'job-activity-log', 'job-activity-title'); tabStrip.querySelector('.settings-tab.active').click(); },
+      })).catch(err => console.error('Assigned to:', err.message));
 
       // Wired before the edit mode return below: the Details tab shows this tick in Edit stages too,
       // and it saves on its own, not with Save changes.
@@ -4196,7 +4203,7 @@
       if (document.getElementById('panel-quote')) wireQuoteSteps(project);
       if (document.getElementById('client-due-card') && project.portal_requested_at) loadJsOnce('/js/client-due.js?v=1', () => typeof initClientDue === 'function').then(() => initClientDue(project)); // item 74
       if (document.getElementById('referral-chip') && (project.referrer_client_id || project.lead_id)) loadJsOnce('/js/referral-chip.js?v=3', () => typeof initReferralChip === 'function').then(() => initReferralChip(project)); // item 74b
-      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=8', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
+      if (document.getElementById('site-reports-mount')) loadJsOnce('/js/site-reports-list.js?v=9', () => typeof renderSiteReportsCard === 'function').then(() => renderSiteReportsCard(project, document.getElementById('site-reports-mount'))).catch(() => {}); // item 151
       if (project.job_number && pricingVisible) loadJsOnce('/js/job-ready-pill.js?v=4', () => window.jobReadyPill).then(() => jobReadyPill(project)).catch(console.error); // item 218
       if (document.getElementById('booking-notes-banner')) loadJsOnce('/js/booking-notes-banner.js?v=1', () => typeof initBookingNotesBanner === 'function').then(() => initBookingNotesBanner(project)).catch(() => {}); // booking notes on the Summary
       if (document.getElementById('job-window-card')) loadJsOnce('/js/job-window.js?v=5', () => typeof initJobWindow === 'function').then(() => initJobWindow(project)); // item 92
@@ -6388,6 +6395,7 @@
         await supabaseClient.auth.signOut();
         window.location.href = '/login.html';
       });
+      loadJsOnce('/js/assigned-to.js?v=1', () => typeof mountAssigned === 'function').then(() => assignStaff()).catch(() => {}); // beside the job, so the name is there with it
       const [project, myRole] = await Promise.all([loadProject(), getMyRole(), jobTilesReady()]);
       if (project) render(project, isPricingRole(myRole));
       if (project && isPricingRole(myRole)) sendSm8DepositsToXero(project);

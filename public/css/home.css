@@ -1,6 +1,7 @@
-/* Home (home.html). On a laptop: three columns, as style.css lays them out. On a phone (900px and
-   under, item 180): one column of slim tiles that open (css/tiles.css, js/home-tiles.js), and one card for the job
-   the person is clocked in to. */
+/* Home (home.html). On a computer (item 225): three columns that fill the window and never scroll the page. Each
+   tile scrolls inside itself, its heading staying put, and the grips between them change the heights
+   (js/home-size.js). On a phone (900px and under, item 180): one column of slim tiles that open (css/tiles.css,
+   js/home-tiles.js), and one card for the job the person is clocked in to. */
 .action-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .action-item:last-child { border-bottom: none; }
 
@@ -14,14 +15,15 @@ a.sched-item:hover .sched-what { color: var(--accent); }
 .sched-what { overflow-wrap: anywhere; }
 
 /* Shortcuts */
-.home-shorts-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-#edit-quick-nav-btn { font-size: 12px; padding: 6px 10px; }
-#gear-arrived-btn { width: 100%; margin-bottom: 10px; }
-.quick-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.home-shorts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } /* Gear arrived and Edit, the shortcuts under them */
+.home-shorts .quick-nav { grid-column: 1 / -1; }
+#edit-quick-nav-btn { font-size: 12px; padding: 6px 12px; }
+#gear-arrived-btn { width: 100%; margin: 0; }
+.quick-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 .quick-nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 6px; text-decoration: none; color: var(--text); font-weight: 600; font-size: 13px; text-align: center; }
 .quick-nav a:hover { border-color: var(--accent); }
 .quick-nav .icon { font-size: 20px; }
-#daily-quote { margin: 0 0 12px; font-size: 13px; }
+#daily-quote { margin: 0; font-size: 13px; }
 
 /* The clock */
 .home-clock { text-align: right; }
@@ -30,11 +32,47 @@ a.sched-item:hover .sched-what { color: var(--accent); }
 #clocked-into-line { margin-top: 6px; font-size: 13px; }
 #clock-activity-row { margin-top: 6px; min-width: min(280px, 100%); }
 
-/* Needs attention */
-.ha-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
-.ha-head h3 { font-size: 13px; margin: 16px 0 4px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-.ha-view { font-size: 12px; }
-.action-item > span:first-child { flex: 1; min-width: 0; }
+/* Needs attention (js/home-steps.js): a line is a badge, the words and its buttons, always --row high */
+.action-item > span:first-child { flex: 1; min-width: 0; } /* Waiting on us */
+#waiting-card .action-item .subtitle { margin: 0; }
+#action-items { --row: 62px; }
+.na-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; font-size: 13px; line-height: 20px; font-weight: 700; }
+.na-head small { font-size: 12px; font-weight: 400; color: var(--muted); }
+#action-items > .na-head:first-child { margin-top: 0; }
+.na-row { position: relative; display: flex; align-items: center; gap: 8px; height: var(--row); border-bottom: 1px solid var(--border); transition: opacity .2s, transform .2s; }
+.na-row.gone { opacity: 0; transform: translateX(24px); }
+.na-days { flex: none; width: 54px; padding: 3px 0; border-radius: 6px; background: var(--border); color: var(--text); text-align: center; font-size: 11px; line-height: 15px; font-weight: 700; }
+.na-days.late { background: #c9353a; color: #fff; }
+.na-words { flex: 1; min-width: 0; color: var(--text); text-decoration: none; }
+.na-words::after { content: ''; position: absolute; inset: 0; } /* the whole line is the tap, its buttons over it */
+.na-words b, .na-words small { display: block; overflow: hidden; }
+.na-words b { font-size: 13px; line-height: 17px; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.na-words small { font-size: 12px; line-height: 16px; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .na-row:hover .na-words b, a.na-line:hover, summary.na-line:hover { color: var(--link); } }
+.na-row.done b { text-decoration: line-through; color: var(--muted); }
+.na-row :is(button, .btn) { position: relative; z-index: 1; flex: none; justify-content: center; margin: 0; height: 44px; min-width: 56px; padding: 0 10px; font-size: 13px; }
+.na-row .na-assign { flex-direction: column; gap: 1px; width: 48px; min-width: 48px; padding: 0; font-size: 10px; line-height: 1.1; }
+.na-assign::before { content: '\1F464'; font-size: 16px; line-height: 1; }
+.na-tick .tk-box { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.na-tick:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.na-row.done .na-tick { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.na-list { max-height: calc(3.5 * var(--row)); overflow-y: auto; }
+.na-held { margin: 0; padding: 7px 0 0; font-size: 12px; color: var(--muted); }
+.na-held .late { color: var(--red); font-weight: 700; }
+.na-none, .na-fail { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.na-none::before { content: '\2713'; margin-right: 6px; color: var(--green); font-weight: 700; }
+.na-fail { color: var(--red); }
+.na-fail button { margin-left: 6px; }
+.na-line { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 0; box-sizing: border-box; border-bottom: 1px solid var(--border); color: var(--text); font-size: 13px; line-height: 17px; text-decoration: none; }
+.na-line > span:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.na-line .ht-count { flex: none; }
+.na-line i { flex: none; width: 10px; text-align: center; font-style: normal; color: var(--muted); }
+.na-line i::before { content: '\203A'; }
+summary.na-line { cursor: pointer; list-style: none; }
+summary.na-line::-webkit-details-marker { display: none; }
+summary.na-line i::before { content: '\25BE'; }
+[open] > summary.na-line i::before { content: '\25B4'; }
+.na-office details > a { padding-left: 12px; color: var(--muted); }
 
 /* Tags to answer (js/home-tags.js): the oldest three, side by side on a laptop; More scrolls inside the box */
 #home-tags:empty { display: none; }
@@ -64,7 +102,7 @@ a.sched-item:hover .sched-what { color: var(--accent); }
 .tg-form .tg-none { background: none; border: 0; color: var(--link); text-decoration: underline; font-weight: 400; font-size: 13px; padding: 6px 0; grid-column: 1 / -1; justify-self: start; }
 .tg-msg:empty { display: none; }
 .tg-msg { grid-column: 1 / -1; font-size: 13px; color: var(--red); }
-@media (prefers-reduced-motion: reduce) { .tg-row { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tg-row, .na-row, .home-grip::before { transition: none; } }
 
 /* Company feed: room above each comment (the rest of its look is in js/feed.js) */
 .feed-comment { padding-top: 8px; }
@@ -76,9 +114,66 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   #home-clock .ss-row small { max-width: 200px; }
   #home-clock .ss-head { margin-top: 8px; padding-top: 6px; text-align: right; }
   .home-phone { display: none !important; }
-  .ha-group:first-child h3 { margin-top: 6px; }
-  .ha-group:not(:last-child) .action-item:last-child { border-bottom: 1px solid var(--border); }
+
+  /* the columns: 30, 34 and 36 parts wide. One too short for the smallest size of its tiles scrolls */
+  .home .page-cols { padding-bottom: 12px; }
+  .home .page-col { flex: 30 1 0; display: flex; flex-direction: column; padding-bottom: 0; }
+  .home .page-col:nth-child(2) { flex-grow: 34; }
+  .home .page-col:nth-child(3) { flex-grow: 36; }
+  .home .page-col > * { flex: none; order: 0 !important; } /* a phone's own order (js/home-tiles.js) is not for here */
+  .home .page-col > :is(#job-today, .home-shorts, #daily-quote) { margin-bottom: 12px; }
+
+  /* a tile: the heading stays, the list under it scrolls */
+  .home .page-col > .card { display: flex; flex-direction: column; margin: 0; padding: 12px 14px; overflow: hidden; }
+  .home .page-col > .card h2 { flex: none; }
+  .te-tile > .ht-body { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+  .home :is(.page-col, #my-schedule-list, #feed-list, #action-items, .na-list, .wou-rows), [data-tile="link"] > .ht-body { overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+  #feed-composer { flex: none; }
+  #feed-list { padding: 0 6px 56px 0; } /* the last post clears the floating Ask AI button */
+  #my-link-card > div:first-child { position: sticky; top: 0; z-index: 1; background: var(--surface); padding-bottom: 4px; }
+
+  /* heights. --h: this tile's part of the room it shares, once a grip has been moved (js/home-size.js) */
+  .home [data-tile="schedule"] { flex: var(--h, 1) 1 0; min-height: 128px; }
+  .home [data-tile="link"] { flex: 0 1 auto; min-height: 128px; }
+  .home #waiting-card { flex: none; min-height: 98px; max-height: max(33.33%, 150px); }
+  .home #waiting-card:has(.action-item ~ .action-item) { min-height: 136px; }
+  .home [data-tile="attention"] { flex: var(--h, 1) 1 0; min-height: 170px; }
+  .home [data-tile="feed"] { flex: 1 1 0; min-height: 0; }
+  .home .sized:is([data-tile="link"], #waiting-card) { flex: var(--h) 1 0; max-height: max-content; }
+
+  /* the grip in the gap between two tiles */
+  .home-grip { position: relative; height: 12px; display: grid; place-items: center; cursor: row-resize; touch-action: none; outline: 0; }
+  .home-grip::before { content: ''; width: 44px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .45; transition: transform .15s, opacity .15s, background .15s, box-shadow .15s; }
+  .home-grip::after { content: ''; position: absolute; inset: -3px 0; }
+  .home-grip:is(:hover, :focus-visible, .on)::before { background: var(--accent); opacity: 1; transform: scaleX(1.25); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+  [style*="display: none"] + .home-grip, [style*="display:none"] + .home-grip, .home-grip:has(+ [style*="display: none"]), .home-grip:has(+ [style*="display:none"]) { display: none; }
+
+  /* Needs attention: every group shows in full while there is room, then all but To book go down to --show
+     lines, then To book does, and only a tile too short even for that scrolls itself */
+  #action-items { flex: 1 1 auto; display: flex; flex-direction: column; }
+  #action-items > * { flex: none; }
+  #action-items > .na-list { flex: 0 1000 auto; min-height: calc(var(--show) * var(--row)); max-height: none; }
+  /* and a taller tile, dragged or on a big screen, gives its extra height to To book first */
+  .home [data-tile="attention"] { container-type: size; }
+  #action-items > .na-list.first { flex-shrink: 1; min-height: min(var(--all) * var(--row), max(var(--show) * var(--row), 100cqh - 170px)); }
+  .na-line { min-height: 34px; }
+
+  /* Waiting on us */
+  #waiting-card .action-item { font-size: 13px; line-height: 17px; }
+
+  /* the shortcuts and My link: no taller than they need, so My schedule has the room */
+  .quick-nav { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .quick-nav a { padding: 6px 4px; gap: 2px; font-size: 12px; line-height: 16px; }
+  #my-link-card strong { font-size: 13px; }
 }
+@media (min-width: 1201px) { /* room for the words on one line, and Assign beside Book */
+  #action-items { --row: 47px; }
+  .na-words b { display: block; white-space: nowrap; text-overflow: ellipsis; }
+  .na-row :is(button, .btn) { height: 34px; min-height: 0; padding: 0 12px; }
+  .na-row .na-assign { flex-direction: row; width: auto; min-width: 0; font-size: 13px; }
+  .na-assign::before { content: none; }
+}
+@media (pointer: coarse) and (min-width: 901px) { .home-grip::after { inset: -10px 0; } } /* a finger on a tablet */
 
 @media (max-width: 900px) {
   .home-laptop { display: none !important; }
@@ -87,12 +182,11 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   .home .page-head { display: block; margin-bottom: 10px; }
   .home .page-cols { display: flex; flex-direction: column; gap: 8px; }
   .home .page-col { display: contents; }
-  .home .page-cols .card, .quick-nav, #daily-quote { margin: 0; }
-  .home-shorts { display: grid; grid-template-columns: minmax(0, 1fr) 48px; gap: 8px; order: 1; } /* Gear arrived and the pencil, the tiles under them */
-  .home-shorts-head { display: contents; }
-  #gear-arrived-btn { margin: 0; justify-content: center; }
-  #edit-quick-nav-btn { order: 1; padding: 0; justify-content: center; font-size: 18px; }
-  .quick-nav { order: 2; grid-column: 1 / -1; }
+  .home .page-cols .card { margin: 0; }
+  .home-grip { display: none; }
+  .home-shorts { grid-template-columns: minmax(0, 1fr) 48px; order: 1; }
+  #gear-arrived-btn { justify-content: center; }
+  #edit-quick-nav-btn { padding: 0; justify-content: center; font-size: 18px; }
   #waiting-card { order: 2; padding: 10px 14px; }
   #daily-quote { order: 90; padding: 4px 2px 0; }
 
@@ -127,23 +221,21 @@ a.sched-item:hover .sched-what { color: var(--accent); }
   /* the tiles themselves are css/tiles.css */
   .te-tile.open > .ht-head .ht-side { display: none; } /* the same button is in the tile */
 
-  /* Needs attention: each group folds with its count, and the whole row is the tap */
-  .ha-group { border-bottom: 1px solid var(--border); }
-  .ha-group:last-child { border-bottom: 0; }
-  .ha-head { align-items: center; }
-  .ha-toggle { flex: 1; background: none; color: var(--text); font-family: inherit; font-size: 14px; padding: 0; min-height: 44px; gap: 8px; }
+  /* Not done as expected folds, with its count */
+  .ha-toggle { width: 100%; background: none; color: var(--text); font-family: inherit; padding: 0; margin-top: 8px; min-height: 44px; gap: 8px; }
   .ha-toggle::after { content: '\25BE'; color: var(--muted); margin-left: auto; }
   .ha-group.open .ha-toggle::after { content: '\25B4'; }
-  .ha-items { display: none; }
-  .ha-group.open .ha-items { display: block; }
-  .te-tile .action-item { position: relative; min-height: 44px; font-size: 14px; }
-  .ha-view { font-size: 0; }
-  .ha-view::before { content: '\203A'; font-size: 22px; line-height: 1; color: var(--muted); }
-  .ha-view::after { content: ''; position: absolute; inset: 0; }
+  .ha-group:not(.open) .ha-items { display: none; }
+  .na-words b, .na-line, .ha-toggle, .na-head { font-size: 14px; }
+
+  /* Company feed: the open tile is about 60% of the screen and scrolls inside itself. --screen: what shows
+     above the keyboard (js/home-feed.js) */
+  .card.te-tile[data-tile="feed"].open { scroll-margin-bottom: 84px; } /* opened, it slides up until My link shows under it */
+  [data-tile="feed"].open > .ht-body { max-height: calc(var(--screen, 100dvh) * .6 - 50px); overflow-y: auto; }
 
   /* Waiting on us: two rows on screen, the rest one tap away */
   #waiting-card:not(.all) .action-item ~ .action-item ~ .action-item { display: none; }
-  #waiting-card .action-item { font-size: 14px; }
+  #waiting-card .action-item { min-height: 44px; font-size: 14px; }
   .wou-all { width: 100%; justify-content: center; margin-top: 8px; }
 }
 @media (max-width: 600px) { .quick-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

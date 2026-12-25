@@ -22,6 +22,13 @@ module.exports = async (page, { base, shot }) => {
     localStorage.removeItem(`teops-job-note:${id}`);
   }, [JOB, note]);
 
+  // the job is shown at a stage where its CCEW is due, whatever stage the test site has it at (nothing is saved)
+  await page.route(/\/rest\/v1\/projects\?/, async (r) => {
+    if (r.request().method() !== 'GET') { await r.continue(); return; }
+    const res = await r.fetch();
+    const body = (await res.text()).replace(/("pipeline_stage":\s*)"[^"]*"/g, '$1"client_handover"');
+    await r.fulfill({ response: res, body });
+  });
   // a laptop has four columns on one screen, the rest one line each; made phone sized and back (a tablet turned round)
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${base}/project.html?id=${JOB}`, { waitUntil: 'load' });
@@ -38,7 +45,9 @@ module.exports = async (page, { base, shot }) => {
   await filled();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForSelector('#job-latest .jl-row');
-  must(await columns() === laptop, `turned back, every card should be where it was: ${laptop} // ${await columns()}`);
+  let back = await columns(); // the cards take a moment to move
+  for (let i = 0; i < 25 && back !== laptop; i++) { await page.waitForTimeout(200); back = await columns(); }
+  must(back === laptop, `turned back, every card should be where it was: ${laptop} // ${back}`);
   await page.setViewportSize({ width: 390, height: 844 });
 
   try {
@@ -94,6 +103,19 @@ module.exports = async (page, { base, shot }) => {
     await page.click('#job-note-card [data-jn="edit"]');
     must((await line('note')) === 'Tile check wifi' || (await page.textContent('.jn-text')).startsWith('Tile check wifi'), 'the new line is on top');
     must(await isShown('[data-jn="old"]') || !note, 'Old copies has the one before');
+    await tap('note');
+    // a long note shows its first lines while closed and scrolls inside its own box, so the rows below stay close
+    await page.evaluate(async ([id, notes]) => { await supabaseClient.from('projects').update({ notes }).eq('id', id); localStorage.removeItem(`teops-job-note:${id}`); }, [JOB, Array.from({ length: 40 }, (_, i) => `Tile check line ${i + 1}`).join('\n')]);
+    await page.reload({ waitUntil: 'load' });
+    await filled();
+    must((await line('note')).includes('Tile check line 1') && (await line('note')).includes('Tile check line 2'), 'a closed note shows its first two lines');
+    await shot('phone-long-note-closed');
+    await tap('note');
+    const box = await page.$eval('.jn-text', (e) => { const h = e.clientHeight; e.scrollTop = 9999; return [h, e.scrollTop]; });
+    must(box[0] < 400 && box[1] > 100, `a long note scrolls in its own box (${box})`);
+    const gap = await page.evaluate(() => { const t = [...document.querySelectorAll('.jt-rows > .te-tile')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()); return t.slice(1).map((r, i) => Math.round(r.top - t[i].bottom)); });
+    must(gap.length > 3 && gap.every((g) => g === 6), `every row is its own box, one gap apart (${gap})`);
+    await shot('phone-long-note-open');
     await tap('note');
     await page.click('#jqb-gear');
     await page.waitForSelector('#sr-search');

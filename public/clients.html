@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=31" />
+<link rel="stylesheet" href="/css/style.css?v=32" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5/papaparse.min.js"></script>
   <style>
@@ -203,9 +203,9 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=205"></script>
+  <script src="/js/supabase-client.js?v=212"></script>
   <script src="/js/rate-cards.js?v=2"></script>
-  <script src="/js/clients-agreement.js?v=5"></script>
+  <script src="/js/clients-agreement.js?v=6"></script>
   <script src="/js/abn-search.js?v=2"></script>
   <script src="/js/client-cleanup.js?v=1"></script>
   <script src="/js/clients-jobs.js?v=1"></script>
@@ -295,7 +295,7 @@
     // --- contacts sub-form ---
     // js/clients-portal.js (the portal card, item 74) comes down on first use, like the email composer.
     const loadClientPortalJs = () => loadJsOnce('/js/clients-portal.js?v=6', () => typeof renderClientPortal === 'function');
-    const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=4', () => typeof renderClientStatement === 'function');
+    const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=5', () => typeof renderClientStatement === 'function');
 
     // gets_paperwork / gets_bookings (backlog item 140): who gets the quotes and invoices and who gets
     // the booking emails on every job for this client; a site can change that below.

@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=31" />
+<link rel="stylesheet" href="/css/style.css?v=32" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <script src="/js/show-password.js?v=1" defer></script>
 </head>
@@ -437,6 +437,7 @@
           </div>
           <button id="save-quoting-btn">Save quoting defaults</button>
           <div id="save-quoting-msg"></div>
+          <div class="card" id="bookings-card" style="margin-top:12px;"></div><!-- js/settings-bookings.js (item 225) -->
         </div>
 
         <!-- Email agent: writing style (mailboxes.writing_style, migration 20261103020000) and auto replies (company_settings.routing_reply_mode, migration 20261103010000) -->
@@ -771,8 +772,8 @@
     </div>
   </div>
 
-  <script src="/js/page-tiles.js?v=2" data-lines="/js/profile-tiles.js?v=2"></script><!-- slim tiles on a phone (item 193) -->
-  <script src="/js/supabase-client.js?v=205"></script>
+  <script src="/js/page-tiles.js?v=3" data-lines="/js/profile-tiles.js?v=2"></script><!-- slim tiles on a phone (item 193) -->
+  <script src="/js/supabase-client.js?v=212"></script>
   <script src="/js/settings-rate-cards.js?v=2"></script>
   <script src="/js/new-hire.js?v=1"></script>
   <script src="/js/staff-xero-link.js?v=1"></script>
@@ -2423,7 +2424,7 @@
       loadJsOnce('/js/settings-email-rules.js?v=1', () => typeof loadEmailRulesCard === 'function').then(() => loadEmailRulesCard()).catch(() => {});
       // Xero Mapping and connection IDs sit on an admin-only panel; the mapping loads when its tab opens
       if (myRole === 'admin') loads.push(loadUsers(), loadOnboardingDocs(), loadApiKeys(), loadXeroConnection());
-      if (isPricingRoleLocal(myRole)) loads.push(loadRateTiers(), loadJsOnce('/js/settings-inbox.js?v=1', () => typeof loadInboxSettingsCard === 'function').then(() => loadInboxSettingsCard()), loadJsOnce('/js/inspection-templates.js?v=1', () => typeof loadInspectionTemplates === 'function').then(() => loadInspectionTemplates()));
+      if (isPricingRoleLocal(myRole)) loads.push(loadRateTiers(), loadJsOnce('/js/settings-bookings.js?v=1', () => typeof loadBookingsCard === 'function').then(() => loadBookingsCard()), loadJsOnce('/js/settings-inbox.js?v=1', () => typeof loadInboxSettingsCard === 'function').then(() => loadInboxSettingsCard()), loadJsOnce('/js/inspection-templates.js?v=1', () => typeof loadInspectionTemplates === 'function').then(() => loadInspectionTemplates()));
       const results = await Promise.allSettled(loads);
       results.forEach(r => { if (r.status === 'rejected') console.error('Settings load failed', r.reason); });
     })();

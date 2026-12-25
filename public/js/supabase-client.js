@@ -413,144 +413,6 @@ async function renderPdfThumbnail(url, longEdge = 360) {
   return dataUrl;
 }
 
-// Draws markup-editor shapes (pen, arrow, box, text, plus the plan tools:
-// symbols, schedule, scale, measure, cable - coordinates in the editor's own
-// image pixels, y down) onto a PDF page as real vector graphics. Throws if
-// anything can't be drawn (e.g. text pdf-lib can't encode) so the caller can
-// fall back to flattening that page.
-// `shown` is what renderPdfPageToDataUrl returned for the page ({ width,
-// height, toPdf }): the shapes are placed on the page as it was shown and the
-// whole lot is wrapped in that one transform, so they land where they were
-// drawn even when the page's box does not start at 0,0, is cropped, or is
-// rotated. Without it the page's own media box is used as is.
-function drawShapesOnPdfPage(PDFLib, page, font, shapes, W, H, shown = null) {
-  const { rgb, LineCapStyle } = PDFLib;
-  const { width: pw, height: ph } = shown || page.getSize();
-  const k = pw / W;
-  if (shown && shown.toPdf) {
-    if (!PDFLib.concatTransformationMatrix || !PDFLib.pushGraphicsState) throw new Error('PDF editor cannot place the markup');
-    page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(...shown.toPdf));
-  }
-  try { drawShapesInPageSpace(); } finally { if (shown && shown.toPdf) page.pushOperators(PDFLib.popGraphicsState()); }
-  function drawShapesInPageSpace() {
-  const X = (x) => x * k;
-  const Y = (y) => ph - y * k;
-  const map = { X, Y, k, ph };
-  const col = (hex) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255);
-  const planLoaded = typeof scalePxPerMetre === 'function';
-  const ppm = planLoaded ? scalePxPerMetre(shapes) : null;
-
-  // One piece of text drawn "fill and outline" (a PDF text render mode),
-  // not several offset copies - so searching/selecting the PDF finds the
-  // words once. `size` is in PDF points; (x, baseline y) in PDF points.
-  const outlinedText = (text, x, y, size, hex) => {
-    const c = col(hex);
-    const outline = hex === '#000000' ? rgb(1, 1, 1) : rgb(0, 0, 0);
-    const safe = String(text).replace(/[^\x20-\x7E\xA0-\xFF]/g, '?');
-    if (PDFLib.TextRenderingMode && PDFLib.setTextRenderingMode && PDFLib.setStrokingColor && PDFLib.setLineWidth) {
-      page.pushOperators(
-        PDFLib.pushGraphicsState(),
-        PDFLib.setTextRenderingMode(PDFLib.TextRenderingMode.FillAndOutline),
-        PDFLib.setLineWidth(size * 0.07),
-        PDFLib.setStrokingColor(outline),
-      );
-      page.drawText(safe, { x, y, size, font, color: c });
-      page.pushOperators(PDFLib.popGraphicsState());
-    } else {
-      page.drawText(safe, { x, y, size, font, color: c });
-    }
-  };
-  // A centred label at an editor-pixel position.
-  const centredLabel = (text, cx, cy, sizePx, hex) => {
-    const size = sizePx * k;
-    const w = font.widthOfTextAtSize(String(text), size);
-    outlinedText(text, X(cx) - w / 2, Y(cy) - size * 0.35, size, hex);
-  };
-  const midpointOf = (points) => {
-    const half = polylineLength(points) / 2;
-    let acc = 0;
-    for (let i = 1; i < points.length; i++) {
-      const seg = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-      if (acc + seg >= half && seg > 0) {
-        const t = (half - acc) / seg;
-        return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
-      }
-      acc += seg;
-    }
-    return points[0];
-  };
-  const endTicks = (s, c, lw) => {
-    const a = Math.atan2(s.y2 - s.y1, s.x2 - s.x1) + Math.PI / 2;
-    const t = s.width * 2.5;
-    [[s.x1, s.y1], [s.x2, s.y2]].forEach(([x, y]) => {
-      page.drawLine({
-        start: { x: X(x - Math.cos(a) * t), y: Y(y - Math.sin(a) * t) }, end: { x: X(x + Math.cos(a) * t), y: Y(y + Math.sin(a) * t) },
-        thickness: lw, color: c, lineCap: LineCapStyle.Round,
-      });
-    });
-  };
-  const metresText = (px) => {
-    const m = px / ppm;
-    return `${m.toFixed(m < 10 ? 2 : 1)} m`;
-  };
-
-  for (const s of shapes) {
-    const c = col(s.colour);
-    const lw = (s.width || 4) * k;
-    if (s.type === 'pen') {
-      const pts = s.points.length === 1 ? [s.points[0], [s.points[0][0] + 0.01, s.points[0][1]]] : s.points;
-      for (let i = 1; i < pts.length; i++) {
-        page.drawLine({
-          start: { x: X(pts[i - 1][0]), y: Y(pts[i - 1][1]) }, end: { x: X(pts[i][0]), y: Y(pts[i][1]) },
-          thickness: lw, color: c, lineCap: LineCapStyle.Round,
-        });
-      }
-    } else if (s.type === 'box') {
-      const rect = {
-        x: X(Math.min(s.x1, s.x2)), y: Y(Math.max(s.y1, s.y2)),
-        width: Math.abs(s.x2 - s.x1) * k, height: Math.abs(s.y2 - s.y1) * k,
-      };
-      if (s.fill === 1) page.drawRectangle({ ...rect, color: c });
-      else if (s.fill === 2) page.drawRectangle({ ...rect, color: c, opacity: 0.35, borderColor: c, borderWidth: lw, borderOpacity: 1 });
-      else page.drawRectangle({ ...rect, borderColor: c, borderWidth: lw });
-    } else if (s.type === 'arrow') {
-      const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
-      const head = s.width * 5;
-      page.drawLine({ start: { x: X(s.x1), y: Y(s.y1) }, end: { x: X(s.x2), y: Y(s.y2) }, thickness: lw, color: c, lineCap: LineCapStyle.Round });
-      const ax = s.x2 - head * Math.cos(angle - 0.45), ay = s.y2 - head * Math.sin(angle - 0.45);
-      const bx = s.x2 - head * Math.cos(angle + 0.45), by = s.y2 - head * Math.sin(angle + 0.45);
-      // SVG paths are drawn from the top-left and y-down, same as the editor.
-      page.drawSvgPath(`M ${s.x2} ${s.y2} L ${ax} ${ay} L ${bx} ${by} Z`, { x: 0, y: ph, scale: k, color: c, borderWidth: 0 });
-    } else if (s.type === 'text') {
-      const size = Math.round(s.width * 6) * k;
-      outlinedText(s.text, X(s.x1), Y(s.y1) - size * 0.82, size, s.colour);
-    } else if (s.type === 'symbol' && planLoaded) {
-      drawSymbolPdf(PDFLib, page, font, s.symbolId, s.x1, s.y1, s.side, s.colour, Math.max(1.5, s.side * 0.06), map);
-      if (s.label) { const fs = Math.max(11, s.side * 0.42); centredLabel(s.label, s.x1 + s.side / 2, s.y1 + s.side + fs * 0.7, fs, s.colour); }
-    } else if (s.type === 'schedule' && planLoaded && s.rows) {
-      drawSchedulePdf(PDFLib, page, font, s, s.rows, map);
-    } else if ((s.type === 'scale' || s.type === 'measure') && planLoaded) {
-      page.drawLine({ start: { x: X(s.x1), y: Y(s.y1) }, end: { x: X(s.x2), y: Y(s.y2) }, thickness: lw, color: c, lineCap: LineCapStyle.Round });
-      endTicks(s, c, lw);
-      const label = s.type === 'scale' ? `Scale: ${s.metres} m` : (ppm ? metresText(Math.hypot(s.x2 - s.x1, s.y2 - s.y1)) : '?');
-      centredLabel(label, (s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2 - Math.max(14, s.width * 4), Math.max(14, s.width * 4.5), s.colour);
-    } else if (s.type === 'cable' && planLoaded) {
-      for (let i = 1; i < s.points.length; i++) {
-        page.drawLine({
-          start: { x: X(s.points[i - 1][0]), y: Y(s.points[i - 1][1]) }, end: { x: X(s.points[i][0]), y: Y(s.points[i][1]) },
-          thickness: lw, color: c, lineCap: LineCapStyle.Round, dashArray: [lw * 3, lw * 2],
-        });
-      }
-      s.points.forEach(([x, y]) => page.drawCircle({ x: X(x), y: Y(y), size: lw * 0.9, color: c }));
-      if (ppm && s.points.length > 1) {
-        const [mx, my] = midpointOf(s.points);
-        centredLabel(metresText(polylineLength(s.points)), mx, my - Math.max(12, s.width * 3.5), Math.max(13, s.width * 4), s.colour);
-      }
-    }
-  }
-  }
-}
-
 // Pinch to zoom (two fingers), ctrl/cmd + wheel and, when `dragPans` is on, a
 // one-finger or mouse drag to pan, on a scrolling `holder` whose zoomed
 // picture getEl() returns. setZoom(z) applies a level; the helper keeps the
@@ -622,378 +484,59 @@ function wirePinchZoom(holder, getEl, { getZoom, setZoom, min = 1, max = 8, drag
   return { zoomAt, zoomBy };
 }
 
-// Shared in-app PDF viewer - one place quotes, invoices, documents and signed
-// onboarding documents all show up. Pages are rendered to images (pdf.js)
-// so a PDF looks and behaves like a photo: click through the pages, zoom
-// (buttons, pinch, ctrl + wheel) and - when `opts.projectId` is given - mark
-// a page up with the same editor photos use. "Save markup" either replaces
-// the document that was opened (new file stored, its row pointed at it, the
-// old file removed) or saves a new document with a name of your choosing;
-// untouched pages are kept as they were, marked-up pages get the drawings as
-// vectors over the original page (flattened to a picture only if that fails).
-// opts: { projectId, folder, onSaved, bucket, startPage }. Falls back to the
-// browser's own PDF viewer in an iframe if pdf.js can't be loaded.
-async function openPdfViewer(path, title, opts = {}) {
-  ensureDarkOverlayStyles();
-  const overlay = document.createElement('div');
-  overlay.className = 'te-dark-overlay';
-  overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:300; display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px;';
-  overlay.innerHTML = `<p style="color:#fff;">Loading...</p>`;
-  document.body.appendChild(overlay);
-  const close = () => overlay.remove();
+// Turning the phone keeps what was in the middle of the screen in the middle: call the answer on a resize.
+function keepMiddle(holder, el, applyZoom) {
+  let at = [0.5, 0.5];
+  const middle = () => { const h = holder.getBoundingClientRect(); return [h.left + holder.clientWidth / 2, h.top + holder.clientHeight / 2]; };
+  holder.addEventListener('scroll', () => { const r = el.getBoundingClientRect(), m = middle(); at = [(m[0] - r.left) / r.width, (m[1] - r.top) / r.height]; }, { passive: true });
+  return () => {
+    const [x, y] = at;
+    applyZoom();
+    const r = el.getBoundingClientRect(), m = middle();
+    holder.scrollLeft += r.left + x * r.width - m[0];
+    holder.scrollTop += r.top + y * r.height - m[1];
+  };
+}
 
-  let signedUrl, bytes, pdf;
-  try {
-    signedUrl = await getSignedDocUrl(path, opts.bucket);
-    const [pdfjs, res] = await Promise.all([loadPdfJs(), fetch(signedUrl)]);
-    if (!res.ok) throw new Error('Could not load the PDF');
-    bytes = new Uint8Array(await res.arrayBuffer());
-    pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
-  } catch (err) {
-    // pdf.js unavailable (offline CDN, etc.) - the browser's own viewer
-    // still shows the document, just without page images or markup.
-    if (signedUrl) {
-      overlay.className = '';
-      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; z-index:300; padding:16px;';
-      overlay.innerHTML = `
-        <div class="card" style="max-width:900px; width:100%; height:90vh; display:flex; flex-direction:column; padding:0; overflow:hidden;">
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--border); flex-shrink:0;">
-            <strong>${escapeHtml(title || 'Document')}</strong>
-            <button type="button" class="secondary" id="pdf-fallback-close" style="font-size:12px; padding:6px 10px;">Close</button>
-          </div>
-          <iframe src="${signedUrl}" style="flex:1; width:100%; border:none;"></iframe>
-        </div>`;
-      overlay.querySelector('#pdf-fallback-close').addEventListener('click', close);
-      overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
-    } else {
-      overlay.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div><button type="button" id="pdf-err-close">Close</button>`;
-      overlay.querySelector('#pdf-err-close').addEventListener('click', close);
-    }
-    return;
-  }
-
-  const pageCount = pdf.numPages;
-  const canMarkup = !!opts.projectId;
-  // Page names (Lighting plan, Power plan...) live on the document's row in
-  // project_documents. A PDF with no row there (a generated quote/invoice)
-  // simply has no names and can't be renamed.
-  let docRowId = null;
-  let pageNames = [];
-  let planSummary = null; // what's already marked up on this document (see mergePlanSummary)
-  try {
-    const { data: docRow } = await supabaseClient.from('project_documents').select('id, page_names, plan_summary').eq('file_path', path).maybeSingle();
-    if (docRow) { docRowId = docRow.id; pageNames = Array.isArray(docRow.page_names) ? docRow.page_names.slice() : []; planSummary = docRow.plan_summary || null; }
-  } catch { /* names are a nicety - the viewer works without them */ }
-  const pageLabel = (i) => pageNames[i] || `Page ${i + 1}`;
-  const rendered = {};            // pageIndex -> { dataUrl, width, height }
-  const annotated = new Map();    // pageIndex -> { blob (flattened JPEG), shapes, width, height }
-  const annotatedUrls = new Map(); // pageIndex -> object URL of that blob (for display only)
-  let index = Math.min(Math.max(0, parseInt(opts.startPage, 10) || 0), pageCount - 1);
-  let zoom = 1; // 1 = the page fitted to the screen; kept while paging
-
-  async function pageImage(i) {
-    if (!rendered[i]) rendered[i] = await renderPdfPageToDataUrl(pdf, i + 1, 1800);
-    return { url: annotatedUrls.has(i) ? annotatedUrls.get(i) : rendered[i].dataUrl };
-  }
-
-  // Copies one page of this PDF into a NEW PDF, once per name given - the
-  // builder's blank electrical page becomes a Lighting, a Power and a Cable
-  // paths page, each ready to mark up. The original is untouched; the new
-  // document lands in the job's Plans folder and opens straight away.
-  function openPlanPagesDialog() {
-    const baseName = String(title || 'Plan').replace(/\.pdf$/i, '');
-    const dlg = document.createElement('div');
-    dlg.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:350; display:flex; align-items:center; justify-content:center; padding:16px;';
-    const rowHtml = (name) => `<div class="pp-row" style="display:flex; gap:6px; margin-bottom:6px;"><input class="pp-name" value="${escapeHtml(name)}" style="flex:1; margin:0;" /><button type="button" class="secondary pp-remove" style="padding:6px 10px;">&times;</button></div>`;
-    dlg.innerHTML = `
-      <div class="card" style="max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
-        <h2>Copy a page into plan pages</h2>
-        <p class="subtitle" style="margin-bottom:10px;">Makes a new PDF with one copy of the chosen page for each name below - e.g. the blank electrical page, once each for lighting, power and cable paths. The original stays as it is.</p>
-        <label style="margin-top:0;">Page to copy (1-${pageCount})</label>
-        <input id="pp-page" type="number" min="1" max="${pageCount}" value="${index + 1}" />
-        <label>One copy for each</label>
-        <div id="pp-list">${['Lighting plan', 'Power plan', 'Cable paths'].map(rowHtml).join('')}</div>
-        <button type="button" class="secondary" id="pp-add" style="font-size:12px; padding:6px 10px;">+ Add another page</button>
-        <label style="display:flex; align-items:center; gap:8px; font-weight:400;"><input type="checkbox" id="pp-title" checked style="width:auto;" /> Print the name at the top of each page</label>
-        <label>Save as</label>
-        <input id="pp-save-name" value="${escapeHtml(baseName)} - Electrical plans" />
-        <div id="pp-msg"></div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button type="button" id="pp-go">Create plan pages</button>
-          <button type="button" class="secondary" id="pp-cancel">Cancel</button>
-        </div>
-      </div>`;
-    document.body.appendChild(dlg);
-    const wireRemove = () => dlg.querySelectorAll('.pp-remove').forEach(b => { b.onclick = () => b.closest('.pp-row').remove(); });
-    wireRemove();
-    dlg.querySelector('#pp-add').addEventListener('click', () => {
-      dlg.querySelector('#pp-list').insertAdjacentHTML('beforeend', rowHtml(''));
-      wireRemove();
-    });
-    dlg.querySelector('#pp-cancel').addEventListener('click', () => dlg.remove());
-    dlg.querySelector('#pp-go').addEventListener('click', async () => {
-      const msgEl = dlg.querySelector('#pp-msg');
-      const goBtn = dlg.querySelector('#pp-go');
-      const pageNum = parseInt(dlg.querySelector('#pp-page').value, 10);
-      const names = [...dlg.querySelectorAll('.pp-name')].map(i => i.value.trim()).filter(Boolean);
-      const saveName = dlg.querySelector('#pp-save-name').value.trim();
-      if (!(pageNum >= 1 && pageNum <= pageCount)) { msgEl.innerHTML = `<div class="error-box">Pick a page between 1 and ${pageCount}.</div>`; return; }
-      if (!names.length) { msgEl.innerHTML = `<div class="error-box">Add at least one page name.</div>`; return; }
-      if (!saveName) { msgEl.innerHTML = `<div class="error-box">Give the new PDF a name.</div>`; return; }
-      goBtn.disabled = true; goBtn.textContent = 'Creating...'; msgEl.innerHTML = '';
-      try {
-        const PDFLib = await loadPdfLib();
-        const src = await PDFLib.PDFDocument.load(bytes);
-        const out = await PDFLib.PDFDocument.create();
-        const font = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
-        const printTitle = dlg.querySelector('#pp-title').checked;
-        for (const name of names) {
-          const [copy] = await out.copyPages(src, [pageNum - 1]);
-          const page = out.addPage(copy);
-          if (printTitle) {
-            const { height } = page.getSize();
-            page.drawText(name.toUpperCase().replace(/[^\x20-\x7E\xA0-\xFF]/g, '?'), { x: 28, y: height - 40, size: 20, font, color: PDFLib.rgb(0, 0, 0) });
-          }
-        }
-        const outBytes = await out.save();
-        const { data: { user } } = await supabaseClient.auth.getUser();
-        const outPath = `documents/${opts.projectId}/${Date.now()}-plan-pages.pdf`;
-        const { error: upErr } = await supabaseClient.storage.from('project-documents').upload(outPath, new Blob([outBytes], { type: 'application/pdf' }), { contentType: 'application/pdf' });
-        if (upErr) throw upErr;
-        const fileName = `${saveName.replace(/\.pdf$/i, '')}.pdf`;
-        const { error: insErr } = await supabaseClient.from('project_documents').insert({
-          project_id: opts.projectId, folder: 'Plans', file_path: outPath, file_name: fileName, mime_type: 'application/pdf', uploaded_by: user.id,
-          page_names: names,
-        });
-        if (insErr) throw insErr;
-        dlg.remove();
-        annotatedUrls.forEach(u => URL.revokeObjectURL(u));
-        close();
-        if (opts.onSaved) opts.onSaved();
-        openPdfViewer(outPath, fileName, { ...opts, folder: 'Plans' });
-      } catch (err) {
-        msgEl.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
-        goBtn.disabled = false; goBtn.textContent = 'Create plan pages';
-      }
-    });
-  }
-
-  async function render() {
-    overlay.innerHTML = `
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center; color:#fff; width:100%;">
-        <strong style="margin-right:8px;">${escapeHtml(title || 'Document')}</strong>
-        ${pageCount > 1 ? `<button type="button" class="secondary" id="pv-prev" style="padding:6px 12px;">&larr;</button><span>${escapeHtml(pageLabel(index))} (${index + 1} / ${pageCount})</span><button type="button" class="secondary" id="pv-next" style="padding:6px 12px;">&rarr;</button>` : `<span>${escapeHtml(pageLabel(index))}</span>`}
-        ${docRowId ? `<button type="button" class="secondary" id="pv-rename" style="padding:6px 12px;">Rename page</button>` : ''}
-        ${canMarkup ? `<button type="button" id="pv-markup" style="padding:6px 12px;">Mark up this page</button>` : ''}
-        ${canMarkup ? `<button type="button" class="secondary" id="pv-planpages" style="padding:6px 12px;">Copy page into plan pages</button>` : ''}
-        ${canMarkup && annotated.size ? `<button type="button" id="pv-save" style="padding:6px 12px;">Save markup (${annotated.size} page${annotated.size === 1 ? '' : 's'})</button>` : ''}
-        <span style="display:inline-flex; gap:4px; align-items:center;">
-          <button type="button" class="secondary" id="pv-zoom-out" aria-label="Zoom out" style="padding:6px 12px;">&minus;</button>
-          <button type="button" class="secondary" id="pv-zoom-fit" style="padding:6px 10px; font-size:12px; min-width:52px;">${Math.round(zoom * 100)}%</button>
-          <button type="button" class="secondary" id="pv-zoom-in" aria-label="Zoom in" style="padding:6px 12px;">+</button>
-        </span>
-        <a id="pv-download" class="link-quiet" href="${signedUrl}" target="_blank" style="color:#fff; font-size:13px;">Download original</a>
-        <button type="button" class="secondary" id="pv-close" style="padding:6px 12px;">Close</button>
-      </div>
-      ${pageCount > 1 && pageNames.some(Boolean) ? `<div style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center;">${Array.from({ length: pageCount }, (_, i) => `<button type="button" class="secondary pv-tab" data-i="${i}" style="padding:5px 12px; font-size:12px; ${i === index ? 'outline:2px solid #fff;' : ''}">${escapeHtml(pageLabel(i))}</button>`).join('')}</div>` : ''}
-      <div id="pv-msg" style="color:#fca5a5; font-size:12px; min-height:14px;"></div>
-      <div id="pv-holder" style="flex:1; min-height:0; width:100%; overflow:auto; display:flex; touch-action:none; overscroll-behavior:contain; cursor:grab;">
-        <p id="pv-loading" style="color:#fff; margin:0 auto;">Rendering page...</p>
-      </div>`;
-    overlay.querySelector('#pv-close').addEventListener('click', close);
-    if (pageCount > 1) {
-      overlay.querySelector('#pv-prev').addEventListener('click', () => { index = (index - 1 + pageCount) % pageCount; render(); });
-      overlay.querySelector('#pv-next').addEventListener('click', () => { index = (index + 1) % pageCount; render(); });
-    }
-
-    const img = await pageImage(index);
-    const holder = overlay.querySelector('#pv-loading') && overlay.querySelector('#pv-loading').parentElement;
-    if (!holder) return; // navigated away / closed while rendering
-    // At 100% the page fits the space (contain); zoomed in, its width is that
-    // fitted width times the zoom and the holder scrolls. margin:auto (not
-    // justify-content) centres a small page without clipping a big one's left edge.
-    holder.innerHTML = `<img id="pv-page" src="${img.url}" draggable="false" style="max-width:100%; max-height:100%; object-fit:contain; background:#fff; border-radius:4px; align-self:flex-start; margin:0 auto; user-select:none; -webkit-user-drag:none;" />`;
-    const pageEl = holder.querySelector('#pv-page');
-    const fitWidth = () => {
-      const iw = pageEl.naturalWidth || 1, ih = pageEl.naturalHeight || 1;
-      return Math.min(holder.clientWidth, holder.clientHeight * iw / ih, iw);
-    };
-    const applyZoom = () => {
-      if (zoom <= 1) { zoom = 1; pageEl.style.width = ''; pageEl.style.maxWidth = '100%'; pageEl.style.maxHeight = '100%'; }
-      else { pageEl.style.maxWidth = 'none'; pageEl.style.maxHeight = 'none'; pageEl.style.width = `${Math.round(fitWidth() * zoom)}px`; }
-      const fitBtn = overlay.querySelector('#pv-zoom-fit');
-      if (fitBtn) fitBtn.textContent = `${Math.round(zoom * 100)}%`;
-    };
-    if (pageEl.complete && pageEl.naturalWidth) applyZoom(); else pageEl.addEventListener('load', applyZoom, { once: true });
-    const zoomer = wirePinchZoom(holder, () => pageEl, { getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 8, dragPans: true });
-    overlay.querySelector('#pv-zoom-in').addEventListener('click', () => zoomer.zoomBy(1.5));
-    overlay.querySelector('#pv-zoom-out').addEventListener('click', () => zoomer.zoomBy(1 / 1.5));
-    overlay.querySelector('#pv-zoom-fit').addEventListener('click', () => { zoom = 1; applyZoom(); });
-
-    overlay.querySelectorAll('.pv-tab').forEach(b => b.addEventListener('click', () => { index = parseInt(b.dataset.i, 10); render(); }));
-    const renameBtn = overlay.querySelector('#pv-rename');
-    if (renameBtn) renameBtn.addEventListener('click', async () => {
-      const name = window.prompt('Name for this page (e.g. Lighting plan):', pageNames[index] || '');
-      if (name === null) return;
-      const next = Array.from({ length: pageCount }, (_, i) => pageNames[i] || '');
-      next[index] = name.trim();
-      const { error: renameErr } = await supabaseClient.from('project_documents').update({ page_names: next.some(Boolean) ? next : null }).eq('id', docRowId);
-      if (renameErr) { overlay.querySelector('#pv-msg').textContent = `Could not save the name: ${renameErr.message}`; return; }
-      pageNames = next;
-      render();
-    });
-    const planBtn = overlay.querySelector('#pv-planpages');
-    if (planBtn) planBtn.addEventListener('click', openPlanPagesDialog);
-    const markupBtn = overlay.querySelector('#pv-markup');
-    if (markupBtn) {
-      markupBtn.addEventListener('click', () => {
-        // Always starts from the clean page with any earlier shapes reloaded,
-        // so a page can be edited again rather than drawn over a flattened copy.
-        const pageIndex = index;
-        const prev = annotated.get(pageIndex);
-        // Plan tools (symbol schedule, cable lengths, scale) work across a
-        // document's pages: an "all pages" schedule adds up the other
-        // marked-up pages, and a scale set on one page is offered to the rest.
-        const others = [...annotated.entries()].filter(([i]) => i !== pageIndex).map(([, a]) => a);
-        const planExtra = typeof summariseMarkup === 'function' ? {
-          otherSummaries: others.map(a => summariseMarkup(a.shapes)),
-          inheritedScale: (others.map(a => a.shapes.find(sh => sh.type === 'scale')).find(Boolean)) || null,
-        } : {};
-        planExtra.saveLabel = 'Done, back to the document';
-        openPhotoMarkup(rendered[pageIndex].dataUrl, async (blob, shapes, size) => {
-          if (annotatedUrls.has(pageIndex)) URL.revokeObjectURL(annotatedUrls.get(pageIndex));
-          annotated.set(pageIndex, { blob, shapes, width: size.width, height: size.height });
-          annotatedUrls.set(pageIndex, URL.createObjectURL(blob));
-          render();
-        }, prev ? prev.shapes : null, planExtra);
-      });
-    }
-    const saveBtn = overlay.querySelector('#pv-save');
-    if (saveBtn) saveBtn.addEventListener('click', openSaveDialog);
-  }
-
-  // Builds the marked-up PDF: untouched pages as they were, each marked-up
-  // page with its drawings laid over the ORIGINAL page as vector shapes (text
-  // stays selectable, file stays small), placed with the renderer's own
-  // page transform so they sit exactly where they were drawn. Only if that
-  // fails is the page swapped for the flattened picture.
-  async function buildMarkedUpPdf() {
-    const PDFLib = await loadPdfLib();
-    const doc = await PDFLib.PDFDocument.load(bytes);
-    const font = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
-    for (const [i, a] of annotated) {
-      if (!rendered[i]) rendered[i] = await renderPdfPageToDataUrl(pdf, i + 1, 1800);
-      const { width, height } = rendered[i];
-      const page = doc.getPage(i);
-      let drawn = false;
-      try { drawShapesOnPdfPage(PDFLib, page, font, a.shapes, a.width, a.height, rendered[i]); drawn = true; }
-      catch (shapeErr) { console.warn('Could not draw markup as vectors, flattening this page instead:', shapeErr.message); }
-      if (!drawn) {
-        const jpg = await doc.embedJpg(await a.blob.arrayBuffer());
-        doc.insertPage(i, [width, height]).drawImage(jpg, { x: 0, y: 0, width, height });
-        doc.removePage(i + 1);
-      }
-    }
-    return doc.save();
-  }
-
-  // Save markup: replace the document that was opened (keeps its name and
-  // tile; the new file is stored, the row pointed at it and the old file
-  // removed) or save a new document with a name of your choosing. Either
-  // way the saved document opens straight back up on the same page.
-  function openSaveDialog() {
-    const cleanTitle = String(title || 'Document').replace(/\.pdf$/i, '').replace(/(\s*\(marked up\)|\s*-\s*marked up(\s+\d+)?)+$/i, '').trim() || 'Document';
-    const suggested = `${cleanTitle} - marked up` === String(title || '').replace(/\.pdf$/i, '').trim() ? `${cleanTitle} - marked up 2` : `${cleanTitle} - marked up`;
-    const canReplace = !!docRowId;
-    const dlg = document.createElement('div');
-    dlg.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:350; display:flex; align-items:center; justify-content:center; padding:16px;';
-    dlg.innerHTML = `
-      <div class="card" style="max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
-        <h2>Save markup</h2>
-        <p class="subtitle" style="margin-bottom:10px;">${annotated.size} page${annotated.size === 1 ? '' : 's'} marked up. The drawings are kept as part of the PDF.</p>
-        ${canReplace ? `<label style="display:flex; align-items:flex-start; gap:8px; font-weight:400; margin-top:0;"><input type="radio" name="pv-save-how" value="replace" checked style="width:auto; margin-top:3px;" /> <span><strong>Replace this document</strong><br /><span class="subtitle">${escapeHtml(title || 'Document')} is updated in place.</span></span></label>` : ''}
-        <label style="display:flex; align-items:flex-start; gap:8px; font-weight:400; margin-top:${canReplace ? '8px' : '0'};"><input type="radio" name="pv-save-how" value="new" ${canReplace ? '' : 'checked'} style="width:auto; margin-top:3px;" /> <span><strong>Save as a new document</strong><br /><span class="subtitle">The one you opened stays as it is.</span></span></label>
-        <div id="pv-save-new" style="margin-top:8px; ${canReplace ? 'display:none;' : ''}">
-          <label>Name</label>
-          <input id="pv-save-name" value="${escapeHtml(suggested)}" />
-        </div>
-        <div id="pv-save-msg"></div>
-        <div style="margin-top:12px; display:flex; gap:8px;">
-          <button type="button" id="pv-save-go">Save</button>
-          <button type="button" class="secondary" id="pv-save-cancel">Cancel</button>
-        </div>
-      </div>`;
-    document.body.appendChild(dlg);
-    const how = () => (dlg.querySelector('input[name="pv-save-how"]:checked') || {}).value || 'new';
-    dlg.querySelectorAll('input[name="pv-save-how"]').forEach(r => r.addEventListener('change', () => { dlg.querySelector('#pv-save-new').style.display = how() === 'new' ? '' : 'none'; }));
-    dlg.querySelector('#pv-save-cancel').addEventListener('click', () => dlg.remove());
-    dlg.querySelector('#pv-save-go').addEventListener('click', async () => {
-      const msgEl = dlg.querySelector('#pv-save-msg');
-      const goBtn = dlg.querySelector('#pv-save-go');
-      const replace = how() === 'replace' && canReplace;
-      const newName = dlg.querySelector('#pv-save-name').value.trim().replace(/\.pdf$/i, '');
-      if (!replace && !newName) { msgEl.innerHTML = '<div class="error-box">Give the new document a name.</div>'; return; }
-      goBtn.disabled = true; goBtn.textContent = 'Saving...'; msgEl.innerHTML = '';
-      try {
-        const outBytes = await buildMarkedUpPdf();
-        const { data: { user } } = await supabaseClient.auth.getUser();
-        const outPath = `documents/${opts.projectId}/${Date.now()}-marked-up.pdf`;
-        const { error: upErr } = await supabaseClient.storage.from('project-documents').upload(outPath, new Blob([outBytes], { type: 'application/pdf' }), { contentType: 'application/pdf' });
-        if (upErr) throw upErr;
-        // Counts of what's now marked up, so the job/quote can export a
-        // schedule PDF later (carries forward what was already on the plan).
-        const summary = (() => {
-          if (typeof mergePlanSummary !== 'function') return planSummary;
-          const merged = mergePlanSummary(planSummary, annotated);
-          return planSummaryIsEmpty(merged) ? null : merged;
-        })();
-        const names = pageNames.some(Boolean) ? pageNames : null;
-        let savedTitle = title;
-        if (replace) {
-          const { data: updated, error: updErr } = await supabaseClient.from('project_documents')
-            .update({ file_path: outPath, page_names: names, plan_summary: summary }).eq('id', docRowId).select('id, file_name');
-          if (updErr) throw updErr;
-          if (!updated || !updated.length) throw new Error('Could not update the document. Refresh and try again.');
-          savedTitle = updated[0].file_name || title;
-          // A leftover file is harmless; the row no longer points at it.
-          await supabaseClient.storage.from('project-documents').remove([path]).catch(() => {});
-        } else {
-          savedTitle = `${newName}.pdf`;
-          const { error: insErr } = await supabaseClient.from('project_documents').insert({
-            project_id: opts.projectId, folder: opts.folder || 'Marked up', file_path: outPath,
-            file_name: savedTitle, mime_type: 'application/pdf', uploaded_by: user.id,
-            page_names: names, plan_summary: summary,
-          });
-          if (insErr) throw insErr;
-        }
-        dlg.remove();
-        annotatedUrls.forEach(u => URL.revokeObjectURL(u));
-        close();
-        if (opts.onSaved) opts.onSaved();
-        if (typeof showToast === 'function') showToast(replace ? `Saved over ${savedTitle}` : `Saved as ${savedTitle}`);
-        openPdfViewer(outPath, savedTitle, { ...opts, startPage: index });
-      } catch (err) {
-        msgEl.innerHTML = `<div class="error-box">Could not save: ${escapeHtml(err.message)}</div>`;
-        goBtn.disabled = false; goBtn.textContent = 'Save';
-      }
-    });
-  }
-
-  document.addEventListener('keydown', function onKey(e) {
-    if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
-    if (document.querySelector('.photo-markup-overlay')) return; // markup editor is on top
-    if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
-    else if (e.key === 'ArrowLeft' && pageCount > 1) { index = (index - 1 + pageCount) % pageCount; render(); }
-    else if (e.key === 'ArrowRight' && pageCount > 1) { index = (index + 1) % pageCount; render(); }
+// A drawing kept on this phone until Done has saved it, so a call, a flat battery or a wrong tap never loses it.
+// key: what is drawn on (a document's id or a file's path, with #page for a PDF). Gone after 30 days. A mark that is
+// already on the saved page carries `saved`; `sameOpen`: those are still in the caller's hands, not only on the page.
+const markupDraft = {
+  name: (key) => `teops-markup:${key}`,
+  read(key, sameOpen = false) {
+    try {
+      const d = JSON.parse(localStorage.getItem(this.name(key)) || 'null');
+      return d && Date.now() - d.at < 30 * 864e5 && (sameOpen || d.shapes.some((sh) => !sh.saved)) ? d : null;
+    } catch { return null; }
+  },
+  write(key, shapes, width) { try { localStorage.setItem(this.name(key), JSON.stringify({ at: Date.now(), width, shapes })); } catch { /* the phone is full: the drawing is still on screen */ } },
+  move(from, to) { const d = from !== to && this.read(from, true); if (d) { this.write(to, d.shapes, d.width); this.clear(from); } },
+  clear(key) { try { localStorage.removeItem(this.name(key)); } catch { /* nothing kept */ } },
+};
+// Fetches a page part's stylesheet once, and waits for it.
+function loadCssOnce(href) {
+  if (document.querySelector(`link[href="${href}"]`)) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href });
+    l.onload = ok;
+    l.onerror = () => { l.remove(); fail(new Error('Could not load part of the app.')); };
+    document.head.appendChild(l);
   });
-  render();
+}
+const markUpFiles = (src, isLoaded) => Promise.all([loadCssOnce('/css/mark-up.css?v=1'), loadJsOnce(src, isLoaded)]);
+// The one PDF viewer: quotes, invoices, documents and signed papers (js/pdf-viewer.js, fetched when it is first used).
+// opts: { projectId (can be marked up, the copy goes on this job), folder, onSaved, bucket, startPage }
+async function openPdfViewer(...args) {
+  try { await markUpFiles('/js/pdf-viewer.js?v=2', () => typeof showPdf === 'function'); }
+  catch { showToast('The PDF could not open. Check your signal and try again.', { error: true }); return; }
+  await showPdf(...args);
 }
 
 // Resizes/re-encodes an image client-side before upload, so a multi-MB
 // phone-camera photo doesn't end up stored (and later re-fetched into a
-// Chromium PDF render) at its full original size. 1920px on the long edge
-// and JPEG quality 0.82 are well past what's visible on a screen or in a
-// printed PDF, so this is a size win with no perceptible quality loss.
+// Chromium PDF render) at its full original size. 2560px on the long edge
+// and JPEG quality 0.82 keep a label or serial number readable zoomed in,
+// at a fraction of the size.
 // Falls back to the original file untouched if the browser can't decode it
 // (e.g. some HEIC variants) rather than blocking the upload.
 // The address clients see. Links for clients (quote, invoice, review, licence sharing) always use it, even if
@@ -1067,12 +610,12 @@ function autoGenerateQuotePdf(project) {
   } catch (e) { /* the Generate PDF button is still there */ }
 }
 
-// Size cap for photos of paperwork (licences, receipts, plans, scanned forms):
-// bigger than the site-photo default so small text stays readable.
+// Photos of paperwork (licences, receipts, plans, scanned forms): the same size as any photo,
+// squashed a little less so small text stays readable.
 const DOC_IMAGE_MAX = 2560;
 const DOC_IMAGE_QUALITY = 0.85;
 
-async function compressImage(file, maxDimension = 1920, quality = 0.82) {
+async function compressImage(file, maxDimension = 2560, quality = 0.82) {
   if (!file.type.startsWith('image/')) return file;
   // Re-drawing on a canvas flattens a GIF to its first frame - leave
   // animated GIFs (e.g. an animated logo or profile pic for the email
@@ -1224,7 +767,7 @@ function wireSitePhotoInput(fileInput, msgEl, { projectId, staffId, onAdded } = 
 // original file - a gallery thumbnail or a PDF cover photo never needs a
 // multi-MB source image at full resolution (confirmed one real portfolio
 // photo was 4.49MB; the same photo at width 1200/quality 70 is 341KB).
-// Client-side compressImage() above already caps uploads at 1920px/0.82,
+// Client-side compressImage() above already caps uploads at 2560px/0.82,
 // but a detailed drone photo can still land in the multiple-MB range at
 // that size - this is the second, display-time pass that actually fixes
 // it, and costs nothing extra to add since every photo in this app is
@@ -1399,733 +942,17 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
   });
   render();
   document.body.appendChild(overlay);
-  loadJsOnce('/js/photo-zoom.js?v=1', () => typeof wirePhotoZoom === 'function').then(() => {
+  loadJsOnce('/js/photo-zoom.js?v=2', () => typeof wirePhotoZoom === 'function').then(() => {
     zoom = wirePhotoZoom(overlay);
     zoom.photo();
   }).catch(() => {});
 }
 
-// Draw-on-a-photo editor: freehand pen, arrow, box and text in a few
-// colours/sizes, with undo. Hands the finished picture to `onSave(blob, shapes,
-// size)` as a JPEG plus the drawings as data - the caller decides where it goes
-// (the original is never touched here). Output is capped at 1920px on the long
-// edge, same as uploads.
-//
-// When electrical-symbols.js is also loaded it becomes a plan editor: a
-// library of electrical symbols to place, a scale (draw a line across a known
-// length), a measure tool, cable paths whose lengths come from that scale, and
-// a live schedule of the symbols and cable lengths that can be stamped onto
-// the page. `extra` (PDF viewer only): { otherSummaries, inheritedScale } -
-// summaries of the document's other marked-up pages (for an "all pages"
-// schedule) and a scale already set on one of them.
-async function openPhotoMarkup(url, onSave, initialShapes = null, extra = {}) {
-  const overlay = document.createElement('div');
-  ensureDarkOverlayStyles();
-  overlay.className = 'photo-markup-overlay te-dark-overlay';
-  overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.96); z-index:400; display:flex; flex-direction:column; align-items:center; justify-content:center; justify-content:safe center; gap:8px; padding:12px; overflow:auto;';
-  overlay.innerHTML = `<p style="color:#fff;">Loading photo...</p>`;
-  document.body.appendChild(overlay);
-
-  let bitmap;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('Could not load the photo');
-    bitmap = await createImageBitmap(await res.blob());
-  } catch (err) {
-    overlay.innerHTML = `<p style="color:#fca5a5;">${escapeHtml(err.message)}</p><button type="button" id="mk-err-close">Close</button>`;
-    overlay.querySelector('#mk-err-close').addEventListener('click', () => overlay.remove());
-    return;
-  }
-
-  const plan = typeof ELECTRICAL_SYMBOLS !== 'undefined';
-  const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
-  const W = Math.round(bitmap.width * scale);
-  const H = Math.round(bitmap.height * scale);
-  const COLOURS = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#ffffff', '#000000'];
-  const SIZES = [1, 2, 3.5];
-  const SYMBOL_SIZES = [1, 1.5, 2.2];
-  let tool = 'pen', colour = COLOURS[0], sizeIdx = 1;
-  let fillMode = 0; // boxes only: 0 outline, 1 solid fill, 2 see-through highlight
-  const FILL_LABELS = ['Outline', 'Solid fill', 'Highlight'];
-  // The PDF viewer hands the page back to itself to be saved from there, so its button says so.
-  const saveLabel = extra.saveLabel || 'Save marked-up copy';
-  // initialShapes lets a caller reopen earlier work (the PDF viewer does, so
-  // a marked-up page can be edited again as shapes, not as a flattened picture).
-  const shapes = initialShapes ? JSON.parse(JSON.stringify(initialShapes)) : [];
-  let current = null;
-  let dragging = null; // { shape, x, y } while the Move tool is dragging a shape
-  let gridMode = 0; // 0 off, 1 fine, 2 medium, 3 coarse - symbols and points snap to it
-  let exporting = false; // true while grabbing the picture, so the grid isn't baked into it
-  let selected = null; // the shape the Move tool last picked (shows resize handles)
-  let resizing = null; // { shape, orig, handle, anchor, handleOrig } while a handle is dragged
-  let cableDraft = null; // a cable path being clicked out, point by point
-  let currentSymbol = plan ? ELECTRICAL_SYMBOLS[0].id : null;
-  let circuit = ''; // label given to each symbol as it's placed (e.g. "C1")
-  let cableKind = plan ? CABLE_KINDS[0].kind : '';
-  let cableSize = plan ? CABLE_KINDS[0].def : '';
-  let customCable = ''; // a typed-in name, when "Other..." is the kind
-  const cableName = () => (cableKind === '__custom' ? customCable : cableLabel(cableKind, cableSize));
-  let allowance = 10;
-  let scheduleScope = 'page';
-  if (plan) {
-    // A scale already set on another page of this document carries over (the
-    // lighting / power / cable pages are copies of the same blank page).
-    if (extra.inheritedScale && !shapes.some(s => s.type === 'scale')) shapes.push(JSON.parse(JSON.stringify(extra.inheritedScale)));
-    const existing = shapes.find(s => s.type === 'schedule');
-    if (existing) { allowance = existing.allowance ?? allowance; scheduleScope = existing.scope || 'page'; }
-  }
-
-  const toolBtn = (id, label, extraId = '') => `<button type="button" class="secondary mk-tool" data-tool="${id}" ${extraId ? `id="${extraId}"` : ''} style="padding:6px 12px; font-size:13px;">${label}</button>`;
-  const smallInput = 'padding:5px 8px; font-size:12px; margin:0; width:auto;';
-  overlay.innerHTML = `
-    <div id="mk-tools" style="display:flex; flex-direction:column; gap:8px; align-items:center; width:100%;">
-    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;">
-      ${toolBtn('pen', 'Pen')}${toolBtn('arrow', 'Arrow')}${toolBtn('box', 'Box')}${toolBtn('text', 'Text')}${toolBtn('move', 'Move')}${toolBtn('erase', 'Delete')}
-      <button type="button" class="secondary" id="mk-fill" style="padding:6px 12px; font-size:13px;">Outline</button>
-      <span style="width:8px;"></span>
-      ${COLOURS.map(c => `<button type="button" class="mk-colour" data-c="${c}" style="width:26px; height:26px; padding:0; border-radius:50%; background:${c}; border:2px solid #fff;"></button>`).join('')}
-      <span style="width:8px;"></span>
-      ${['S', 'M', 'L'].map((l, i) => `<button type="button" class="secondary mk-size" data-i="${i}" style="padding:6px 10px; font-size:12px;">${l}</button>`).join('')}
-      <span style="width:8px;"></span>
-      <button type="button" class="secondary" id="mk-undo" style="padding:6px 12px; font-size:13px;">Undo</button>
-    </div>
-    ${plan ? `
-    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;">
-      ${toolBtn('symbol', 'Symbols', 'mk-symbols-btn')}
-      ${toolBtn('label', 'Label')}
-      ${toolBtn('scale', 'Set scale')}${toolBtn('measure', 'Measure')}${toolBtn('cable', 'Cable path')}
-      <button type="button" class="secondary" id="mk-more-btn" style="padding:6px 12px; font-size:13px;">More &#9662;</button>
-    </div>
-    <div id="mk-ctx-symbol" style="display:none; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;">
-      <span id="mk-symbol-chip" style="color:#fff; font-size:13px;"></span>
-      <button type="button" class="secondary" id="mk-change-symbol" style="padding:6px 12px; font-size:13px;">Change symbol</button>
-      <span style="color:#fff; font-size:12px;">Circuit</span><input id="mk-circuit" placeholder="e.g. C1" maxlength="20" style="${smallInput} width:70px;" />
-    </div>
-    <div id="mk-ctx-cable" style="display:none; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;">
-      <select id="mk-cable-kind" style="${smallInput}">${CABLE_KINDS.map(c => `<option>${c.kind}</option>`).join('')}<option value="__custom">Other...</option></select>
-      <select id="mk-cable-size" style="${smallInput}"></select>
-      <button type="button" id="mk-finish-cable" style="padding:6px 12px; font-size:13px; display:none;">Finish cable</button>
-    </div>
-    <div id="mk-more" style="display:none; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;">
-      <span style="color:#fff; font-size:12px;">Grid snap</span><select id="mk-grid" style="${smallInput}"><option value="0">Off</option><option value="1">Fine</option><option value="2">Medium</option><option value="3">Coarse</option></select>
-      <span style="color:#fff; font-size:12px;">Allowance</span><input id="mk-allow" type="number" min="0" max="100" value="${allowance}" style="${smallInput} width:60px;" /><span style="color:#fff; font-size:12px;">%</span>
-      <select id="mk-scope" style="${smallInput}"><option value="page">Schedule: this page</option><option value="all">Schedule: all pages</option></select>
-      <button type="button" class="secondary" id="mk-schedule" style="padding:6px 12px; font-size:13px;">Add schedule</button>
-    </div>
-    <div id="mk-counts" style="color:#cbd5e1; font-size:12px; max-width:94vw; text-align:center;"></div>` : ''}
-    </div>
-    ${plan ? `
-    <div id="mk-palette" style="display:none; position:fixed; left:0; right:0; bottom:0; max-height:62vh; overflow:auto; background:#fff; border-radius:16px 16px 0 0; padding:12px; z-index:420; box-shadow:0 -6px 24px rgba(0,0,0,0.5);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="color:#000; font-size:15px;">Pick a symbol</strong>
-        <button type="button" id="mk-palette-close" style="padding:6px 14px; font-size:13px;">Done</button>
-      </div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px;">
-        ${ELECTRICAL_SYMBOLS.map(s => `<button type="button" class="mk-sym" data-id="${s.id}" title="${s.name}" style="padding:8px 4px; background:#fff; color:#000; border:1px solid #ccc; border-radius:8px; font-size:12px; line-height:1.2;"><canvas width="96" height="96" data-id="${s.id}" style="display:block; margin:0 auto 4px; width:56px; height:56px;"></canvas>${s.name}</button>`).join('')}
-      </div>
-    </div>` : ''}
-    <div id="mk-bar" style="display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;">
-      <button type="button" class="secondary" id="mk-toggle-tools" style="padding:6px 12px; font-size:13px;">Hide tools</button>
-      <span id="mk-summary" style="color:#fff; font-size:13px; display:none;"></span>
-      <button type="button" class="secondary" id="mk-undo2" style="padding:6px 12px; font-size:13px; display:none;">Undo</button>
-      <span style="display:inline-flex; gap:4px; align-items:center;">
-        <button type="button" class="secondary" id="mk-zoom-out" aria-label="Zoom out" style="padding:6px 12px; font-size:13px;">&minus;</button>
-        <button type="button" class="secondary" id="mk-zoom-fit" style="padding:6px 10px; font-size:12px; min-width:52px;">100%</button>
-        <button type="button" class="secondary" id="mk-zoom-in" aria-label="Zoom in" style="padding:6px 12px; font-size:13px;">+</button>
-      </span>
-      <span style="color:#94a3b8; font-size:11px;">Pinch (or ctrl + scroll) to zoom, two fingers to pan</span>
-    </div>
-    <div id="mk-zoom" style="max-width:94vw; max-height:${plan ? '52vh' : '62vh'}; overflow:auto; flex-shrink:0; touch-action:none; overscroll-behavior:contain; border-radius:6px;">
-      <canvas id="mk-canvas" width="${W}" height="${H}" style="display:block; touch-action:none; cursor:crosshair;"></canvas>
-    </div>
-    <div id="mk-msg" style="color:#fca5a5; font-size:12px;"></div>
-    <div style="display:flex; gap:8px;">
-      <button type="button" id="mk-save">${escapeHtml(saveLabel)}</button>
-      <button type="button" class="secondary" id="mk-cancel">Cancel</button>
-    </div>`;
-
-  const canvas = overlay.querySelector('#mk-canvas');
-  const ctx = canvas.getContext('2d');
-  // Zoom: 100% is the page fitted to the space the canvas has; above that the
-  // canvas is shown bigger and its holder scrolls. Drawing already maps the
-  // pointer through the canvas's on-screen size, so nothing else changes.
-  const zoomHolder = overlay.querySelector('#mk-zoom');
-  let zoom = 1;
-  const fitScale = () => {
-    const maxW = Math.max(100, window.innerWidth * 0.94), maxH = Math.max(100, window.innerHeight * (plan ? 0.52 : 0.62));
-    return Math.min(1, maxW / W, maxH / H);
-  };
-  const applyZoom = () => {
-    canvas.style.width = `${Math.round(W * fitScale() * zoom)}px`;
-    overlay.querySelector('#mk-zoom-fit').textContent = `${Math.round(zoom * 100)}%`;
-  };
-  applyZoom();
-  const onResize = () => { if (document.body.contains(overlay)) applyZoom(); else window.removeEventListener('resize', onResize); };
-  window.addEventListener('resize', onResize);
-  const zoomer = wirePinchZoom(zoomHolder, () => canvas, {
-    getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 8,
-    // A second finger means zoom, not draw: drop whatever the first finger started.
-    onPinchStart: () => { current = null; dragging = null; resizing = null; pendingTap = null; redraw(); },
-  });
-  overlay.querySelector('#mk-zoom-in').addEventListener('click', () => zoomer.zoomBy(1.5));
-  overlay.querySelector('#mk-zoom-out').addEventListener('click', () => zoomer.zoomBy(1 / 1.5));
-  overlay.querySelector('#mk-zoom-fit').addEventListener('click', () => { zoom = 1; applyZoom(); });
-  let pendingTap = null; // { tool, x, y }: a tap that acts when the finger lifts, so a pinch never places anything
-  const baseWidth = () => Math.max(3, W / 300) * SIZES[sizeIdx];
-  const symbolSide = () => Math.max(22, W / 45) * SYMBOL_SIZES[sizeIdx];
-  const ppm = () => (plan ? scalePxPerMetre(shapes) : null);
-  // Grid spacing in canvas pixels: real-world steps once a scale is set
-  // (25 cm / 50 cm / 1 m), otherwise fixed fractions of the page width.
-  const gridPx = () => {
-    if (!gridMode) return 0;
-    const m = plan ? ppm() : null;
-    return m ? [0, 0.25, 0.5, 1][gridMode] * m : [0, W / 80, W / 40, W / 20][gridMode];
-  };
-  const snapPt = (x, y) => { const g = gridPx(); return g ? [Math.round(x / g) * g, Math.round(y / g) * g] : [x, y]; };
-  const fmtM = (px) => `${(px / ppm()).toFixed(px / ppm() < 10 ? 2 : 1)} m`;
-  const scheduleRows = (s) => buildSchedule(shapes, (s.scope || scheduleScope) === 'all' ? extra.otherSummaries : [], s.allowance ?? allowance);
-
-  if (plan) {
-    overlay.querySelectorAll('#mk-palette canvas').forEach(cv => {
-      drawSymbolCanvas(cv.getContext('2d'), cv.dataset.id, 8, 8, 80, '#000000', 4);
-    });
-  }
-
-  function outlinedLabel(text, x, y, size, fillColour) {
-    ctx.save();
-    ctx.font = `bold ${size}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.28;
-    ctx.strokeStyle = fillColour === '#000000' ? '#ffffff' : '#000000';
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = fillColour; ctx.fillText(text, x, y);
-    ctx.restore();
-  }
-  // Point half-way along a path, for putting a length label there.
-  function midpointOf(points) {
-    const half = polylineLength(points) / 2;
-    let acc = 0;
-    for (let i = 1; i < points.length; i++) {
-      const seg = Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-      if (acc + seg >= half && seg > 0) {
-        const t = (half - acc) / seg;
-        return [points[i - 1][0] + (points[i][0] - points[i - 1][0]) * t, points[i - 1][1] + (points[i][1] - points[i - 1][1]) * t];
-      }
-      acc += seg;
-    }
-    return points[0];
-  }
-  function endTicks(s, size) {
-    const a = Math.atan2(s.y2 - s.y1, s.x2 - s.x1) + Math.PI / 2;
-    [[s.x1, s.y1], [s.x2, s.y2]].forEach(([x, y]) => {
-      ctx.beginPath();
-      ctx.moveTo(x - Math.cos(a) * size, y - Math.sin(a) * size);
-      ctx.lineTo(x + Math.cos(a) * size, y + Math.sin(a) * size);
-      ctx.stroke();
-    });
-  }
-
-  const labelSize = (s) => Math.max(11, s.side * 0.42);
-  function drawShape(s) {
-    ctx.save();
-    ctx.strokeStyle = s.colour; ctx.fillStyle = s.colour; ctx.lineWidth = s.width;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    if (s.type === 'pen') {
-      ctx.beginPath();
-      s.points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      if (s.points.length === 1) ctx.lineTo(s.points[0][0] + 0.01, s.points[0][1]);
-      ctx.stroke();
-    } else if (s.type === 'box') {
-      if (s.fill) {
-        ctx.save();
-        ctx.globalAlpha = s.fill === 2 ? 0.35 : 1;
-        ctx.fillRect(s.x1, s.y1, s.x2 - s.x1, s.y2 - s.y1);
-        ctx.restore();
-      }
-      if (s.fill !== 1) ctx.strokeRect(s.x1, s.y1, s.x2 - s.x1, s.y2 - s.y1);
-    } else if (s.type === 'arrow') {
-      const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
-      const head = s.width * 5;
-      ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(s.x2, s.y2);
-      ctx.lineTo(s.x2 - head * Math.cos(angle - 0.45), s.y2 - head * Math.sin(angle - 0.45));
-      ctx.lineTo(s.x2 - head * Math.cos(angle + 0.45), s.y2 - head * Math.sin(angle + 0.45));
-      ctx.closePath(); ctx.fill();
-    } else if (s.type === 'text') {
-      ctx.font = `bold ${Math.round(s.width * 6)}px sans-serif`;
-      ctx.textBaseline = 'top';
-      // Outline in the opposite tone so text stays readable on any photo.
-      ctx.lineWidth = s.width * 0.8;
-      ctx.strokeStyle = s.colour === '#000000' ? '#ffffff' : '#000000';
-      ctx.strokeText(s.text, s.x1, s.y1);
-      ctx.fillText(s.text, s.x1, s.y1);
-    } else if (s.type === 'symbol') {
-      drawSymbolCanvas(ctx, s.symbolId, s.x1, s.y1, s.side, s.colour, Math.max(1.5, s.side * 0.06));
-      if (s.label) outlinedLabel(s.label, s.x1 + s.side / 2, s.y1 + s.side + labelSize(s) * 0.7, labelSize(s), s.colour);
-    } else if (s.type === 'schedule') {
-      drawScheduleCanvas(ctx, s, scheduleRows(s));
-    } else if (s.type === 'scale' || s.type === 'measure') {
-      const tick = s.width * 2.5;
-      ctx.beginPath(); ctx.moveTo(s.x1, s.y1); ctx.lineTo(s.x2, s.y2); ctx.stroke();
-      endTicks(s, tick);
-      const text = s.type === 'scale' ? `Scale: ${s.metres} m` : (ppm() ? fmtM(Math.hypot(s.x2 - s.x1, s.y2 - s.y1)) : '?');
-      outlinedLabel(text, (s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2 - Math.max(14, s.width * 4), Math.max(14, s.width * 4.5), s.colour);
-    } else if (s.type === 'cable') {
-      const pts = cableDraft === s && s.hover ? [...s.points, s.hover] : s.points;
-      ctx.setLineDash([s.width * 3, s.width * 2]);
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-      ctx.stroke();
-      ctx.setLineDash([]);
-      s.points.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, s.width * 0.9, 0, Math.PI * 2); ctx.fill(); });
-      if (pts.length > 1 && ppm()) {
-        const [mx, my] = midpointOf(pts);
-        outlinedLabel(fmtM(polylineLength(pts)), mx, my - Math.max(12, s.width * 3.5), Math.max(13, s.width * 4), s.colour);
-      }
-    }
-    ctx.restore();
-  }
-
-  function distToSeg(px, py, x1, y1, x2, y2) {
-    const dx = x2 - x1, dy = y2 - y1;
-    const len2 = dx * dx + dy * dy;
-    const t = len2 ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2)) : 0;
-    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
-  }
-  function shapeBounds(s, padded = true) {
-    let x1, y1, x2, y2;
-    if (s.points) {
-      const xs = s.points.map(p => p[0]), ys = s.points.map(p => p[1]);
-      x1 = Math.min(...xs); x2 = Math.max(...xs); y1 = Math.min(...ys); y2 = Math.max(...ys);
-    } else if (s.type === 'text') {
-      ctx.font = `bold ${Math.round(s.width * 6)}px sans-serif`;
-      x1 = s.x1; y1 = s.y1; x2 = s.x1 + ctx.measureText(s.text).width; y2 = s.y1 + s.width * 6;
-    } else if (s.type === 'symbol') {
-      x1 = s.x1; y1 = s.y1; x2 = s.x1 + s.side; y2 = s.y1 + s.side + (s.label ? labelSize(s) * 1.4 : 0);
-    } else if (s.type === 'schedule') {
-      const { width, height } = scheduleItems(s, scheduleRows(s));
-      x1 = s.x1; y1 = s.y1; x2 = s.x1 + width; y2 = s.y1 + height;
-    } else {
-      x1 = Math.min(s.x1, s.x2); x2 = Math.max(s.x1, s.x2); y1 = Math.min(s.y1, s.y2); y2 = Math.max(s.y1, s.y2);
-    }
-    const pad = padded ? Math.max((s.width || 4) * 2, 14) : 0;
-    return { x1: x1 - pad, y1: y1 - pad, x2: x2 + pad, y2: y2 + pad };
-  }
-  const isLineShape = (s) => s.type === 'arrow' || s.type === 'measure' || s.type === 'scale';
-  // Resize handles: both ends of a line/arrow/measure/scale, otherwise the
-  // four corners of the shape (TL, TR, BR, BL).
-  function handlePoints(s) {
-    if (isLineShape(s)) return [[s.x1, s.y1], [s.x2, s.y2]];
-    const b = shapeBounds(s, false);
-    return [[b.x1, b.y1], [b.x2, b.y1], [b.x2, b.y2], [b.x1, b.y2]];
-  }
-  // Dragging a corner scales the shape about the opposite corner (a box just
-  // takes the new corner; lines move the end that was grabbed).
-  function applyResize(p) {
-    const { shape: sh, orig, handle, anchor, handleOrig } = resizing;
-    if (isLineShape(sh)) {
-      if (handle === 0) { sh.x1 = p[0]; sh.y1 = p[1]; } else { sh.x2 = p[0]; sh.y2 = p[1]; }
-      return;
-    }
-    if (sh.type === 'box') { sh.x1 = anchor[0]; sh.y1 = anchor[1]; sh.x2 = p[0]; sh.y2 = p[1]; return; }
-    const d0 = Math.hypot(handleOrig[0] - anchor[0], handleOrig[1] - anchor[1]) || 1;
-    const f = Math.max(0.1, Math.hypot(p[0] - anchor[0], p[1] - anchor[1]) / d0);
-    const sc = (v, a) => a + (v - a) * f;
-    if (orig.points) sh.points = orig.points.map(([x, y]) => [sc(x, anchor[0]), sc(y, anchor[1])]);
-    else { sh.x1 = sc(orig.x1, anchor[0]); sh.y1 = sc(orig.y1, anchor[1]); }
-    if (sh.type === 'symbol' || sh.type === 'schedule') { sh.side = Math.max(8, orig.side * f); sh.width = Math.max(1.5, sh.side * 0.06); }
-    else if (sh.type === 'text') sh.width = Math.max(1, orig.width * f);
-  }
-  function moveShape(s, dx, dy) {
-    if (s.points) s.points = s.points.map(([x, y]) => [x + dx, y + dy]);
-    else {
-      s.x1 += dx; s.y1 += dy;
-      if (s.x2 !== undefined) { s.x2 += dx; s.y2 += dy; }
-    }
-  }
-  // Lines and paths are picked by how close the click is to the line itself,
-  // not by their (often huge) bounding box, so a long cable run doesn't
-  // swallow clicks meant for what's underneath it.
-  function shapeHit(s, x, y) {
-    const tol = Math.max((s.width || 4) * 2, 12);
-    if (s.points) {
-      if (s.points.length === 1) return Math.hypot(x - s.points[0][0], y - s.points[0][1]) <= tol;
-      for (let i = 1; i < s.points.length; i++) {
-        if (distToSeg(x, y, s.points[i - 1][0], s.points[i - 1][1], s.points[i][0], s.points[i][1]) <= tol) return true;
-      }
-      return false;
-    }
-    if (s.type === 'arrow' || s.type === 'measure' || s.type === 'scale') return distToSeg(x, y, s.x1, s.y1, s.x2, s.y2) <= tol;
-    const b = shapeBounds(s);
-    return x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2;
-  }
-  function shapeAt(x, y) {
-    for (let i = shapes.length - 1; i >= 0; i--) if (shapeHit(shapes[i], x, y)) return shapes[i];
-    return null;
-  }
-
-  function updateCounts() {
-    if (!plan) return;
-    const el = overlay.querySelector('#mk-counts');
-    const sum = summariseMarkup(shapes);
-    const parts = ELECTRICAL_SYMBOLS.filter(s => sum.symbols[s.id]).map(s => `${s.name} x${sum.symbols[s.id]}`);
-    const circuitParts = Object.entries(sum.circuits).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true })).map(([l, n]) => `${l} x${n}`);
-    if (circuitParts.length) parts.push(`Circuits: ${circuitParts.join(', ')}`);
-    Object.entries(sum.cables).forEach(([name, c]) => {
-      parts.push(ppm() ? `${name}: ${c.runs} run${c.runs === 1 ? '' : 's'}, ${c.metres.toFixed(1)} m` : `${name}: ${c.runs} run${c.runs === 1 ? '' : 's'} (set the scale for lengths)`);
-    });
-    el.textContent = parts.length ? `On this page: ${parts.join('  |  ')}` : (ppm() ? `Scale set. Place symbols, measure, or trace cable paths.` : 'Start with "Set scale": draw a line across something you know the length of.');
-    overlay.querySelector('#mk-schedule').textContent = shapes.some(s => s.type === 'schedule') ? 'Remove schedule' : 'Add schedule';
-    const gridSel = overlay.querySelector('#mk-grid');
-    ['Fine', 'Medium', 'Coarse'].forEach((name, i) => {
-      gridSel.options[i + 1].textContent = ppm() ? `${name} (${['25 cm', '50 cm', '1 m'][i]})` : name;
-    });
-  }
-
-  function redraw() {
-    ctx.drawImage(bitmap, 0, 0, W, H);
-    const g = gridPx();
-    if (g >= 5 && !exporting) {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(14,165,233,0.35)'; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let gx = 0; gx <= W; gx += g) { ctx.moveTo(gx, 0); ctx.lineTo(gx, H); }
-      for (let gy = 0; gy <= H; gy += g) { ctx.moveTo(0, gy); ctx.lineTo(W, gy); }
-      ctx.stroke();
-      ctx.restore();
-    }
-    shapes.forEach(drawShape);
-    if (current) drawShape(current);
-    if (cableDraft) drawShape(cableDraft);
-    if (selected && tool === 'move') {
-      const b = shapeBounds(selected);
-      const hs = Math.max(8, W / 110);
-      ctx.save();
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = Math.max(2, W / 600); ctx.setLineDash([8, 6]);
-      if (!isLineShape(selected)) ctx.strokeRect(b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1);
-      ctx.setLineDash([]);
-      handlePoints(selected).forEach(([hx, hy]) => {
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs);
-        ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
-      });
-      ctx.restore();
-    }
-    updateCounts();
-  }
-  function refreshControls() {
-    canvas.style.cursor = tool === 'move' ? 'move' : 'crosshair';
-    overlay.querySelector('#mk-fill').textContent = FILL_LABELS[fillMode];
-    overlay.querySelectorAll('.mk-tool').forEach(b => { b.style.outline = b.dataset.tool === tool ? '2px solid #fff' : 'none'; });
-    overlay.querySelectorAll('.mk-colour').forEach(b => { b.style.outline = b.dataset.c === colour ? '2px solid #38bdf8' : 'none'; b.style.outlineOffset = '2px'; });
-    overlay.querySelectorAll('.mk-size').forEach(b => { b.style.outline = parseInt(b.dataset.i) === sizeIdx ? '2px solid #fff' : 'none'; });
-    if (plan) {
-      overlay.querySelectorAll('.mk-sym').forEach(b => { b.style.outline = b.dataset.id === currentSymbol ? '3px solid #38bdf8' : 'none'; });
-      overlay.querySelector('#mk-finish-cable').style.display = cableDraft ? '' : 'none';
-      // Only the options for the tool in hand are shown, so the bar stays short.
-      overlay.querySelector('#mk-ctx-symbol').style.display = tool === 'symbol' ? 'flex' : 'none';
-      overlay.querySelector('#mk-ctx-cable').style.display = tool === 'cable' ? 'flex' : 'none';
-      const sym = ELECTRICAL_SYMBOLS.find(s => s.id === currentSymbol);
-      overlay.querySelector('#mk-symbol-chip').textContent = sym ? `Placing: ${sym.name}` : 'No symbol picked';
-    }
-    refreshSummary();
-  }
-  // Collapse the toolbars while drawing so the picture gets the screen; a
-  // one-line summary of the current tool/colour stays visible, plus Undo.
-  const TOOL_LABELS = { pen: 'Pen', arrow: 'Arrow', box: 'Box', text: 'Text', move: 'Move', erase: 'Delete', symbol: 'Symbol', label: 'Label', scale: 'Set scale', measure: 'Measure', cable: 'Cable path' };
-  let toolsHidden = false;
-  function sizeCanvas() {
-    canvas.style.maxHeight = toolsHidden ? '74vh' : (plan ? '52vh' : '62vh');
-  }
-  function refreshSummary() {
-    const s = overlay.querySelector('#mk-summary');
-    if (!s) return;
-    s.innerHTML = `${TOOL_LABELS[tool] || tool} <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${colour}; border:1px solid #fff; vertical-align:middle;"></span> ${['S', 'M', 'L'][sizeIdx]}`;
-  }
-  overlay.querySelector('#mk-toggle-tools').addEventListener('click', () => {
-    toolsHidden = !toolsHidden;
-    overlay.querySelector('#mk-tools').style.display = toolsHidden ? 'none' : 'flex';
-    overlay.querySelector('#mk-toggle-tools').textContent = toolsHidden ? 'Show tools' : 'Hide tools';
-    overlay.querySelector('#mk-summary').style.display = toolsHidden ? '' : 'none';
-    overlay.querySelector('#mk-undo2').style.display = toolsHidden ? '' : 'none';
-    sizeCanvas();
-  });
-  overlay.querySelector('#mk-undo2').addEventListener('click', () => overlay.querySelector('#mk-undo').click());
-  function setTool(t) {
-    if (cableDraft && t !== 'cable') cableDraft = null;
-    if (t !== 'move') selected = null;
-    tool = t;
-    refreshControls(); redraw();
-  }
-  // The symbol library is a bottom sheet over the picture rather than a strip
-  // above it: big enough to read on a phone, and it closes on a pick so the
-  // picture is clear again while placing.
-  const openPalette = () => { overlay.querySelector('#mk-palette').style.display = 'block'; };
-  const closePalette = () => { const p = overlay.querySelector('#mk-palette'); if (p) p.style.display = 'none'; };
-  overlay.querySelectorAll('.mk-tool').forEach(b => b.addEventListener('click', () => {
-    if (b.dataset.tool === 'symbol') openPalette(); else closePalette();
-    setTool(b.dataset.tool);
-  }));
-  overlay.querySelectorAll('.mk-colour').forEach(b => b.addEventListener('click', () => { colour = b.dataset.c; refreshControls(); }));
-  overlay.querySelectorAll('.mk-size').forEach(b => b.addEventListener('click', () => { sizeIdx = parseInt(b.dataset.i); refreshControls(); }));
-  overlay.querySelector('#mk-undo').addEventListener('click', () => {
-    if (cableDraft) { cableDraft.points.pop(); if (!cableDraft.points.length) cableDraft = null; refreshControls(); redraw(); return; }
-    shapes.pop(); selected = null; redraw();
-  });
-  overlay.querySelector('#mk-cancel').addEventListener('click', () => overlay.remove());
-
-  if (plan) {
-    overlay.querySelectorAll('.mk-sym').forEach(b => b.addEventListener('click', () => { currentSymbol = b.dataset.id; setTool('symbol'); closePalette(); }));
-    overlay.querySelector('#mk-palette-close').addEventListener('click', closePalette);
-    overlay.querySelector('#mk-change-symbol').addEventListener('click', openPalette);
-    overlay.querySelector('#mk-more-btn').addEventListener('click', () => {
-      const more = overlay.querySelector('#mk-more');
-      const show = more.style.display === 'none';
-      more.style.display = show ? 'flex' : 'none';
-      overlay.querySelector('#mk-more-btn').innerHTML = show ? 'More &#9652;' : 'More &#9662;';
-    });
-    // Cable: pick a kind, then one of that kind's sizes.
-    const kindSel = overlay.querySelector('#mk-cable-kind');
-    const sizeSel = overlay.querySelector('#mk-cable-size');
-    const fillSizes = () => {
-      const k = CABLE_KINDS.find(c => c.kind === cableKind);
-      sizeSel.style.display = k ? '' : 'none';
-      if (!k) return;
-      sizeSel.innerHTML = k.sizes.map(sz => `<option value="${sz}">${sz}${k.unit}</option>`).join('');
-      sizeSel.value = cableSize;
-    };
-    const cableChanged = () => { if (cableDraft) cableDraft.cable = cableName(); };
-    kindSel.addEventListener('change', () => {
-      if (kindSel.value === '__custom') {
-        const name = (window.prompt('Cable name (e.g. 4 core 16mm2 SDI):') || '').trim();
-        if (!name) { kindSel.value = cableKind === '__custom' ? '__custom' : cableKind; return; }
-        customCable = name; cableKind = '__custom';
-      } else {
-        cableKind = kindSel.value;
-        cableSize = CABLE_KINDS.find(c => c.kind === cableKind).def;
-      }
-      fillSizes(); cableChanged();
-    });
-    sizeSel.addEventListener('change', () => { cableSize = sizeSel.value; cableChanged(); });
-    fillSizes();
-    overlay.querySelector('#mk-circuit').addEventListener('input', (e) => { circuit = e.target.value.trim(); });
-    overlay.querySelector('#mk-grid').addEventListener('change', (e) => { gridMode = parseInt(e.target.value, 10) || 0; redraw(); });
-    overlay.querySelector('#mk-allow').addEventListener('input', (e) => {
-      allowance = Math.max(0, parseFloat(e.target.value) || 0);
-      shapes.filter(s => s.type === 'schedule').forEach(s => { s.allowance = allowance; });
-      redraw();
-    });
-    overlay.querySelector('#mk-scope').value = scheduleScope;
-    overlay.querySelector('#mk-scope').addEventListener('change', (e) => {
-      scheduleScope = e.target.value;
-      shapes.filter(s => s.type === 'schedule').forEach(s => { s.scope = scheduleScope; });
-      redraw();
-    });
-    overlay.querySelector('#mk-schedule').addEventListener('click', () => {
-      const idx = shapes.findIndex(s => s.type === 'schedule');
-      if (idx >= 0) { shapes.splice(idx, 1); redraw(); return; }
-      const side = symbolSide();
-      shapes.push({
-        type: 'schedule', colour: colour === '#ffffff' ? '#000000' : colour, side, width: Math.max(1.5, side * 0.06),
-        x1: Math.max(10, W - side * 13.5 - 20), y1: 20, allowance, scope: scheduleScope,
-      });
-      setTool('move');
-    });
-    const finishCable = () => {
-      if (!cableDraft) return;
-      if (cableDraft.points.length >= 2) {
-        delete cableDraft.hover;
-        shapes.push(cableDraft);
-      }
-      cableDraft = null;
-      refreshControls(); redraw();
-    };
-    overlay.querySelector('#mk-finish-cable').addEventListener('click', finishCable);
-    document.addEventListener('keydown', function onKey(e) {
-      if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
-      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-      if (e.key === 'Enter') finishCable();
-      else if (e.key === 'Escape' && cableDraft) { cableDraft = null; refreshControls(); redraw(); }
-    });
-    canvas.addEventListener('dblclick', () => {
-      if (tool !== 'cable' || !cableDraft) return;
-      // The two clicks of a double-click each added a point at the same spot.
-      const p = cableDraft.points;
-      if (p.length > 1 && Math.hypot(p[p.length - 1][0] - p[p.length - 2][0], p[p.length - 1][1] - p[p.length - 2][1]) < 6) p.pop();
-      finishCable();
-    });
-    refreshControls();
-  }
-
-  const pos = (e) => {
-    const r = canvas.getBoundingClientRect();
-    return [(e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height)];
-  };
-  overlay.querySelector('#mk-fill').addEventListener('click', () => { fillMode = (fillMode + 1) % 3; setTool('box'); });
-  canvas.addEventListener('pointerdown', (e) => {
-    const [rx, ry] = pos(e);
-    // Everything except freehand drawing and picking/dragging snaps to the grid.
-    const [x, y] = (tool === 'pen' || tool === 'move' || tool === 'erase' || tool === 'label') ? [rx, ry] : snapPt(rx, ry);
-    if (tool === 'label') {
-      const hit = shapeAt(x, y);
-      if (hit && hit.type === 'symbol') {
-        const text = window.prompt('Circuit / label for this symbol (blank to remove):', hit.label || circuit);
-        if (text !== null) { if (text.trim()) hit.label = text.trim(); else delete hit.label; redraw(); }
-      }
-      return;
-    }
-    if (tool === 'move') {
-      // A corner/end handle of the selected shape resizes it...
-      if (selected) {
-        const hs = handlePoints(selected);
-        const reach = Math.max(14, W / 70);
-        const idx = hs.findIndex(([hx, hy]) => Math.hypot(x - hx, y - hy) <= reach);
-        if (idx >= 0) {
-          canvas.setPointerCapture(e.pointerId);
-          resizing = {
-            shape: selected, orig: JSON.parse(JSON.stringify(selected)), handle: idx,
-            anchor: isLineShape(selected) ? null : hs[(idx + 2) % 4], handleOrig: hs[idx],
-          };
-          return;
-        }
-      }
-      // ...anything else picks a shape (and drags it), or clears the selection.
-      const hit = shapeAt(x, y);
-      selected = hit;
-      if (!hit) { redraw(); return; }
-      canvas.setPointerCapture(e.pointerId);
-      dragging = { shape: hit, x0: x, y0: y, orig: JSON.parse(JSON.stringify(hit)) };
-      redraw();
-      return;
-    }
-    // Taps (delete, place a symbol, add a cable point) act when the finger
-    // lifts, so two fingers landing to zoom never delete or place anything.
-    if (tool === 'erase' || tool === 'symbol' || tool === 'cable') {
-      if (tool === 'cable' && !ppm()) { window.alert('Set the scale first (use "Set scale" on something you know the length of) so cable lengths can be measured.'); return; }
-      pendingTap = { tool, x, y };
-      return;
-    }
-    if (tool === 'text') {
-      const text = window.prompt('Text to add:');
-      if (text && text.trim()) {
-        shapes.push({ type: 'text', colour, width: baseWidth(), x1: x, y1: y, text: text.trim() });
-        // Straight into Move so the text can be dragged to the right spot.
-        setTool('move');
-      }
-      return;
-    }
-    canvas.setPointerCapture(e.pointerId);
-    current = tool === 'pen'
-      ? { type: 'pen', colour, width: baseWidth(), points: [[x, y]] }
-      : { type: tool, colour: tool === 'scale' ? '#0ea5e9' : colour, width: baseWidth(), x1: x, y1: y, x2: x, y2: y, ...(tool === 'box' ? { fill: fillMode } : {}) };
-    redraw();
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    const [rx, ry] = pos(e);
-    if (resizing) { applyResize([rx, ry]); redraw(); return; }
-    if (dragging) {
-      // Always re-applied from where the shape started, so snapping to the
-      // grid doesn't accumulate rounding as the pointer moves.
-      const sh = dragging.shape;
-      Object.assign(sh, JSON.parse(JSON.stringify(dragging.orig)));
-      moveShape(sh, rx - dragging.x0, ry - dragging.y0);
-      if (gridPx()) {
-        const anchor = sh.type === 'symbol' ? [sh.x1 + sh.side / 2, sh.y1 + sh.side / 2] : (sh.points ? sh.points[0] : [sh.x1, sh.y1]);
-        const [ax, ay] = snapPt(anchor[0], anchor[1]);
-        moveShape(sh, ax - anchor[0], ay - anchor[1]);
-      }
-      redraw();
-      return;
-    }
-    const [x, y] = (current && current.type === 'pen') ? [rx, ry] : snapPt(rx, ry);
-    if (cableDraft) { cableDraft.hover = [x, y]; redraw(); return; }
-    if (!current) return;
-    if (current.type === 'pen') current.points.push([x, y]);
-    else { current.x2 = x; current.y2 = y; }
-    redraw();
-  });
-  // Double-click a piece of text (Move tool) to change what it says.
-  canvas.addEventListener('dblclick', (e) => {
-    if (tool !== 'move') return;
-    const [x, y] = pos(e);
-    const hit = shapeAt(x, y);
-    if (hit && hit.type === 'text') {
-      const text = window.prompt('Edit text:', hit.text);
-      if (text && text.trim()) hit.text = text.trim();
-      redraw();
-    } else if (hit && hit.type === 'symbol') {
-      const text = window.prompt('Circuit / label for this symbol (blank to remove):', hit.label || '');
-      if (text !== null) { if (text.trim()) hit.label = text.trim(); else delete hit.label; redraw(); }
-    }
-  });
-  const finish = () => {
-    if (pendingTap) {
-      const { tool: t, x, y } = pendingTap;
-      pendingTap = null;
-      if (t === 'erase') {
-        const hit = shapeAt(x, y);
-        if (hit) { shapes.splice(shapes.indexOf(hit), 1); redraw(); }
-      } else if (t === 'symbol') {
-        const side = symbolSide();
-        shapes.push({ type: 'symbol', symbolId: currentSymbol, colour, side, width: Math.max(1.5, side * 0.06), x1: x - side / 2, y1: y - side / 2, ...(circuit ? { label: circuit } : {}) });
-        redraw();
-      } else if (t === 'cable') {
-        if (!cableDraft) cableDraft = { type: 'cable', colour, width: baseWidth(), cable: cableName(), points: [[x, y]] };
-        else cableDraft.points.push([x, y]);
-        refreshControls(); redraw();
-      }
-      return;
-    }
-    if (resizing) { resizing = null; redraw(); return; }
-    if (dragging) { dragging = null; redraw(); return; }
-    if (!current) return;
-    const s = current;
-    current = null;
-    if (s.type === 'scale' || s.type === 'measure') {
-      if (Math.hypot(s.x2 - s.x1, s.y2 - s.y1) < 8) { redraw(); return; }
-      if (s.type === 'scale') {
-        const metres = parseFloat(window.prompt('How long is that line in real life, in metres?'));
-        if (!(metres > 0)) { redraw(); return; }
-        s.metres = metres;
-        for (let i = shapes.length - 1; i >= 0; i--) if (shapes[i].type === 'scale') shapes.splice(i, 1);
-        shapes.push(s);
-        setTool('measure');
-        return;
-      }
-      if (!ppm()) { window.alert('Set the scale first.'); redraw(); return; }
-    }
-    shapes.push(s);
-    redraw();
-  };
-  canvas.addEventListener('pointerup', finish);
-  canvas.addEventListener('pointercancel', () => { pendingTap = null; finish(); });
-
-  overlay.querySelector('#mk-save').addEventListener('click', async () => {
-    const saveBtn = overlay.querySelector('#mk-save');
-    const msgEl = overlay.querySelector('#mk-msg');
-    saveBtn.disabled = true; saveBtn.textContent = 'Saving...'; msgEl.textContent = '';
-    try {
-      cableDraft = null; dragging = null; current = null; selected = null; resizing = null;
-      exporting = true; redraw();
-      const blobPromise = new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-      exporting = false; redraw();
-      const blob = await blobPromise;
-      if (!blob) throw new Error('Could not export the picture');
-      // Schedules carry the rows they showed when saved, so the PDF export
-      // doesn't need the other pages' data to draw them.
-      const out = JSON.parse(JSON.stringify(shapes));
-      if (plan) out.forEach(s => { if (s.type === 'schedule') s.rows = scheduleRows(s); });
-      // Second/third arguments are for callers that want the drawings as data
-      // (shapes in image-pixel coordinates) as well as the flattened picture.
-      await onSave(blob, out, { width: W, height: H });
-      overlay.remove();
-    } catch (err) {
-      msgEl.textContent = err.message;
-      saveBtn.disabled = false; saveBtn.textContent = saveLabel;
-    }
-  });
-
-  refreshControls();
-  redraw();
+// Mark up a photo or a PDF page: the editor is its own file, js/photo-markup.js, fetched when it is first used.
+async function openPhotoMarkup(...args) {
+  try { await markUpFiles('/js/photo-markup.js?v=2', () => typeof drawOnPhoto === 'function'); }
+  catch { showToast('Mark up could not open. Check your signal and try again.', { error: true }); return; }
+  await drawOnPhoto(...args);
 }
 
 // Renders a small thumbnail strip with remove buttons into `containerEl`,
@@ -3537,8 +2364,8 @@ async function clockOutActiveEntry(entry, opts = {}) {
 // ---------- clock-out confirmation wizard ----------
 // Runs whenever someone clocks out (My Day, and the quick button on
 // Home) - confirms which stage(s) the time counts against, lets them
-// nudge the rounded punch time, captures the mandatory break if they've
-// worked more than 6 hours today (or why it wasn't taken - asked once
+// nudge the rounded punch time, captures the mandatory break once the
+// day's run, on any job, passes 6 hours (or why it wasn't taken - asked once
 // per Sydney calendar day, not every single clock-out). Then the sign-off
 // (item 218, js/job-wrapup.js): the one person asked "How's the job?"
 // cannot clock out until photos, the site report and the tasks due are done
@@ -3569,7 +2396,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   document.body.appendChild(overlay);
 
   const jobColumns = 'id, name, job_number, quote_number, laha_approved, proposal_template';
-  let project = null, centres = [], recentEntries = [], runRows = [], loadError = null;
+  let project = null, centres = [], recentEntries = [], runRows = [], dayRows = [], loadError = null;
   let site = null, siteJobs = []; // the other jobs at this site; a clock-out never waits on them being readable
   let chosenCentres = (entry.selected_cost_centre_ids && entry.selected_cost_centre_ids.length)
     ? entry.selected_cost_centre_ids.slice()
@@ -3577,14 +2404,15 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   let splitPercentages = [];
   try {
     const noSite = (err) => console.error('Other jobs at this site:', err);
-    // The person's time since yesterday (a wide UTC window, matched on the Sydney date below), read alongside the rest
-    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
-    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
+    // The person's time since a day before this shift began, so a clock-out finished the next morning still sees
+    // the whole run (matched on the Sydney date below), read alongside the rest
+    const windowStart = new Date(new Date(entry.clock_in).getTime() - 86400000);
+    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight, xero_pushed_at, sm8_activity_uuid')
       .eq('staff_id', entry.staff_id).gte('clock_in', windowStart.toISOString()).then(r => r);
     // a clock-out left part way, if nothing has reopened it yet: its time and answers are the ones that count
     const heldRead = opts.held ? null : supabaseClient.from('clock_out_holds').select('out_at, answers').eq('time_entry_id', entry.id).maybeSingle().then(r => r);
     await Promise.all([
-      loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftRunRows === 'function'),
+      loadJsOnce('/js/clock-activity.js?v=4', () => typeof dayRunRows === 'function'),
       loadSiteSwap().catch(noSite),
     ]);
     if (entry.project_id) {
@@ -3617,6 +2445,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (held) opts = { ...opts, held };
     recentEntries = recent || [];
     runRows = shiftRunRows(entry, recentEntries); // Packing, Travelling and On site pieces (item 141) are one run
+    dayRows = dayRunRows(entry, recentEntries); // the day so far, any job (item 220)
     if (siteJobs.length && project && !loadError) {
       site = await siteSwap.clockOut({
         entry, project, jobs: siteJobs, columns: jobColumns, recentEntries, runRows, switchToId: opts.switchTo && opts.switchTo.projectId,
@@ -3632,13 +2461,16 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   }
   const todayKey = sydneyDateKey(new Date());
   const todaysEntries = (recentEntries || []).filter(r => sydneyDateKey(new Date(r.clock_in)) === todayKey);
-  const breakAlreadyLogged = todaysEntries.some(r => r.break_taken !== null && r.break_taken !== undefined);
+  const breakAlreadyLogged = [...todaysEntries, ...dayRows].some(r => r.break_taken !== null && r.break_taken !== undefined);
   // The overnight stay is asked once a day for each job, however often it is clocked in and out of.
   const lahaAlreadyLogged = (jobId) => todaysEntries.some(r => r.project_id === jobId && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
   // The jobs the questions are about: this one, then any others worked at this site since the last clock-out
   const jobsWorked = () => [...(project && !(site && site.allMoved()) ? [project] : []), ...(site ? site.others() : [])];
 
-  const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
+  // The break question counts the day's run, not this job's (clock-activity.js)
+  const dayStartIso = dayRows.length ? dayRows[0].clock_in : entry.clock_in;
+  const dayWorkedMs = (outIso) => longestRunMs([...dayRows, { clock_in: entry.clock_in, clock_out: outIso }]);
+  const breakDue = (outIso) => dayWorkedMs(outIso) > BREAK_AFTER_MS;
 
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, signedOff: [], results: null }; // nights: job id -> stayed overnight. signedOff: the jobs this person signed off
 
@@ -3647,7 +2479,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // Sensible break-start default so Yes then Continue works without the
   // picker: 12:00 when it falls inside the shift, else the shift midpoint.
   function defaultBreakStart() {
-    const inD = new Date(runStartIso), outD = new Date(state.outIso);
+    const inD = new Date(dayStartIso), outD = new Date(state.outIso);
     const noon = new Date(outD); noon.setHours(12, 0, 0, 0);
     if (noon > inD && noon < outD) return '12:00';
     return timePartLocal(roundToQuarterHour(new Date((inD.getTime() + outD.getTime()) / 2)));
@@ -3717,10 +2549,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const siteProblem = site ? site.problem(state.outIso) : '';
       if (siteProblem) { msg.innerHTML = `<div class="error-box">${escapeHtml(siteProblem)}</div>`; return; }
       state.nights = {};
-      // Only worth asking about a break when this shift runs past 6 hours: a shorter one does not
+      // Only worth asking about a break when the day's run is past 6 hours: a shorter one does not
       // need one, and the break sits on one row and comes off its paid hours (bug M1).
-      const shiftHours = (combined - new Date(runStartIso)) / 3600000;
-      if (breakAlreadyLogged || shiftHours <= 6) proceedAfterBreak(); else renderStep2();
+      if (breakAlreadyLogged || !breakDue(state.outIso)) proceedAfterBreak(); else renderStep2();
     });
 
     drawSite();
@@ -3764,7 +2595,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     overlay.innerHTML = `
       <div class="card" style="max-width:460px; width:100%; max-height:85vh; overflow-y:auto;">
         <h2>Did you take your break today?</h2>
-        <p class="subtitle" style="margin-bottom:12px;">It's mandatory to take at least 30 minutes - let us know when, or why not.</p>
+        <p class="subtitle" style="margin-bottom:12px;">You have been on the clock ${runLengthText(dayWorkedMs(state.outIso))} since ${escapeHtml(clockSinceText(dayStartIso))}. It's mandatory to take at least 30 minutes - let us know when, or why not.</p>
         <div style="display:flex; gap:10px; margin-bottom:12px;">
           <button type="button" id="cko-break-yes" class="secondary" style="flex:1;">Yes, I took it</button>
           <button type="button" id="cko-break-no" class="secondary" style="flex:1;">No, I didn't</button>
@@ -3795,7 +2626,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       overlay.querySelector('#cko-break-yes').style.borderColor = '';
       detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason)}" />`;
     });
-    // Back forgets the default answer below: a shift shortened to 6 hours or less on step 1 is never
+    // Back forgets the default answer below: a day shortened to 6 hours or less on step 1 is never
     // asked again, and must not carry a break it was never asked about.
     overlay.querySelector('#cko-back-btn').addEventListener('click', () => { state.breakTaken = null; state.breakStart = ''; renderStep1(); });
     // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap (and stays picked after "Change the times").
@@ -3946,10 +2777,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
 
     const onceFields = {};
-    // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
+    // The break question is only asked past 6 hours (step 1); a shorter day never gets break fields,
     // whatever an earlier pass through the break step left in state.
-    const shiftHoursNow = (new Date(state.outIso) - new Date(runStartIso)) / 3600000;
-    if (state.breakTaken !== null && shiftHoursNow > 6) {
+    if (state.breakTaken !== null && breakDue(state.outIso)) {
       onceFields.break_taken = state.breakTaken;
       if (state.breakTaken) {
         const [hh, mm] = state.breakStart.split(':').map(Number);
@@ -3969,8 +2799,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
     let resplit = null; // puts the stages' split right when the time for another job stayed here after all
-    // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
-    let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
+    // checks the shift is still open; a break taken in an earlier piece of the day goes on that row
+    let saveError = await beforeClockOutSave(entry, runRows, dayRows, state, onceFields, chosenCentres);
 
     if (saveError) {
       // nothing else is written
@@ -4485,7 +3315,7 @@ function openQuickJobPanel(onCreated) {
       const { data: project, error } = await supabaseClient.from('projects').insert({
         ...addressCols,
         name,
-        sow_text: brief || null,
+        sow_text: brief,
         client_id: clientId,
         client_name: clientName,
         client_email: clientEmail,
@@ -4800,7 +3630,7 @@ function openWarrantyJobPanel(originalProject, onCreated) {
       const { data: project, error } = await supabaseClient.from('projects').insert({
         ...addressCols,
         name,
-        sow_text: brief || null,
+        sow_text: brief,
         client_id: originalProject.client_id || null,
         client_name: clientName,
         client_email: clientEmail,
@@ -6704,7 +5534,7 @@ function loadJsOnce(src, isLoaded) {
 const loadUrgent = () => loadJsOnce('/js/urgent.js?v=3', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
-const loadLandOn = () => loadJsOnce('/js/land-on.js?v=3', () => typeof landOn === 'function');
+const loadLandOn = () => loadJsOnce('/js/land-on.js?v=4', () => typeof landOn === 'function');
 // js/feed.js: the feed, photo posts and tag boxes.
 const loadFeed = () => loadJsOnce('/js/feed.js?v=21', () => typeof renderFeedList === 'function');
 // Site photos waiting for signal: any page sends them.
@@ -6743,9 +5573,9 @@ const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
 const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=6', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
-  loadJsOnce('/js/email-compose.js?v=20', () => typeof openEmailComposer === 'function'),
+  loadJsOnce('/js/email-compose.js?v=21', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
-  loadJsOnce('/js/invoice-actions.js?v=14', () => typeof openInvoicePanel === 'function'),
+  loadJsOnce('/js/invoice-actions.js?v=15', () => typeof openInvoicePanel === 'function'),
 ]);
 
 // Warehouse-or-van buttons for the Scan a part panel. place = { type, vehicleId }.
