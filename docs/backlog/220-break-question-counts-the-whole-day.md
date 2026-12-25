@@ -1,6 +1,6 @@
 # 220. The break question counts the whole day
 
-**Status:** Planned 25 Dec 2026 (Jasper), waiting on yes and one answer.
+**Status:** Planned 25 Dec 2026 (Jasper), waiting on yes.
 
 **Stage:** waiting on you
 
