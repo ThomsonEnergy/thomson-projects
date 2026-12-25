@@ -171,11 +171,11 @@
       h[field] = e.target.value;
       if (field === 'staff_id') { h.profiles = null; tr.dataset.who = `staff:${h.staff_id}`; }
       refresh();
-      // a new row waits for its hours: there is nothing to keep before that
+      // a new row waits for its hours: there is nothing to keep before that (the bar says so, pending())
       if (h.id || num(h.hours) > 0) {
         if (!saverOf.has(h)) saverOf.set(h, s.saver(() => save(h)));
         saverOf.get(h).touch();
-      }
+      } else s.showStatus();
     });
     el.addEventListener('change', (e) => {
       const h = mine().find(x => x.k === e.target.closest('tr')?.dataset.k);
@@ -188,7 +188,9 @@
       body.querySelector(`tr[data-k="${h.k}"] [data-f="hours"]`).focus();
     });
     draw();
-    return { el, refresh };
+    // a new row with a note typed and no hours yet: it is not saved, and the worksheet says so
+    const pending = () => mine().some(h => !h.id && !saverOf.has(h) && String(h.note || '').trim());
+    return { el, refresh, pending };
   }
 
   // ---------- Materials (schedule of rates) ----------
@@ -430,6 +432,11 @@
       });
       body.innerHTML = rows.length ? table('lines', heads, rows.join('')) : `<p class="subtitle vs-empty">${editable ? 'No lines yet. Labour is priced at the Schedule of Rates, materials at cost plus the markup.' : 'No priced lines.'}</p>`;
       if (row != null) body.querySelector(`tr[data-i="${row}"] [data-f="${at.dataset.f}"]`)?.focus(); // the same box, drawn again
+      // a line with something on it is held to remove (the save follows by itself); a blank one goes on a tap
+      body.querySelectorAll('tr[data-i] .vs-x').forEach((x) => {
+        const l = lines[x.closest('tr').dataset.i];
+        holdToRemove(x, () => { lines.splice(lines.indexOf(l), 1); changed(true); }, () => !started(l));
+      });
       refresh();
     }
     function refresh() {
@@ -475,10 +482,6 @@
         if (l.item_type !== 'labour') l.credit = true;
         setTimeout(() => changed(true)); // after Tab has reached the next box
       }
-    });
-    el.addEventListener('click', (e) => {
-      const x = e.target.closest('.vs-x');
-      if (x) { lines.splice(Number(x.closest('tr').dataset.i), 1); changed(true); }
     });
     el.querySelectorAll('[data-add]').forEach(btn => btn.addEventListener('click', async () => {
       if (btn.dataset.add === 'stock') {
@@ -564,6 +567,7 @@
         f.discount ? figure('Discount', amountHtml(f.discount)) : '',
         figure('Cost', money(cost)), figure('Margin', `${amountHtml(margin)}${f.total > 0 ? ` <small>${Math.round(margin / f.total * 100)}%</small>` : ''}`),
         f.missing ? `<span class="vs-red vt-words">${f.missing === 1 ? '1 row has' : `${f.missing} rows have`} no price</span>` : '',
+        fixed && f.total < 0 ? '<span class="vs-red vt-words">A credit: it comes off the next invoice</span>' : '',
         figure('Total ex GST', amountHtml(f.total), 'vt-total'), figure('Inc GST', money(r2(f.total * 1.1)), 'vt-gst'),
       ].join('');
     }

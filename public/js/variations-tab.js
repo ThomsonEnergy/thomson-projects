@@ -250,7 +250,8 @@
     if (!s) return true;
     const kept = await s.flush();
     if (!kept && !confirm(`The last change is not saved (${s.errorText()}). Leave it anyway?`)) return false;
-    if (kept && s.unsaved() && !confirm('You have not pressed Save changes. Leave without saving?')) return false;
+    const why = kept ? s.waiting() : '';
+    if (why && !confirm(`${why}. Leave without it?`)) return false;
     s.fireLogs();
     return true;
   }
@@ -307,11 +308,10 @@
     function showStatus() {
       const el = s.bar?.status;
       if (!el) return;
-      const bad = savers.find(x => x.error), busy = savers.some(x => x.running || x.dirty);
-      const waiting = !bad && s.lines && (draft || s.linesDirty) ? s.lines.problem() : '';
+      const bad = savers.find(x => x.error), busy = savers.some(x => x.running || x.dirty), why = bad ? '' : s.waiting();
       el.classList.toggle('vs-red', !!bad);
       if (bad) { el.innerHTML = `${esc(bad.error)}${bad.dirty ? ' <button type="button" class="secondary">Try again</button>' : ''}`; el.querySelector('button')?.addEventListener('click', () => s.flush()); }
-      else el.textContent = unsavedApproved ? 'Changes not saved yet' : busy ? 'Saving...' : everSaved ? `Saved${/not finished/.test(waiting) ? `. ${waiting}` : ''}` : '';
+      else el.textContent = unsavedApproved ? 'Changes not saved yet' : busy ? 'Saving...' : why ? `Not saved yet: ${why}` : everSaved ? 'Saved' : '';
     }
 
     const logs = new Map(); // one line in the activity log for a run of typing, once it has settled
@@ -323,10 +323,18 @@
 
     let priceTimer = 0;
     const s = {
-      tab, row, pricing, saver, logSoon, lines: null, linesDirty: false,
+      tab, row, pricing, saver, logSoon, showStatus, lines: null, linesDirty: false,
       flush: () => Promise.all(savers.map(x => x.flush())).then(all => all.every(Boolean)),
       fireLogs: () => [...logs.values()].forEach(l => l.run()),
-      unsaved: () => unsavedApproved || savers.some(x => x.dirty || x.running),
+      // Why something typed is not saved and will not save by itself ('' when there is nothing like that):
+      // lines go to the server only once every line is finished, so a half typed price is never one a
+      // client could sign, and a new time row waits for its hours.
+      waiting() {
+        if (unsavedApproved) return 'You have not pressed Save changes';
+        if (s.lines && s.linesDirty && s.lines.unfinished()) return s.lines.problem();
+        return parts.some(p => p.pending && p.pending()) ? 'A time row has no hours yet, so it is not saved' : '';
+      },
+      unsaved: () => !!s.waiting() || savers.some(x => x.dirty || x.running),
       errorText: () => savers.find(x => x.error)?.error || 'no answer yet',
       refresh() { [...parts, s.bar].forEach(p => p?.refresh()); },
       // time or materials changed: the list line now, the amounts as soon as the server has priced them
@@ -339,32 +347,43 @@
     };
 
     // ----- the title, reason and notes, and the lines that save with them -----
-    const words = { title: row.description || '', reason: row.reason || '', notes: row.materials || '' };
-    const body = () => ({ projectId: project.id, entryId: row.id, type: row.variation_type, description: words.title.trim(), reason: words.reason.trim(), notes: words.notes.trim() });
+    const words = { title: row.description || '', reason: row.reason || '', notes: row.materials || '', date: row.work_date || '' };
+    // Only what was typed here goes to the server (typed: the words changed and not yet saved), so a
+    // worksheet left open never writes its old title, reason or notes over newer ones.
+    const typed = new Set(), SENT_AS = { title: 'description', reason: 'reason', notes: 'notes', date: 'workDate' };
+    const body = (keys) => ({ projectId: project.id, entryId: row.id, type: row.variation_type, ...Object.fromEntries(keys.map(k => [SENT_AS[k], words[k].trim()])) });
+    function took(send) {
+      if ('description' in send) row.description = send.description;
+      if ('reason' in send) row.reason = send.reason || null;
+      if ('notes' in send) row.materials = send.notes || null;
+      if ('workDate' in send) row.work_date = send.workDate;
+    }
+    const wordsStop = (send) => (send.description === '' ? 'Give it a title: what is the extra work?' : send.workDate === '' ? 'Pick the date of the work' : '');
     function putBack() {
-      Object.assign(words, { title: row.description, reason: row.reason || '' });
-      ['title', 'reason'].forEach((k) => { const box = pane.querySelector(`[data-w="${k}"]`); box.value = words[k]; fit(box); });
+      Object.assign(words, { title: row.description, reason: row.reason || '', date: row.work_date || '' });
+      ['title', 'reason', 'date'].forEach((k) => { typed.delete(k); const box = pane.querySelector(`[data-w="${k}"]`); if (box) { box.value = words[k]; fit(box); } });
     }
     const entry = saver(async () => {
-      const send = body();
-      if (!send.description) throw new Error('Give it a title: what is the extra work?');
-      // The lines go only when they were changed here, so words typed in a worksheet left open never
-      // write over lines priced somewhere else. An estimate with a half typed line waits until it is
-      // finished (the bar says so); one with every line taken off is sent empty, which removes it.
-      const withLines = !!s.lines && s.linesDirty && !(!fixed && s.lines.unfinished());
+      const keys = [...typed], send = body(keys), stop = wordsStop(send);
+      if (stop) throw new Error(stop);
+      // The lines go only when they were changed here and every one of them is finished: until then the
+      // bar says what is missing (s.waiting). All of them taken off is sent as an empty list.
+      const withLines = !!s.lines && s.linesDirty && !s.lines.unfinished();
       if (withLines) {
         Object.assign(send, { lines: s.lines.payload(), markupPercent: s.lines.markup() });
         s.linesDirty = false;
       }
+      if (!keys.length && !withLines) return;
+      keys.forEach(k => typed.delete(k));
       let d;
       try { d = await api('/.netlify/functions/create-variation', send); } catch (err) {
-        if (err.status !== 409) { s.linesDirty ||= withLines; throw err; }
+        if (err.status !== 409) { s.linesDirty ||= withLines; keys.forEach(k => typed.add(k)); throw err; }
         // the client signed it, or it was sent, since this was opened
         showToast(err.message, { error: true });
-        if (withLines || fixed) setTimeout(reload); else { row.materials = send.notes || null; putBack(); }
+        if (withLines || fixed) setTimeout(reload); else { if ('notes' in send) row.materials = send.notes || null; putBack(); }
         throw Object.assign(err, { settled: true });
       }
-      Object.assign(row, { description: send.description, reason: send.reason || null, materials: send.notes || null });
+      took(send);
       if (withLines) {
         row.fixed_lines = d.lines || [];
         if (!entry.dirty) s.lines.savedAs(d.lines);
@@ -383,6 +402,7 @@
     });
     function edited(what) {
       if (what === 'notes' && fixed && !draft) { notesOnly.touch(); return; }
+      if (what in words) typed.add(what);
       if (what === 'lines') { s.linesDirty = true; s.bar?.refresh(); }
       if (!approved) { entry.touch(); return; }
       unsavedApproved = true;
@@ -396,7 +416,7 @@
       <div class="var-scroll">
         <div class="var-title" data-no-writing-help><button type="button" class="secondary var-back" aria-label="Back to the list">&larr;</button>
           <textarea data-w="title" rows="1" maxlength="300" aria-label="Title" ${canWords ? '' : 'readonly'}>${esc(words.title)}</textarea></div>
-        <p class="subtitle var-meta">V${esc(row.variation_number || '')} &middot; ${fixed ? 'Quoted price' : 'Schedule of rates'} ${badgeHtml(row)} ${dayText(row.work_date)} &middot; ${esc(who)} &middot; ${signed ? 'signed' : 'not signed'}</p>
+        <p class="subtitle var-meta">V${esc(row.variation_number || '')} &middot; ${fixed ? 'Quoted price' : 'Schedule of rates'} ${badgeHtml(row)} ${canWords ? `<input type="date" class="var-date" data-w="date" value="${esc(words.date)}" aria-label="Date of the work" />` : dayText(row.work_date)} &middot; ${esc(who)} &middot; ${signed ? 'signed' : 'not signed'}</p>
         <div class="var-actions"></div>
         <div class="var-state">${stateHtml()}</div>
         <div class="var-words">
@@ -406,7 +426,7 @@
         <div class="var-parts"></div>
       </div>`;
     const scroll = pane.querySelector('.var-scroll'), holder = pane.querySelector('.var-parts');
-    const fit = (box) => { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; };
+    const fit = (box) => { if (box.tagName !== 'TEXTAREA') return; box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; };
     pane.querySelectorAll('[data-w]').forEach((box) => {
       fit(box);
       box.addEventListener('input', () => { words[box.dataset.w] = box.value; fit(box); edited(box.dataset.w); });
@@ -444,7 +464,7 @@
       if (fixed) s.bar.el.addEventListener('change', () => entry.flush());
     }
     wireValidUntil(pane.querySelector('.var-state'), project, () => ({ kind: 'variation', row }), reload);
-    pane.querySelector('.var-approved-on')?.addEventListener('input', () => edited('date'));
+    pane.querySelector('.var-approved-on')?.addEventListener('input', () => edited('approved on'));
 
     // How a quoted one stands with the client: when it was sent, how it was approved, why it was declined.
     function stateHtml() {
@@ -463,14 +483,17 @@
     }
 
     // An approved one: its stage takes the new price in one step on the server, then the whole job loads again.
-    const before = approved && pricing ? JSON.stringify([words.title.trim(), words.reason.trim(), s.lines.payload(), s.lines.markup()]) : '';
+    // Its lines go only when they were changed: changed words alone leave the price as the client signed it.
+    const linesNow = () => JSON.stringify([s.lines.payload(), s.lines.markup()]);
+    const before = approved && pricing ? linesNow() : '';
     async function saveApproved(btn) {
-      const on = pane.querySelector('.var-approved-on').value, send = { ...body(), lines: s.lines.payload(), markupPercent: s.lines.markup(), changeApproved: true };
-      const stop = !send.description ? 'Say what the extra work is' : !send.reason ? 'Add the reason, so the client knows why' : s.lines.problem() || (/^\d{4}-\d\d-\d\d$/.test(on) ? '' : 'Pick the day it was approved');
+      const on = pane.querySelector('.var-approved-on').value, keys = [...typed], repriced = linesNow() !== before;
+      const send = { ...body(keys), changeApproved: true, ...(repriced ? { lines: s.lines.payload(), markupPercent: s.lines.markup() } : {}) };
+      const stop = wordsStop(send) || (send.reason === '' ? 'Add the reason, so the client knows why' : '') || (repriced ? s.lines.problem() : '') || (/^\d{4}-\d\d-\d\d$/.test(on) ? '' : 'Pick the day it was approved');
       if (stop) { showToast(stop, { error: true }); return; }
       try {
         await whileBar(btn, async () => {
-          if (JSON.stringify([send.description, send.reason, send.lines, send.markupPercent]) !== before) await api('/.netlify/functions/create-variation', send);
+          if (keys.length || repriced) await api('/.netlify/functions/create-variation', send);
           if (on !== (row.approved_at ? sydneyDay(row.approved_at) : '')) await api('/.netlify/functions/approval-actions', { kind: 'variation', id: row.id, action: 'set_approved_on', approvedOn: on });
           await notesOnly.flush();
         });
@@ -481,17 +504,25 @@
 
     // ----- the buttons -----
     // Nothing goes to the client half typed: what is on screen is saved first, and a quoted one is whole.
+    // everything typed is saved, or a toast says why it is not
+    async function allSaved() {
+      const why = (await s.flush()) ? s.waiting() : `Not saved yet: ${s.errorText()}`;
+      if (why) showToast(why, { error: true });
+      return !why;
+    }
     async function readyToSend() {
-      let stop = (await s.flush()) ? '' : `Not saved yet: ${s.errorText()}`;
-      if (!stop && draft && pricing) stop = s.lines.problem() || (row.reason ? '' : 'Add the reason, so the client knows why');
-      if (!stop && !fixed && s.lines && s.lines.unfinished()) stop = `The estimate: ${s.lines.problem()}`;
+      if (!(await allSaved())) return false;
+      const stop = draft && pricing ? s.lines.problem() || (row.reason ? '' : 'Add the reason, so the client knows why') : '';
       if (stop) showToast(stop, { error: true });
       return !stop;
     }
-    async function update(values, log) {
-      if (!(await s.flush())) { showToast(`Not saved yet: ${s.errorText()}`, { error: true }); return; }
-      const { error } = await supabaseClient.from('job_variation_entries').update(values).eq('id', row.id);
+    // only(query): the state it must still be in. A page left open cannot undo what happened since
+    // (a signature, or someone taking it back to a draft): no row changes, and the page loads again.
+    async function update(values, log, only = q => q) {
+      if (!(await allSaved())) return;
+      const { data, error } = await only(supabaseClient.from('job_variation_entries').update(values).eq('id', row.id)).select('id');
       if (error) { showToast(friendlyError(error), { error: true }); return; }
+      if (!data.length) { showToast('This variation has changed since it was opened, so nothing was done. Here it is as it stands now.', { error: true }); await reload(); return; }
       if (log) await logActivity('project', project.id, 'variation_sent', log);
       await reload();
     }
@@ -507,10 +538,10 @@
       const items = [], waiting = fixed && !['approved', 'declined'].includes(approvalOf(row));
       if (pricing && fixed) {
         if (waiting) items.push(['Mark approved...', approval('approve')], ['Mark declined...', approval('decline')]);
-        if (draft) items.push(["I've sent it myself", async () => { if (await readyToSend()) await update({ approval_status: 'sent', sent_at: new Date().toISOString() }, `Variation sent to the client: ${row.description}`); }]);
+        if (draft) items.push(["I've sent it myself", async () => { if (await readyToSend()) await update({ approval_status: 'sent', sent_at: new Date().toISOString() }, `Variation sent to the client: ${row.description}`, q => q.or('approval_status.is.null,approval_status.eq.draft')); }]);
         if (row.pdf_path) items.push(['View PDF', makePdf]);
         items.push([row.pdf_path ? 'Make the PDF again' : 'Make PDF', async () => {
-          if (unsavedApproved || !(await s.flush())) { showToast(unsavedApproved ? 'Press Save changes first' : `Not saved yet: ${s.errorText()}`, { error: true }); return; }
+          if (!(await allSaved())) return;
           await makeVariationPdf(row.id);
           await reload();
         }, 'wait']);
@@ -553,9 +584,14 @@
       drawn = html;
       el.innerHTML = html;
       const on = (cls, fn) => el.querySelector(cls)?.addEventListener('click', fn);
-      on('.var-email', async (e) => { const b = e.currentTarget; if (await readyToSend()) sendFixedVariationEmail(project, row, reload, b.isConnected ? b : el.querySelector('.var-email')); });
-      on('.var-change', () => { if (confirm('Take this back to a draft? The client cannot sign it until you send it again.')) update({ approval_status: 'draft' }); });
-      on('.var-invoice', async () => { if (await s.flush()) loadInvoiceClaim().then(() => openInvoiceProjectPanel(project, pricing, { variationsOnly: true })).catch(err => showToast(friendlyError(err), { error: true })); });
+      // nothing can be typed between the save and the PDF the client gets (the composer covers the page after that)
+      on('.var-email', async (e) => {
+        const b = e.currentTarget;
+        pane.inert = true;
+        try { if (await readyToSend()) await sendFixedVariationEmail(project, row, reload, b.isConnected ? b : el.querySelector('.var-email')); } finally { pane.inert = false; }
+      });
+      on('.var-change', () => { if (confirm('Take this back to a draft? The client cannot sign it until you send it again.')) update({ approval_status: 'draft' }, null, q => q.eq('approval_status', 'sent')); });
+      on('.var-invoice', async () => { if (await allSaved()) loadInvoiceClaim().then(() => openInvoiceProjectPanel(project, pricing, { variationsOnly: true })).catch(err => showToast(friendlyError(err), { error: true })); });
       on('.var-more', openMenu);
       on('.var-fixed-pdf', makePdf);
       wireVariationSign(el, { project, rowById, reload, openEditor: openEstimate, sendEmail: sendFixedVariationEmail }); // js/variation-sign.js (item 147)

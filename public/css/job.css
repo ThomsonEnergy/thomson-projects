@@ -214,6 +214,7 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 .var-title textarea:not([readonly]):is(:hover, :focus) { border-color: var(--border); background: var(--surface-2); }
 .var-meta { margin: 2px 0 8px; }
 .var-meta .badge { margin: 0 4px; }
+.var-meta .var-date { width: auto; padding: 2px 6px; font: inherit; color: inherit; }
 /* one row of buttons: the sign box's own (js/variation-sign.js) and ours, its words under them */
 .var-actions { position: relative; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .var-sign, .var-sign > div { display: contents !important; }
