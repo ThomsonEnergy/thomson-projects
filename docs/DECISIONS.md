@@ -11,7 +11,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 25 Dec 2026
 
 - 25 Dec 2026 (Cooper): item 182 plan settled: reasons list, a line from 3 misses a month, percentages, amber line on My Day. No targets, no comparing staff, no notifications. Staff notice is one email. All in PR 1389. Not to be built yet.
-- 25 Dec 2026 (Cooper): numbers 223 (log a happy client on the job) and 224 (send and sign a notice in TEops, not now) are taken. Plans are in PR 1389, backlog 182. Not to be built yet.
+- 25 Dec 2026 (Cooper): item 223 is on `staging` (PR 1394, migration 20270302200000): + Happy client on a job, nobody notified, and one amber line on My Day for what is still to add. Live after item 220. Item 224 dropped for a plain email.
+- 25 Dec 2026 (Cooper): item 182 rebuilt in draft PR 1389, off `staging`: reasons, percentages by month, Well done; no score or comparing. Waits for the notice email plus 14 days. Go-live order and notes for Jasper are in backlog 220.
 - 25 Dec 2026 (Cooper): item 222: "Happy with that" on Home and the pill puts a good reason away for the whole office; left alone it leaves Home after 2 working days. No materials with a reason is green at clock-out. Backlog 222.
 - 25 Dec 2026 (Cooper): yes to item 218's database change on the test site. Merged into `staging` (PR 1383), sign-offs there start from 25 Dec. Not live before item 220.
 - 25 Dec 2026 (Cooper): the office must give a reason to clock someone out before the job is signed off. Item 221, on `staging` (PR 1386). Backlog 221. Not live before item 220.
