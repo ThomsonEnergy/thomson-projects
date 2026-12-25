@@ -8,7 +8,7 @@
 // A long note scrolls inside the card, read or typed, so what is under it stays in reach (css/job-tiles.css).
 // Never shown to a client. Passwords typed here can be read by every staff login.
 // Who calls it: js/job-quick-bar.js, for project.html. Reads projects.notes and project_note_copies;
-// writes projects.notes through the job_note_save RPC. Needs supabase-client.js.
+// writes projects.notes through the job_note_save RPC. Needs supabase-client.js and js/tiles.js.
 (function () {
   const WAIT = 1000, AGAIN = 8000;
   const draftKey = (id) => `teops-job-note:${id}`;
@@ -24,13 +24,6 @@
   };
   const nameOf = (row) => (row.profiles && row.profiles.full_name) || 'Someone';
   const part = (name) => n.el.querySelector(`[data-jn="${name}"]`);
-  // .jn-more: there is more under the bottom edge (an iPhone hides the scroll bar)
-  const edge = (el) => el.classList.toggle('jn-more', el.scrollTop + el.clientHeight < el.scrollHeight - 16);
-  const sizes = new ResizeObserver((entries) => entries.forEach((e) => edge(e.target)));
-  function scrolls(el) {
-    el.addEventListener('scroll', () => edge(el), { passive: true });
-    sizes.observe(el); // its line opening counts too
-  }
 
   // ---------- drawing ----------
   function drawJobNote(project) {
@@ -63,7 +56,7 @@
     const text = clean(n.was);
     part('edit').textContent = text ? 'Edit' : '+ Add a job note';
     part('body').innerHTML = text ? `<div class="jn-text">${escapeHtml(text)}</div>` : '';
-    if (text) scrolls(part('body').firstElementChild);
+    if (text) fadeEdge(part('body').firstElementChild);
     say('');
   }
   // data-unsaved: for the closed line on a phone (js/job-tiles.js)
@@ -95,7 +88,7 @@
     part('body').innerHTML = '<textarea class="jn-box" aria-label="Job notes" placeholder="The wifi, where the key is, who to ask for"></textarea>';
     const box = part('body').firstElementChild;
     n.box = box;
-    scrolls(box);
+    n.edge = fadeEdge(box);
     box.value = typed ? text : n.was ? `\n${n.was}` : '';
     grow(box);
     if (!typed) { box.focus(); toTop(box); say(''); }
@@ -118,7 +111,7 @@
     toTop(box);
   }
   const keep = (note) => lsSet(draftKey(note.project.id), { was: note.was, text: note.box.value, tries: note.tries });
-  function grow(box) { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; edge(box); }
+  function grow(box) { box.style.height = 'auto'; box.style.height = `${box.scrollHeight + 2}px`; n.edge(); }
   function toTop(box) { box.setSelectionRange(0, 0); box.scrollTop = 0; }
   function soon(ms) { clearTimeout(n.timer); n.timer = setTimeout(save, ms); }
   async function done() {

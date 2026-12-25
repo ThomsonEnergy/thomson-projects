@@ -182,6 +182,7 @@
     queued = false;
     if (!view) return;
     latestActivity();
+    edges.forEach((check) => check());
     Object.keys(set.tiles).forEach((key) => {
       if (key === 'attention') { drawAttention(); return; }
       const parts = LINES[key]();
@@ -225,9 +226,11 @@
     set.tiles[key].querySelector('.ht-side').append(b);
   }
 
-  let rows = null; // the card the lines sit in
+  let rows = null; // what the boxes sit in
+  let edges = [];
   function clear() {
     changes.disconnect();
+    edges = [];
     set.undo();
     if (rows) rows.remove();
     rows = null;
@@ -242,7 +245,9 @@
     const spare = document.createElement('i'); // where the next one goes
     const make = (key, title, cards) => {
       set.gather(key, title, cards, spare);
-      changes.observe(set.tiles[key].querySelector('.ht-body'), { childList: true, subtree: true, characterData: true });
+      const body = set.tiles[key].querySelector('.ht-body');
+      if (key !== 'note') edges.push(fadeEdge(body)); // a full one scrolls in its own box (css/job-tiles.css)
+      changes.observe(body, { childList: true, subtree: true, characterData: true });
     };
     if (small && document.querySelector('.job-money')) {
       byId('job-tabs').before(spare);
