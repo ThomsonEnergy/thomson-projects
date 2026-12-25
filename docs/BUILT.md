@@ -28,7 +28,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
 | 202 | [Gear entry: say it, type it or tap it, in the Site report](archive/backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A54. Waiting for Cooper's test and his release. |
 | 200 | [Check with the person when a day goes over 12 hours](archive/backlog/200-check-a-day-over-12-hours.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. Built: spec A52. |
-| 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration. |
+| 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | On `staging` 24 Dec 2026, waiting on Cooper's test. |
 | 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](archive/backlog/197-job-page-built-around-the-crews-day.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release. |
 | 194 | [Show password eye in every password box](archive/backlog/194-show-password-eye.md) | Cooper | Live 23 Dec 2026, straight to the site (Cooper). What was built: spec A51. No migration. |
 | 193 | [Slim tiles on the job card (and the quote) on a phone](archive/backlog/193-job-card-tiles-on-a-phone.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A50. No migration. |

@@ -1,8 +1,10 @@
 # 196. Ease of use: login, policies, signatures and dates
 
-**Status:** Approved 23 Dec 2026 (Cooper). Ready to build. 10 fixes, one PR, after items 15, 157 and 17.
+**Status:** Approved 23 Dec 2026 (Cooper). Ready to build.
 
 **Stage:** ready to build
+
+**Note:** 10 fixes, one PR, after items 15, 157 and 17.
 
 Split from item 17 on 23 Dec 2026. Numbers are from `docs/UX_REVIEW.md` (its line numbers are from October); each was checked against the code that day.
 
