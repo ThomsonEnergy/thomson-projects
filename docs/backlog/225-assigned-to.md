@@ -44,11 +44,11 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 
 16. **The Company feed scrolls inside its own tile too** (Cooper, 25 Dec 2026), so a long feed never pushes the page down. On a phone the open tile is about 60% of the screen high, the heading stays on top and My link stays in reach below; writing a post is at the top of the box. On a laptop the heading and the post box stay put and only the posts scroll. At the end of the box the page scrolls on as normal.
 
-**Home on a computer: every tile scrolls inside itself, and can be dragged bigger** (Cooper, 25 Dec 2026)
+**Home on a computer: every tile scrolls inside itself, and can be dragged taller** (Cooper, 25 Dec 2026)
 17. **The page itself never scrolls.** Each column fills the window and its tiles share the height: My schedule and My link on the left under the shortcuts, Waiting on us and Needs attention in the middle, the feed on the right. Headings and the post box stay put; the lists under them scroll.
 18. **Bigger than on the phone by itself.** A tile with little in it takes only what it needs and the rest goes to the busiest one in that column. In Needs attention the spare height goes to To book, so a taller screen shows more jobs with nothing to set.
-19. **Drag to make a tile bigger.** A small grip sits in the gap between tiles, and between the columns. Drag it up or down for height, left or right for width; the neighbour gives up the room. It lights up under the mouse. No tile goes smaller than its heading and about two lines, so none can be lost.
-20. **It is remembered for that person** on every computer, as a share of the window, not a size, so it fits a laptop and a big monitor. Double click a grip and that gap goes back to standard.
+19. **Drag to make a tile taller.** A small grip sits in the gap between two tiles in a column. Drag it up or down; the tile on the other side gives up the room. Height only: the column widths are fixed (Cooper: "Don't make it drag wider just taller"), and the feed has its column to itself, so it is already full height. It lights up under the mouse. No tile goes smaller than its heading and about two lines, so none can be lost.
+20. **It is remembered for that person** on every computer, as a share of the height, not a size, so it fits a laptop and a big monitor. Double click a grip and that gap goes back to standard.
 21. **The help sentences come off** (under Waiting on us, the feed and the shortcuts): they take the room of a line of work. They stay as the tip on the heading.
 22. A window too short to give every tile its smallest size scrolls the column, as today. Phones have no grips.
 
@@ -67,7 +67,7 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 5. Hand a job to another person: it leaves the list and the "has 1 to book" line shows. That person books it and the line goes.
 6. Give the bookings owner approved leave for today: the cover sees the list. Take the leave off: it goes back.
 7. On a phone open Company feed and scroll: the posts move inside the tile and My link stays below it. Open a job from a post and go Back: same post. Tap a comment notification: it lands on that comment. On a laptop the post box stays put while the posts scroll.
-8. On a computer the Home page itself does not scroll and every tile does. Drag the grip under Waiting on us up: Needs attention grows and more jobs show. Drag the one beside the feed: the middle gets wider. Reload, and log in on another computer: same sizes. Double click a grip: back to standard. Drag a grip as far as it goes: the tile keeps its heading and two lines.
+8. On a computer the Home page itself does not scroll and every tile does. Drag the grip under Waiting on us up: Needs attention grows and more jobs show. Nothing drags sideways. Reload, and log in on another computer: same sizes. Double click a grip: back to standard. Drag a grip as far as it goes: the tile keeps its heading and two lines.
 9. As staff: only not complete jobs they worked on, and no office lines. With five or more to book, the list scrolls inside the tile and the tile stays the same height. On a phone every row is one tap wide enough for a finger and the names can be read.
 
 ## For the build chat
@@ -90,7 +90,7 @@ Overlaps: items 206, 218 and 221 (Cooper, on `staging`: `home-attention.js`, wai
 
 Kind: feature into `staging`; migration yes; money, stock and payroll no; RLS no new table, but one new function that writes to `projects`.
 
-Size: large, 5 to 6.5 hours of chat build time, 3 PRs (Assigned to and To book first, then Needs attention and the feed, then the computer tiles).
+Size: large, 4.5 to 6 hours of chat build time, 3 PRs (Assigned to and To book first, then Needs attention and the feed, then the computer tiles).
 
 Test on staging: admin@staging.test as the bookings owner and sales@staging.test as the other person: hand a quote over, book a job from the line, then staff@staging.test for the crew's view. No outside keys needed.
 
