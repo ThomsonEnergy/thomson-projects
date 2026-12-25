@@ -143,12 +143,15 @@
     teUrgent.fill(el);
   }
 
-  // The header badge follows a stage move the database made (Awaiting Our Action to Ready to Book, handover; item 62)
+  // The header badge follows a stage move the database made (Awaiting Our Action to Ready to Book, handover; item 62),
+  // and so does Assigned to: a job that gets to Ready to Book goes to whoever books (item 225, js/assigned-to.js)
   async function stageBadge(projectId) {
     const badge = document.getElementById('pipeline-stage-badge');
     if (!badge) return;
-    const { data: p } = await supabaseClient.from('projects').select('pipeline_stage').eq('id', projectId).maybeSingle();
+    const { data: p } = await supabaseClient.from('projects').select('pipeline_stage, next_step_person').eq('id', projectId).maybeSingle();
     if (!p || !p.pipeline_stage) return;
+    const assigned = document.getElementById('job-assigned');
+    if (assigned && assigned.nowWith) assigned.nowWith(p.next_step_person);
     if (badge.tagName === 'SELECT') badge.value = p.pipeline_stage; else badge.textContent = pipelineStageLabel(p.pipeline_stage); // a dropdown for pricing roles (js/job-stage.js)
   }
 

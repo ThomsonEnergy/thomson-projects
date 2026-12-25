@@ -54,7 +54,6 @@
       show(p, sizes[p.key]);
     });
   }
-  const set = homeTiles.pref('home_sizes', apply);
   function save(p, share) {
     const { [p.key]: old, ...rest } = sizes;
     const next = share ? { ...rest, [p.key]: Number(share.toFixed(4)) } : rest;
@@ -113,8 +112,5 @@
     new ResizeObserver(() => { if (!from) tell(p); }).observe(p.bottom); // it filled, hid or the window changed
   });
 
-  // This device's copy straight away; homeTiles.loadPrefs checks whose it is once it is known who is logged in
-  let copy = null;
-  try { copy = JSON.parse(localStorage.getItem('te-home-sizes')); } catch { /* private mode */ }
-  apply(copy && copy.k);
+  const set = homeTiles.pref('home_sizes', apply); // the grips are there: it applies this device's copy at once
 })();

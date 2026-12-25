@@ -111,10 +111,6 @@ const LAND_LINKS = {
   leave: {
     list: '#approvals-list',
     row: (id) => `tr[data-id="${id}"]`,
-    open: (id, list) => { // on a phone the card is in a closed tile
-      const tile = list.closest('.te-tile:not(.open)'), head = tile && tile.querySelector('.ht-toggle');
-      if (head && head.getClientRects().length) head.click();
-    },
     gone: 'That leave request is not on the list any more',
   },
 };
@@ -131,7 +127,8 @@ function landOnLink() {
     if (open) open(id, box);
     const el = box.querySelector(row(id));
     if (!el && box.querySelector('.error-box')) return null; // could not be read: the page says so
-    if (el && window.jobTiles) jobTiles.reveal(el); // on a phone the card is in a closed tile
+    const tiles = window.jobTiles || window.timesheetTiles;
+    if (el && tiles) tiles.reveal(el); // on a phone the card is in a closed tile
     // once: a refresh or Back does not jump there again
     const url = new URL(location.href);
     if (url.searchParams.has(kind)) { url.searchParams.delete(kind); history.replaceState(history.state, '', url); }

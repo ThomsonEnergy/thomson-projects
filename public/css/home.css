@@ -73,7 +73,6 @@ summary.na-line::-webkit-details-marker { display: none; }
 summary.na-line i::before { content: '\25BE'; }
 [open] > summary.na-line i::before { content: '\25B4'; }
 .na-office details > a { padding-left: 12px; color: var(--muted); }
-.ha-group h3 .ht-count, .ha-toggle .ht-count { font-weight: 700; }
 
 /* Tags to answer (js/home-tags.js): the oldest three, side by side on a laptop; More scrolls inside the box */
 #home-tags:empty { display: none; }
@@ -234,7 +233,7 @@ summary.na-line i::before { content: '\25BE'; }
 
   /* Waiting on us: two rows on screen, the rest one tap away */
   #waiting-card:not(.all) .action-item ~ .action-item ~ .action-item { display: none; }
-  #waiting-card .action-item { position: relative; min-height: 44px; font-size: 14px; }
+  #waiting-card .action-item { min-height: 44px; font-size: 14px; }
   .wou-all { width: 100%; justify-content: center; margin-top: 8px; }
 }
 @media (max-width: 600px) { .quick-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

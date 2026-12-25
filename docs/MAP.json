@@ -2335,7 +2335,6 @@
 ["fn tag-photos-background","t:company_settings","r"],
 ["inbox.html","t:company_settings","r"],
 ["js/chat.js","t:company_settings","r"],
-["js/home-attention.js","t:company_settings","r"],
 ["js/hr-shared.js","t:company_settings","r"],
 ["js/inbox-mine-list.js","t:company_settings","r"],
 ["js/invoice-actions.js","t:company_settings","r"],

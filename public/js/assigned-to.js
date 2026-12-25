@@ -1,12 +1,13 @@
 // Assigned to (item 225): who has the next step on a quote or job, and handing it to someone else.
 // Loaded with loadJsOnce('/js/assigned-to.js?v=1', () => typeof openAssign === 'function') by the job page,
-// New quote, Quotes and Home. Stands alone: it brings its own styles and needs only supabase-client.js.
+// New quote, Quotes and Home. Stands alone: it brings its own styles and needs supabase-client.js, and css/motion.css for the sheet.
 //   openAssign({ project: { id, name, job_number, quote_number }, personId, userId, anchor, onDone })
 //        the small sheet: pick a person, a note if wanted, "Hand to Nathan". personId has it now; userId is the
 //        signed-in person (looked up when left out). With anchor (the button tapped) it opens under it on a laptop.
 //        onDone({ id, name }) once it is saved.
 //   mountAssigned(el, { project, userId, canAssign, onChanged })   the "Assigned to: You" button in el, or the
-//        plain name for crew. Reads project.next_step_person and keeps it right after a hand over.
+//        plain name for crew. Reads project.next_step_person and keeps it right after a hand over. el.nowWith(id)
+//        draws it again when the database moved it (js/job-tasks.js, after a task moves the stage)
 //   assignProject(projectId, personId, note)   the save on its own: gives { id, name }, throws in plain words
 //   assignPeople()   the active Admin, Finance and Sales people: [{ id, full_name, short }], read once a page
 //   assignNamer(userId)   gives name(id): "You", "Nathan" (the full name when two share a first name) or ''
@@ -39,8 +40,6 @@
     .at-sheet input.at-note { margin: 8px 0; }
     .at-sheet .at-go { width: 100%; justify-content: center; }
     .at-sheet .error-box { margin: 0 0 8px; }
-    .at-sheet.in { animation: at-grow .22s cubic-bezier(.3,.7,.2,1) both; }
-    @keyframes at-grow { from { transform: scale(.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
     .at-go { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; }
     .at-go > span { position: relative; }
     .at-go::before { content: ''; position: absolute; inset: 0; background: rgba(255, 255, 255, .22); transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
@@ -52,7 +51,7 @@
       .at-btn, .at-person { font-size: 14px; }
       .at-x { width: 44px; height: 44px; margin: -10px -12px 0 0; }
     }
-    @media (prefers-reduced-motion: reduce) { .at-sheet.in { animation: none; } .at-go::before, .at-go.busy::before, .at-go.done::before { transition: none; } }`;
+    @media (prefers-reduced-motion: reduce) { .at-go::before, .at-go.busy::before, .at-go.done::before { transition: none; } }`;
   document.head.appendChild(s);
 })();
 
@@ -123,7 +122,7 @@ async function openAssign({ project, personId = null, userId = null, anchor = nu
   // a tap beside it closes it, but never loses a note
   overlay.addEventListener('click', (e) => { if (e.target === overlay && !note.value.trim()) close(); });
 
-  card.classList.add('at-sheet');
+  card.classList.add('at-sheet', 'te-grow');
   const me = await assignMe(userId);
   try {
     const people = await assignPeople();
@@ -185,5 +184,6 @@ async function mountAssigned(el, { project, userId = null, canAssign = false, on
       onDone: (person) => { project.next_step_person = person.id; draw(); if (onChanged) onChanged(person); },
     }));
   };
+  el.nowWith = (id) => { if (id === project.next_step_person) return; project.next_step_person = id; draw(); };
   draw();
 }

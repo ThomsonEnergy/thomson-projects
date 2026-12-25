@@ -52,9 +52,10 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
   // The keyboard takes half a phone's screen: the box gets smaller and what is being typed stays in sight
   if (window.visualViewport) {
     const fit = () => {
-      document.documentElement.style.setProperty('--screen', `${Math.round(visualViewport.height * visualViewport.scale)}px`);
+      if (!homeTiles.isPhone()) return;
+      list.parentElement.style.setProperty('--screen', `${Math.round(visualViewport.height * visualViewport.scale)}px`);
       const typing = document.activeElement;
-      if (!homeTiles.isPhone() || !typing.matches('input, textarea') || !box().contains(typing)) return;
+      if (!typing.matches('input, textarea') || !box().contains(typing)) return;
       list.closest('.te-tile').scrollIntoView({ block: 'start' }); // its heading at the top
       typing.scrollIntoView({ block: 'nearest' });
     };

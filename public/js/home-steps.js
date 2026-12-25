@@ -2,7 +2,7 @@
 // js/home-attention.js, the look is css/home.css.
 //   drawAttention(el, data, { me, role, reload })   draws what attentionItems() gave. Yours first, a group each
 //     (To book, Quotes to finish, Your tasks...), then jobs not done as expected (js/signoff-office.js) and the
-//     office, one line for each type. reload() reads it all again
+//     office, one line for each type. reload({ only }) reads it all again, or only those checks
 // A long group scrolls inside itself; what is open and how far down each is scrolled is kept on the tile
 // (data-inner), so a redraw, or Back (js/tiles.js), finds it the same. While a question to the crew is being typed, or
 // a ticked task can still be undone, a redraw waits and the newest list is drawn after.
@@ -12,6 +12,7 @@
 (function () {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const esc = escapeHtml;
+  const TICKED = { only: ['tasks', 'toConfirm'] }; // all a tick can change
   const badge = (n, late) => `<span class="ht-count${late ? ' late' : ''}">${n}</span>`;
 
   // ---------- drawing ----------
@@ -100,14 +101,16 @@
       if (again) { again.disabled = true; again.textContent = 'Loading...'; el._reload(); }
     });
   }
+  // holder_id: who really has it. While the cover sees the list (person_id) it is still the bookings owner's,
+  // so the cover can take one on for good.
   async function handOver(el, button) {
     const row = button.closest('.na-row'), { step } = el._drawn.mine.find((i) => i.step && i.id === row.dataset.id);
     try {
       await loadJsOnce('/js/assigned-to.js?v=1', () => typeof openAssign === 'function');
       openAssign({
         project: { id: step.id, name: step.name, job_number: step.job_number, quote_number: step.quote_number },
-        personId: step.person_id, userId: el._me, anchor: button,
-        onDone: async (to) => { if (!to || to.id !== step.person_id) await slideOff(row); el._reload(); },
+        personId: step.holder_id, userId: el._me, anchor: button,
+        onDone: async (to) => { if (to.id !== step.person_id) await slideOff(row); el._reload({ only: ['steps'] }); },
       });
     } catch (err) { showToast(friendlyError(err), { error: true }); }
   }
@@ -134,7 +137,7 @@
         const was = row.classList.contains('done');
         row.classList.toggle('done', t.completed);
         if (t.completed && !teTasks.inPlace(store, t)) leave(row);
-        else if (was && !t.completed && !el.querySelector('.na-row.done')) el._reload();
+        else if (was && !t.completed && !el.querySelector('.na-row.done')) el._reload(TICKED);
       });
     } };
     try { await loadJsOnce('/js/task-core.js?v=4', () => !!window.teTasks); } catch { return; } // tapped with no signal: change below says so
@@ -149,6 +152,6 @@
     row.inert = true;
     await slideOff(row);
     row.remove();
-    if (!el.querySelector('.na-row.done')) el._reload(); // a repeating task has its next one by now
+    if (!el.querySelector('.na-row.done')) el._reload(TICKED); // a repeating task has its next one by now
   }
 })();

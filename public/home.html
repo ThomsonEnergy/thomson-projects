@@ -286,8 +286,8 @@
     }
 
     // Needs attention: what it is, js/home-attention.js; the lines and their buttons, js/home-steps.js.
-    async function loadActionItems({ keep = false } = {}) {
-      const data = await attentionItems({ id: myUserId, role: myRole, name: myName });
+    async function loadActionItems({ keep = false, only = null } = {}) {
+      const data = await attentionItems({ id: myUserId, role: myRole, name: myName }, only);
       if (data.failed && keep) return;
       drawAttention(document.getElementById('action-items'), data, { me: myUserId, role: myRole, reload: loadActionItems });
       const { count, late, line } = attentionSummary(data);

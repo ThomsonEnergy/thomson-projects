@@ -1,6 +1,7 @@
 // Home > Needs attention (items 180 and 225): what is read and what counts as this person's own. How the
 // lines look and what their buttons do is js/home-steps.js.
-//   attentionItems({ id, role, name })   reads every check at once and gives back { mine, held, office, signoffs, failed }
+//   attentionItems({ id, role, name }, only)   reads every check at once and gives back { mine, held, office, signoffs, failed }
+//     only      the checks to read again after a tap, ['steps'] say; the rest stay as last read
 //     mine      this person's own lines, in the order they show: jobs to book, quotes to finish, tasks (late ones
 //               first), their timesheet, their contract; for the crew the not complete jobs they worked on.
 //               { group, id, badge, late, words, sub, href, step (the my_next_steps row, for Assign and Book), task }
@@ -13,7 +14,7 @@
 // Red (late) is past the days quiet limit in Settings (my_next_steps works it out) or past a date.
 // Words are plain text here and escaped where they are drawn. Tags have their own tile (js/home-tags.js).
 // Who calls it: home.html. Needs supabase-client.js first (supabaseClient, projectRef, sydneyDateKey,
-// findTimesheetProblems). Reads rpc my_next_steps and job_wrapups_missing, job_tasks, company_settings, invoices,
+// findTimesheetProblems). Reads rpc my_next_steps, bookings_owner and job_wrapups_missing, job_tasks, invoices,
 // time_entries, customer_assets, asset_reminder_log, job_variation_entries, leave_requests,
 // employee_contracts, profiles, company_credentials and profile_licences. Writes nothing.
 
@@ -31,56 +32,51 @@ const naUpper = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const naDate = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
 const naRef = (p) => [p.job_number ? `J${p.job_number}` : p.quote_number ? `Q${p.quote_number}` : '', p.name].filter(Boolean).join(' ') || 'Job';
 
-async function attentionItems({ id: me, role, name: myName }) {
+const naRead = {}; // what each check last gave, a failed one not there
+
+async function attentionItems({ id: me, role, name: myName }, only = null) {
   // Date checks use the Sydney date, whatever the device clock says.
   const today = sydneyDateKey(new Date());
   const in30 = sydneyDateKey(new Date(Date.now() + 30 * 86400000));
   const daysTo = (key) => Math.round((new Date(`${key}T00:00:00Z`) - new Date(`${today}T00:00:00Z`)) / 86400000);
   const since = (iso) => (iso ? -daysTo(sydneyDateKey(new Date(iso))) : 0);
   const isPricing = isPricingRole(role), isFinance = isFinanceRole(role), isAdmin = role === 'admin';
-  const none = { data: null };
+  const none = () => ({ data: null });
   const sb = supabaseClient;
 
-  // Overlapping entries and forgotten clock-outs: your own, or everyone's for Admin and Finance. The names
-  // need the problems first, so this one is its own little chain.
-  const timesheetProblems = async () => {
-    const { overlaps, stale } = await findTimesheetProblems({ staffId: isFinance ? null : me });
-    const ids = [...new Set([...overlaps.map((o) => o.staffId), ...stale.map((s) => s.staff_id)])].filter((id) => id !== me);
-    const { data: people } = ids.length ? await sb.from('profiles').select('id, full_name').in('id', ids) : { data: [] };
-    return { data: { overlaps, stale, people: people || [] } };
-  };
   const tasks = () => sb.from('job_tasks')
     .select('id, description, due_date, remind_at, completed, urgent, project_id, parent_task_id, assigned_to_user_id, assigned_to_role, created_at, projects(name, job_number, quote_number), meetings(id, title)')
     .eq('completed', false).eq('for_next_visit', false).or(`assigned_to_user_id.eq.${me},assigned_to_role.eq.${role}`).order('created_at');
 
   // Every check is independent, so they all go out at once; a failed one only leaves its own lines out.
+  // timesheets: overlapping entries and forgotten clock-outs, your own or everyone's for Admin and Finance.
   const queries = {
-    steps: sb.rpc('my_next_steps'),
-    bookings: isPricing ? sb.from('company_settings').select('bookings_owner_id').eq('id', 1).maybeSingle() : none,
-    signoffs: isPricing ? loadJsOnce('/js/signoff-office.js?v=3', () => !!window.signoffOffice).then(() => signoffOffice.missing()) : none,
-    tasks: window.teTasks ? teTasks.steady(tasks) : tasks(), // steady: never read in the middle of a tick
-    toConfirm: sb.from('job_tasks').select('id, meeting_id, meetings!inner(created_by)').eq('completed', true).is('followed_up_at', null).eq('meetings.created_by', me),
-    timesheets: timesheetProblems(),
-    myContract: sb.from('employee_contracts').select('status').eq('profile_id', me).maybeSingle(),
-    invoices: isPricing ? sb.from('invoices').select('id, invoice_number, sent_at').is('paid_at', null) : none,
-    toBill: isPricing ? sb.from('job_variation_entries').select('project_id, created_at, projects(id, name, job_number)').eq('status', 'to_bill') : none,
-    assets: isPricing ? sb.from('customer_assets').select('id, next_service_due, service_interval_months, warranty_expires, clients(email)').eq('status', 'active').eq('reminders_paused', false) : none,
-    assetLog: isPricing ? sb.from('asset_reminder_log').select('asset_id, kind').gte('sent_at', new Date(Date.now() - 60 * 86400000).toISOString()) : none,
-    leave: isFinance ? sb.from('leave_requests').select('id, created_at, start_date, profiles!leave_requests_staff_id_fkey(full_name)').eq('status', 'pending') : none,
-    contracts: isFinance ? sb.from('employee_contracts').select('profile_id, status') : none,
-    staff: isFinance ? sb.from('profiles').select('id, full_name, active') : none,
-    credentials: isAdmin ? sb.from('company_credentials').select('name, expiry_date, notes').lte('expiry_date', in30) : none,
-    licences: isAdmin ? sb.from('profile_licences').select('profile_id, licence_name, expiry_date, notes').lte('expiry_date', in30) : none,
+    steps: () => sb.rpc('my_next_steps'),
+    bookings: isPricing ? () => sb.rpc('bookings_owner') : none,
+    signoffs: isPricing ? () => loadJsOnce('/js/signoff-office.js?v=3', () => !!window.signoffOffice).then(() => signoffOffice.missing()) : none,
+    tasks: () => (window.teTasks ? teTasks.steady(tasks) : tasks()), // steady: never read in the middle of a tick
+    toConfirm: () => sb.from('job_tasks').select('id, meeting_id, meetings!inner(created_by)').eq('completed', true).is('followed_up_at', null).eq('meetings.created_by', me),
+    timesheets: () => findTimesheetProblems({ staffId: isFinance ? null : me }).then((data) => ({ data })),
+    myContract: () => sb.from('employee_contracts').select('status').eq('profile_id', me).maybeSingle(),
+    invoices: isPricing ? () => sb.from('invoices').select('id, invoice_number, sent_at').is('paid_at', null) : none,
+    toBill: isPricing ? () => sb.from('job_variation_entries').select('project_id, created_at, projects(id, name, job_number)').eq('status', 'to_bill') : none,
+    assets: isPricing ? () => sb.from('customer_assets').select('id, next_service_due, service_interval_months, warranty_expires, clients(email)').eq('status', 'active').eq('reminders_paused', false) : none,
+    assetLog: isPricing ? () => sb.from('asset_reminder_log').select('asset_id, kind').gte('sent_at', new Date(Date.now() - 60 * 86400000).toISOString()) : none,
+    leave: isFinance ? () => sb.from('leave_requests').select('id, created_at, start_date, profiles!leave_requests_staff_id_fkey(full_name)').eq('status', 'pending') : none,
+    contracts: isFinance ? () => sb.from('employee_contracts').select('profile_id, status') : none,
+    staff: isFinance ? () => sb.from('profiles').select('id, full_name, active') : none,
+    credentials: isAdmin ? () => sb.from('company_credentials').select('name, expiry_date, notes').lte('expiry_date', in30) : none,
+    licences: isAdmin ? () => sb.from('profile_licences').select('profile_id, licence_name, expiry_date, notes').lte('expiry_date', in30) : none,
   };
-  const r = {}, bad = {};
-  await Promise.all(Object.keys(queries).map(async (k) => {
+  const r = naRead;
+  await Promise.all(Object.keys(queries).filter((k) => !only || only.includes(k) || !(k in r)).map(async (k) => {
     try {
-      const { data, error } = await queries[k];
+      const { data, error } = await queries[k]();
       if (error) throw error;
       r[k] = data;
-    } catch (err) { bad[k] = true; console.error(`Needs attention check ${k} failed:`, err); }
+    } catch (err) { delete r[k]; console.error(`Needs attention check ${k} failed:`, err); }
   }));
-  delete bad.bookings; // only says where the other people's jobs to book show
+  const failed = Object.keys(queries).some((k) => !(k in r) && k !== 'bookings'); // bookings only says where the other people's jobs to book show
 
   const mine = [], held = [], office = [];
   // One line for a type. rows: { words, href, days, late }, oldest first. what(n) says how many. all: the page
@@ -102,14 +98,14 @@ async function attentionItems({ id: me, role, name: myName }) {
   const jobHref = (s) => `/project.html?id=${s.id}`, quoteHref = (s) => `${jobHref(s)}&tab=quote`;
   const own = (s, group, sub, href) => mine.push({ group, id: s.id, badge: naUpper(naDays(s.days)), late: s.late, words: naRef(s), sub, href, step: s });
   const quotedBy = (s) => (s.quoted_by ? `Quoted by ${s.quoted_by === myName ? 'you' : first(s.quoted_by)}` : '');
-  const stageWords = (s) => (s.stage === 'job_not_complete' || s.kind === 'not_complete' ? `Not complete${s.reason ? `: "${s.reason}"` : ''}` : 'Ready to book');
+  const stageWords = (s) => (s.stage === 'job_not_complete' ? `Not complete${s.reason ? `: "${s.reason}"` : ''}` : 'Ready to book');
   ofKind('book').filter((s) => s.mine).forEach((s) => own(s, 'book', [stageWords(s), quotedBy(s)].filter(Boolean).join('. '), jobHref(s)));
   ofKind('not_complete').forEach((s) => own(s, 'incomplete', s.reason ? `"${s.reason}"` : s.client_address || '', jobHref(s)));
   ofKind('quote').filter((s) => s.mine).forEach((s) => own(s, 'quote', s.client_name ? `For ${[s.client_name, s.client_address].filter(Boolean).join(', ')}` : s.client_address || '', quoteHref(s)));
 
   const row = (s, href) => ({ words: `${naRef(s)}, with ${first(s.person)}, ${naDays(s.days)}`, href: href(s), days: s.days, late: s.late });
   const booksOfOthers = ofKind('book').filter((s) => !s.mine);
-  if (r.bookings && r.bookings.bookings_owner_id === me) {
+  if (r.bookings === me) {
     people.forEach((name, id) => {
       const theirs = booksOfOthers.filter((s) => s.person_id === id);
       if (theirs.length) held.push({ name: first(name), n: theirs.length, oldest: Math.max(...theirs.map((s) => s.days)), late: theirs.some((s) => s.late) });
@@ -141,7 +137,8 @@ async function attentionItems({ id: me, role, name: myName }) {
   }
 
   // ---------- timesheets: each opens the day to fix ----------
-  const { overlaps = [], stale = [], people: named = [] } = r.timesheets || {};
+  const staff = r.staff || []; // read for the only roles that see other people's
+  const { overlaps = [], stale = [] } = r.timesheets || {};
   const at = (e) => (e.projects ? projectRef(e.projects) : 'General / Office');
   const theirs = [];
   [...overlaps.map((o) => ({ who: o.staffId, date: o.date, what: `overlaps: ${at(o.a)} and ${at(o.b)}` })),
@@ -150,7 +147,7 @@ async function attentionItems({ id: me, role, name: myName }) {
     .forEach(({ who, date, what }) => {
       const days = Math.max(0, -daysTo(date)), late = days > 0, href = `/timesheets.html?fix=${date}&staff=${who}`;
       if (who === me) mine.push({ group: 'timesheet', id: `${date} ${what}`, badge: naUpper(naDays(days)), late, words: `${naDate(date)} ${what}`, sub: 'Tap to fix it', href });
-      else theirs.push({ words: `${(named.find((p) => p.id === who) || {}).full_name || 'Someone'}'s timesheet to fix, ${naDate(date)}`, href, days, late });
+      else theirs.push({ words: `${(staff.find((p) => p.id === who) || {}).full_name || 'Someone'}'s timesheet to fix, ${naDate(date)}`, href, days, late });
     });
   if (r.myContract && r.myContract.status === 'ready_to_sign') {
     mine.push({ group: 'contract', id: 'contract', badge: 'Sign', words: 'Your employment contract', sub: 'It is ready for you to sign', href: '/onboarding.html' });
@@ -171,12 +168,12 @@ async function attentionItems({ id: me, role, name: myName }) {
     a.service_interval_months && a.next_service_due && daysTo(a.next_service_due) <= 30 && !sent(a.id, 'service'),
     a.warranty_expires && daysTo(a.warranty_expires) <= 90 && daysTo(a.warranty_expires) >= 0 && !sent(a.id, 'warranty'),
   ]).filter(Boolean);
-  if (!bad.assetLog) line('reminders', due.map(() => ({ words: '1 customer reminder to send', href: '/assets.html#reminders' })), (n) => `${n} customer reminders to send`, '/assets.html#reminders');
+  if ('assetLog' in r) line('reminders', due.map(() => ({ words: '1 customer reminder to send', href: '/assets.html#reminders' })), (n) => `${n} customer reminders to send`, '/assets.html#reminders');
   line('leave', (r.leave || []).map((l) => ({ words: `Leave request to approve: ${(l.profiles && l.profiles.full_name) || 'a staff member'}, from ${naDate(l.start_date)}`, href: `/timesheets.html?leave=${l.id}`, days: since(l.created_at), late: l.start_date < today })),
     (n) => `${n} leave requests to approve`, '/timesheets.html');
   line('timesheets', theirs, (n) => `${n} timesheets to fix`, '/timesheets.html');
-  const staff = r.staff || [], contractOf = (id) => (r.contracts || []).find((c) => c.profile_id === id);
-  if (!bad.contracts) {
+  const contractOf = (id) => (r.contracts || []).find((c) => c.profile_id === id);
+  if ('contracts' in r) {
     line('contracts', staff.filter((s) => s.active && !['signed', s.id === me && 'ready_to_sign'].includes((contractOf(s.id) || {}).status)).map((s) => {
       const c = contractOf(s.id);
       return { words: `Contract not signed: ${s.full_name || 'a staff member'} (${c ? c.status.replace(/_/g, ' ') : 'not started'})`, href: `/staff.html?id=${s.id}${isAdmin ? '&edit=1' : ''}` };
@@ -188,7 +185,7 @@ async function attentionItems({ id: me, role, name: myName }) {
   (n) => `${n} licences expired or expiring`, '/team.html#insurance-section');
 
   // Jobs signed off with something missing, or finished without it: gone by itself once it is there or explained
-  return { mine, held, office, signoffs: r.signoffs || [], failed: Object.keys(bad).length > 0 };
+  return { mine, held, office, signoffs: r.signoffs || [], failed };
 }
 
 function attentionSummary({ mine, failed }) {

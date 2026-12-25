@@ -59,7 +59,7 @@
   <script src="/js/job-contacts.js?v=9"></script>
   <script src="/js/task-core.js?v=4"></script>
   <script src="/js/job-ccew.js?v=1"></script>
-  <script src="/js/job-tasks.js?v=3"></script>
+  <script src="/js/job-tasks.js?v=4"></script>
   <script src="/js/job-quick-bar.js?v=9"></script>
   <script src="/js/share-with-client.js?v=1"></script>
   <script src="/js/rate-cards.js?v=2"></script>
@@ -3369,7 +3369,7 @@
         <div class="job-head"><div class="job-head-main">
         <div class="job-title"><h1>${project.job_number ? `<span class="job-no">J${escapeHtml(String(project.job_number))} </span>` : ''}${escapeHtml(project.name)}</h1><div id="jqb-icons"></div></div>
         <p class="subtitle job-line${project.job_number && !editMode ? ' for-job' : ''}">${pricingVisible && project.client_id ? `<a class="link-quiet" href="/clients.html?id=${encodeURIComponent(project.client_id)}" target="_blank" title="Open the client card: details, contacts, sites, payment terms">${escapeHtml(project.client_name || '')}</a>` : escapeHtml(project.client_name)} &middot; <span class="badge ${project.status}">${project.status.replace('_',' ')}</span>${project.job_number && project.pipeline_stage ? ` <span class="badge draft" id="pipeline-stage-badge" title="Pipeline stage">${escapeHtml(pipelineStageLabel(project.pipeline_stage))}</span>` : ''}${numberLine ? ' &middot; ' + numberLine : ''}${contactLine ? '<br>' + contactLine : ''}</p>
-        <div id="job-assigned"></div>
+        ${project.alternative_of ? '' : '<div id="job-assigned" style="min-height:35px"></div>'}
         ${!editMode ? '<div id="job-quick-bar"></div>' : '' /* js/job-quick-bar.js, phones only */}
         ${isFrozenQuote && project.approved_at ? `<p class="subtitle" style="margin-top:2px;">Approved ${new Date(project.approved_at).toLocaleDateString('en-AU')}${project.approval_note ? ' - ' + escapeHtml(project.approval_note) : ' - approved online by the client'}${project.approval_email_thread_id ? ` &middot; <a class="link-quiet" href="/inbox.html?thread=${project.approval_email_thread_id}">View the email</a>` : ''}</p>` : ''}
         ${!project.job_number && project.status === 'declined' ? `<div class="error-box" style="margin:6px 0 12px;">${approvalProofHtml(project)}${pricingVisible ? (project.expired ? ' <button type="button" class="secondary vu-extend" data-key="quote" style="font-size:12px; padding:4px 10px; margin-left:6px;">Extend...</button>' : ' <button type="button" class="secondary" id="quote-reopen-btn" style="font-size:12px; padding:4px 10px; margin-left:6px;">Reopen quote</button>') : ''}</div>` : ''}
@@ -6771,6 +6771,7 @@
         await supabaseClient.auth.signOut();
         window.location.href = '/login.html';
       });
+      loadJsOnce('/js/assigned-to.js?v=1', () => typeof mountAssigned === 'function').then(() => assignStaff()).catch(() => {}); // beside the job, so the name is there with it
       const [project, myRole] = await Promise.all([loadProject(), getMyRole(), jobTilesReady()]);
       if (project) render(project, isPricingRole(myRole));
       if (project && isPricingRole(myRole)) sendSm8DepositsToXero(project);

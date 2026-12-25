@@ -110,6 +110,10 @@
     const device = `te-${name.replace('_', '-')}`;
     let turn = 0, onProfile = null; // the value that is really saved
     const keep = (value) => lsSet(device, { u: me, k: value });
+    // straight away, before it is known who is logged in (lsGet is not here yet): here() puts it right
+    let copy = null;
+    try { copy = JSON.parse(localStorage.getItem(device)); } catch { /* private mode */ }
+    apply(copy && copy.k);
     prefs.push({
       here() {
         const copy = lsGet(device, null);
@@ -159,7 +163,6 @@
     order.forEach((k, i) => { tiles[k].style.order = PLACES_ABOVE + i; });
   }
   const setOrder = pref('home_tiles', apply);
-  apply(null);
 
   window.homeTiles = { isPhone, fill, whenOpened, openKey, openFeed, back, refresh, pref, loadPrefs, order: () => order.slice(), setOrder };
 })();
