@@ -1,6 +1,6 @@
 # 168. Leads: ignore spam, merge a double enquiry, delete
 
-**Status:** Planned 21 Dec 2026 (Cooper), waiting on yes. Jasper builds it on Fable.
+**Status:** Waiting on yes. For Jasper, on Fable.
 
 **Stage:** waiting on you
 
