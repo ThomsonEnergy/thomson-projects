@@ -1,6 +1,6 @@
 # 4. Weather-aware scheduling worker and Weather page
 
-**Status:** Design agreed, not started, waiting on yes.
+**Status:** Design agreed, waiting on yes.
 
 **Stage:** waiting on you
 
