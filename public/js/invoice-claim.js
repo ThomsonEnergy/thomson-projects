@@ -260,28 +260,13 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   centres.forEach(x => refreshStageDollarFromPct(x.centre.id));
 
   // Logged variations still to bill (hours + Stock materials), priced by
-  // price-variations.js. Ticked ones are turned into their own stages and
-  // claimed on this invoice by bill-variations.js when you confirm.
+  // price-variations.js from what is saved on the Variations tab's worksheet (its markup and any
+  // rate or cost typed there, item 192): the figures are shown here and changed there, the one place
+  // a variation is priced. Ticked ones are turned into their own stages and claimed on this invoice
+  // by bill-variations.js when you confirm; it prices them again from the same saved figures.
   let varItems = [];
   let invoiceSubtotal = 0; // ex GST, credits taken off: what refresh() last worked out
   let invClientType = 'individual';
-  function varTotals(item) {
-    const f = 1 + (Number(item.markup) || 0) / 100;
-    let labour = 0, material = 0, missing = 0;
-    item.lines.filter(l => l.itemType !== 'discount').forEach((l) => {
-      if (l.input === '' || l.input == null || Number.isNaN(Number(l.input))) { missing++; return; }
-      if (l.itemType === 'labour') labour += r2(l.quantity * Number(l.input));
-      else material += r2(l.quantity * Number(l.input) * f);
-    });
-    // discounts: dollars, or a percent of the lines above (the server's sum, _shared/variation-discount.js)
-    const sub = r2(labour + material);
-    const off = {};
-    item.lines.filter(l => l.itemType === 'discount').forEach((l) => {
-      off[l.key] = l.percent ? (sub > 0 ? r2(sub * Math.min(100, Number(l.percent)) / 100) : 0) : Math.abs(r2(l.unitCost));
-    });
-    const discount = r2(Object.values(off).reduce((a, b) => a + b, 0));
-    return { labour: r2(labour), material: r2(material), total: r2(sub - discount), missing, off };
-  }
   function renderVarSection() {
     const sec = overlay.querySelector('#inv-variations-section');
     if (!varItems.length) {
@@ -303,25 +288,21 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
             ${it.lines.length ? it.lines.map((l) => l.itemType === 'discount' ? `
               <div style="display:flex; gap:8px; align-items:center; font-size:13px; margin-top:4px; color:var(--red);">
                 <span style="flex:1;">${escapeHtml(l.description)}${l.percent ? ` <span class="subtitle">(${r2(l.percent)}% off)</span>` : ''}</span>
-                <span class="inv-var-off" data-key="${escapeHtml(l.key)}"></span>
+                <span>${money(it.off[l.key] || 0)}</span>
               </div>` : `
               <div style="display:flex; gap:8px; align-items:center; font-size:13px; margin-top:4px;${l.quantity < 0 ? ' color:var(--red);' : ''}">
                 <span style="flex:1;">${r2(l.quantity)}${l.itemType === 'labour' ? ' hrs' : ' &times;'} ${escapeHtml(l.description)}</span>
-                <span class="subtitle" style="font-size:11px;">${l.itemType === 'labour' ? '$/hr' : 'cost $'}</span>
-                <input type="number" class="inv-var-line" data-key="${escapeHtml(l.key)}" step="0.01" min="0" value="${escapeHtml(l.input)}" placeholder="set" style="width:90px; margin:0;" />
+                ${l.unitCost == null ? '<span style="color:var(--red);">no price</span>' : `<span>${money(l.unitCost)} <span class="subtitle" style="font-size:11px;">${l.itemType === 'labour' ? 'an hour' : 'cost each'}</span></span>`}
               </div>`).join('') + `
               <div style="display:flex; gap:8px; align-items:center; font-size:12px; margin-top:6px;">
-                <span class="subtitle" style="flex:1;">Markup on materials</span>
-                <input type="number" class="inv-var-markup" min="0" step="1" value="${it.markup}" style="width:70px; margin:0;" /> <span class="subtitle">%</span>
+                <span class="subtitle" style="flex:1;">Markup on materials ${r2(it.markup)}%</span>
+                <a href="/project.html?id=${project.id}&tab=variations&variation=${it.id}">Change on the Variations tab</a>
               </div>` : `<p class="subtitle" style="margin:0; font-size:12px;">Nothing logged on this yet - add hours or materials to it on the Variations tab, or mark it No charge.</p>`}
           </div>`).join('')}
       </div>`;
     sec.querySelectorAll('.inv-var').forEach((el) => {
       const it = varItems.find(v => v.id === el.dataset.id);
       el.querySelector('.inv-var-check').addEventListener('change', (e) => { it.checked = e.target.checked; refresh(); });
-      el.querySelectorAll('.inv-var-line').forEach(inp => inp.addEventListener('input', () => { it.lines.find(l => l.key === inp.dataset.key).input = inp.value; refresh(); }));
-      const mk = el.querySelector('.inv-var-markup');
-      if (mk) mk.addEventListener('input', () => { it.markup = mk.value; refresh(); });
     });
   }
 
@@ -335,17 +316,15 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
     let subtotal = claims.reduce((s, c) => s + c.labourAmount + c.materialAmount, 0);
     const stc = claims.reduce((s, c) => s + c.stcAmount + (c.bstcAmount || 0), 0);
     varItems.forEach((it) => {
-      const t = varTotals(it);
       const el = overlay.querySelector(`.inv-var[data-id="${it.id}"] .inv-var-total`);
-      if (el) el.textContent = t.missing ? 'set a price' : money(t.total);
-      overlay.querySelectorAll(`.inv-var[data-id="${it.id}"] .inv-var-off`).forEach((o) => { o.textContent = money(-(t.off[o.dataset.key] || 0)); });
-      if (it.checked && !t.missing && t.total > 0) subtotal += t.total;
+      if (el) el.textContent = it.missing ? 'no price yet' : money(it.total);
+      if (it.checked && !it.missing && it.total > 0) subtotal += it.total;
     });
     subtotal = r2(subtotal);
     // Credits come off by themselves (create-invoice.js): each waiting one, and each ticked variation
     // that comes to less than $0, while the invoice stays above $0 and above its certificate credits.
     const stcGst = (n) => (invClientType === 'company' ? r2(n * 1.10) : r2(n));
-    const credits = [...waitingCredits, ...varItems.filter(it => it.checked && !varTotals(it).missing && varTotals(it).total < 0).map(it => ({ name: it.description, amount: varTotals(it).total }))];
+    const credits = [...waitingCredits, ...varItems.filter(it => it.checked && !it.missing && it.total < 0).map(it => ({ name: it.description, amount: it.total }))];
     let waiting = 0;
     const creditHtml = credits.map((c) => {
       const after = r2(subtotal + c.amount);
@@ -406,8 +385,8 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
     claims.forEach((c) => { c.description = (overlay.querySelector(`.inv-desc[data-id="${c.costCentreId}"]`)?.value || '').trim() || null; });
     const chosenVars = varItems.filter(i => i.checked);
     if (!claims.length && !chosenVars.length) { panelMsg.innerHTML = `<div class="error-box">Select at least one stage with a non-zero labour or materials claim (a credit cannot be invoiced on its own), or tick a logged variation.</div>`; return; }
-    const unpriced = chosenVars.find(i => varTotals(i).missing);
-    if (unpriced) { panelMsg.innerHTML = `<div class="error-box">Set a price for every line of "${escapeHtml(unpriced.description)}", or untick it.</div>`; return; }
+    const unpriced = chosenVars.find(i => i.missing);
+    if (unpriced) { panelMsg.innerHTML = `<div class="error-box">"${escapeHtml(unpriced.description)}" has a line with no price. Set it on the Variations tab, or untick it.</div>`; return; }
     if (!(invoiceSubtotal > 0)) { panelMsg.innerHTML = `<div class="error-box">This invoice has no work on it. A credit comes off an invoice that carries work: claim a stage or tick a variation with it.</div>`; return; }
 
     confirmBtn.disabled = true;
@@ -430,7 +409,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
           method: 'POST', headers: authHeaders,
           body: JSON.stringify({
             projectId: project.id,
-            items: chosenVars.map(i => ({ id: i.id, markupPercent: i.markup, overrides: Object.fromEntries(i.lines.map(l => [l.key, l.input])) })),
+            items: chosenVars.map(i => ({ id: i.id })),
           }),
         });
         const bdata = await bres.json();
@@ -497,9 +476,10 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
       const d = await res.json();
       if (!res.ok || !d.ok) throw new Error(d.error || 'Could not price them');
       varItems = (d.variations || []).map(v => ({
-        id: v.id, description: v.description, workDate: v.workDate, markup: d.defaultMarkup, estimate: v.estimate || 0, signedBy: v.signedBy || null,
-        checked: v.lines.length > 0,
-        lines: v.lines.map(l => ({ ...l, input: l.unitCost == null ? '' : String(l.unitCost) })), // a discount line has no price box: its figure is worked out
+        id: v.id, description: v.description, workDate: v.workDate, markup: v.markup, estimate: v.estimate || 0, signedBy: v.signedBy || null,
+        lines: v.lines, total: v.totals.total, missing: v.totals.missing.length,
+        off: Object.fromEntries((v.totals.discounts || []).map(x => [x.key, -Math.abs(Number(x.amount) || 0)])), // what each discount takes off
+        checked: v.lines.length > 0 && !v.totals.missing.length,
       }));
       renderVarSection();
     } catch (err) {

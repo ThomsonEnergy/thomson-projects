@@ -1195,6 +1195,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **job_variation_entries**: writes: _shared/approve-variation, fn approval-actions, fn bill-variations, fn create-invoice, fn create-variation, fn decline-by-client, fn delete-variation, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sweep-quote-expiry, fn variation-sign, js/variations-tab.js, project.html; reads: _shared/portal-data, _shared/variation-lines, fn accept-variation, js/home-attention.js, js/supabase-client.js
 - **job_variation_hours**: writes: fn create-variation, js/variations-worksheet.js; reads: _shared/variation-lines, js/variations-tab.js
 - **job_variation_materials**: writes: js/variations-worksheet.js; reads: _shared/variation-lines, fn delete-variation, js/variations-tab.js
+- **job_variation_pricing**: reads: _shared/variation-lines
 - **job_window_moves**: reads: js/plan-panels.js
 - **job_windows**: writes: _shared/job-plan, js/job-window.js, js/plan-chart.js; reads: _shared/portal-data
 - **job_wrapup_asks**: reads: js/site-reports-list.js
@@ -1490,5 +1491,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **urgent_seen**: js/urgent.js
 - **variation_material_add**: js/variations-worksheet.js
 - **variation_material_delete**: js/variations-worksheet.js
+- **variation_material_set_quantity**: js/variations-worksheet.js
 - **variation_restage**: fn create-variation
+- **variation_set_pricing**: js/variations-worksheet.js
 - **withdraw_consent**: settings.html

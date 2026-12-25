@@ -1,5 +1,5 @@
 // POST /.netlify/functions/bill-variations
-// Body: { projectId, items: [{ id, markupPercent?, overrides?: { [line key]: unit cost / rate } }] }
+// Body: { projectId, items: [{ id }] }
 // Pricing roles only. Prices each chosen do-and-charge variation onto its own
 // stage (cost centre, created when the variation was logged - it is what the team
 // clocks time to): the clocked hours (a split entry's share included, the unpaid
@@ -7,7 +7,9 @@
 // materials and prebuild items become that stage's line items and its quoted amount. Returns the claim to
 // put on an invoice for it. Because it is a stage, the invoice, the client's
 // invoice page, balance due and the Xero push all work for a variation exactly as
-// they do for any quoted stage. A variation that comes to less than $0 is a credit (item 136): its
+// they do for any quoted stage. The markup and any changed rate or cost are the ones saved on the
+// Variations tab's worksheet (job_variation_pricing, item 192): a markup or rate sent by the browser
+// is ignored. A variation that comes to less than $0 is a credit (item 136): its
 // stage is priced below zero and no claim comes back for it, because create-invoice.js takes every
 // waiting credit off the invoice by itself. The stage never appears on the client's quote
 // (only approved fixed-price variations do).
@@ -35,11 +37,10 @@ exports.handler = async (event) => {
     }
 
     const ids = items.map(i => i.id);
-    const { defaultMarkup, variations } = await loadVariationLines(supabaseAdmin, projectId, { ids });
+    const { variations } = await loadVariationLines(supabaseAdmin, projectId, { ids });
     const byId = Object.fromEntries(variations.map(v => [v.id, v]));
 
-    const markupOf = (item) => (item.markupPercent != null && item.markupPercent !== '' ? Number(item.markupPercent) : defaultMarkup);
-    const totalOf = (item) => { const v = byId[item.id]; return v && !v.priced ? computeTotals(v.lines, item.overrides || {}, markupOf(item)).total : 0; };
+    const totalOf = (item) => { const v = byId[item.id]; return v && !v.priced ? computeTotals(v.lines, v.overrides, v.markup).total : 0; };
     // charges before credits, so a credit is checked against a job that already carries this invoice's work
     const inOrder = items.slice().sort((a, b) => totalOf(b) - totalOf(a));
 
@@ -60,10 +61,10 @@ exports.handler = async (event) => {
         continue;
       }
 
-      const markup = markupOf(item);
-      const totals = computeTotals(v.lines, item.overrides || {}, markup);
+      const markup = v.markup;
+      const totals = computeTotals(v.lines, v.overrides, markup);
       if (totals.missing.length) {
-        throw new Error(`"${v.description}": set a price for ${totals.missing.map(l => l.description).join(', ')}.`);
+        throw new Error(`"${v.description}": set a price for ${totals.missing.map(l => l.description).join(', ')} on the Variations tab first.`);
       }
       if (totals.total === 0) {
         throw new Error(`"${v.description}" has nothing to bill yet - clock time to it or add hours / materials first (or mark it No charge).`);
@@ -94,7 +95,7 @@ exports.handler = async (event) => {
 
       await supabaseAdmin.from('cost_centre_line_items').delete().eq('cost_centre_id', centreId);
       const ordered = [...v.lines.filter(l => l.itemType === 'labour'), ...v.lines.filter(l => l.itemType !== 'labour')];
-      const o = item.overrides || {};
+      const o = v.overrides;
       const lineRows = [
         ...ordered.filter(l => l.itemType !== 'discount').map((l) => {
           const unit = o[l.key] != null && o[l.key] !== '' ? Number(o[l.key]) : l.unitCost;

@@ -13,8 +13,12 @@
 //              sell rates, material components get the markup)
 //   discounts  dollars, or a percent of the lines above, never marked up; a minus quantity is a
 //              credit line priced like the charge it takes back (item 136)
-// No prices are stored with those rows - they are worked out here, at billing time,
-// and server side because a person's rate tier sits on their profile.
+// The rows carry no prices - they are worked out here, server side, because a person's rate tier
+// sits on their profile. What the office typed on the Variations tab's worksheet (item 192) is saved
+// in job_variation_pricing: the variation's markup, and a rate or cost each for any line by its key.
+// Each variation comes back with that markup (the company default when none is saved) and those
+// overrides, so the tab, the invoice panel and the invoice all price it from the same saved figures
+// and the browser never sends a rate at billing.
 
 const { entryHours, entryCentreIds } = require('./compute-labour-cost');
 const { rateCardFor, rateAt } = require('./rate-cards');
@@ -39,7 +43,7 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
   const entryIds = entries.map(e => e.id);
   const centreIds = entries.map(e => e.cost_centre_id).filter(Boolean);
 
-  const [{ data: hourRows }, { data: matRows }, { data: clockRows }, { data: centres }] = await Promise.all([
+  const [{ data: hourRows }, { data: matRows }, { data: clockRows }, { data: centres }, { data: pricingRows }] = await Promise.all([
     supabaseAdmin.from('job_variation_hours').select('variation_id, staff_id, hours').in('variation_id', entryIds),
     supabaseAdmin.from('job_variation_materials').select('*').in('variation_id', entryIds).order('created_at', { ascending: true }),
     // Clocked to the stage directly, or as one of the stages of a split entry (cost_centre_id
@@ -51,8 +55,10 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
     centreIds.length
       ? supabaseAdmin.from('cost_centres').select('id, quoted_amount').in('id', centreIds)
       : Promise.resolve({ data: [] }),
+    supabaseAdmin.from('job_variation_pricing').select('variation_id, markup_percent, overrides').in('variation_id', entryIds),
   ]);
   const centreById = Object.fromEntries((centres || []).map(c => [c.id, c]));
+  const pricingById = Object.fromEntries((pricingRows || []).map(p => [p.variation_id, p]));
 
   const staffIds = [...new Set([
     ...(hourRows || []).map(h => h.staff_id), ...(clockRows || []).map(t => t.staff_id), ...entries.map(e => e.created_by),
@@ -151,7 +157,12 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
     });
 
     const centre = centreById[e.cost_centre_id];
+    const saved = pricingById[e.id];
+    const markupSaved = saved && saved.markup_percent != null ? Number(saved.markup_percent) : null;
     return {
+      // the prices saved on the worksheet (item 192): its markup, and a rate or cost each by line key
+      markup: markupSaved != null ? markupSaved : defaultMarkup, markupSaved,
+      overrides: (saved && saved.overrides && typeof saved.overrides === 'object') ? saved.overrides : {},
       id: e.id, description: e.description, workDate: e.work_date, number: e.variation_number,
       // item 147: the estimate the client signed (a guide, never what is billed) and whether they signed
       estimate: r2((e.fixed_lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0)), signedBy: e.approval_status === 'approved' ? (e.signed_by_name || 'the client') : null,
@@ -165,7 +176,7 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
   return { defaultMarkup, variations };
 }
 
-// overrides: { [line key]: unit cost / rate typed in by the person billing }.
+// overrides: { [line key]: unit cost / rate typed on the worksheet } (a variation's own saved ones).
 // Discount lines come off what the other lines add up to, split between labour and materials
 // (_shared/variation-discount.js); each one's shares are in discounts, and labour, material,
 // materialCost and total are after them.

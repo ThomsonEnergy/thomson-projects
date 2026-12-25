@@ -73,7 +73,7 @@
     if (extend) { url.searchParams.delete('extend'); history.replaceState(history.state, '', url); } // once: not again when the page draws again
     try {
       await Promise.all([
-        loadJsOnce('/js/variations-worksheet.js?v=1', () => window.variationWorksheet),
+        loadJsOnce('/js/variations-worksheet.js?v=2', () => window.variationWorksheet),
         loadJsOnce('/js/motion.js?v=4', () => typeof growFrom === 'function'),
         loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function'),
         load(),
@@ -293,12 +293,18 @@
           me2.dirty = false;
           me2.error = '';
           showStatus();
-          try { await save(); everSaved = true; } catch (err) {
+          try {
+            await save();
+            everSaved = true;
+            // a "no" from the server that put the old figure back has been said: the next save clears it from the bar
+            savers.forEach((x) => { if (x.settled) Object.assign(x, { settled: false, error: '' }); });
+          } catch (err) {
             if (me2.dropped) return true;
             // settled: the server has said no, and the old words are back. What was typed meanwhile goes
             // next; either way this save did not happen, so nothing that waits on it goes ahead.
             if (err.settled && me2.dirty) continue;
             if (!err.settled) me2.dirty = true;
+            me2.settled = !!err.settled;
             me2.error = friendlyError(err);
             return false;
           }
@@ -340,6 +346,7 @@
       unsaved: () => !!s.waiting() || savers.some(x => x.dirty || x.running),
       errorText: () => savers.find(x => x.error)?.error || 'no answer yet',
       refresh() { [...parts, s.bar].forEach(p => p?.refresh()); },
+      priceNow: () => readPrices(row.id), // the server's figures again, after a saved rate, cost or markup
       // time or materials changed: the list line now, the amounts as soon as the server has priced them
       workChanged() {
         drawRow(row);
