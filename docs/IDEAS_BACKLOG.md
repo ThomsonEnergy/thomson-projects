@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-77 open items. Next free item number: **223**.
+78 open items. Next free item number: **225**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -68,7 +68,7 @@ Open work only. This page is the index: read it, then only the item file being w
 | 182 | [Job sign-off record](backlog/182-paperwork-follow-ups-and-first-time-score.md) | waiting on you | Cooper | Draft PR 1389. | `settings.html`, `staff.html`, `team.html`, `my-day.html` +1 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | ready to build |  | Approved 24 Dec 2026 (Jasper). Ready to build. | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |
-| 195 | [Money fixes from the ease of use list](backlog/195-money-fixes-from-the-ease-of-use-list.md) | planned |  | For Jasper, on Fable. From item 17, not planned yet. | `project.html`, `timesheets.html`, `stcs.html`, `overheads.html` +3 more |
+| 195 | [Money fixes from the ease of use list](backlog/195-money-fixes-from-the-ease-of-use-list.md) | planned |  | For Jasper, on Fable. From item 17, not planned yet. | `project.html`, `timesheets.html`, `stcs.html`, `overheads.html` +4 more |
 | 196 | [Ease of use: login, policies, signatures and dates](backlog/196-ease-of-use-login-and-policies.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. 10 fixes, one PR, after items 15, 157 and 17. | `project.html`, `supabase-client.js`, `style.css`, `login.html` +20 more |
 | 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](backlog/197-job-page-built-around-the-crews-day.md) | building | Cooper | Building in `claude/optimistic-hopper-t6vejy`. | `project.html`, `supabase-client.js`, `job.css`, `job-tiles.css` +19 more |
 | 198 | [Edit a saved Site report](backlog/198-edit-a-saved-site-report.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes. | `project.html`, `supabase-client.js`, `site-report.js`, `site-reports-list.js` +2 more |
@@ -89,4 +89,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | planned |  | For Jasper, on Fable. From item 219, not planned in full. | `supabase-client.js`, `clock-activity.js` |
 | 221 | [Office clock-out reason](backlog/221-office-clock-out-reason.md) | on staging | Cooper | PR 1386. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
+| 224 | [Assigned to, and a shorter Needs attention](backlog/224-assigned-to.md) | waiting on you | Cooper | Planned, waiting on yes. After 206, 218, 221 are live. | `project.html`, `settings.html`, `home.css`, `home.html` +9 more |
 <!-- index:end -->
