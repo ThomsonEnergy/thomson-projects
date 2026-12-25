@@ -1,8 +1,8 @@
 # 220. The break question counts the whole day
 
-**Status:** Building in `claude/elegant-newton-q6daup`.
+**Status:** PR 1418.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Jasper
 
@@ -62,3 +62,7 @@ Test on staging: staff@staging.test. The build chat sets that login up with a da
 Simpler: nobody has to check long days over two jobs for a missing break, and the office no longer chases a "Break not recorded" that was a lunch off the clock. No toggle and no new step: one question, asked at the right time.
 
 Best model: Fable 5.2, effort xhigh, because it changes paid hours.
+
+**Built 25 Dec 2026, on `staging` (PR 1418).** All six Done means proved in a browser. Live at the next release, first, with items 217 to 219 and 221 to 223. `my-day.html` and `timesheets.html` budgets went up one 5 KB step each. The full build notes are in this file on `staging` (`docs/archive/backlog/`) and the rule is in spec A1 there.
+
+**Found by the last review, not part of this build, not fixed (25 Dec 2026). Bug, needs Jasper's yes (payroll):** the Timesheets day form can put a break on a row already pushed to Xero. `timesheets.html` picks the block that carries the break without looking at `xeroPushed`, and the save writes it. A day already in Xero as 8.5 hours, then "Yes, taken" in the form: TEops shows 8.0, Xero paid 8.5. Read in the code, not yet tried in a browser. The open question is what the form should do when every block of the day is already in Xero.
