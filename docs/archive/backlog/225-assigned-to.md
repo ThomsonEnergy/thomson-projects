@@ -1,8 +1,6 @@
 # 225. Assigned to and a calmer Home
 
-**Status:** Building in `claude/gallant-hopper-sbrunl`.
-
-**Stage:** building
+**Status:** Built 25 Dec 2026, on `staging`. Goes live with or after items 206, 218 and 220. Spec A59.
 
 **By:** Cooper
 

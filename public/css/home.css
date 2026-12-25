@@ -153,7 +153,9 @@ summary.na-line i::before { content: '\25BE'; }
   #action-items { flex: 1 1 auto; display: flex; flex-direction: column; }
   #action-items > * { flex: none; }
   #action-items > .na-list { flex: 0 1000 auto; min-height: calc(var(--show) * var(--row)); max-height: none; }
-  #action-items > .na-list.first { flex-shrink: 1; }
+  /* and a taller tile, dragged or on a big screen, gives its extra height to To book first */
+  .home [data-tile="attention"] { container-type: size; }
+  #action-items > .na-list.first { flex-shrink: 1; min-height: min(var(--all) * var(--row), max(var(--show) * var(--row), 100cqh - 170px)); }
   .na-line { min-height: 34px; }
 
   /* Waiting on us */

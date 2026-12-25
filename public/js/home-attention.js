@@ -98,8 +98,8 @@ async function attentionItems({ id: me, role, name: myName }, only = null) {
   const jobHref = (s) => `/project.html?id=${s.id}`, quoteHref = (s) => `${jobHref(s)}&tab=quote`;
   const own = (s, group, sub, href) => mine.push({ group, id: s.id, badge: naUpper(naDays(s.days)), late: s.late, words: naRef(s), sub, href, step: s });
   const quotedBy = (s) => (s.quoted_by ? `Quoted by ${s.quoted_by === myName ? 'you' : first(s.quoted_by)}` : '');
-  const stageWords = (s) => (s.stage === 'job_not_complete' ? `Not complete${s.reason ? `: "${s.reason}"` : ''}` : 'Ready to book');
-  ofKind('book').filter((s) => s.mine).forEach((s) => own(s, 'book', [stageWords(s), quotedBy(s)].filter(Boolean).join('. '), jobHref(s)));
+  const notDone = (s) => (s.stage === 'job_not_complete' ? `Not complete${s.reason ? `: "${s.reason}"` : ''}` : '');
+  ofKind('book').filter((s) => s.mine).forEach((s) => own(s, 'book', [quotedBy(s), notDone(s)].filter(Boolean).join('. ') || 'Ready to book', jobHref(s)));
   ofKind('not_complete').forEach((s) => own(s, 'incomplete', s.reason ? `"${s.reason}"` : s.client_address || '', jobHref(s)));
   ofKind('quote').filter((s) => s.mine).forEach((s) => own(s, 'quote', s.client_name ? `For ${[s.client_name, s.client_address].filter(Boolean).join(', ')}` : s.client_address || '', quoteHref(s)));
 

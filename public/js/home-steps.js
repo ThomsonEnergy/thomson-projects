@@ -28,13 +28,13 @@
       ${buttons}
     </div>`;
   }
-  // show: how many lines are always in sight (css/home.css), the half one says there is more
+  // show: how many lines are always in sight (css/home.css), the half one says there is more. all: how many there are
   function groupHtml({ key, title }, { mine, held }) {
     const rows = mine.filter((i) => i.group === key), others = key === 'book' ? held : [];
     if (!rows.length && !others.length) return '';
     const show = Math.min(rows.length, key === 'book' ? 4.5 : 3.5);
     return `<h3 class="na-head">${title}${rows.length ? badge(rows.length, rows.some((i) => i.late)) : ''}</h3>
-      ${rows.length ? `<div class="na-list${key === 'book' ? ' first' : ''}" data-key="${key}" style="--show:${show}">${rows.map(rowHtml).join('')}</div>` : ''}
+      ${rows.length ? `<div class="na-list${key === 'book' ? ' first' : ''}" data-key="${key}" style="--show:${show}; --all:${rows.length}">${rows.map(rowHtml).join('')}</div>` : ''}
       ${others.map((o) => `<p class="na-held">${esc(o.name)} has ${o.n} to book, oldest <span${o.late ? ' class="late"' : ''}>${naDays(o.oldest)}</span></p>`).join('')}`;
   }
   function officeHtml(lines, open) {

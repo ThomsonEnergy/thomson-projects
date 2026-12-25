@@ -11,10 +11,10 @@ Cooper, 25 Dec 2026: Needs attention listed everything open in the business to e
 
 ## To book
 
-- A job that moves into Ready to Book or Not Complete goes to the bookings owner by itself, from any screen (trigger `projects_zz_next_step`). A hand over made after that stays until the next such move.
+- A job that moves into Ready to Book or Not Complete goes to the bookings owner by itself, from any screen (trigger `projects_zz_next_step`). A hand over made after that stays until the next such move, and through a booking that is undone. A second failed visit brings it back to the bookings owner.
 - **Settings > Quoting Defaults > Bookings:** who books jobs, and who covers when they are on leave. While the first is on approved full-day leave the jobs show on the cover's list. Nothing is moved, so nothing has to be put back.
 - **Book** opens the Schedule with that job picked (`/schedule.html?book=<job id>`). Late in the week the tap sheet offers next week's days too.
-- A not complete job that is booked again on a later day is left out.
+- A not complete job that is booked again is left out, later the same day too.
 
 ## Needs attention (`js/home-attention.js` reads, `js/home-steps.js` draws)
 
@@ -28,7 +28,7 @@ Cooper, 25 Dec 2026: Needs attention listed everything open in the business to e
 ## Every tile scrolls inside itself
 
 - **Company feed** too: about 60% of the screen on a phone, with My link under it. Back, a comment notification and + Post all move the box.
-- **On a computer the page never scrolls.** Columns are 30, 34 and 36%. Waiting on us fits what is in it up to a third of the column; To book always shows at least four jobs; My link shows in full where there is room and My schedule takes the rest, 14 days ahead (7 on a phone).
+- **On a computer the page never scrolls.** Columns are 30, 34 and 36%. Waiting on us fits what is in it up to a third of the column; To book always shows at least four jobs and takes any extra height first; My link shows in full where there is room and My schedule takes the rest, 14 days ahead (7 on a phone).
 - **Grips** (`js/home-size.js`) between two tiles in a column make one taller, height only. Double click is back to standard. Kept for the person as a share of the height in `profiles.ui_prefs.home_sizes`, so it fits any screen. No grips on a phone.
 
 Database: `assign_project()` hands over, `my_next_steps()` is the list, `bookings_owner()` works out who books today.
