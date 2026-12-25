@@ -9,7 +9,7 @@ This notice is given under the Workplace Surveillance Act 2005 (NSW). Signing it
 All employees of Thomson Energy Australia Pty Ltd (the company), whether full time, part time or casual.
 
 2. Why we do this
-We use the TEops app and AI (artificial intelligence) tools to cut down on admin: matching messages and emails to the right job, writing summaries, drafting replies, turning voice messages into text and answering questions about a job. It is not used to score, rate or rank individual staff.
+We use the TEops app and AI (artificial intelligence) tools to cut down on admin: matching messages and emails to the right job, writing summaries, drafting replies, turning voice messages into text and answering questions about a job. AI is not used to score, rate or rank individual staff. TEops does keep a record of each person's job sign-offs, with counts and percentages, which is not AI: see the separate Job Sign-off Records Notice.
 
 3. What we record and read (computer surveillance)
 The following work systems are recorded and stored by the company:
