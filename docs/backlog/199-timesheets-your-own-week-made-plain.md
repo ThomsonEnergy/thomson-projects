@@ -1,6 +1,6 @@
 # 199. Timesheets: your own week made plain
 
-**Status:** On `staging` 24 Dec 2026, waiting on Cooper's test. What was built: spec A52. No migration.
+**Status:** On `staging` 24 Dec 2026, waiting on Cooper's test.
 
 **Stage:** on staging
 
@@ -11,6 +11,8 @@
 **Found when the plan was checked against the code (24 Dec 2026):** a day whose time came in from ServiceM8 has time, though the page does not list it, so it is never amber. The length of each shift was on the page and missing from the table: kept on a day with more than one. With two jobs in the editor the finish check has to run before the overlap check, or two blank finishes read as an overlap.
 
 **Summary:** A missed day stands out with one button to add it, the week's hours are at the top, and quiet days are one line
+
+**Note:** What was built: spec A52. No migration.
 
 Cooper, 23 Dec 2026: "Should this UI update be carried through any other areas ... like the timesheets that could be made more user friendly?"
 

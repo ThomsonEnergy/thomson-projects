@@ -1,6 +1,6 @@
-# 224. Assigned to, and a shorter Needs attention
+# 224. Assigned to, shorter Needs attention
 
-**Status:** Planned, waiting on yes. After 206, 218, 221 are live.
+**Status:** Waiting on yes.
 
 **Stage:** waiting on you
 
