@@ -35,7 +35,7 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 9. A Not Complete job that already has a later booking is not listed. The crew's reason shows where there is one.
 
 **Needs attention**
-10. **Yours first:** To book, Quotes to finish, your tasks (each on its own line, late ones first), your timesheet. Longest waiting on top, three to a group, then "Show all 12".
+10. **Yours first:** To book, Quotes to finish, your tasks (each on its own line, late ones first), your timesheet. Longest waiting on top. Each group shows about three and a half lines and the rest scroll inside the tile (Cooper: "scroll to see more"), so there is no Show all button and the page never grows. The half line shows there is more; at the end of the list the page scrolls on as normal.
 11. **Red means late, by the limits already in Settings** for days quiet (`company_settings.pipeline_quiet_days`): over 3 business days for a draft quote or Ready to Book, over 7 for Not Complete. A task is red once its date has passed.
 12. **Office, one line per type** (Admin; Finance and Sales see the types they see today): "8 quotes with others, oldest 6 days, 2 late", invoices, variations to bill, leave, contracts, licences, other people's timesheets. A tap opens that list, already filtered, or the one thing when there is only one. This is how Cooper and Jasper see something stuck with someone else.
 13. **The number on the tile counts your own lines only.** At zero it says "All done".
@@ -56,7 +56,7 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 4. Tap Book: the Schedule opens with that job picked. Book it, go Home: the line is gone.
 5. Hand a job to another person: it leaves the list and the "has 1 to book" line shows. That person books it and the line goes.
 6. Give the bookings owner approved leave for today: the cover sees the list. Take the leave off: it goes back.
-7. As staff: only not complete jobs they worked on, and no office lines. On a phone every row is one tap wide enough for a finger and the names can be read.
+7. As staff: only not complete jobs they worked on, and no office lines. With five or more to book, the list scrolls inside the tile and the tile stays the same height. On a phone every row is one tap wide enough for a finger and the names can be read.
 
 ## For the build chat
 
