@@ -1,6 +1,7 @@
 // POST /.netlify/functions/create-variation
 // Body: { projectId, type: 'do_and_charge' | 'fixed', description, workDate?, notes?,
 //         startHours?, reason?, lines?, markupPercent?, entryId? }
+// Answers { ok, id, number, lines? } (lines: the priced lines of a fixed-price one or an estimate).
 // Any active staff member can log a "do and charge" variation (work done first,
 // billed for what it took). It gets its own cost centre straight away so the team
 // can pick it when clocking in on My Day. Only pricing roles can start a "fixed"
@@ -14,6 +15,10 @@
 // fixed-price lines are priced here from the Schedule of Rates and the markup
 // (_shared/fixed-variation-lines.js), never from a figure the browser sends. Item 147: a do and charge
 // one may carry an estimate (lines, pricing roles), the same priced lines, for the client to sign.
+// Item 192 (the Variations tab's worksheet saves as you type): with entryId and no lines, a do and
+// charge one takes a changed title, reason and notes (its stage is renamed with it); a fixed-price
+// draft may be saved with no lines or a $0 total (it cannot be signed or approved like that, see
+// variation-sign.js and _shared/approve-variation.js); the priced lines come back in the answer.
 
 const { requireActiveUser } = require('./_shared/require-active-user');
 const { priceFixedLines, stageFromFixedLines, r2 } = require('./_shared/fixed-variation-lines');
@@ -21,6 +26,9 @@ const { checkCreditFits } = require('./_shared/credit-room');
 const { rateCardFor } = require('./_shared/rate-cards');
 // the job plan (item 92) is loaded only when used, inside its own try: it can never stop a variation
 const jobPlan = () => require('./_shared/job-plan');
+
+const stageName = (number, desc) => `Variation ${number || ''}: ${desc}`.slice(0, 90);
+const reply = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Method not allowed' };
@@ -49,7 +57,37 @@ exports.handler = async (event) => {
     }
 
     const desc = String(description).trim();
+    // notes are office only (the materials column); left alone when the caller does not send them
+    const notesPatch = notes === undefined ? {} : { materials: String(notes || '').trim() || null };
     let fixedLinesForEstimate = [];
+
+    // Item 192: the title, reason and notes of a do and charge one, changed on the worksheet. The
+    // person who logged it (while it is to bill) or a pricing role. Once the client has signed or
+    // declined it, or it is on an invoice, the title and reason are what they read: only notes change.
+    if (type === 'do_and_charge' && entryId && !(Array.isArray(lines) && lines.length)) {
+      const { data: cur } = await supabaseAdmin.from('job_variation_entries')
+        .select('id, description, reason, status, approval_status, created_by, cost_centre_id, variation_number')
+        .eq('id', entryId).eq('project_id', projectId).eq('variation_type', 'do_and_charge').maybeSingle();
+      if (!cur) return reply(404, { error: 'Variation not found.' });
+      if (!isPricing && !(cur.created_by === user.id && cur.status === 'to_bill')) {
+        return reply(403, { error: 'Only the person who logged this variation (while it is still to bill), or Admin, Finance or Sales, can change it.' });
+      }
+      const newReason = reason === undefined ? (cur.reason || null) : (String(reason || '').trim() || null);
+      const wordsChanged = desc !== cur.description || newReason !== (cur.reason || null);
+      const locked = ['approved', 'declined'].includes(cur.approval_status) || cur.status === 'billed';
+      const patch = { ...notesPatch, ...(wordsChanged && !locked ? { description: desc, reason: newReason } : {}) };
+      if (Object.keys(patch).length) {
+        const { error: dErr } = await supabaseAdmin.from('job_variation_entries').update(patch).eq('id', cur.id);
+        if (dErr) throw dErr;
+      }
+      if (patch.description && patch.description !== cur.description && cur.cost_centre_id) {
+        await supabaseAdmin.from('cost_centres').update({ name: stageName(cur.variation_number, desc) }).eq('id', cur.cost_centre_id).eq('variation_entry_id', cur.id);
+      }
+      if (wordsChanged && locked) {
+        return reply(409, { error: `This variation ${cur.status === 'billed' ? 'is on an invoice' : 'has been signed or declined by the client'}, so its title and reason stay as they are.${notes === undefined ? '' : ' The notes were saved.'}` });
+      }
+      return reply(200, { ok: true, id: cur.id, number: cur.variation_number });
+    }
 
     // Item 147: a schedule of rates (do and charge) one can carry an estimate, priced like fixed-price
     // lines (pricing roles only). It is what the client reads when they sign; billing still uses the
@@ -62,12 +100,13 @@ exports.handler = async (event) => {
       if (!estimateLines.length) return { statusCode: 400, body: JSON.stringify({ error: 'Add at least one line to the estimate.' }) };
       if (entryId) {
         const { data: saved, error: eErr } = await supabaseAdmin.from('job_variation_entries')
-          .update({ description: desc, reason: String(reason || '').trim() || null, fixed_lines: estimateLines })
+          .update({ description: desc, reason: String(reason || '').trim() || null, fixed_lines: estimateLines, ...notesPatch })
           .eq('id', entryId).eq('project_id', projectId).eq('variation_type', 'do_and_charge')
-          .or('approval_status.is.null,approval_status.in.(draft,sent)').select('id, variation_number');
+          .or('approval_status.is.null,approval_status.in.(draft,sent)').select('id, variation_number, cost_centre_id');
         if (eErr) throw eErr;
         if (!saved || !saved.length) return { statusCode: 409, body: JSON.stringify({ error: 'This variation has been signed or declined since the editor was opened, so its estimate cannot change. Reload the page.' }) };
-        return { statusCode: 200, body: JSON.stringify({ ok: true, id: saved[0].id, number: saved[0].variation_number }) };
+        if (saved[0].cost_centre_id) await supabaseAdmin.from('cost_centres').update({ name: stageName(saved[0].variation_number, desc) }).eq('id', saved[0].cost_centre_id).eq('variation_entry_id', saved[0].id);
+        return { statusCode: 200, body: JSON.stringify({ ok: true, id: saved[0].id, number: saved[0].variation_number, lines: estimateLines }) };
       }
       fixedLinesForEstimate = estimateLines;
     }
@@ -80,20 +119,24 @@ exports.handler = async (event) => {
         markup = Number(settings?.default_markup_percent) || 45;
       }
       fixedLines = await priceFixedLines(supabaseAdmin, lines, markup, (await rateCardFor(supabaseAdmin, projectId)).factor);
-      if (!fixedLines.length) {
+      // an approved one: its own stage is left out of what the job has left (it is being replaced)
+      const { data: current } = entryId ? await supabaseAdmin.from('job_variation_entries').select('id, approval_status, cost_centre_id').eq('id', entryId).eq('project_id', projectId).maybeSingle() : { data: null };
+      const isApproved = current?.approval_status === 'approved';
+      // A draft is saved as it is typed (item 192), so it may have no lines or come to $0 for now.
+      // An approved one is a stage on the job: it always carries a price.
+      if (isApproved && !fixedLines.length) {
         return { statusCode: 400, body: JSON.stringify({ error: 'Add at least one priced line to a fixed-price variation.' }) };
       }
       // A total below $0 is a credit (item 136): fine while the job still has that much to invoice.
       const fixedTotal = r2(fixedLines.reduce((s, l) => s + l.amount, 0));
-      if (fixedTotal === 0) {
+      if (isApproved && fixedTotal === 0) {
         return { statusCode: 400, body: JSON.stringify({ error: 'This variation comes to $0.00. Change a line so there is something to charge or credit.' }) };
       }
-      // an approved one: its own stage is left out of what the job has left (it is being replaced)
-      const { data: current } = entryId ? await supabaseAdmin.from('job_variation_entries').select('id, approval_status, cost_centre_id').eq('id', entryId).eq('project_id', projectId).maybeSingle() : { data: null };
-      const isApproved = current?.approval_status === 'approved';
-      try { await checkCreditFits(supabaseAdmin, projectId, fixedTotal, isApproved ? { exceptCentreId: current.cost_centre_id } : undefined); } catch (e) {
-        if (e.statusCode === 400) return { statusCode: 400, body: JSON.stringify({ error: e.message }) };
-        throw e;
+      if (fixedTotal !== 0) {
+        try { await checkCreditFits(supabaseAdmin, projectId, fixedTotal, isApproved ? { exceptCentreId: current.cost_centre_id } : undefined); } catch (e) {
+          if (e.statusCode === 400) return { statusCode: 400, body: JSON.stringify({ error: e.message }) };
+          throw e;
+        }
       }
       if (entryId && isApproved) {
         const { rows, labour, materialCost, markup: stageMarkup, total } = stageFromFixedLines(fixedLines);
@@ -102,20 +145,21 @@ exports.handler = async (event) => {
           p_labour: labour, p_material_cost: materialCost, p_markup: stageMarkup, p_total: total, p_rows: rows,
         });
         if (rErr) return { statusCode: 400, body: JSON.stringify({ error: rErr.message }) };
-        return { statusCode: 200, body: JSON.stringify({ ok: true, id: entryId }) };
+        if (notes !== undefined) await supabaseAdmin.from('job_variation_entries').update(notesPatch).eq('id', entryId);
+        return { statusCode: 200, body: JSON.stringify({ ok: true, id: entryId, lines: fixedLines }) };
       }
       if (entryId) {
         // Only a draft can be rewritten: once sent, approved or declined the lines are what the client
         // saw (and signed). The status is checked in the same write: no row back, no save.
         const { data: saved, error: uErr } = await supabaseAdmin.from('job_variation_entries')
-          .update({ description: desc, reason: String(reason || '').trim() || null, fixed_lines: fixedLines })
+          .update({ description: desc, reason: String(reason || '').trim() || null, fixed_lines: fixedLines, ...notesPatch })
           .eq('id', entryId).eq('project_id', projectId).eq('variation_type', 'fixed')
           .or('approval_status.is.null,approval_status.eq.draft').select('id, variation_number');
         if (uErr) throw uErr;
         if (!saved || !saved.length) {
           return { statusCode: 409, body: JSON.stringify({ error: 'This variation is no longer a draft (it has been sent, approved or declined since the editor was opened), so it cannot be changed. Close this and reload the page.' }) };
         }
-        return { statusCode: 200, body: JSON.stringify({ ok: true, id: saved[0].id, number: saved[0].variation_number }) };
+        return { statusCode: 200, body: JSON.stringify({ ok: true, id: saved[0].id, number: saved[0].variation_number, lines: fixedLines }) };
       }
     }
 
