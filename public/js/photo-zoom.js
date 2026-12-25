@@ -9,7 +9,7 @@
 // Transform only, never the layout. The PDF viewer and Mark up scroll a page instead and keep their own
 // zoom (wirePinchZoom in supabase-client.js). Reads and writes no tables.
 function wirePhotoZoom(overlay) {
-  const MAX = 5, DOUBLE = 2.5, STEP = 1.5;
+  const MAX = 20, DOUBLE = 2.5, STEP = 1.5;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const hasMouse = matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const fingers = new Map(); // pointerId -> [x, y], the ones that started on the photo or the dark area
