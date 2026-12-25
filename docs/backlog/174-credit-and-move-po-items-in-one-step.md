@@ -1,6 +1,6 @@
 # 174. Move PO items off a credited invoice, credit and move in one step
 
-**Status:** Building in `claude/vibrant-noether-ebghe0`. Approved 22 Dec 2026 (Cooper).
+**Status:** Built in `claude/vibrant-noether-ebghe0`, waiting on Jasper's yes to the SQL before it goes on staging.
 
 **Stage:** building
 
@@ -51,3 +51,15 @@ Test on staging: admin@staging.test, finance@staging.test and staff@staging.test
 Simpler: moving an item billed to the wrong job is one button on the PO, not three pages and a sum, and a credit note made for any reason no longer traps the items on the job. Nobody works out an item's price or zeroes the labour by hand, and the app picks between taking the line off and crediting it. Adds the three choices on the credit note form, because a credit note made on the invoice page can be for any reason and the app cannot guess which; the Push to Xero step stays by Cooper's choice.
 
 Best model: Fable 5.2, effort xhigh, because it changes credit notes (money), stock moves and a new table with RLS in one go.
+
+**As built (25 Dec 2026, Jasper's chat), where it differs from the plan:**
+- Migration is 20270304000000 (20270205000000 was behind what staging had already run).
+- Take them off and move goes through `update-invoice-lines.js` as planned, but by its own database function (`invoice_take_lines_off`) so the invoice's other lines are not priced again. It is offered only for whole lines on an invoice with no credit note, when something is left on the invoice; otherwise the button is the credit one.
+- The credited rule is checked stage by stage, not only invoice wide, so an item on a fully credited stage is free even when another stage of the invoice is not.
+- A named credit is capped at what the stage still has billed after earlier dollar-only credit notes.
+- In Xero the item names go on the stage's one Materials credit line (not a line an item), so Xero's GST matches the app to the cent.
+- The note "from J7073 (credited on SI3034), ready to invoice" is in the new job's feed, not also on its costs list (no change to the costs list).
+- Two more functions than the plan listed: `po_lines_billed` (what the panel shows) and `po_lines_ask_finance`. `supabase-client.js` gained 5 lines (the Waiting on Finance note on a PO line and the bell link).
+- Button to progress (`docs/MOTION.md` move 6) had no code yet: written once as `btnProgress` in `motion.js`.
+- Asked for one place at a time: a billed line split between two places in one send asks Finance for the first place only.
+
