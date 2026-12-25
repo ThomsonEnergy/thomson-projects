@@ -28,8 +28,8 @@ Built as Cooper settled it, in place of the first version: the missed 3 times li
 **To switch it on, in this order:**
 
 1. The release goes live (217 to 223 and this). The notice says TEops already asks how the job went, which is only true after that.
-2. The adviser checks the general notice, `policies/Thomson Energy Workplace Surveillance Notice and Computer Surveillance Policy.txt` (draft v3): section 4 is this record. One notice covers everything (Cooper, 26 Dec 2026), so the separate email is dropped (old wording in `docs/archive/`). Ask at the same time about the amber line on My Day (223).
-3. The notice goes into TEops > Settings > Onboarding with the start date filled in, and everyone signs it at their next login. The start date is at least 14 days after the last person has it (15 is safe).
+2. The general notice, `policies/Thomson Energy Workplace Surveillance Notice and Computer Surveillance Policy.txt` (draft v4, section 4 is this record), goes out by email because staff are on holidays (Cooper, 26 Dec 2026). One notice covers everything; the old sign-off email is in `docs/archive/`. 11 drafts sit in Cooper's Gmail, start date Monday 11 January 2027, so they must go by Sunday 27 December. Adviser check still to do, and ask about the amber line on My Day (223).
+3. Each person replies to confirm. Keep the replies. A later send date means a later start date (at least 14 days, 15 is safe). The release (1) has to be live by the start date.
 4. Tell the crew at a Monday meeting, then "start item 182 on <date>" in any chat: `update company_settings set signoff_record_from = '<date>' where id = 1` on production, after the owner's yes.
 
 **Known gap:** someone who never signs off (the red bar left there, or the office clocked them out) has nothing on their record for that day. If that turns out to be common, count those days too.
