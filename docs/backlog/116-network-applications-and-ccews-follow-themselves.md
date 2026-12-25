@@ -1,8 +1,10 @@
 # 116. Network applications and CCEWs follow themselves
 
-**Status:** Replanned 21 Dec 2026 (one build, 3 PRs), waiting on yes.
+**Status:** Waiting on yes.
 
 **Stage:** waiting on you
+
+Replanned 21 Dec 2026 (one build, 3 PRs).
 
 **By:** Jasper
 

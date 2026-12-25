@@ -1,6 +1,6 @@
 # 87. A bill line takes over the hand-typed PO line it is for
 
-**Status:** Waiting on yes. After item 121.
+**Status:** After item 121.
 
 **Stage:** waiting on you
 
