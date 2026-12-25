@@ -32,3 +32,5 @@ Cooper, 25 Dec 2026: Needs attention listed everything open in the business to e
 - **Grips** (`js/home-size.js`) between two tiles in a column make one taller, height only. Double click is back to standard. Kept for the person as a share of the height in `profiles.ui_prefs.home_sizes`, so it fits any screen. No grips on a phone.
 
 Database: `assign_project()` hands over, `my_next_steps()` is the list, `bookings_owner()` works out who books today.
+
+Not built (Cooper, 25 Dec 2026): a "Gone quiet" group on Home for quotes and jobs at the other stages. The Pipeline's activity dots and days quiet (spec A44) already show that.
