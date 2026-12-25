@@ -84,7 +84,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=207"></script>
+  <script src="/js/supabase-client.js?v=208"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/po-bills-match.js?v=4"></script>
   <script>
@@ -240,7 +240,8 @@
       try {
         const url = await getSignedDocUrl(item.file_path);
         const isPdf = /\.pdf$/i.test(item.file_name || '') || (item.mime_type || '').includes('pdf');
-        body.innerHTML = isPdf ? `<iframe src="${esc(url)}#toolbar=0" title="File"></iframe>` : `<img src="${esc(url)}" alt="File" />`;
+        body.innerHTML = isPdf ? `<iframe src="${esc(url)}#toolbar=0" title="File"></iframe>` : `<img src="${esc(url)}" alt="File" title="Click to zoom in" style="cursor:zoom-in;" />`;
+        if (!isPdf) body.firstElementChild.addEventListener('click', () => openPhotoLightbox([url], 0));
         openBtn.style.display = '';
         openBtn.onclick = () => window.open(url, '_blank');
       } catch (err) { body.textContent = err.message; openBtn.style.display = 'none'; }

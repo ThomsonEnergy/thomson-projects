@@ -1,5 +1,6 @@
 // Zoom in the photo viewer (item 167). openPhotoLightbox in supabase-client.js loads this the first time a
-// photo is opened, so every place that shows a photo gets it and no page is heavier for it.
+// photo is opened, so every place that shows a photo gets it and no page is heavier for it. The client portal's own viewer
+// (js/portal.js) uses it too.
 //   Laptop: the wheel zooms where the pointer is, double click zooms in or back to fit, drag moves the
 //   photo, and minus, plus and Fit sit in the top left corner.
 //   Phone: pinch zooms the photo (not the page), double tap zooms in or back to fit, drag moves it.

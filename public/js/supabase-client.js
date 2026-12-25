@@ -1067,12 +1067,12 @@ function autoGenerateQuotePdf(project) {
   } catch (e) { /* the Generate PDF button is still there */ }
 }
 
-// Size cap for photos of paperwork (licences, receipts, plans, scanned forms):
-// bigger than the site-photo default so small text stays readable.
+// Photos of paperwork (licences, receipts, plans, scanned forms): the same size as any photo,
+// squashed a little less so small text stays readable.
 const DOC_IMAGE_MAX = 2560;
 const DOC_IMAGE_QUALITY = 0.85;
 
-async function compressImage(file, maxDimension = 1920, quality = 0.82) {
+async function compressImage(file, maxDimension = 2560, quality = 0.82) {
   if (!file.type.startsWith('image/')) return file;
   // Re-drawing on a canvas flattens a GIF to its first frame - leave
   // animated GIFs (e.g. an animated logo or profile pic for the email
@@ -1224,7 +1224,7 @@ function wireSitePhotoInput(fileInput, msgEl, { projectId, staffId, onAdded } = 
 // original file - a gallery thumbnail or a PDF cover photo never needs a
 // multi-MB source image at full resolution (confirmed one real portfolio
 // photo was 4.49MB; the same photo at width 1200/quality 70 is 341KB).
-// Client-side compressImage() above already caps uploads at 1920px/0.82,
+// Client-side compressImage() above already caps uploads at 2560px/0.82,
 // but a detailed drone photo can still land in the multiple-MB range at
 // that size - this is the second, display-time pass that actually fixes
 // it, and costs nothing extra to add since every photo in this app is

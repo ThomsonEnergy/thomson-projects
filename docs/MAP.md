@@ -165,7 +165,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 
 ### portal.html: Your jobs - Thomson Energy
 
-- Loads: `show-password.js`, `address-box.js`, `portal.js`
+- Loads: `show-password.js`, `address-box.js`, `photo-zoom.js`, `portal.js`
 
 ### prebuilds.html: Prebuilds - Thomson Energy
 
@@ -435,7 +435,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **photo-compose.js**: The picture editor on step 4 of a quote (backlog item 73c): shows the equipment on the client's own wall. Loaded by: quote-pictures.js. Calls: `cut-out-picture`.
 - **photo-outbox.js**: Site photos that never get lost (item 181). A photo is kept on the phone the moment it is taken or picked (IndexedDB, squashed first, with its job ... Loaded by: supabase-client.js.
 - **photo-tags.js**: Picture tags in the browser (backlog item 73b): the tags the picture tagger put on a job picture (project_photos.tags: brands, what it shows, models ... Loaded by: project.html, quote-pictures.js.
-- **photo-zoom.js**: Zoom in the photo viewer (item 167). openPhotoLightbox in supabase-client.js loads this the first time a photo is opened, so every place that shows a ... Loaded by: supabase-client.js.
+- **photo-zoom.js**: Zoom in the photo viewer (item 167). openPhotoLightbox in supabase-client.js loads this the first time a photo is opened, so every place that shows a ... Loaded by: portal.html, supabase-client.js.
 - **pipeline-plan.js**: The Plan under the Pipeline (backlog item 122): the same chart as the Schedule's Plan view (js/plan-chart.js), drawn under the board on ... Loaded by: dashboard.html.
 - **plan-calc.js**: The job plan's maths (backlog item 92), one copy for the browser and the server: working days, on-site days from labour hours, the crew and its load ... Loaded by: _shared/job-plan, _shared/tafe-sheet, fn remind-client-bookings, job-window.js, pipeline-plan.js, schedule.html.
 - **plan-chart.js**: The job plan (backlog items 92 and 122): a Gantt chart of every job with site work ahead, the quotes marked likely to go ahead, and every sent quote. Loaded by: pipeline-plan.js, schedule.html.

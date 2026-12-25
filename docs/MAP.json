@@ -926,6 +926,7 @@
 ["policy-update.html","js/theme.js","l"],
 ["portal.html","js/show-password.js","l"],
 ["portal.html","js/address-box.js","l"],
+["portal.html","js/photo-zoom.js","l"],
 ["portal.html","js/portal.js","l"],
 ["prebuilds.html","js/supabase-client.js","l"],
 ["prebuilds.html","js/prebuild-form.js","l"],

@@ -69,7 +69,7 @@
   </div>
 
   <script src="/js/page-tiles.js?v=2" data-lines="/js/stock-phone.js?v=1"></script><!-- the phone layout (item 197) -->
-  <script src="/js/supabase-client.js?v=207"></script>
+  <script src="/js/supabase-client.js?v=208"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
     let allMaterials = [];
@@ -388,7 +388,7 @@
       });
 
       if (material?.photo_path) {
-        getSignedDocUrl(material.photo_path).then(url => { const img = overlay.querySelector('#mat-photo'); if (img) { img.src = url; img.style.display = 'block'; } }).catch(() => {});
+        getSignedDocUrl(material.photo_path).then(url => { const img = overlay.querySelector('#mat-photo'); if (img) { img.src = url; img.style.display = 'block'; img.style.cursor = 'pointer'; img.onclick = () => openPhotoLightbox([url], 0); } }).catch(() => {});
       }
       if (material && overlay.querySelector('#mat-prices')) renderSupplierPrices(overlay, material);
 
