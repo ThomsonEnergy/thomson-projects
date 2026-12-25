@@ -8,10 +8,12 @@
 //     one on the same job at the same moment (switch_open_shift does both in the database, all or
 //     nothing). Under those, the other jobs at this site with Hold to swap (js/site-swap.js, item
 //     219). Time that is not on a job shows none of it.
+//   unbrokenRuns, longestRunMs, dayRunRows, runLengthText, BREAK_AFTER_MS   the break rule (item
+//     220), one for clock-out, the Timesheets day form and "Break not recorded".
 //   shiftRunRows, beforeClockOutSave   for the clock-out steps (openClockOutModal in
-//     supabase-client.js): a shift cut into pieces is one run for the 6 hour break question, the
-//     break goes on the piece it was taken in, a piece with no stage takes the one picked at
-//     clock-out, and a shift already ended on another page is not written over.
+//     supabase-client.js): the break goes on the piece of the day it was taken in, a piece of the
+//     same job with no stage takes the one picked at clock-out, and a shift already ended on
+//     another page is not written over.
 // Who calls it: home.html, my-day.html and js/job-quick-bar.js (the buttons), timesheets.html and js/job-time.js (the
 // names and the tag), and openClockOutModal, which fetches this file itself on pages without it.
 // Needs supabase-client.js (supabaseClient, escapeHtml, friendlyError, loadClockableCostCentres,
@@ -139,6 +141,46 @@ function shiftRunRows(entry, recentEntries) {
   return run;
 }
 
+// The break rule (item 220). A run is one person's finished shifts, on any job or none, each
+// starting less than 30 minutes after the one before ended (30 minutes off the clock is the break
+// itself). A run past 6 hours on the clock with no break answer that day is asked about the break.
+var BREAK_GAP_MS = 30 * 60000, BREAK_AFTER_MS = 6 * 3600000; // var: see SHIFT_ACTIVITIES
+// `rows`: shifts in any order (clock_in, clock_out as Dates or ISO text); open ones and ServiceM8
+// imports are left out. Returns [{ rows, workedMs }] oldest first, gaps not counted as worked.
+function unbrokenRuns(rows) {
+  const ms = (t) => new Date(t).getTime();
+  const runs = [];
+  let end = 0;
+  (rows || []).filter(r => r.clock_in && r.clock_out && !r.sm8_activity_uuid)
+    .sort((a, b) => ms(a.clock_in) - ms(b.clock_in))
+    .forEach((r) => {
+      if (!runs.length || ms(r.clock_in) - end >= BREAK_GAP_MS) { runs.push({ rows: [], workedMs: 0 }); end = 0; }
+      const run = runs[runs.length - 1];
+      run.rows.push(r);
+      run.workedMs += Math.max(0, ms(r.clock_out) - ms(r.clock_in));
+      end = Math.max(end, ms(r.clock_out));
+    });
+  return runs;
+}
+function longestRunMs(rows) {
+  return unbrokenRuns(rows).reduce((most, run) => Math.max(most, run.workedMs), 0);
+}
+// "8h" or "7h 45m"
+function runLengthText(workedMs) {
+  const min = Math.round(workedMs / 60000), h = Math.floor(min / 60), m = min % 60;
+  return m ? `${h}h ${m}m` : `${h}h`;
+}
+// The run that leads into the open shift, oldest first: the day so far, whatever it was on.
+// `recentEntries` as for shiftRunRows.
+function dayRunRows(entry, recentEntries) {
+  const start = new Date(entry.clock_in).getTime();
+  const before = (recentEntries || []).filter(r => r.id !== entry.id && new Date(r.clock_in).getTime() < start);
+  const last = unbrokenRuns(before).pop();
+  if (!last) return [];
+  const end = Math.max(...last.rows.map(r => new Date(r.clock_out).getTime()));
+  return start - end < BREAK_GAP_MS ? last.rows : [];
+}
+
 // Runs first when the clock-out steps save, before the closing shift is written. Returns an error
 // to stop the save, or null. `state` is the clock-out window's own state (outIso, and two notes
 // kept here between taps of its save button: closeTried and breakPiece).
@@ -146,27 +188,28 @@ function shiftRunRows(entry, recentEntries) {
 //      or Stage change still holds the piece that change ended. Checked on the window's first save
 //      only: after a save that failed part way the shift may already be closed, and tapping again
 //      is how the rest gets written.
-//   2. Earlier pieces of the run with no stage (clocked in by Switch job, which asks at clock-out)
-//      take the stage picked now (`chosenStageIds`).
-//   3. A break taken during the run goes on the piece it started in when that piece is long enough
-//      to hold it, else the longest piece, so it always comes off in full (the same rule as the
-//      stage split at clock-out). When that is an earlier piece it is saved on that row here and
-//      its fields are taken out of `onceFields` (what the closing row is about to be saved with).
-//      An answer changed after a failed save in the same window takes the first one back off.
-async function beforeClockOutSave(entry, runRows, state, onceFields, chosenStageIds) {
+//   2. Earlier pieces of the same job (`runRows`) with no stage (clocked in by Switch job, which
+//      asks at clock-out) take the stage picked now (`chosenStageIds`).
+//   3. A break taken during the day's run (`dayRows`, any job) goes on the piece it started in
+//      when that piece is long enough to hold it, else the longest piece, so it always comes off
+//      in full (the same rule as the stage split at clock-out); never a piece pushed to Xero.
+//      When that is an earlier piece it is saved on that row here and its fields are taken out
+//      of `onceFields` (what the closing row is about to be saved with). An answer changed after
+//      a failed save in the same window takes the first one back off.
+async function beforeClockOutSave(entry, runRows, dayRows, state, onceFields, chosenStageIds) {
   const table = () => supabaseClient.from('time_entries');
   if (!state.closeTried) {
     const { data: stillOpen, error: openErr } = await table().select('id').eq('id', entry.id).is('clock_out', null).maybeSingle();
     if (openErr) return openErr;
     if (!stillOpen) return new Error('This shift was already ended from another page. Reload this page to see what you are clocked into now.');
   }
-  const error = runRows.length ? await saveClockOutRunFixes(entry, runRows, state, onceFields, chosenStageIds) : null;
+  const error = runRows.length || dayRows.length ? await saveClockOutRunFixes(entry, runRows, dayRows, state, onceFields, chosenStageIds) : null;
   if (!error) state.closeTried = true; // the caller writes the closing shift next
   return error;
 }
-async function saveClockOutRunFixes(entry, runRows, state, onceFields, chosenStageIds) {
+async function saveClockOutRunFixes(entry, runRows, dayRows, state, onceFields, chosenStageIds) {
   const table = () => supabaseClient.from('time_entries');
-  if (chosenStageIds && chosenStageIds.length) {
+  if (runRows.length && chosenStageIds && chosenStageIds.length) {
     const stage = chosenStageIds.length === 1 ? { cost_centre_id: chosenStageIds[0] } : { selected_cost_centre_ids: chosenStageIds };
     const { error } = await table().update(stage).in('id', runRows.map(r => r.id)).is('cost_centre_id', null).is('selected_cost_centre_ids', null);
     if (error) return error;
@@ -179,7 +222,7 @@ async function saveClockOutRunFixes(entry, runRows, state, onceFields, chosenSta
   }
   if (onceFields.break_taken !== true) return null;
   const ms = (iso) => new Date(iso).getTime();
-  const pieces = [...runRows.map(r => ({ id: r.id, from: ms(r.clock_in), to: ms(r.clock_out) })), { id: entry.id, from: ms(entry.clock_in), to: ms(state.outIso) }];
+  const pieces = [...dayRows.filter(r => !r.xero_pushed_at).map(r => ({ id: r.id, from: ms(r.clock_in), to: ms(r.clock_out) })), { id: entry.id, from: ms(entry.clock_in), to: ms(state.outIso) }];
   const startMs = ms(onceFields.break_start), needMs = onceFields.break_minutes * 60000;
   const pick = pieces.find(x => startMs >= x.from && startMs < x.to && x.to - x.from >= needMs)
     || pieces.reduce((best, x) => (x.to - x.from > best.to - best.from ? x : best));

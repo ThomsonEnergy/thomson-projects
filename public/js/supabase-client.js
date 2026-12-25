@@ -3537,8 +3537,8 @@ async function clockOutActiveEntry(entry, opts = {}) {
 // ---------- clock-out confirmation wizard ----------
 // Runs whenever someone clocks out (My Day, and the quick button on
 // Home) - confirms which stage(s) the time counts against, lets them
-// nudge the rounded punch time, captures the mandatory break if they've
-// worked more than 6 hours today (or why it wasn't taken - asked once
+// nudge the rounded punch time, captures the mandatory break once the
+// day's run, on any job, passes 6 hours (or why it wasn't taken - asked once
 // per Sydney calendar day, not every single clock-out). Then the sign-off
 // (item 218, js/job-wrapup.js): the one person asked "How's the job?"
 // cannot clock out until photos, the site report and the tasks due are done
@@ -3569,7 +3569,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   document.body.appendChild(overlay);
 
   const jobColumns = 'id, name, job_number, quote_number, laha_approved, proposal_template';
-  let project = null, centres = [], recentEntries = [], runRows = [], loadError = null;
+  let project = null, centres = [], recentEntries = [], runRows = [], dayRows = [], loadError = null;
   let site = null, siteJobs = []; // the other jobs at this site; a clock-out never waits on them being readable
   let chosenCentres = (entry.selected_cost_centre_ids && entry.selected_cost_centre_ids.length)
     ? entry.selected_cost_centre_ids.slice()
@@ -3579,12 +3579,12 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     const noSite = (err) => console.error('Other jobs at this site:', err);
     // The person's time since yesterday (a wide UTC window, matched on the Sydney date below), read alongside the rest
     const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
-    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
+    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight, xero_pushed_at, sm8_activity_uuid')
       .eq('staff_id', entry.staff_id).gte('clock_in', windowStart.toISOString()).then(r => r);
     // a clock-out left part way, if nothing has reopened it yet: its time and answers are the ones that count
     const heldRead = opts.held ? null : supabaseClient.from('clock_out_holds').select('out_at, answers').eq('time_entry_id', entry.id).maybeSingle().then(r => r);
     await Promise.all([
-      loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftRunRows === 'function'),
+      loadJsOnce('/js/clock-activity.js?v=4', () => typeof dayRunRows === 'function'),
       loadSiteSwap().catch(noSite),
     ]);
     if (entry.project_id) {
@@ -3617,6 +3617,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (held) opts = { ...opts, held };
     recentEntries = recent || [];
     runRows = shiftRunRows(entry, recentEntries); // Packing, Travelling and On site pieces (item 141) are one run
+    dayRows = dayRunRows(entry, recentEntries); // the day so far, any job (item 220)
     if (siteJobs.length && project && !loadError) {
       site = await siteSwap.clockOut({
         entry, project, jobs: siteJobs, columns: jobColumns, recentEntries, runRows, switchToId: opts.switchTo && opts.switchTo.projectId,
@@ -3632,13 +3633,16 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   }
   const todayKey = sydneyDateKey(new Date());
   const todaysEntries = (recentEntries || []).filter(r => sydneyDateKey(new Date(r.clock_in)) === todayKey);
-  const breakAlreadyLogged = todaysEntries.some(r => r.break_taken !== null && r.break_taken !== undefined);
+  const breakAlreadyLogged = [...todaysEntries, ...dayRows].some(r => r.break_taken !== null && r.break_taken !== undefined);
   // The overnight stay is asked once a day for each job, however often it is clocked in and out of.
   const lahaAlreadyLogged = (jobId) => todaysEntries.some(r => r.project_id === jobId && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
   // The jobs the questions are about: this one, then any others worked at this site since the last clock-out
   const jobsWorked = () => [...(project && !(site && site.allMoved()) ? [project] : []), ...(site ? site.others() : [])];
 
-  const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
+  // The break question counts the day's run, not this job's (clock-activity.js)
+  const dayStartIso = dayRows.length ? dayRows[0].clock_in : entry.clock_in;
+  const dayWorkedMs = (outIso) => dayRows.reduce((sum, r) => sum + (new Date(r.clock_out) - new Date(r.clock_in)), 0) + (new Date(outIso) - new Date(entry.clock_in));
+  const breakDue = (outIso) => dayWorkedMs(outIso) > BREAK_AFTER_MS;
 
   const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, signedOff: [], results: null }; // nights: job id -> stayed overnight. signedOff: the jobs this person signed off
 
@@ -3647,7 +3651,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   // Sensible break-start default so Yes then Continue works without the
   // picker: 12:00 when it falls inside the shift, else the shift midpoint.
   function defaultBreakStart() {
-    const inD = new Date(runStartIso), outD = new Date(state.outIso);
+    const inD = new Date(dayStartIso), outD = new Date(state.outIso);
     const noon = new Date(outD); noon.setHours(12, 0, 0, 0);
     if (noon > inD && noon < outD) return '12:00';
     return timePartLocal(roundToQuarterHour(new Date((inD.getTime() + outD.getTime()) / 2)));
@@ -3717,10 +3721,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const siteProblem = site ? site.problem(state.outIso) : '';
       if (siteProblem) { msg.innerHTML = `<div class="error-box">${escapeHtml(siteProblem)}</div>`; return; }
       state.nights = {};
-      // Only worth asking about a break when this shift runs past 6 hours: a shorter one does not
+      // Only worth asking about a break when the day's run is past 6 hours: a shorter one does not
       // need one, and the break sits on one row and comes off its paid hours (bug M1).
-      const shiftHours = (combined - new Date(runStartIso)) / 3600000;
-      if (breakAlreadyLogged || shiftHours <= 6) proceedAfterBreak(); else renderStep2();
+      if (breakAlreadyLogged || !breakDue(state.outIso)) proceedAfterBreak(); else renderStep2();
     });
 
     drawSite();
@@ -3764,7 +3767,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     overlay.innerHTML = `
       <div class="card" style="max-width:460px; width:100%; max-height:85vh; overflow-y:auto;">
         <h2>Did you take your break today?</h2>
-        <p class="subtitle" style="margin-bottom:12px;">It's mandatory to take at least 30 minutes - let us know when, or why not.</p>
+        <p class="subtitle" style="margin-bottom:12px;">You have been on the clock ${runLengthText(dayWorkedMs(state.outIso))} since ${escapeHtml(clockSinceText(dayStartIso))}. It's mandatory to take at least 30 minutes - let us know when, or why not.</p>
         <div style="display:flex; gap:10px; margin-bottom:12px;">
           <button type="button" id="cko-break-yes" class="secondary" style="flex:1;">Yes, I took it</button>
           <button type="button" id="cko-break-no" class="secondary" style="flex:1;">No, I didn't</button>
@@ -3946,10 +3949,9 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     if (savingMsg) savingMsg.innerHTML = `<p class="subtitle">Saving...</p>`;
 
     const onceFields = {};
-    // The break question is only asked past 6 hours (step 1); a shorter shift never gets break fields,
+    // The break question is only asked past 6 hours (step 1); a shorter day never gets break fields,
     // whatever an earlier pass through the break step left in state.
-    const shiftHoursNow = (new Date(state.outIso) - new Date(runStartIso)) / 3600000;
-    if (state.breakTaken !== null && shiftHoursNow > 6) {
+    if (state.breakTaken !== null && breakDue(state.outIso)) {
       onceFields.break_taken = state.breakTaken;
       if (state.breakTaken) {
         const [hh, mm] = state.breakStart.split(':').map(Number);
@@ -3969,8 +3971,8 @@ async function openClockOutModal(entry, onDone, opts = {}) {
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
     let resplit = null; // puts the stages' split right when the time for another job stayed here after all
-    // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
-    let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
+    // checks the shift is still open; a break taken in an earlier piece of the day goes on that row
+    let saveError = await beforeClockOutSave(entry, runRows, dayRows, state, onceFields, chosenCentres);
 
     if (saveError) {
       // nothing else is written

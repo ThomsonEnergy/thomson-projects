@@ -231,8 +231,8 @@
   </div>
 
   <script src="/js/page-tiles.js?v=2" data-lines="/js/timesheet-tiles.js?v=1"></script><!-- slim tiles on a phone (item 193) -->
-  <script src="/js/supabase-client.js?v=203"></script>
-  <script src="/js/clock-activity.js?v=3"></script>
+  <script src="/js/supabase-client.js?v=204"></script>
+  <script src="/js/clock-activity.js?v=4"></script>
   <script src="/js/tafe-day.js?v=1"></script>
   <script src="/js/split-sliders.js?v=2"></script>
   <script src="/js/leave-hours.js?v=3"></script>
@@ -412,9 +412,7 @@
       const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
       const entriesFor = (staffId, dStr) => (entries || [])
         .filter(e => e.staff_id === staffId && e.clock_out && sydneyDateKey(new Date(e.clock_in)) === dStr);
-      // clock span (for the "long day with no break" check) and paid hours (the unpaid break comes off)
-      const spanHoursFor = (staffId, dStr) => entriesFor(staffId, dStr)
-        .reduce((s, e) => s + (new Date(e.clock_out) - new Date(e.clock_in)), 0) / 3600000;
+      // paid hours (the unpaid break comes off)
       const hoursFor = (staffId, dStr) => entriesFor(staffId, dStr)
         .reduce((s, e) => s + paidMs(e), 0) / 3600000;
 
@@ -447,10 +445,8 @@
       });
 
       // Only flags what needs attention - a skipped break (with the reason
-      // given), or hours logged with no break answer at all on a day long
-      // enough to have actually needed one (same >6h threshold clock-out
-      // itself uses to decide whether to ask at all - a short day was
-      // never asked, so it's not missing anything).
+      // given), or no break answer on a day with a run past 6 hours (the
+      // break rule in js/clock-activity.js, the one clock-out asks by).
       const exceptions = [];
       (staff || []).forEach(s => {
         days.forEach(d => {
@@ -459,7 +455,7 @@
           if (!dayEntries.length) return;
           const breakEntry = breakInfoFor(dayEntries);
           if (!breakEntry) {
-            if (spanHoursFor(s.id, dStr) > 6) {
+            if (longestRunMs(dayEntries) > BREAK_AFTER_MS) {
               exceptions.push({ staffName: s.full_name || 'Unnamed', staffId: s.id, dStr, day: d, note: 'Break not recorded', isSkip: false });
             }
           } else if (breakEntry.break_taken === false) {
@@ -1086,14 +1082,10 @@
           throw new Error(`Put in when ${isSelf ? 'you' : 'they'} finished${which}.`);
         }
 
-        // Break is a once-per-day question, same as clock-out - attached to
-        // whichever block is first for the day, and only actually required
-        // once the day's total worked hours pass 6 (same threshold
-        // openClockOutModal uses - a short day never asks). Only the
-        // employee's own save is required to answer it at all (mirrors
-        // clock-out being mandatory); an admin/finance edit of someone
-        // else's day can leave it as already recorded (or unanswered)
-        // without being blocked.
+        // Break is a once-per-day question, same as clock-out, required once a run
+        // of the day's blocks passes 6 hours (the break rule in js/clock-activity.js).
+        // Only the employee's own save must answer it; an admin/finance edit of
+        // someone else's day can leave it as recorded (or unanswered).
         // Which block carries it: the one that already does, while it can still hold the break; else
         // the block the break started in when that is long enough; else the longest block, so the
         // break always comes off in full (a day cut into Packing, Travelling and On site pieces can
@@ -1111,7 +1103,7 @@
             : timedBlocks[0])
           || null;
         const noBreakFields = { break_taken: null, break_start: null, break_minutes: null, break_skip_reason: null };
-        const dayTotalHours = dayBlocks.reduce((s, b) => s + dayBlockTotalMinutes(b, dateStr), 0) / 60;
+        const dayRunMs = longestRunMs(timedBlocks.filter(b => b.clockOutTime).map(b => ({ clock_in: combineDateTime(dateStr, b.clockInTime), clock_out: combineEndDateTime(dateStr, b.clockOutTime) })));
         let breakFields = null;
         if (breakTargetBlock) {
           if (dayBreak.taken === true) {
@@ -1120,7 +1112,7 @@
           } else if (dayBreak.taken === false) {
             if (!dayBreak.skipReason.trim()) throw new Error('A quick reason is required for skipping the lunch break.');
             breakFields = { break_taken: false, break_start: null, break_minutes: null, break_skip_reason: dayBreak.skipReason.trim() };
-          } else if (isSelf && dayTotalHours > 6) {
+          } else if (isSelf && dayRunMs > BREAK_AFTER_MS) {
             throw new Error('Let us know if a lunch break was taken today.');
           }
         }
