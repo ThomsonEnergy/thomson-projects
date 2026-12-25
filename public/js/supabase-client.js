@@ -673,9 +673,7 @@ async function openPdfViewer(path, title, opts = {}) {
 
   const pageCount = pdf.numPages;
   const canMarkup = !!opts.projectId;
-  // Page names (Lighting plan, Power plan...) live on the document's row in
-  // project_documents. A PDF with no row there (a generated quote/invoice)
-  // simply has no names and can't be renamed.
+  // Page names live on the document's row. A PDF with no row (a generated quote/invoice) has none.
   let docRowId = null;
   let pageNames = [];
   let planSummary = null; // what's already marked up on this document (see mergePlanSummary)
@@ -695,10 +693,8 @@ async function openPdfViewer(path, title, opts = {}) {
     return { url: annotatedUrls.has(i) ? annotatedUrls.get(i) : rendered[i].dataUrl };
   }
 
-  // Copies one page of this PDF into a NEW PDF, once per name given - the
-  // builder's blank electrical page becomes a Lighting, a Power and a Cable
-  // paths page, each ready to mark up. The original is untouched; the new
-  // document lands in the job's Plans folder and opens straight away.
+  // Copies one page into a NEW PDF in the job's Plans folder, once per name given
+  // (Lighting, Power, Cable paths), each ready to mark up, and opens it.
   function openPlanPagesDialog() {
     const baseName = String(title || 'Plan').replace(/\.pdf$/i, '');
     const dlg = document.createElement('div');
@@ -767,15 +763,22 @@ async function openPdfViewer(path, title, opts = {}) {
         if (insErr) throw insErr;
         dlg.remove();
         annotatedUrls.forEach(u => URL.revokeObjectURL(u));
-        close();
-        if (opts.onSaved) opts.onSaved();
-        openPdfViewer(outPath, fileName, { ...opts, folder: 'Plans' });
+        reopen(outPath, fileName, { folder: 'Plans' });
       } catch (err) {
         msgEl.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
         goBtn.disabled = false; goBtn.textContent = 'Create plan pages';
       }
     });
   }
+
+  // after a save, or an earlier version put back
+  function reopen(newPath, name, more) {
+    close();
+    if (opts.onSaved) opts.onSaved();
+    openPdfViewer(newPath, name, { ...opts, ...more });
+  }
+
+  const turn = (by) => { index = (index + by + pageCount) % pageCount; render(); };
 
   async function render() {
     overlay.innerHTML = `
@@ -801,8 +804,8 @@ async function openPdfViewer(path, title, opts = {}) {
       </div>`;
     overlay.querySelector('#pv-close').addEventListener('click', close);
     if (pageCount > 1) {
-      overlay.querySelector('#pv-prev').addEventListener('click', () => { index = (index - 1 + pageCount) % pageCount; render(); });
-      overlay.querySelector('#pv-next').addEventListener('click', () => { index = (index + 1) % pageCount; render(); });
+      overlay.querySelector('#pv-prev').addEventListener('click', () => turn(-1));
+      overlay.querySelector('#pv-next').addEventListener('click', () => turn(1));
     }
 
     const img = await pageImage(index);
@@ -867,6 +870,10 @@ async function openPdfViewer(path, title, opts = {}) {
         }, prev ? prev.shapes : null, planExtra);
       });
     }
+    if (docRowId && canMarkup && !annotated.size) {
+      loadJsOnce('/js/pdf-versions.js?v=1', () => typeof pdfVersionsButton === 'function')
+        .then(() => pdfVersionsButton(overlay, { id: docRowId, path, title }, reopen)).catch(() => {});
+    }
     const saveBtn = overlay.querySelector('#pv-save');
     if (saveBtn) saveBtn.addEventListener('click', openSaveDialog);
   }
@@ -910,7 +917,7 @@ async function openPdfViewer(path, title, opts = {}) {
       <div class="card" style="max-width:460px; width:100%; max-height:90vh; overflow-y:auto;">
         <h2>Save markup</h2>
         <p class="subtitle" style="margin-bottom:10px;">${annotated.size} page${annotated.size === 1 ? '' : 's'} marked up. The drawings are kept as part of the PDF.</p>
-        ${canReplace ? `<label style="display:flex; align-items:flex-start; gap:8px; font-weight:400; margin-top:0;"><input type="radio" name="pv-save-how" value="replace" checked style="width:auto; margin-top:3px;" /> <span><strong>Replace this document</strong><br /><span class="subtitle">${escapeHtml(title || 'Document')} is updated in place.</span></span></label>` : ''}
+        ${canReplace ? `<label style="display:flex; align-items:flex-start; gap:8px; font-weight:400; margin-top:0;"><input type="radio" name="pv-save-how" value="replace" checked style="width:auto; margin-top:3px;" /> <span><strong>Replace this document</strong><br /><span class="subtitle">${escapeHtml(title || 'Document')} is updated, the old one is kept.</span></span></label>` : ''}
         <label style="display:flex; align-items:flex-start; gap:8px; font-weight:400; margin-top:${canReplace ? '8px' : '0'};"><input type="radio" name="pv-save-how" value="new" ${canReplace ? '' : 'checked'} style="width:auto; margin-top:3px;" /> <span><strong>Save as a new document</strong><br /><span class="subtitle">The one you opened stays as it is.</span></span></label>
         <div id="pv-save-new" style="margin-top:8px; ${canReplace ? 'display:none;' : ''}">
           <label>Name</label>
@@ -954,8 +961,7 @@ async function openPdfViewer(path, title, opts = {}) {
           if (updErr) throw updErr;
           if (!updated || !updated.length) throw new Error('Could not update the document. Refresh and try again.');
           savedTitle = updated[0].file_name || title;
-          // A leftover file is harmless; the row no longer points at it.
-          await supabaseClient.storage.from('project-documents').remove([path]).catch(() => {});
+          // the old file stays: it is an earlier version now
         } else {
           savedTitle = `${newName}.pdf`;
           const { error: insErr } = await supabaseClient.from('project_documents').insert({
@@ -967,10 +973,8 @@ async function openPdfViewer(path, title, opts = {}) {
         }
         dlg.remove();
         annotatedUrls.forEach(u => URL.revokeObjectURL(u));
-        close();
-        if (opts.onSaved) opts.onSaved();
-        if (typeof showToast === 'function') showToast(replace ? `Saved over ${savedTitle}` : `Saved as ${savedTitle}`);
-        openPdfViewer(outPath, savedTitle, { ...opts, startPage: index });
+        showToast(replace ? `Saved over ${savedTitle}` : `Saved as ${savedTitle}`);
+        reopen(outPath, savedTitle, { startPage: index });
       } catch (err) {
         msgEl.innerHTML = `<div class="error-box">Could not save: ${escapeHtml(err.message)}</div>`;
         goBtn.disabled = false; goBtn.textContent = 'Save';
@@ -981,9 +985,10 @@ async function openPdfViewer(path, title, opts = {}) {
   document.addEventListener('keydown', function onKey(e) {
     if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
     if (document.querySelector('.photo-markup-overlay')) return; // markup editor is on top
+    if ([...document.querySelectorAll('.te-dark-overlay, .pdf-versions')].pop() !== overlay) return; // a version is
     if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
-    else if (e.key === 'ArrowLeft' && pageCount > 1) { index = (index - 1 + pageCount) % pageCount; render(); }
-    else if (e.key === 'ArrowRight' && pageCount > 1) { index = (index + 1) % pageCount; render(); }
+    else if (e.key === 'ArrowLeft' && pageCount > 1) turn(-1);
+    else if (e.key === 'ArrowRight' && pageCount > 1) turn(1);
   });
   render();
 }
