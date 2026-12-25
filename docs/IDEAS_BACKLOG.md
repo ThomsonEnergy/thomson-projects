@@ -89,5 +89,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | waiting on you |  | Waiting on yes. | `supabase-client.js`, `clock-activity.js`, `timesheets.html`, `home.html` +1 more |
 | 221 | [Office clock-out reason](backlog/221-office-clock-out-reason.md) | on staging | Cooper | PR 1386. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
-| 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | ready to build | Cooper | Approved 25 Dec 2026 (Cooper). Ready to build. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
+| 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | building | Cooper | Building in `claude/gallant-hopper-sbrunl`. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 <!-- index:end -->
