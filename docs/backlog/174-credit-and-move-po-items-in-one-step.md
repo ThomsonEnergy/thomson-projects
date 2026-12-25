@@ -1,8 +1,10 @@
 # 174. Move PO items off a credited invoice, credit and move in one step
 
-**Status:** Approved 22 Dec 2026 (Cooper). Ready to build. Jasper builds it on Fable. Ask Finance yes.
+**Status:** Building in `claude/vibrant-noether-ebghe0`. Approved 22 Dec 2026 (Cooper).
 
-**Stage:** ready to build
+**Stage:** building
+
+**By:** Jasper
 
 **The problem (Cooper, 22 Dec 2026):** PO2031 (IDEAL ELECTRICAL SUPPLIERS): the exhaust fan and the 150 to 100 reducer were received to J7073 and billed on SI3034. SI3034 was then credited back in full, and the items belong on J7105. Move (and Send 2 lines to...) stops with "THRU ROOF EXHAUST FAN 4POLE150MM C/W DEKTITE has already been invoiced to the client on J7073, so it cannot come off that job." A credited item should move. Then: "give the option to just credit the materials and leave the labour etc." Today an item billed on the wrong job takes three trips: open the invoice, work out the item's price, issue a credit note with the labour zeroed by hand, push it to Xero, go back to the PO and Move. Cooper, 22 Dec 2026: build it all together, one build (this was items 173 and 174).
 
@@ -36,7 +38,7 @@
 5. Staff login: Move on a billed item shows Ask Finance; the PO shows Waiting on Finance; the finance login gets a bell, presses the one button, and the staff login gets a bell that it moved.
 6. A line on no invoice moves as before.
 
-Touches: `project.html` (only the `?v=` of `invoice-actions.js`), `supabase-client.js` (only the `?v=` of `po-send.js` in `loadPoSend`), `invoices.html` and `purchase-order.html` (`?v=` only), `js/invoice-actions.js`, `js/po-send.js`, `netlify/functions/create-credit-note.js`, `netlify/functions/_shared/build-xero-credit-note-payload.js`, `netlify/functions/update-invoice-lines.js` (take named lines off), new migration `supabase/migrations/20270205000000_po_move_off_credited_invoice.sql` (`_invoice_materials_credited`, `credit_note_lines`, the ask column on `purchase_order_line_items`, `_po_line_take_back`), spec A10 and A22.
+Touches: `project.html` (only the `?v=` of `invoice-actions.js`), `supabase-client.js` (only the `?v=` of `po-send.js` in `loadPoSend`), `invoices.html` and `purchase-order.html` (`?v=` only), `js/invoice-actions.js`, `js/po-send.js`, `netlify/functions/create-credit-note.js`, `netlify/functions/_shared/build-xero-credit-note-payload.js`, `netlify/functions/update-invoice-lines.js` (take named lines off), new migration `supabase/migrations/20270304000000_po_move_off_credited_invoice.sql` (`_invoice_materials_credited`, `credit_note_lines`, the ask column on `purchase_order_line_items`, `_po_line_take_back`), spec A10 and A22.
 
 Overlaps: none that hold it. Migration number 20270205000000 (22 Dec 2026): 168 holds 20270203000000 and 171 holds 20270204000000; check again at build time (`CLAUDE.md` Migrations 7). No file shared with batches 158, 161 or 170. No open PR or unmerged branch touches `_po_line_take_back`, `po-send.js` or the credit note functions (checked 22 Dec 2026: PR 935, Jasper's item 157, only bumps one `?v=` on `purchase-order.html`). Jasper's items 74, 103, 112 and 124 name `invoice-actions.js` but are already on staging. Item 150 names it too and is waiting on a yes.
 

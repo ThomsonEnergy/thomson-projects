@@ -17,7 +17,7 @@ Cooper, 25 Dec 2026: "Is it user friendly or too data heavy?", then "I will conv
 - 13 jobs are Ready to Book and do not show in Needs attention at all. 13 are Not Complete, one of them already booked again.
 - On a laptop nothing is folded or red. Invoices, leave and contracts open a whole page, not the thing.
 
-Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-phone.webp`, `home-laptop.webp`, `feed-phone.webp`, `assigned-to.webp`.
+Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-phone.webp`, `home-laptop.webp`, `home-laptop-dragged.webp`, `feed-phone.webp`, `assigned-to.webp`.
 
 ## Plan
 
@@ -44,6 +44,14 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 
 16. **The Company feed scrolls inside its own tile too** (Cooper, 25 Dec 2026), so a long feed never pushes the page down. On a phone the open tile is about 60% of the screen high, the heading stays on top and My link stays in reach below; writing a post is at the top of the box. On a laptop the heading and the post box stay put and only the posts scroll. At the end of the box the page scrolls on as normal.
 
+**Home on a computer: every tile scrolls inside itself, and can be dragged bigger** (Cooper, 25 Dec 2026)
+17. **The page itself never scrolls.** Each column fills the window and its tiles share the height: My schedule and My link on the left under the shortcuts, Waiting on us and Needs attention in the middle, the feed on the right. Headings and the post box stay put; the lists under them scroll.
+18. **Bigger than on the phone by itself.** A tile with little in it takes only what it needs and the rest goes to the busiest one in that column. In Needs attention the spare height goes to To book, so a taller screen shows more jobs with nothing to set.
+19. **Drag to make a tile bigger.** A small grip sits in the gap between tiles, and between the columns. Drag it up or down for height, left or right for width; the neighbour gives up the room. It lights up under the mouse. No tile goes smaller than its heading and about two lines, so none can be lost.
+20. **It is remembered for that person** on every computer, as a share of the window, not a size, so it fits a laptop and a big monitor. Double click a grip and that gap goes back to standard.
+21. **The help sentences come off** (under Waiting on us, the feed and the shortcuts): they take the room of a line of work. They stay as the tip on the heading.
+22. A window too short to give every tile its smallest size scrolls the column, as today. Phones have no grips.
+
 **The first day:** open quotes start on whoever created them and the jobs to book on Cooper. Cooper goes through his 11 quotes once and hands over Nathan's.
 
 **Left out on purpose:** snooze or dismiss (that is how things get lost), settings for what shows, AI ranking. "Waiting on us" stays its own card above, because those are customers.
@@ -59,7 +67,8 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 5. Hand a job to another person: it leaves the list and the "has 1 to book" line shows. That person books it and the line goes.
 6. Give the bookings owner approved leave for today: the cover sees the list. Take the leave off: it goes back.
 7. On a phone open Company feed and scroll: the posts move inside the tile and My link stays below it. Open a job from a post and go Back: same post. Tap a comment notification: it lands on that comment. On a laptop the post box stays put while the posts scroll.
-8. As staff: only not complete jobs they worked on, and no office lines. With five or more to book, the list scrolls inside the tile and the tile stays the same height. On a phone every row is one tap wide enough for a finger and the names can be read.
+8. On a computer the Home page itself does not scroll and every tile does. Drag the grip under Waiting on us up: Needs attention grows and more jobs show. Drag the one beside the feed: the middle gets wider. Reload, and log in on another computer: same sizes. Double click a grip: back to standard. Drag a grip as far as it goes: the tile keeps its heading and two lines.
+9. As staff: only not complete jobs they worked on, and no office lines. With five or more to book, the list scrolls inside the tile and the tile stays the same height. On a phone every row is one tap wide enough for a finger and the names can be read.
 
 ## For the build chat
 
@@ -71,19 +80,20 @@ Mock-ups, on the real test site pages with made-up jobs: `docs/mockups/225/home-
 - `home-attention.js` keeps the reads and the order; the button is its own file, `js/assigned-to.js`, used by the job page, Home and New quote. The rows match the tag tile's (`js/tag-light.js`). On a phone Assign is a 48 px button, the person icon with the word under it, so the name has room (see the mock-up).
 - `schedule.html?book=<job id>` is new (today `?job=` only works on the plan view): it opens the Week view with the job picked in `schedule-find-job.js`.
 - The feed in its own box: everything that moves the page to a post now has to move the box as well. That is Back to the same post (`js/tiles.js` scrolls the window), landing on a comment from a notification (`js/land-on.js`, already `scrollIntoView`), + Post, and a refresh while someone is part way down. The box shrinks when the phone keyboard is up, so the reply box stays in sight.
+- Computer tiles: a new `js/home-size.js` (grips, shares, save) with its look in `css/home.css`, only from 901 px. It saves to `profiles.ui_prefs.home_sizes` (own row, other keys kept, the way `home-tiles.js` saves `home_tiles`), so no new column. Keep it to Home: `.page-cols` in `style.css` is used by other pages. Pointer events, not HTML drag; the grip takes the arrow keys too. A tile that hides (Waiting on us, My link) takes its grip with it. Never a scroll box inside a scroll box: in Needs attention the groups scroll, the tile does not, unless it is too short for them.
 - 10 open jobs and quotes have nobody as creator: they start on the bookings owner.
 - Check nothing on `staging` that is not live yet is dropped: 206, 218 and 221 all changed `home-attention.js`, and the "Not done as expected" group stays as built.
 
-Touches: `public/project.html`, `public/settings.html`, `public/css/home.css`, `public/home.html`, `public/js/home-attention.js`, `public/js/home-feed.js`, `public/js/tiles.js`, new `public/js/assigned-to.js`, new `public/js/settings-bookings.js`, `public/new-project.html`, `public/quotes.html`, `public/schedule.html`, `public/js/schedule-find-job.js`, `scripts/steps/keep/home-phone.js`, one migration (three columns on `projects`, two on `company_settings`, one trigger, two functions, `notification_channel`), `docs/spec/A45-short-home-page-on-a-phone.md`
+Touches: `public/project.html`, `public/settings.html`, `public/css/home.css`, `public/home.html`, `public/js/home-attention.js`, `public/js/home-feed.js`, `public/js/tiles.js`, new `public/js/home-size.js`, new `public/js/assigned-to.js`, new `public/js/settings-bookings.js`, `public/new-project.html`, `public/quotes.html`, `public/schedule.html`, `public/js/schedule-find-job.js`, `scripts/steps/keep/home-phone.js`, one migration (three columns on `projects`, two on `company_settings`, one trigger, two functions, `notification_channel`), `docs/spec/A45-short-home-page-on-a-phone.md`
 
 Overlaps: items 206, 218 and 221 (Cooper, on `staging`: `home-attention.js`, wait for them), item 182 (Cooper, draft PR 1389). Item 196 (ready, `home-attention.js`), item 197 (building, `project.html`), items 113 and 114 (`new-project.html`, not started), PRs 935 and 1158 (Jasper: `new-project.html`, `settings.html`).
 
 Kind: feature into `staging`; migration yes; money, stock and payroll no; RLS no new table, but one new function that writes to `projects`.
 
-Size: medium to large, 3.5 to 4.5 hours of chat build time, 2 PRs (Assigned to and To book first, then Needs attention and the feed).
+Size: large, 5 to 6.5 hours of chat build time, 3 PRs (Assigned to and To book first, then Needs attention and the feed, then the computer tiles).
 
 Test on staging: admin@staging.test as the bookings owner and sales@staging.test as the other person: hand a quote over, book a job from the line, then staff@staging.test for the crew's view. No outside keys needed.
 
-Simpler: nobody has to work out whose a quote or a booking is, remember which jobs still need booking, or read past 60 lines that are somebody else's. One manual tap is added, Assigned to, because the app cannot know who a quote is meant for; forgotten, it stays with whoever made it. Two names in Settings, set once.
+Simpler: nobody has to work out whose a quote or a booking is, remember which jobs still need booking, or read past 60 lines that are somebody else's. One manual tap is added, Assigned to, because the app cannot know who a quote is meant for; forgotten, it stays with whoever made it. Two names in Settings, set once. The grips are a choice, not a step: the standard sizes work without touching them.
 
 Best model: Opus 5.6, effort xhigh, because a trigger on every quote and job decides whose work it is.
