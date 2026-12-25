@@ -49,7 +49,7 @@ const PipelinePlan = (() => {
     const role = (profile && profile.role) || 'staff';
     canEdit = isPricingRole(role);
     await loadJsOnce('/js/plan-calc.js?v=3', () => typeof PlanCalc !== 'undefined');
-    await loadJsOnce('/js/plan-chart.js?v=11', () => typeof PlanChart !== 'undefined');
+    await loadJsOnce('/js/plan-chart.js?v=12', () => typeof PlanChart !== 'undefined');
     $('pipeline-plan').style.display = '';
     $('pp-hint').textContent = canEdit ? 'Drag a tile down onto a week to plan it. The tile stays in its column.' : '';
     $('pp-toggle').addEventListener('click', () => setOpen($('pipeline-plan').classList.contains('shut')));

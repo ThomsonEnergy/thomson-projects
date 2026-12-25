@@ -133,9 +133,9 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=204"></script>
+  <script src="/js/supabase-client.js?v=205"></script>
   <script src="/js/leave-hours.js?v=3"></script>
-  <script src="/js/task-core.js?v=4"></script>
+  <script src="/js/task-core.js?v=5"></script>
   <script src="/js/clock-activity.js?v=4"></script>
   <script src="/js/tafe-day.js?v=1"></script>
   <script src="/js/site-reports-list.js?v=8"></script>
@@ -442,7 +442,7 @@
     // The Clock in box, fetched when nobody is clocked in. It says what is booked today once it has read it.
     let clockBox = null, bookedToday = [];
     async function loadClockBox() {
-      await loadJsOnce('/js/my-day-clock.js?v=2', () => typeof myDayClock === 'function');
+      await loadJsOnce('/js/my-day-clock.js?v=3', () => typeof myDayClock === 'function');
       if (clockBox) return;
       clockBox = myDayClock({
         el: document.getElementById('clock-idle'), msg: document.getElementById('clock-msg'), userId: myUserId,
@@ -477,7 +477,7 @@
     }
 
     // Before you leave, for the jobs booked today (js/job-today.js)
-    const beforeYouLeave = () => loadJsOnce('/js/job-today.js?v=2', () => window.jobToday)
+    const beforeYouLeave = () => loadJsOnce('/js/job-today.js?v=3', () => window.jobToday)
       .then(() => jobToday.show({ el: document.getElementById('job-today'), userId: myUserId, changed: loadTasks })).catch(() => {});
 
     // "Your schedule" card - Day/Week toggle, separate from the

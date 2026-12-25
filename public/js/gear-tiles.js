@@ -269,7 +269,7 @@
 
   // ---------- Edit tiles: drag, remove, add, their own sizes ----------
   async function edit() {
-    try { await Promise.all([loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function'), loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function')]); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
+    try { await Promise.all([loadJsOnce('/js/motion.js?v=5', () => typeof edgeScroller === 'function'), loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function')]); } catch (err) { showToast(friendlyError(err), { error: true }); return; }
     const overlay = openModal(`
       <div class="gear-head"><h2>Edit tiles</h2><button type="button" class="secondary btn-sm" data-standard>Back to standard</button></div>
       <p class="subtitle" style="margin:4px 0 0;">Yours only, on every phone and laptop you use. It saves by itself.</p>

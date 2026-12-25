@@ -37,7 +37,7 @@ async function loadPurchaseOrders(projectId, centres) {
   // Wired before anything is read, so the buttons work the moment the tab opens and on a job with no PO
   const createBtn = document.getElementById('create-po-btn');
   // the lean toward the cursor (docs/MOTION.md) is fetched on the first hover, so a phone never loads it
-  if (!createBtn.onclick) createBtn.addEventListener('pointerenter', () => loadJsOnce('/js/motion.js?v=4', () => typeof magnet === 'function').then(() => magnet(createBtn)).catch(() => {}), { once: true });
+  if (!createBtn.onclick) createBtn.addEventListener('pointerenter', () => loadJsOnce('/js/motion.js?v=5', () => typeof magnet === 'function').then(() => magnet(createBtn)).catch(() => {}), { once: true });
   createBtn.onclick = () => openCreatePoPanel(projectId, centres);
   const suggestBtn = document.getElementById('suggest-po-btn');
   if (suggestBtn) suggestBtn.onclick = () => openSuggestPoPanel(projectId, centres);
