@@ -1,6 +1,6 @@
 # 195. Money fixes from the ease of use list
 
-**Status:** For Jasper, on Fable. From item 17, not planned yet.
+**Status:** For Jasper, on Fable. Not planned yet.
 
 **Stage:** planned
 
