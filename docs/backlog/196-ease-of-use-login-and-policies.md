@@ -27,7 +27,7 @@ Split from item 17 on 23 Dec 2026. Numbers are from `docs/UX_REVIEW.md` (its lin
 8. **Clients on a phone (132):** the buttons drop under the search box instead of off the edge.
 9. **Equipment reminders (141):** Skip greys out, then the row reads "Skipped, Undo" until the page is left.
 10. **New email, Cancel (148, second half):** with something typed, Cancel asks "Keep as a draft?" where drafts exist, otherwise "Throw this away?". With nothing typed it just closes.
-11. **Dates read the same (165):** "19 Oct 2026" everywhere, in Sydney time, from two shared functions in `js/supabase-client.js` (a date, and a date with a time). Changed on the 25 or so places that print 19/10/2026 outside the money screens. The money screens (invoices, STCs, the invoice rows on a job) are left for Jasper to swap to the same functions with item 195, and the ServiceM8 import page is left alone.
+11. **Dates read the same (165):** "19 Oct 2026" everywhere, in Sydney time, from two shared functions in `js/supabase-client.js` (a date, and a date with a time). Changed on the 25 or so places that print 19/10/2026 outside the money screens. The money screens (invoices, STCs, the invoice rows on a job) are left for Jasper to swap to the same functions with item 195, and the ServiceM8 import page is left alone. The two licence dates in Needs attention on Home go with item 225, which rewrites that list.
 
 No migration.
 
@@ -39,7 +39,7 @@ No migration.
 5. On Equipment, Skip a reminder, then Undo: it is back in the list after a reload.
 6. On a phone, Clients shows both buttons, and a site photo or document date reads like "19 Oct 2026".
 
-Touches: `public/project.html`, `public/js/supabase-client.js`, `public/css/style.css`, `public/login.html`, `public/two-factor.html`, `public/policy-update.html`, `public/onboarding.html`, `public/clients.html`, `public/assets.html`, `public/js/assets.js`, `public/js/document-signing.js`, `public/js/hr-templates.js`, `public/js/email-compose.js`, `public/js/home-attention.js`, `public/js/lead-client.js`, `public/js/inbox-connect.js`, `public/js/inbox-cleanup.js`, `public/team.html`, `public/fleet.html`, `public/documents.html`, `public/dashboard.html`, `public/supplier-detail.html`, `public/bugs.html`, new `public/js/signature-pad.js`
+Touches: `public/project.html`, `public/js/supabase-client.js`, `public/css/style.css`, `public/login.html`, `public/two-factor.html`, `public/policy-update.html`, `public/onboarding.html`, `public/clients.html`, `public/assets.html`, `public/js/assets.js`, `public/js/document-signing.js`, `public/js/hr-templates.js`, `public/js/email-compose.js`, `public/js/lead-client.js`, `public/js/inbox-connect.js`, `public/js/inbox-cleanup.js`, `public/team.html`, `public/fleet.html`, `public/documents.html`, `public/dashboard.html`, `public/supplier-detail.html`, `public/bugs.html`, new `public/js/signature-pad.js`
 
 Overlaps: item 15 part 3 (Jasper, PR 1158: `login.html`, `policy-update.html`, new `two-factor.html`) and item 157 (Jasper, PR 935: `clients.html`, `assets.html`, `js/assets.js`, `js/email-compose.js`): both first. Item 17 changes `incident.html`, which draws the shared signature pad: build 17 first.
 
