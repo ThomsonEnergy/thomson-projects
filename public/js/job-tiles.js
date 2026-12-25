@@ -118,7 +118,8 @@
       const { photos, error } = window.jobPhotosToday;
       if (error) return { line: FAILED };
       if (!photos) return undefined;
-      return { line: photos.length ? `${photos.length}, last one ${new Date(photos[0].created_at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })}` : 'None yet' };
+      const pics = photos.filter((p) => !isVideoUrl(p.url)).slice(0, 3);
+      return { line: photos.length ? `${photos.length}${pics.map((p) => ` <img class="ht-pic" src="${escapeHtml(supaImageVariant(p.url, 200, 60))}" alt="" decoding="async" />`).join('')}` : 'None yet' };
     },
     people() {
       const card = byId('job-key-people');

@@ -362,7 +362,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **global-search.js**: Search box in the top bar that looks across the whole database (jobs, quotes, clients, leads, suppliers, POs, invoices, stock, staff, vehicles ... Loaded by: supabase-client.js.
 - **grow-box.js**: One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a <textarea class="grow-box" rows="1"> grows to fit, never a cut-off ... Loaded by: task-core.js.
 - **happy-client.js**: Happy client (item 223, spec A57): a client rang to say they are happy, logged against the job. Loaded by: job-quick-bar.js, site-reports-list.js.
-- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: 14 pages, scripts and functions.
+- **hold-confirm.js**: Hold to confirm (docs/MOTION.md move 2): a delete button that only fires after it is held down, in place of an "Are you sure?" popup. Loaded by: 15 pages, scripts and functions.
 - **home-attention.js**: Home > Needs attention (items 180 and 225): what is read and what counts as this person's own. Loaded by: home.html.
 - **home-edit.js**: The Edit Home panel (item 180), opened by the pencil on Home: the order of the sections (on a phone only: a laptop shows them all side by side) and ... Loaded by: home.html.
 - **home-feed.js**: Home > Company feed (item 180). On a laptop the feed shows straight away. Loaded by: home.html.
@@ -488,7 +488,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **settings-proposal-pictures.js**: Settings > Company Details > Proposal pictures (backlog item 73a): the front page picture for each proposal type and the one picture beside "About ... Loaded by: settings.html.
 - **settings-rate-cards.js**: Settings > Billable Rates > Commercial agreements (items 46 and 48, spec D1a): the levels a client or a job can be charged at, each a percent off the ... Loaded by: settings.html.
 - **settings-rewards.js**: Settings > Company Details > Lead rewards (backlog item 74b): what a client earns for a job they send us through their referral link. Loaded by: settings.html.
-- **share-with-client.js**: The "client can see" ticks on a job's Photos and Documents tabs (backlog item 74). Loaded by: project.html.
+- **share-with-client.js**: The "Hold to share" button on every photo and document of a job (backlog item 74). Loaded by: project.html.
 - **show-password.js**: Show password eye (backlog item 194): puts an eye inside the right end of every password box on the page, including boxes drawn later (the client ... Loaded by: join.html, login.html, portal.html, settings.html.
 - **signoff-gaps.js**: The amber line on My Day (item 223, spec A57): what this person gave a reason for at a sign-off that can still be added. Loaded by: supabase-client.js.
 - **signoff-office.js**: The office's half of the sign-off (item 218): what is not there on a job, in words, and Ask. Loaded by: home-attention.js, job-ready-pill.js.

@@ -11,6 +11,7 @@
 .jt-rows .ht-title, .te-tile[data-tile="activity"] .ht-title { flex: none; font-size: 15px; font-weight: 600; }
 .jt-rows .ht-note { display: none; }
 .jt-rows .ht-line, .te-tile[data-tile="activity"] .ht-line { flex: 0 1 auto; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.ht-pic { width: 30px; height: 30px; margin-left: 4px; object-fit: cover; border-radius: 6px; vertical-align: middle; }
 .jt-rows .ht-line .te-shimmer { width: 80px; height: 12px; margin: 4px 0; }
 .jt-rows .ht-head::after { content: '\25BE'; color: var(--muted); font-size: 12px; }
 .jt-rows .open > .ht-head::after { content: '\25B4'; }
