@@ -1,10 +1,12 @@
-# 221. Office gives a reason to clock someone out
+# 221. Office clock-out reason
 
 **Status:** Built 25 Dec 2026, on `staging`. Goes live with items 218 and 220. Spec A57.
 
 **Stage:** on staging
 
 **By:** Cooper
+
+**Goes live only with item 220** (the break question).
 
 **Where it came from:** Cooper, 25 Dec 2026, on being told that item 218's lock never stops the office ending someone's shift: "I still want the office to have to give a reason for the overall override."
 

@@ -4,6 +4,8 @@
 
 **By:** Cooper
 
+**Goes live only with item 220** (the break question).
+
 **Note from item 217's chat (25 Dec 2026):** 217 is on `staging` (PR 1374, migration 20270228100000, already run there), so your 20270301000000 is still the higher number: merge `staging` in before you go on. Gone: `task_type` `leaving`, the star, and the `te-job-clock` event nobody listens to now. New: `js/job-pack.js`, `js/task-drag.js`; `job-tasks.js?v=3`, `task-core.js?v=4`, `job-quick-bar.js?v=7`, `home.css?v=7`. Tasks changed on the job page redraw through `store.redraw()`.
 
 **Summary:** A job cannot be marked complete at clock-out with photos, the site report or materials missing unless a reason is given, and the office gets one list of who, when and what is missing

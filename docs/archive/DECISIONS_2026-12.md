@@ -4,6 +4,12 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 
 ## 24 Dec 2026
 
+- 24 Dec 2026 (Cooper): build 218 then 182 now, ahead of Jasper's items, on top of item 219's branch. Item 220 (break, pay) stays Jasper's, with notes left in it. Nothing goes live before 220.
+- 24 Dec 2026 (Cooper): yes to items 218 (Complete is the checkpoint) and 182 (job sign-off record on the employee card), both ready to build, 218 first. Apprentices can fill in the Disconnect and Reconnect sheets.
+- 24 Dec 2026 (Cooper): item 218: the CCEW is only asked for once the job is marked complete. On a job over several days nobody is asked or needs a reason, and the pill stays grey until then. Backlog 218.
+- 24 Dec 2026 (Cooper): item 218: only a tradesman can be held by the CCEW at clock-out (title says Electrician, not Apprentice). When an apprentice signs off, it goes to the last tradesman on the job as a red bar. Backlog 218.
+- 24 Dec 2026 (Cooper): no extra admin in items 218 and 182: the Sorted button goes (lines clear themselves), nobody judges a reason, and the only mark on a person's record is the office having to tap Ask. Each person sees their own.
+- 24 Dec 2026 (Cooper): item 182 replanned as a job sign-off record on the employee card (KPIs tab), counted from item 218's checkpoint, with a Well done. The draft staff notice must change first. Three questions for him.
 - 24 Dec 2026 (Cooper): item 219 is built now, ahead of its Hold on 165 and 217: it only changes version numbers in the pages they share. Jasper's step for item 220 is in `docs/OWNER_TODOS.md`.
 - 24 Dec 2026 (Cooper): item 218 gets a small Ready to invoice pill beside the job number for the office; a tap opens a tick, cross or reason for complete, photos, report, materials, CCEW and tasks. It never blocks an invoice. Waiting on his yes.
 - 24 Dec 2026 (Cooper): item 218: Ask opens a draft he can reword before Send, it goes in the job's Feed, and only a written reply answers it (a Like does not, unlike other tags). Mock-up redrawn. Waiting on his yes.
@@ -45,6 +51,7 @@ Rolled out of `docs/DECISIONS.md` by `npm run docs`. Newest first. Only read whe
 - 24 Dec 2026 (Cooper): item 202 is built and on `staging`: gear in the Site report by plain words, voice, photo or tiles, and Pick from a list in Add task. No migration, the save is not touched. Item 203 (cable by the metre) is best live before it or with it. Spec A54.
 - 24 Dec 2026 (Jasper): item 213 built (PR 1313, bug fix into `main`): on a price list job Admin and Finance can type Price each on the invoice and it saves, for that invoice only; Sales sees it locked. Detail in spec item 109.
 - 24 Dec 2026 (Cooper): item 211 built, straight to the live site (PR 1299, migration 20270222000000): task, booking, lead, chat, variation, call request and licence notifications land on the exact one with the amber spark. Spec A19.
+- 24 Dec 2026 (Cooper): item 17 is being built: 16 ease of use fixes (own next of kin and address, one Save on My Profile, incidents save themselves, search inside chats, kept inbox replies and more). Backlog 17.
 - 24 Dec 2026 (Jasper): item 213 (bug fix, building): on a price list job Finance and Admin can change Price each on the invoice and it saves; Sales sees it locked. For that invoice only, the job's own price is not changed. Replaces 212 part C2. Backlog 213.
 - 24 Dec 2026 (Jasper): item 212 part C: on a price list job Finance and Admin can change Price each on the invoice; it saves as that job's own price, so sheet, invoice and Left to invoice follow. From J7074. Backlog 212.
 - 24 Dec 2026 (Jasper): SI3070 (J7074) unlocked by hand on production: credit note CN-20047 removed, $1,920.00 back on the two stages, Xero link cleared (voided there). Backup `backups.r20261224_si3070_*`. Backlog 212.
