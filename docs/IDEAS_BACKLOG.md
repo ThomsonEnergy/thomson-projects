@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-79 open items. Next free item number: **232**.
+80 open items. Next free item number: **233**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -91,4 +91,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
 | 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 | 227 | [Job rows as boxes](backlog/227-job-page-boxes.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-tiles.css`, `job-quick-bar.js` |
+| 232 | [A required policy cannot be put off](backlog/232-required-policies-cannot-be-put-off.md) | building | Jasper | Building in `claude/nice-rubin-6tuis2` | `policy-update.html`, `onboarding.html`, `generate-signed-document.js`, `smoke.js` |
 <!-- index:end -->

@@ -221,5 +221,6 @@
 "225": {"files":["public/project.html","public/settings.html","public/css/home.css","public/home.html","public/js/home-attention.js","public/js/home-feed.js","public/js/tiles.js","public/js/home-size.js","public/js/assigned-to.js","public/js/settings-bookings.js","public/new-project.html","public/quotes.html","public/schedule.html","public/js/schedule-find-job.js","scripts/steps/keep/home-phone.js","docs/spec/A45-short-home-page-on-a-phone.md"],"size":"large, 4.5 to 6 hours of chat build time, 3 PRs (Assigned to and To book first, then Needs attention and the feed, then the computer tiles)."},
 "226": {"files":["public/js/supabase-client.js","public/js/email-compose.js","netlify/functions/sm8-import-jobs.js"],"size":"small, under an hour, 1 PR."},
 "227": {"files":["public/css/job-tiles.css","public/js/job-quick-bar.js","public/project.html"],"size":"0.5 to 1 hour, one PR."},
-"231": {"files":["public/js/pdf-versions.js","public/js/supabase-client.js","20270223200000_document_versions.sql"]}
+"231": {"files":["public/js/pdf-versions.js","public/js/supabase-client.js","20270223200000_document_versions.sql"]},
+"232": {"files":["public/policy-update.html","public/onboarding.html","netlify/functions/generate-signed-document.js","scripts/smoke.js"],"size":"small, under an hour, 1 PR."}
 }
