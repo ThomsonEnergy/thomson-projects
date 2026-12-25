@@ -1,12 +1,13 @@
 // Meeting recording + AI write-up (used by meetings.html).
 //
-// Flow: record (or upload / paste) -> transcript with speakers -> AI drafts
+// Flow: record (or upload / paste; the microphone is asked for before a meeting is made)
+// -> transcript with speakers -> AI drafts
 // notes and per-job follow-up actions -> a person checks and fixes the draft
 // -> Approve creates the tasks (on each job's task list) and saves the notes.
 // Nothing is created from the AI's draft until Approve is pressed.
 //
 // Needs meetings.html's globals: me, staff, staffById, escapeHtml, modal,
-// showToast, fmtShortDate, isoDate, addDays, todayStr and supabase-client.js.
+// showToast, friendlyError, fmtShortDate, isoDate, addDays, todayStr and supabase-client.js.
 
 const MAI_DB = 'te-meeting-recordings';
 let mai = null; // state for the meeting currently shown
@@ -29,7 +30,7 @@ async function maiIdb(fn) {
 const maiPutChunk = (meetingId, rec, seq, blob) => maiIdb(s => s.put({ k: `${meetingId}|${rec.startedAt}|${String(seq).padStart(6, '0')}`, meetingId, rec: rec.startedAt, seq, blob, mime: rec.mime, ms: maiElapsed(rec) }));
 const maiParts = async (meetingId) => (await maiIdb(s => s.index('meetingId').getAll(meetingId))) || [];
 // This meeting's recordings still waiting on this device, oldest first: [{ id, mime, blob, ms }]. One
-// being recorded right now, here or in another tab, holds a lock (maiStartRecording) and is left out.
+// being recorded right now, here or in another tab, holds a lock (maiKeepFor) and is left out.
 async function maiWaiting(meetingId) {
   const recs = new Map();
   (await maiParts(meetingId)).sort((a, b) => a.seq - b.seq).forEach(p => { const id = p.rec || 'old'; recs.set(id, [...(recs.get(id) || []), p]); });
@@ -47,8 +48,9 @@ let maiHeld = [];
 const maiHolds = (meetingId, id) => maiHeld.find(h => h.meetingId === meetingId && h.w.id === id);
 function maiLetGo(meetingId, id) { maiHeld = maiHeld.filter(h => !(h.meetingId === meetingId && h.w.id === id)); maiGuardPage(); }
 // Closing or reloading the page asks first while it would lose something
+let maiMicOn = null; // the recording the microphone is on for: it starts before its meeting is on screen
 function maiGuardPage() {
-  const only = maiIsRecording() || maiHeld.some(h => h.w.rec && h.w.rec.kept !== true);
+  const only = maiMicOn || maiHeld.some(h => h.w.rec && h.w.rec.kept !== true);
   window.onbeforeunload = only ? () => 'A recording is not saved yet.' : null;
 }
 // Reads the waiting ones again, with the ones this page holds
@@ -144,24 +146,24 @@ function ensureMaiStyles() {
 }
 
 // ---------- mount ----------
-// opts: { getLinkedJobs(): [{id,label}], saveMeeting(): Promise<meeting>, refreshActions(), onNotesChanged(text) }
+// opts: { getLinkedJobs(): [{id,label}], saveMeeting(): Promise<meeting>, onApproved(meeting), recording }
+// recording: one already running from maiRecord() ("Record a meeting" on the list), shown straight away.
 async function mountMeetingAi(el, meeting, opts) {
   ensureMaiStyles();
   if (mai && mai.poll) clearInterval(mai.poll);
-  mai = { el, meeting, opts, rec: null, poll: null, analysisRequested: false, audioUrl: null, trOpen: false, trFilter: '', saveTimer: null, busy: false, waiting: [] };
-  const mine = mai;
+  const mine = mai = { el, meeting, opts, rec: null, poll: null, analysisRequested: false, audioUrl: null, trOpen: false, trFilter: '', saveTimer: null, busy: false, waiting: [] };
+  if (opts.recording) { maiShowRecording(opts.recording); return; } // a new meeting: nothing left over from before
   await maiFindWaiting(mine);
   if (mai !== mine) return; // left the meeting meanwhile
   maiRender();
-  if (opts.autoRecord) maiStartRecording();
-  else await maiSettle(mine);
+  await maiSettle(mine);
 }
 
 function maiAlive() { return mai && document.body.contains(mai.el); }
 function maiUnmount() {
   if (!mai) return;
   if (mai.poll) clearInterval(mai.poll);
-  if (mai.rec) maiStopStreams();
+  if (mai.rec) maiCloseMic(mai.rec);
   mai = null;
   maiGuardPage();
 }
@@ -246,7 +248,7 @@ function maiApprovedHtml() {
   const m = mai.meeting, d = m.ai_draft || {};
   return `
     <h2 style="margin-top:0;">Record and write up</h2>
-    <div class="success-box" style="margin:0 0 12px;">Approved${d.approved_at ? ' on ' + new Date(d.approved_at).toLocaleDateString('en-AU') : ''}. ${d.created != null ? `${d.created} task${d.created === 1 ? '' : 's'} created, they are listed under Actions below and on each job.` : ''} The notes are saved above.</div>
+    <div class="success-box" style="margin:0 0 12px;">Approved${d.approved_at ? ' on ' + new Date(d.approved_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Sydney' }) : ''}. ${d.created != null ? `${d.created} task${d.created === 1 ? '' : 's'} created, they are listed under Actions below and on each job.` : ''} The notes are saved above.</div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
       <button type="button" class="secondary" id="mai-transcript-toggle">${mai.trOpen ? 'Hide' : 'Show'} the transcript</button>
       ${m.audio_path ? '<button type="button" class="secondary" id="mai-audio-btn">Play the recording</button>' : ''}
@@ -328,46 +330,113 @@ function maiPickMime() {
 }
 const maiExt = (mime) => (/mp4/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm');
 
-async function maiStartRecording() {
-  if (!navigator.mediaDevices || !window.MediaRecorder) { alert('This browser cannot record audio. Try Chrome, Safari or Edge, or upload a recording instead.'); return; }
-  const mine = mai;
-  try { await mine.opts.saveMeeting(); } catch (err) { alert(err.message); return; }
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-  catch (err) { alert('Could not use the microphone: ' + (err.message || err.name) + '. Allow microphone access for this site and try again.'); return; }
-  if (mai !== mine || mine.rec) { stream.getTracks().forEach(t => t.stop()); return; } // left the meeting, or a second tap
-  const mime = maiPickMime();
-  const recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
-  const rec = { recorder, stream, mime: recorder.mimeType || mime || 'audio/webm', chunks: [], startedAt: Date.now(), paused: false, elapsed: 0, resumedAt: Date.now(), tick: null, ctx: null, wake: null };
-  mai.rec = rec;
-  const meetingId = mine.meeting.id;
-  maiIdb(st => st.count()).then(n => { if (rec.kept === undefined) rec.kept = n != null; }); // can this device keep it at all?
-  if (navigator.locks) navigator.locks.request(maiLock(meetingId, rec.startedAt), () => new Promise(done => { rec.unlock = done; if (rec.recorder.state === 'inactive') done(); })).catch(() => {});
-  recorder.ondataavailable = (e) => { if (e.data && e.data.size) { rec.chunks.push(e.data); maiPutChunk(meetingId, rec, rec.chunks.length - 1, e.data).then(k => { rec.kept = rec.kept !== false && k != null; }); } };
-  recorder.onstop = () => maiFinishRecording(rec);
-  recorder.start(5000);
+// Why the microphone could not be used, and what to do about it.
+function maiMicHelp(err) {
+  const name = (err && err.name) || '';
+  if (name === 'NotSupportedError') return ['This browser cannot record', 'Try Chrome, Safari or Edge, or upload a recording to a meeting instead.'];
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return ['No microphone found', 'Plug a microphone in, or use your phone, then press Record again. You can also upload a recording to a meeting instead.'];
+  if (name === 'NotAllowedError' || name === 'SecurityError') {
+    return ['Allow the microphone to record', window.Capacitor
+      ? 'Open the iPhone Settings app, tap TEgo and turn on Microphone, then come back and press Record again.'
+      : 'Nothing was recorded, because this site may not use the microphone. On a computer, click the icon beside the web address, set Microphone to Allow, then press Record again. On an iPhone, open the Settings app, then Safari (it may be under Apps), then Microphone, and choose Allow.'];
+  }
+  return ['The microphone did not start', 'Another app may be using it. Close that app, then press Record again. ' + ((err && err.message) || '')];
+}
+function maiTell([title, text]) {
+  const o = modal(`<h2 style="margin-top:0;">${escapeHtml(title)}</h2><p style="margin:0 0 14px;">${escapeHtml(text)}</p><button type="button" id="mai-tell-ok">OK</button>`);
+  o.querySelector('#mai-tell-ok').addEventListener('click', () => o.remove());
+  o.querySelector('#mai-tell-ok').focus();
+}
+
+// Asks for the microphone and starts recording. Throws when it cannot, with the microphone off again.
+// What it hears waits in rec.chunks until maiKeepFor() says which meeting it is for.
+async function maiOpenMic() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) throw new DOMException('', 'NotSupportedError');
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const rec = { recorder: null, stream, mime: '', chunks: [], startedAt: Date.now(), meetingId: null, stopped: false, paused: false, elapsed: 0, resumedAt: 0, tick: null, ctx: null, wake: null };
+  try {
+    const mime = maiPickMime();
+    const recorder = rec.recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
+    rec.mime = recorder.mimeType || mime || 'audio/webm';
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size) { rec.chunks.push(e.data); if (rec.meetingId) maiKeepPart(rec, rec.chunks.length - 1); } };
+    recorder.onstop = () => { rec.stopped = true; maiFinishRecording(rec); };
+    recorder.start(5000);
+    rec.resumedAt = Date.now();
+    maiIdb(st => st.count()).then(n => { if (rec.kept === undefined) rec.kept = n != null; }); // can this device keep it at all?
+  } catch (err) { maiCloseMic(rec); throw err; }
   // level meter
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 512; src.connect(an);
     rec.ctx = ctx; rec.analyser = an;
   } catch (e) { /* meter is optional */ }
-  try { if (navigator.wakeLock) rec.wake = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((w) => { if (rec.closed) w.release(); else rec.wake = w; }, () => {}); } catch (e) { /* optional */ }
+  maiMicOn = rec;
   maiGuardPage();
   rec.tick = setInterval(() => {
     const t = document.getElementById('mai-timer'); if (t) t.textContent = maiClock(maiElapsed(rec));
     const lv = document.getElementById('mai-level');
     if (lv && rec.analyser) { const a = new Uint8Array(rec.analyser.fftSize); rec.analyser.getByteTimeDomainData(a); let peak = 0; a.forEach(v => { peak = Math.max(peak, Math.abs(v - 128)); }); lv.style.width = Math.min(100, peak * 1.6) + '%'; }
   }, 200);
-  maiRender();
+  return rec;
 }
-function maiStopStreams() {
-  const rec = mai && mai.rec; if (!rec) return;
+// Turns the microphone off and lets go of everything the recording held. Safe to call twice.
+function maiCloseMic(rec) {
+  if (rec.closed) return;
+  rec.closed = true;
   clearInterval(rec.tick);
   if (rec.unlock) rec.unlock();
+  if (maiMicOn === rec) maiMicOn = null;
+  maiGuardPage();
+  try { if (rec.recorder && rec.recorder.state !== 'inactive') rec.recorder.stop(); } catch (e) {}
   try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
   try { if (rec.ctx) rec.ctx.close(); } catch (e) {}
   try { if (rec.wake) rec.wake.release(); } catch (e) {}
+}
+// The recording belongs to this meeting from here: what was heard so far goes to the safety copy too.
+function maiKeepFor(rec, meetingId) {
+  rec.meetingId = meetingId;
+  // held until the microphone is off, so another tab does not offer it while it is still going (maiWaiting)
+  if (navigator.locks) navigator.locks.request(maiLock(meetingId, rec.startedAt), () => new Promise(done => { rec.unlock = done; if (rec.closed) done(); })).catch(() => {});
+  rec.chunks.forEach((_, i) => maiKeepPart(rec, i));
+}
+function maiKeepPart(rec, i) {
+  maiPutChunk(rec.meetingId, rec, i, rec.chunks[i]).then(k => { rec.kept = rec.kept !== false && k != null; });
+}
+
+// Every recording starts here. The microphone comes first; `save` makes (or saves) the meeting and
+// gives back its id, and only runs once it is recording, so a refused microphone leaves no meeting.
+// Returns the recording, or null when there is none (the person has been told why, or save gave back
+// no id because they had moved on).
+let maiStarting = false; // a second tap while the first is still asking does nothing
+async function maiRecord(save) {
+  if (maiStarting || maiIsRecording()) return null;
+  maiStarting = true;
+  let rec = null;
+  try {
+    rec = await maiOpenMic();
+    const id = await save();
+    if (id) { maiKeepFor(rec, id); return rec; }
+    maiCloseMic(rec);
+  } catch (err) {
+    if (rec) maiCloseMic(rec);
+    maiTell(rec ? ['The recording was stopped', 'The meeting could not be saved. ' + friendlyError(err)] : maiMicHelp(err));
+  } finally { maiStarting = false; }
+  return null;
+}
+// The Record button on a meeting that is already there.
+async function maiStartRecording() {
+  const here = mai;
+  here.busy = 'Starting the recording...'; maiRender();
+  const rec = await maiRecord(async () => { if (mai === here) await here.opts.saveMeeting(); return here.meeting.id; });
+  here.busy = false;
+  if (mai !== here) { if (rec) maiCloseMic(rec); return; } // left the meeting while it was starting
+  if (rec) maiShowRecording(rec); else maiRender();
+}
+function maiShowRecording(rec) {
+  mai.rec = rec;
+  if (rec.stopped) maiFinishRecording(rec); // the microphone dropped out before the page was ready
+  else maiRender();
 }
 function maiTogglePause() {
   const rec = mai.rec; if (!rec) return;
@@ -381,8 +450,8 @@ function maiStopRecording() {
   if (rec.recorder.state !== 'inactive') rec.recorder.stop();
 }
 async function maiFinishRecording(rec) {
-  if (!mai || mai.rec !== rec) return; // left the meeting: it waits on this device
-  maiStopStreams();
+  maiCloseMic(rec);
+  if (!mai || mai.rec !== rec) return; // not on its meeting: it waits on this device
   mai.rec = null;
   await maiProcessAudio({ id: rec.startedAt, mime: rec.mime, blob: new Blob(rec.chunks, { type: rec.mime }), ms: rec.elapsed + (rec.paused ? 0 : Date.now() - rec.resumedAt), rec }, maiExt(rec.mime));
 }

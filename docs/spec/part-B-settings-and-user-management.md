@@ -3,12 +3,11 @@
 ### B2. Settings tabs (current)
 | Tab | Visibility |
 |---|---|
-| My Profile | Everyone |
+| My Profile (own address, emergency contact and licences, one Save: A55) | Everyone |
 | Company Details | Admin, Dev Mode |
 | Xero Mapping | Admin, Dev Mode |
 | Numbering | Admin |
 | Quoting Defaults, Billable Rates, Inspection Checklists | Pricing roles |
-| Job Defaults | Placeholder until Part F |
 | Payment Terms & T&Cs (incl. Payment details) | Admin |
 | Photo Categories | Everyone |
 | Users & Roles, Onboarding Documents, ServiceM8 Import | Admin |

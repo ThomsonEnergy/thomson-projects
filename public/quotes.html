@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/style.css?v=31" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 </head>
 <body>
@@ -28,11 +28,13 @@
 
   <div class="wrap fill">
     <div class="page-head">
-      <div>
-        <h1>Quotes</h1>
-        <p class="subtitle">Every quote built through this tool.</p>
+      <h1>Quotes</h1>
+      <select id="quote-person" title="Who has the next step" aria-label="Assigned to" style="width:auto; max-width:220px; margin:0 0 0 auto;" hidden></select>
+      <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; flex:0 1 auto; max-width:100%;">
+        <span class="subtitle" id="quote-count" style="font-size:12px; white-space:nowrap;" hidden></span>
+        <input id="quote-search" placeholder="Search by quote number, name or client..." style="width:340px; min-width:0; margin:0;" />
+        <a href="/new-project.html" class="btn" id="new-quote-btn" style="flex:none;">+ New quote</a>
       </div>
-      <a href="/new-project.html" class="btn" id="new-quote-btn">+ New quote</a>
       <div class="settings-tabs" id="quotes-tabs" style="flex:1 1 100%; flex-direction:row; position:static; border-bottom:1px solid var(--border); overflow-x:auto;"></div>
     </div>
 
@@ -54,6 +56,8 @@
       if (!session) return;
       syncThemeFromProfile();
       renderMainNav('quotes');
+      const searchEl = document.getElementById('quote-search');
+      searchEl.value = new URLSearchParams(window.location.search).get('q') || searchEl.value;
 
       document.getElementById('logout-link').addEventListener('click', async (e) => {
         e.preventDefault();
@@ -66,11 +70,15 @@
       if (!pricingVisible) document.getElementById('new-quote-btn').style.display = 'none';
       const centreCols = await costCentreColumns();
 
+      // who has the next step on each (item 225, js/assigned-to.js); not read, the list shows no names
+      const naming = loadJsOnce('/js/assigned-to.js?v=1', () => typeof assignNamer === 'function').then(() => assignNamer(session.user.id))
+        .catch(err => { console.error('Assigned to: names not read:', err.message); return () => ''; });
       const { data: allQuotes, error } = await supabaseClient
         .from('projects')
-        .select(`*, cost_centres(${centreCols})`)
+        .select(`*, next_step_person, cost_centres(${centreCols})`)
         .is('job_number', null)
         .order('created_at', { ascending: false });
+      const personName = await naming;
       // An alternative (item 133) is an option on another quote's proposal, not a quote of its own:
       // it is opened from that quote, so it does not get a row here.
       const projects = (allQuotes || []).filter(p => !p.alternative_of);
@@ -115,13 +123,31 @@
       // quote itself is now a frozen record - the job that was created
       // from it is a separate project entirely, not shown here), and
       // Archived for anything else (withdrawn, expired, etc).
-      const pendingQuotes = projects.filter(p => p.status === 'draft');
-      const sentQuotes = projects.filter(p => p.status === 'sent');
-      const approvedQuotes = projects.filter(p => p.status === 'approved');
-      const declinedQuotes = projects.filter(p => p.status === 'declined'); // the client said no (on the quote page, or marked by us)
-      const archived = projects.filter(p => !['draft', 'sent', 'approved', 'declined'].includes(p.status));
+      // key, label, which quotes, what an empty tab says
+      const TABS = [
+        ['active', 'Active', p => p.status === 'draft', 'No pending quotes - still need to be sent to the client.'],
+        ['sent', 'Sent to Client', p => p.status === 'sent', 'Nothing sent to a client yet.'],
+        ['approved', 'Approved', p => p.status === 'approved', 'No approved quotes yet - a quote stays here as a frozen record once accepted; the job it becomes is a separate record, in Projects.'],
+        // the client said no (on the quote page, or marked by us)
+        ['declined', 'Declined', p => p.status === 'declined', 'No declined quotes. A quote lands here when the client declines it, or you mark it declined. Open it to reopen.'],
+        ['archived', 'Archived', p => !['draft', 'sent', 'approved', 'declined'].includes(p.status), 'Nothing archived.'],
+      ].map(([key, label, test, empty]) => ({ key, label, test, rows: [], empty }));
 
-      function buildRowsHtml(rowProjects) {
+      // The person filter: a person's id, 'others' (everyone but me) or '' for everyone. ?person= in the
+      // address opens it filtered (Home links here) and keeps it when you come Back from a quote.
+      const personEl = document.getElementById('quote-person');
+      const personIds = [...new Set(projects.map(p => p.next_step_person))].filter(id => personName(id));
+      const asked = new URLSearchParams(window.location.search).get('person');
+      if (asked && !personIds.includes(asked) && personName(asked)) personIds.push(asked); // none of theirs left: says so, not everyone's
+      const PEOPLE = [['', 'Everyone'], [session.user.id, 'You'], ['others', 'Everyone but you'],
+        ...personIds.filter(id => id !== session.user.id).map(id => [id, personName(id)]).sort((a, b) => a[1].localeCompare(b[1]))];
+      let person = pricingVisible && PEOPLE.some(([id]) => id === asked) ? asked : '';
+      personEl.innerHTML = PEOPLE.map(([id, name]) => `<option value="${escapeHtml(id)}"${id === person ? ' selected' : ''}>${escapeHtml(name)}</option>`).join('');
+      personEl.hidden = !pricingVisible;
+      const isTheirs = p => !person || (person === 'others' ? p.next_step_person !== session.user.id : p.next_step_person === person);
+
+      // noTick: search results, which have no bulk delete bar
+      function buildRowsHtml(rowProjects, noTick) {
         return rowProjects.map((p, i) => {
           const stageCount = p.cost_centres.length;
           const stageLabel = `${stageCount} stage${stageCount === 1 ? '' : 's'}`;
@@ -130,33 +156,27 @@
           // asked for in the client portal (item 74): who wants it and by when
           const portalChip = p.portal_requested_at && p.status === 'draft' ? ` <span class="badge sent" title="Asked for in the client portal by ${escapeHtml(p.portal_requested_by || '')}">From the portal${p.client_due_date ? `, due ${new Date(p.client_due_date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}` : ''}</span>` : '';
           const isLast = i === rowProjects.length - 1;
-          const rowInner = !pricingVisible ? `
+          const quoted = p.cost_centres.reduce((s, c) => s + Number(c.quoted_amount), 0);
+          const invoiced = p.cost_centres.reduce((s, c) => s + Number(c.invoiced_amount), 0);
+          const pctInvoiced = quoted ? Math.min(100, Math.round((invoiced / quoted) * 100)) : 0;
+          const who = personName(p.next_step_person);
+          const under = [ // the money for pricing roles only
+            who && `<span title="Assigned to ${escapeHtml(who)}">${escapeHtml(who)}</span>`,
+            pricingVisible && (p.status === 'approved' || pctInvoiced) && `${pctInvoiced}% invoiced`,
+          ].filter(Boolean).join(' &middot; ');
+          const rowInner = `
                 <a class="project-list-item" href="/project.html?id=${p.id}" style="${isLast ? 'border-bottom:none;' : ''}">
                   <div>
                     <div class="name">${nameDisplay}${portalChip}</div>
-                    <div class="meta">${escapeHtml(p.client_name)} &middot; ${stageLabel}</div>
+                    <div class="meta">${escapeHtml(p.client_name)} &middot; ${stageLabel}${pricingVisible ? ` &middot; ${money(quoted)} quoted` : ''}</div>
                   </div>
                   <div style="text-align:right; min-width:160px;">
                     <span class="badge ${p.status}">${p.expired && p.status === 'declined' ? 'expired' : p.status.replace('_',' ')}</span>${p.status === 'sent' && p.valid_until ? ` <span class="subtitle" style="font-size:11px;">until ${new Date(p.valid_until + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</span>` : ''}
-                  </div>
-                </a>` : (() => {
-            const quoted = p.cost_centres.reduce((s, c) => s + Number(c.quoted_amount), 0);
-            const invoiced = p.cost_centres.reduce((s, c) => s + Number(c.invoiced_amount), 0);
-            const pctInvoiced = quoted ? Math.min(100, Math.round((invoiced / quoted) * 100)) : 0;
-            return `
-                <a class="project-list-item" href="/project.html?id=${p.id}" style="${isLast ? 'border-bottom:none;' : ''}">
-                  <div>
-                    <div class="name">${nameDisplay}${portalChip}</div>
-                    <div class="meta">${escapeHtml(p.client_name)} &middot; ${stageLabel} &middot; ${money(quoted)} quoted</div>
-                  </div>
-                  <div style="text-align:right; min-width:160px;">
-                    <span class="badge ${p.status}">${p.expired && p.status === 'declined' ? 'expired' : p.status.replace('_',' ')}</span>${p.status === 'sent' && p.valid_until ? ` <span class="subtitle" style="font-size:11px;">until ${new Date(p.valid_until + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}</span>` : ''}
-                    <div class="meta" style="margin-top:6px;">${pctInvoiced}% invoiced</div>
+                    ${under ? `<div class="meta">${under}</div>` : ''}
                   </div>
                 </a>`;
-          })();
 
-          if (!pricingVisible || !isDevModeActive()) return rowInner;
+          if (noTick || !pricingVisible || !isDevModeActive()) return rowInner;
           return `
             <div style="display:flex; align-items:center; gap:10px; ${isLast ? '' : 'border-bottom:1px solid var(--border);'}">
               <input type="checkbox" class="quote-select" data-id="${p.id}" style="width:auto; flex-shrink:0;" />
@@ -231,57 +251,66 @@
           <p class="subtitle" style="margin-top:12px;"><a class="link-quiet" href="/leads.html">Open the Leads page</a></p>`;
       }
 
-      document.getElementById('quotes-tabs').innerHTML = `
+      // the tabs, their counts and every tab's quotes, for the person picked
+      function drawTabs() {
+        const mine = projects.filter(isTheirs);
+        const none = t => person && projects.some(t.test) ? `None here for ${person === 'others' ? 'anyone but you' : person === session.user.id ? 'you' : personName(person)}. Pick Everyone at the top to see them all.` : t.empty;
+        TABS.forEach(t => { t.rows = mine.filter(t.test); });
+        document.getElementById('quotes-tabs').innerHTML = `
           ${pricingVisible ? `<button class="settings-tab" data-panel="leads">Leads (${pendingLeads.length + openCalls.length})${leadsLate ? ' <span title="Waiting over 48 hours" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--amber); vertical-align:middle; margin-left:4px;"></span>' : ''}</button>` : ''}
-          <button class="settings-tab active" data-panel="active">Active (${pendingQuotes.length})</button>
-          <button class="settings-tab" data-panel="sent">Sent to Client (${sentQuotes.length})</button>
-          <button class="settings-tab" data-panel="approved">Approved (${approvedQuotes.length})</button>
-          <button class="settings-tab" data-panel="declined">Declined (${declinedQuotes.length})</button>
-          <button class="settings-tab" data-panel="archived">Archived (${archived.length})</button>`;
-      list.innerHTML = `
-        ${pricingVisible ? `<div class="settings-panel" id="panel-leads">${buildLeadRowsHtml()}</div>` : ''}
-        <div class="settings-panel active" id="panel-active">
-          ${bulkBarHtml()}
-          ${pendingQuotes.length ? buildRowsHtml(pendingQuotes) : `<p class="subtitle">No pending quotes - still need to be sent to the client.</p>`}
-        </div>
-        <div class="settings-panel" id="panel-sent">
-          ${bulkBarHtml()}
-          ${sentQuotes.length ? buildRowsHtml(sentQuotes) : `<p class="subtitle">Nothing sent to a client yet.</p>`}
-        </div>
-        <div class="settings-panel" id="panel-approved">
-          ${bulkBarHtml()}
-          ${approvedQuotes.length ? buildRowsHtml(approvedQuotes) : `<p class="subtitle">No approved quotes yet - a quote stays here as a frozen record once accepted; the job it becomes is a separate record, in Projects.</p>`}
-        </div>
-        <div class="settings-panel" id="panel-declined">
-          ${bulkBarHtml()}
-          ${declinedQuotes.length ? buildRowsHtml(declinedQuotes) : `<p class="subtitle">No declined quotes. A quote lands here when the client declines it, or you mark it declined. Open it to reopen.</p>`}
-        </div>
-        <div class="settings-panel" id="panel-archived">
-          ${bulkBarHtml()}
-          ${archived.length ? buildRowsHtml(archived) : `<p class="subtitle">Nothing archived.</p>`}
-        </div>`;
-
-      document.querySelectorAll('#quotes-tabs .settings-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('#quotes-tabs .settings-tab').forEach(b => b.classList.remove('active'));
-          document.querySelectorAll('#list .settings-panel').forEach(p => p.classList.remove('active'));
-          btn.classList.add('active');
-          const panel = document.getElementById('panel-' + btn.dataset.panel);
-          panel.classList.add('active');
-          JobActivity.show(panel);
-        });
-      });
-      // the open tab's quotes are asked for now, each other tab's when it is opened
-      JobActivity.show(document.getElementById('panel-active'));
-      JobActivity.autoRefresh(() => list.querySelector('.settings-panel.active'));
-
-      if (pricingVisible) {
-        wireBulkDelete(document.getElementById('panel-active'), projects);
-        wireBulkDelete(document.getElementById('panel-sent'), projects);
-        wireBulkDelete(document.getElementById('panel-approved'), projects);
-        wireBulkDelete(document.getElementById('panel-declined'), projects);
-        wireBulkDelete(document.getElementById('panel-archived'), projects);
+          ${TABS.map(t => `<button class="settings-tab" data-panel="${t.key}">${t.label} (${t.rows.length})</button>`).join('')}`;
+        list.innerHTML = `
+          ${pricingVisible ? `<div class="settings-panel" id="panel-leads">${buildLeadRowsHtml()}</div>` : ''}
+          ${TABS.map(t => `<div class="settings-panel" id="panel-${t.key}">
+            ${bulkBarHtml()}
+            ${t.rows.length ? buildRowsHtml(t.rows) : `<p class="subtitle">${escapeHtml(none(t))}</p>`}
+          </div>`).join('')}
+          <div class="settings-panel" id="panel-search"></div>`;
+        if (pricingVisible) TABS.forEach(t => wireBulkDelete(document.getElementById('panel-' + t.key), projects));
       }
+
+      let tab = 'active';
+      const showPanel = (key) => { // its quotes are asked for dots and days quiet when it opens
+        document.querySelectorAll('#quotes-tabs .settings-tab').forEach(b => b.classList.toggle('active', b.dataset.panel === key));
+        document.querySelectorAll('#list .settings-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + key));
+        JobActivity.show(document.getElementById('panel-' + key));
+      };
+      // Search looks in every tab at once, each tab's matches under its name. Clearing the box goes
+      // back to the tab that was open; so does tapping any tab, which empties the box.
+      const renderSearch = () => {
+        const q = searchEl.value.trim();
+        const countEl = document.getElementById('quote-count');
+        countEl.hidden = !q;
+        if (!q) { showPanel(tab); return; }
+        const hit = p => matchesAllWords(`${p.quote_number ? `q${p.quote_number} #${p.quote_number}` : ''} ${p.name || ''} ${p.client_name || ''}`, q);
+        const found = TABS.map(t => ({ label: t.label, rows: t.rows.filter(hit) })).filter(t => t.rows.length);
+        const total = TABS.reduce((n, t) => n + t.rows.length, 0); // for the person picked
+        countEl.textContent = `${found.reduce((n, t) => n + t.rows.length, 0)} of ${total}`;
+        document.getElementById('panel-search').innerHTML = found
+          .map((t, i) => `<h3 style="margin:${i ? 14 : 0}px 0 2px; font-size:14px;">${t.label} (${t.rows.length})</h3>${buildRowsHtml(t.rows, true)}`).join('')
+          || `<p class="subtitle">No quotes match. ${total}${person ? ' for the person picked' : ' in total'}, in every tab: clear the search to see them.</p>`;
+        showPanel('search');
+      };
+      document.getElementById('quotes-tabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.settings-tab');
+        if (!btn) return;
+        tab = btn.dataset.panel;
+        searchEl.value = '';
+        renderSearch();
+      });
+      personEl.addEventListener('change', () => {
+        person = personEl.value;
+        const url = new URL(location.href);
+        if (person) url.searchParams.set('person', person); else url.searchParams.delete('person');
+        history.replaceState(history.state, '', url);
+        drawTabs();
+        renderSearch();
+      });
+      drawTabs();
+      let searchTimer; // drawn once typing pauses: one letter matches nearly every quote
+      searchEl.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(renderSearch, 200); });
+      renderSearch(); // ?q=, or something typed while the list loaded
+      JobActivity.autoRefresh(() => list.querySelector('.settings-panel.active'));
     })();
 
     function wireBulkDelete(panel, projects) {

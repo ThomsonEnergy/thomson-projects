@@ -1,8 +1,8 @@
 /* The job page (project.html) only: its columns, the quote steps rail and the job tab
    cards (item 77). Shared rules stay in style.css. */
-/* Job page (item 77): the header and tabs stay put; under them the tab in the middle and
-   the Activity log on the right, each scrolling on its own. On Summary a left column holds
-   the clock-in card, key people and Tasks (on a phone they stay first, as before). */
+/* Job page (items 77 and 197): the header and tabs stay put; under them the tab, and the Activity log on
+   the right, each scrolling on its own. Summary is four columns instead (tasks, the job, today on site, the
+   office), each scrolling on its own, and Latest activity is in the last one. On a phone they are one list. */
 .job-wrap > #content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .job-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 4px 20px; flex-shrink: 0; }
 .job-head-main { flex: 1 1 420px; min-width: 0; }
@@ -14,12 +14,8 @@
 .job-head #job-search-results { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3); }
 #job-tabs { flex-shrink: 0; }
 .job-tab-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; }
-.job-tab-layout:has(#panel-summary.active):has(> .job-side) { grid-template-columns: 320px minmax(0, 1fr) 320px; }
-.job-side { display: none; }
-.job-tab-layout:has(#panel-summary.active) > .job-side { display: block; }
-.job-side, .job-tab-main, .job-activity-sidebar { min-width: 0; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
+.job-tab-main, .job-activity-sidebar { min-width: 0; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
 .job-activity-sidebar { padding-bottom: 72px; }
-.job-side .card { margin-bottom: 12px; }
 .job-activity-sidebar .card { margin-bottom: 0; }
 .job-activity-sidebar .activity-log-scroll { max-height: none; overflow: visible; }
 /* The quote's five steps: a rail on the left that stays while the steps scroll */
@@ -31,11 +27,10 @@
 .qs-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 14px; }
 @media (max-width: 1365px) {
   .job-tab-layout { grid-template-columns: minmax(0, 1fr) 280px; }
-  .job-tab-layout:has(#panel-summary.active):has(> .job-side) { grid-template-columns: 280px minmax(0, 1fr) 280px; }
 }
 @media (max-width: 900px) {
   .job-wrap > #content, .job-tab-layout { display: block; }
-  .job-side, .job-tab-main, .job-activity-sidebar { overflow: visible; padding-bottom: 0; }
+  .job-tab-main, .job-activity-sidebar { overflow: visible; padding-bottom: 0; }
   .job-head-side { flex-basis: 100%; align-items: stretch; }
   .job-head-btns { justify-content: flex-start; }
   .job-activity-sidebar .activity-log-scroll { max-height: 60vh; overflow-y: auto; }
@@ -53,12 +48,42 @@
 .job-card-grid > .card, .job-card-grid > div > .card { margin: 0 !important; }
 .job-card-grid > .grid { grid-column: 1 / -1; }
 
-/* Summary tab: the cards pack upward in columns, so a short card next to a long one leaves no
-   gap under it (owner, 7 Dec 2026). A phone gets one column, as before. */
-#panel-summary.active.job-card-grid { display: block; columns: 320px; column-gap: 12px; }
-#panel-summary.job-card-grid > * { break-inside: avoid; margin: 0 0 12px !important; }
-#panel-summary.job-card-grid > .grid { column-span: all; }
-
+/* ---------- Summary (item 197) ---------- */
+.job-cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+.job-col { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.job-col .card { margin: 0; }
+.job-col > :empty, .job-col > div:not(.card):not(:has(> *)), .job-col:not(:first-child):not(:has(.card:not([style*="none"]))) { display: none; }
+#installer-summary-btn[hidden] { display: none; }
+#job-tasks-list { display: flex; flex-direction: column; gap: 12px; }
+@media (min-width: 901px) {
+  /* (Edit stages has no Latest activity: it stays one plain page beside the log) */
+  .job-tab-layout:has(#panel-summary.active):has(#job-latest) { grid-template-columns: minmax(0, 1fr); }
+  .job-tab-layout:not(.log-open):has(#panel-summary.active):has(#job-latest) > .job-activity-sidebar { display: none; }
+  .job-tab-layout.log-open:has(#panel-summary.active):has(#job-latest) { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+  .job-tab-layout.log-open #job-office, .job-tab-layout:not(.log-open) .jl-close, .job-tab-layout:not(:has(#panel-summary.active)) .jl-close { display: none; }
+  #booking-notes-banner:not(:empty), #job-merged-note:not(:empty) { margin-bottom: 12px; }
+  .jl-close { float: right; margin: 0; padding: 5px 12px; font-size: 13px; }
+}
+@media (min-width: 1181px) {
+  .job-tab-main:has(#panel-summary.active #job-latest) { overflow: hidden; padding: 0; }
+  #panel-summary.active:has(#job-latest) { height: 100%; display: flex; flex-direction: column; }
+  #panel-summary:has(#job-latest) > .job-cols { flex: 1; min-height: 0; }
+  #panel-summary:has(#job-latest) .job-col { overflow-y: auto; padding-bottom: 72px; }
+  #panel-summary .job-col > * { flex: none; }
+}
+@media (min-width: 901px) and (max-width: 1180px) { .job-cols { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+@media (max-width: 900px) {
+  #panel-summary.active { display: flex; flex-direction: column; gap: 8px; }
+  #panel-summary > :empty { display: none; }
+  .job-cols, .job-col { display: contents; }
+  .job-col > * { order: 5; }
+  .job-col > #clock-here-card { order: 1; }
+  .job-col > [data-tile="attention"] { order: 2; }
+  .job-col > #job-tasks-list { order: 3; gap: 8px; }
+  .job-col > #installer-summary-card { order: 4; }
+  .job-col > .jt-rows { order: 6; }
+  #job-gear-today, #job-latest { display: none; } /* the Gear used button and its count; the Activity log line */
+}
 /* Long text on a card shows its first lines; card-fold.js adds the "Show all" button. */
 [data-fold] { max-height: 12.5em; overflow: hidden; }
 [data-fold].fold-cut { -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
@@ -73,14 +98,21 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 .job-money .stat .value { font-size: 16px; margin-top: 0; }
 @media (max-width: 900px) { .job-money .stat { flex: 1 1 140px; } }
 
-/* Quick buttons on a phone (item 181, js/job-quick-bar.js): one row under the job's name that stays at
-   the top of the screen on every tab. The wrappers round it stop being boxes, so it can stick for the whole page. */
-#job-quick-bar, #jqb-icons, #site-photos-waiting:empty { display: none; }
+/* A phone (items 181 and 197, js/job-quick-bar.js): Directions, Call and Email under the job's name, and the
+   bar at the bottom of the screen on every tab, with Sparky at its right hand end. */
+#job-quick-bar, #jqb-icons, #site-photos-waiting:empty, .job-no { display: none; }
 @media (max-width: 900px) {
-  .jqb-laptop, #edit-toggle-btn, #schedule-staff-btn, #go-quote-link { display: none; }
+  .jqb-laptop, #happy-client-btn, #edit-toggle-btn, #schedule-staff-btn, #go-quote-link { display: none; }
   .job-head, .job-head-main { display: contents; }
   .job-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .job-title h1 { min-width: 0; overflow-wrap: anywhere; }
+  .job-no { display: inline; color: var(--link); }
+  /* a job: who and where is one line with the buttons; of the laptop's line only the office's stage box stays */
+  .job-line.for-job { font-size: 0; margin: 0; }
+  .job-line.for-job > :not(select) { display: none; }
+  .job-line.for-job > select { font-size: 12px; margin: 2px 0 !important; min-height: 34px; }
+  .jqb-where { margin: 2px 0 8px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  #jqb-menu p { margin: 0; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
   #jqb-icons { display: flex; gap: 6px; position: relative; flex: none; }
   #jqb-icons > button { width: 44px; height: 44px; margin: 0; padding: 0; display: grid; place-items: center; font-size: 18px; line-height: 1; }
   #jqb-menu { position: absolute; right: 0; top: 48px; z-index: 40; min-width: 230px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); overflow: hidden; transform-origin: top right; }
@@ -89,51 +121,44 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
   .job-head #job-search-wrap { display: none; margin-bottom: 8px; }
   .job-head #job-search-wrap.jqb-open { display: block; animation: jqb-unroll .28s cubic-bezier(.3,.7,.2,1); }
 
-  /* the top bar scrolls away with the page; the red alert bar stays, so the row sits under that */
-  #job-quick-bar { display: block; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; margin: 6px 0 8px; padding: 4px 0; background: var(--bg); }
-  .has-alert-bar #job-quick-bar { top: var(--alert-h, 0px); }
-  .jqb-buttons { display: flex; gap: 4px; }
-  .jqb-buttons > * { flex: 1 1 0; min-width: 0; min-height: 52px; margin: 0; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 11px; font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: none; }
-  .jqb-buttons > a:visited { color: var(--text); }
-  .jqb-buttons > [hidden] { display: none; }
-  .jqb-buttons > .out { background: #c9353a; border-color: #c9353a; color: #fff; }
-  #jqb-photo { position: relative; overflow: hidden; }
-  #jqb-photo::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--accent); transform: scaleX(var(--done, 0)); transform-origin: left; transition: transform .25s; }
+  #job-quick-bar { display: block; margin: 4px 0 8px; }
+  .jqb-people { display: flex; gap: 8px; }
+  .jqb-people > *, .jqb-buttons > * { flex: 1 1 0; min-width: 0; margin: 0; display: flex; align-items: center; justify-content: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; box-shadow: none; }
+  .jqb-people > * { min-height: 44px; padding: 0 6px; gap: 6px; font-size: 14px; }
+  .jqb-people > a:visited { color: var(--text); }
+  .jqb-people > [hidden], .jqb-buttons > [hidden] { display: none; }
+  #jqb-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; padding: 8px 76px calc(8px + env(safe-area-inset-bottom, 0px)) 10px; background: var(--surface); border-top: 1px solid var(--border); }
+  .jqb-buttons { display: flex; gap: 6px; }
+  .jqb-buttons > * { position: relative; min-height: 54px; padding: 4px 0; flex-direction: column; gap: 2px; font-size: clamp(10px, 3vw, 12px); }
+  #jqb-clock:not(:disabled) { background: var(--btn-bg); border-color: var(--btn-bg); color: #fff; }
+  #jqb-clock.out { background: #c9353a; border-color: #c9353a; }
+  .jqb-n { position: absolute; top: -7px; right: -4px; min-width: 20px; padding: 0 5px; border-radius: 999px; background: var(--green); color: #06210f; font-size: 11px; font-style: normal; font-weight: 700; line-height: 20px; text-align: center; }
+  .jqb-n[hidden] { display: none; }
+  /* room under the page for the bar, and Sparky in it */
+  body:has(#jqb-dock) .job-wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#jqb-dock) #ai-chat-toggle { right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#jqb-dock) #ai-chat-panel { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  /* typing: the keyboard has the bottom of the screen */
+  body:has(.job-wrap textarea:focus) :is(#jqb-dock, #ai-chat-toggle) { display: none; }
+  #jqb-photo::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0 0 10px 10px; background: var(--accent); transform: scaleX(var(--done, 0)); transform-origin: left; transition: transform .25s; }
   #job-quick-bar svg, #jqb-icons svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  #jqb-photos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 2px 2px; font-size: 13px; }
-  #jqb-photos[hidden] { display: none; }
-  #jqb-photos span { flex: 1 1 auto; }
-  #jqb-photos .bad { color: var(--red); }
-  #jqb-photos button { margin: 0; width: auto; min-height: 40px; padding: 6px 12px; font-size: 13px; }
 }
 @media (max-width: 900px) {
-  .jqb-here { display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding: 0 2px; font-size: 13px; line-height: 1.5; }
+  .jqb-here { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 2px; font-size: 13px; line-height: 1.5; }
   .jqb-here .on::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--green); }
 }
 @keyframes jqb-unroll { from { clip-path: inset(0 0 0 calc(100% - 44px) round 999px); opacity: .4; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
 
-.jqb-sheet { position: fixed; inset: 0; z-index: 260; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.5); }
-.jqb-sheet > div { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 16px 16px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); animation: jqb-up .22s cubic-bezier(.3,.7,.2,1); }
-@keyframes jqb-up { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
-.jqb-sheet h2 { margin: 0 0 10px; font-size: 17px; }
-.jqb-sheet .jqb-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; width: 100%; min-height: 54px; margin: 0 0 8px; padding: 8px 14px; text-align: left; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); text-decoration: none; box-shadow: none; }
-.jqb-row b { font-size: 15px; overflow-wrap: anywhere; }
-.jqb-row small { grid-row: 2; font-size: 12px; font-weight: 400; color: var(--muted); }
-.jqb-row span { grid-column: 2; grid-row: 1 / span 2; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
-.jqb-sheet .jqb-go { background: var(--accent); border-color: var(--accent); color: #fff; }
-.jqb-sheet > div > .secondary { width: 100%; min-height: 48px; margin: 4px 0 0; }
-.jqb-post-head { display: flex; justify-content: space-between; align-items: flex-start; }
-.jqb-post-head button { flex: none; margin: 0; width: 44px; height: 44px; min-width: 0; padding: 0; display: grid; place-items: center; font-size: 20px; line-height: 1; }
 #site-photos-waiting { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin-top: 14px; }
 #site-photos-waiting figure { margin: 0; }
 #site-photos-waiting img { width: 100%; height: 90px; object-fit: cover; border-radius: 8px; display: block; filter: grayscale(1); opacity: .5; }
 #site-photos-waiting figcaption { font-size: 11px; color: var(--muted); margin-top: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .jqb-sheet > div, .job-head #job-search-wrap.jqb-open { animation: none; }
+  .job-head #job-search-wrap.jqb-open { animation: none; }
 }
 
 /* Purchase Orders tab (item 191, js/job-pos.js): on a laptop the heading and its buttons stay put
-   while the orders scroll under them. On a phone the quick buttons already hold the top of the screen. */
+   while the orders scroll under them. On a phone they scroll with the page. */
 .job-pos { padding-top: 0; }
 .job-pos-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; position: sticky; top: 0; z-index: 5; padding: 12px 0 10px; background: var(--surface); }
 .job-pos-head h2, .job-pos-head .subtitle { margin: 0; }
@@ -147,3 +172,162 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 
 /* One column (a phone): Upload comes before the files, not under all of them */
 @media (max-width: 700px) { #doc-upload-card { order: -1; } }
+
+/* ---------- Variations (item 192, js/variations-tab.js and js/variations-worksheet.js) ----------
+   The whole window: the list on the left, the open variation as a worksheet on the right, each scrolling on
+   its own, the totals bar always at the foot. No Activity column: More opens it as a panel (.var-log-open).
+   On a phone the list, and the worksheet in its place (.is-open) once one is tapped. */
+.job-tab-layout:has(#panel-variations.active) { grid-template-columns: minmax(0, 1fr); }
+.job-tab-layout:not(.var-log-open):has(#panel-variations.active) > .job-activity-sidebar, .job-tab-layout:not(:has(#panel-variations.active)) .var-log-close { display: none; }
+.job-tab-layout.var-log-open:has(#panel-variations.active) > .job-activity-sidebar { position: fixed; top: var(--top-h); right: 0; bottom: 0; z-index: 210; width: min(380px, 100vw); padding: 12px 12px 24px; overflow-y: auto; background: var(--bg); border-left: 1px solid var(--border); box-shadow: -12px 0 28px rgba(0, 0, 0, 0.3); }
+.var-log-close { display: block; margin: 0 0 8px auto; padding: 5px 12px; font-size: 13px; }
+.var-panes { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 12px; height: 100%; }
+.var-left, .var-right { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+@media (min-width: 901px) {
+  .job-tab-main:has(#panel-variations.active) { overflow: hidden; padding: 0 0 12px; }
+  #panel-variations.active { height: 100%; }
+  .var-left, .var-right { overflow: hidden; }
+  .var-back { display: none; }
+  .var-log-close { position: absolute; top: 26px; right: 28px; margin: 0; }
+}
+@media (min-width: 901px) and (max-width: 1180px) { .var-panes { grid-template-columns: 270px minmax(0, 1fr); } }
+
+.var-new { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 8px 12px 10px; border-bottom: 1px solid var(--border); }
+.var-new label { margin: 0; font-weight: 600; }
+.var-new select { width: auto; padding: 3px 6px; font-size: 12px; }
+.var-new > div { grid-column: 1 / -1; display: flex; gap: 6px; }
+.var-new input { flex: 1 1 0; min-width: 0; }
+.var-new button { flex: none; width: 36px; padding: 0; justify-content: center; font-size: 18px; line-height: 1; }
+#variations-list { flex: 1; min-height: 0; overflow-y: auto; }
+#variations-list > p { padding: 12px; }
+.var-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px 8px; align-items: baseline; width: 100%; min-height: 46px; margin: 0; padding: 7px 12px; border-radius: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text); font-size: 13px; font-weight: 400; text-align: left; box-shadow: none; }
+.var-card:hover { background: var(--surface-2); }
+.var-card.active { background: var(--accent-dim); }
+.vl-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vl-total { font-weight: 600; font-variant-numeric: tabular-nums; }
+.vl-under { grid-column: 2 / -1; display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; }
+.vl-under .badge { font-size: 11px; padding: 1px 8px; }
+
+.var-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 14px 20px; }
+.var-title { display: flex; gap: 8px; align-items: flex-start; }
+.var-title textarea { flex: 1; min-height: 0; padding: 3px 8px; margin-left: -9px; border-color: transparent; background: none; font-size: 17px; font-weight: 700; line-height: 1.35; resize: none; overflow: hidden; }
+.var-title textarea:not([readonly]):is(:hover, :focus) { border-color: var(--border); background: var(--surface-2); }
+.var-meta { margin: 2px 0 8px; }
+.var-meta .badge { margin: 0 4px; }
+.var-meta .var-date { width: auto; padding: 2px 6px; font: inherit; color: inherit; }
+/* one row of buttons: the sign box's own (js/variation-sign.js) and ours, its words under them */
+.var-actions { position: relative; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.var-sign, .var-sign > div { display: contents !important; }
+.var-actions p { order: 10; flex: 1 0 100%; margin: 2px 0 0 !important; }
+.var-actions button { min-height: 34px !important; margin: 0; padding: 6px 12px !important; font-size: 13px !important; }
+.var-menu { position: absolute; z-index: 30; min-width: 200px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); }
+.var-menu > * { display: flex !important; align-items: center; width: 100%; min-height: 38px !important; padding: 0 14px !important; border-radius: 0; background: none; color: var(--text); font-size: 13px !important; font-weight: 500; text-decoration: none; }
+.var-menu > .vs-red { border-top: 1px solid var(--border); }
+.var-menu > :hover { background: var(--surface-2); }
+.var-state p { margin: 6px 0 0; font-size: 12px; }
+.var-on { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+.var-on input { width: 160px; }
+.var-words { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+.var-words label { margin: 0; font-weight: 600; }
+.var-words textarea { display: block; min-height: 50px; margin-top: 4px; font-weight: 400; resize: none; overflow: hidden; }
+.var-right [readonly], .var-right :disabled:not(button) { opacity: 1; background: none; border-color: transparent; appearance: none; }
+
+.vs-red { color: var(--red) !important; }
+.vs-sec { margin-top: 14px; }
+.vs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.vs-head h3 { margin: 0; font-size: 14px; }
+.vs-head .subtitle, .vs-empty { margin: 0; }
+.vs-empty { padding: 10px 0; }
+.var-right > .vs-empty { padding: 20px; }
+.vs-adds { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.vs-adds button { padding: 4px 10px; font-size: 12px; }
+.vs-markup { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; white-space: nowrap; }
+.vs-markup input { width: 72px; padding: 4px 8px; }
+.var-estimate > summary { padding: 6px 0; cursor: pointer; font-weight: 600; font-size: 14px; }
+.var-estimate > p { margin: 0; }
+.var-estimate > .vs-sec { margin-top: 6px; }
+.vs-table { table-layout: fixed; }
+.vs-table th { padding: 5px 4px; }
+.vs-table td { padding: 3px 4px; }
+.vs-table input, .vs-table select { min-width: 0; padding: 5px 7px; font-size: 13px; }
+.vs-table :is(.vc-rate, .vc-amt, .vc-cost, .vc-markup, .vc-sell) { text-align: right; font-variant-numeric: tabular-nums; }
+.vs-table .vc-amt { font-weight: 600; }
+.vs-time .vc-date { width: 140px; } .vs-time .vc-who { width: 170px; } .vs-table .vc-hours { width: 84px; }
+.vs-table .vc-qty { width: 78px; } .vs-table .vc-cost, .vs-table .vc-sell, .vs-time .vc-rate { width: 96px; } .vs-table .vc-markup { width: 66px; } .vs-table .vc-amt { width: 104px; }
+.vs-table .vc-x { width: 44px; text-align: right; }
+.vs-lines .vc-type { width: 104px; } .vs-lines .vc-rate { width: 190px; text-align: left; }
+.vs-table .vs-x { width: 32px; min-height: 30px; padding: 0; justify-content: center; font-size: 17px; line-height: 1; }
+.vs-table .subtitle { margin: 0; font-size: 12px; }
+.vs-in-group .vc-type { border-left: 3px solid var(--accent); }
+.vs-group td { padding-top: 8px; font-size: 12px; }
+
+.var-totals { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 84px 8px 14px; border-top: 1px solid var(--border); background: var(--surface); } /* room for the Ask AI button */
+.vt-save { flex: 1 1 130px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.vt-status { font-size: 12px; color: var(--muted); }
+.vt-status button { min-height: 0; padding: 2px 8px; font-size: 12px; }
+.vt-figures { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 4px 16px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.vt-fig > small:first-child { display: block; color: var(--muted); font-size: 11px; }
+.vt-total { font-size: 17px; font-weight: 700; line-height: 1.15; }
+.vt-total > small:first-child { font-weight: 400; }
+/* button to progress (docs/MOTION.md): the button is the bar while it saves, then turns back */
+.var-bar { position: relative; overflow: hidden; color: transparent !important; opacity: 1 !important; }
+.var-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: var(--green); transform-origin: left; animation: var-bar 6s cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes var-bar { from { transform: scaleX(0); } to { transform: scaleX(.95); } }
+@media (prefers-reduced-motion: reduce) { .var-bar::after { animation: none; transform: scaleX(.6); } }
+
+@media (max-width: 900px) {
+  .var-panes { display: block; height: auto; scroll-margin-top: calc(var(--top-h) + 8px); }
+  .var-panes:not(.is-open) .var-right, .var-panes.is-open .var-left { display: none; }
+  .var-new button { width: 44px; }
+  .var-card { min-height: 56px; }
+  .var-back { flex: none; width: 44px; min-height: 40px; padding: 0; justify-content: center; font-size: 18px; }
+  .var-title textarea { margin-left: 0; }
+  .var-scroll { overflow: visible; padding: 10px 12px 16px; }
+  .var-actions button { min-height: 44px !important; padding: 6px 10px !important; }
+  .var-actions .var-menu > * { min-height: 46px !important; padding: 0 14px !important; }
+  .var-words { grid-template-columns: 1fr; }
+  .vs-adds { margin-left: 0; width: 100%; }
+  .vs-adds button { min-height: 40px; }
+  /* over the bar at the foot of the screen (js/job-quick-bar.js) */
+  .var-totals { position: sticky; bottom: 0; z-index: 20; padding: 8px 12px; border-radius: 0 0 var(--radius) var(--radius); }
+  body:has(#jqb-dock) .var-totals { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  .vt-save { flex: 1 1 100%; }
+  .vt-save:not(:has(button, .vt-status:not(:empty))) { display: none; }
+  .vt-figures { width: 100%; justify-content: flex-start; align-items: baseline; gap: 2px 10px; font-size: 12px; }
+  .vt-fig > small:first-child { display: inline; margin-right: 4px; }
+  .vt-fig.vt-total, .vt-fig.vt-gst { order: -1; }
+  .vt-fig.vt-gst { flex: 1; text-align: right; }
+}
+/* a row of the worksheet with no room for its columns: a small card, each box with its label over it */
+@media (max-width: 1250px) {
+  .vs-table, .vs-table tbody { display: block !important; }
+  .vs-table thead, .vs-table td:empty, .vs-table .vs-no-rate .vc-rate { display: none; }
+  .vs-table tr { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .vs-table td { width: auto !important; flex: 1 1 70px; padding: 0; border: 0; text-align: left !important; }
+  .vs-table td::before { content: attr(data-l); display: block; color: var(--muted); font-size: 11px; }
+  .vs-table .vc-x { order: 1; flex: 0 0 40px; }
+  .vs-table .vs-x { width: 40px; min-height: 40px; }
+  .vs-time .vc-date, .vs-time .vc-who { flex: 1 1 calc(50% - 26px); }
+  .vs-time .vc-note { order: 2; flex: 1 1 100%; }
+  .vs-time :is(.vc-hours, .vc-rate, .vc-amt) { order: 1; }
+  .vs-table .vc-item { order: -1; flex: 1 1 100%; }
+  .vs-lines .vc-type { order: -2; flex: 1 1 calc(100% - 46px); }
+  .vs-lines .vc-x { order: -2; }
+  .vs-lines .vc-rate { flex: 1 1 100%; }
+  .vs-group { border: 0 !important; padding-bottom: 0 !important; }
+  .vs-group td { flex: 1 1 100%; }
+  .vs-group td::before { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1250px) { /* a tablet or a small window: two lines a row at most */
+  .vs-table :is(.vs-x, input, select) { min-height: 32px; }
+  .vs-table .vc-item { flex: 1 1 0; order: 0; }
+  .vs-table .vc-x { order: 1; }
+  .vs-table .vc-qty { flex: 0 0 64px; }
+  .vs-mats :is(.vc-cost, .vc-markup, .vc-sell, .vc-amt) { flex: 0 0 72px; }
+  .vs-time .vc-date { flex: 0 0 140px; }
+  .vs-time .vc-who { flex: 1 1 110px; }
+  .vs-time :is(.vc-hours, .vc-rate, .vc-amt) { flex: 0 0 76px; }
+  .vs-lines .vc-type { order: 0; flex: 0 0 110px; }
+  .vs-lines .vc-item { flex: 1 1 calc(100% - 320px); }
+  .vs-lines .vc-rate { flex: 0 0 190px; }
+}

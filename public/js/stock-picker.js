@@ -3,7 +3,7 @@
 //   * loadStockFacts and its text helpers: what a picker shows beside an item (how many are where,
 //     each supplier's last price), read once per page and again after a change.
 //   * openVariationStockPicker: the search over Stock and the prebuild library used by variations on the
-//     job page (project.html, js/variation-fixed-editor.js) and items added to a do-and-charge invoice
+//     job page (js/variations-worksheet.js) and items added to a do-and-charge invoice
 //     (js/project-invoice-actuals.js), and openStockPicker, the same panel on a stage of a quote. A
 //     name that is not in Stock can be added from the panel.
 //   * the "Add to Stock" tick for a one-off item typed on an invoice or a variation, and

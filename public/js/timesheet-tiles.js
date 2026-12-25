@@ -74,5 +74,5 @@
     },
   };
 
-  pageTiles({ name: 'timesheets', order: ORDER, lines: LINES });
+  window.timesheetTiles = pageTiles({ name: 'timesheets', order: ORDER, lines: LINES });
 })();

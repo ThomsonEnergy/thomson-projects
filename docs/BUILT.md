@@ -5,11 +5,18 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-143 built items, newest number first.
+162 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
 | 226 | [Crew cannot add a job](archive/backlog/226-crew-add-job.md) | Cooper | Built and live 26 Dec 2026 (migration 20270223100000). Spec A03. |
+| 225 | [Assigned to and a calmer Home](archive/backlog/225-assigned-to.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live with or after items 206, 218 and 220. Spec A59. |
+| 223 | [Happy client, and the amber line on My Day](archive/backlog/223-happy-client-and-the-amber-line.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with items 218 and 220. Spec A57. |
+| 222 | [Happy with that: one tick for a good reason](archive/backlog/222-happy-with-that-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57. |
+| 221 | [Office clock-out reason](archive/backlog/221-office-clock-out-reason.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live with items 218 and 220. Spec A57. |
+| 220 | [The break question counts the whole day](archive/backlog/220-break-question-counts-the-whole-day.md) | Jasper | Built 25 Dec 2026, on `staging` (PR 1418). Goes live at the next release, first, with items 217 to 219 and 221 to 223. Spec A1. |
+| 219 | [Swap jobs at one site](archive/backlog/219-swap-jobs-at-the-same-site.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A56. |
+| 218 | [Complete is the checkpoint](archive/backlog/218-complete-is-the-checkpoint.md) | Cooper | Built 25 Dec 2026, on `staging`. Goes live only with item 220. Spec A57. |
 | 216 | [A lost reply never breaks a meeting recording](archive/backlog/216-recording-reply-lost.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 215, older than items 214 and 215. |
 | 215 | [Three rare gaps left in meeting recordings](archive/backlog/215-recording-uploads-rare-gaps.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found by the review of item 214. |
 | 214 | [Recording a meeting again can lose the first recording](archive/backlog/214-recording-a-meeting-twice.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. Found while building item 17. |
@@ -17,6 +24,15 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 211 | [Every notification lands on the thing it is about](archive/backlog/211-every-notification-lands-on-its-thing.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1299). Spec A19. |
 | 210 | [A spark runs around the comment you land on](archive/backlog/210-spark-runs-around-the-comment.md) | Cooper | Built 24 Dec 2026, live on `main`. Spec A19. |
 | 209 | [One notification per comment, opening at the comment](archive/backlog/209-notifications-once-and-land-on-it.md) | Cooper | Built 24 Dec 2026, live on `main` (PR 1282). Spec A19. |
+| 208 | [Like a comment](archive/backlog/208-like-a-comment.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A19. |
+| 207 | [Drag a job into free time](archive/backlog/207-drag-a-job-on.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37. |
+| 206 | [Tags wait until answered](archive/backlog/206-tags-wait-until-answered.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A45 and A19. |
+| 205 | [Group meetings on the Schedule](archive/backlog/205-group-meetings.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A37. |
+| 204 | [Regular hours](archive/backlog/204-regular-hours.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night. Spec A41. |
+| 202 | [Gear entry: say it, type it or tap it, in the Site report](archive/backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A54. Waiting for Cooper's test and his release. |
+| 200 | [Check with the person when a day goes over 12 hours](archive/backlog/200-check-a-day-over-12-hours.md) | Cooper | Waiting on Cooper's test. Built: spec A52. |
+| 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | Waiting on Cooper's test. |
+| 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](archive/backlog/197-job-page-built-around-the-crews-day.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release. |
 | 194 | [Show password eye in every password box](archive/backlog/194-show-password-eye.md) | Cooper | Live 23 Dec 2026, straight to the site (Cooper). What was built: spec A51. No migration. |
 | 193 | [Slim tiles on the job card (and the quote) on a phone](archive/backlog/193-job-card-tiles-on-a-phone.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A50. No migration. |
 | 191 | [Add buttons at the top of a list, not the bottom](archive/backlog/191-add-buttons-at-the-top-of-a-list.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A10. No migration. |
@@ -34,7 +50,9 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 177 | [Inbox > Mine: real conversations only, one row per job](archive/backlog/177-mine-shows-conversations-not-notices.md) | Cooper | Built and live 23 Dec 2026, straight to the site (Cooper). What was built: spec A18. No migration. Point 9 (the Follow up button) was held back: backlog 188. |
 | 176 | [Edit amounts keeps a credit variation on the invoice](archive/backlog/176-edit-amounts-keeps-a-credit-variation.md) |  | Built 22 Dec 2026, straight to `main` (bug fix, migration 20270208000000). Spec A22. |
 | 175 | [Save changes on an invoice straight after creating it](archive/backlog/175-save-changes-after-an-invoice-is-created.md) |  | Built 22 Dec 2026, straight to `main` (bug fix). Spec A22. |
+| 174 | [Move PO items off a credited invoice, credit and move in one step](archive/backlog/174-credit-and-move-po-items-in-one-step.md) | Jasper | Built 25 Dec 2026, on `staging` (PR 1413, migration 20270304000000). Live on release night. Spec A10 and A22. |
 | 170 | [Change a job made from a lead by mistake back to a quote](archive/backlog/170-change-a-lead-job-back-to-a-quote.md) | Cooper | Built 22 Dec 2026 (Cooper), PR 1041, live 22 Dec 2026 (release PR 1053). Spec A03. |
+| 167 | [Photo zoom on job photos](archive/backlog/167-contact-roles-photo-zoom-invoice-sent.md) | Cooper | Built 24 Dec 2026, on `staging` for the next release. Photo zoom (part C): spec A04. Parts A and B went live with release PR 1001. |
 | 166 | [Feed: see who liked a post, and edit your own post or comment](archive/backlog/166-feed-who-liked-and-edit-post.md) | Cooper | Built 21 Dec 2026, live 21 Dec 2026 (release PR 1001, migration 20270201000000, feed tables backed up first). Spec A19. |
 | 164 | [Build board as a live map: where it lives and what it touches](archive/backlog/164-build-board-live-map.md) | Jasper | Built 21 Dec 2026 (PRs 992, 993), live 21 Dec 2026 (release PR 1001). Spec A42. |
 | 163 | [Ready to build pile, batched by shared pages](archive/backlog/163-ready-to-build-pile-and-batches.md) | Jasper | Built 21 Dec 2026 (PR 947), live 22 Dec 2026 (release PR 1001). No migration. Spec A42. |
@@ -144,6 +162,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 20 | [Company voice, spell check and Polish everywhere (built 19 Oct 2026)](archive/backlog/020-company-voice-spell-check-and-polish-everywhere.md) |  |  |
 | 19 | [Email drafts in the owner's own tone, answers not recaps (built 19 Oct 2026)](archive/backlog/019-email-drafts-in-the-owner-s-own-tone-answers-not.md) |  |  |
 | 18 | [Knowledge Base background reader (built 19 Oct 2026, see PROJECT_SPEC.md A32)](archive/backlog/018-knowledge-base-background-reader.md) |  |  |
+| 17 | [Ease of use: crew details, chat, incidents and office pages](archive/backlog/017-user-friendliness-upgrades-whole-app-review.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night (PR 1322). Spec A55. |
 | 16 | [Build rule checks in `npm run check` (decided against 19 Oct 2026, partly reversed 27 Oct 2026)](archive/backlog/016-build-rule-checks-in-npm-run-check.md) |  |  |
 | 14 | [Quotes and variations expire (auto decline) (built 19 Oct 2026)](archive/backlog/014-quotes-and-variations-expire.md) |  |  |
 | 13 | [Approve by phone or email and Decline, for quotes and variations (built 19 Oct 2026)](archive/backlog/013-approve-by-phone-or-email-and-decline-for-quotes.md) |  |  |
