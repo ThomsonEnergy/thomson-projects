@@ -115,3 +115,5 @@ Test on staging: staff@staging.test clocks out of a job with one thing missing a
 Simpler: nobody keeps a list of who had to be chased, nobody marks anyone, and a catch-up opens with the jobs already there. Adds no step for the crew or the office. Well done and Don't count this are there for when someone wants them.
 
 Best model: Fable 5.2, effort xhigh, because it is a person's score with RLS and a server function (Opus at max where the account has no Fable).
+
+**One notice for all of TEops (Cooper, 25 Dec 2026):** he does not want to send another email each time something changes. Draft v1 is `policies/Thomson Energy TEops Staff Notice Email.txt`: one email that would replace the item 182 sign-off email and the notice part of item 157. Still needing their own notice or yes: location tracking, cameras, anything on a personal phone, AI reading a person's own Gmail, texts and calls, and AI scoring people. Waiting on Cooper's and Jasper's read, then the adviser.

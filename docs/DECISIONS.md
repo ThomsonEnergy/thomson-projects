@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
+- 25 Dec 2026 (Cooper): one staff notice email for all of TEops, so everyday changes need no new one. Draft v1 in `policies/Thomson Energy TEops Staff Notice Email.txt`, for his read, Jasper's (item 157) and the adviser. The 11 sign-off drafts wait. Backlog 157, 182.
 - 25 Dec 2026 (Cooper): found live, not fixed: crew cannot use "+ New job (no quote)" on My Day, a database rule refuses every one. One line fix, waiting on a yes. Backlog 226.
 - 25 Dec 2026 (Cooper): item 225 is on `staging` (PR 1415, migration 20270305000000), all nine checks passed there. No "Gone quiet" list on Home: the Pipeline's own signs of inactivity cover it. Not live before items 218 and 220. Backlog 225.
 - 25 Dec 2026 (Cooper): item 182 is on `staging` (PR 1389, migration 20270305100000), switched off until a start date is set, so it can go live with the rest. The staff notice is drafted to all 9 in Cooper's Gmail, not sent: adviser, release, then 14 days. Backlog 182.
