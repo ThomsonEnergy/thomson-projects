@@ -89,5 +89,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 220 | [The break question counts the whole day](backlog/220-break-question-counts-the-whole-day.md) | planned |  | For Jasper, on Fable. From item 219, not planned in full. | `supabase-client.js`, `clock-activity.js` |
 | 221 | [Office clock-out reason](backlog/221-office-clock-out-reason.md) | on staging | Cooper | PR 1386. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
-| 225 | [Assigned to, shorter Needs attention](backlog/225-assigned-to.md) | waiting on you | Cooper | Waiting on yes. | `project.html`, `settings.html`, `home.css`, `home.html` +11 more |
+| 225 | [Assigned to, shorter Needs attention](backlog/225-assigned-to.md) | waiting on you | Cooper | Waiting on yes. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 <!-- index:end -->
