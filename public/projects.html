@@ -93,7 +93,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=203"></script>
+  <script src="/js/supabase-client.js?v=204"></script>
   <script src="/js/job-activity.js?v=5"></script>
   <script src="/js/jobs-columns.js?v=6"></script>
   <script src="/js/left-to-invoice.js?v=2"></script>
@@ -474,7 +474,7 @@
       document.getElementById('jobs-columns-btn').addEventListener('click', async () => {
         try {
           await Promise.all([
-            loadJsOnce('/js/motion.js?v=4', () => typeof edgeScroller === 'function'),
+            loadJsOnce('/js/motion.js?v=5', () => typeof edgeScroller === 'function'),
             loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function'),
             loadJsOnce('/js/jobs-columns-panel.js?v=2', () => typeof openJobsColumnsPanel === 'function'),
           ]);

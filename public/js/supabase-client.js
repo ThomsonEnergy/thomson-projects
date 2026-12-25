@@ -2936,7 +2936,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  loadJsOnce('/js/notifications.js?v=24', () => false).catch(() => {});
+  loadJsOnce('/js/notifications.js?v=25', () => false).catch(() => {});
 }
 
 // Item 77: run an innerHTML redraw and keep each scrolling column where it was.
@@ -5960,7 +5960,7 @@ const loadPoLines = () => Promise.all([loadStockPicker(), loadPoSend(), loadJsOn
 const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=3', () => typeof wirePoScan === 'function')]);
 // Tick and send, and splitting a quantity (js/po-send.js, item 127); Gear arrived, the photo of the
 // delivery note (js/po-delivery.js, item 127). Both loaded when first used.
-const loadPoSend = () => loadJsOnce('/js/po-send.js?v=3', () => typeof openSplitEditor === 'function');
+const loadPoSend = () => loadJsOnce('/js/po-send.js?v=4', () => typeof openSplitEditor === 'function');
 const loadPoDelivery = () => Promise.all([loadPoSend(), loadJsOnce('/js/po-delivery.js?v=3', () => typeof openGearArrivedPanel === 'function')]);
 // The Gear arrived button on Home, My Day, Purchase Orders and a PO page. po: only when opened from that PO.
 function openGearArrived(po, onComplete) {
@@ -6296,7 +6296,7 @@ function renderPoTickLines(po, canEdit) {
       </div>
       ${canSplit ? `<button type="button" class="secondary btn-sm po-line-split" data-line-id="${escapeHtml(li.id)}" title="Send some of these somewhere else">Split</button>` : ''}
       ${canEdit ? `<button type="button" class="secondary btn-sm po-line-more" data-line-id="${escapeHtml(li.id)}" aria-label="More for this line" title="More for this line">&#8943;</button>` : ''}
-    </div>`;
+    </div>${li.finance_ask ? `<button type="button" class="po-line-ask" style="margin:0 0 6px 34px; padding:4px 10px; font-size:13px; text-align:left; background:var(--amber-dim); color:var(--amber);">${escapeHtml(li.finance_ask.text)}</button>` : ''}`;
   };
   return groups.map(g => {
     const first = g.lines[0];
@@ -6477,6 +6477,11 @@ function wirePoTickLines(container, po, { role, onComplete, bar, selectAll, line
     const li = lineOf(b.dataset.lineId);
     if (li) openPoLineMenu(li, po, role, onComplete, lineMenuMore);
   }));
+  // lines waiting on Finance (item 174): their note, and once when the bell link (?ask=1) opened the page
+  const asks = () => loadPoSend().then(() => openFinanceAsks(po, onComplete)).catch(err => alert(friendlyError(err)));
+  container.querySelectorAll('.po-line-ask').forEach(b => b.addEventListener('click', asks));
+  if (!wirePoTickLines.asked && new URLSearchParams(location.search).get('ask') && items.some(li => li.finance_ask)) asks();
+  wirePoTickLines.asked = true;
   update();
 }
 
@@ -6725,7 +6730,7 @@ async function addressColumnsFor(input, was, has = false) {
 }
 const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=5', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=4', () => typeof openSiteReportPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=5', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
@@ -6740,7 +6745,7 @@ const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=5', () => type
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=20', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
-  loadJsOnce('/js/invoice-actions.js?v=13', () => typeof openInvoicePanel === 'function'),
+  loadJsOnce('/js/invoice-actions.js?v=14', () => typeof openInvoicePanel === 'function'),
 ]);
 
 // Warehouse-or-van buttons for the Scan a part panel. place = { type, vehicleId }.

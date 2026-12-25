@@ -14,19 +14,21 @@
 //   openEditInvoicePanel(invoice, project, onDone)  the per-stage numbers (a quoted claim); a do-and-charge invoice
 //                                                with line items opens the Invoice actual costs panel instead (item 64)
 //   openInvoiceDetailsPanel(invoice, project, onDone)  dates, name, bill to, job name and site (update-invoice-details.js)
-//   openIssueCreditNotePanel(invoice, project, onDone)
+//   openIssueCreditNotePanel(invoice, project, onDone)  Everything, Materials only or Pick items (item 174); with
+//                                                Pick items the server works out the dollars from the ticked lines
 //   pushCreditNoteToXero(creditNoteId)           throws on failure
 //   recordInvoiceEvent(invoiceId, kind, detail)  one history line written by the browser (edit, notes, sent
 //                                                another way); the database trigger copies it to the job's Activity
 // Writes invoices, invoice_claims, cost_centres.invoiced_amount (the edit panel, as before) and
 // invoice_events. Loaded with js/invoice-status.js and js/email-compose.js by loadInvoiceActions
 // (js/supabase-client.js: openModal, invoiceClaimRows, emailPostFn and the rest); loads
-// js/invoice-notes.js when Notes is pressed.
+// js/invoice-notes.js when Notes is pressed and js/motion.js for the credit note form's tab pill.
 
 const INVOICE_PANEL_PROJECT = 'projects(id, name, job_number, quote_number, client_name, client_email, client_id, client_address, clients(client_type))';
 const INVOICE_PANEL_SELECT = `*, balance_due, interest_accrued, interest_days, interest_daily, cost_centres(name, project_id, ${INVOICE_PANEL_PROJECT}), ${INVOICE_PANEL_PROJECT}, invoice_claims(*, cost_centres(name, sort_order)), credit_notes(*), invoice_line_items(id), invoice_events(*, actor:profiles(full_name))`;
 const INVOICE_BTN = 'font-size:12px; padding:6px 10px;';
 const loadInvoiceNotes = () => loadJsOnce('/js/invoice-notes.js?v=4', () => typeof openInvoiceNotesPanel === 'function');
+const loadInvoiceMotion = () => loadJsOnce('/js/motion.js?v=5', () => typeof btnProgress === 'function');
 const loadClientStatementJs = () => loadJsOnce('/js/client-statement.js?v=4', () => typeof emailStatementForClient === 'function');
 
 // One history line from the browser. The insert policy needs the actor to be the signed in person.
@@ -655,15 +657,25 @@ function openEditInvoicePanel(invoice, project, onDone) {
 }
 
 // The correction path for an invoice that is already in Xero (a raw edit no longer works past that
-// point, see openEditInvoicePanel). Pre-fills each stage's still-creditable amount (this invoice's
-// original claim, minus whatever has already been credited against it); any of them can be reduced
-// for a partial credit. Finance and Admin only (the button is gated in openInvoicePanel and the
-// server checks again, require-finance-role.js). The server writes the history line.
+// point, see openEditInvoicePanel). Three choices at the top (item 174):
+//   Everything      each stage's still-creditable amount (this invoice's original claim, minus whatever
+//                   has already been credited against it); any of them can be reduced for a partial credit
+//   Materials only  the same table with labour, STC and BSTC at 0
+//   Pick items      the invoice's material lines with ticks. Only the lines are sent: the server works the
+//                   dollars out (create-credit-note.js) and remembers the items, so they can move from
+//                   their PO. Not offered on an invoice with no such lines (a quoted claim).
+// Finance and Admin only (the button is gated in openInvoicePanel and the server checks again,
+// require-finance-role.js). The server writes the history line.
 async function openIssueCreditNotePanel(invoice, project, onDone) {
-  const { data: priorCredits } = await supabaseClient
-    .from('credit_note_claims')
-    .select('cost_centre_id, labour_amount, material_amount, stc_amount, bstc_amount, credit_notes!inner(invoice_id)')
-    .eq('credit_notes.invoice_id', invoice.id);
+  const [{ data: priorCredits }, { data: billedLines }, { data: namedLines, error: namedErr }] = await Promise.all([
+    supabaseClient.from('credit_note_claims')
+      .select('cost_centre_id, labour_amount, material_amount, stc_amount, bstc_amount, credit_notes!inner(invoice_id)')
+      .eq('credit_notes.invoice_id', invoice.id),
+    supabaseClient.from('invoice_line_items').select('id, description, quantity, material_amount, labour_amount, cost_centre_id')
+      .eq('invoice_id', invoice.id).order('sort_order'),
+    supabaseClient.from('credit_note_lines').select('invoice_line_item_id, quantity, credit_notes!inner(invoice_id)')
+      .eq('credit_notes.invoice_id', invoice.id),
+  ]);
   const alreadyCreditedByCentre = {};
   (priorCredits || []).forEach(pc => {
     const cur = alreadyCreditedByCentre[pc.cost_centre_id] || { labour: 0, material: 0, stc: 0, bstc: 0 };
@@ -687,10 +699,43 @@ async function openIssueCreditNotePanel(invoice, project, onDone) {
     return;
   }
 
+  // Pick items: what is left of each material line after the credit notes that named it, never more than
+  // its stage still has billed (the same sums as _credit_lines_priced, which has the last word).
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const stageRoom = Object.fromEntries(rows.map(r => [r.cost_centre_id, r.maxMaterial]));
+  const items = (namedErr ? [] : billedLines || [])
+    .filter(l => !Number(l.labour_amount) && Number(l.material_amount) > 0 && l.cost_centre_id && Number(l.quantity) > 0)
+    .map(l => {
+      const billed = Number(l.quantity);
+      const left = billed - (namedLines || []).filter(n => n.invoice_line_item_id === l.id).reduce((s, n) => s + Number(n.quantity), 0);
+      const amount = Math.min(round2(Number(l.material_amount) * left / billed), stageRoom[l.cost_centre_id] || 0);
+      return { id: l.id, centre: l.cost_centre_id, description: l.description, billed, left, amount, credited: left <= 0.0001 || amount < 0.005 };
+    });
+  const choices = [
+    { key: 'everything', label: 'Everything', hint: 'All that is left on this invoice. Reduce any amount for a partial credit.' },
+    ...(rows.some(r => r.maxMaterial > 0.004) ? [{ key: 'materials', label: 'Materials only', hint: 'The materials go back; labour, STC and BSTC stay billed.' }] : []),
+    ...(items.some(it => !it.credited) ? [{ key: 'items', label: 'Pick items', hint: 'Tick the items to credit: the amount fills itself. A ticked item can then move from its PO.' }] : []),
+  ];
+  let choice = choices[0];
+
   const overlay = openModal(`
       <h2>Issue credit note: ${escapeHtml(invoice.invoice_number)}</h2>
-      <p class="subtitle" style="margin-bottom:12px;">Defaults to a full credit of what is left claimable on this invoice. Reduce any amount for a partial credit. This creates the credit note here; push it to Xero separately once you are happy with it.</p>
-      <table>
+      ${choices.length > 1 ? `
+      <div class="te-tabs" id="cn-choices" role="group" aria-label="What to credit" style="margin-top:6px;">
+        <div class="te-pill"></div>
+        ${choices.map(c => `<button type="button" data-choice="${c.key}">${c.label}</button>`).join('')}
+      </div>` : ''}
+      <p class="subtitle" style="margin:8px 0 12px;"><span id="cn-hint"></span> This creates the credit note here; push it to Xero separately once you are happy with it.</p>
+      <div id="cn-items" style="display:none; max-height:40vh; overflow-y:auto;">
+        ${items.map((it, i) => `
+          <label style="display:flex; align-items:center; gap:10px; margin:0; padding:7px 0; border-bottom:1px solid var(--border); font-weight:400; ${it.credited ? 'opacity:.6;' : 'cursor:pointer;'}">
+            <input type="checkbox" class="cn-item" data-i="${i}" ${it.credited ? 'disabled' : ''} style="width:20px; height:20px; margin:0; flex-shrink:0;" />
+            <span style="flex:1; min-width:0;">${escapeHtml(it.description)}</span>
+            <span class="subtitle" style="margin:0; white-space:nowrap;">${it.credited || it.left === it.billed ? `x${escapeHtml(poQty(it.billed))}` : `${escapeHtml(poQty(it.left))} of ${escapeHtml(poQty(it.billed))} left`}</span>
+            <span style="min-width:84px; text-align:right; font-variant-numeric:tabular-nums;">${it.credited ? '<span class="badge draft">credited</span>' : money(it.amount)}</span>
+          </label>`).join('')}
+      </div>
+      <table id="cn-amounts">
         <thead><tr><th>Stage</th><th class="num">Labour</th><th class="num">Materials</th><th class="num">STC</th><th class="num">BSTC</th></tr></thead>
         <tbody>
           ${rows.map((r, i) => `
@@ -729,10 +774,44 @@ async function openIssueCreditNotePanel(invoice, project, onDone) {
       bstc: Math.min(r.maxBstc, Math.max(0, parseFloat(overlay.querySelector(`.cn-bstc[data-i="${i}"]`).value) || 0)),
     }));
   }
+  const tickedItems = () => [...overlay.querySelectorAll('.cn-item:checked')].map(cb => items[Number(cb.dataset.i)]);
+  function itemsTotal() {
+    const room = { ...stageRoom };
+    return tickedItems().reduce((sum, it) => {
+      const amount = Math.min(it.amount, room[it.centre]);
+      room[it.centre] -= amount;
+      return sum + amount;
+    }, 0);
+  }
   function updateTotal() {
-    overlay.querySelector('#cn-total').textContent = money(readValues().reduce((s, r) => s + r.labour + r.material, 0));
+    overlay.querySelector('#cn-msg').innerHTML = '';
+    overlay.querySelector('#cn-total').textContent = money(choice.key === 'items' ? itemsTotal() : readValues().reduce((s, r) => s + r.labour + r.material, 0));
   }
   overlay.querySelectorAll('input[type="number"]').forEach(inp => inp.addEventListener('input', updateTotal));
+  overlay.querySelectorAll('.cn-item').forEach(cb => cb.addEventListener('change', updateTotal));
+
+  // The choice: which list shows and what the amounts start at. The pill glides once js/motion.js is in;
+  // without it the buttons still work (css/motion.css colours the chosen one).
+  const tabs = overlay.querySelector('#cn-choices');
+  const tabOf = (c) => tabs.querySelector(`[data-choice="${c.key}"]`);
+  const glide = (was) => { if (tabs && tabs.classList.contains('glide')) movePill(tabs.querySelector('.te-pill'), tabs, tabOf(choice), choices.indexOf(was), choices.indexOf(choice)); };
+  function choose(next) {
+    const was = choice;
+    choice = next;
+    if (tabs) tabs.querySelectorAll('button').forEach(b => { const on = b === tabOf(choice); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    overlay.querySelector('#cn-hint').textContent = choice.hint;
+    overlay.querySelector('#cn-items').style.display = choice.key === 'items' ? '' : 'none';
+    overlay.querySelector('#cn-amounts').style.display = choice.key === 'items' ? 'none' : '';
+    rows.forEach((r, i) => [['labour', r.maxLabour], ['material', r.maxMaterial], ['stc', r.maxStc], ['bstc', r.maxBstc]].forEach(([part, max]) => {
+      overlay.querySelector(`.cn-${part}[data-i="${i}"]`).value = (choice.key === 'materials' && part !== 'material' ? 0 : max).toFixed(2);
+    }));
+    updateTotal();
+    glide(was);
+  }
+  if (tabs) {
+    tabs.addEventListener('click', (e) => { const b = e.target.closest('[data-choice]'); if (b && b.dataset.choice !== choice.key) choose(choices.find(c => c.key === b.dataset.choice)); });
+    loadInvoiceMotion().then(() => { tabs.classList.add('glide'); glide(choice); }).catch(() => {});
+  }
   overlay.querySelector('#cn-refund').addEventListener('change', (e) => {
     overlay.querySelector('#cn-refund-ref-row').style.display = e.target.checked ? 'block' : 'none';
   });
@@ -743,14 +822,16 @@ async function openIssueCreditNotePanel(invoice, project, onDone) {
     const saveBtn = overlay.querySelector('#cn-save-btn');
     invoiceBusy(saveBtn, 'Creating...');
     try {
-      const claims = readValues().filter(r => r.labour + r.material + r.stc + r.bstc > 0.004);
-      if (!claims.length) throw new Error('Enter at least one non-zero credit amount');
+      const claims = choice.key === 'items' ? [] : readValues().filter(r => r.labour + r.material + r.stc + r.bstc > 0.004);
+      const lines = choice.key === 'items' ? tickedItems().map(it => ({ invoiceLineId: it.id, quantity: it.left })) : [];
+      if (!claims.length && !lines.length) throw new Error(choice.key === 'items' ? 'Tick at least one item to credit' : 'Enter at least one non-zero credit amount');
       await emailPostFn('create-credit-note', {
         invoiceId: invoice.id,
         reason: overlay.querySelector('#cn-reason').value.trim() || null,
         refund: overlay.querySelector('#cn-refund').checked,
         refundReference: overlay.querySelector('#cn-refund-ref').value.trim() || null,
         claims: claims.map(c => ({ costCentreId: c.cost_centre_id, labourAmount: c.labour, materialAmount: c.material, stcAmount: c.stc, bstcAmount: c.bstc })),
+        ...(lines.length ? { lines } : {}),
       }, 'Could not create the credit note');
       overlay.remove();
       if (onDone) onDone();
@@ -760,5 +841,5 @@ async function openIssueCreditNotePanel(invoice, project, onDone) {
     }
   });
 
-  updateTotal();
+  choose(choice);
 }

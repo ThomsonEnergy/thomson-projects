@@ -75,7 +75,7 @@
           rows(supabaseClient.from('job_tasks').select('id, project_id, parent_task_id, description, task_type, for_next_visit, source_task_id, completed, sort_order, created_at').in('project_id', ids).eq('completed', false)),
           css('/css/tasks.css?v=3'), css('/css/job-today.css?v=2'),
           loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function'),
-          loadJsOnce('/js/task-core.js?v=4', () => !!window.teTasks).then(() => loadJsOnce('/js/job-pack.js?v=1', () => !!window.jobPack)),
+          loadJsOnce('/js/task-core.js?v=5', () => !!window.teTasks).then(() => loadJsOnce('/js/job-pack.js?v=1', () => !!window.jobPack)),
         ]);
         if (!T) { T = window.teTasks; T.wireAreas(root); }
       }
