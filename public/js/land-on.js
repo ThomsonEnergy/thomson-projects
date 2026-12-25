@@ -6,7 +6,7 @@
 //   landWhen(find, gone) landOn once the page has drawn it: find() gives the element, null while it is still
 //                loading, or false when it is not there any more (then the words in gone show). Drawn
 //                again or moved in the next few seconds, it lands on the new one.
-//   landOnLink() a notification's link: ?task=, ?booking=, ?variation=, ?callback= or ?licence= <id>. The id is
+//   landOnLink() a notification's link: ?task=, ?booking=, ?variation=, ?callback=, ?licence= or ?leave= (Home) <id>. The id is
 //                put there by notification_link() in the database (migration 20270222000000), and the rows
 //                are told apart by the data-id their page gives them (LAND_LINKS).
 // Used by js/feed.js, js/report-replies.js, js/chat.js and leads.html; js/notifications.js runs landOnLink
@@ -108,6 +108,15 @@ const LAND_LINKS = {
     gone: 'That call request is done, or someone else has it',
   },
   licence: { list: '#my-licence-rows', row: (id) => `.my-licence-row[data-id="${id}"]`, gone: 'That licence is not on your list any more' },
+  leave: {
+    list: '#approvals-list',
+    row: (id) => `tr[data-id="${id}"]`,
+    open: (id, list) => { // on a phone the card is in a closed tile
+      const tile = list.closest('.te-tile:not(.open)'), head = tile && tile.querySelector('.ht-toggle');
+      if (head && head.getClientRects().length) head.click();
+    },
+    gone: 'That leave request is not on the list any more',
+  },
 };
 
 function landOnLink() {

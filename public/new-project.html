@@ -107,13 +107,18 @@
           <textarea id="p-notes" placeholder="e.g. Wants a 10 kW system with a battery, bill around $900 a quarter, tile roof, two storey"></textarea>
           <div id="lead-attachments-note"></div>
         </div>
+        <div class="card" style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 16px;">
+          <label for="p-assigned" style="margin:0;" title="Who has the next step on this quote. They are told when it is created.">Assigned to</label>
+          <select id="p-assigned" style="flex:1 1 140px; width:auto; margin:0;"><option value="">You</option></select>
+          <input id="p-assigned-note" maxlength="1000" placeholder="Add a note for them (optional)" aria-label="Add a note for them (optional)" autocomplete="off" style="flex:1 1 100%; margin:0;" hidden />
+        </div>
         <button id="save-btn">Create quote</button>
         <div id="msg"></div>
       </div>
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=203"></script>
+  <script src="/js/supabase-client.js?v=204"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/email-compose.js?v=20"></script>
   <script src="/js/theme.js?v=2"></script>
@@ -328,7 +333,14 @@
         }
 
         await logActivity('project', projectId, 'created', 'Quote created');
-        navigated = true;
+        navigated = true; // the quote is made: whatever happens next, this page never makes a second one
+        const handTo = document.getElementById('p-assigned');
+        if (handTo.value) {
+          btn.textContent = 'Handing it over...';
+          try { await assignProject(projectId, handTo.value, document.getElementById('p-assigned-note').value); } catch (err) {
+            alert(`Quote Q${quoteNum} is made, but it was not handed to ${handTo.selectedOptions[0].textContent}: ${friendlyError(err)}\n\nIt is still yours. Tap "Assigned to" at the top of the quote to try again.`);
+          }
+        }
         window.location.href = `/project.html?id=${projectId}&tab=quote`;
       } finally {
         if (!navigated) { btn.disabled = false; btn.textContent = label; }
@@ -369,6 +381,13 @@
         .eq('id', 1)
         .single();
       companySettings = settingsRow || {};
+
+      // Assigned to (item 225): starts on you; picking someone else hands it over once it is made
+      const handTo = document.getElementById('p-assigned');
+      handTo.addEventListener('change', () => { document.getElementById('p-assigned-note').hidden = !handTo.value; });
+      loadJsOnce('/js/assigned-to.js?v=1', () => typeof assignPeople === 'function').then(() => assignPeople())
+        .then(people => { handTo.insertAdjacentHTML('beforeend', people.filter(p => p.id !== session.user.id).map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.full_name)}</option>`).join('')); })
+        .catch(err => console.error('Assigned to: people not read:', err.message)); // it stays yours
 
       const params = new URLSearchParams(window.location.search);
       const aiPf = aiPrefillRead('new_quote');

@@ -33,19 +33,18 @@ module.exports = async (page, { base, shot }) => {
     await shot('phone-tags');
   }
 
-  // Needs attention: open it, open a group
+  // Needs attention: open it, yours first with a group that scrolls inside itself (item 225)
   await tap('attention');
-  await page.click('.ha-group[data-group="job"] .ha-toggle');
+  await page.waitForSelector('#action-items .na-row');
   await shot('phone-attention');
 
-  // 3. through to a job and Back: the same tile and group are open
-  await page.click('.ha-group[data-group="job"] .ha-view');
+  // 3. through to a job and Back: the same tile is open
+  await page.click('#action-items .na-row[data-id] a.na-words');
   await page.waitForURL((u) => !u.pathname.endsWith('/home.html'), { timeout: 20000 });
   await page.waitForLoadState('load');
   await page.goBack();
   await filled();
   must(await isOpen('attention'), 'Back should open the same tile');
-  must(await page.$('.ha-group[data-group="job"].open'), 'Back should open the same group');
 
   // 4. the feed: + Post opens it with the box ready, and the other tile closes
   await page.click(`${tile('feed')} .ht-side button`);

@@ -8,6 +8,9 @@
 //     showLatest({ keep })     what the closed tile says. keep: a refresh, so when the read fails what is
 //                              on screen stays
 //     onRead()                 runs each time the posts are on screen, a comment just sent included, and after a like
+// The posts scroll inside the tile (item 225): on a computer only the posts, on a phone the tile's body with the
+// box for a new post at the top of it, about 60% of what shows above the keyboard (--screen). The post at the top
+// stays where it is when the posts are drawn again, a refresh or a comment, and after Back from a job.
 // Who calls it: home.html. Needs supabase-client.js, js/home-tiles.js and js/feed.js (fetched here).
 // Reads feed_posts. Remembers on this device, per person, the newest post they have had on screen.
 if (!homeTiles.isPhone()) loadFeed().catch(() => {}); // a laptop needs it, so it comes with the page
@@ -17,6 +20,48 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
   const list = document.getElementById('feed-list');
   let composer = null, loading = null, loadedAt = 0, latestId = '';
 
+  // ---------- the place in the box ----------
+  const box = () => (homeTiles.isPhone() ? list.parentElement : list);
+  const topIn = (el) => el.getBoundingClientRect().top - box().getBoundingClientRect().top;
+  let at = null; // the post at the top of the box and where it sits: { id, top, limit }. null: at the top
+  function note() {
+    if (!box().offsetParent) return;
+    const row = box().scrollTop > 0 && [...list.querySelectorAll('.feed-post')].find((r) => topIn(r) + r.offsetHeight > 8);
+    at = row ? { id: row.dataset.postId, top: Math.round(topIn(row)), limit: list._feedLimit } : null;
+    history.replaceState({ ...history.state, homeFeed: at }, ''); // this visit's own, for Back
+  }
+  function putBack() {
+    const row = at && list.querySelector(`.feed-post[data-post-id="${at.id}"]`);
+    if (row && !list.querySelector('.land-ring')) box().scrollTop += topIn(row) - at.top;
+  }
+  let soon = null;
+  [list, list.parentElement].forEach((el) => el.addEventListener('scroll', () => { clearTimeout(soon); soon = setTimeout(note, 100); }, { passive: true }));
+  document.addEventListener('click', (e) => { if (soon && e.target.closest('a')) { clearTimeout(soon); note(); } }, true);
+  // Back: photos come in late and push it down, so it is put back until the person scrolls or taps
+  const nav = performance.getEntriesByType('navigation')[0], was = history.state && history.state.homeFeed;
+  if (was && nav && nav.type === 'back_forward') {
+    at = was;
+    list._feedLimit = was.limit;
+    const sizes = new MutationObserver(putBack), late = (e) => { if (e.target.closest('.feed-post')) putBack(); };
+    const hands = ['touchstart', 'pointerdown', 'wheel', 'keydown'];
+    const stop = () => { sizes.disconnect(); list.removeEventListener('load', late, true); hands.forEach((h) => removeEventListener(h, stop, true)); };
+    sizes.observe(list, { childList: true });
+    list.addEventListener('load', late, true);
+    hands.forEach((h) => addEventListener(h, stop, { capture: true, passive: true }));
+  } else if (was) history.replaceState({ ...history.state, homeFeed: null }, '');
+  // The keyboard takes half a phone's screen: the box gets smaller and what is being typed stays in sight
+  if (window.visualViewport) {
+    const fit = () => {
+      document.documentElement.style.setProperty('--screen', `${Math.round(visualViewport.height * visualViewport.scale)}px`);
+      const typing = document.activeElement;
+      if (!homeTiles.isPhone() || !typing.matches('input, textarea') || !box().contains(typing)) return;
+      list.closest('.te-tile').scrollIntoView({ block: 'start' }); // its heading at the top
+      typing.scrollIntoView({ block: 'nearest' });
+    };
+    visualViewport.addEventListener('resize', fit);
+    fit();
+  }
+
   function load(quiet) {
     loadedAt = 0; // until onDrawn
     loading = renderFeedList(list, { myUserId, isAdmin, onDrawn, onLiked: onRead }, { quiet }).finally(() => { loading = null; });
@@ -25,6 +70,7 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
   // The posts are on screen: they are read, so the closed tile starts counting from the newest one.
   function onDrawn(posts) {
     loadedAt = Date.now();
+    putBack();
     onRead();
     if (!homeTiles.isPhone()) return;
     seenUpTo(posts[0]);
@@ -75,6 +121,7 @@ function homeFeed({ myUserId, isAdmin, onRead }) {
     post.textContent = '+ Post';
     post.addEventListener('click', async () => {
       homeTiles.openFeed();
+      list.parentElement.scrollTop = 0;
       await composer;
       document.querySelector('#feed-composer .feed-new-text').focus({ preventScroll: true });
     });

@@ -21,7 +21,7 @@ Owner's rule from 16 Dec 2026: use these nine moves when building, so the app fe
 - Magnetic button: the main button on a page, laptop only (a phone has no cursor).
 - Tab pill glide: tab bars (the job tabs, Settings tabs).
 - Skeleton handoff: any list or card that loads from the database.
-- Button to progress: saves, sends and uploads that take more than a moment (also stops a double tap).
+- Button to progress: saves, sends and uploads that take more than a moment (also stops a double tap). `progressButton` in `js/assigned-to.js` (item 225).
 - Origin-aware menu: dropdowns, the three-dot menus, popovers.
 - Search expand: search boxes that sit in a top bar.
 - Velocity tilt: anything dragged (board cards, chat bubbles, reordering rows).

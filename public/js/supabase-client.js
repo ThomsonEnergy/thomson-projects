@@ -2936,7 +2936,7 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  loadJsOnce('/js/notifications.js?v=24', () => false).catch(() => {});
+  loadJsOnce('/js/notifications.js?v=25', () => false).catch(() => {});
 }
 
 // Item 77: run an innerHTML redraw and keep each scrolling column where it was.
@@ -6699,7 +6699,7 @@ function loadJsOnce(src, isLoaded) {
 const loadUrgent = () => loadJsOnce('/js/urgent.js?v=3', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
-const loadLandOn = () => loadJsOnce('/js/land-on.js?v=3', () => typeof landOn === 'function');
+const loadLandOn = () => loadJsOnce('/js/land-on.js?v=4', () => typeof landOn === 'function');
 // js/feed.js: the feed, photo posts and tag boxes.
 const loadFeed = () => loadJsOnce('/js/feed.js?v=21', () => typeof renderFeedList === 'function');
 // Site photos waiting for signal: any page sends them.
