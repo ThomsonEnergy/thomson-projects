@@ -383,7 +383,7 @@
     const who = (row.profiles && row.profiles.full_name) || 'Someone', signed = row.approval_status === 'approved';
     pane.innerHTML = `
       <div class="var-scroll">
-        <div class="var-title"><button type="button" class="secondary var-back" aria-label="Back to the list">&larr;</button>
+        <div class="var-title" data-no-writing-help><button type="button" class="secondary var-back" aria-label="Back to the list">&larr;</button>
           <textarea data-w="title" rows="1" maxlength="300" aria-label="Title" ${canWords ? '' : 'readonly'}>${esc(words.title)}</textarea></div>
         <p class="subtitle var-meta">V${esc(row.variation_number || '')} &middot; ${fixed ? 'Quoted price' : 'Schedule of rates'} ${badgeHtml(row)} ${dayText(row.work_date)} &middot; ${esc(who)} &middot; ${signed ? 'signed' : 'not signed'}</p>
         <div class="var-actions"></div>
