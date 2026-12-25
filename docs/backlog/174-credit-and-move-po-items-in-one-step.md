@@ -62,4 +62,6 @@ Best model: Fable 5.2, effort xhigh, because it changes credit notes (money), st
 - Two more functions than the plan listed: `po_lines_billed` (what the panel shows) and `po_lines_ask_finance`. `supabase-client.js` gained 5 lines (the Waiting on Finance note on a PO line and the bell link).
 - Button to progress (`docs/MOTION.md` move 6) had no code yet: written once as `btnProgress` in `motion.js`.
 - Asked for one place at a time: a billed line split between two places in one send asks Finance for the first place only.
+- From the fresh review (25 Dec 2026): `po_lines_billed` tries the move before any credit is offered and puts it back, so no credit note is made for a move that cannot happen; a trigger on `credit_note_lines` stops two presses crediting one item twice; an invoice line that bills more than the job was costed is credited whole.
+- Known and left: an item billed at $0 on an invoice in Xero still cannot move; Edit amounts on an invoice not in Xero that carries a named credit note forgets which items it named.
 
