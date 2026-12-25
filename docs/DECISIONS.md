@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
+- 25 Dec 2026 (Cooper): item 223 built (migration 20270302200000): + Happy client on a job, nobody notified; one amber line on My Day for photos, report or CCEW still to add. Not live before item 220. Item 224 (sign a notice in TEops) dropped for an email. Spec A57.
 - 25 Dec 2026 (Cooper): item 222: "Happy with that" on Home and the pill puts a good reason away for the whole office; left alone it leaves Home after 2 working days. No materials with a reason is green at clock-out. Spec A57.
 - 25 Dec 2026 (Cooper): item 218 built (migration 20270301000000): clock-out is locked until photos, site report and tasks are done or have a reason, Home lists what was not done with Ask, and a Ready to invoice pill sits by the job number. Not live before item 220. Spec A57.
 - 25 Dec 2026 (Cooper): item 217 is built (PR 1374, migration 20270228100000): fewer, shorter task lists, drag to reorder, and Before you leave read by the AI from the checklists. Spec A13, A53. Item 201's one-off sort was rewritten for it.

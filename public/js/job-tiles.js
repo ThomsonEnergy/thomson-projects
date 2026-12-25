@@ -129,9 +129,10 @@
       if (failed('reports')) return { line: FAILED };
       if (!byId('site-reports-card')) return undefined;
       const day = document.querySelector('#site-reports-card .sr-day');
-      if (!day) return { line: 'None yet' };
+      const happy = document.querySelector('#site-reports-card .hc') ? '<span style="color:var(--green);">Happy client</span>' : ''; // item 223
+      if (!day) return { line: happy || 'None yet' };
       const said = day.children[1] ? firstLine(day.children[1].textContent) : '';
-      return { line: escapeHtml(`${day.children[0].textContent.trim()}${said ? `: ${said}` : ''}`) };
+      return { line: `${happy ? `${happy}, ` : ''}${escapeHtml(`${day.children[0].textContent.trim()}${said ? `: ${said}` : ''}`)}` };
     },
     ccew() {
       const { project } = view;

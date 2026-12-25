@@ -13,7 +13,9 @@ Nobody who is asked "How's the job?" can clock out until the photos, the site re
   - Complete on a disconnect and reconnect job asks for both sheets. Anyone can fill them in.
 - **The CCEW, only on Complete, only of a tradesman** (`is_tradesman`: a job title with Electrician and not Apprentice, the licence bar's rule). Completed is a tick, Upload keeps a copy on the job, or a reason. When someone else signs off it goes to the last tradesman who was on the job, as a bar on their Home and My Day. A bar never stops a clock-out.
 - **The time is safe:** the clock-out time first tapped and every answer are kept on the server (`clock_out_holds`). Close the app and Home, My Day or the job page goes straight back to it, on any device; other pages do on the same phone. If nothing is left to sign by then, it shows the time and asks: it never ends a shift at an old time by itself. Back to work or Cancel lets the time go.
-- **Hours typed in later, or a shift forgotten on an earlier day,** cannot be locked: a red bar on Home and My Day, "Is J7145 finished?", opens the same screen until it is answered. The part of a night shift after midnight belongs to the day it began and is not asked about again.
+- **Hours typed in later, or a shift forgotten on an earlier day,** cannot be locked: a red bar on Home and My Day, "You missed some questions for J7145 on Wednesday. Answer now", opens the same screen until it is answered. The part of a night shift after midnight belongs to the day it began and is not asked about again.
+
+- **The amber line on My Day** (item 223, `js/signoff-gaps.js`, `my_signoff_gaps`): "1 job needs photos" ("3 jobs need something"), closed until tapped. It opens to the job, the day, their own words and the button: Add photos, Write it now, Completed or Upload, Open sheet. Only for what they gave a reason for and can still add, so nothing shows when all is done. It goes when the thing is added (any photo on the job since that day), the office ticks Happy with that, the job is invoiced, or 2 working days after the sign-off. An Ask keeps it until they reply. Never there: tasks moved to another day, and no materials with a reason. The red bars stay above it.
 
 ## The lock
 
@@ -31,6 +33,10 @@ Nobody who is asked "How's the job?" can clock out until the photos, the site re
 - **Ask** opens a draft that can be reworded. Send posts it in the job's Feed, tagged (`job_wrapup_ask`). Only a written reply answers it: a like or No reply needed leaves it waiting.
 - **The pill beside the job number** (`js/job-ready-pill.js`, `job_ready_state`): Ready to invoice, Ready with notes (reasons nobody has ticked; each can be ticked there, and "no materials" is noted only when nobody logged any on the whole job), N missing, or Not complete yet. A tap opens the list and each row goes to where it is put right. It only tells, no invoice is stopped. Gone once the job is invoiced. Crew never see it.
 - **Site reports card:** one record a day: the report, who signed off, each line, the reasons, and any question and its answer.
+
+## Happy client (item 223, migration 20270302200000): `js/happy-client.js`
+
+A client rings to say they are happy: **+ Happy client** at the top of the job (on a phone, in the "..." menu), type what they said, Save. The date and the name fill in by themselves. It shows green at the top of the Site reports card and on the phone's closed line, and as a post in the job's Feed. Nobody is notified. Any active staff can log one; the person who logged it and Admin can change the words or delete it, and the Feed post follows (`job_happy_clients`, `trg_happy_client_post`).
 
 ## The CCEW card: `js/job-ccew.js`
 

@@ -7,7 +7,7 @@
 //     The job Summary: one record a day, newest first: the report (who, work done, used, left to do),
 //     how the job was signed off that day (item 218: Complete or Not complete, each thing asked with a tick
 //     or its reason, and what the office asked with the written answer), and a Site report button for
-//     anyone on the job. ?day=2026-12-23 in the address goes to that day. A day with two or more reports (item 169)
+//     anyone on the job. Happy client (js/happy-client.js, item 223) sits at the top. ?day=2026-12-23 in the address goes to that day. A day with two or more reports (item 169)
 //     shows the combined report on top (each job and part once, written by
 //     netlify/functions/site-report-combine-background.js) with its double ups: counted once,
 //     or "Check: possible double up" with Count once and Keep both for the office (Admin, Finance,
@@ -192,8 +192,10 @@ async function renderSiteReportsCard(project, el) {
         <h2 style="margin:0;">Site reports</h2>
         <button type="button" class="secondary" id="site-report-add" style="font-size:12px; padding:6px 10px;">+ Site report</button>
       </div>
+      <div id="happy-clients"></div>
       ${rows ? `<div data-fold>${rows}</div>` : '<p class="subtitle" style="margin:0;">Nothing written yet. The crew are asked at clock-out: what they did, what they used and what is left.</p>'}
     </div>`;
+  loadJsOnce('/js/happy-client.js?v=1', () => !!window.happyClient).then(() => happyClient.show(project, el.querySelector('#happy-clients'))).catch(() => {}); // item 223
   const url = new URL(location.href), linked = url.searchParams.get('day'); // Home's link to one day, once
   if (linked) {
     url.searchParams.delete('day');
