@@ -499,18 +499,18 @@ function keepMiddle(holder, el, applyZoom) {
 }
 
 // A drawing kept on this phone until Done has saved it, so a call, a flat battery or a wrong tap never loses it.
-// key: what is drawn on (a file's path, with #page for a PDF). Gone after 30 days.
+// key: what is drawn on (a document's id or a file's path, with #page for a PDF). Gone after 30 days. A mark that is
+// already on the saved page carries `saved`; `sameOpen`: those are still in the caller's hands, not only on the page.
 const markupDraft = {
   name: (key) => `teops-markup:${key}`,
-  read(key) {
+  read(key, sameOpen = false) {
     try {
       const d = JSON.parse(localStorage.getItem(this.name(key)) || 'null');
-      return d && Date.now() - d.at < 30 * 864e5 && d.shapes.length ? d : null;
+      return d && Date.now() - d.at < 30 * 864e5 && (sameOpen || d.shapes.some((sh) => !sh.saved)) ? d : null;
     } catch { return null; }
   },
-  write(key, shapes, width, baked) { try { localStorage.setItem(this.name(key), JSON.stringify({ at: Date.now(), width, shapes, baked })); } catch { /* the phone is full: the drawing is still on screen */ } },
-  // the file it belongs to was saved under a new path
-  move(from, to) { const d = from !== to && this.read(from); if (d) { this.write(to, d.shapes, d.width, d.baked); this.clear(from); } },
+  write(key, shapes, width) { try { localStorage.setItem(this.name(key), JSON.stringify({ at: Date.now(), width, shapes })); } catch { /* the phone is full: the drawing is still on screen */ } },
+  move(from, to) { const d = from !== to && this.read(from, true); if (d) { this.write(to, d.shapes, d.width); this.clear(from); } },
   clear(key) { try { localStorage.removeItem(this.name(key)); } catch { /* nothing kept */ } },
 };
 // Fetches a page part's stylesheet once, and waits for it.

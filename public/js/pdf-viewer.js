@@ -63,8 +63,8 @@ async function showPdf(path, title, opts = {}) {
   let zoom = 1; // 1 = the page fitted to the screen; kept while paging
   const rendered = {}; // pageIndex -> { dataUrl, width, height, toPdf }
   const pageLabel = () => (pageNames[index] ? `${pageNames[index]}, ${index + 1} of ${pageCount}` : pageCount > 1 ? `${index + 1} of ${pageCount}` : '');
-  const draftKey = (i) => `${copy ? copy.path : path}#${i}`;
-  const draftPage = () => { for (let i = 0; i < pageCount; i++) if (markupDraft.read(draftKey(i))) return i; return -1; };
+  const draftKey = (i) => `${copy ? copy.id : docRowId || path}#${i}`;
+  const unfinished = (i) => !!markupDraft.read(draftKey(i), annotated.has(i));
   const $ = (sel) => overlay.querySelector(sel);
 
   overlay.innerHTML = `
@@ -85,7 +85,7 @@ async function showPdf(path, title, opts = {}) {
     $('.mu-name').textContent = [title || 'Document', pageLabel()].filter(Boolean).join(', ');
     $('.mu-tabs').innerHTML = pageNames.some(Boolean) && pageCount > 1 ? Array.from({ length: pageCount }, (_, i) => `<button type="button" data-page="${i}" class="${i === index ? 'on' : ''}">${escapeHtml(pageNames[i] || `Page ${i + 1}`)}</button>`).join('') : '';
     const go = $('[data-pv="markup"]');
-    if (go) go.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L20 7l-3-3L5 16z"/></svg>${draftPage() >= 0 ? 'Finish your markup' : 'Mark up'}`;
+    if (go) go.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1L20 7l-3-3L5 16z"/></svg>${unfinished(index) ? 'Finish your markup' : 'Mark up'}`;
   }
   const fitWidth = () => {
     const p = getComputedStyle(mat), iw = pageEl.naturalWidth || 1, ih = pageEl.naturalHeight || 1;
@@ -96,7 +96,8 @@ async function showPdf(path, title, opts = {}) {
     pageEl.style.width = `${Math.round(fitWidth() * zoom)}px`;
     $('[data-pv="fit"]').textContent = `${Math.round(zoom * 100)}%`;
   };
-  const zoomer = wirePinchZoom(holder, () => pageEl, { getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 20, dragPans: true });
+  let down = null, tapped = null; // the finger on the page, and the tap before it
+  const zoomer = wirePinchZoom(holder, () => pageEl, { getZoom: () => zoom, setZoom: (z) => { zoom = z; applyZoom(); }, min: 1, max: 20, dragPans: true, onPinchStart: () => { down = tapped = null; } });
   turned = keepMiddle(holder, pageEl, applyZoom);
   window.addEventListener('resize', onTurn);
 
@@ -126,7 +127,6 @@ async function showPdf(path, title, opts = {}) {
   };
 
   // A swipe at fit changes page; two quick taps zoom in where they land, or back to fit.
-  let down = null, tapped = null;
   holder.addEventListener('pointerdown', (e) => { $('.mu-menu').hidden = true; down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null; });
   holder.addEventListener('pointerup', (e) => {
     if (!down || !e.isPrimary) return;
@@ -189,7 +189,7 @@ async function showPdf(path, title, opts = {}) {
       goBtn.disabled = true; goBtn.textContent = 'Creating...'; msgEl.innerHTML = '';
       try {
         const PDFLib = await loadPdfLib();
-        const src = await PDFLib.PDFDocument.load(bytes);
+        const src = await PDFLib.PDFDocument.load(annotated.size ? await buildMarkedUpPdf() : bytes);
         const out = await PDFLib.PDFDocument.create();
         const font = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
         const printTitle = dlg.querySelector('#pp-title').checked;
@@ -266,8 +266,19 @@ async function showPdf(path, title, opts = {}) {
       if (!taken.has(name.toLowerCase())) return name;
     }
   }
+  let unsure = null; // the file of a save whose reply never came
+  async function settle() {
+    if (!unsure) return false;
+    const { data, error } = await supabaseClient.from('project_documents').select('id, file_name').eq('file_path', unsure).maybeSingle();
+    if (error) return false; // still no signal: it is looked at again on the next Done
+    if (data) copy = { id: data.id, path: unsure, name: data.file_name };
+    else supabaseClient.storage.from('project-documents').remove([unsure]).catch(() => {});
+    unsure = null;
+    return !!data;
+  }
   async function save(marked) {
     const drafts = Array.from({ length: pageCount }, (_, i) => draftKey(i)); // other pages not finished yet follow the copy
+    await settle();
     const outBytes = await buildMarkedUpPdf();
     const { data: { user } } = await supabaseClient.auth.getUser();
     if (!user) throw new Error('You are signed out. Sign in again and press Done.');
@@ -292,14 +303,19 @@ async function showPdf(path, title, opts = {}) {
       }
       if (!copy) {
         const name = await copyName();
+        // crew cannot file into Electricity bill, so a marked-up bill goes in Marked up
         const { data, error } = await supabaseClient.from('project_documents').insert({
-          project_id: opts.projectId, folder: opts.folder || 'Marked up', file_path: outPath, file_name: name,
+          project_id: opts.projectId, folder: !opts.folder || opts.folder === 'Electricity bill' ? 'Marked up' : opts.folder, file_path: outPath, file_name: name,
           mime_type: 'application/pdf', uploaded_by: user.id, page_names: names, plan_summary: summary,
         }).select('id').single();
         if (error) throw error;
         copy = { id: data.id, path: outPath, name };
       }
-    } catch (err) { files.remove([outPath]).catch(() => {}); throw err; }
+    } catch (err) {
+      // No reply does not mean it was not saved: look before calling it a failure, or removing the file.
+      unsure = outPath;
+      if (!await settle()) throw err;
+    }
     docRowId = copy.id;
     title = copy.name;
     getSignedDocUrl(copy.path).then((u) => { signedUrl = u; }).catch(() => {});
@@ -308,8 +324,6 @@ async function showPdf(path, title, opts = {}) {
   }
 
   async function markUp() {
-    const waiting = draftPage();
-    if (waiting >= 0 && !markupDraft.read(draftKey(index))) { index = waiting; await drawPage(); }
     const i = index, go = $('[data-pv="markup"]');
     go.disabled = true;
     go.textContent = 'Opening...';
@@ -370,6 +384,8 @@ async function showPdf(path, title, opts = {}) {
   };
   document.addEventListener('keydown', onKey);
   drawPage();
+  const waiting = canMarkup ? Array.from({ length: pageCount }, (_, i) => i).filter((i) => i !== index && unfinished(i)) : [];
+  if (waiting.length) say(`You have a markup to finish on page ${waiting.map((i) => i + 1).join(', ')}.`, true);
 }
 
 // Keeps a page sharp however far in (js/pdf-sharp.js). Without it (no signal) the picture is still there.

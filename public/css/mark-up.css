@@ -51,6 +51,8 @@
 .mu-msg.plain { background:var(--bar); }
 .mu-msg:empty { display:none; }
 .mu-busy .mu-top, .mu-busy .mu-dock, .mu-busy .mu-strip { opacity:.12; pointer-events:none; }
+/* while it saves */
+.mu-saving::after { content:''; position:absolute; inset:0; z-index:20; }
 .mu-symbols { position:absolute; left:0; right:0; bottom:0; z-index:8; max-height:70vh; overflow:auto; background:#fff; color:#000; border-radius:18px 18px 0 0; padding:12px 12px calc(12px + var(--sb)); box-shadow:0 -6px 24px rgba(0,0,0,.5); }
 .mu-symbols-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:8px; margin-top:10px; }
 .mu-symbols-grid button { flex-direction:column; padding:8px 4px; background:#fff; color:#000; border:1px solid #ccc; border-radius:8px; font-size:12px; line-height:1.2; }

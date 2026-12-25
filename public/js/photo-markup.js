@@ -52,11 +52,10 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   // Drawings from before: an unsaved one kept on this phone comes first, then what the caller has.
   const draftKey = extra.draftKey || String(url).split('?')[0];
   const canKeep = !/^(data|blob):/.test(draftKey);
-  const draft = canKeep ? markupDraft.read(draftKey) : null;
-  // What an earlier Done already put on the page (draft.baked) is not drawn a second time once the file is opened
-  // again; the scale stays, because the lengths need it.
-  const baked = initialShapes ? initialShapes.map((sh) => JSON.stringify(sh)) : (draft && draft.baked) || [];
-  const before = draft && !initialShapes ? draft.shapes.filter((sh) => sh.type === 'scale' || !baked.includes(JSON.stringify(sh))) : draft ? draft.shapes : initialShapes || [];
+  const draft = canKeep ? markupDraft.read(draftKey, !!initialShapes) : null;
+  // The file was opened again since: marks an earlier Done put on the page are part of it now and are not drawn a
+  // second time. The scale stays, because the lengths need it.
+  const before = draft && !initialShapes ? draft.shapes.filter((sh) => !sh.saved || sh.type === 'scale') : draft ? draft.shapes : initialShapes || [];
   const shapes = JSON.parse(JSON.stringify(before));
   const drawnOn = draft ? draft.width : extra.shapesWidth;
   if (drawnOn && drawnOn !== W) { // drawn on a bigger or smaller picture of the same page
@@ -88,7 +87,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   if (plan) {
     // A scale already set on another page of this document carries over (the
     // lighting, power and cable pages are copies of the same blank page).
-    if (extra.inheritedScale && !shapes.some((sh) => sh.type === 'scale')) shapes.push(JSON.parse(JSON.stringify(extra.inheritedScale)));
+    if (extra.inheritedScale && !shapes.some((sh) => sh.type === 'scale')) shapes.push({ ...JSON.parse(JSON.stringify(extra.inheritedScale)), saved: false });
     const existing = shapes.find((sh) => sh.type === 'schedule');
     if (existing) { allowance = existing.allowance ?? allowance; scheduleScope = existing.scope || 'page'; }
   }
@@ -461,7 +460,8 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   // Undo puts the drawings back as they were before each change.
   const history = [];
   const snapshot = () => JSON.stringify(shapes);
-  const keep = () => { if (canKeep) { if (shapes.length) markupDraft.write(draftKey, shapes, W, baked); else markupDraft.clear(draftKey); } };
+  const start = draft ? JSON.stringify(initialShapes || []) : snapshot(); // back to this: nothing to keep
+  const keep = () => { if (canKeep) { if (snapshot() === start) markupDraft.clear(draftKey); else markupDraft.write(draftKey, shapes, W); } };
   function changed(before) {
     if (before === snapshot()) return;
     history.push(before);
@@ -478,9 +478,9 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   const change = (fn) => { const before = snapshot(); fn(); changed(before); redraw(); };
 
   // One question at a time, typed at the top so the keyboard never covers it.
-  function ask({ label, value = '', chips = [], number = false, onInput, onDone, onCancel }) {
+  function ask({ label, value = '', chips = [], number = false, needed = false, onInput, onDone, onCancel }) {
     shutTrays();
-    asking = { onInput, onDone, onCancel };
+    asking = { needed, onInput, onDone, onCancel };
     say('');
     const form = $('form.mu-ask'), input = $('#mk-ask');
     form.querySelector('label').textContent = label;
@@ -530,7 +530,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   }
   function askScale(sh, before) {
     ask({
-      label: 'How long is that line in real life, in metres?', value: sh.metres || '', number: true,
+      label: 'How long is that line in real life, in metres?', value: sh.metres || '', number: true, needed: true,
       onDone: (v) => {
         const metres = parseFloat(v.replace(',', '.'));
         const isNew = !shapes.includes(sh);
@@ -677,7 +677,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   canvas.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button) return;
     e.preventDefault(); // the box being typed in keeps the keyboard until answer() lets it go
-    if (asking) { answer(true); return; }
+    if (asking) { if (!asking.needed || $('#mk-ask').value.trim()) answer(true); return; } // the length of the scale is needed: the line waits for it
     const open = overlay.querySelector('.mu-tray:not([hidden]), .mu-symbols:not([hidden]), #mk-leave:not([hidden])');
     if (open) { shutTrays(); refresh(); return; }
     const [x, y] = pos(e);
@@ -797,7 +797,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     saving = true;
     btn.disabled = true;
     btn.textContent = 'Saving...';
-    overlay.style.pointerEvents = 'none';
+    overlay.classList.add('mu-saving'); // takes every tap, so none lands on the screen behind
     try {
       refresh();
       exporting = true; redraw();
@@ -807,7 +807,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
       if (!blob) throw new Error('Could not make the picture.');
       // Schedules carry the rows they showed when saved, so the PDF does not need the other pages' data to draw them.
       const out = JSON.parse(snapshot());
-      if (plan) out.forEach((sh) => { if (sh.type === 'schedule') sh.rows = scheduleRows(sh); });
+      out.forEach((sh) => { sh.saved = true; if (plan && sh.type === 'schedule') sh.rows = scheduleRows(sh); });
       await onSave(blob, out, { width: W, height: H, paintMarks });
       markupDraft.clear(draftKey);
       shut();
@@ -816,7 +816,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
       saving = false;
       btn.disabled = false;
       btn.textContent = 'Done';
-      overlay.style.pointerEvents = '';
+      overlay.classList.remove('mu-saving');
     }
   }
   function leave() {
@@ -838,7 +838,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   };
   overlay.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b) return;
+    if (!b || saving) return;
     const d = b.dataset;
     if (d.do) actions[d.do]();
     else if (d.tool) setTool(d.tool);
@@ -849,6 +849,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     else if (d.word) { $('#mk-ask').value = d.word; answer(true); }
   });
   function onKey(e) {
+    if (saving) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       if (asking) answer(false);
