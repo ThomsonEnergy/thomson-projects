@@ -10,7 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
-- 25 Dec 2026 (Jasper): item 174 is built (PR into `staging`, migration 20270304000000), waiting on Jasper's yes to the SQL. Test jobs J9174 and J9175 are on the staging site. What differs from the plan is at the foot of backlog 174; spec A10 and A22.
+- 25 Dec 2026 (Jasper): item 174 is on `staging` (PR 1413, migration 20270304000000): a billed PO item moves with one button (take off or credit, then move), Ask Finance for other logins. Six checks passed on the preview. Spec A10, A22; release steps in OWNER_TODOS.
 - 25 Dec 2026 (Jasper): yes to item 220, built in the plan chat on his say (`claude/elegant-newton-q6daup`). 30 minutes or more off the clock counts as the break: not asked, not flagged. Backlog 220.
 - 25 Dec 2026 (Cooper): item 225 approved, ready to build: Assigned to on quotes and jobs, To book, a shorter Needs attention, and Home tiles that scroll inside themselves and drag taller on a computer. Backlog 225.
 - 25 Dec 2026 (Jasper): item 220 planned: the break question counts the whole day's unbroken run (any job, office time too), same rule at clock-out, the day form and Team timesheets. No migration. Waiting on yes and one answer. Backlog 220.

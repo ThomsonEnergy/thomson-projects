@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-63 open items. Next free item number: **226**.
+62 open items. Next free item number: **226**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -62,7 +62,6 @@ Open work only. This page is the index: read it, then only the item file being w
 | 169 | [Site report double ups](backlog/169-site-report-double-ups.md) | on staging | Jasper | Built, on `staging` (PR 1128), held until the AI read is tested there (no key yet). | `project.html`, `supabase-client.js`, `my-day.html`, `site-report.js` +5 more |
 | 171 | [Brand spider chart: Settings, the quote and the proposal](backlog/171-brand-spider-chart.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. | `project.html`, `settings.html`, `quote-options.js`, `settings-products.js` +11 more |
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
-| 174 | [Move PO items off a credited invoice, credit and move in one step](backlog/174-credit-and-move-po-items-in-one-step.md) | building | Jasper | Built in `claude/vibrant-noether-ebghe0`, waiting on Jasper's yes to the SQL before it goes on staging. | `project.html`, `supabase-client.js`, `invoice-actions.js`, `po-send.js` +6 more |
 | 182 | [Job sign-off record](backlog/182-paperwork-follow-ups-and-first-time-score.md) | waiting on you | Cooper | Draft PR 1389. | `settings.html`, `staff.html`, `team.html`, `my-day.html` +1 more |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
 | 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | building | Jasper | Building in `claude/zealous-curie-f8ffx0` (approved 24 Dec 2026, Jasper). | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |

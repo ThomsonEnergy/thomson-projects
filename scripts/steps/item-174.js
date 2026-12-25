@@ -31,6 +31,9 @@ module.exports = async (page, { base, shot }) => {
     await page.locator('#pp-job-results >> text=9175').first().click();
     await page.waitForSelector('#pp-job-go', { state: 'visible' });
     await page.click('#pp-job-go');
+    // one line of more than one asks "How many?" first: all of them
+    const howMany = await page.waitForSelector('#hm-go', { timeout: 1500 }).catch(() => null);
+    if (howMany) await howMany.click();
     const panel = await page.waitForSelector('#pb-go', { timeout: 4000 }).catch(() => null);
     check(!popup, `a popup came up: ${popup}`);
     return panel ? (await panel.textContent()).trim() : '';
