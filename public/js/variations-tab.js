@@ -207,14 +207,17 @@
     if (strip) strip.textContent = toBill ? `Variations (${toBill})` : 'Variations';
   }
 
+  let creating = false; // Enter twice, or Enter then the +, makes one variation
   async function createNew(e) {
     e.preventDefault();
     const input = tab.el.querySelector('#var-new-title'), btn = e.target.querySelector('button'), description = input.value.trim();
     if (!description) { input.focus(); return; }
-    if (btn.disabled || !(await leave())) return;
-    const type = tab.el.querySelector('#var-new-kind')?.value || 'do_and_charge';
+    if (creating) return;
+    creating = true;
     btn.disabled = true;
     try {
+      if (!(await leave())) return;
+      const type = tab.el.querySelector('#var-new-kind')?.value || 'do_and_charge';
       const d = await api('/.netlify/functions/create-variation', { projectId: tab.project.id, type, description });
       input.value = '';
       await logActivity('project', tab.project.id, 'variation_logged', type === 'fixed' ? `Quoted price variation ${d.number} drafted: ${description}` : `Variation ${d.number} logged: ${description}`);
@@ -224,8 +227,10 @@
       await reload();
       remember(d.id);
       if (phone()) toTop();
-    } catch (err) { showToast(friendlyError(err), { error: true }); }
-    btn.disabled = false;
+    } catch (err) { showToast(friendlyError(err), { error: true }); } finally {
+      creating = false;
+      btn.disabled = false;
+    }
   }
 
   const toTop = () => tab.el.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -280,13 +285,15 @@
       let timer = 0;
       me2.touch = () => { me2.dirty = true; me2.error = ''; clearTimeout(timer); timer = setTimeout(me2.flush, 800); showStatus(); };
       me2.flush = () => { clearTimeout(timer); return me2.running || (me2.dirty ? (me2.running = go().finally(() => { me2.running = null; showStatus(); })) : Promise.resolve(true)); };
-      me2.drop = () => { clearTimeout(timer); me2.dirty = false; me2.error = ''; return me2.running; }; // its row is going
+      // its row is going: nothing more is saved for it, even when the save in flight fails
+      me2.drop = () => { clearTimeout(timer); Object.assign(me2, { dropped: true, dirty: false, error: '' }); const i = savers.indexOf(me2); if (i >= 0) savers.splice(i, 1); return me2.running; };
       async function go() {
-        while (me2.dirty) {
+        while (me2.dirty && !me2.dropped) {
           me2.dirty = false;
           me2.error = '';
           showStatus();
           try { await save(); everSaved = true; } catch (err) {
+            if (me2.dropped) return true;
             me2.dirty = !err.settled; // settled: the server has said no, and the old words are back
             me2.error = friendlyError(err);
             return !!err.settled;
@@ -341,16 +348,20 @@
     const entry = saver(async () => {
       const send = body();
       if (!send.description) throw new Error('Give it a title: what is the extra work?');
-      const lines = fixed || s.linesDirty ? s.lines.payload() : [];
-      const withLines = fixed || lines.length > 0;
-      if (withLines) Object.assign(send, { lines, markupPercent: s.lines.markup() });
-      s.linesDirty = false;
+      // The lines go only when they were changed here, so words typed in a worksheet left open never
+      // write over lines priced somewhere else. An estimate with a half typed line waits until it is
+      // finished (the bar says so); one with every line taken off is sent empty, which removes it.
+      const withLines = !!s.lines && s.linesDirty && !(!fixed && s.lines.unfinished());
+      if (withLines) {
+        Object.assign(send, { lines: s.lines.payload(), markupPercent: s.lines.markup() });
+        s.linesDirty = false;
+      }
       let d;
       try { d = await api('/.netlify/functions/create-variation', send); } catch (err) {
-        if (err.status !== 409) { s.linesDirty ||= withLines && !fixed; throw err; }
+        if (err.status !== 409) { s.linesDirty ||= withLines; throw err; }
         // the client signed it, or it was sent, since this was opened
         showToast(err.message, { error: true });
-        if (withLines) setTimeout(reload); else { row.materials = send.notes || null; putBack(); }
+        if (withLines || fixed) setTimeout(reload); else { row.materials = send.notes || null; putBack(); }
         throw Object.assign(err, { settled: true });
       }
       Object.assign(row, { description: send.description, reason: send.reason || null, materials: send.notes || null });
@@ -454,7 +465,7 @@
     // An approved one: its stage takes the new price in one step on the server, then the whole job loads again.
     const before = approved && pricing ? JSON.stringify([words.title.trim(), words.reason.trim(), s.lines.payload(), s.lines.markup()]) : '';
     async function saveApproved(btn) {
-      const on = pane.querySelector('.var-approved-on').value, send = { ...body(), lines: s.lines.payload(), markupPercent: s.lines.markup() };
+      const on = pane.querySelector('.var-approved-on').value, send = { ...body(), lines: s.lines.payload(), markupPercent: s.lines.markup(), changeApproved: true };
       const stop = !send.description ? 'Say what the extra work is' : !send.reason ? 'Add the reason, so the client knows why' : s.lines.problem() || (/^\d{4}-\d\d-\d\d$/.test(on) ? '' : 'Pick the day it was approved');
       if (stop) { showToast(stop, { error: true }); return; }
       try {
@@ -473,6 +484,7 @@
     async function readyToSend() {
       let stop = (await s.flush()) ? '' : `Not saved yet: ${s.errorText()}`;
       if (!stop && draft && pricing) stop = s.lines.problem() || (row.reason ? '' : 'Add the reason, so the client knows why');
+      if (!stop && !fixed && s.lines && s.lines.unfinished()) stop = `The estimate: ${s.lines.problem()}`;
       if (stop) showToast(stop, { error: true });
       return !stop;
     }
@@ -516,7 +528,7 @@
       return items;
     }
     async function removeIt() {
-      savers.forEach(x => x.drop());
+      [...savers].forEach(x => x.drop());
       unsavedApproved = false;
       try {
         await api('/.netlify/functions/delete-variation', { id: row.id });

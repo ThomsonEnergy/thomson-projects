@@ -37,7 +37,7 @@ exports.handler = async (event) => {
   const { supabaseAdmin, user } = auth;
 
   try {
-    const { projectId, entryId, type, description, workDate, notes, startHours, reason, lines, markupPercent } = JSON.parse(event.body || '{}');
+    const { projectId, entryId, type, description, workDate, notes, startHours, reason, lines, markupPercent, changeApproved } = JSON.parse(event.body || '{}');
     if (!projectId || !description || !String(description).trim()) {
       return { statusCode: 400, body: JSON.stringify({ error: 'projectId and a description are required' }) };
     }
@@ -64,7 +64,7 @@ exports.handler = async (event) => {
     // Item 192: the title, reason and notes of a do and charge one, changed on the worksheet. The
     // person who logged it (while it is to bill) or a pricing role. Once the client has signed or
     // declined it, or it is on an invoice, the title and reason are what they read: only notes change.
-    if (type === 'do_and_charge' && entryId && !(Array.isArray(lines) && lines.length)) {
+    if (type === 'do_and_charge' && entryId && !Array.isArray(lines)) {
       const { data: cur } = await supabaseAdmin.from('job_variation_entries')
         .select('id, description, reason, status, approval_status, created_by, cost_centre_id, variation_number')
         .eq('id', entryId).eq('project_id', projectId).eq('variation_type', 'do_and_charge').maybeSingle();
@@ -92,12 +92,13 @@ exports.handler = async (event) => {
     // Item 147: a schedule of rates (do and charge) one can carry an estimate, priced like fixed-price
     // lines (pricing roles only). It is what the client reads when they sign; billing still uses the
     // hours and materials logged. With entryId it replaces the estimate of one not yet signed.
-    if (type === 'do_and_charge' && Array.isArray(lines) && lines.length) {
+    // With entryId an empty list takes the estimate off again (item 192).
+    if (type === 'do_and_charge' && Array.isArray(lines) && (lines.length || entryId)) {
       if (!isPricing) return { statusCode: 403, body: JSON.stringify({ error: 'Only admin, finance and sales can price an estimate.' }) };
       const { data: settings } = await supabaseAdmin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle();
       const m = Number(markupPercent);
       const estimateLines = await priceFixedLines(supabaseAdmin, lines, Number.isFinite(m) && m >= 0 ? m : (Number(settings?.default_markup_percent) || 45), (await rateCardFor(supabaseAdmin, projectId)).factor);
-      if (!estimateLines.length) return { statusCode: 400, body: JSON.stringify({ error: 'Add at least one line to the estimate.' }) };
+      if (!estimateLines.length && !entryId) return { statusCode: 400, body: JSON.stringify({ error: 'Add at least one line to the estimate.' }) };
       if (entryId) {
         const { data: saved, error: eErr } = await supabaseAdmin.from('job_variation_entries')
           .update({ description: desc, reason: String(reason || '').trim() || null, fixed_lines: estimateLines, ...notesPatch })
@@ -111,6 +112,18 @@ exports.handler = async (event) => {
       fixedLinesForEstimate = estimateLines;
     }
 
+    // Item 192: a fixed-price draft's title, reason and notes alone (no lines sent): its lines stay as
+    // they are, so a worksheet that only changed the words never writes over lines priced elsewhere.
+    if (type === 'fixed' && entryId && !Array.isArray(lines)) {
+      const { data: saved, error: wErr } = await supabaseAdmin.from('job_variation_entries')
+        .update({ description: desc, reason: String(reason || '').trim() || null, ...notesPatch })
+        .eq('id', entryId).eq('project_id', projectId).eq('variation_type', 'fixed')
+        .or('approval_status.is.null,approval_status.eq.draft').select('id, variation_number');
+      if (wErr) throw wErr;
+      if (!saved || !saved.length) return reply(409, { error: 'This variation is no longer a draft (it has been sent, approved or declined since it was opened), so it was not changed. Reload the page.' });
+      return reply(200, { ok: true, id: saved[0].id, number: saved[0].variation_number });
+    }
+
     let fixedLines = fixedLinesForEstimate;
     if (type === 'fixed') {
       let markup = Number(markupPercent);
@@ -122,6 +135,11 @@ exports.handler = async (event) => {
       // an approved one: its own stage is left out of what the job has left (it is being replaced)
       const { data: current } = entryId ? await supabaseAdmin.from('job_variation_entries').select('id, approval_status, cost_centre_id').eq('id', entryId).eq('project_id', projectId).maybeSingle() : { data: null };
       const isApproved = current?.approval_status === 'approved';
+      // Only Save changes on the worksheet (changeApproved) reprices a stage the client has signed for.
+      // A worksheet left open as a draft that saves after the signing is told so instead.
+      if (isApproved && !changeApproved) {
+        return { statusCode: 409, body: JSON.stringify({ error: 'This variation has been approved since it was opened, so it was not changed. Reload the page.' }) };
+      }
       // A draft is saved as it is typed (item 192), so it may have no lines or come to $0 for now.
       // An approved one is a stage on the job: it always carries a price.
       if (isApproved && !fixedLines.length) {

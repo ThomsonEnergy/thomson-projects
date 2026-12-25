@@ -59,6 +59,7 @@
     });
   }
   const failed = (err, what) => showToast(`${what}: ${friendlyError(err)}`, { error: true });
+  let madeRows = 0; // a new time row's key until the page loads again: never the same twice
 
   // The server's figure for each line, by its key (price-variations.js), or null while it is not read.
   function priceOf(s) {
@@ -76,7 +77,7 @@
     const mine = () => tab.hours.filter(h => h.variation_id === row.id);
     const canEdit = (h) => open && (pricing || h.created_by === tab.me.id);
     const personName = (h) => (h.profiles && h.profiles.full_name) || tab.staff.find(p => p.id === h.staff_id)?.full_name || 'Someone';
-    let made = 0;
+    const saverOf = new Map(); // a row's saver belongs to this worksheet, not to the row
 
     async function save(h) {
       const hours = num(h.hours);
@@ -100,7 +101,9 @@
 
     async function remove(h) {
       if (!tab.hours.includes(h)) return;
-      if (h.saver) await h.saver.drop();
+      const saver = saverOf.get(h);
+      saverOf.delete(h);
+      if (saver) await saver.drop();
       if (h.id) {
         const { error } = await supabaseClient.from('job_variation_hours').delete().eq('id', h.id);
         if (error) { failed(error, 'Could not remove the hours'); return; }
@@ -118,7 +121,7 @@
     // the rate is the person's, so it is the same on each of their rows
     const moneyCells = pricing ? td('rate', 'Rate', '') + td('amt', 'Amount', '') : '';
     function handRow(h) {
-      h.k ||= h.id || `new${++made}`;
+      h.k ||= h.id || `new${++madeRows}`;
       const who = `data-k="${esc(h.k)}" data-who="staff:${esc(h.staff_id)}"`;
       if (!canEdit(h)) return `<tr ${who}>${td('date', 'Date', dayText(h.work_date))}${td('who', 'Who', esc(personName(h)))}${td('hours', 'Hours', qtyText(h.hours))}${moneyCells}${td('note', 'Note', esc(h.note || ''))}${td('x', '', '')}</tr>`;
       return `<tr ${who}>
@@ -169,11 +172,14 @@
       if (field === 'staff_id') { h.profiles = null; tr.dataset.who = `staff:${h.staff_id}`; }
       refresh();
       // a new row waits for its hours: there is nothing to keep before that
-      if (h.id || num(h.hours) > 0) (h.saver ||= s.saver(() => save(h))).touch();
+      if (h.id || num(h.hours) > 0) {
+        if (!saverOf.has(h)) saverOf.set(h, s.saver(() => save(h)));
+        saverOf.get(h).touch();
+      }
     });
     el.addEventListener('change', (e) => {
       const h = mine().find(x => x.k === e.target.closest('tr')?.dataset.k);
-      if (h && h.saver) h.saver.flush();
+      if (h) saverOf.get(h)?.flush();
     });
     el.querySelector('[data-add="time"]')?.addEventListener('click', () => {
       const h = { variation_id: row.id, staff_id: tab.me.id, created_by: tab.me.id, work_date: tab.today(), hours: '', note: '', profiles: { full_name: tab.me.name } };
@@ -380,10 +386,11 @@
       priced.forEach((p, i) => { sent[i].saved = num(p.amount); if (sent[i].rate_tier_id) sent[i].unit_cost = num(p.unit_cost); });
       refresh();
     }
+    const unfinished = () => lines.filter(l => started(l) && !finished(l)).length; // started, not yet priced
     // Why these lines cannot go to the client yet, or '' when they can.
     function problem() {
-      const unfinished = lines.filter(l => started(l) && !finished(l)).length;
-      if (unfinished) return `${unfinished === 1 ? 'A line is' : `${unfinished} lines are`} not finished: each needs a description, a quantity and a price`;
+      const n = unfinished();
+      if (n) return `${n === 1 ? 'A line is' : `${n} lines are`} not finished: each needs a description, a quantity and a price`;
       if (!lines.some(l => l.item_type !== 'discount' && finished(l))) return 'Add at least one priced line first';
       if (lines.some(l => l.discount_mode === 'percent' && finished(l)) && !(subtotal() > 0)) return 'A % discount needs lines that add up to more than $0. Use a $ discount instead';
       return totals().total === 0 ? 'This comes to $0.00. Change a line so there is something to charge or credit' : '';
@@ -506,7 +513,7 @@
 
     function setMarkup(value) { markup = Math.max(0, num(value)); changed(); }
     draw();
-    return { el, refresh, totals, payload, savedAs, problem, setMarkup, markup: () => markup, count: () => lines.length };
+    return { el, refresh, totals, payload, savedAs, problem, setMarkup, unfinished, markup: () => markup };
   }
 
   // ---------- The totals bar ----------
