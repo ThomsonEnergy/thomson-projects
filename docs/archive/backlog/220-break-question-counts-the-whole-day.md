@@ -69,3 +69,9 @@ Best model: Fable 5.2, effort xhigh, because it changes paid hours.
 Proved in a browser on a build of the branch against the staging database (the preview link is not reachable from a cloud chat): all six Done means, plus 3 hours, 15 minutes off, 5 hours (asked), the Timesheets day form, and Team timesheets' "Break not recorded".
 
 Known edge, left as the rule says: on a Switch job, 23 minutes or more spent on the sign-off steps leaves 30 minutes between the two shifts, and that counts as the break (it is off the clock and unpaid).
+
+**Found by the last review, not part of this build, not fixed (25 Dec 2026):**
+- **Bug, needs Jasper's yes (payroll):** the Timesheets day form can put a break on a row already pushed to Xero. `timesheets.html` picks the block that carries the break without looking at `xeroPushed`, and the save writes it (`if (isBreakTarget) Object.assign(fields, breakFields)`). A day already in Xero as 8.5 hours, then "Yes, taken" in the form: TEops shows 8.0, Xero paid 8.5. Read in the code, not yet tried in a browser. The open question is what the form should do when every block of the day is already in Xero.
+- A clock-out left with nothing more to sign off goes back to step 1 when picked up, and shows the break step again with the answer filled in (item 218's pick up).
+- A shift over midnight puts the break on the row before midnight, so the total is right and each day is out by the break.
+- By the rule as agreed: 5 hours, 15 minutes off the clock, 3 hours is asked, and a Yes takes the usual 30 minutes off on top of the 15 (before, it was not asked at all).
