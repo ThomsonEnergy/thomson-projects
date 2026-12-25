@@ -11,11 +11,11 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/style.css?v=31" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
-<link rel="stylesheet" href="/css/motion.css?v=2" />
+<link rel="stylesheet" href="/css/motion.css?v=3" />
 <link rel="stylesheet" href="/css/tiles.css?v=1" />
-<link rel="stylesheet" href="/css/home.css?v=2" />
+<link rel="stylesheet" href="/css/home.css?v=7" />
 </head>
 <body>
   <div class="topbar">
@@ -46,11 +46,14 @@
     </div>
 
     <div id="urgent-strip"></div><!-- js/urgent.js: urgent messages until Seen (item 162) -->
+    <div id="signoff-bars"></div><!-- a job day or a CCEW waiting on me (js/job-wrapup.js, item 218) -->
+    <div id="home-tags"></div><!-- js/home-tags.js: tags waiting for this person's answer (item 206) -->
     <!-- On a computer: shortcuts and My schedule, then Waiting on us and Needs attention, then the
          Company feed, each column scrolling on its own (item 77). On a phone: one column, each
          .te-tile a slim tile that opens (item 180, js/tiles.js). -->
     <div class="page-cols">
       <div class="page-col">
+      <div id="job-today" hidden></div><!-- js/job-today.js: Before you leave, only when booked on a job with gear to pack; on a phone it sits over Tags to answer (item 217) -->
       <div class="home-shorts">
         <div class="home-shorts-head">
           <p class="subtitle home-laptop" style="margin:0;">Your shortcuts - star any tab up top to add one, or edit here.</p>
@@ -96,16 +99,17 @@
     </div>
   </div>
 
-  <script src="/js/tiles.js?v=1"></script>
-  <script src="/js/home-tiles.js?v=4"></script><!-- first: the tiles are drawn while the big file below is still coming -->
-  <script src="/js/supabase-client.js?v=193"></script>
-  <script src="/js/home-attention.js?v=3"></script>
-  <script src="/js/home-feed.js?v=2"></script>
-  <script src="/js/my-link.js?v=5"></script>
+  <script src="/js/tiles.js?v=2"></script>
+  <script src="/js/home-tiles.js?v=5"></script><!-- first: the tiles are drawn while the big file below is still coming -->
+  <script src="/js/supabase-client.js?v=204"></script>
+  <script src="/js/home-attention.js?v=7"></script>
+  <script src="/js/tag-light.js?v=1"></script>
+  <script src="/js/home-tags.js?v=3"></script>
+  <script src="/js/home-feed.js?v=4"></script>
   <script src="/js/inbox-mine.js?v=4"></script>
-  <script src="/js/urgent.js?v=2"></script>
+  <script src="/js/urgent.js?v=3"></script>
   <script src="/js/waiting-on-us.js?v=4"></script>
-  <script src="/js/clock-activity.js?v=1"></script>
+  <script src="/js/clock-activity.js?v=3"></script>
   <script src="/js/app-tour.js?v=1"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/circuit-background.js?v=17"></script>
@@ -200,8 +204,9 @@
         const role = myRole || await getMyRole();
         const [shortcuts] = await Promise.all([
           homeShortcutsFor(role),
-          loadJsOnce('/js/motion.js?v=3', () => typeof dragTilt === 'function'),
-          loadJsOnce('/js/home-edit.js?v=2', () => typeof openHomeEdit === 'function'),
+          loadJsOnce('/js/motion.js?v=5', () => typeof edgeScroller === 'function'),
+          loadJsOnce('/js/task-drag.js?v=1', () => typeof dragRows === 'function'),
+          loadJsOnce('/js/home-edit.js?v=3', () => typeof openHomeEdit === 'function'),
         ]);
         openHomeEdit({ items: navItemsForRole(role), shortcuts, onShortcuts: () => renderQuickNav(role) });
       } catch (err) { showToast(friendlyError(err), { error: true }); }
@@ -210,7 +215,6 @@
 
     // The next 7 days of your own schedule, beside the shortcuts (today's
     // bookings used to be a line in Needs attention instead).
-    const SCHEDULE_CATEGORY_LABELS = { quoting: 'Quoting', admin: 'Admin', maintenance: 'Maintenance', tafe: 'TAFE', training: 'Training', meeting: 'Meeting', office: 'Admin', other: 'Other' };
     async function loadMySchedule({ keep = false } = {}) {
       const el = document.getElementById('my-schedule-list');
       const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -249,8 +253,7 @@
           ? `Inspection${a.projects ? ': ' + projectRef(a.projects) : ''}`
           : a.project_id
             ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects ? projectRef(a.projects) : 'Job'}`
-            : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a) // grey "Not available" time (item 145)
-              : `${SCHEDULE_CATEGORY_LABELS[a.block_type] || 'Admin'}${a.note ? ' - ' + a.note : ''}`);
+            : noJobLabel(a));
       showNextBooking(rows, whatOf, (dateStr) => nearDay(dateStr) || dayKeyLabel(dateStr));
       let html = '', lastDate = null;
       rows.forEach(a => {
@@ -287,7 +290,7 @@
 
     // Needs attention, js/home-attention.js: one list for the card and for the closed tile on a phone.
     function showActionItems(items) {
-      drawAttention(document.getElementById('action-items'), items, showActionItems);
+      drawAttention(document.getElementById('action-items'), items);
       const { count, late, split, top } = attentionSummary(items);
       homeTiles.fill('attention', { count, late, line: split ? `${split}<br>${top}` : top });
     }
@@ -524,6 +527,10 @@
       quoteEl.style.display = '';
     }
 
+    // Before you leave, for the jobs booked today: nothing is drawn, or fetched, for anyone else.
+    const beforeYouLeave = () => loadJsOnce('/js/job-today.js?v=3', () => window.jobToday)
+      .then(() => jobToday.show({ el: document.getElementById('job-today'), userId: myUserId, above: document.getElementById('home-tags') }));
+
     const settle = (cards) => Promise.allSettled(cards).then(results => results.forEach(r => { if (r.status === 'rejected') console.error('Home card failed to load:', r.reason); }));
 
     (async function () {
@@ -544,7 +551,12 @@
       // known (the shortcuts read runs alongside the profile read).
       // The order of the tiles is read on a laptop too: a tablet can be turned around.
       const clock = refreshClockButton();
-      const cards = [clock, loadMySchedule(), homeTiles.loadOrder(myUserId)];
+      jobSignOffBars(document.getElementById('signoff-bars')).catch(() => {});
+      const loadTags = homeTags({
+        el: document.getElementById('home-tags'), userId: myUserId,
+        onAnswered: (postId) => { if (companyFeed) companyFeed.answered(postId); },
+      });
+      const cards = [clock, loadTags(), beforeYouLeave(), loadMySchedule(), homeTiles.loadOrder(myUserId)];
       const [{ data: profile }] = await Promise.all([
         typeof getMyProfile === 'function'
           ? getMyProfile().then(data => ({ data }))
@@ -556,14 +568,10 @@
       const firstName = myName ? myName.split(' ')[0] : '';
       loadDailyGreeting(firstName);
 
-      // Opening the feed marks the tags on its posts as seen, so they leave Needs attention too.
-      companyFeed = homeFeed({
-        myUserId,
-        isAdmin: myRole === 'admin',
-        onTagsSeen: (postIds) => attentionSeen(document.getElementById('action-items'), i => postIds.includes(i.postId), showActionItems),
-      });
+      // A reply in the feed takes its tag off the tile, and a reply on the tile shows in the feed.
+      companyFeed = homeFeed({ myUserId, isAdmin: myRole === 'admin', onRead: () => loadTags() });
       cards.unshift(renderQuickNav(myRole));
-      cards.push(teUrgent.strip(), loadWaitingOnUs(myUserId, myRole), loadActionItems(), companyFeed.showLatest());
+      cards.push(teUrgent.strip(), loadWaitingOnUs(myUserId, myRole), loadActionItems(), companyFeed.showLatest(), loadJsOnce('/js/my-link.js?v=6', () => typeof loadMyLink === 'function').then(() => loadMyLink()));
       const loaded = settle(cards);
       homeTiles.whenOpened('feed', companyFeed.open);
       homeTiles.back(loaded);
@@ -573,6 +581,8 @@
         always: async () => {
           if (await refreshClockButton()) return false; // no signal: leave everything as it is
           loadWaitingOnUs(myUserId, myRole, keep);
+          beforeYouLeave().catch(() => {});
+          loadTags();
           return true;
         },
         tiles: {

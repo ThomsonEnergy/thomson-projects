@@ -120,6 +120,7 @@ async function requireLogin() {
       }
       showPolicyUpdateBanner();
     }
+    resumeHeldClockOut(session.user.id).catch(err => console.error('Held clock-out:', err));
   }
 
   return session;
@@ -1280,42 +1281,45 @@ function ensureDarkOverlayStyles() {
 // onDelete(index) adds a Delete button: it resolves once the photo is gone, the viewer then
 // drops that entry from urls and captions and the caller drops it from its own list.
 // canDelete(index) (optional) returning false hides Delete for that photo.
+// Zoom (wheel, double click, pinch, drag) is js/photo-zoom.js, loaded when a photo is first opened.
 function openPhotoLightbox(urls, startIndex = 0, opts = null) {
   let index = startIndex;
+  let zoom = null; // stays null if photo-zoom.js cannot be fetched (no signal): the viewer works without it
   ensureDarkOverlayStyles();
   const overlay = document.createElement('div');
   overlay.className = 'te-dark-overlay';
   overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.92); z-index:300; display:flex; align-items:center; justify-content:center; touch-action:pan-y pinch-zoom;';
-  const navBtnStyle = 'position:absolute; top:50%; transform:translateY(-50%); background:rgba(255,255,255,0.1); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:20px; cursor:pointer;';
+  const btnStyle = 'position:absolute; padding:0; justify-content:center; background:rgba(51,65,85,0.8); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:22px; cursor:pointer;';
+  const navBtnStyle = `${btnStyle} top:50%; transform:translateY(-50%);`;
 
   function close() {
     overlay.remove();
     if (opts && opts.onClose) opts.onClose();
   }
+  const step = (by) => { if (urls.length > 1) { index = (index + by + urls.length) % urls.length; render(); } };
 
   function render() {
     const editable = opts && (opts.onRename || opts.onMarkup || opts.onDelete || opts.onPostToFeed);
     const canDel = !!(opts && opts.onDelete && (!opts.canDelete || opts.canDelete(index)));
+    // the photo comes first, so the buttons stay on top of it when it is zoomed
     overlay.innerHTML = `
-      <button type="button" id="lb-close" aria-label="Close" style="position:absolute; top:calc(env(safe-area-inset-top, 0px) + 12px); right:12px; background:rgba(255,255,255,0.1); color:#fff; border:none; width:44px; height:44px; border-radius:50%; font-size:24px; cursor:pointer;">&times;</button>
-      ${urls.length > 1 ? `<button type="button" id="lb-prev" style="${navBtnStyle} left:16px;">&larr;</button>` : ''}
       <img src="${escapeHtml(urls[index])}" draggable="false" style="max-width:88vw; max-height:${editable ? '74vh' : '85vh'}; object-fit:contain; border-radius:8px; user-select:none; -webkit-user-drag:none;${editable ? ' margin-bottom:60px;' : ''}" />
-      ${urls.length > 1 ? `<button type="button" id="lb-next" style="${navBtnStyle} right:16px;">&rarr;</button>` : ''}
-      ${urls.length > 1 ? `<div style="position:absolute; bottom:${editable ? '70px' : '20px'}; left:0; right:0; text-align:center; color:#fff; font-size:13px;">${index + 1} / ${urls.length}</div>` : ''}
+      <button type="button" id="lb-close" aria-label="Close" style="${btnStyle} top:calc(env(safe-area-inset-top, 0px) + 12px); right:12px;">&times;</button>
+      ${urls.length > 1 ? `<button type="button" data-step="-1" style="${navBtnStyle} left:16px;">&larr;</button>
+      <button type="button" data-step="1" style="${navBtnStyle} right:16px;">&rarr;</button>
+      <div style="position:absolute; bottom:${editable ? '70px' : '20px'}; left:0; right:0; text-align:center; color:#fff; font-size:13px; text-shadow:0 0 4px #000; pointer-events:none;">${index + 1} / ${urls.length}</div>` : ''}
       ${editable ? `
-        <div style="position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; width:min(560px, 92vw);">
+        <div style="position:absolute; bottom:14px; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:flex-end; width:min(560px, 92vw); white-space:nowrap;">
           ${opts.onRename ? `<input id="lb-name" placeholder="Name this photo..." value="${escapeHtml((opts.captions && opts.captions[index]) || '')}" style="flex:1; min-width:150px; margin:0;" />` : '<span style="flex:1;"></span>'}
-          ${opts.onPostToFeed ? `<button type="button" class="secondary" id="lb-post" style="white-space:nowrap;">Post to feed</button>` : ''}
-          ${opts.onMarkup ? `<button type="button" id="lb-markup" style="white-space:nowrap;">Mark up</button>` : ''}
-          ${canDel ? `<span id="lb-del-wrap" style="display:flex; gap:6px; align-items:center;"><button type="button" class="secondary" id="lb-delete" style="white-space:nowrap;">Delete</button></span>` : ''}
+          ${opts.onPostToFeed ? `<button type="button" class="secondary" id="lb-post">Post to feed</button>` : ''}
+          ${opts.onMarkup ? `<button type="button" id="lb-markup">Mark up</button>` : ''}
+          ${canDel ? `<span id="lb-del-wrap" style="display:flex; gap:6px; align-items:center;"><button type="button" class="secondary" id="lb-delete">Delete</button></span>` : ''}
         </div>
         <div id="lb-msg" style="position:absolute; top:calc(env(safe-area-inset-top, 0px) + 64px); left:16px; right:16px; text-align:center; color:#fca5a5; font-size:13px;"></div>` : ''}
     `;
+    zoom?.photo();
     overlay.querySelector('#lb-close').addEventListener('click', close);
-    if (urls.length > 1) {
-      overlay.querySelector('#lb-prev').addEventListener('click', (e) => { e.stopPropagation(); index = (index - 1 + urls.length) % urls.length; render(); });
-      overlay.querySelector('#lb-next').addEventListener('click', (e) => { e.stopPropagation(); index = (index + 1) % urls.length; render(); });
-    }
+    overlay.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); step(+b.dataset.step); }));
     const nameEl = overlay.querySelector('#lb-name');
     if (nameEl) {
       nameEl.addEventListener('change', async () => {
@@ -1344,7 +1348,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
       deleteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const wrap = overlay.querySelector('#lb-del-wrap');
-        wrap.innerHTML = `<span style="color:#fff; font-size:13px; white-space:nowrap;">Really delete?</span><button type="button" class="danger" id="lb-del-yes">Yes</button><button type="button" class="secondary" id="lb-del-no">No</button>`;
+        wrap.innerHTML = `<span style="color:#fff; font-size:13px; text-shadow:0 0 4px #000;">Really delete?</span><button type="button" class="danger" id="lb-del-yes">Yes</button><button type="button" class="secondary" id="lb-del-no">No</button>`;
         const yesBtn = wrap.querySelector('#lb-del-yes');
         const noBtn = wrap.querySelector('#lb-del-no');
         noBtn.addEventListener('click', (ev) => { ev.stopPropagation(); render(); });
@@ -1380,24 +1384,25 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
     if (downX === null) return;
     const dx = e.clientX - downX, dy = e.clientY - downY;
     downX = null;
-    const zoomed = window.visualViewport && window.visualViewport.scale > 1.01;
-    if (urls.length > 1 && !zoomed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
-      index = dx < 0 ? (index + 1) % urls.length : (index - 1 + urls.length) % urls.length;
-      render();
-    }
+    const zoomed = zoom?.used() || (window.visualViewport && window.visualViewport.scale > 1.01);
+    if (!zoomed && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
   });
   overlay.addEventListener('pointercancel', () => { downX = null; moved = true; });
-  overlay.addEventListener('click', (e) => { if (e.target === overlay && !moved) close(); });
+  overlay.addEventListener('click', (e) => { if (e.target === overlay && !moved && !zoom?.used()) close(); });
   document.addEventListener('keydown', function onKey(e) {
     if (!document.body.contains(overlay)) { document.removeEventListener('keydown', onKey); return; }
     if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
     if (document.querySelector('.photo-markup-overlay, .feed-photo-post-overlay')) return; // markup editor or post form is on top
     if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
-    else if (e.key === 'ArrowLeft' && urls.length > 1) { index = (index - 1 + urls.length) % urls.length; render(); }
-    else if (e.key === 'ArrowRight' && urls.length > 1) { index = (index + 1) % urls.length; render(); }
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
   });
   render();
   document.body.appendChild(overlay);
+  loadJsOnce('/js/photo-zoom.js?v=1', () => typeof wirePhotoZoom === 'function').then(() => {
+    zoom = wirePhotoZoom(overlay);
+    zoom.photo();
+  }).catch(() => {});
 }
 
 // Draw-on-a-photo editor: freehand pen, arrow, box and text in a few
@@ -2931,18 +2936,12 @@ async function onMessagesPanelClick(e) {
 function loadNotificationBell() {
   if (window.__notifLoaded || !document.querySelector('.topbar-right')) return;
   window.__notifLoaded = true;
-  loadJsOnce('/js/notifications.js?v=22', () => false).catch(() => {});
+  loadJsOnce('/js/notifications.js?v=25', () => false).catch(() => {});
 }
 
-// Floating "Ask AI" widget - piggybacks on renderMainNav() so it shows up
-// on every page that renders the topbar (i.e. every authenticated page)
-// without needing to be wired in individually. Backed by the ai-chat
-// Netlify function, which can query the live database (read-only, scoped
-// to whatever this logged-in staff member is allowed to see) to answer
-// with real numbers instead of guessing.
 // Item 77: run an innerHTML redraw and keep each scrolling column where it was.
 function keepColumnScroll(root, redraw) {
-  const sel = '.page-col, .job-side, .job-tab-main, .job-activity-sidebar';
+  const sel = '.page-col, .job-col, .job-tab-main, .job-activity-sidebar';
   const before = root ? [...root.querySelectorAll(sel)].map((el) => [el.className, el.scrollTop]) : [];
   redraw();
   if (!before.length) return;
@@ -3096,6 +3095,8 @@ function applyAiName(wrap, name) {
   const input = wrap.querySelector('#ai-chat-input'); if (input) input.placeholder = `Ask ${name} about a job, quote, stock...`;
 }
 
+// Floating "Ask AI" widget, on every page with the top bar (renderMainNav). The ai-chat function
+// answers from the live database, read-only, as far as this person may see.
 function renderAIChatWidget() {
   if (document.getElementById('ai-chat-widget')) return;
   _aiChatHistory = _aiChatLoadHistory();
@@ -3131,6 +3132,7 @@ function renderAIChatWidget() {
   const messagesEl = wrap.querySelector('#ai-chat-messages');
   const input = wrap.querySelector('#ai-chat-input');
   const sendBtn = wrap.querySelector('#ai-chat-send');
+  let asking = false; // one question at a time, however it was sent
 
   function renderMessages() {
     if (!_aiChatHistory.length) {
@@ -3141,7 +3143,8 @@ function renderAIChatWidget() {
       <div style="display:flex; ${m.role === 'user' ? 'justify-content:flex-end;' : 'justify-content:flex-start;'} margin-bottom:8px;">
         <div style="max-width:85%; padding:8px 11px; border-radius:10px; white-space:pre-wrap; ${m.role === 'user' ? 'background:var(--accent); color:#fff;' : 'background:var(--surface-2); border:1px solid var(--border);'}">${escapeHtml(m.content)}</div>
       </div>
-      ${(m.proposals || []).map((p, pi) => aiProposalCardHtml(p, mi, pi)).join('')}`).join('');
+      ${(m.proposals || []).map((p, pi) => aiProposalCardHtml(p, mi, pi)).join('')}`).join('')
+      + (asking ? '<div class="subtitle" style="margin-top:2px;">Thinking...</div>' : '');
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
   renderMessages();
@@ -3151,8 +3154,14 @@ function renderAIChatWidget() {
     if (show) { renderMessages(); input.focus(); }
   }
   wrap.querySelector('#ai-chat-toggle').addEventListener('click', () => togglePanel(!panel.classList.contains('open')));
-  // Lets a page ask the assistant something with one tap (the Ops page's "Ask the manager" buttons).
-  window.askAssistant = (text) => { togglePanel(true); input.value = text; send(); };
+  // Lets a page ask with one tap (the Ops page's "Ask the manager" buttons). While an answer is
+  // on its way the question waits in the box, unless something is typed there.
+  window.askAssistant = (text) => {
+    togglePanel(true);
+    if (!asking) { ask(text); return; }
+    if (!input.value.trim()) input.value = text;
+    showToast('Still answering the last question.');
+  };
   wrap.querySelector('#ai-chat-close').addEventListener('click', () => togglePanel(false));
   wrap.querySelector('#ai-chat-clear').addEventListener('click', () => {
     _aiChatHistory = [];
@@ -3160,17 +3169,18 @@ function renderAIChatWidget() {
     renderMessages();
   });
 
-  async function send() {
+  function send() {
     const text = input.value.trim();
-    if (!text) return;
+    if (!text || asking) return;
     input.value = '';
+    ask(text);
+  }
+  async function ask(text) {
+    asking = true;
+    sendBtn.disabled = true;
     _aiChatHistory.push({ role: 'user', content: text });
     renderMessages();
     _aiChatSaveHistory();
-
-    sendBtn.disabled = true;
-    messagesEl.insertAdjacentHTML('beforeend', `<div id="ai-chat-thinking" class="subtitle" style="margin-top:2px;">Thinking...</div>`);
-    messagesEl.scrollTop = messagesEl.scrollHeight;
     try {
       const { data: { session } } = await supabaseClient.auth.getSession();
       const startRes = await fetch('/.netlify/functions/ai-chat', {
@@ -3181,10 +3191,8 @@ function renderAIChatWidget() {
       const startData = await startRes.json();
       if (!startRes.ok || !startData.ok) throw new Error(startData.error || 'Something went wrong.');
 
-      // The real answer runs in the background - a deep lookup (search the
-      // knowledge base, dig into a specific document, maybe check live
-      // data too) is several chained calls and was timing out held open as
-      // one request. Poll for the result instead.
+      // The answer runs in the background (a deep lookup is several chained
+      // calls, too long for one request): poll for it.
       let answer = null, proposals = [];
       for (let i = 0; i < 60 && answer === null; i++) {
         await new Promise((r) => setTimeout(r, 1500));
@@ -3203,6 +3211,7 @@ function renderAIChatWidget() {
     } catch (err) {
       _aiChatHistory.push({ role: 'assistant', content: `Sorry, couldn't get an answer - ${err.message}` });
     }
+    asking = false;
     sendBtn.disabled = false;
     renderMessages();
     _aiChatSaveHistory();
@@ -3411,6 +3420,7 @@ function splitAtSydneyMidnight(clockInIso, clockOutIso) {
 // reported on their own). staffId = one person; omit it for everyone the
 // caller's role is allowed to see. Returns { overlaps: [{ a, b, date, staffId }],
 // stale: [entry] } with entries as { id, staff_id, clock_in, clock_out, projects }.
+const STALE_SHIFT_MS = 16 * 3600000; // still clocked in after this long is a forgotten clock-out
 async function findTimesheetProblems({ staffId = null, days = 45 } = {}) {
   const since = new Date(Date.now() - days * 86400000).toISOString();
   let q = supabaseClient.from('time_entries')
@@ -3420,11 +3430,10 @@ async function findTimesheetProblems({ staffId = null, days = 45 } = {}) {
   if (staffId) q = q.eq('staff_id', staffId);
   const { data } = await q;
   const now = Date.now();
-  const STALE_MS = 16 * 3600000;
   const entries = data || [];
-  const stale = entries.filter(e => !e.clock_out && now - new Date(e.clock_in).getTime() > STALE_MS);
+  const stale = entries.filter(e => !e.clock_out && now - new Date(e.clock_in).getTime() > STALE_SHIFT_MS);
   const live = entries
-    .filter(e => e.clock_out || now - new Date(e.clock_in).getTime() <= STALE_MS)
+    .filter(e => e.clock_out || now - new Date(e.clock_in).getTime() <= STALE_SHIFT_MS)
     .map(e => ({ e, start: new Date(e.clock_in).getTime(), end: e.clock_out ? new Date(e.clock_out).getTime() : now }));
   const byStaff = {};
   live.forEach(x => { (byStaff[x.e.staff_id] = byStaff[x.e.staff_id] || []).push(x); });
@@ -3490,6 +3499,15 @@ async function insertTimeEntriesOnce(staffId, rows) {
   return { error: error || null };
 }
 
+// Over 12 hours for a day asks "Is that right?" before a finish time is saved (js/long-day-check.js, item
+// 200). True to save, false to go back. If that file is not here in 5 seconds the save carries on.
+async function longDayOk(check) {
+  try {
+    await Promise.race([loadJsOnce('/js/long-day-check.js?v=1', () => typeof askLongDay === 'function'), new Promise((_, no) => setTimeout(no, 5000, new Error('slow')))]);
+    return await askLongDay(check);
+  } catch (err) { console.error('The 12 hour check did not run:', err); return true; }
+}
+
 async function clockOutActiveEntry(entry, opts = {}) {
   const clockOutIso = opts.clockOutIso || new Date().toISOString();
   const carryFields = opts.carryFields || {};
@@ -3521,10 +3539,13 @@ async function clockOutActiveEntry(entry, opts = {}) {
 // Home) - confirms which stage(s) the time counts against, lets them
 // nudge the rounded punch time, captures the mandatory break if they've
 // worked more than 6 hours today (or why it wasn't taken - asked once
-// per Sydney calendar day, not every single clock-out), and finishes
-// with real "before you go" actions: log a site photo, jot a note (with
-// an optional signature), or head to the job.
+// per Sydney calendar day, not every single clock-out). Then the sign-off
+// (item 218, js/job-wrapup.js): the one person asked "How's the job?"
+// cannot clock out until photos, the site report and the tasks due are done
+// or have a reason. Everyone else gets "Before you go", a photo box.
+
 // The waterfall sliders for a split (js/split-sliders.js), loaded the first time a split is shown.
+const loadSiteSwap = () => loadJsOnce('/js/site-swap.js?v=2', () => !!window.siteSwap);
 const loadSplitSliders = () => loadJsOnce('/js/split-sliders.js?v=2', () => typeof mountSplitSliders === 'function');
 
 // `entry` needs id/staff_id/project_id/cost_centre_id/
@@ -3532,7 +3553,11 @@ const loadSplitSliders = () => loadJsOnce('/js/split-sliders.js?v=2', () => type
 // given) once the clock-out has actually saved. `opts.switchTo`
 // ({projectId, label}), when given, clocks straight into that job once
 // this clock-out (and its before-you-go step) is done - see
-// openJobSwitchModal.
+// openJobSwitchModal. Several jobs at one site (js/site-swap.js, item 219):
+// the sign-off, Before you go and LAHA are asked once for each job worked
+// there, and step 1 asks about the ones nobody swapped to. `opts.held` is a
+// clock-out left part way (resumeHeldClockOut): it goes straight to the sign-off
+// with the clock-out time and the answers it was left with.
 async function openClockOutModal(entry, onDone, opts = {}) {
   // Overlay first, before any await, so a second tap on poor signal lands
   // on it instead of stacking a second modal.
@@ -3543,18 +3568,32 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   overlay.innerHTML = `<div class="card" style="max-width:460px; width:100%;"><p class="subtitle">Loading...</p></div>`;
   document.body.appendChild(overlay);
 
-  let project = null, centres = [], recentEntries = [], loadError = null;
+  const jobColumns = 'id, name, job_number, quote_number, laha_approved, proposal_template';
+  let project = null, centres = [], recentEntries = [], runRows = [], loadError = null;
+  let site = null, siteJobs = []; // the other jobs at this site; a clock-out never waits on them being readable
   let chosenCentres = (entry.selected_cost_centre_ids && entry.selected_cost_centre_ids.length)
     ? entry.selected_cost_centre_ids.slice()
     : (entry.cost_centre_id ? [entry.cost_centre_id] : []);
   let splitPercentages = [];
   try {
-    await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftRunRows === 'function');
+    const noSite = (err) => console.error('Other jobs at this site:', err);
+    // The person's time since yesterday (a wide UTC window, matched on the Sydney date below), read alongside the rest
+    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
+    const recentRead = supabaseClient.from('time_entries').select('id, project_id, activity, clock_in, clock_out, break_taken, stayed_overnight')
+      .eq('staff_id', entry.staff_id).gte('clock_in', windowStart.toISOString()).then(r => r);
+    // a clock-out left part way, if nothing has reopened it yet: its time and answers are the ones that count
+    const heldRead = opts.held ? null : supabaseClient.from('clock_out_holds').select('out_at, answers').eq('time_entry_id', entry.id).maybeSingle().then(r => r);
+    await Promise.all([
+      loadJsOnce('/js/clock-activity.js?v=3', () => typeof shiftRunRows === 'function'),
+      loadSiteSwap().catch(noSite),
+    ]);
     if (entry.project_id) {
-      const [{ data: proj, error: projErr }, { data: cc, error: ccErr }] = await Promise.all([
-        supabaseClient.from('projects').select('id, name, job_number, quote_number, laha_approved, pipeline_stage, ccew_file_path, ccew_not_required_reason, proposal_template').eq('id', entry.project_id).maybeSingle(),
+      const [{ data: proj, error: projErr }, { data: cc, error: ccErr }, atSite] = await Promise.all([
+        supabaseClient.from('projects').select(jobColumns).eq('id', entry.project_id).maybeSingle(),
         supabaseClient.from('cost_centres').select('id, name, variation_entry_id').eq('project_id', entry.project_id).order('sort_order'),
+        window.siteSwap ? siteSwap.jobsAt(entry.project_id).catch(noSite) : null,
       ]);
+      siteJobs = atSite || [];
       loadError = projErr || ccErr || null;
       project = proj;
       // A variation is a stage here too, but only while there is still work to do on it (see My Day);
@@ -3571,17 +3610,18 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       centres = usable.map((c, i) => ({ id: c.id, name: c.name, number: costCentreNumber(proj ? proj.job_number : null, i + 1) }));
     }
 
-    // Has today's mandatory break already been answered against another
-    // entry today? Generous UTC window, exact Sydney-date match in JS -
-    // same pattern used server-side for day banding.
-    const windowStart = new Date(); windowStart.setUTCDate(windowStart.getUTCDate() - 1);
-    const { data: recent, error: recentErr } = await supabaseClient
-      .from('time_entries')
-      .select('id, project_id, clock_in, clock_out, break_taken, stayed_overnight')
-      .eq('staff_id', entry.staff_id)
-      .gte('clock_in', windowStart.toISOString());
+    const { data: recent, error: recentErr } = await recentRead;
     if (recentErr) loadError = recentErr;
+    const { data: held, error: heldErr } = (await heldRead) || {};
+    if (heldErr) loadError = heldErr;
+    if (held) opts = { ...opts, held };
     recentEntries = recent || [];
+    runRows = shiftRunRows(entry, recentEntries); // Packing, Travelling and On site pieces (item 141) are one run
+    if (siteJobs.length && project && !loadError) {
+      site = await siteSwap.clockOut({
+        entry, project, jobs: siteJobs, columns: jobColumns, recentEntries, runRows, switchToId: opts.switchTo && opts.switchTo.projectId,
+      }).catch(noSite) || null;
+    }
   } catch (e) {
     loadError = e;
   }
@@ -3593,16 +3633,14 @@ async function openClockOutModal(entry, onDone, opts = {}) {
   const todayKey = sydneyDateKey(new Date());
   const todaysEntries = (recentEntries || []).filter(r => sydneyDateKey(new Date(r.clock_in)) === todayKey);
   const breakAlreadyLogged = todaysEntries.some(r => r.break_taken !== null && r.break_taken !== undefined);
-  // Overnight-stay is asked once per (day, job) - a mobilisation job
-  // usually runs several consecutive days, so this only needs answering
-  // once per day even if it's clocked in and out of more than once.
-  const lahaAlreadyLogged = todaysEntries.some(r => r.project_id === entry.project_id && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
+  // The overnight stay is asked once a day for each job, however often it is clocked in and out of.
+  const lahaAlreadyLogged = (jobId) => todaysEntries.some(r => r.project_id === jobId && r.stayed_overnight !== null && r.stayed_overnight !== undefined);
+  // The jobs the questions are about: this one, then any others worked at this site since the last clock-out
+  const jobsWorked = () => [...(project && !(site && site.allMoved()) ? [project] : []), ...(site ? site.others() : [])];
 
-  // Packing, Travelling and On site pieces (item 141) are one run for the break question.
-  const runRows = shiftRunRows(entry, recentEntries);
   const runStartIso = runRows.length ? runRows[0].clock_in : entry.clock_in;
 
-  const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', stayedOvernight: null, markedComplete: false };
+  const state = { outIso: roundToQuarterHour(new Date()).toISOString(), breakTaken: null, breakStart: '', breakMinutes: 30, breakSkipReason: '', nights: {}, signedOff: [], results: null }; // nights: job id -> stayed overnight. signedOff: the jobs this person signed off
 
   function pad(n) { return String(n).padStart(2, '0'); }
   function timePartLocal(d) { return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
@@ -3615,7 +3653,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     return timePartLocal(roundToQuarterHour(new Date((inD.getTime() + outD.getTime()) / 2)));
   }
   function totalMinutesForSplit() {
-    const mins = Math.round((new Date(state.outIso) - new Date(entry.clock_in)) / 60000);
+    const mins = Math.round((new Date(state.outIso) - new Date(entry.clock_in)) / 60000) - (site ? site.takenFromLast(state.outIso) : 0);
     return mins > 0 ? mins : 0;
   }
 
@@ -3633,6 +3671,7 @@ async function openClockOutModal(entry, onDone, opts = {}) {
             </button>`).join('')}</div>
         ` : ''}
         <div id="cko-split-section" style="display:none; margin-top:10px;"></div>
+        <div id="cko-site"></div>
         <label>Clock-out time</label>
         <input type="time" id="cko-time" value="${timePartLocal(outDate)}" />
         <p class="subtitle" style="margin:4px 0 0;">Rounded to the nearest 15 minutes - adjust if that's not quite right.</p>
@@ -3660,9 +3699,10 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       const combined = new Date(outDate);
       if (!isNaN(hh)) combined.setHours(hh, mm || 0, 0, 0);
       state.outIso = combined.toISOString();
+      drawSite();
       refreshClockOutSplit();
     });
-    overlay.querySelector('#cko-cancel-btn').addEventListener('click', () => overlay.remove());
+    overlay.querySelector('#cko-cancel-btn').addEventListener('click', () => { overlay.remove(); if (isHeld) letGo(); });
     overlay.querySelector('#cko-next-btn').addEventListener('click', () => {
       const msg = overlay.querySelector('#cko-msg');
       if (centres.length && !chosenCentres.length) { msg.innerHTML = `<div class="error-box">Pick at least one stage this time counts against.</div>`; return; }
@@ -3674,13 +3714,22 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       combined.setHours(hh, mm, 0, 0);
       if (combined <= new Date(entry.clock_in)) { msg.innerHTML = `<div class="error-box">Clock-out must be after your clock-in time.</div>`; return; }
       state.outIso = combined.toISOString();
+      const siteProblem = site ? site.problem(state.outIso) : '';
+      if (siteProblem) { msg.innerHTML = `<div class="error-box">${escapeHtml(siteProblem)}</div>`; return; }
+      state.nights = {};
       // Only worth asking about a break when this shift runs past 6 hours: a shorter one does not
       // need one, and the break sits on one row and comes off its paid hours (bug M1).
       const shiftHours = (combined - new Date(runStartIso)) / 3600000;
       if (breakAlreadyLogged || shiftHours <= 6) proceedAfterBreak(); else renderStep2();
     });
 
+    drawSite();
     refreshClockOutSplit();
+  }
+
+  // "Did you also work on these here today?": what they take comes off the stages' own split
+  function drawSite() {
+    if (site) site.draw(overlay.querySelector('#cko-site'), state.outIso, refreshClockOutSplit);
   }
 
   // Splits the shift across the ticked stages right here (js/split-sliders.js).
@@ -3744,13 +3793,13 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       state.breakTaken = false;
       overlay.querySelector('#cko-break-no').style.borderColor = 'var(--accent)';
       overlay.querySelector('#cko-break-yes').style.borderColor = '';
-      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" />`;
+      detailEl.innerHTML = `<label style="margin-top:0">Why not?</label><input id="cko-break-reason" placeholder="e.g. too busy on site" value="${escapeHtml(state.breakSkipReason)}" />`;
     });
     // Back forgets the default answer below: a shift shortened to 6 hours or less on step 1 is never
     // asked again, and must not carry a break it was never asked about.
     overlay.querySelector('#cko-back-btn').addEventListener('click', () => { state.breakTaken = null; state.breakStart = ''; renderStep1(); });
-    // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap.
-    if (state.breakTaken !== false) overlay.querySelector('#cko-break-yes').click();
+    // The default answer is yes, 30 minutes, so Continue works straight away; No is one tap (and stays picked after "Change the times").
+    overlay.querySelector(state.breakTaken === false ? '#cko-break-no' : '#cko-break-yes').click();
     overlay.querySelector('#cko-break-continue-btn').addEventListener('click', () => {
       const msg = overlay.querySelector('#cko-msg');
       if (state.breakTaken === null) { msg.innerHTML = `<div class="error-box">Let us know if you took a break.</div>`; return; }
@@ -3768,31 +3817,128 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     });
   }
 
-  // Break's been asked (or didn't need to be) - LAHA is the last
-  // question before actually clocking out, only for a job approved for
-  // it and not already answered today.
+  // LAHA is the last question before clocking out: only for a job approved for it, once a day.
   function proceedAfterBreak() {
-    if (project && project.laha_approved && !lahaAlreadyLogged) renderStepLaha(); else finalizeClockOut();
+    const ask = jobsWorked().find(j => j.laha_approved && state.nights[j.id] === undefined && !lahaAlreadyLogged(j.id));
+    if (ask) renderStepLaha(ask); else signOffFirst();
   }
 
-  function renderStepLaha() {
+  function renderStepLaha(job) {
     overlay.innerHTML = `
       <div class="card" style="max-width:460px; width:100%; max-height:85vh; overflow-y:auto;">
         <h2>Staying overnight?</h2>
-        <p class="subtitle" style="margin-bottom:12px;">${escapeHtml(projectRef(project))} is approved for LAHA (living-away-from-home allowance). Did you stay overnight away from home for it?</p>
+        <p class="subtitle" style="margin-bottom:12px;">${escapeHtml(projectRef(job))} is approved for LAHA (living-away-from-home allowance). Did you stay overnight away from home for it?</p>
         <div style="display:flex; gap:10px;">
           <button type="button" id="cko-laha-yes" style="flex:1;">Yes</button>
           <button type="button" class="secondary" id="cko-laha-no" style="flex:1;">No</button>
         </div>
         <div id="cko-msg"></div>
       </div>`;
-    overlay.querySelector('#cko-laha-yes').addEventListener('click', () => { state.stayedOvernight = true; finalizeClockOut(); });
-    overlay.querySelector('#cko-laha-no').addEventListener('click', () => { state.stayedOvernight = false; finalizeClockOut(); });
+    overlay.querySelector('#cko-laha-yes').addEventListener('click', () => { state.nights[job.id] = true; proceedAfterBreak(); });
+    overlay.querySelector('#cko-laha-no').addEventListener('click', () => { state.nights[job.id] = false; proceedAfterBreak(); });
+  }
+
+  // What went wrong, on the step that is showing
+  function stopWith(html) {
+    state.saving = false;
+    if (!overlay.querySelector('#cko-msg')) renderStep1();
+    overlay.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    overlay.querySelector('#cko-msg').innerHTML = html;
+  }
+
+  // The clock-out time first tapped, and every answer so far, kept with the shift (clock_out_holds), so
+  // closing the app loses nothing. It goes when the clock-out saves, or with Back to work.
+  let holding = Promise.resolve(), isHeld = !!opts.held, pickedUp = !!opts.held;
+  const signOff = { jobs: {}, ...((opts.held && opts.held.answers && opts.held.answers.signOff) || {}) };
+  function hold(movedOff = []) {
+    const { breakTaken, breakStart, breakMinutes, breakSkipReason, nights, longDayOkFor } = state;
+    const row = {
+      time_entry_id: entry.id, staff_id: entry.staff_id, out_at: state.outIso, moved_off: movedOff,
+      answers: JSON.parse(JSON.stringify({
+        signOff, chosenCentres, splitPercentages, breakTaken, breakStart, breakMinutes, breakSkipReason, nights, longDayOkFor,
+        switchTo: opts.switchTo || null, site: site ? site.picks() : null,
+      })),
+    };
+    if (!isHeld) lsSet(CLOCK_OUT_HELD, 1);
+    isHeld = true;
+    holding = holding.catch(() => {}).then(async () => {
+      const { error } = await supabaseClient.from('clock_out_holds').upsert(row, { onConflict: 'time_entry_id' });
+      if (error) throw error;
+    });
+    return holding;
+  }
+  // Back to work, or Cancel: they are still working, so nothing is kept. An answer still saving does not bring it back.
+  async function letGo() {
+    isHeld = null;
+    lsSet(CLOCK_OUT_HELD, 0);
+    await holding.catch(() => {});
+    const { error } = await supabaseClient.from('clock_out_holds').delete().eq('time_entry_id', entry.id);
+    if (error) console.error('Held clock-out not cleared:', error);
+  }
+  function pickUp(held) {
+    const a = held.answers || {};
+    state.outIso = held.out_at;
+    chosenCentres = (a.chosenCentres || chosenCentres).filter(id => centres.some(c => c.id === id));
+    splitPercentages = chosenCentres.length === (a.splitPercentages || []).length ? a.splitPercentages : [];
+    ['breakTaken', 'breakStart', 'breakMinutes', 'breakSkipReason', 'nights', 'longDayOkFor'].forEach(k => { if (a[k] !== undefined) state[k] = a[k]; });
+    if (site && a.site) site.restore(a.site);
+  }
+
+  // Complete is the checkpoint (item 218): each job this person answers for is signed off before the
+  // clock-out saves. The server says which (clock_out_signoffs), and refuses the clock-out without it.
+  async function signOffFirst() {
+    // One at a time: a second tap on Next, Yes, No or Continue would run this again (bug M14).
+    if (state.saving) return;
+    state.saving = true;
+    overlay.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const checking = overlay.querySelector('#cko-msg');
+    if (checking) checking.innerHTML = `<p class="subtitle">Checking...</p>`;
+    // asked once for each clock-out time; no goes back to step 1 with everything still picked
+    if (state.longDayOkFor !== state.outIso && !(await longDayOk({ staffId: entry.staff_id, added: [{ clock_in: entry.clock_in, clock_out: state.outIso }], replaced: [entry.id] }))) {
+      state.saving = false;
+      if (state.breakStart && state.breakStart === defaultBreakStart()) state.breakStart = ''; // not typed: worked out again for the new times
+      renderStep1();
+      overlay.querySelector('#cko-msg').innerHTML = LongDay.earlierHtml(entry);
+      return;
+    }
+    state.longDayOkFor = state.outIso;
+
+    const day = sydneyDateKey(new Date(entry.clock_in));
+    const movedOff = site && site.allMoved() ? [entry.project_id] : []; // no time stays on this job: nothing to sign off
+    const toSignOff = async () => {
+      const { data, error } = await supabaseClient.rpc('clock_out_signoffs', { p_entry_id: entry.id, p_also: site ? site.ticked().map(j => j.id) : [] });
+      if (error) throw error;
+      return data.map(j => ({ id: j.project_id, job_number: j.job_number, name: j.name })).filter(j => !movedOff.includes(j.id));
+    };
+    let jobs = [];
+    try {
+      if (project) {
+        jobs = await toSignOff();
+      }
+      if (jobs.length || movedOff.length) await hold(movedOff);
+      if (jobs.length) await loadJobWrapup();
+    } catch (err) {
+      stopWith(`<div class="error-box">${escapeHtml(friendlyError(err))}</div>`);
+      return;
+    }
+    state.saving = false;
+    if (!jobs.length && pickedUp) { // nothing left to sign since it was left: never end the shift at an old time unasked
+      pickedUp = false;
+      renderStep1();
+      overlay.querySelector('#cko-msg').innerHTML = `<p class="subtitle" style="margin:12px 0 0;">You started clocking out at ${escapeHtml(clockSinceText(state.outIso))}. Check the time, then tap Next.</p>`;
+      return;
+    }
+    if (!jobs.length) { finalizeClockOut(); return; }
+    jobSignOff.run({
+      overlay, jobs, day, outIso: state.outIso, answers: signOff, resumed: pickedUp, next: opts.switchTo ? opts.switchTo.label : '',
+      left: async () => (await toSignOff()).map(j => j.id),
+      keep: async () => isHeld === null || hold(movedOff).catch(err => console.error('Clock-out answers not kept:', err)),
+      finish: (results) => { state.signedOff = jobs.map(j => j.id); state.results = results; return finalizeClockOut(); },
+      back: () => { overlay.remove(); return letGo(); },
+    });
   }
 
   async function finalizeClockOut() {
-    // One save at a time: a second tap on Next, Yes, No or Continue while the first is still
-    // writing would run these writes again (bug M14).
     if (state.saving) return;
     state.saving = true;
     overlay.querySelectorAll('button').forEach(b => { b.disabled = true; });
@@ -3817,11 +3963,12 @@ async function openClockOutModal(entry, onDone, opts = {}) {
         onceFields.break_skip_reason = state.breakSkipReason;
       }
     }
-    if (state.stayedOvernight !== null) {
-      onceFields.stayed_overnight = state.stayedOvernight;
+    if (project && state.nights[project.id] !== undefined) {
+      onceFields.stayed_overnight = state.nights[project.id];
     }
 
     const doingSplit = chosenCentres.length > 1 && splitPercentages.length === chosenCentres.length;
+    let resplit = null; // puts the stages' split right when the time for another job stayed here after all
     // checks the shift is still open; a break taken in an earlier piece of the run goes on that row
     let saveError = await beforeClockOutSave(entry, runRows, state, onceFields, chosenCentres);
 
@@ -3830,32 +3977,32 @@ async function openClockOutModal(entry, onDone, opts = {}) {
     } else if (!doingSplit) {
       const carryFields = {};
       if (chosenCentres.length === 1) { carryFields.cost_centre_id = chosenCentres[0]; carryFields.selected_cost_centre_ids = null; }
-      else { carryFields.cost_centre_id = null; carryFields.selected_cost_centre_ids = null; }
+      else { carryFields.cost_centre_id = null; carryFields.selected_cost_centre_ids = chosenCentres.length ? chosenCentres : null; } // two or more: other jobs at the site take all of it
       const { error } = await clockOutActiveEntry(entry, { clockOutIso: state.outIso, carryFields, onceFields });
       saveError = error;
     } else {
-      // Physically split today's segment across stages (sequential time
-      // ranges, same as the Timesheets split) - any portion carried past
-      // midnight keeps crediting all the ticked stages evenly rather than
-      // re-splitting again, since that combination is rare enough not to
-      // need its own slider.
+      // Split today's segment across stages, one time range after the other, same as Timesheets.
+      // Anything past midnight (rare) credits all the ticked stages evenly.
       const segments = splitAtSydneyMidnight(entry.clock_in, state.outIso);
       const splitCentres = centres.filter(c => chosenCentres.includes(c.id));
       const totalMin = Math.round((new Date(segments[0].clock_out) - new Date(segments[0].clock_in)) / 60000);
-      const rows = [];
-      let cursor = new Date(segments[0].clock_in);
-      splitCentres.forEach((c, i) => {
-        const isLast = i === splitCentres.length - 1;
-        const minutes = isLast ? totalMin - rows.reduce((s, r) => s + r.minutes, 0) : Math.round(totalMin * splitPercentages[i] / 100);
-        const segStart = new Date(cursor);
-        const segEnd = new Date(cursor.getTime() + minutes * 60000);
-        rows.push({ minutes, clock_in: segStart.toISOString(), clock_out: segEnd.toISOString(), cost_centre_id: c.id });
-        cursor = segEnd;
-      });
+      // what other jobs at the site take off the end is not the stages' to share: it sits on the last one until site.save
+      const later = Math.round((new Date(state.outIso) - new Date(segments[0].clock_out)) / 60000);
+      const taken = Math.max(0, (site ? site.takenFromLast(state.outIso) : 0) - later);
+      const cut = (shareMin) => {
+        let at = new Date(segments[0].clock_in).getTime(), left = totalMin;
+        return splitCentres.map((c, i) => {
+          const minutes = i === splitCentres.length - 1 ? left : Math.round(shareMin * splitPercentages[i] / 100);
+          left -= minutes;
+          return { minutes, clock_in: new Date(at).toISOString(), clock_out: new Date(at += minutes * 60000).toISOString(), cost_centre_id: c.id };
+        });
+      };
+      const rows = cut(totalMin - taken);
+      if (taken) resplit = () => Promise.all(cut(totalMin).map((r, i) => supabaseClient.from('time_entries').update({ clock_in: r.clock_in, clock_out: r.clock_out })
+        .eq('staff_id', entry.staff_id).eq('project_id', entry.project_id).eq('cost_centre_id', r.cost_centre_id).eq('clock_in', rows[i].clock_in)));
 
-      // The open entry becomes the first stage's segment (updated, never
-      // deleted: deleting an open entry fires sync_project_booked and can
-      // unbook the job, migration 20261023000000). The rest are inserted.
+      // The open entry becomes the first stage's segment (never deleted: that can unbook the job,
+      // migration 20261023000000). The rest are inserted.
       // The break sits on the longest segment so it always comes off in full (a short first segment
       // could not hold 30 minutes); the overnight flag stays on the first.
       const breakKeys = ['break_taken', 'break_start', 'break_minutes', 'break_skip_reason'];
@@ -3889,188 +4036,26 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       }
     }
 
+    if (saveError) { stopWith(`<div class="error-box">${escapeHtml(friendlyError(saveError))}</div>`); return; }
     state.saving = false;
-    if (saveError) {
-      overlay.querySelectorAll('button').forEach(b => { b.disabled = false; });
-      const msg = overlay.querySelector('#cko-msg');
-      if (msg) msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(saveError))}</div>`;
-      return;
+    lsSet(CLOCK_OUT_HELD, 0);
+    if (site && !(await site.save(overlay, state.outIso, state.nights)) && resplit) {
+      const failed = (await resplit()).find(r => r.error);
+      if (failed) showToast('The split between stages did not save. Check it in Timesheets.', { error: true, ms: 8000 });
     }
-    // Only asked for an actual job (not a quote/site-visit), and only
-    // while it's genuinely mid-install - once it's moved on to handover
-    // or beyond there's nothing left to ask about here.
-    if (project && project.job_number && ['job_booked', 'job_not_complete'].includes(project.pipeline_stage) && await clockOutAsksMe(project.id)) renderStepJobStatus();
-    else if (project) renderStep3();
-    else await finishAndMaybeSwitch();
+    toAsk = jobsWorked().filter(job => !state.signedOff.includes(job.id));
+    await askNextJob();
   }
 
-  // Who gets "How's the job?" (backlog item 33): the job's Thomson Energy site manager when
-  // they clocked in on it today, else the highest site rank on the job today (ties: first
-  // clock-in). Worked out on the server (clockout_asks_me, migration 20261121000000) because
-  // Staff cannot read each other's time entries. If that call fails, ask as before.
-  async function clockOutAsksMe(projectId) {
-    try {
-      const { data, error } = await supabaseClient.rpc('clockout_asks_me', { p_project_id: projectId });
-      if (error) throw error;
-      return data !== false;
-    } catch (err) {
-      console.error('clockout_asks_me failed, asking anyway:', err);
-      return true;
-    }
+  // Before you go, for each job this person did not sign off. After the last one, the Site reports.
+  let toAsk = [];
+  async function askNextJob() {
+    const job = toAsk.shift();
+    if (job) renderStep3(job); else await finishAndMaybeSwitch();
   }
 
-  // "Complete" moves the job on to Client Handover. "Not complete, back
-  // <next working day>" is the routine, no-note-needed case for an ordinary
-  // multi-day job - it auto-books the same person on the same job for
-  // the next working day (Sat/Sun roll to Mon) and flags (doesn't block)
-  // if that slot's already got something else on it, keeping the warning
-  // up until Continue. The quiet "Not finished, do not book me" link sets
-  // Job Not Complete with no booking, for the PM to schedule. This is
-  // separate from the Job Not Complete a PM can still set by hand from
-  // the pipeline board for something genuinely stuck.
-  function renderStepJobStatus() {
-    // Back-in day: the next working day, or any day in the next 7 (the window
-    // book_back_after_clockout allows), counted from today in Sydney so an
-    // edited earlier clock-out time never offers a day that has already gone.
-    const baseKey = [sydneyDateKey(new Date(state.outIso)), sydneyDateKey(new Date())].sort().pop();
-    const backOptions = [];
-    for (let i = 1; i <= 7; i++) { const d = new Date(`${baseKey}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + i); backOptions.push(sydneyDateKey(d)); }
-    let backKey = nextWorkingDayKey(baseKey);
-    if (!backOptions.includes(backKey)) backKey = backOptions[0];
-    let backLabel = dayKeyLabel(backKey);
-    overlay.innerHTML = `
-      <div class="card" style="max-width:460px; width:100%; max-height:85vh; overflow-y:auto;">
-        <h2>How's the job?</h2>
-        <p class="subtitle" style="margin-bottom:12px;">${escapeHtml(projectRef(project))}</p>
-        <div id="cko-job-status-buttons" style="display:flex; flex-direction:column; gap:10px;">
-          <button type="button" id="cko-job-complete">Complete</button>
-          <label for="cko-back-day" style="margin:4px 0 0; font-size:12px; font-weight:400;" class="subtitle">Not complete? Pick the day to come back</label>
-          <select id="cko-back-day" style="margin:0;">${backOptions.map(k => `<option value="${k}" ${k === backKey ? 'selected' : ''}>${escapeHtml(dayKeyLabel(k))}</option>`).join('')}</select>
-          <button type="button" class="secondary" id="cko-job-not-complete">Not complete, back ${backLabel}</button>
-        </div>
-        <a href="#" id="cko-job-no-book" class="link-quiet" style="display:block; text-align:center; font-size:13px; padding:10px; margin-top:6px;">Not finished, do not book me</a>
-        <div id="cko-job-status-msg" style="margin-top:10px;"></div>
-      </div>`;
-
-    overlay.querySelector('#cko-back-day').addEventListener('change', (e) => {
-      backKey = e.target.value;
-      backLabel = dayKeyLabel(backKey);
-      const b = overlay.querySelector('#cko-job-not-complete');
-      if (b) b.textContent = `Not complete, back ${backLabel}`;
-    });
-
-    // Only one of Complete / Not complete / do not book me may run at a time
-    const lockJobStatus = (on) => {
-      ['#cko-job-complete', '#cko-job-not-complete', '#cko-back-day'].forEach(s => { const b = overlay.querySelector(s); if (b) b.disabled = on; });
-      const l = overlay.querySelector('#cko-job-no-book');
-      if (l) { l.style.pointerEvents = on ? 'none' : ''; l.style.opacity = on ? '0.6' : ''; }
-    };
-    overlay.querySelector('#cko-job-complete').addEventListener('click', async (e) => {
-      lockJobStatus(true);
-      // The database may move it on from Client Handover by itself (nothing left to do, an invoice already raised: item 62).
-      const { data: moved, error: mvErr } = await supabaseClient.from('projects').update({ pipeline_stage: 'client_handover' }).eq('id', project.id).in('pipeline_stage', ['job_booked', 'job_not_complete']).select('id, pipeline_stage');
-      const statusMsg = overlay.querySelector('#cko-job-status-msg');
-      if (mvErr) {
-        statusMsg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(mvErr))}</div>`;
-        lockJobStatus(false);
-        return;
-      }
-      if (!moved || !moved.length) {
-        // Nothing moved (the job left Job Booked meanwhile): say so, don't log it as done.
-        statusMsg.innerHTML = `<div class="error-box">The job is no longer in Job Booked, so it was not moved to Client Handover. Your clock-out is saved, let your PM know.</div>`;
-        setTimeout(renderStep3, 3000);
-        return;
-      }
-      const landed = pipelineStageLabel(moved[0].pipeline_stage);
-      await logActivity('project', project.id, 'job_complete', `Marked complete at clock-out - now at ${landed}`);
-      state.markedComplete = true;
-      statusMsg.innerHTML = `<div class="success-box">Done. The job is now at ${escapeHtml(landed)}.</div>`;
-      setTimeout(renderStep3, 1500);
-    });
-
-    overlay.querySelector('#cko-job-not-complete').addEventListener('click', async () => {
-      const msgEl = overlay.querySelector('#cko-job-status-msg');
-      const btn = overlay.querySelector('#cko-job-not-complete');
-      const label = btn.textContent;
-      lockJobStatus(true);
-      btn.textContent = 'Booking...';
-      try {
-        const { error: ncErr } = await supabaseClient.from('projects').update({ pipeline_stage: 'job_not_complete' }).eq('id', project.id).in('pipeline_stage', ['job_booked', 'job_not_complete']);
-        if (ncErr) throw ncErr;
-
-        const { data: existingOnBackDay } = await supabaseClient
-          .from('schedule_assignments')
-          .select('id, project_id, block_type, start_time, end_time, note, projects(name, job_number)')
-          .eq('staff_id', entry.staff_id)
-          .eq('assignment_date', backKey);
-        // Grey "Not available" time (item 145) is not another job: it is said as itself when it falls in the 7 to 3 day booked here.
-        const greyOnBackDay = (existingOnBackDay || []).filter(a => a.block_type === SCHEDULE_AWAY && String(a.start_time).slice(0, 5) < '15:00' && String(a.end_time).slice(0, 5) > '07:00');
-        const doubleBooked = (existingOnBackDay || []).filter(a => a.project_id !== project.id && a.block_type !== SCHEDULE_AWAY);
-        let alreadyHere = (existingOnBackDay || []).some(a => a.project_id === project.id);
-
-        // Server function: Staff-role tradies cannot write schedule_assignments directly
-        let bookErr = null;
-        if (!alreadyHere) {
-          const { data: booked, error } = await supabaseClient.rpc('book_back_after_clockout', { p_project_id: project.id, p_date: backKey });
-          bookErr = error;
-          if (booked === 'already') alreadyHere = true;
-        }
-        if (bookErr) {
-          // Job is Not Complete either way; say plainly that the booking did not go in
-          await logActivity('project', project.id, 'job_not_complete', `Not complete at clock-out - could not book back in for ${backKey}, PM to schedule`);
-          overlay.querySelector('#cko-job-status-buttons').style.display = 'none';
-          overlay.querySelector('#cko-job-no-book').style.display = 'none';
-          msgEl.innerHTML = `<div class="error-box">Job marked Not complete, but you could not be booked back in for ${backLabel}. Let your PM know so they can book you.</div><button type="button" id="cko-job-status-continue" style="width:100%; margin-top:10px;">Continue</button>`;
-          overlay.querySelector('#cko-job-status-continue').addEventListener('click', renderStep3);
-          return;
-        }
-        await logActivity('project', project.id, 'job_not_complete', `Not complete at clock-out - ${alreadyHere ? 'already booked' : 'booked back in'} for ${backKey}`);
-
-        if (doubleBooked.length || greyOnBackDay.length) {
-          if (doubleBooked.length) await logActivity('project', project.id, 'schedule_conflict', `Also booked on ${backKey} against: ${doubleBooked.map(a => a.projects?.name || 'another job').join(', ')}`);
-          const others = doubleBooked.map(a => a.projects ? projectRef(a.projects) : 'another job').join(', ');
-          const said = [
-            doubleBooked.length ? `you're already booked that day on ${escapeHtml(others)} too` : '',
-            ...greyOnBackDay.map(g => `that day your Schedule says "${escapeHtml(scheduleAwayLabel(g))}"`),
-          ].filter(Boolean).join(', and ');
-          // Hide the choices: the booking is already in, nothing else to tap.
-          overlay.querySelector('#cko-job-status-buttons').style.display = 'none';
-          overlay.querySelector('#cko-job-no-book').style.display = 'none';
-          msgEl.innerHTML = `<div class="error-box">Heads up: you're booked back on this job for ${backLabel}, but ${said}. Let your PM know.</div><button type="button" id="cko-job-status-continue" style="width:100%; margin-top:10px;">Continue</button>`;
-          overlay.querySelector('#cko-job-status-continue').addEventListener('click', renderStep3);
-        } else {
-          renderStep3();
-        }
-      } catch (err) {
-        msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-        btn.textContent = label;
-        lockJobStatus(false);
-      }
-    });
-
-    // Not finished, but leave the booking to the PM: no schedule row.
-    // Does not set state.markedComplete, so no CCEW ask follows.
-    overlay.querySelector('#cko-job-no-book').addEventListener('click', async (e) => {
-      e.preventDefault();
-      const link = e.currentTarget;
-      const msgEl = overlay.querySelector('#cko-job-status-msg');
-      lockJobStatus(true);
-      try {
-        const { error: ncErr } = await supabaseClient.from('projects').update({ pipeline_stage: 'job_not_complete' }).eq('id', project.id).in('pipeline_stage', ['job_booked', 'job_not_complete']);
-        if (ncErr) throw ncErr;
-        await logActivity('project', project.id, 'job_not_complete', 'Not complete at clock-out - not rebooked, PM to schedule');
-        renderStep3();
-      } catch (err) {
-        msgEl.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-        lockJobStatus(false);
-      }
-    });
-  }
-
-  // Clocking out is done at this point - if this clock-out was part of a
-  // job switch (see openJobSwitchModal), this is where the new job's
-  // clock-in actually happens, so the gap between jobs is exactly however
-  // long the before-you-go step took, not zero and not backdated.
+  // Clocked out by now. On a job switch the new job's clock-in happens here, so the gap between
+  // jobs is however long the before-you-go step took.
   async function finishAndMaybeSwitch() {
     if (opts.switchTo) {
       const { error } = await supabaseClient.from('time_entries').insert({
@@ -4095,27 +4080,23 @@ async function openClockOutModal(entry, onDone, opts = {}) {
       }
     }
     overlay.remove();
+    if (state.results) {
+      const said = `Clocked out at ${clockSinceText(state.outIso)}. ${jobSignOff.resultWords(state.results, jobsWorked())}`;
+      if (opts.held) lsSet(CLOCK_OUT_SAID, said); else showToast(said, { ms: 6000 }); // a picked up one reloads the page, which says it then
+    }
     // The Site report (item 151): what I did, what I used, what is left (js/site-report.js). It is
     // asked before onDone, which on the job page moves to another page.
-    try { await loadSiteReport(); await maybeAskSiteReport(entry, project); } catch (e) { /* never blocks a clock-out */ }
+    for (const job of jobsWorked()) {
+      try { await loadSiteReport(); await maybeAskSiteReport({ ...entry, project_id: job.id, clock_in: site ? site.began(job.id) : entry.clock_in }, job, { signedOff: state.signedOff.includes(job.id) }); } catch (e) { /* never blocks a clock-out */ }
+    }
     if (onDone) await onDone();
   }
 
-  function renderStep3() {
-    // Only after Complete actually moved the job, and only while no CCEW
-    // (or not-required reason) is on file, same test as the job page.
-    const askCcew = state.markedComplete && project && project.job_number && !project.ccew_file_path && !project.ccew_not_required_reason;
+  function renderStep3(job) {
     overlay.innerHTML = `
       <div class="card" style="max-width:480px; width:100%; max-height:85vh; overflow-y:auto;">
         <h2>Before you go...</h2>
-        <p class="subtitle" style="margin-bottom:12px;">You're clocked out of ${escapeHtml(projectRef(project))}.${opts.switchTo ? ` Next up: ${escapeHtml(opts.switchTo.label)}.` : ''}</p>
-
-        ${askCcew ? `
-        <div id="cko-ccew-block" style="padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:10px;">
-          <label style="margin-top:0">CCEW (optional, while you have it in hand)</label>
-          <label class="btn secondary" style="width:100%; justify-content:center; margin:0; cursor:pointer;">&#128247; Take photo of the CCEW<input type="file" id="cko-ccew-file" accept="image/*" capture="environment" style="display:none;" /></label>
-          <div id="cko-ccew-msg"></div>
-        </div>` : ''}
+        <p class="subtitle" style="margin-bottom:12px;">You're clocked out of ${escapeHtml(projectRef(job))}.${opts.switchTo ? ` Next up: ${escapeHtml(opts.switchTo.label)}.` : ''}</p>
 
         <div style="padding:12px; background:var(--surface-2); border-radius:8px; margin-bottom:10px;">
           <label style="margin-top:0">Site photos</label>
@@ -4123,133 +4104,64 @@ async function openClockOutModal(entry, onDone, opts = {}) {
           <div id="cko-photo-msg"></div>
         </div>
 
-        <a href="/project.html?id=${project.id}" class="link-quiet" style="display:block; text-align:center; margin-bottom:10px; font-size:13px;">Go to job page</a>
-        <button type="button" id="cko-finish-btn" style="width:100%;">${opts.switchTo ? `Clock into ${escapeHtml(opts.switchTo.label)}` : 'Done'}</button>
+        ${toAsk.length ? '' : `<a href="/project.html?id=${job.id}" class="link-quiet" style="display:block; text-align:center; margin-bottom:10px; font-size:13px;">Go to job page</a>`}
+        <button type="button" id="cko-finish-btn" style="width:100%;">${toAsk.length ? `Next: J${toAsk[0].job_number}` : opts.switchTo ? `Clock into ${escapeHtml(opts.switchTo.label)}` : 'Done'}</button>
       </div>`;
 
-    // Fires the moment photos are chosen - previously needed a second
-    // "Upload" click that staff often skipped, assuming picking the file
-    // was already the whole job done.
-    wireSitePhotoInput(overlay.querySelector('#cko-photo-file'), overlay.querySelector('#cko-photo-msg'), { projectId: project.id, staffId: entry.staff_id });
+    // Uploads the moment photos are chosen: staff skipped a second "Upload" button.
+    wireSitePhotoInput(overlay.querySelector('#cko-photo-file'), overlay.querySelector('#cko-photo-msg'), { projectId: job.id, staffId: entry.staff_id });
 
-    // CCEW photo: same store as the job page's Compliance - CCEW card
-    // (ccew/<project id> in project-documents, projects.ccew_file_path).
-    const ccewInput = overlay.querySelector('#cko-ccew-file');
-    if (ccewInput) ccewInput.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const msg = overlay.querySelector('#cko-ccew-msg');
-      const labelBtn = ccewInput.parentElement;
-      const labelText = labelBtn.firstChild.textContent;
-      ccewInput.disabled = true;
-      labelBtn.style.opacity = '0.5';
-      labelBtn.firstChild.textContent = 'Uploading...';
-      msg.innerHTML = '';
-      try {
-        const path = await uploadPrivateFile(file, `ccew/${project.id}`);
-        // Never overwrite one someone uploaded from the job page meanwhile.
-        const { data: upd, error } = await supabaseClient.from('projects').update({ ccew_file_path: path, ccew_not_required_reason: null }).eq('id', project.id).is('ccew_file_path', null).select('id');
-        if (error) throw error;
-        if (!upd || !upd.length) {
-          msg.innerHTML = `<div class="success-box">A CCEW was already uploaded for this job, nothing more to do.</div>`;
-          labelBtn.style.display = 'none';
-          return;
-        }
-        project.ccew_file_path = path;
-        await logActivity('project', project.id, 'ccew_uploaded', 'CCEW photo uploaded at clock-out');
-        labelBtn.style.display = 'none';
-        msg.innerHTML = `<div class="success-box">CCEW uploaded. You can view or replace it under Compliance - CCEW on the job page.</div>`;
-      } catch (err) {
-        msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-      } finally {
-        ccewInput.disabled = false;
-        ccewInput.value = '';
-        labelBtn.style.opacity = '';
-        labelBtn.firstChild.textContent = labelText;
-      }
-    });
-
-    overlay.querySelector('#cko-finish-btn').addEventListener('click', finishAndMaybeSwitch);
+    overlay.querySelector('#cko-finish-btn').addEventListener('click', (e) => { e.currentTarget.disabled = true; askNextJob(); });
   }
 
-  renderStep1();
+  if (opts.held) { pickUp(opts.held); signOffFirst(); } else renderStep1();
 }
 
-// Lets someone currently clocked in search for a different job and move
-// straight onto it - picking a job here just runs the exact same
-// clock-out flow as normal (confirm stage(s), the 6-hour break question,
-// before-you-go photos, the site report) with one difference: finishing that
-// flow clocks straight into the new job instead of just stopping, so the
-// gap between jobs is whatever the wrap-up actually took, not backdated
-// to zero. `entry` is the currently active time_entries row (needs
-// id/staff_id/project_id/cost_centre_id/selected_cost_centre_ids/
-// time_category/clock_in, same as openClockOutModal). Calls `onDone`
-// once the whole switch (old job's clock-out through to the new job's
-// clock-in) is done.
-async function openJobSwitchModal(entry, onDone) {
-  const overlay = document.createElement('div');
-  overlay.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.5); display:flex; align-items:center; justify-content:center; z-index:200; padding:16px;';
-  document.body.appendChild(overlay);
+// ---------- the sign-off (item 218) ----------
+const CLOCK_OUT_HELD = 'teops-clock-out-held'; // on this phone: a clock-out was left part way
+const CLOCK_OUT_SAID = 'teops-clock-out-said'; // what to say once the page has reloaded
+const loadJobWrapup = () => loadJsOnce('/js/job-wrapup.js?v=2', () => !!window.jobSignOff);
 
-  overlay.innerHTML = `
-    <div class="card" style="max-width:460px; width:100%; max-height:85vh; overflow-y:auto;">
-      <h2>Switch job</h2>
-      <p class="subtitle" style="margin-bottom:12px;">Search for the job you're moving onto - you'll be asked to wrap up your current one first.</p>
-      <input id="switch-job-search" placeholder="Job number, name, client, address..." autocomplete="off" />
-      <div id="switch-job-results" style="margin-top:8px;"></div>
-      <button type="button" class="secondary" id="switch-job-cancel-btn" style="margin-top:14px; width:100%;">Cancel</button>
-    </div>`;
-
-  function renderResults(results, label) {
-    const resultsEl = overlay.querySelector('#switch-job-results');
-    if (!results.length) { resultsEl.innerHTML = label ? '' : `<p class="subtitle">No matches.</p>`; return; }
-    resultsEl.innerHTML = `
-      ${label ? `<p class="subtitle" style="margin:0 0 4px; font-size:12px;">${label}</p>` : ''}
-      <div style="border:1px solid var(--border); border-radius:8px;">
-        ${results.filter(p => p.id !== entry.project_id).map(p => `<div class="job-pick-row" data-id="${p.id}" data-label="${escapeHtml(projectRef(p))}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))} <span class="subtitle">${escapeHtml(p.client_name || '')}</span></div>`).join('')}
-      </div>`;
-    resultsEl.querySelectorAll('.job-pick-row').forEach(row => {
-      row.addEventListener('click', () => {
-        overlay.remove();
-        openClockOutModal(entry, onDone, { switchTo: { projectId: row.dataset.id, label: row.dataset.label } });
-      });
-    });
-  }
-
-  async function showRecent() {
-    const { data } = await supabaseClient
-      .from('time_entries')
-      .select('project_id, clock_in, projects(id, name, job_number, quote_number, client_name)')
-      .eq('staff_id', entry.staff_id)
-      .not('project_id', 'is', null)
-      .order('clock_in', { ascending: false })
-      .limit(50);
-    const seen = new Set();
-    const recent = [];
-    for (const row of data || []) {
-      if (!row.projects || seen.has(row.project_id)) continue;
-      seen.add(row.project_id);
-      recent.push(row.projects);
-      if (recent.length >= 8) break;
-    }
-    renderResults(recent, 'Recent jobs');
-  }
-
-  overlay.querySelector('#switch-job-search').addEventListener('focus', (e) => {
-    if (e.target.value.trim().length < 2) showRecent();
-  });
-  let searchTimeout;
-  overlay.querySelector('#switch-job-search').addEventListener('input', (e) => {
-    clearTimeout(searchTimeout);
-    const q = e.target.value.trim();
-    if (q.length === 0) { showRecent(); return; }
-    if (q.length < 2) { overlay.querySelector('#switch-job-results').innerHTML = ''; return; }
-    searchTimeout = setTimeout(async () => renderResults(await searchProjects(q)), 250);
-  });
-  overlay.querySelector('#switch-job-cancel-btn').addEventListener('click', () => overlay.remove());
-
-  showRecent();
+// A clock-out left part way: opening TEops goes straight back to it. Home, My Day and the job page ask
+// the server, so it works on any device; every other page only when it was left on this one.
+async function resumeHeldClockOut(userId) {
+  const said = lsGet(CLOCK_OUT_SAID, '');
+  if (said) { lsSet(CLOCK_OUT_SAID, ''); showToast(said, { ms: 6000 }); }
+  const path = window.location.pathname;
+  if (path.endsWith('/job-sheet.html')) return; // the sheet is one of the things being filled in
+  if (!['/home.html', '/my-day.html', '/project.html'].some(p => path.endsWith(p)) && !lsGet(CLOCK_OUT_HELD, 0)) return;
+  const { data, error } = await supabaseClient.from('clock_out_holds')
+    .select('out_at, answers, time_entries!inner(id, staff_id, project_id, cost_centre_id, selected_cost_centre_ids, time_category, activity, clock_in, clock_out, projects(name, job_number, quote_number))')
+    .eq('staff_id', userId).is('time_entries.clock_out', null).limit(1);
+  if (error) return;
+  lsSet(CLOCK_OUT_HELD, data.length ? 1 : 0);
+  if (!data.length) return;
+  const held = data[0], switchTo = held.answers.switchTo;
+  // a switch finished hours later would start the next job at the wrong time
+  const fresh = Date.now() - new Date(held.out_at) < 3600000;
+  openClockOutModal(held.time_entries, () => window.location.reload(), { held, ...(switchTo && fresh ? { switchTo } : {}) });
 }
+
+// Home and My Day: the red bars for a job day nobody signed off, and a CCEW waiting on this tradesman.
+async function jobSignOffBars(el) {
+  const { data, error } = await supabaseClient.rpc('job_wrapups_owing');
+  if (error || !data.length) { el.innerHTML = ''; return; }
+  await loadJobWrapup();
+  jobSignOff.bars(el, data, () => jobSignOffBars(el));
+}
+
+// My Day: the amber line for what was not done with a reason and can still be added (js/signoff-gaps.js, item 223).
+async function signoffGapsLine(el) {
+  const { data, error } = await supabaseClient.rpc('my_signoff_gaps');
+  if (error) return;
+  if (!data.length) { el.innerHTML = ''; return; }
+  await loadJsOnce('/js/signoff-gaps.js?v=1', () => !!window.signoffGaps);
+  await signoffGaps(el, data, () => signoffGapsLine(el));
+}
+
+// Switch job, on My Day and Home: js/switch-job.js, loaded on the first tap.
+const openJobSwitchModal = (entry, onDone) => loadJsOnce('/js/switch-job.js?v=1', () => typeof jobSwitchPanel === 'function')
+  .then(() => jobSwitchPanel(entry, onDone)).catch((err) => alert(err.message));
 
 // ---------- who's clocked in right now ----------
 // Everyone's open time entries (no clock-out yet), via get_active_clock_ins
@@ -4772,8 +4684,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     }
     const labelFor = (a) => a.block_type === 'site_inspection' ? 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '')
       : a.projects ? `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`
-      : a.block_type === SCHEDULE_AWAY ? scheduleAwayLabel(a)
-      : `${{ training: 'Training', tafe: 'TAFE', meeting: 'Meeting', office: 'Office / admin', other: 'Other' }[a.block_type] || 'Office / admin'}${a.note ? ' - ' + a.note : ''}`;
+      : noJobLabel(a);
     previewEl.innerHTML = existing.map(a => `<p style="margin:2px 0;">${a.start_time.slice(0, 5)}-${a.end_time.slice(0, 5)} &middot; ${escapeHtml(labelFor(a))}</p>`).join('');
   }
   overlay.querySelector('#si-staff').addEventListener('change', refreshDayPreview);
@@ -4787,7 +4698,14 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
     const startTime = overlay.querySelector('#si-start').value;
     const endTime = overlay.querySelector('#si-end').value;
     if (!startTime || !endTime || endTime <= startTime) { msg.innerHTML = `<div class="error-box">Pick a valid start/end time.</div>`; return; }
-    if (!(await confirmClearOfAway([{ staff_id: overlay.querySelector('#si-staff').value, assignment_date: overlay.querySelector('#si-date').value, start_time: startTime, end_time: endTime, block_type: 'site_inspection' }]))) return; // grey time (item 145)
+    const clear = await clearOfAway([{
+      staff_id: overlay.querySelector('#si-staff').value,
+      project_id: kind === 'project' ? record.id : null,
+      assignment_date: overlay.querySelector('#si-date').value,
+      start_time: startTime, end_time: endTime,
+      block_type: 'site_inspection',
+    }]); // grey time (item 145)
+    if (!clear) return;
     confirmBtn.disabled = true;
     confirmBtn.textContent = 'Scheduling...';
     try {
@@ -4800,14 +4718,7 @@ async function openScheduleInspectionPanel(record, kind, onScheduled) {
       }).select('id').single();
       if (error) throw error;
 
-      const { error: schedErr } = await supabaseClient.from('schedule_assignments').insert({
-        staff_id: overlay.querySelector('#si-staff').value,
-        project_id: kind === 'project' ? record.id : null,
-        assignment_date: overlay.querySelector('#si-date').value,
-        start_time: startTime, end_time: endTime,
-        block_type: 'site_inspection',
-        site_inspection_id: inspection.id,
-      });
+      const { error: schedErr } = await supabaseClient.from('schedule_assignments').insert({ ...clear[0], site_inspection_id: inspection.id });
       if (schedErr) throw schedErr;
 
       overlay.remove();
@@ -5979,8 +5890,9 @@ function wirePanelJobSearch(overlay, ids, onPick) {
     if (q.length < 2) { resultsEl.innerHTML = ''; return; }
     timer = setTimeout(async () => {
       const results = await searchProjects(q);
+      if (!results.length) { resultsEl.innerHTML = '<p class="subtitle">No matches.</p>'; return; }
       resultsEl.innerHTML = `<div style="border:1px solid var(--border); border-radius:8px; margin-top:6px;">
-        ${results.map(p => `<div class="pjs-pick" data-id="${p.id}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))}</div>`).join('')}
+        ${results.map(p => `<div class="pjs-pick" data-id="${p.id}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))}${p.client_name ? ` <span style="color:var(--muted);">${escapeHtml(p.client_name)}</span>` : ''}</div>`).join('')}
       </div>`;
       resultsEl.querySelectorAll('.pjs-pick').forEach(row => {
         row.addEventListener('click', () => {
@@ -6048,7 +5960,7 @@ const loadPoLines = () => Promise.all([loadStockPicker(), loadPoSend(), loadJsOn
 const loadPoScan = () => Promise.all([loadPoLines(), loadJsOnce('/js/po-scan.js?v=3', () => typeof wirePoScan === 'function')]);
 // Tick and send, and splitting a quantity (js/po-send.js, item 127); Gear arrived, the photo of the
 // delivery note (js/po-delivery.js, item 127). Both loaded when first used.
-const loadPoSend = () => loadJsOnce('/js/po-send.js?v=3', () => typeof openSplitEditor === 'function');
+const loadPoSend = () => loadJsOnce('/js/po-send.js?v=4', () => typeof openSplitEditor === 'function');
 const loadPoDelivery = () => Promise.all([loadPoSend(), loadJsOnce('/js/po-delivery.js?v=3', () => typeof openGearArrivedPanel === 'function')]);
 // The Gear arrived button on Home, My Day, Purchase Orders and a PO page. po: only when opened from that PO.
 function openGearArrived(po, onComplete) {
@@ -6384,7 +6296,7 @@ function renderPoTickLines(po, canEdit) {
       </div>
       ${canSplit ? `<button type="button" class="secondary btn-sm po-line-split" data-line-id="${escapeHtml(li.id)}" title="Send some of these somewhere else">Split</button>` : ''}
       ${canEdit ? `<button type="button" class="secondary btn-sm po-line-more" data-line-id="${escapeHtml(li.id)}" aria-label="More for this line" title="More for this line">&#8943;</button>` : ''}
-    </div>`;
+    </div>${li.finance_ask ? `<button type="button" class="po-line-ask" style="margin:0 0 6px 34px; padding:4px 10px; font-size:13px; text-align:left; background:var(--amber-dim); color:var(--amber);">${escapeHtml(li.finance_ask.text)}</button>` : ''}`;
   };
   return groups.map(g => {
     const first = g.lines[0];
@@ -6565,6 +6477,11 @@ function wirePoTickLines(container, po, { role, onComplete, bar, selectAll, line
     const li = lineOf(b.dataset.lineId);
     if (li) openPoLineMenu(li, po, role, onComplete, lineMenuMore);
   }));
+  // lines waiting on Finance (item 174): their note, and once when the bell link (?ask=1) opened the page
+  const asks = () => loadPoSend().then(() => openFinanceAsks(po, onComplete)).catch(err => alert(friendlyError(err)));
+  container.querySelectorAll('.po-line-ask').forEach(b => b.addEventListener('click', asks));
+  if (!wirePoTickLines.asked && new URLSearchParams(location.search).get('ask') && items.some(li => li.finance_ask)) asks();
+  wirePoTickLines.asked = true;
   update();
 }
 
@@ -6784,18 +6701,17 @@ function loadJsOnce(src, isLoaded) {
   }).finally(() => { delete coming[src]; }));
 }
 // js/urgent.js. No signal: the page draws without the Urgent parts.
-const loadUrgent = () => loadJsOnce('/js/urgent.js?v=2', () => window.teUrgent).catch(() => {
+const loadUrgent = () => loadJsOnce('/js/urgent.js?v=3', () => window.teUrgent).catch(() => {
   window.teUrgent = new Proxy({}, { get: (_, k) => (k === 'mark' ? '' : () => (k === 'ticked' ? false : '')) });
 });
 const loadLandOn = () => loadJsOnce('/js/land-on.js?v=3', () => typeof landOn === 'function');
 // js/feed.js: the feed, photo posts and tag boxes.
-const loadFeed = () => loadJsOnce('/js/feed.js?v=18', () => typeof renderFeedList === 'function');
+const loadFeed = () => loadJsOnce('/js/feed.js?v=21', () => typeof renderFeedList === 'function');
 // Site photos waiting for signal: any page sends them.
 const loadPhotoOutbox = () => loadJsOnce('/js/photo-outbox.js?v=1', () => window.photoOutbox);
 if (!onLoginPage && lsGet('te-photos-waiting', 0)) loadPhotoOutbox().catch(() => {});
-// Address boxes (item 103): any <input data-address> gets Google's address suggestions the first
-// time it is focused, on every page, and addressColumnsFor(input) gives the parts to save beside
-// its text ({ address_parts, lat, lng }). The how is in /js/address-box.js.
+// Address boxes (item 103): any <input data-address> gets Google's suggestions when first focused;
+// addressColumnsFor(input) gives the parts to save beside it. See /js/address-box.js.
 const loadAddressBox = () => loadJsOnce('/js/address-box.js?v=3', () => typeof wireAddressBox === 'function');
 document.addEventListener('focusin', (e) => {
   if (e.target && e.target.matches && e.target.matches('input[data-address]')) loadAddressBox().then(() => wireAddressBox(e.target)).catch(() => {});
@@ -6812,9 +6728,9 @@ async function addressColumnsFor(input, was, has = false) {
     return !cols.address_parts && same ? {} : cols;
   } catch (err) { return {}; }   // no lookup: the text still saves
 }
-const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=3', () => typeof openScheduleStaffPanel === 'function');
+const loadBookPeople = () => loadJsOnce('/js/book-people.js?v=5', () => typeof openScheduleStaffPanel === 'function');
 const loadFormbayNote = () => loadJsOnce('/js/formbay-note.js?v=1', () => typeof formbayInstallerNote === 'function');
-const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=1', () => typeof openSiteReportPanel === 'function');
+const loadSiteReport = () => loadJsOnce('/js/site-report.js?v=5', () => typeof openSiteReportPanel === 'function');
 const loadStockScan = () => loadJsOnce('/js/stock-scan.js?v=2', () => typeof openStockScanPanel === 'function');
 const loadStockKinds = () => loadJsOnce('/js/stock-kinds.js?v=1', () => typeof stockKindGuess === 'function');
 const loadStockPanels = () => loadJsOnce('/js/stock-panels.js?v=1', () => typeof openStocktakePanel === 'function');
@@ -6829,7 +6745,7 @@ const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=5', () => type
 const loadInvoiceActions = () => Promise.all([
   loadJsOnce('/js/email-compose.js?v=20', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
-  loadJsOnce('/js/invoice-actions.js?v=13', () => typeof openInvoicePanel === 'function'),
+  loadJsOnce('/js/invoice-actions.js?v=14', () => typeof openInvoicePanel === 'function'),
 ]);
 
 // Warehouse-or-van buttons for the Scan a part panel. place = { type, vehicleId }.
@@ -7486,7 +7402,7 @@ async function setStockCount(materialId, locationType, vehicleId, newQuantity, r
 // convention already used for POs (PO2000) and invoices (SI3000).
 // Timesheet time that isn't on a job. Each is its own cost in Xero (see
 // push-timesheets-to-xero.js). TAFE is the odd one out: not clocked in and
-// out, it's a fixed 8 hour day (createTafeDay below). 'office' and 'other'
+// out, it's a fixed 8 hour day (js/tafe-day.js). 'office' and 'other'
 // are old values kept readable but no longer offered.
 const NONJOB_TIME_CATEGORIES = [
   { value: 'quoting', label: 'Quoting' },
@@ -7513,67 +7429,52 @@ function timeCategoryOptionsHtml(selected) {
 // not at work. Drawn grey, never clocked, nobody is told about it, and booking over it asks first.
 // Its words say what it means: "Not in till 9am", "Gone from 2pm", "Not available all day" or "Not
 // available 11am to 1pm", then the note. Starting by 7am counts from the start of the working day and
-// finishing from 3:30pm to the end of it (the day TAFE_DAY below keeps). Used by the Schedule, Home,
+// finishing from 3:30pm to the end of it (the day TAFE_DAY in js/tafe-day.js keeps). Used by the Schedule, Home,
 // My Day and the job's Book people and time offers.
 const SCHEDULE_AWAY = 'unavailable';
+function scheduleAwayReach(a) {
+  const s = String(a.start_time || '').slice(0, 5), e = String(a.end_time || '').slice(0, 5), fromStart = s <= '07:00', toEnd = e >= '15:30';
+  return { fromStart, toEnd, from: fromStart ? '00:00' : s, to: toEnd ? '24:00' : e, isHours: fromStart !== toEnd };
+}
 function scheduleAwayLabel(a) {
   const hm = (t) => String(t || '').slice(0, 5);
   const t12 = (t) => { const [h, m] = hm(t).split(':').map(Number); return `${h % 12 === 0 ? 12 : h % 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h >= 12 ? 'pm' : 'am'}`; };
-  const fromStart = hm(a.start_time) <= '07:00', toEnd = hm(a.end_time) >= '15:30';
+  const { fromStart, toEnd } = scheduleAwayReach(a);
   const words = fromStart && toEnd ? 'Not available all day'
     : fromStart ? `Not in till ${t12(a.end_time)}`
       : toEnd ? `Gone from ${t12(a.start_time)}`
         : `Not available ${t12(a.start_time)} to ${t12(a.end_time)}`;
   return words + (a.note ? ' - ' + a.note : '');
 }
+// Time with no job: a meeting, maintenance, training, admin, TAFE, grey time. An inspection is a visit even before it has a job.
+const isNoJobTime = (a) => !a.project_id && !['job', 'site_visit', 'site_inspection'].includes(a.block_type);
+// Any time with no job in words: "Operations meeting", "Maintenance: Clean vehicles", "Not in till 9am"
+function noJobLabel(a) {
+  if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a);
+  const kind = timeCategoryLabel(a.block_type);
+  return !a.note ? kind : a.block_type === 'meeting' ? a.note : `${kind}: ${a.note}`;
+}
 // The same words lower case to sit inside a sentence: only the first letter, so a typed note keeps its own.
 const scheduleAwayLower = (a) => { const t = scheduleAwayLabel(a); return t.charAt(0).toLowerCase() + t.slice(1); };
 
-// The one overlap check for grey time, used wherever a booking is made or moved (Schedule, job page
-// Move, inspections, Meetings follow-ups). bookings: [{ id?, staff_id, assignment_date, start_time,
-// end_time, block_type }]. Grey time itself is never checked. Asks once for all of them; true when
-// nothing lands on grey time or the person said Book anyway. A failed read does not stop the booking.
+// Grey "Not available" time for these people on these days.
 async function scheduleAwayOn(staffIds, dates) {
   const { data, error } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, note, profiles(full_name)')
     .eq('block_type', SCHEDULE_AWAY).in('staff_id', [...new Set(staffIds)]).in('assignment_date', [...new Set(dates)]);
   if (error) throw error;
   return data || [];
 }
+// A late start covers everything before it, an early finish everything after it (item 204; the same
+// rule as schedule_away_covers in the database).
 function scheduleAwayOverlaps(g, b) {
-  const hm = (t) => String(t || '').slice(0, 5);
-  return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date && hm(g.start_time) < hm(b.end_time) && hm(b.start_time) < hm(g.end_time);
+  const hm = (t) => String(t || '').slice(0, 5), { from, to } = scheduleAwayReach(g);
+  return g.id !== b.id && g.staff_id === b.staff_id && g.assignment_date === b.assignment_date
+    && from < hm(b.end_time) && hm(b.start_time) < to;
 }
-async function confirmClearOfAway(bookings) {
-  const want = (bookings || []).filter(b => b.staff_id && b.block_type !== SCHEDULE_AWAY);
-  if (!want.length) return true;
-  let grey;
-  try { grey = await scheduleAwayOn(want.map(b => b.staff_id), want.map(b => b.assignment_date)); } catch (e) { return true; }
-  const hits = grey.filter(g => want.some(b => scheduleAwayOverlaps(g, b)));
-  if (!hits.length) return true;
-  const day = (d) => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
-  const lines = [...new Set(hits.map(g => `${(g.profiles && g.profiles.full_name) || 'This person'} on ${day(g.assignment_date)}: ${scheduleAwayLower(g)}`))];
-  return confirm(`${lines.slice(0, 8).join('\n')}${lines.length > 8 ? '\n...' : ''}\n\nBook anyway?`);
-}
-
-// A TAFE day is always 8 paid hours: 7:00am to 3:30pm with a 30 minute unpaid
-// break at 12:00, saved as ONE entry with break_minutes on it (paid hours are
-// clock-out minus clock-in minus the break, the same as a clock-out), so the
-// day adds up to exactly 8 hours, which is what payroll counts (bug M9).
-// Refuses to double up on time already logged that day. Throws on any problem.
-const TAFE_DAY = { start: '07:00', breakStart: '12:00', end: '15:30' };
-async function createTafeDay(staffId, dateStr) {
-  const t = (hhmm) => new Date(`${dateStr}T${hhmm}:00`);
-  const { data: clash, error: clashErr } = await supabaseClient.from('time_entries').select('id')
-    .eq('staff_id', staffId).lt('clock_in', t(TAFE_DAY.end).toISOString()).or(`clock_out.is.null,clock_out.gt.${t(TAFE_DAY.start).toISOString()}`);
-  if (clashErr) throw clashErr;
-  if (clash && clash.length) throw new Error('You already have time logged during that day. Open the day from your week list to change it, or remove it first.');
-  const { error } = await supabaseClient.from('time_entries').insert({
-    staff_id: staffId, project_id: null, time_category: 'tafe', notes: 'TAFE',
-    clock_in: t(TAFE_DAY.start).toISOString(), clock_out: t(TAFE_DAY.end).toISOString(),
-    break_taken: true, break_start: t(TAFE_DAY.breakStart).toISOString(), break_minutes: 30, break_skip_reason: null,
-  });
-  if (error) throw error;
-}
+// Before any booking is made or moved: resolves to the bookings to save, or null on Cancel. The how is
+// in js/booking-check.js; if that cannot load, a plain question.
+const clearOfAway = (bookings, more) => loadJsOnce('/js/booking-check.js?v=2', () => typeof checkBookings === 'function')
+  .then(() => checkBookings(bookings, more)).catch(() => (confirm('Could not check who is available. Book anyway?') ? bookings : null));
 
 // Pipeline stages: board columns in order (dashboard.html) and the stage badge on the job page.
 const PIPELINE_STAGES = [
