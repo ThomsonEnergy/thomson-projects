@@ -10,8 +10,9 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Cooper): on `staging`: simpler Mark up and PDF controls (item 228). One row of tools, tap a mark to change it, a drawing is never lost, Done saves in one step and the original stays clean. Spec A17.
 - 26 Dec 2026 (Cooper): on `staging`: item 227 (job rows as boxes), long notes scroll in their box, Hold to share instead of the tick, photos and PDFs zoom 20 times and stay sharp, photos saved at 2560 px. Specs A50, A53, A35, A04, A17.
-- 26 Dec 2026 (Cooper): simpler Mark up and PDF controls approved with never lose a markup, one save, type on the page, a magnifier and double tap: backlog 228. Plans with no signal (229) and page pictures (230) are for later.
+- 26 Dec 2026 (Cooper): backlog ideas for later: plans with no signal (229) and page pictures (230).
 - 26 Dec 2026 (Cooper): the closed rows on the job page become separate boxes with a small gap, the open one outlined in blue (mock-up option B). Approved 26 Dec 2026, ready to build. Backlog 227.
 - 26 Dec 2026 (Cooper): on My Day's clock-in box (test site only, item 197), tapping a picked job, Quoting or a booking again lets it go. Spec A53.
 - 26 Dec 2026 (Cooper): the general notice goes out by email so the 14 days run over the holidays: draft v4, job sign-off records start Monday 11 January 2027. 11 Gmail drafts, not sent; must go by 27 Dec. Release live by then. Backlog 182.

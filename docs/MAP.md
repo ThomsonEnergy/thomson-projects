@@ -432,9 +432,10 @@ Two things are worked out from the shape of the code and are strong hints, not p
 - **notifications.js**: Notification bell in the top bar + phone push setup. Loaded on every page by renderMainNav() in supabase-client.js. Loaded by: supabase-client.js. Calls: `notify-test`.
 - **offer-check.js**: Which dates offered to a client are taken (spec A34 and A37). Loaded by: job-schedule.js.
 - **page-tiles.js**: Slim tiles on a phone for a page whose cards are already in its HTML (item 193): folds each card marked data-in="<key>" into a closed tile ... Loaded by: settings.html, stock.html, timesheets.html.
-- **pdf-sharp.js**: Keeps a PDF page sharp when it is zoomed in. The viewer (openPdfViewer in supabase-client.js) shows each page as a picture; past that picture's own ... Loaded by: supabase-client.js.
+- **pdf-sharp.js**: Keeps a PDF page sharp when it is zoomed in. The viewer (openPdfViewer in supabase-client.js) shows each page as a picture; past that picture's own ... Loaded by: pdf-viewer.js.
+- **pdf-viewer.js**: The PDF viewer: one place quotes, invoices, documents and signed papers all open (openPdfViewer in supabase-client.js fetches it). Loaded by: supabase-client.js.
 - **photo-compose.js**: The picture editor on step 4 of a quote (backlog item 73c): shows the equipment on the client's own wall. Loaded by: quote-pictures.js. Calls: `cut-out-picture`.
-- **photo-markup.js**: The Mark up editor, fetched the first time a photo or a PDF page is marked up (openPhotoMarkup in supabase-client.js). Loaded by: supabase-client.js.
+- **photo-markup.js**: The Mark up editor, for a photo or a PDF page. Fetched the first time something is marked up (openPhotoMarkup in supabase-client.js). Loaded by: supabase-client.js.
 - **photo-outbox.js**: Site photos that never get lost (item 181). A photo is kept on the phone the moment it is taken or picked (IndexedDB, squashed first, with its job ... Loaded by: supabase-client.js.
 - **photo-tags.js**: Picture tags in the browser (backlog item 73b): the tags the picture tagger put on a job picture (project_photos.tags: brands, what it shows, models ... Loaded by: project.html, quote-pictures.js.
 - **photo-zoom.js**: Zoom in the photo viewer (item 167). openPhotoLightbox in supabase-client.js loads this the first time a photo is opened, so every place that shows a ... Loaded by: portal.html, supabase-client.js.
@@ -545,9 +546,9 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - renderPdfPageToDataUrl
     - pdfPageMatrix
     - renderPdfThumbnail
-    - drawShapesOnPdfPage
     - wirePinchZoom
-    - sharpPdf
+    - keepMiddle
+    - loadCssOnce
     - openPdfViewer
     - shareOrigin
     - smallLogoUrl
@@ -784,6 +785,7 @@ Two things are worked out from the shape of the code and are strong hints, not p
     - xeroCategoryGroups
     - xeroBreakdownHtml
     - logoutQuestion
+    - markUpFiles
     - loadSiteSwap
     - loadSplitSliders
     - loadJobWrapup
@@ -1253,7 +1255,7 @@ In square brackets: the caller checks the file names (none means it is public by
 - **profiles**: writes: fn link-employee-to-xero, fn push-pay-rates-to-xero, fn sm8-staff, fn toggle-user-active, js/gear-tiles.js, js/global-search.js, js/home-tiles.js, js/jobs-columns.js, js/my-details.js, js/notifications.js, js/staff-editor.js, js/supabase-client.js, js/theme.js, onboarding.html, settings.html, team.html, timesheets.html; reads: _shared/ai-actions, _shared/build-email-signature, _shared/chat-ai, _shared/check-caller, _shared/compute-labour-cost, _shared/email-agent, _shared/invoice-items, _shared/job-actuals, _shared/job-plan, _shared/portal-requests, _shared/price-list-intake, _shared/referrals, _shared/schedule-emails, _shared/send-recorded-email, _shared/sm8-labour, _shared/statement-intake, _shared/supplier-bill-intake, _shared/supplier-quote-intake, _shared/variation-lines, _shared/writing-style, bugs.html, fleet.html, fn ai-chat-background, fn analyze-meeting-background, fn approval-actions, fn client-cleanup, fn client-cleanup-background, fn create-variation, fn delete-variation, fn email-actions, fn job-client-message, fn list-users, fn pick-time, fn portal-write, fn push-timesheets-to-xero, fn record-login, fn remind-client-bookings, fn remind-leads, fn send-gmail, fn send-notifications, fn sm8-copy-attachments-background, fn sweep-licence-expiry, fn sync-bugs-to-repo, fn sync-leave-balances, home.html, inbox.html, js/app-tour.js, js/assigned-to.js, js/book-people.js, js/chat.js, js/feed.js, js/home-attention.js, js/hr-shared.js, js/job-ccew.js, js/job-contacts.js, js/job-pack.js, js/job-schedule.js, js/knowledge-list.js, js/leads-staff.js, js/plan-chart.js, js/referral-chip.js, js/settings-bookings.js, js/settings-email-rules.js, js/signoff-office.js, js/site-reports-list.js, js/task-core.js, js/task-panel.js, js/variations-tab.js, js/writing-help.js, letter.html, logs.html, meetings.html, policy-update.html, project.html, schedule.html, staff.html, tasks.html
 - **profiles_pay_rates_secure**: reads: js/my-details.js, js/staff-editor.js, onboarding.html
 - **profiles_sensitive_secure**: reads: js/hr-shared.js, js/incident-details.js, js/my-details.js, js/staff-editor.js, onboarding.html, staff.html
-- **project_documents**: writes: _shared/create-job-from-quote, _shared/formbay-sync, _shared/portal-requests, _shared/supplier-quote-intake, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sm8-copy-attachments-background, js/supabase-client.js, js/supplier-quotes.js, project.html; reads: _shared/portal-data, fn check-solar-compliance, fn read-electricity-bill, js/email-job-files.js
+- **project_documents**: writes: _shared/create-job-from-quote, _shared/formbay-sync, _shared/portal-requests, _shared/supplier-quote-intake, fn finalize-quote-documents-background, fn generate-client-document-pdf, fn sm8-copy-attachments-background, js/pdf-viewer.js, js/supplier-quotes.js, project.html; reads: _shared/portal-data, fn check-solar-compliance, fn read-electricity-bill, js/email-job-files.js
 - **project_field_notes**: reads: fn generate-invoice-notes, project.html
 - **project_merges**: reads: js/job-merge.js
 - **project_note_copies**: reads: js/job-note.js

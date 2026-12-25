@@ -1,8 +1,8 @@
 # 228. Simpler Mark up and PDF controls
 
-**Status:** Building in `claude/dreamy-archimedes-0gstge` (approved 26 Dec 2026, Cooper)
+**Status:** Built 26 Dec 2026, on `staging`, goes live at the next release. What it does now is in spec A17.
 
-**Stage:** building
+**Stage:** on staging
 
 **By:** Cooper
 
