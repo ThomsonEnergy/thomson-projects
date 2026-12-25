@@ -1,6 +1,6 @@
 # 15. Security sweep and hardening
 
-**Status:** Parts 1 and 2 live (PRs 922, 934). Part 3 building in `claude/tender-shannon-v32azg`.
+**Status:** Parts 1 and 2 live. Part 3 building in `claude/tender-shannon-v32azg`.
 
 **Stage:** building
 
