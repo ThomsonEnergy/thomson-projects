@@ -293,8 +293,7 @@ async function openBilledPanel({ moves, billed, po, said, onComplete }) {
       const { error } = await supabaseClient.rpc('po_lines_send', { p_moves: moves });
       if (error) throw error;
     } catch (err) {
-      bar.fail();
-      await sayWhatHappened(before, friendlyError(err));
+      await sayWhatHappened(before, friendlyError(err)); // redraws the panel, button and all, once it knows what is true
       return;
     }
     await bar.done('Done');

@@ -46,7 +46,9 @@ exports.handler = async (event) => {
   const undo = { creditNoteId: null, added: [] };
   try {
     const { invoiceId, reason, refund, refundReference, claims, lines } = JSON.parse(event.body || '{}');
-    const namedLines = (Array.isArray(lines) ? lines : []).filter(l => l && UUID.test(l.invoiceLineId || ''));
+    // each invoice line once, however many times the page sent it
+    const namedLines = (Array.isArray(lines) ? lines : []).filter((l, i, all) => l && UUID.test(l.invoiceLineId || '')
+      && all.findIndex(x => x && x.invoiceLineId === l.invoiceLineId) === i);
     if (!UUID.test(invoiceId || '') || (!(Array.isArray(claims) && claims.length) && !namedLines.length)) {
       return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'invoiceId and at least one claim or line are required' }) };
     }

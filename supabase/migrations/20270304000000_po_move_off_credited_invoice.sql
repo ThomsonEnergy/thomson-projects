@@ -42,6 +42,28 @@ create policy "Active staff only" on public.credit_note_lines
   as restrictive for all to authenticated
   using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
 
+-- Two people pressing at the same moment: the invoice line is locked while a credit note names it, so
+-- the second one sees the first and is refused (create-credit-note.js then takes its part-made note away).
+create or replace function public._credit_note_line_room()
+returns trigger language plpgsql set search_path = public as $$
+declare
+  v_billed numeric;
+  v_named numeric;
+begin
+  if new.invoice_line_item_id is null then return new; end if;
+  select quantity into v_billed from invoice_line_items where id = new.invoice_line_item_id for update;
+  select coalesce(sum(quantity), 0) into v_named from credit_note_lines where invoice_line_item_id = new.invoice_line_item_id;
+  if v_named + new.quantity > coalesce(v_billed, 0) + 0.0001 then
+    raise exception '% is already credited on this invoice.', new.description;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public._credit_note_line_room() from public, anon, authenticated;
+drop trigger if exists credit_note_lines_room on public.credit_note_lines;
+create trigger credit_note_lines_room before insert on public.credit_note_lines
+  for each row execute function public._credit_note_line_room();
+
 -- ---------- 2. the ask, on the PO line ----------
 -- { dest, job_id, cost_centre_id, vehicle_id, qty, label, invoices, asked_by, asked_by_name, asked_at, text }
 alter table public.purchase_order_line_items add column if not exists finance_ask jsonb;
@@ -199,7 +221,8 @@ begin
     for u in
       select jm.id, jm.quantity,
         least(jm.quantity, coalesce((select sum(h.held_qty) from _po_line_held(li.id) h where h.usage_id = jm.id), 0)) as held,
-        (select array_agg(distinct h.invoice_number) from _po_line_held(li.id) h where h.usage_id = jm.id) as invoices
+        (select array_agg(distinct h.invoice_number) from _po_line_held(li.id) h
+           where h.usage_id = jm.id and h.held_qty < h.billed_qty - 0.0001) as invoices -- a credit note let some of it go
       from job_material_usage jm where jm.po_line_item_id = li.id order by jm.created_at desc
     loop
       exit when v_left <= 0;
@@ -364,7 +387,7 @@ grant execute on function public.po_move_line(uuid, numeric, text, uuid, uuid, u
 -- [] means nothing is billed and the move can go straight through. Any logged in staff can ask (they
 -- can already move PO lines); dollars are only filled in for pricing roles.
 create or replace function public.po_lines_billed(p_moves jsonb)
-returns jsonb language plpgsql stable security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   v jsonb;
   li purchase_order_line_items;
@@ -373,6 +396,8 @@ declare
   v_free numeric;
   v_need numeric;
   v_part numeric;
+  v_cap numeric;
+  v_credit numeric;
   v_items jsonb := '[]'::jsonb; -- one per invoice line that has to let go
   v_out jsonb := '[]'::jsonb;
   v_inv record;
@@ -399,10 +424,14 @@ begin
     v_need := v_qty - v_free;
     for h in select * from _po_line_held(li.id) x where x.held_qty > 0 order by x.usage_created desc loop
       exit when v_need <= 0;
-      v_part := least(v_need, h.held_qty);
+      v_cap := least(h.usage_qty, h.held_qty);   -- what this invoice line holds of the cost row
+      v_part := least(v_need, v_cap);
+      -- how much of the invoice line has to go: the same number, unless the invoice billed more than the
+      -- job was costed (a quantity typed on the invoice), when the extra goes with the last of it
+      v_credit := h.held_qty - (v_cap - v_part);
       v_items := v_items || jsonb_build_object('line_id', li.id, 'description', li.description, 'job_id', li.destination_job_id,
-        'invoice_id', h.invoice_id, 'invoice_line_id', h.invoice_line_id, 'qty', v_part,
-        'whole', v_part >= h.billed_qty - 0.0001, 'billed', h.material_amount);
+        'invoice_id', h.invoice_id, 'invoice_line_id', h.invoice_line_id, 'qty', v_credit,
+        'whole', v_credit >= h.billed_qty - 0.0001, 'billed', h.material_amount);
       v_need := v_need - v_part;
     end loop;
   end loop;
@@ -435,6 +464,20 @@ begin
             / nullif((select il.quantity from invoice_line_items il where il.id = (x->>'invoice_line_id')::uuid), 0), 2) end))
         from jsonb_array_elements(v_lines) x));
   end loop;
+
+  -- Before anyone credits anything: would the move itself go through once the invoices let go? It is
+  -- tried here with the invoice lines let go, then all of it is put back (the block always ends in an
+  -- error, which undoes it). A move that would be refused for another reason (already on that job, a
+  -- stage that is not the job's) says so now, so no credit note is ever made for a move that cannot happen.
+  if jsonb_array_length(v_out) > 0 then
+    begin
+      update invoice_line_items set job_material_usage_id = null
+        where id in (select (x->>'invoice_line_id')::uuid from jsonb_array_elements(v_items) x);
+      perform po_lines_send(p_moves);
+      raise exception using errcode = 'TE174', message = 'tried, now put back';
+    exception when sqlstate 'TE174' then null;
+    end;
+  end if;
   return v_out;
 end;
 $$;
