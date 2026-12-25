@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-79 open items. Next free item number: **227**.
+78 open items. Next free item number: **227**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -90,5 +90,4 @@ Open work only. This page is the index: read it, then only the item file being w
 | 221 | [Office clock-out reason](backlog/221-office-clock-out-reason.md) | on staging | Cooper | PR 1386. | `timesheets.html`, `signoff-office.js`, `site-reports-list.js` |
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
 | 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
-| 226 | [Crew cannot add a job](backlog/226-crew-add-job.md) | waiting on you | Cooper | Needs a yes. | not listed |
 <!-- index:end -->

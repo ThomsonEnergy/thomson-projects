@@ -4573,7 +4573,7 @@ function openQuickJobPanel(onCreated) {
       const { data: project, error } = await supabaseClient.from('projects').insert({
         ...addressCols,
         name,
-        sow_text: brief || null,
+        sow_text: brief,
         client_id: clientId,
         client_name: clientName,
         client_email: clientEmail,
@@ -4889,7 +4889,7 @@ function openWarrantyJobPanel(originalProject, onCreated) {
       const { data: project, error } = await supabaseClient.from('projects').insert({
         ...addressCols,
         name,
-        sow_text: brief || null,
+        sow_text: brief,
         client_id: originalProject.client_id || null,
         client_name: clientName,
         client_email: clientEmail,
@@ -6827,9 +6827,9 @@ const loadStockPicker = () => loadJsOnce('/js/stock-picker.js?v=3', () => typeof
 // The claim panel on a quoted job (js/invoice-claim.js: items 124 and 123 B2), opened from the job page.
 const loadInvoiceClaim = () => loadJsOnce('/js/invoice-claim.js?v=5', () => typeof openInvoiceProjectPanel === 'function');
 const loadInvoiceActions = () => Promise.all([
-  loadJsOnce('/js/email-compose.js?v=20', () => typeof openEmailComposer === 'function'),
+  loadJsOnce('/js/email-compose.js?v=21', () => typeof openEmailComposer === 'function'),
   loadJsOnce('/js/invoice-status.js?v=3', () => typeof invoiceStatus === 'function'),
-  loadJsOnce('/js/invoice-actions.js?v=13', () => typeof openInvoicePanel === 'function'),
+  loadJsOnce('/js/invoice-actions.js?v=15', () => typeof openInvoicePanel === 'function'),
 ]);
 
 // Warehouse-or-van buttons for the Scan a part panel. place = { type, vehicleId }.
