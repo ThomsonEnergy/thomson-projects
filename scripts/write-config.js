@@ -4,7 +4,8 @@
 // public/js/supabase-client.js holds the live URL and anon key. On a
 // non-production deploy with SUPABASE_URL and SUPABASE_ANON_KEY set for that
 // deploy context in Netlify, this swaps them in the build copy only (the repo
-// file is never committed changed). Production deploys are left untouched.
+// file is never committed changed). Production deploys keep the live values and
+// get live-commit.txt, the commit the live site is on.
 const fs = require('fs');
 const path = require('path');
 
@@ -14,6 +15,8 @@ const anonKey = process.env.SUPABASE_ANON_KEY;
 const file = path.join(__dirname, '..', 'public', 'js', 'supabase-client.js');
 
 if (context === 'production') {
+  // The commit this build is made from, read by scripts/skip-notes-build.js before the next one.
+  if (process.env.COMMIT_REF) fs.writeFileSync(path.join(__dirname, '..', 'public', 'live-commit.txt'), process.env.COMMIT_REF);
   console.log('write-config: production deploy, live Supabase values kept');
   process.exit(0);
 }

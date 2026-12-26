@@ -13,6 +13,9 @@ node_modules/
 supabase/.temp/
 supabase/.branches/
 
+# Written by the live build (scripts/write-config.js)
+public/live-commit.txt
+
 # Smoke run output (scripts/smoke.js); screenshots go on the pr-assets branch, not here
 smoke/
 

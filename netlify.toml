@@ -5,6 +5,9 @@
   # SUPABASE_URL / SUPABASE_ANON_KEY are set for that context. Production is
   # left as is. See scripts/write-config.js and docs/ENV_VARS.md.
   command = "node scripts/write-config.js"
+  # A merge into main that only changes notes does not use a live build (the script says which
+  # files count). Previews and staging always build.
+  ignore = "node scripts/skip-notes-build.js"
 
 # The pre-quote question list is one file shared by the browser (quote pages) and the functions
 # (ready-to-send gate, job tasks), the job plan maths (plan-calc.js, item 92) likewise, and the
