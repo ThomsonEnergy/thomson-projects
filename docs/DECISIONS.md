@@ -10,13 +10,12 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
-- 26 Dec 2026 (Jasper): yes to the plan and the SQL, straight to live: a required policy emails itself to staff from sales@ (login email on file). Building in `claude/nice-rubin-6tuis2`; Cooper's drafts are the fallback. Backlog 157, part G.
+- 26 Dec 2026 (Jasper): live (migration 20270307000000): a required policy emails itself to staff from sales@, once a version, and keeps who was sent it and when. Nothing sent yet: the notice is not on the live site. Spec A26, backlog 157 part G.
 - 26 Dec 2026 (Cooper): planned, waiting on his yes: the employee card splits Outstanding from Completed, with a days bubble in the Pipeline's colours and a count on the KPIs tab. No migration. Mock-ups drawn. Backlog 235.
 - 26 Dec 2026 (Jasper): nothing we write gives years in business (no "established", "since 2011" or "since 2020"): the company dates from August 2025. Show the work and the people. Capability statements fixed; the website still says since 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Jasper): new standing rule: nothing we write reads like AI wrote it (app text, customer emails, quotes, agents, website, docs). Rules in `docs/WRITING.md`, one line in `CLAUDE.md`, checked in `/prove` step 5.
 - 26 Dec 2026 (Jasper): capability statements drafted as PDFs (Remote and Industrial, Solar and Electrical, one-page tender summary); source in the website repo, `capability/`. Safety paperwork they rely on is planned, waiting on his yes. Backlog 234.
 - 26 Dec 2026 (Jasper): live: public website reworded so it does not read as AI-written, Winaico warranty now "up to 30 years" (30 BDX, 25 NCX, his answer), wiring animation error fixed. Website repo PR 13. Rules in that repo's `.claude/CLAUDE.md`.
-- 26 Dec 2026 (Jasper): planned, waiting on his yes: a required policy emails itself to staff from sales@ (login email on file), so the notice's 14 days start for everyone at once; Cooper's drafts are the fallback. Backlog 157, part G.
 - 26 Dec 2026 (Jasper): live: a required policy cannot be put off (no Remind me later or Finish later while one is unsigned) and signed PDFs take the Sydney date. Bug fix on his yes. Spec A26, backlog 157 part F.
 - 26 Dec 2026 (Cooper): item 232 approved, ready to build: View client quote PDF on the Installer summary, greyed when there is no quote. Crew see the exact client quote, prices included (his call). Email quote to client is hidden from crew. Backlog 232.
 - 26 Dec 2026 (Jasper): notice v4 loaded on `staging` as a required sign-off, signing tested; app copy in `policies/`. Found, not fixed: Remind me later lets people skip it, and signed PDFs take the UTC date. Not on production. Backlog 157.
