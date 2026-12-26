@@ -1,7 +1,7 @@
 // One-line text boxes that wrap to show all of their text (item 159, 21 Dec 2026): a
 // <textarea class="grow-box" rows="1"> grows to fit, never a cut-off single line, and stays one line of
-// text: Enter adds no line break and a pasted one becomes a space. Used by the job card's task title
-// (project.html, loaded with the task list) and the Tasks page's Add and Edit task panel (tasks.html).
+// text: Enter adds no line break and a pasted one becomes a space. Used by the Add task screen and an opened
+// task (js/task-panel.js).
 // Typing and pasting resize a box by themselves; call growBoxes(root) after drawing boxes that already
 // hold text. Reads and writes nothing in the database.
 

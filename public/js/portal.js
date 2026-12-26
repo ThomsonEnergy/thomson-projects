@@ -516,16 +516,35 @@
     if (d.hasWork) showWork(d.work);
   }
 
+  // A photo full screen: pinch, double tap or the wheel zooms (js/photo-zoom.js, the staff viewer's own),
+  // a swipe or the arrows go to the next one, and the cross or a tap on the dark area closes it.
   function lightbox(photos, i) {
     const box = document.createElement('div');
     box.className = 'pl-lightbox';
-    const render = () => { box.innerHTML = `<img src="${esc(photos[i].url)}" alt="" />`; };
-    render();
-    box.addEventListener('click', (e) => {
-      if (e.target.tagName === 'IMG' && photos.length > 1) { i = (i + 1) % photos.length; render(); return; }
-      box.remove();
-    });
     document.body.appendChild(box);
+    const zoom = typeof wirePhotoZoom === 'function' ? wirePhotoZoom(box) : null;
+    const render = () => {
+      box.innerHTML = `<img src="${esc(photos[i].url)}" alt="" draggable="false" />
+        <button type="button" class="pl-lb-btn" data-lb="close" aria-label="Close">&times;</button>
+        ${photos.length > 1 ? '<button type="button" class="pl-lb-btn" data-lb="-1" aria-label="Photo before">&larr;</button><button type="button" class="pl-lb-btn" data-lb="1" aria-label="Next photo">&rarr;</button>' : ''}`;
+      if (zoom) zoom.photo();
+    };
+    const step = (by) => { if (photos.length > 1) { i = (i + by + photos.length) % photos.length; render(); } };
+    let down = null, moved = false;
+    box.addEventListener('pointerdown', (e) => { if (e.isPrimary) { down = e.target.closest('button') ? null : [e.clientX, e.clientY]; moved = false; } });
+    box.addEventListener('pointerup', (e) => {
+      if (!down || !e.isPrimary) return;
+      const dx = e.clientX - down[0], dy = e.clientY - down[1];
+      down = null;
+      moved = Math.hypot(dx, dy) > 10;
+      if (!(zoom && zoom.used()) && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+    });
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lb]');
+      if (b && b.dataset.lb !== 'close') step(Number(b.dataset.lb));
+      else if (b || (e.target === box && !moved && !(zoom && zoom.used()))) box.remove();
+    });
+    render();
   }
 
   function showWork(work) {

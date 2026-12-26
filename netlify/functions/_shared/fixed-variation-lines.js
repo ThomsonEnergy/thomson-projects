@@ -9,10 +9,16 @@
 // _shared/rate-cards.js), so the browser cannot send its own figure.
 // Lines saved before 4 Nov 2026 have only { description, item_type, amount }: the amount is the sell
 // price, quantity 1, markup 0. A prebuild's components share a prebuild_group_id and carry the
-// prebuild's client description, which the client's document shows as one line.
+// prebuild's client description, which the client's document shows as one line. A line may carry an
+// office only note (item 192).
 
 const { rateAt } = require('./rate-cards');
 const { splitDiscount, discountRows, r2 } = require('./variation-discount');
+
+// A line's note (item 192): office only. It stays on the saved line and nowhere else: the client's page
+// and PDF read the lines through get_variation_by_token, which takes it off, and the stage rows below
+// never carry it.
+const noteOf = (l) => { const note = String(l.note || '').trim().slice(0, 300); return note ? { note } : {}; };
 
 async function priceFixedLines(supabaseAdmin, rawLines, markupPercent, factor = 1) {
   const markup = r2(markupPercent);
@@ -33,6 +39,7 @@ async function priceFixedLines(supabaseAdmin, rawLines, markupPercent, factor = 
       markup_percent: item_type === 'material' ? markup : 0,
       prebuild_group_id: l.prebuild_group_id ? String(l.prebuild_group_id).slice(0, 40) : null,
       prebuild_client_description: l.prebuild_client_description ? String(l.prebuild_client_description).trim().slice(0, 200) : null,
+      ...noteOf(l),
     };
   }).filter(l => l.description && l.quantity !== 0 && l.amount !== 0);
 
@@ -48,6 +55,7 @@ async function priceFixedLines(supabaseAdmin, rawLines, markupPercent, factor = 
       item_type: 'discount', quantity: 1, unit_cost: d.amount, amount: d.amount,
       discount_percent: d.percent, labour_amount: d.labour, material_amount: d.material,
       rate_tier_id: null, prebuild_group_id: null, prebuild_client_description: null,
+      ...noteOf(l),
     });
   });
   return lines;
@@ -79,4 +87,4 @@ function stageFromFixedLines(lines) {
   return { rows, labour, material, materialCost, markup, total: r2(labour + material) };
 }
 
-module.exports = { priceFixedLines, stageFromFixedLines, r2 };
+module.exports = { priceFixedLines, stageFromFixedLines, noteOf, r2 };

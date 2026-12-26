@@ -5,7 +5,7 @@
 // its hours, so gaps show. The track never changes: a booking running outside it stops at the edge of
 // the cell, its real times still in its text. Text too long for its bar runs past the end in the muted
 // colour. The hours booked sit at the right of the cell: green for a full day, red over 10.
-//   Click a chip: the job opens. Right click: the menu (js/schedule-menu.js). Click and hold: drag it
+//   Click a chip: the job opens. Right click, or rest the mouse on it: the menu (js/schedule-menu.js). Click and hold: drag it
 //   to another day or person, the grid scrolling when held near an edge. Click the empty part of a
 //   cell: that day opens in the Day view. A phone gets the same week as a day by day list, a tap
 //   opening the same choices as a card.
@@ -13,10 +13,12 @@
 //   ScheduleWeek.show({ el, date, staffList, myId, canEdit, onLabel(text, mondayStr), openDay(dateStr),
 //                       menuOpts() })  draws the week that holds `date`
 //   ScheduleWeek.reload()             draws it again after a change
+//   ScheduleWeek.mondayOf(date), ScheduleWeek.dayKey(date)   the week's Monday, a Date as 'YYYY-MM-DD'
+//   ScheduleWeek.ghost(cell, start, end)   a dashed bar in a cell while a job is dragged on
 //   ScheduleWeek.trackFor(bookings, timesOf)  the hours the Day board opens on, { start, end } in minutes
 // Reads schedule_assignments, leave_requests, public_holidays; writes through ScheduleMenu.change.
 // Needs from supabase-client.js: supabaseClient, escapeHtml, friendlyError, sydneyDateKey, SCHEDULE_AWAY;
-// ScheduleMenu; LeaveHours; dragTilt from motion.js. Grey "Not available" time (item 145) is a grey bar and not counted; dropping a booking on it asks
+// ScheduleMenu; LeaveHours; dragTilt and edgeScroller from motion.js. Grey "Not available" time (item 145) is a grey bar and not counted; dropping a booking on it asks
 // first (ScheduleMenu.change).
 
 const ScheduleWeek = (() => {
@@ -116,7 +118,7 @@ const ScheduleWeek = (() => {
     const leaveOn = (staffId, dateStr) => leave.find(l => l.staff_id === staffId && dateStr >= l.start_date && dateStr <= l.end_date);
     const chip = (a) => barHtml({
       from: mins(a.start_time), to: mins(a.end_time), cls: chipClass(a, today),
-      attrs: `data-id="${escapeHtml(a.id)}" title="${escapeHtml(`${hhmm(a.start_time)} - ${hhmm(a.end_time)}  ${label(a)}`)}"`,
+      attrs: `data-id="${escapeHtml(a.id)}"`,
       html: `<span class="wk-time">${short(a.start_time)}-${short(a.end_time)}</span> ${escapeHtml(label(a))}`,
     });
     const leaveText = (l) => (LeaveHours.isPartDay(l) ? LeaveHours.label(l) + ' leave' : 'Leave');
@@ -177,6 +179,7 @@ const ScheduleWeek = (() => {
       const a = find(c.dataset.id);
       if (a) ScheduleMenu.open(a, opts(a, { at: { x: e.clientX, y: e.clientY } }));
     });
+    grid.querySelectorAll('.wk-chip[data-id]').forEach(c => ScheduleMenu.rest(c, () => { const a = find(c.dataset.id); return a && [a, opts(a)]; }));
     if (cfg.canEdit) grid.addEventListener('pointerdown', (e) => {
       const c = e.target.closest('.wk-chip[data-id]:not(.past)');
       if (!c || e.button !== 0) return;
@@ -193,13 +196,25 @@ const ScheduleWeek = (() => {
     });
   }
 
+  // The dashed bar of a job being dragged on (js/schedule-find-job.js), under the bars already in the
+  // cell and over whatever is below it, so no row moves while the mouse is on its way. Times in minutes.
+  function ghost(cell, start, end) {
+    const lines = cell.querySelectorAll('.wk-line'), last = lines[lines.length - 1];
+    const words = [start, end].map(m => short(`${Math.floor(m / 60)}:${m % 60}`)).join('-');
+    cell.insertAdjacentHTML('beforeend', barHtml({ from: start, to: end, cls: ' ghost', attrs: '', html: words }));
+    const line = cell.lastElementChild;
+    line.classList.add('wk-ghost');
+    line.style.top = `${last ? last.offsetTop + last.offsetHeight + 2 : 3}px`;
+    return line;
+  }
+
   // Click and hold a chip, then drop it on another day or person. It keeps its times.
   function beginDrag(e, chipEl, a, setDragged) {
     const startX = e.clientX, startY = e.clientY;
     const rect = chipEl.getBoundingClientRect();
     const scroller = chipEl.closest('.wk-scroll');
     let float = null, tilt = null, target = null, lastX = startX, lastY = startY;
-    const edge = ScheduleMenu.edgeScroller([scroller, document.scrollingElement], () => aim());
+    const edge = edgeScroller([scroller, document.scrollingElement], () => aim());
 
     function aim() {
       const under = document.elementFromPoint(lastX, lastY);
@@ -272,5 +287,5 @@ const ScheduleWeek = (() => {
     document.addEventListener('keydown', onKey);
   }
 
-  return { show, reload, mondayOf, trackFor };
+  return { show, reload, mondayOf, dayKey: key, trackFor, ghost };
 })();

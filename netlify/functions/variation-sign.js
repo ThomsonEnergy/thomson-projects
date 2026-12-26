@@ -27,12 +27,15 @@ exports.handler = async (event) => {
     if (mode === 'email' && !isPricing) return bad('Only admin, finance and sales email a variation.', 403);
 
     const { data: entry } = await supabaseAdmin.from('job_variation_entries')
-      .select('id, project_id, variation_type, variation_number, description, approval_status, status, fixed_lines, variation_token')
+      .select('id, project_id, variation_type, variation_number, description, reason, approval_status, status, fixed_lines, variation_token')
       .eq('id', entryId).maybeSingle();
     if (!entry) return bad('Variation not found', 404);
     const fixed = entry.variation_type === 'fixed';
     if (['approved', 'declined'].includes(entry.approval_status)) return bad('This variation is already signed or declined.');
     if (fixed && !(entry.fixed_lines || []).length) return bad('This variation has no price yet. The office prices it first.');
+    // a draft saves as it is typed (item 192), so one with no reason or a $0 total is not finished yet
+    const fixedTotal = Math.round((entry.fixed_lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0) * 100) / 100;
+    if (fixed && (!String(entry.reason || '').trim() || fixedTotal === 0)) return bad('This variation is not finished yet. The office adds the reason and the price first.');
     if (!fixed && entry.status !== 'to_bill') return bad('This variation has been billed or marked no charge, so there is nothing to sign.');
 
     const label = `Variation ${entry.variation_number || ''}`.trim();

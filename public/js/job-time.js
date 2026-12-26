@@ -1,7 +1,8 @@
 // The job page's Time tab and its accrued cost pop-up (backlog item 42, docs/PROJECT_SPEC.md A13d).
 // Downloaded the first time either is opened (withJobTime in project.html). The Time tab: every clocked shift on the job,
 // grouped by day, with start, finish, break, paid hours, stage, a ServiceM8 badge, a "Long shift" badge on
-// anything over 12 hours, and an SI badge when an invoice line already bills it. Totals per person on top, and
+// anything over 12 hours (item 120: ServiceM8 check-ins never checked out came across as shifts of up to 79
+// hours), and an SI badge when an invoice line already bills it. Totals per person on top, and
 // (item 141) a Packing or Travelling tag on a shift that was not on site with the three totals under the people. Cost per shift for Admin and Finance only
 // (from get-itemised-labour-cost). Admin can fix a shift's stage or category, fix or delete a ServiceM8
 // shift, and move one or more shifts to another job; every write goes through
@@ -10,7 +11,8 @@
 // (supabaseClient, escapeHtml, money, friendlyError, getMyRole, timeCategoryLabel, timeCategoryOptionsHtml, NONJOB_TIME_CATEGORIES,
 // loadJsOnce,
 // sydneyOffsetMinutesAt) and the page's entryHours, loadProject and render; fetches js/clock-activity.js
-// (SHIFT_ACTIVITIES, shiftActivityTagHtml) the first time the tab opens.
+// (SHIFT_ACTIVITIES, shiftActivityTagHtml) and js/long-day-check.js (the 12 hours, and the question before a
+// ServiceM8 shift's new times are saved, item 200) the first time the tab opens.
 (function () {
   const SYD = 'Australia/Sydney';
   const esc = (s) => escapeHtml(s);
@@ -20,9 +22,6 @@
   const fmtDay = (iso) => new Date(iso).toLocaleDateString('en-AU', { timeZone: SYD, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const fmtTime = (iso) => new Date(iso).toLocaleTimeString('en-AU', { timeZone: SYD, hour: 'numeric', minute: '2-digit' }).replace(' ', '').toLowerCase();
   const hoursOf = (e) => (e.clock_out ? Math.round(entryHours(e) * 100) / 100 : null);
-  // A shift longer than this gets a "check the finish" badge (item 120: ServiceM8 check-ins that were never
-  // checked out came across as shifts of up to 79 hours and counted as real time in the job's cost).
-  const LONG_SHIFT_HOURS = 12;
   const isAdmin = () => S.role === 'admin';
   const seesCost = () => S.role === 'admin' || S.role === 'finance';
   const jobRef = (p) => (p.job_number ? `J${p.job_number}` : p.quote_number ? `Q${p.quote_number}` : '') + (p.name ? ` - ${p.name}` : '');
@@ -58,7 +57,12 @@
     const body = document.getElementById('job-time-body');
     if (!body) return;
     if (!S.role) S.role = await getMyRole();
-    try { await loadJsOnce('/js/clock-activity.js?v=1', () => typeof shiftActivityTagHtml === 'function'); } catch (err) { body.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; return; }
+    try {
+      await Promise.all([
+        loadJsOnce('/js/clock-activity.js?v=4', () => typeof shiftActivityTagHtml === 'function'),
+        loadJsOnce('/js/long-day-check.js?v=1', () => typeof askLongDay === 'function'),
+      ]);
+    } catch (err) { body.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; return; }
     const { data, error } = await supabaseClient.from('time_entries')
       .select('id, staff_id, project_id, clock_in, clock_out, break_minutes, cost_centre_id, selected_cost_centre_ids, time_category, activity, sm8_activity_uuid, profiles(full_name)')
       .eq('project_id', S.project.id).order('clock_in', { ascending: false });
@@ -149,7 +153,7 @@
             <div style="margin-top:4px; display:flex; gap:6px; flex-wrap:wrap;">
               ${shiftActivityTagHtml(e)}
               ${e.sm8_activity_uuid ? '<span class="badge draft">ServiceM8, already paid</span>' : ''}
-              ${h !== null && h > LONG_SHIFT_HOURS ? `<span class="badge amber" title="Over ${LONG_SHIFT_HOURS} hours in one shift: check the finish time (a clock-out that was missed counts as real time in the job's cost)">Long shift, check the finish</span>` : ''}
+              ${h !== null && h > LongDay.HOURS ? `<span class="badge amber" title="Over ${LongDay.HOURS} hours in one shift: check the finish time (a clock-out that was missed counts as real time in the job's cost)">Long shift, check the finish</span>` : ''}
               ${billed ? `<span class="badge approved" title="Billed on an invoice: it stays on this job">billed on ${esc(billed)}</span>` : ''}
             </div>
             <div class="jt-edit" data-edit-for="${esc(e.id)}"></div>
@@ -340,12 +344,16 @@
       const ids = [...cell.querySelectorAll('.jt-stage-check:checked')].map((el) => el.value);
       if (cat === 'job' && !ids.length) { msg.innerHTML = '<div class="error-box">Tick at least one stage, or choose a non-job category.</div>'; return; }
       let times = {};
+      const saveBtn = $('.jt-save-btn');
       if (isSm8) {
         const clockIn = sydToIso($('.jt-in-date').value, $('.jt-in-time').value);
         const clockOut = sydToIso($('.jt-out-date').value, $('.jt-out-time').value);
         if (!clockIn || !clockOut) { msg.innerHTML = '<div class="error-box">Fill in the start and finish date and time.</div>'; return; }
         if (clockOut <= clockIn) { msg.innerHTML = '<div class="error-box">Finish must be after start.</div>'; return; }
         times = { clock_in: clockIn, clock_out: clockOut };
+        saveBtn.disabled = true; // a second tap would ask twice
+        const ok = await longDayOk({ staffId: entry.staff_id, added: [times], replaced: [entry.id], name: entry.profiles?.full_name || 'this person', sm8: true, timeZone: SYD });
+        if (!ok) { saveBtn.disabled = false; return; }
       }
       try {
         await call({
@@ -356,7 +364,7 @@
           selected_cost_centre_ids: cat === 'job' && ids.length > 1 ? ids : null,
         });
         await afterChange();
-      } catch (err) { msg.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; }
+      } catch (err) { saveBtn.disabled = false; msg.innerHTML = `<div class="error-box">${esc(friendlyError(err))}</div>`; }
     });
     const del = $('.jt-delete-btn');
     if (del) del.addEventListener('click', async () => {
