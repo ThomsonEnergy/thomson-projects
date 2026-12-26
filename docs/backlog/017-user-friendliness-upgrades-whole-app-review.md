@@ -1,4 +1,4 @@
-# 17. Ease of use: crew details, chat, incidents and office pages
+# 17. Ease of use: office pages
 
 **Status:** Building in `claude/exciting-fermi-u4wc0b`. 16 fixes, one PR.
 
