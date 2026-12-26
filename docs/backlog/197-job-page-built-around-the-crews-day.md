@@ -1,4 +1,4 @@
-# 197. Job page built around the crew's day: checklist, scope, photos, gear, times
+# 197. Job page built around the crew's day
 
 **Status:** Building in `claude/optimistic-hopper-t6vejy`.
 

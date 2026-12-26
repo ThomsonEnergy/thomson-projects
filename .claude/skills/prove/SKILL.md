@@ -48,6 +48,6 @@ The run fails on a page error or a failed same-origin call. Console errors and t
 
 ## 5. Plain words
 
-Last pass over anything a person reads (commit message, PR title and body, button and message text, docs): no em dashes, no filler words, say what changed and why, in the owner's style (`CLAUDE.md`, "How the owner works"). Numbers over names.
+Last pass over anything a person reads (commit message, PR title and body, button and message text, docs): no em dashes, no filler words, say what changed and why, in the owner's style (`CLAUDE.md`, "How the owner works"). Numbers over names. Check it against `docs/WRITING.md` (nothing reads like AI wrote it): search the new text for its "Words to leave out" and for ", not ".
 
 Then `/ship`.

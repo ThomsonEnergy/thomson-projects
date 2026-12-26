@@ -1,4 +1,4 @@
-# 188. Follow up button in Mine: the chase is written for you
+# 188. Follow up button in Mine
 
 **Status:** Built, held back (Cooper). Needs an AI key on staging.
 
