@@ -13,18 +13,20 @@
 //                             tries again). tiles: { key: fn }, the open one is left until it closes.
 //                             first: a promise that gives false when the page itself opened without
 //                             signal, so it fills in as soon as signal comes
-//   loadOrder(userId), order(), setOrder(keys or null)   the person's own order of the sections, kept
-//                             in profiles.ui_prefs.home_tiles so every phone matches (null: standard)
-// Who calls it: home.html, js/home-feed.js, js/my-link.js and js/home-edit.js (the Edit Home panel).
+//   order(), setOrder(keys or null)   the person's own order of the sections, kept in
+//                             profiles.ui_prefs.home_tiles so every phone matches (null: standard)
+//   pref(name, apply)         one more thing kept in ui_prefs the same way (js/home-size.js): apply(value or
+//                             null) shows it, the set(value or null) given back shows and saves it
+//   loadPrefs(userId)         reads them all, once
+// Who calls it: home.html, js/home-feed.js, js/home-size.js, js/my-link.js and js/home-edit.js (the Edit Home panel).
 // Loaded before supabase-client.js, so the tiles are drawn while that big file is still coming.
 // Needs js/tiles.js, and supabase-client.js by the time the order is read. Reads and writes
 // profiles.ui_prefs (the person's own row).
 (function () {
   const STANDARD = ['schedule', 'attention', 'feed', 'link']; // a new section goes in here, at its standard place
   const PLACES_ABOVE = 10; // css/home.css: what is above the sections has a lower order than this
-  const DEVICE_KEY = 'te-home-tiles';
   const STALE_MS = 60000;
-  const set = makeTiles({ name: 'home', oneAtATime: true, anchor: 'data-post-id', changed: () => catchUp() });
+  const set = makeTiles({ name: 'home', oneAtATime: true, changed: () => catchUp() });
   const { tiles, isPhone, fill, open } = set;
   const openKey = () => set.openKeys()[0] || '';
   const onOpen = {};
@@ -32,8 +34,9 @@
   document.querySelectorAll('.te-tile').forEach(set.add);
 
   function whenOpened(key, fn) { onOpen[key] = fn; set.whenOpened(key, fn); }
-  // A tablet turned around to the phone layout: the closed tiles get their lines.
-  matchMedia('(max-width: 900px)').addEventListener('change', () => { if (isPhone()) run(true); });
+  // A tablet turned around: to the phone layout the closed tiles get their lines, and My schedule reads the
+  // days that layout shows either way.
+  matchMedia('(max-width: 900px)').addEventListener('change', () => { if (isPhone()) run(true); else if (reads) read('schedule'); });
 
   async function openFeed(postId, commentId) {
     if (openKey() !== 'feed') await open('feed');
@@ -46,10 +49,10 @@
     if (!tiles.feed.querySelector('.land-ring')) tiles.feed.scrollIntoView({ block: 'start', behavior: 'smooth' });
     return true;
   }
-  // A tag on a company post (js/home-attention.js), and an urgent company post in the red strip (js/urgent.js jumps to
+  // A tag on a company post (js/home-tags.js), and an urgent company post in the red strip (js/urgent.js jumps to
   // a post that is on the page; on a phone the feed is closed, so it is opened first).
   document.addEventListener('click', (e) => {
-    const a = isPhone() && e.target.closest('#action-items a[href^="/home.html?post="], #urgent-strip a[href^="/home.html"]');
+    const a = isPhone() && e.target.closest('#home-tags a[href^="/home.html?post="], #urgent-strip a[href^="/home.html"]');
     if (!a) return;
     const key = a.dataset.key || '';
     if (a.closest('#urgent-strip') && !key.startsWith('urgent-post:')) return;
@@ -92,7 +95,61 @@
   // Back to a page the phone had kept whole: it may show something that was just dealt with
   addEventListener('pageshow', (e) => { if (e.persisted) run(true); });
 
-  // ---------- the person's own order ----------
+  // ---------- what the person has set up: the order of the sections, the heights on a computer ----------
+  // Each is one key of profiles.ui_prefs and a copy on this device, so nothing moves while the profile is
+  // read (never someone else's). One line of saves for all of them, each after the one still on its way, so quick
+  // changes and two settings never write over each other; the rest of ui_prefs is kept.
+  async function readPrefs(userId) {
+    const { data, error } = await supabaseClient.from('profiles').select('ui_prefs').eq('id', userId).maybeSingle();
+    if (error) throw error;
+    return (data && data.ui_prefs) || {};
+  }
+  let me = null, saving = Promise.resolve();
+  const prefs = [];
+  function pref(name, apply) {
+    const device = `te-${name.replace('_', '-')}`;
+    let turn = 0, onProfile = null; // the value that is really saved
+    const keep = (value) => lsSet(device, { u: me, k: value });
+    // straight away, before it is known who is logged in (lsGet is not here yet): here() puts it right
+    let copy = null;
+    try { copy = JSON.parse(localStorage.getItem(device)); } catch { /* private mode */ }
+    apply(copy && copy.k);
+    prefs.push({
+      here() {
+        const copy = lsGet(device, null);
+        onProfile = copy && copy.u === me ? copy.k : null;
+        apply(onProfile);
+      },
+      read(all) {
+        if (turn) return; // changed while this was being read
+        onProfile = all[name] || null;
+        apply(onProfile);
+        keep(onProfile);
+      },
+    });
+    // The page follows at once. Not saved: back to what is, unless it has been changed again since.
+    return function set(value) {
+      const mine = ++turn;
+      apply(value);
+      const save = saving.then(async () => {
+        const { [name]: old, ...rest } = await readPrefs(me);
+        onProfile = old || null;
+        const { error } = await supabaseClient.from('profiles').update({ ui_prefs: value ? { ...rest, [name]: value } : rest }).eq('id', me);
+        if (error) throw error;
+        onProfile = value;
+        keep(value);
+      });
+      saving = save.catch(() => { if (mine === turn) apply(onProfile); });
+      return save;
+    };
+  }
+  async function loadPrefs(userId) {
+    me = userId;
+    prefs.forEach((p) => p.here());
+    const all = await readPrefs(userId);
+    prefs.forEach((p) => p.read(all));
+  }
+
   // Saved keys that still exist, and a section added since at its standard place.
   function complete(saved) {
     const keys = (Array.isArray(saved) ? saved : STANDARD).filter((k, i, all) => tiles[k] && all.indexOf(k) === i);
@@ -105,41 +162,7 @@
     order = complete(saved);
     order.forEach((k, i) => { tiles[k].style.order = PLACES_ABOVE + i; });
   }
-  async function readPrefs(userId) {
-    const { data, error } = await supabaseClient.from('profiles').select('ui_prefs').eq('id', userId).maybeSingle();
-    if (error) throw error;
-    return (data && data.ui_prefs) || {};
-  }
-  let me = null, saving = Promise.resolve(), turn = 0;
-  let onProfile = null; // the order that is really saved
-  async function loadOrder(userId) {
-    me = userId;
-    // this phone's copy first so nothing moves while the profile is read, never someone else's
-    const here = lsGet(DEVICE_KEY, null);
-    if (here && here.u === userId) { onProfile = here.k; apply(here.k); }
-    const prefs = await readPrefs(userId);
-    if (turn) return; // moved in the panel while this was being read
-    onProfile = prefs.home_tiles || null;
-    apply(onProfile);
-    lsSet(DEVICE_KEY, { u: me, k: onProfile });
-  }
-  // Home follows at once; the save goes after any save still on its way, and keeps the rest of ui_prefs.
-  function setOrder(keys) {
-    const mine = ++turn;
-    apply(keys);
-    const save = saving.then(async () => {
-      const { home_tiles: old, ...rest } = await readPrefs(me);
-      onProfile = old || null;
-      const { error } = await supabaseClient.from('profiles').update({ ui_prefs: keys ? { ...rest, home_tiles: keys } : rest }).eq('id', me);
-      if (error) throw error;
-      onProfile = keys;
-      lsSet(DEVICE_KEY, { u: me, k: keys });
-    });
-    // not saved: back to the order that is, unless it has been moved again since
-    saving = save.catch(() => { if (mine === turn) apply(onProfile); });
-    return save;
-  }
-  apply(null);
+  const setOrder = pref('home_tiles', apply);
 
-  window.homeTiles = { isPhone, fill, whenOpened, openKey, openFeed, back, refresh, loadOrder, order: () => order.slice(), setOrder };
+  window.homeTiles = { isPhone, fill, whenOpened, openKey, openFeed, back, refresh, pref, loadPrefs, order: () => order.slice(), setOrder };
 })();

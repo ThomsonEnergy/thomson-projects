@@ -11,7 +11,8 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/style.css?v=32" />
+<link rel="stylesheet" href="/css/tasks.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   .day-item {
@@ -26,6 +27,38 @@
     .day-item-actions { flex-basis:100%; }
     .day-item-actions button { flex:1; min-height:44px; justify-content:center; }
   }
+  .md-phone { display:none; }
+  #report-incident-btn { width:100%; margin-top:10px; justify-content:center; }
+  #day-briefs details { border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  #day-briefs summary { cursor:pointer; font-weight:600; font-size:14px; }
+  #day-briefs > #report-incident-btn { margin-top:0; }
+  /* the clock-in box (js/my-day-clock.js) */
+  #clock-idle [hidden] { display:none; }
+  #clock-idle .subtitle { margin:0 0 6px; }
+  #clock-job-search { margin-bottom:8px; }
+  .mc-row { display:flex; width:100%; gap:12px; margin:0 0 8px; padding:8px 12px; min-height:44px; text-align:left; font-family:inherit; background:none; border:1px solid var(--border); border-radius:10px; color:var(--text); }
+  .mc-row.on { border-color:var(--accent); background:var(--accent-dim); }
+  .mc-row i { flex:none; width:20px; height:20px; border:2px solid var(--muted); border-radius:50%; display:grid; place-items:center; }
+  .mc-row i::after { content:''; width:10px; height:10px; border-radius:50%; background:var(--accent); transform:scale(0); }
+  .mc-row.on i { border-color:var(--accent); }
+  .mc-row.on i::after { transform:none; animation:mc-pick .18s cubic-bezier(.3,1.6,.6,1); }
+  @keyframes mc-pick { from { transform:scale(0); } }
+  .mc-row span { min-width:0; overflow-wrap:anywhere; }
+  .mc-row b { display:block; font-weight:600; font-size:14px; }
+  .mc-row small { display:block; font-weight:400; font-size:13px; color:var(--muted); }
+  .mc-more { background:none; color:var(--link); font-size:13px; padding:4px 0; margin-bottom:6px; }
+  .mc-chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .mc-chips .cc-chip { margin:0; }
+  #clock-in-btn { position:relative; overflow:hidden; width:100%; margin-top:12px; min-height:44px; justify-content:center; font-size:15px; }
+  #clock-in-btn:disabled:not(.mc-busy) { opacity:1; background:none; border:1px solid var(--border); color:var(--muted); }
+  #clock-in-btn.mc-busy::after { content:''; position:absolute; left:0; bottom:0; height:3px; width:100%; background:currentColor; transform-origin:left; animation:mc-bar 1.2s ease-out forwards; }
+  @keyframes mc-bar { from { transform:scaleX(0); } to { transform:scaleX(.9); } }
+  @media (max-width: 900px) {
+    .md-wide { display:none; }
+    .md-phone { display:inline; }
+    .mc-chips .cc-chip, #report-incident-btn { min-height:44px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mc-row.on i::after, #clock-in-btn.mc-busy::after { animation:none; } }
 </style>
 </head>
 <body>
@@ -44,43 +77,19 @@
     <div class="page-head">
       <div>
         <h1>My Day</h1>
-        <p class="subtitle">Your bookings, your tasks, and anything free to pick up. For your timesheet history or requesting leave, see <a href="/timesheets.html" class="link-quiet">Timesheets</a>.</p>
+        <p class="subtitle"><span class="md-wide">Your bookings, your tasks, and anything free to pick up. For your timesheet history or requesting leave, see <a href="/timesheets.html" class="link-quiet">Timesheets</a>.</span><a href="/timesheets.html" class="link-quiet md-phone">Timesheets and leave</a></p>
       </div>
       <button type="button" id="gear-arrived-btn" title="Take a photo of the delivery note: it receives what came and back orders the rest" onclick="openGearArrived()">Gear arrived</button>
     </div>
     <div class="page-cols">
       <div class="page-col" style="flex-grow:1.3">
+        <div id="signoff-bars"></div>
         <div id="site-reports-owing"></div>
+        <div id="signoff-gaps"></div><!-- js/signoff-gaps.js, item 223 -->
         <div class="card">
-          <h2 id="clock-heading">Clock</h2>
+          <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px;"><h2 id="clock-heading">Clock</h2><span id="tags-to-answer"></span></div><!-- js/home-tags.js, on a Maintenance or Admin day (item 206) -->
           <div id="clock-checking"><p class="subtitle" style="margin:0;">Checking your clock...</p></div>
-          <div id="clock-idle" style="display:none;">
-            <div id="todays-schedule"></div>
-            <div class="grid cols-3">
-              <div style="grid-column: span 2;">
-                <label style="margin-top:0">Job - search, or leave blank for training/office time</label>
-                <input id="clock-job-search" placeholder="Job number, name, client, address..." autocomplete="off" />
-                <div id="clock-job-results"></div>
-                <div id="clock-job-selected" class="subtitle" style="margin-top:4px;"></div>
-                <button type="button" class="secondary" id="new-quick-job-btn" style="margin-top:8px;">+ New job (no quote)</button>
-              </div>
-            </div>
-            <div id="clock-category-row" style="margin-top:10px;">
-              <label style="margin-top:0">What's this time for</label>
-              <select id="clock-category"></select>
-              <div id="clock-tafe-row" style="display:none; margin-top:8px;">
-                <p class="subtitle" style="margin:0 0 6px;">TAFE is a fixed 8 hour day (7:00am to 3:30pm, 30 minute unpaid break) - no clocking in and out.</p>
-                <label style="margin-top:0">Which day?</label>
-                <input type="date" id="clock-tafe-date" />
-              </div>
-            </div>
-            <div id="clock-cost-centres" style="display:none; margin-top:10px;">
-              <label style="margin-top:0">Which stage(s) are you working on?</label>
-              <div id="clock-cc-chips"></div>
-              <p class="subtitle" id="clock-cc-hint" style="margin:6px 0 0;"></p>
-            </div>
-            <button id="clock-in-btn" style="width:100%; margin-top:14px;">Clock in</button>
-          </div>
+          <div id="clock-idle" style="display:none;"></div><!-- js/my-day-clock.js: today's bookings, or what this time is for -->
           <div id="clock-active" style="display:none;">
             <p class="subtitle" style="margin-bottom:10px;"><strong id="active-project-name"></strong> since <strong id="active-since"></strong> (<span id="active-elapsed"></span>)</p>
             <div id="clock-activity-row" style="display:none; margin-bottom:10px;"></div>
@@ -92,8 +101,10 @@
             <div id="active-job-card" style="display:none;"></div>
           </div>
           <div id="clock-msg"></div>
-          <button type="button" class="secondary" id="report-incident-btn" style="width:100%; margin-top:10px;">Report an incident or near miss</button>
+          <button type="button" class="secondary" id="report-incident-btn">Report an incident or near miss</button>
         </div>
+        <div id="job-today" hidden></div><!-- js/job-today.js: Before you leave (item 197) -->
+        <div class="card" id="day-briefs" style="display:none;"></div><!-- booked today: the job briefs, and Report an incident with them -->
         <div class="card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
             <h2 style="margin:0;">Your schedule</h2>
@@ -122,10 +133,12 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=210"></script>
+  <script src="/js/supabase-client.js?v=213"></script>
   <script src="/js/leave-hours.js?v=3"></script>
-  <script src="/js/clock-activity.js?v=1"></script>
-  <script src="/js/site-reports-list.js?v=2"></script>
+  <script src="/js/task-core.js?v=5"></script>
+  <script src="/js/clock-activity.js?v=4"></script>
+  <script src="/js/tafe-day.js?v=1"></script>
+  <script src="/js/site-reports-list.js?v=9"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/theme.js?v=2"></script>
   <script>
@@ -151,7 +164,11 @@
     }
 
     // Do and charge jobs I worked on with no site report for the day (item 151): red until written.
-    const showSiteReportsOwing = () => renderSiteReportsOwing(document.getElementById('site-reports-owing')).catch(() => {});
+    const showSiteReportsOwing = () => {
+      renderSiteReportsOwing(document.getElementById('site-reports-owing')).catch(() => {});
+      jobSignOffBars(document.getElementById('signoff-bars')).catch(() => {}); // item 218
+      signoffGapsLine(document.getElementById('signoff-gaps')).catch(() => {}); // item 223
+    };
 
     async function checkActiveClock() {
       showSiteReportsOwing();
@@ -167,6 +184,7 @@
           .order('clock_in', { ascending: false })
           .limit(1)
           .maybeSingle());
+        if (!error && !data) await loadClockBox();
       } catch (err) {
         error = err;
       }
@@ -186,8 +204,8 @@
         return;
       }
       activeEntry = data || null;
-      checking.style.display = 'none';
       if (data) {
+        checking.style.display = 'none';
         document.getElementById('clock-heading').textContent = 'Clocked in';
         document.getElementById('clock-idle').style.display = 'none';
         document.getElementById('clock-active').style.display = 'block';
@@ -205,11 +223,15 @@
         const isJob = !!(data.projects && data.projects.job_number);
         reportBtn.style.display = isJob ? 'block' : 'none';
         reportBtn.onclick = () => loadSiteReport().then(() => openSiteReportPanel({ projectId: data.project_id, jobLabel: projectRef(data.projects), onDone: showSiteReportsOwing })).catch(err => alert(err.message));
+        showBriefs();
         await renderActiveJobCard(data.project_id);
       } else {
+        await clockBox.show();
+        checking.style.display = 'none';
         document.getElementById('clock-heading').textContent = 'Clock in';
         document.getElementById('clock-idle').style.display = 'block';
         document.getElementById('clock-active').style.display = 'none';
+        showBriefs();
       }
     }
 
@@ -417,61 +439,66 @@
       });
     }
 
-    async function loadTodaysSchedule() {
-      const container = document.getElementById('todays-schedule');
-      const { data, error } = await supabaseClient
-        .from('schedule_assignments')
-        .select('id, project_id, projects(name, job_number, quote_number)')
-        .eq('staff_id', myUserId)
-        .eq('assignment_date', todayStr())
-        .neq('block_type', SCHEDULE_AWAY); // grey "Not available" time is never clocked into (item 145)
-
-      if (error || !data || !data.length) { container.innerHTML = ''; return; }
-
-      container.innerHTML = `
-        <p class="subtitle" style="margin-bottom:8px;">You're scheduled for today:</p>
-        <div style="margin-bottom:16px;">
-          ${data.map(a => `
-            <button type="button" class="quick-clock-btn" data-project-id="${escapeHtml(a.project_id || '')}" style="margin:0 8px 8px 0;">
-              ${escapeHtml(a.projects ? projectRef(a.projects) : 'General / Office')}
-            </button>`).join('')}
-        </div>`;
-
-      container.querySelectorAll('.quick-clock-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectClockJob(btn.dataset.projectId || null, btn.textContent.trim());
-        });
+    // The Clock in box, fetched when nobody is clocked in. It says what is booked today once it has read it.
+    let clockBox = null, bookedToday = [];
+    async function loadClockBox() {
+      await loadJsOnce('/js/my-day-clock.js?v=4', () => typeof myDayClock === 'function');
+      if (clockBox) return;
+      clockBox = myDayClock({
+        el: document.getElementById('clock-idle'), msg: document.getElementById('clock-msg'), userId: myUserId,
+        saved: checkActiveClock, booked: (rows) => { bookedToday = rows; },
       });
-
-      // A short brief for each job you're booked on today: what's in and out of scope.
-      const ids = [...new Set(data.map(a => a.project_id).filter(Boolean))];
-      if (ids.length) {
-        const { data: briefs } = await supabaseClient.from('projects').select('id, name, job_number, quote_number, installer_summary, sow_text').in('id', ids);
-        const withSummary = (briefs || []).filter(p => p.installer_summary);
-        (briefs || []).filter(p => !p.installer_summary && p.sow_text && p.sow_text.trim()).forEach(p => autoWriteSummary(p.id, loadTodaysSchedule));
-        if (withSummary.length) {
-          container.insertAdjacentHTML('beforeend', withSummary.map(p => `
-            <details style="border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px;">
-              <summary style="cursor:pointer; font-weight:600;">Job brief: ${escapeHtml(projectRef(p))}</summary>
-              <p style="white-space:pre-wrap; font-size:14px; margin:8px 0;">${escapeHtml(p.installer_summary)}</p>
-              <a href="/project.html?id=${p.id}" class="link-quiet" style="font-size:13px;">Open the job</a>
-            </details>`).join(''));
-        }
-      }
+      const wanted = new URLSearchParams(window.location.search).get('clockin_project'); // from the Schedule or a job
+      if (!wanted) return;
+      const { data: project } = await supabaseClient.from('projects').select('name, job_number, quote_number').eq('id', wanted).maybeSingle();
+      clockBox.want(wanted, project ? projectNumberOnly(project) : '', project ? projectRef(project) : 'Job');
+    }
+    // Booked today and not clocked in: a card under Before you leave with a short brief of each job (what is
+    // in and out of scope) and Report an incident. Any other time that button is on the Clock card.
+    async function showBriefs() {
+      const card = document.getElementById('day-briefs'), incident = document.getElementById('report-incident-btn');
+      const show = !activeEntry && bookedToday.length > 0;
+      card.style.display = show ? '' : 'none';
+      if (!show) { document.getElementById('clock-msg').after(incident); return; }
+      card.append(incident);
+      const ids = bookedToday.map(r => r.projectId).filter(Boolean);
+      if (!ids.length) return;
+      const { data: briefs } = await supabaseClient.from('projects').select('id, name, job_number, quote_number, installer_summary, sow_text').in('id', ids);
+      if (!briefs) return;
+      briefs.filter(p => !p.installer_summary && p.sow_text && p.sow_text.trim()).forEach(p => autoWriteSummary(p.id, showBriefs));
+      const open = new Set([...card.querySelectorAll('details[open]')].map(d => d.dataset.id));
+      card.querySelectorAll('details').forEach(d => d.remove());
+      incident.insertAdjacentHTML('beforebegin', briefs.filter(p => p.installer_summary).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)).map(p => `
+        <details data-id="${p.id}" ${open.has(p.id) ? 'open' : ''}>
+          <summary>Job brief: ${escapeHtml(p.job_number || p.quote_number ? projectNumberOnly(p) : p.name || '')}</summary>
+          <p style="white-space:pre-wrap; font-size:14px; margin:8px 0;">${escapeHtml(p.installer_summary)}</p>
+          <a href="/project.html?id=${p.id}" class="link-quiet" style="font-size:13px;">Open the job</a>
+        </details>`).join(''));
     }
 
-    // "Your schedule" card - Day/Week toggle, separate from the quick-
-    // clock-in shortcuts above (loadTodaysSchedule), which only exist to
+    // Before you leave, for the jobs booked today (js/job-today.js)
+    const beforeYouLeave = () => loadJsOnce('/js/job-today.js?v=3', () => window.jobToday)
+      .then(() => jobToday.show({ el: document.getElementById('job-today'), userId: myUserId, changed: loadTasks })).catch(() => {});
+
+    // "Your schedule" card - Day/Week toggle, separate from the
+    // clock-in box above (js/my-day-clock.js), which is only there to
     // clock in fast. This is for seeing what's actually coming up -
     // requested so staff (and whoever's booking them into a site
     // inspection or job) aren't guessing whether a day's already full.
     let myScheduleView = 'day';
     let linkedDay = ''; // the day of the booking a notification opened (js/land-on.js goes to it), shown however far off
+    async function findLinkedDay() {
+      const id = new URLSearchParams(window.location.search).get('booking');
+      if (!id) return;
+      const { data } = await supabaseClient.from('schedule_assignments').select('assignment_date')
+        .or(`id.eq.${id},repeat_id.eq.${id}`) // a weekly repeat: its next day
+        .eq('staff_id', myUserId).gte('assignment_date', todayStr()).order('assignment_date').limit(1).maybeSingle();
+      if (data) linkedDay = data.assignment_date;
+    }
     function labelForAssignment(a) {
       if (a.block_type === 'site_inspection') return 'Inspection' + (a.projects?.name ? ': ' + a.projects.name : '');
       if (a.projects) return `${a.block_type === 'site_visit' ? 'Site visit: ' : ''}${a.projects.name}${a.projects.job_number ? ' #' + a.projects.job_number : ''}`;
-      if (a.block_type === SCHEDULE_AWAY) return scheduleAwayLabel(a); // grey "Not available" time (item 145)
-      return `${{ training: 'Training', tafe: 'TAFE', meeting: 'Meeting', office: 'Office / admin', other: 'Other' }[a.block_type] || 'Office / admin'}${a.note ? ' - ' + a.note : ''}`;
+      return noJobLabel(a);
     }
     function linkForAssignment(a) {
       if (a.site_inspection_id) return `/site-inspection.html?id=${a.site_inspection_id}`;
@@ -497,6 +524,11 @@
         supabaseClient.from('public_holidays').select('holiday_date, name').gte('holiday_date', todayStrVal).lte('holiday_date', rangeEndStr),
       ]);
       const holidayName = Object.fromEntries((holidayRows || []).map(h => [h.holiday_date, h.name || 'Public holiday']));
+
+      // Time for paperwork today: how many tags are waiting for an answer
+      if ((assignments || []).some(a => a.assignment_date === todayStrVal && ['maintenance', 'admin', 'office'].includes(a.block_type))) {
+        loadJsOnce('/js/home-tags.js?v=3', () => typeof tagsToAnswerLine === 'function').then(() => tagsToAnswerLine(document.getElementById('tags-to-answer'))).catch(() => {});
+      }
 
       const days = [];
       for (let d = new Date(today); dateToStr(d) <= rangeEndStr; d.setDate(d.getDate() + 1)) days.push(dateToStr(d));
@@ -527,211 +559,6 @@
     document.getElementById('my-sched-day-btn').addEventListener('click', () => { myScheduleView = 'day'; loadMySchedule(); });
     document.getElementById('my-sched-week-btn').addEventListener('click', () => { myScheduleView = 'week'; loadMySchedule(); });
 
-    let selectedClockCostCentres = [];
-    let selectedClockJobId = null;
-
-    function selectClockJob(projectId, label) {
-      selectedClockJobId = projectId;
-      document.getElementById('clock-job-search').value = label || '';
-      document.getElementById('clock-job-selected').textContent = projectId ? `Selected: ${label}` : '';
-      document.getElementById('clock-category-row').style.display = projectId ? 'none' : 'block';
-      loadCostCentreChips(projectId);
-    }
-
-    // Renders a list of pickable jobs into the search dropdown - used both
-    // for the "most recent jobs" default suggestions (shown before typing)
-    // and for live search-as-you-type matches.
-    function renderJobPickResults(results, label) {
-      const resultsEl = document.getElementById('clock-job-results');
-      if (!results.length) {
-        resultsEl.innerHTML = label ? '' : `<p class="subtitle" style="margin-top:4px;">No matches.</p>`;
-        return;
-      }
-      resultsEl.innerHTML = `
-        ${label ? `<p class="subtitle" style="margin:6px 0 2px; font-size:12px;">${label}</p>` : ''}
-        <div style="border:1px solid var(--border); border-radius:8px; ${label ? '' : 'margin-top:6px;'}">
-          ${results.map(p => `<div class="job-pick-row" data-id="${p.id}" data-label="${escapeHtml(projectRef(p))}" style="padding:8px 12px; cursor:pointer; border-bottom:1px solid var(--border);">${escapeHtml(projectRef(p))} <span class="subtitle">${escapeHtml(p.client_name || '')}</span></div>`).join('')}
-        </div>`;
-      resultsEl.querySelectorAll('.job-pick-row').forEach(row => {
-        row.addEventListener('click', () => {
-          selectClockJob(row.dataset.id, row.dataset.label);
-          resultsEl.innerHTML = '';
-        });
-      });
-    }
-
-    // Most-recently-clocked-into jobs, de-duplicated by project and most
-    // recent first - shown as default suggestions before anyone's typed
-    // anything, since it's almost always one of these.
-    let recentJobsCache = null;
-    async function fetchRecentJobs(limit = 8) {
-      const { data } = await supabaseClient
-        .from('time_entries')
-        .select('project_id, clock_in, projects(id, name, job_number, quote_number, client_name)')
-        .eq('staff_id', myUserId)
-        .not('project_id', 'is', null)
-        .order('clock_in', { ascending: false })
-        .limit(50);
-      const seen = new Set();
-      const recent = [];
-      for (const row of data || []) {
-        if (!row.projects || seen.has(row.project_id)) continue;
-        seen.add(row.project_id);
-        recent.push(row.projects);
-        if (recent.length >= limit) break;
-      }
-      return recent;
-    }
-    async function showRecentJobSuggestions() {
-      if (!recentJobsCache) recentJobsCache = await fetchRecentJobs();
-      renderJobPickResults(recentJobsCache, 'Recent jobs');
-    }
-
-    document.getElementById('clock-job-search').addEventListener('focus', (e) => {
-      if (e.target.value.trim().length < 2) showRecentJobSuggestions();
-    });
-
-    let clockJobSearchTimeout;
-    document.getElementById('clock-job-search').addEventListener('input', (e) => {
-      clearTimeout(clockJobSearchTimeout);
-      const q = e.target.value.trim();
-      selectedClockJobId = null;
-      selectedClockCostCentres = [];
-      ccChipsSeq++;
-      document.getElementById('clock-cost-centres').style.display = 'none';
-      document.getElementById('clock-job-selected').textContent = '';
-      document.getElementById('clock-category-row').style.display = 'block';
-      if (q.length === 0) { showRecentJobSuggestions(); return; }
-      if (q.length < 2) { document.getElementById('clock-job-results').innerHTML = ''; return; }
-      clockJobSearchTimeout = setTimeout(async () => {
-        const results = await searchProjects(q);
-        renderJobPickResults(results);
-      }, 250);
-    });
-
-    let ccChipsSeq = 0; // drops a slow stage list for a job that is no longer picked
-    async function loadCostCentreChips(projectId) {
-      const seq = ++ccChipsSeq;
-      selectedClockCostCentres = [];
-      const wrap = document.getElementById('clock-cost-centres');
-      const chipsEl = document.getElementById('clock-cc-chips');
-      const hintEl = document.getElementById('clock-cc-hint');
-
-      if (!projectId) { wrap.style.display = 'none'; return; }
-
-      // Stages plus any variation that still has work to do (see loadClockableCostCentres).
-      const centres = await loadClockableCostCentres(projectId);
-      if (seq !== ccChipsSeq) return;
-      if (!centres.length) { wrap.style.display = 'none'; return; }
-      if (centres.length === 1) selectedClockCostCentres = [centres[0].id];
-
-      wrap.style.display = 'block';
-      chipsEl.innerHTML = centres.map(c => `
-        <button type="button" class="cc-chip ${selectedClockCostCentres.includes(c.id) ? 'selected' : ''}" data-id="${c.id}">
-          <span class="cc-chip-num">${c.number}</span> ${escapeHtml(c.name)}
-        </button>
-      `).join('');
-
-      chipsEl.querySelectorAll('.cc-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-          chip.classList.toggle('selected');
-          const id = chip.dataset.id;
-          if (chip.classList.contains('selected')) {
-            selectedClockCostCentres.push(id);
-          } else {
-            selectedClockCostCentres = selectedClockCostCentres.filter(x => x !== id);
-          }
-          hintEl.textContent = selectedClockCostCentres.length > 1
-            ? `Time will be split across these ${selectedClockCostCentres.length} stages when you clock out.`
-            : '';
-        });
-      });
-    }
-
-    document.getElementById('new-quick-job-btn').addEventListener('click', () => {
-      openQuickJobPanel((project) => {
-        recentJobsCache = null; // this job wasn't clocked into yet, so it wouldn't show up in the cached "recent" list
-        selectClockJob(project.id, projectRef(project));
-      });
-    });
-
-    // Non-job time: Quoting / Admin / Maintenance / TAFE / Training. TAFE
-    // isn't clocked in and out - picking it swaps the button for logging a
-    // fixed 8 hour day on a chosen date.
-    const clockCategoryEl = document.getElementById('clock-category');
-    clockCategoryEl.innerHTML = timeCategoryOptionsHtml('admin');
-    document.getElementById('clock-tafe-date').value = todayStr();
-    function refreshClockCategoryUi() {
-      const isTafe = clockCategoryEl.value === 'tafe' && !selectedClockJobId;
-      document.getElementById('clock-tafe-row').style.display = isTafe ? 'block' : 'none';
-      document.getElementById('clock-in-btn').textContent = isTafe ? 'Log TAFE day (8 hours)' : 'Clock in';
-    }
-    clockCategoryEl.addEventListener('change', refreshClockCategoryUi);
-    // Picking or clearing a job changes whether the category applies at all.
-    new MutationObserver(refreshClockCategoryUi).observe(document.getElementById('clock-category-row'), { attributes: true, attributeFilter: ['style'] });
-
-    document.getElementById('clock-in-btn').addEventListener('click', async () => {
-      const projectId = selectedClockJobId;
-      const msg = document.getElementById('clock-msg');
-
-      if (!projectId && clockCategoryEl.value === 'tafe') {
-        const dateStr = document.getElementById('clock-tafe-date').value;
-        if (!dateStr) { msg.innerHTML = `<div class="error-box">Pick a day.</div>`; return; }
-        const btn = document.getElementById('clock-in-btn');
-        btn.disabled = true;
-        try {
-          await createTafeDay(myUserId, dateStr);
-          msg.innerHTML = `<div class="success-box">TAFE day logged for ${new Date(dateStr + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short' })} (8 hours).</div>`;
-        } catch (err) {
-          msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`;
-        }
-        btn.disabled = false;
-        return;
-      }
-
-      const wrap = document.getElementById('clock-cost-centres');
-      if (wrap.style.display !== 'none' && selectedClockCostCentres.length === 0) {
-        msg.innerHTML = `<div class="error-box">Pick at least one stage you're working on.</div>`;
-        return;
-      }
-
-      const entry = {
-        staff_id: myUserId,
-        project_id: projectId,
-        time_category: projectId ? 'job' : document.getElementById('clock-category').value,
-        clock_in: roundToQuarterHour(new Date()).toISOString(),
-      };
-      if (!projectId) {
-        // office / training time never carries a job stage
-      } else if (selectedClockCostCentres.length === 1) {
-        entry.cost_centre_id = selectedClockCostCentres[0];
-      } else if (selectedClockCostCentres.length > 1) {
-        entry.selected_cost_centre_ids = selectedClockCostCentres;
-      }
-
-      // Double tap guard, and never two open clock-ins (another tab, Home, a job page).
-      const clockBtn = document.getElementById('clock-in-btn');
-      if (clockBtn.disabled) return;
-      clockBtn.disabled = true;
-      const { data: already, error: openErr } = await supabaseClient.from('time_entries').select('id').eq('staff_id', myUserId).is('clock_out', null).limit(1);
-      if (openErr || (already && already.length)) {
-        msg.innerHTML = `<div class="error-box">${openErr ? escapeHtml(friendlyError(openErr)) : 'You are already clocked in. Clock out (or switch job) first.'}</div>`;
-        clockBtn.disabled = false;
-        await checkActiveClock();
-        return;
-      }
-      const { error } = await supabaseClient.from('time_entries').insert(entry);
-      clockBtn.disabled = false;
-      if (error) { msg.innerHTML = `<div class="error-box">${error.code === '23505' ? 'You are already clocked in.' : escapeHtml(friendlyError(error))}</div>`; await checkActiveClock(); return; }
-      msg.innerHTML = '';
-      selectedClockCostCentres = [];
-      selectedClockJobId = null;
-      document.getElementById('clock-job-search').value = '';
-      document.getElementById('clock-job-selected').textContent = '';
-      document.getElementById('clock-cost-centres').style.display = 'none';
-      await checkActiveClock();
-    });
-
     // Tasks are shown as main tasks only (subtasks are counted under their task,
     // not listed), split Prejob / office, Handover, Onsite, then grouped by job.
     const TASK_SECTIONS = [
@@ -740,13 +567,11 @@
       { key: 'onsite', label: 'Onsite' },
     ];
     const JOBS_SHOWN = 10;
-    let taskData = { mine: [], open: [], subCounts: {}, byId: {} };
+    let taskData = { mine: [], open: [], subCounts: {}, byId: {}, store: null }; // store: who is who, for the rows' chips (js/task-core.js)
     const expandedSections = new Set();
 
     function taskSection(t) {
-      if (t.task_type === 'onsite') return 'onsite';
-      if (t.task_type === 'handover') return 'handover';
-      return 'prejob';
+      return ['handover', 'onsite'].includes(t.task_type) ? t.task_type : 'prejob';
     }
 
     function taskRow(task, showPickUp) {
@@ -767,6 +592,8 @@
         <div class="day-item">
           <div>
             ${task.project_id ? `<a href="/project.html?id=${task.project_id}" class="link-quiet">${escapeHtml(task.description)}</a>` : `<span>${escapeHtml(task.description)}</span>`}
+            ${teTasks.notesHtml(task)}
+            <div class="tk-tags">${teTasks.tags(taskData.store, task)}</div>
             ${notes.length ? `<p class="subtitle small" style="margin:2px 0 0;">${notes.join(' &middot; ')}</p>` : ''}
           </div>
           <div class="day-item-actions">
@@ -844,10 +671,11 @@
       ].some(v => v && String(v).toLowerCase().includes(q))) : open;
 
       // Your own tasks are few, so their job groups start open.
-      document.getElementById('my-tasks').innerHTML = mine.length ? renderTaskCard(mine, 'mine', false, true) : '<p class="subtitle">Nothing scheduled to you right now.</p>';
-      document.getElementById('open-tasks').innerHTML = !open.length
+      const paint = (id, html) => { const el = document.getElementById(id); teTasks.keep(el, () => { el.innerHTML = html; }); };
+      paint('my-tasks', mine.length ? renderTaskCard(mine, 'mine', false, true) : '<p class="subtitle">Nothing scheduled to you right now.</p>');
+      paint('open-tasks', !open.length
         ? '<p class="subtitle">Nothing unassigned right now.</p>'
-        : openFiltered.length ? renderTaskCard(openFiltered, 'open', true, !!q) : '<p class="subtitle">No free tasks match that search.</p>';
+        : openFiltered.length ? renderTaskCard(openFiltered, 'open', true, !!q) : '<p class="subtitle">No free tasks match that search.</p>');
 
       document.querySelectorAll('.show-more-tasks-btn').forEach(btn => {
         btn.addEventListener('click', () => { expandedSections.add(btn.dataset.section); renderTasks(); });
@@ -899,6 +727,8 @@
         return;
       }
 
+      const [me] = await Promise.all([getMyProfile(), loadUrgent()]);
+      const store = { userId: myUserId, staff: [{ id: myUserId, full_name: (me && me.full_name) || '' }] };
       const byId = {};
       allTasks.forEach(t => { byId[t.id] = t; });
       const isMine = t => t.assigned_to_user_id === myUserId || (!t.assigned_to_user_id && t.assigned_to_role === myRole);
@@ -919,7 +749,7 @@
         });
       }
 
-      taskData = { mine, open, subCounts, byId };
+      taskData = { mine, open, subCounts, byId, store };
       renderTasks();
     }
 
@@ -937,25 +767,24 @@
 
       myRole = await getMyRole();
 
-      await checkActiveClock();
+      const clock = checkActiveClock();
+      beforeYouLeave();
+      const lists = Promise.all([findLinkedDay().then(loadMySchedule), loadTasks()]);
+      // Coming back to the page later in the day, or the next morning: what is booked is read again
+      let fresh = Date.now();
+      document.addEventListener('visibilitychange', async () => {
+        if (document.hidden || Date.now() - fresh < 60000) return;
+        fresh = Date.now();
+        beforeYouLeave();
+        if (clockBox && !activeEntry) { await clockBox.show(); showBriefs(); }
+      });
 
-      const deepLinkProjectId = new URLSearchParams(window.location.search).get('clockin_project');
-      if (deepLinkProjectId) {
-        const { data: project } = await supabaseClient.from('projects').select('name, job_number, quote_number').eq('id', deepLinkProjectId).maybeSingle();
-        selectClockJob(deepLinkProjectId, project ? projectRef(project) : 'Job');
-      }
-
-      const linkedBooking = new URLSearchParams(window.location.search).get('booking');
-      if (linkedBooking) {
-        const { data: b } = await supabaseClient.from('schedule_assignments').select('assignment_date')
-          .or(`id.eq.${linkedBooking},repeat_id.eq.${linkedBooking}`) // a weekly repeat: its next day
-          .eq('staff_id', myUserId).gte('assignment_date', todayStr()).order('assignment_date').limit(1).maybeSingle();
-        if (b) linkedDay = b.assignment_date;
-      }
+      await clock;
 
       document.getElementById('open-task-search').addEventListener('input', renderTasks);
+      ['my-tasks', 'open-tasks'].forEach(id => teTasks.wireAreas(document.getElementById(id)));
       document.getElementById('report-incident-btn').addEventListener('click', openReportIncidentModal);
-      await Promise.all([loadTodaysSchedule(), loadMySchedule(), loadTasks()]);
+      await lists;
     })();
   </script>
 </body>
