@@ -4,22 +4,26 @@ Notice of Workplace Surveillance and Computer Surveillance Policy
 This notice is given under the Workplace Surveillance Act 2005 (NSW). Signing it confirms you have received and read it. It does not mean you agree to the optional features (AI reading your own connected work Gmail or your business texts and calls, and location tracking): you are asked about those separately, and you can say no to them.
 
 1. Who this covers
-All employees of Thomson Energy Australia Pty Ltd (the company), whether full time, part time or casual.
+All employees of Thomson Energy Australia Pty Ltd (the company), whether full time, part time or casual. It covers all of TEops: the website, the iPhone app, and every page and feature, on any phone, tablet or computer you use it on.
 
 2. Why we do this
 We use the TEops app and AI (artificial intelligence) tools to cut down on admin: matching messages and emails to the right job, writing summaries, drafting replies, turning voice messages into text and answering questions about a job. AI is not used to score, rate or rank individual staff. TEops also keeps a record of each person's job sign-offs, with counts and percentages. That is not AI, and section 4 explains it.
+We also use what TEops records to run the business: planning and finishing jobs, timesheets and pay, quotes and invoices, stock, tools and vehicles, safety and licences, training, checking the quality of our work, looking after clients, and keeping TEops secure.
 
 3. What we record and read (computer surveillance)
 The following work systems are recorded and stored by the company:
-- TEops team chat, job feeds, comments, notes and photos.
+- TEops team chat (channels, group chats and direct messages), job feeds, comments, notes and photos, and when you last read a chat.
+- What you type or say to Sparky (the AI) and its answers.
 - Voice messages sent through TEops (audio and the written transcript).
 - Business text messages (SMS) and calls made or received through the company number in TEops, including voicemail and its transcript. Calls are not recorded unless you are told otherwise in writing first.
 - Work email: the shared sales@ inbox, and your own work Gmail only if you choose to connect it to TEops.
 - Meeting recordings made in TEops (everyone in the meeting is told before recording starts).
 - Site reports you speak or type at clock-out.
 - Documents and photos you upload to TEops (for example a licence or certificate, a supplier bill, a job photo).
-- Your activity in TEops (what you created or changed and when), as already shown in the app's activity log, and when you last opened a job.
-- Your clock-in, clock-out and break times.
+- Your activity in TEops: what you created, changed, sent, approved, signed or ticked off and when, on any page (for example jobs, the schedule, tasks, forms, quotes, orders, stock, tools and vehicles), and when you last opened a job.
+- Your clock-in, clock-out and break times, what the time was for, nights away and leave.
+- Your staff record: contact details, licences, training, signed documents, targets and reviews, incident reports and letters.
+- Client reviews, referrals and bonuses linked to you.
 - Your sign-ins to TEops: the time, the type of device and browser, and the internet address. This is for security and is kept for 12 months.
 
 AI reads the shared work systems for everyone who uses them: TEops team chat, job feeds, comments and notes, the shared sales@ inbox, meeting recordings, site reports, and documents and photos uploaded to TEops. This notice is how you are told; it does not need a separate consent.
@@ -38,12 +42,14 @@ What is recorded:
 - Counts and percentages worked out from these, and a note when the same thing is missed 3 times or more in a month.
 - Well done messages and good feedback from clients.
 
-What we use it for: photos, site reports, materials, tasks and the CCEW are part of your role. We use this record to see that they are being done, fix what gets in the way, help with training and recognise good work. A good reason is fine. If things are often missed without one, we will follow it up with you. AI does not score or judge you. It does not change your pay. No decision about your job is made from these numbers alone: we talk to you first and listen to your side.
+What we use it for: photos, site reports, materials, tasks and the CCEW are part of your role. We use this record to see that they are being done, fix what gets in the way, help with training and recognise good work. A good reason is fine. If things are often missed without one, we will follow it up with you. AI does not score or judge you. It does not reduce your pay. If a bonus is ever worked out from it, you will be told how it works before it starts. No decision about your job is made from these numbers alone: we talk to you first and listen to your side.
 
 Who can see it: you can see your own at any time. Admin and Finance can see everyone's. Other staff cannot see yours, but the reason you give on a job can be read by staff who open that job. Nothing from before the start date is counted.
 
 5. What we do not record
-- Anything else on your personal phone, if you use TEops on it. TEops only gets what you put into it, such as a job photo you take or choose. It does not look through your photos, texts, calls or other apps.
+- Your personal phone. If you use TEops on it, TEops records only what you do inside TEops, such as a message you send, a job photo you take or choose, or a voice message you record, plus the sign-in record in section 3. It does not look at your other photos, your texts, calls, contacts, other apps, the websites you visit or how you use your phone. The same goes for your own tablet or computer.
+- Face ID, fingerprints and passcodes. They stay on your phone.
+- Your location, unless you sign the separate consent in section 9 and allow it on your phone.
 - Personal texts, personal email, personal social media or personal apps.
 - Anything outside the work systems listed above.
 - The Social channel in team chat is only scanned to spot work talk so it can be matched to a job. AI never summarises, reports on or keeps a record of personal chat.
@@ -57,16 +63,21 @@ Continuous and ongoing, for as long as you are employed. It is not for a limited
 8. When it starts
 Job sign-off records start on Monday 11 January 2027. Staff employed before that date were also sent this notice by email at least 14 days before it. New staff are given this notice before they start work. The other systems in section 3, and AI reading the shared work systems, are already part of how TEops works today and will continue. Anything marked in this notice as not started, or as needing your consent, does not start until you are told or you agree.
 
-9. Location tracking (not started yet)
-Location tracking will only start once the TEops iPhone app is released, and only for staff who sign the separate Location Tracking Consent and allow location on their iPhone. When it starts:
+9. Planned, not started yet
+None of these has started. You will be given written notice of the start date at least 14 days before each one begins.
+
+Business texts and calls in TEops: texts and calls on the company number, sent, made or answered in TEops. TEops will record the texts, who called whom, when and for how long, and voicemails. Calls you make or take outside TEops on your own phone are not included.
+
+Job and crew results: figures worked out from what TEops already records, such as jobs finished in the booked days, hours against the quote, return visits, paperwork finished the same day, extra work signed for before it is done, client reviews, and time taken to quote, order and invoice. They may be shown for a job, a crew or a person, and may be used for a team bonus. You will be able to see your own.
+
+Location tracking: only once the TEops iPhone app is released, and only for staff who sign the separate Location Tracking Consent and allow location on their iPhone. When it starts:
 - Your location is recorded once at the moment you clock in and once when you clock out, and checked against the job site.
 - While you have started an "On my way" trip, your location is shared until you arrive, so the customer can be given an arrival time.
 - It is never recorded when you are clocked off.
 - The app shows a clear indicator whenever your location is being recorded.
-You will be given written notice of the start date at least 14 days before location tracking begins.
 
 10. Future updates to TEops
-TEops is updated often. This notice also covers new or changed features, screens, reports and AI tools that use the kinds of information listed in this notice, for the reasons given in it.
+TEops is updated often and more of our work will move into it. This notice covers all of TEops as it grows: new or changed features, pages, reports and AI tools that use the kinds of information listed in this notice, for the reasons given in it.
 If an update would record a new kind of information, or use what we record for a new reason, we will tell you in writing in TEops at least 14 days before it starts. If it needs your consent, we will ask you first. The current version of this notice is the one that applies.
 
 11. Who can see it and how it is used
@@ -76,8 +87,8 @@ If an update would record a new kind of information, or use what we record for a
 - Records are kept as business records for as long as the law requires (generally at least 7 years for employee and financial records), then deleted.
 
 12. Your rights
-- You can withdraw AI consent or location consent at any time in TEops or by telling a director. It takes effect straight away.
-- Saying no or withdrawing has no effect on your employment, pay or the work you are given.
+- Three things are optional: AI reading your own work Gmail, AI reading your business texts and calls, and location tracking. You can say no to them, or withdraw at any time in TEops or by telling a director. It takes effect straight away and has no effect on your employment, pay or the work you are given.
+- Everything else in this notice, including the job sign-off records in section 4, applies to everyone who uses TEops. You cannot opt out of it.
 - You can ask to see the information the company holds about you, and ask for it to be corrected.
 - The company's privacy policy is at thomsonenergy.com.au/privacy.
 
