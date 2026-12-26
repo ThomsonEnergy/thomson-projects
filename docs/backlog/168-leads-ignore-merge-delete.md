@@ -13,8 +13,8 @@
 - Rows that point at a lead: `projects.lead_id` (blocks a delete), `site_inspections.lead_id`, `email_threads`, `lead_rewards` and `staff_bonuses` (`lead_id` set to blank).
 
 **Plan (one PR, feature into `staging`):**
-1. **Archive** (spam, wrong number, not for us, not going ahead): an Archive button on every enquiry row not yet a quote or job, and in the open lead. One tap opens three choices: Spam, Wrong number, Not going ahead. Saves who, when and why. The row leaves the list, and the lead drops off the Quotes Leads tab, the 7am reminder and the New enquiries count.
-2. **Archived (n):** a folded section under Enquiries, like Site interest. Each row says who archived it, when, why, and "Deletes on <date>". Put back sends it to New.
+1. **Archive** (spam, wrong number, not for us, not going ahead): an Archive button on every enquiry row not yet a quote or job, and in the open lead. One tap opens three choices: Spam, Wrong number, Not going ahead. Saves who, when and why. The row leaves the list, and the lead drops off the Quotes Leads tab, the 7am reminder and the New enquiries count. **Bulk archive:** a tick box on each enquiry row and a Select all at the top of the list; with rows ticked, one Archive bar appears above the list (the same three reasons, one tap for all). Sales, Finance and Admin only; a row that is a quote or job is never ticked.
+2. **Archived (n):** a folded section under Enquiries, like Site interest. Each row says who archived it, when, why, and "Deletes in X days" (counted down from the 90 days, so it reads 3 days, then 2, then 1). Put back sends it to New.
 3. **Doubles spotted by themselves:** two enquiries with the same email, or the same phone (last 8 digits), show "Same person as the 17 Dec enquiry" on the row. The open lead shows one box with one button: Merge.
 4. **Merge** (`lead_merge`, one database step, all or nothing, Sales, Finance and Admin): the app keeps the one that is already a quote or job, else the first one; nobody chooses. The other's message, answers and photos show on the kept lead under "Also sent, 17 Dec"; its site inspection, email threads and reward rows move across; blank phone, email or address on the kept one are filled from the other; when the kept one is already a quote or job, the second enquiry's words are added to that quote's or job's Notes. The other row is archived as Merged, with a link to the kept lead. Nothing is removed.
    Refused, with the reason on screen: both are already quotes or jobs (merge the jobs instead), or they came through different staff or client links (a bonus could change: archive the extra one instead).
@@ -30,7 +30,7 @@
 - `staff_lead_stats` re-made to skip spam and wrong numbers.
 - No data changes. Safe to run twice.
 
-**Code:** new `public/js/leads-tidy.js` (Archive with its three choices, Put back, the Archived list with "Deletes on", Merge with button to progress, old-link follow). `leads.html` loads it and gets three small hooks (row button, detail box, the folded section); no new inline code beyond the hooks. `send-notifications.js` gets one call to `purge_archived_leads()`. There is no Delete button anywhere.
+**Code:** new `public/js/leads-tidy.js` (Archive with its three choices, bulk archive with ticks, Put back, the Archived list with "Deletes on", Merge with button to progress, old-link follow). `leads.html` loads it and gets three small hooks (row button, detail box, the folded section); no new inline code beyond the hooks. `send-notifications.js` gets one call to `purge_archived_leads()`. There is no Delete button anywhere.
 
 **Why archive is still by hand (owner's rule, 9 Nov 2026):** spam, because a computer cannot be sure and a real customer hidden by mistake is a lost job; at about 3 enquiries a week one tap costs less than that risk. A double, because the same person can send two different jobs (solar now, a fault next month): the app spots it and picks the keeper, the person only taps Merge.
 **Why delete is not by hand:** nobody should have to remember to clear the archive. The 90 days give time to change a mind, and the log keeps a record.
@@ -39,7 +39,7 @@
 1. Sales login, Leads: press Archive on an enquiry, pick Spam. It leaves the list, Archived (1) appears folded underneath, New enquiries drops by one, and the Quotes page Leads tab no longer shows it.
 2. Open Archived, Put back: it is back in Enquiries as New.
 3. Two enquiries with the same email both say "Same person as ..."; open one, Merge: one row left, the other's message under Also sent, and the other shows in Archived as Merged with a link to the kept one.
-4. Any login, anywhere: no Delete button. An archived lead shows "Deletes on <date>".
+4. Any login, anywhere: no Delete button. An archived lead shows "Deletes in X days".
 5. `leads.html?id=<the merged one>` opens the kept lead.
 6. On staging, a test lead archived 91 days ago is removed by the next tidy run and appears in `lead_purge_log`; a test lead linked to a job is still there.
 
@@ -53,6 +53,6 @@ Size: medium, about 2 hours of chat build time, 1 PR. Owner time: the staging te
 
 Test on staging: the build chat adds one fake enquiry archived 91 days back (it must be removed) and one linked to a job (it must stay). Log in as sales@staging.test, then admin@staging.test, and do the Done means clicks.
 
-Simpler: nobody decides when to clear the archive or deletes anything by hand; a double is merged in one tap; spam is out of the way in one tap. The one step still by hand is the archive tap, for the reason above.
+Simpler: nobody decides when to clear the archive or deletes anything by hand; a double is merged in one tap; spam is out of the way in one tap, or a whole spam wave in one go (bulk archive). The one step still by hand is the archive tap, for the reason above.
 
 Best model: Fable 5.2, effort xhigh, because it adds an RLS change, a migration and an automatic delete in one go.
