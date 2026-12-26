@@ -14,7 +14,7 @@
 
 **Plan (one PR, feature into `staging`):**
 1. **Archive** (spam, wrong number, not for us, not going ahead): an Archive button on every enquiry row not yet a quote or job, and in the open lead. One tap opens three choices: Spam, Wrong number, Not going ahead. Saves who, when and why. The row leaves the list, and the lead drops off the Quotes Leads tab, the 7am reminder and the New enquiries count. **Bulk archive:** a tick box on each enquiry row and a Select all at the top of the list; with rows ticked, one Archive bar appears above the list (the same three reasons, one tap for all). Sales, Finance and Admin only; a row that is a quote or job is never ticked.
-2. **Archived (n):** a folded section under Enquiries, like Site interest. Each row says who archived it, when, why, and "Deletes in X days" (counted down from the 90 days, so it reads 3 days, then 2, then 1). Put back sends it to New.
+2. **Archived (n):** a folded section under Enquiries, like Site interest. Each row says who archived it, when, why, and "Deletes in X days" as a small pill: amber while 15 days or more are left, red at 14 days or fewer (counted down from 90). Put back sends it to New.
 3. **Doubles spotted by themselves:** two enquiries with the same email, or the same phone (last 8 digits), show "Same person as the 17 Dec enquiry" on the row. The open lead shows one box with one button: Merge.
 4. **Merge** (`lead_merge`, one database step, all or nothing, Sales, Finance and Admin): the app keeps the one that is already a quote or job, else the first one; nobody chooses. The other's message, answers and photos show on the kept lead under "Also sent, 17 Dec"; its site inspection, email threads and reward rows move across; blank phone, email or address on the kept one are filled from the other; when the kept one is already a quote or job, the second enquiry's words are added to that quote's or job's Notes. The other row is archived as Merged, with a link to the kept lead. Nothing is removed.
    Refused, with the reason on screen: both are already quotes or jobs (merge the jobs instead), or they came through different staff or client links (a bonus could change: archive the extra one instead).
@@ -39,7 +39,7 @@
 1. Sales login, Leads: press Archive on an enquiry, pick Spam. It leaves the list, Archived (1) appears folded underneath, New enquiries drops by one, and the Quotes page Leads tab no longer shows it.
 2. Open Archived, Put back: it is back in Enquiries as New.
 3. Two enquiries with the same email both say "Same person as ..."; open one, Merge: one row left, the other's message under Also sent, and the other shows in Archived as Merged with a link to the kept one.
-4. Any login, anywhere: no Delete button. An archived lead shows "Deletes in X days".
+4. Any login, anywhere: no Delete button. An archived lead shows the "Deletes in X days" pill: amber, then red at 14 days or fewer.
 5. `leads.html?id=<the merged one>` opens the kept lead.
 6. On staging, a test lead archived 91 days ago is removed by the next tidy run and appears in `lead_purge_log`; a test lead linked to a job is still there.
 
