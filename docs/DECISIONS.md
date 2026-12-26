@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Jasper): we write "trading since 2020" (never 2011); the August 2025 company date is given when asked for. Projects are named with place and date, none guessed. Capability statements done; website still says 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Jasper): live (migration 20270223300000): a required policy emails itself to staff from sales@, once a version, and keeps who was sent it and when. Nothing sent yet: the notice is not on the live site. Spec A26, backlog 157 part G.
 - 26 Dec 2026 (Jasper): on forms and tenders, a question about the business (years trading) gets 2020; a question about the company or ABN gets August 2025; give both where there is room. Never 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Cooper): planned, waiting on his yes: the employee card splits Outstanding from Completed, with a days bubble in the Pipeline's colours and a count on the KPIs tab. No migration. Mock-ups drawn. Backlog 235.
