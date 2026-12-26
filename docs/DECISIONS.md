@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Jasper): planned, waiting on his yes: a required policy emails itself to staff from sales@ (login email on file), so the notice's 14 days start for everyone at once; Cooper's drafts are the fallback. Backlog 157, part G.
 - 26 Dec 2026 (Jasper): live: a required policy cannot be put off (no Remind me later or Finish later while one is unsigned) and signed PDFs take the Sydney date. Bug fix on his yes. Spec A26, backlog 157 part F.
 - 26 Dec 2026 (Cooper): item 232 approved, ready to build: View client quote PDF on the Installer summary, greyed when there is no quote. Crew see the exact client quote, prices included (his call). Email quote to client is hidden from crew. Backlog 232.
 - 26 Dec 2026 (Jasper): yes to the SQL of item 192 (migration 20270306000000), run on staging. Review fixes in PR 1420: prices save as a patch, a note never reprices a signed line, billing checks the total shown. Older gaps written up as backlog 233. Spec A17.
