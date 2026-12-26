@@ -1,4 +1,5 @@
 const { getAdminClient } = require('./_shared/require-admin');
+const { SIGNATURE_EMAIL } = require('./_shared/build-email-signature');
 
 // GET /.netlify/functions/get-licence-share?token=<uuid>
 //
@@ -6,22 +7,36 @@ const { getAdminClient } = require('./_shared/require-admin');
 // secret is the unguessable token in the link. Returns the CURRENT insurance /
 // licence records the link was made for, with short-lived (1 hour) signed
 // links to each certificate file, so nothing in storage is ever public. A
-// revoked or expired link returns nothing but a plain "no longer available".
+// revoked or expired link returns nothing but a plain "no longer available" and
+// how to reach us: the phone from Settings (Company Details) and the sales@
+// address every email signature uses, never anything else about the link.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json = (statusCode, body) => ({ statusCode, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(body) });
 
+// The answer for a link that shows nothing. No phone if Settings cannot be read:
+// a client is never left without the plain message.
+async function refuse(statusCode, error) {
+  let phone = null;
+  try {
+    const { data, error: readErr } = await getAdminClient().from('company_settings').select('phone').limit(1).maybeSingle();
+    if (readErr) throw readErr;
+    phone = (data && data.phone) || null;
+  } catch (err) { console.error('get-licence-share contact failed:', err); }
+  return json(statusCode, { ok: false, error, contact: { phone, email: SIGNATURE_EMAIL } });
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== 'GET') return { statusCode: 405, body: 'Method not allowed' };
   const token = (event.queryStringParameters || {}).token || '';
-  if (!UUID.test(token)) return json(404, { ok: false, error: 'This link is not valid.' });
+  if (!UUID.test(token)) return refuse(404, 'This link is not valid.');
 
   try {
     const supabaseAdmin = getAdminClient();
     const { data: share, error } = await supabaseAdmin.from('licence_shares').select('*').eq('token', token).maybeSingle();
     if (error) throw error;
-    if (!share || share.revoked) return json(404, { ok: false, error: 'This link is no longer available.' });
-    if (share.expires_at && new Date(share.expires_at) < new Date()) return json(410, { ok: false, error: 'This link has expired. Ask Thomson Energy for a new one.' });
+    if (!share || share.revoked) return refuse(404, 'This link is no longer available.');
+    if (share.expires_at && new Date(share.expires_at) < new Date()) return refuse(410, 'This link has expired. Ask us for a new one.');
 
     const [{ data: credentials, error: credErr }, { data: licences, error: licErr }, { data: company }] = await Promise.all([
       share.company_credential_ids.length
@@ -66,6 +81,6 @@ exports.handler = async (event) => {
     });
   } catch (err) {
     console.error('get-licence-share failed:', err);
-    return json(500, { ok: false, error: 'Something went wrong loading this link. Please try again.' });
+    return refuse(500, 'Something went wrong loading this link. Please try again.');
   }
 };

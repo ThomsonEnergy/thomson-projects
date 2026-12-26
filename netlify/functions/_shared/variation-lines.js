@@ -13,15 +13,23 @@
 //              sell rates, material components get the markup)
 //   discounts  dollars, or a percent of the lines above, never marked up; a minus quantity is a
 //              credit line priced like the charge it takes back (item 136)
-// No prices are stored with those rows - they are worked out here, at billing time,
-// and server side because a person's rate tier sits on their profile.
+// The rows carry no prices - they are worked out here, server side, because a person's rate tier
+// sits on their profile. What the office typed on the Variations tab's worksheet (item 192) is saved
+// in job_variation_pricing: the variation's markup, and a rate or cost each for any line by its key.
+// Each variation comes back with that markup (the company default when none is saved) and those
+// overrides, so the tab, the invoice panel and the invoice all price it from the same saved figures
+// and the browser never sends a rate at billing.
 
 const { entryHours, entryCentreIds } = require('./compute-labour-cost');
 const { rateCardFor, rateAt } = require('./rate-cards');
 const { splitDiscount, r2 } = require('./variation-discount');
 
+// A money path: a read that failed stops the pricing, it is never priced as if nothing was there
+// (no saved markup, no materials).
+const read = async (query) => { const { data, error } = await query; if (error) throw error; return data; };
+
 async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {}) {
-  const { data: settings } = await supabaseAdmin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle();
+  const settings = await read(supabaseAdmin.from('company_settings').select('default_markup_percent').eq('id', 1).maybeSingle());
   const defaultMarkup = Number(settings?.default_markup_percent) || 45;
 
   let q = supabaseAdmin
@@ -39,20 +47,22 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
   const entryIds = entries.map(e => e.id);
   const centreIds = entries.map(e => e.cost_centre_id).filter(Boolean);
 
-  const [{ data: hourRows }, { data: matRows }, { data: clockRows }, { data: centres }] = await Promise.all([
-    supabaseAdmin.from('job_variation_hours').select('variation_id, staff_id, hours').in('variation_id', entryIds),
-    supabaseAdmin.from('job_variation_materials').select('*').in('variation_id', entryIds).order('created_at', { ascending: true }),
+  const [hourRows, matRows, clockRows, centres, pricingRows] = await Promise.all([
+    read(supabaseAdmin.from('job_variation_hours').select('variation_id, staff_id, hours').in('variation_id', entryIds)),
+    read(supabaseAdmin.from('job_variation_materials').select('*').in('variation_id', entryIds).order('created_at', { ascending: true })),
     // Clocked to the stage directly, or as one of the stages of a split entry (cost_centre_id
     // null, the stages in selected_cost_centre_ids): the same two shapes the job costing reads.
     centreIds.length
-      ? supabaseAdmin.from('time_entries').select('staff_id, cost_centre_id, selected_cost_centre_ids, clock_in, clock_out, break_minutes')
-        .or(`cost_centre_id.in.(${centreIds.join(',')}),selected_cost_centre_ids.ov.{${centreIds.join(',')}}`).not('clock_out', 'is', null)
-      : Promise.resolve({ data: [] }),
+      ? read(supabaseAdmin.from('time_entries').select('staff_id, cost_centre_id, selected_cost_centre_ids, clock_in, clock_out, break_minutes')
+        .or(`cost_centre_id.in.(${centreIds.join(',')}),selected_cost_centre_ids.ov.{${centreIds.join(',')}}`).not('clock_out', 'is', null))
+      : [],
     centreIds.length
-      ? supabaseAdmin.from('cost_centres').select('id, quoted_amount').in('id', centreIds)
-      : Promise.resolve({ data: [] }),
+      ? read(supabaseAdmin.from('cost_centres').select('id, quoted_amount').in('id', centreIds))
+      : [],
+    read(supabaseAdmin.from('job_variation_pricing').select('variation_id, markup_percent, overrides').in('variation_id', entryIds)),
   ]);
   const centreById = Object.fromEntries((centres || []).map(c => [c.id, c]));
+  const pricingById = Object.fromEntries((pricingRows || []).map(p => [p.variation_id, p]));
 
   const staffIds = [...new Set([
     ...(hourRows || []).map(h => h.staff_id), ...(clockRows || []).map(t => t.staff_id), ...entries.map(e => e.created_by),
@@ -60,11 +70,11 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
   const materialIds = [...new Set((matRows || []).map(m => m.material_id).filter(Boolean))];
   const prebuildIds = [...new Set((matRows || []).map(m => m.prebuild_id).filter(Boolean))];
 
-  const [{ data: profiles }, { data: tiers }, { data: materials }, { data: prebuilds }, rateCard] = await Promise.all([
-    staffIds.length ? supabaseAdmin.from('profiles').select('id, full_name, rate_tier_id').in('id', staffIds) : Promise.resolve({ data: [] }),
-    supabaseAdmin.from('billable_rate_tiers').select('id, sell_rate'),
-    materialIds.length ? supabaseAdmin.from('materials').select('id, name, cost_price').in('id', materialIds) : Promise.resolve({ data: [] }),
-    prebuildIds.length ? supabaseAdmin.from('prebuilds').select('id, name, prebuild_components(*)').in('id', prebuildIds) : Promise.resolve({ data: [] }),
+  const [profiles, tiers, materials, prebuilds, rateCard] = await Promise.all([
+    staffIds.length ? read(supabaseAdmin.from('profiles').select('id, full_name, rate_tier_id').in('id', staffIds)) : [],
+    read(supabaseAdmin.from('billable_rate_tiers').select('id, sell_rate')),
+    materialIds.length ? read(supabaseAdmin.from('materials').select('id, name, cost_price').in('id', materialIds)) : [],
+    prebuildIds.length ? read(supabaseAdmin.from('prebuilds').select('id, name, prebuild_components(*)').in('id', prebuildIds)) : [],
     rateCardFor(supabaseAdmin, projectId),  // the job's charge rate level (item 46): a variation is a stage of a quoted job, so an agreement stays inside its price like the quote's
   ]);
 
@@ -151,7 +161,11 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
     });
 
     const centre = centreById[e.cost_centre_id];
+    const saved = pricingById[e.id];
     return {
+      // the prices saved on the worksheet (item 192): its markup, and a rate or cost each by line key
+      markup: saved && saved.markup_percent != null ? Number(saved.markup_percent) : defaultMarkup,
+      overrides: (saved && saved.overrides && typeof saved.overrides === 'object') ? saved.overrides : {},
       id: e.id, description: e.description, workDate: e.work_date, number: e.variation_number,
       // item 147: the estimate the client signed (a guide, never what is billed) and whether they signed
       estimate: r2((e.fixed_lines || []).reduce((s, l) => s + (Number(l.amount) || 0), 0)), signedBy: e.approval_status === 'approved' ? (e.signed_by_name || 'the client') : null,
@@ -165,7 +179,7 @@ async function loadVariationLines(supabaseAdmin, projectId, { ids = null } = {})
   return { defaultMarkup, variations };
 }
 
-// overrides: { [line key]: unit cost / rate typed in by the person billing }.
+// overrides: { [line key]: unit cost / rate typed on the worksheet } (a variation's own saved ones).
 // Discount lines come off what the other lines add up to, split between labour and materials
 // (_shared/variation-discount.js); each one's shares are in discounts, and labour, material,
 // materialCost and total are after them.

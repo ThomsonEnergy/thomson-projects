@@ -6,8 +6,8 @@
 // Loaded on demand by loadBookPeople (js/supabase-client.js); opened from the Summary's Schedule
 // staff button and the job's Schedule tab (js/job-schedule.js, which fills #sched-date for a client's
 // asked-for day). Needs supabase-client.js: supabaseClient, escapeHtml, friendlyError, projectRef,
-// requiredTasksBlockingSchedule, logActivity, loadFormbayNote, SCHEDULE_AWAY, scheduleAwayLower (grey
-// "Not available" time, item 145, is named as such in the clash question); js/job-schedule.js for
+// requiredTasksBlockingSchedule, logActivity, loadFormbayNote, SCHEDULE_AWAY, clearOfAway (the one
+// question about grey "Not available" time and other bookings, item 204); js/job-schedule.js for
 // loadJobSchedule and openEmailBookingOverlay (window).
 
 // "Schedule staff" - book people onto this quote (a site visit) or job
@@ -168,23 +168,18 @@ async function openScheduleStaffPanel(project) {
           if (blocking.length) throw new Error(`This job can't be scheduled yet - required task${blocking.length > 1 ? 's' : ''} not done: ${blocking.join('; ')}`);
         }
         const { data: existing } = await supabaseClient.from('schedule_assignments')
-          .select('staff_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name), projects(name, job_number)')
+          .select('staff_id, assignment_date, start_time, end_time, profiles(full_name), projects(name)').or('project_id.not.is.null,block_type.eq.site_inspection')
           .in('staff_id', staffIds).gte('assignment_date', dates[0]).lte('assignment_date', dates[dates.length - 1]);
-        const clashes = [];
+        // another job in the same time is named in the one question about grey time and meetings (items 204, 205)
+        const booked = [], rows = [];
         staffIds.forEach(sid => dates.forEach(d => {
+          rows.push({ staff_id: sid, project_id: project.id, block_type: isJob ? 'job' : 'site_visit', assignment_date: d, start_time: start, end_time: end, note });
           (existing || []).filter(e => e.staff_id === sid && e.assignment_date === d && toSec(e.start_time) < toSec(end) && toSec(start) < toSec(e.end_time))
-            .forEach(e => clashes.push(`${(e.profiles && e.profiles.full_name) || 'Someone'} on ${fmtDay(d)}: ${e.block_type === SCHEDULE_AWAY ? scheduleAwayLower(e) : `already booked ${hhmm(e.start_time)}-${hhmm(e.end_time)}${e.projects ? ' (' + (e.projects.name || 'job') + ')' : ''}`}`));
+            .forEach(e => booked.push({ name: (e.profiles && e.profiles.full_name) || 'Someone', date: d, start: e.start_time, end: e.end_time, label: e.projects ? e.projects.name || 'job' : '' }));
         }));
-        if (clashes.length && !confirm(`Some of these are already booked or not available:\n\n${clashes.slice(0, 8).join('\n')}${clashes.length > 8 ? '\n...' : ''}\n\nBook anyway?`)) {
-          bookBtn.disabled = false; bookBtn.textContent = 'Book';
-          return;
-        }
-        const rows = [];
-        staffIds.forEach(sid => dates.forEach(d => rows.push({
-          staff_id: sid, project_id: project.id, block_type: isJob ? 'job' : 'site_visit',
-          assignment_date: d, start_time: start, end_time: end, note,
-        })));
-        const { data: made, error } = await supabaseClient.from('schedule_assignments').insert(rows).select('id');
+        const clear = await clearOfAway(rows, { booked });
+        if (!clear) { bookBtn.disabled = false; bookBtn.textContent = 'Book'; return; }
+        const { data: made, error } = await supabaseClient.from('schedule_assignments').insert(clear).select('id');
         if (error) throw error;
         // The database moves Ready to Book to Job Booked on this booking (migration 20261023000000).
         await logActivity('project', project.id, 'staff_scheduled', `Scheduled ${staffIds.length} ${staffIds.length === 1 ? 'person' : 'people'} for ${dates.length} day${dates.length === 1 ? '' : 's'} from ${fmtDay(dates[0])}`);

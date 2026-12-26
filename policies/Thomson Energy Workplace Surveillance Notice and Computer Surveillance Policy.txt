@@ -1,9 +1,15 @@
-DRAFT v3, 26 Dec 2026. For adviser review (Formby or HR adviser) before use. One notice for everything: v3 adds the job sign-off record (backlog item 182, no separate email any more), sign-ins, clock times and future updates (section 10), and says plainly what happens on a personal phone.
+DRAFT v4, 26 Dec 2026. Goes out as an email, one to each person, whole notice in the email, and they reply to confirm (Cooper, 26 Dec 2026: staff are on holidays). Adviser review (Formby, the lawyer or an HR adviser) still to do.
+
+Subject: Staff notice: workplace surveillance and job sign-off records, please reply to confirm
+
+Hi [FIRST NAME],
+
+I know you may be on a break. Please read this when you can and reply to confirm you have it. It is about what TEops records and how we use it.
 
 Thomson Energy Australia Pty Ltd
 Notice of Workplace Surveillance and Computer Surveillance Policy
 
-This notice is given under the Workplace Surveillance Act 2005 (NSW). Signing it confirms you have received and read it. It does not mean you agree to the optional features (AI reading your own connected work Gmail or your business texts and calls, and location tracking): those have their own consent forms, and you can say no to them.
+This notice is given under the Workplace Surveillance Act 2005 (NSW). It is given to you on the date of this email. Replying confirms you have received and read it. It does not mean you agree to the optional features (AI reading your own connected work Gmail or your business texts and calls, and location tracking): you are asked about those separately, and you can say no to them.
 
 1. Who this covers
 All employees of Thomson Energy Australia Pty Ltd (the company), whether full time, part time or casual.
@@ -26,10 +32,12 @@ The following work systems are recorded and stored by the company:
 
 AI reads the shared work systems for everyone who uses them: TEops team chat, job feeds, comments and notes, the shared sales@ inbox, meeting recordings, site reports, and documents and photos uploaded to TEops. This notice is how you are told; it does not need a separate consent.
 
-AI reads the following only if you sign the separate AI Features Consent: your own work Gmail (if you connect it) and business texts, calls and voicemails on the company number (when those start). If you do not sign, those are still stored as normal business records, but AI does not read, tag, summarise or draft from them.
+AI reads the following only if you agree:
+- Your own work Gmail: only if you choose to connect it to TEops and agree to the notice shown when you do. If you do not connect it, TEops does not read it.
+- Business texts, calls and voicemails on the company number (when those start): only if you sign the separate AI Features Consent. If you do not sign, they are still stored as normal business records, but AI does not read, tag, summarise or draft from them.
 
 4. Job sign-off records
-When you clock out, TEops asks how the job went. From [START DATE] it also keeps a record for each person and shows it on their employee card. This is a way of tracking how work is being completed.
+From Monday 11 January 2027, when you clock out TEops asks how the job went, keeps a record for each person and shows it on their employee card. This is a way of tracking how work is being completed.
 
 What is recorded:
 - The jobs and days you signed off, and whether each was complete.
@@ -55,7 +63,7 @@ Messages, emails, texts and voice messages are stored in TEops (hosted by Supaba
 Continuous and ongoing, for as long as you are employed. It is not for a limited period.
 
 8. When it starts
-Computer surveillance, AI processing and job sign-off records start on [START DATE], which is at least 14 days after this notice is given to you, unless you agree in writing to a shorter period.
+Job sign-off records start on Monday 11 January 2027, which is at least 14 days after this notice is given to you. The other systems in section 3, and AI reading the shared work systems, are already part of how TEops works today and will continue. Anything marked in this notice as not started, or as needing your consent, does not start until you are told or you agree.
 
 9. Location tracking (not started yet)
 Location tracking will only start once the TEops iPhone app is released, and only for staff who sign the separate Location Tracking Consent and allow location on their iPhone. When it starts:
@@ -82,6 +90,13 @@ If an update would record a new kind of information, or use what we record for a
 - The company's privacy policy is at thomsonenergy.com.au/privacy.
 
 13. Questions
-Ask Jasper Thomson (Director) on 0455 415 464 or jasper@thomsonenergy.com.au.
+Reply to this email, or ask Jasper Thomson (Director) on 0455 415 464 or jasper@thomsonenergy.com.au.
 
-By signing, I confirm I have received and read this notice and the company's computer surveillance policy above.
+Please reply to this email with:
+"I have received and read this notice. [Your full name], [today's date]"
+
+Replying shows you have seen it. It does not mean you agree with everything in it.
+
+Thanks,
+Cooper
+Thomson Energy Australia Pty Ltd

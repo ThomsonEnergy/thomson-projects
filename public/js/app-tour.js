@@ -1,6 +1,6 @@
 // The "how to use TEops" tour (backlog item 134): seven short cards a new hire sees once, on the
 // first Home page after onboarding, so nobody has to show them where clock in and the schedule are.
-// Loaded by home.html. Opens by itself when profiles.tour_seen_at is empty; Skip, Done or closing it
+// Loaded by home.html once its tiles are filled. Opens by itself when profiles.tour_seen_at is empty; Skip, Done or closing it
 // calls tour_done() and it never opens by itself again. "Show me around" at the foot of Home opens
 // it again any time. Reads profiles (the person's own row), writes only through tour_done().
 //   initAppTour()   called on load: adds the "Show me around" link and opens the tour if unseen
