@@ -7,7 +7,7 @@ Open work only. Read this index, then only the item file being worked on (`docs/
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` in the same PR (the rest is in `CLAUDE.md`, "Docs").
 
 <!-- index:start (written by npm run docs, do not edit) -->
-81 open items. Next free item number: **234**.
+81 open items. Next free item number: **235**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -91,5 +91,5 @@ Open work only. Read this index, then only the item file being worked on (`docs/
 | 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 | 227 | [Job rows as boxes](backlog/227-job-page-boxes.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-tiles.css`, `job-quick-bar.js` |
 | 232 | [Quote PDF button](backlog/232-quote-pdf-button.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-summary.js`, `job-tiles.css`, `job-quick-bar.js` |
-| 233 | [Safety paperwork](backlog/233-safety-paperwork.md) | waiting on you |  | Planned 26 Dec 2026 (Jasper), waiting on his yes. Not built. | `my-day.html`, `share-licences.html`, `licence-share.js`, `get-licence-share.js` |
+| 234 | [Safety paperwork](backlog/234-safety-paperwork.md) | waiting on you |  | Planned 26 Dec 2026 (Jasper), waiting on his yes. Not built. | `my-day.html`, `share-licences.html`, `licence-share.js`, `get-licence-share.js` |
 <!-- index:end -->
