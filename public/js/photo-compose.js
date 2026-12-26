@@ -24,7 +24,7 @@
 // picture and the tools stack.
 
 const COMPOSE_WORK = 1200; // the equipment picture is worked on at up to this many pixels on its long side
-const COMPOSE_OUT = 1920;  // the saved picture's long side, at most
+const COMPOSE_OUT = 2560;  // the saved picture's long side, at most
 const COMPOSE_UNDO = 15;   // cuts kept for Undo
 let composeOverlay = null; // the editor on the screen, if there is one
 

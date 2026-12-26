@@ -11,9 +11,10 @@ const NOTIF_VAPID_PUBLIC = 'BPWaE-Nk0X9vEeR7Lq3MEtE8U7e7yDNu2DwyKFAdJAJFiWnPfmvO
 const NOTIF_GROUPS = [
   { name: 'Bell', note: 'Counted on the bell and sent to your phone. Urgent messages always come through.', kinds: [
     ['tag', 'Tagged in a post or comment, or a reply to me on Updates and ideas'],
-    ['comment', 'Comments on my posts'],
+    ['comment', 'Comments on my posts, and replies to my tags'],
     ['task_assigned', 'Tasks given to me'],
     ['task_reminder', 'Task reminders'],
+    ['assigned', 'A quote or job handed to me', 'pricing'],
     ['call_reminder', 'Call requests I have claimed (5 minutes before)'],
     ['followup_done', 'Meeting follow-ups finished (for meetings I ran)'],
     ['scheduled', 'Booked onto the schedule, or a booking of mine moved or cancelled'],
@@ -24,6 +25,7 @@ const NOTIF_GROUPS = [
     ['review', 'Client reviews received'],
     ['licence', 'Licence and insurance expiry reminders, and requests to update my licences'],
     ['incident', 'Incidents reported from site', 'finance'],
+    ['staff_details', 'A staff member changed their emergency contact or address', 'finance'],
     ['knowledge', 'Knowledge Base reads I started (finished or stopped)'],
     ['ops_digest', 'Ops manager 5am digest', 'ops'],
     ['agent_alert', 'A background worker has stopped working', 'ops'],
@@ -40,7 +42,9 @@ const NOTIF_GROUPS = [
 
 (function () {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let me = null, items = [], unread = 0, open = false, prefs = {}, prefsOpen = false, baseTitle = document.title, pushMsg = '', myRole = null, opsIds = [];
+  // items is null until the first read lands, prefs until the person's choices are read; push is
+  // pushStatus()'s last answer; token is kept fresh while the panel is open, so a tap waits on nothing.
+  let me = null, items = null, loadFailed = false, unread = 0, open = false, prefs = null, prefsOpen = false, baseTitle = document.title, push = null, pushMsg = '', token = null, myRole = null, opsIds = [];
 
   function ago(iso) {
     const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -53,15 +57,24 @@ const NOTIF_GROUPS = [
 
   function addStyles() {
     if (document.getElementById('notif-styles')) return;
+    if (!document.querySelector('link[href^="/css/motion.css"]')) { // the loading list and the way the panel opens
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = '/css/motion.css?v=3';
+      document.head.appendChild(css);
+    }
     const st = document.createElement('style');
     st.id = 'notif-styles';
     st.textContent = `
       #notif-bell { position:relative; }
       #notif-badge { position:absolute; top:-5px; right:-6px; min-width:17px; height:17px; padding:0 4px; border-radius:9px; background:#e5484d; color:#fff; font-size:11px; font-weight:700; display:none; align-items:center; justify-content:center; line-height:1; }
-      #notif-panel { position:fixed; top:56px; right:10px; width:min(400px, 94vw); max-height:78vh; overflow-y:auto; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.45); z-index:250; display:none; }
+      #notif-panel { position:fixed; top:56px; right:10px; width:min(400px, 94vw); max-height:78vh; overflow-y:auto; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.45); z-index:250; display:none; transform-origin:top right; }
       #notif-panel.open { display:block; }
       .nf-head { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid var(--border); position:sticky; top:0; background:var(--surface); }
       .nf-head h3 { margin:0; font-size:15px; }
+      #nf-list .te-shimmer { height:38px; margin:9px 14px; }
+      .nf-push { border-bottom:1px solid var(--border); background:var(--surface-2); }
+      .nf-push p { margin:0; }
       .nf-link { background:none; border:none; color:var(--accent); font-size:12px; cursor:pointer; padding:2px 4px; }
       .nf-item { display:flex; gap:10px; padding:11px 14px; border-bottom:1px solid var(--border); cursor:pointer; }
       .nf-item:hover { background:var(--surface-2); }
@@ -74,9 +87,10 @@ const NOTIF_GROUPS = [
       .nf-title { font-size:14px; word-break:break-word; }
       .nf-body { font-size:12px; color:var(--muted); margin-top:2px; word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
       .nf-time { font-size:11px; color:var(--muted); margin-top:3px; }
-      .nf-foot { padding:12px 14px; font-size:13px; }
+      .nf-foot, .nf-push { padding:12px 14px; font-size:13px; }
       .nf-foot p { margin:0 0 8px; }
       .nf-foot button { font-size:12px; padding:6px 10px; }
+      .nf-push button { margin-top:8px; min-height:40px; font-size:13px; padding:6px 14px; }
       .nf-prefs label { display:flex; gap:8px; align-items:flex-start; margin:0 0 6px; font-weight:400; font-size:13px; }
       .nf-prefs input { width:auto; margin-top:2px; }
     `;
@@ -146,7 +160,8 @@ const NOTIF_GROUPS = [
 
   // ---------- data ----------
   async function loadCount() {
-    const { count } = await supabaseClient.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', me).eq('channel', 'bell').is('read_at', null);
+    const { count, error } = await supabaseClient.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', me).eq('channel', 'bell').is('read_at', null);
+    if (error) return; // no signal: the last count stands
     unread = count || 0;
     const badge = document.getElementById('notif-badge');
     if (badge) { badge.textContent = unread > 99 ? '99+' : String(unread); badge.style.display = unread ? 'flex' : 'none'; }
@@ -155,40 +170,65 @@ const NOTIF_GROUPS = [
   }
   // setPageTitle (supabase-client.js) keeps the record name in __teBaseTitle; the unread count goes in front
   window.__teApplyTitle = () => { document.title = (unread ? `(${unread}) ` : '') + (window.__teBaseTitle || baseTitle); };
+  // Throws when it could not be read. The access token comes along for readOnTheWay().
   async function loadItems() {
     const mine = () => supabaseClient.from('notifications').select('*').eq('user_id', me).eq('channel', 'bell').order('created_at', { ascending: false });
     // urgent ones not seen yet stay on top, however old (item 162)
-    const [{ data: urgent }, { data }] = await Promise.all([mine().eq('kind', 'urgent').is('read_at', null), mine().limit(40)]);
-    items = (urgent || []).concat((data || []).filter(n => !isUrgent(n)));
+    const [urgent, latest, { data: { session } }] = await Promise.all([mine().eq('kind', 'urgent').is('read_at', null), mine().limit(40), supabaseClient.auth.getSession()]);
+    token = session ? session.access_token : null;
+    if (urgent.error || latest.error) throw urgent.error || latest.error;
+    items = (urgent.data || []).concat((latest.data || []).filter(n => !isUrgent(n)));
+  }
+  // Reads the list again. With nothing on screen yet a failed read says so; a failed refresh keeps the list there is.
+  async function readList() {
+    loadFailed = false;
+    try { await loadItems(); } catch (err) { loadFailed = !items; }
   }
   const isUrgent = (n) => n.kind === 'urgent' && !n.read_at;
 
   // ---------- panel ----------
   async function renderPanel() {
-    const panel = document.getElementById('notif-panel');
-    if (!panel) return;
-    const status = await pushStatus();
-    let pushHtml;
-    if (status === 'ios-install') pushHtml = '<p>To get notifications on your iPhone lock screen, first add this app to your Home Screen (Share button, then Add to Home Screen), open it from there, and turn them on here.</p>';
-    else if (status === 'unsupported') pushHtml = '<p>This browser cannot show phone notifications. Try Chrome or Safari.</p>';
-    else if (status === 'denied') pushHtml = window.TEgoNative ? '<p>Notifications are turned off for TEgo. Turn them on in the iPhone Settings app, under TEgo, then Notifications.</p>' : '<p>Notifications are blocked for this site. Allow them in your browser or phone settings, then come back here.</p>';
-    else if (status === 'on') pushHtml = '<p style="color:#3fb97a;">Phone notifications are on for this device.</p><button type="button" class="secondary" id="nf-test">Send a test</button> <button type="button" class="secondary" id="nf-off">Turn off</button>';
-    else pushHtml = '<p>Get these on your lock screen, even when the app is closed.</p><button type="button" id="nf-on">Turn on phone notifications</button>';
-
-    panel.innerHTML = `
-      <div class="nf-head"><h3>Notifications</h3><button type="button" class="nf-link" id="nf-readall">Mark all read</button></div>
-      ${items.length ? items.map(n => `
+    push = await pushStatus().catch(() => push);
+    draw();
+  }
+  // Phone notifications not on yet: the way to turn them on sits above the list. On, or not possible here: under it.
+  function pushTopHtml() {
+    if (push === 'ios-install') return '<p>To get notifications on your iPhone lock screen, first add this app to your Home Screen (Share button, then Add to Home Screen), open it from there, and turn them on here.</p>';
+    if (push === 'denied') return window.TEgoNative ? '<p>Notifications are turned off for TEgo. Turn them on in the iPhone Settings app, under TEgo, then Notifications.</p>' : '<p>Notifications are blocked for this site. Allow them in your browser or phone settings, then come back here.</p>';
+    if (push === 'off') return '<p>Get these on your lock screen, even when the app is closed.</p><button type="button" id="nf-on">Turn on phone notifications</button>';
+    return '';
+  }
+  function pushFootHtml() {
+    if (push === 'unsupported') return '<p>This browser cannot show phone notifications. Try Chrome or Safari.</p>';
+    if (push === 'on') return '<p style="color:#3fb97a;">Phone notifications are on for this device.</p><button type="button" class="secondary" id="nf-test">Send a test</button> <button type="button" class="secondary" id="nf-off">Turn off</button>';
+    return '';
+  }
+  function listHtml() {
+    if (loadFailed) return '<div style="padding:16px 14px;"><p style="margin:0 0 8px; font-size:13px;">Your notifications could not be read.</p><button type="button" class="secondary" id="nf-retry">Try again</button></div>';
+    if (!items) return '<div class="te-shimmer"></div>'.repeat(6);
+    if (!items.length) return '<p class="subtitle" style="padding:16px 14px; margin:0;">Nothing to do. Tags, tasks, bookings and reminders show here. Chats and emails are under the Messages icon.</p>';
+    return items.map(n => `
         <div class="nf-item ${n.read_at ? '' : 'unread'} ${isUrgent(n) ? 'urgent' : ''}" data-id="${n.id}" data-link="${esc(n.link || '')}">
           <span class="nf-dot"></span>
           <div style="min-width:0;"><div class="nf-title">${esc(n.title)}</div>${n.body ? `<div class="nf-body">${esc(n.body)}</div>` : ''}<div class="nf-time">${ago(n.created_at)}</div></div>
           ${isUrgent(n) ? '<button type="button" class="nf-seen">Seen</button>' : ''}
-        </div>`).join('') : '<p class="subtitle" style="padding:16px 14px; margin:0;">Nothing to do. Tags, tasks, bookings and reminders show here. Chats and emails are under the Messages icon.</p>'}
-      <div class="nf-foot">
-        ${pushHtml}
-        <div id="nf-push-msg" style="font-size:12px; margin-top:6px;">${pushMsg}</div>
-        <p style="margin:12px 0 6px;"><button type="button" class="nf-link" id="nf-prefs-toggle">${prefsOpen ? 'Hide' : 'Choose'} what I get notified about</button></p>
-        ${prefsOpen ? `<div class="nf-prefs">${prefsHtml()}</div>` : ''}
-      </div>`;
+        </div>`).join('');
+  }
+  function draw() {
+    const panel = document.getElementById('notif-panel');
+    if (!panel) return;
+    const shown = panel.querySelector('#nf-list.te-reveal'); // the shimmer hands over to the list once, a refresh just changes it
+    const top = pushTopHtml(), foot = pushFootHtml(), msg = pushMsg ? `<div style="font-size:12px; margin-top:6px;">${pushMsg}</div>` : '';
+    panel.innerHTML = `
+      <div class="nf-head"><h3>Notifications</h3>${items && items.length ? '<button type="button" class="nf-link" id="nf-readall">Mark all read</button>' : ''}</div>
+      ${top ? `<div class="nf-push">${top}${msg}</div>` : ''}
+      <div id="nf-list" class="${items ? `te-reveal${shown ? ' still' : ''}` : ''}"${items || loadFailed ? '' : ' aria-busy="true"'}>${listHtml()}</div>
+      ${items || prefs ? `<div class="nf-foot">
+        ${foot}
+        ${top ? '' : msg}
+        ${prefs ? `<p style="margin:${foot ? 12 : 0}px 0 6px;"><button type="button" class="nf-link" id="nf-prefs-toggle">${prefsOpen ? 'Hide' : 'Choose'} what I get notified about</button></p>
+        ${prefsOpen ? `<div class="nf-prefs">${prefsHtml()}</div>` : ''}` : ''}
+      </div>` : ''}`;
   }
 
   // Only the kinds this person can get are offered (see NOTIF_GROUPS).
@@ -211,10 +251,12 @@ const NOTIF_GROUPS = [
 
   async function openPanel() {
     open = true;
+    items = null; loadFailed = false;
+    draw(); // the loading list, at once
     document.getElementById('notif-panel').classList.add('open');
     await Promise.all([
-      loadItems(),
-      supabaseClient.from('profiles').select('notification_prefs, role').eq('id', me).maybeSingle().then(r => { prefs = (r.data && r.data.notification_prefs) || {}; myRole = r.data ? r.data.role : null; }),
+      readList(),
+      supabaseClient.from('profiles').select('notification_prefs, role').eq('id', me).maybeSingle().then(r => { if (r.data) { prefs = r.data.notification_prefs || {}; myRole = r.data.role; } }, () => {}),
       supabaseClient.from('company_settings').select('ops_manager_user_ids').eq('id', 1).maybeSingle().then(r => { opsIds = (r.data && r.data.ops_manager_user_ids) || []; }, () => { opsIds = []; }),
     ]);
     await renderPanel();
@@ -225,11 +267,34 @@ const NOTIF_GROUPS = [
     if (!ids.length) return;
     await supabaseClient.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids).eq('user_id', me);
   }
+  // Marks one read on the way to the page it links to. The same update as markRead(), sent with
+  // keepalive so the browser finishes it after this page is gone.
+  function readOnTheWay(id) {
+    return fetch(`${SUPABASE_URL}/rest/v1/notifications?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(me)}`, {
+      method: 'PATCH', keepalive: true,
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ read_at: new Date().toISOString() }),
+    });
+  }
+  // A tap on a notification: its page opens at once and it is marked read behind that. An urgent
+  // one stays until Seen is pressed, so opening it does not count.
+  async function openItem(item) {
+    const { id, link } = item.dataset;
+    const counts = item.classList.contains('unread') && !item.classList.contains('urgent');
+    if (counts && link && token) {
+      item.classList.remove('unread');
+      // still here when it lands (a link to somewhere on this page): the badge and list catch up
+      readOnTheWay(id).then((res) => { if (!res.ok) throw new Error('not marked read'); })
+        .catch(() => markRead([id])).then(refresh).catch(() => {});
+    } else if (counts) await markRead([id]);
+    if (link) window.location.href = link; else await refresh();
+  }
 
   // The count, the open list, and anything else on the page that shows notifications (js/urgent.js)
   async function refresh() {
-    await loadCount();
-    if (open) { await loadItems(); await renderPanel(); }
+    const showing = open;
+    await Promise.all([loadCount(), showing ? readList() : null]);
+    if (showing && open) await renderPanel();
     window.dispatchEvent(new Event('te-notifications'));
   }
   window.teNotifRefresh = refresh;
@@ -239,17 +304,16 @@ const NOTIF_GROUPS = [
     panel.addEventListener('click', async (e) => {
       const item = e.target.closest('.nf-item');
       if (item) {
-        const link = item.dataset.link;
-        // an urgent one stays until Seen is pressed, so opening it does not count
         if (e.target.closest('.nf-seen')) { e.target.disabled = true; await markRead([item.dataset.id]); await refresh(); return; }
-        if (!item.classList.contains('urgent')) await markRead([item.dataset.id]);
-        if (link) window.location.href = link; else { await loadCount(); await loadItems(); await renderPanel(); }
+        await openItem(item);
         return;
       }
       const id = e.target.id;
-      if (id === 'nf-readall') { await markRead(items.filter(n => !n.read_at && !isUrgent(n)).map(n => n.id)); await Promise.all([loadCount(), loadItems()]); await renderPanel(); }
-      else if (id === 'nf-prefs-toggle') { prefsOpen = !prefsOpen; await renderPanel(); }
+      if (id === 'nf-readall') { await markRead(items.filter(n => !n.read_at && !isUrgent(n)).map(n => n.id)); await refresh(); }
+      else if (id === 'nf-retry') await openPanel();
+      else if (id === 'nf-prefs-toggle') { prefsOpen = !prefsOpen; draw(); }
       else if (id === 'nf-on') {
+        e.target.disabled = true; e.target.textContent = 'Turning on...';
         try { await enablePush(); pushMsg = ''; } catch (err) { pushMsg = `<span style="color:var(--red);">${esc(err.message)}</span>`; }
         await renderPanel();
       } else if (id === 'nf-off') { try { await disablePush(); pushMsg = ''; } catch (err) { pushMsg = esc(err.message); } await renderPanel(); }
@@ -259,7 +323,7 @@ const NOTIF_GROUPS = [
           const r = await sendTest();
           pushMsg = r.sent ? 'Sent. It should arrive on your device in a moment.' : (r.devices ? '<span style="color:var(--red);">It could not be delivered. Try turning phone notifications off and on again.</span>' : '<span style="color:var(--red);">No device is registered yet. Turn on phone notifications first.</span>');
         } catch (err) { pushMsg = `<span style="color:var(--red);">${esc(err.message)}</span>`; }
-        await Promise.all([loadCount(), loadItems()]); await renderPanel();
+        await refresh();
       }
     });
     panel.addEventListener('change', async (e) => {
@@ -277,7 +341,7 @@ const NOTIF_GROUPS = [
     if (!session) return;
     me = session.user.id;
     // this page was opened by a link to one thing on it
-    if (/[?&](task|booking|variation|callback|licence)=/.test(location.search)) loadLandOn().then(() => landOnLink(), () => {});
+    if (/[?&](task|booking|variation|callback|licence|leave)=/.test(location.search)) loadLandOn().then(() => landOnLink(), () => {});
     await loadNative();
     addStyles();
 
@@ -287,12 +351,13 @@ const NOTIF_GROUPS = [
     right.insertBefore(bell, right.firstChild);
     const panel = document.createElement('div');
     panel.id = 'notif-panel';
+    panel.className = 'te-grow in'; // grows from the bell each time it shows
     document.body.appendChild(panel);
     wirePanel();
 
     bell.addEventListener('click', async (e) => { e.preventDefault(); if (open) closePanel(); else await openPanel(); });
     // the click carries on to the page, so an open Messages or Mail window closes (item 209)
-    document.addEventListener('click', (e) => { if (open && !panel.contains(e.target) && !bell.contains(e.target)) closePanel(); });
+    document.addEventListener('click', (e) => { const at = e.composedPath(); if (open && !at.includes(panel) && !at.includes(bell)) closePanel(); }); // the path, as a tap can redraw the panel under itself
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
 
     await loadCount();

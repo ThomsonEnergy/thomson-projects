@@ -8,7 +8,7 @@
 // A third type (item 109): Disconnect and reconnect, a do and charge job billed from the price list.
 // Picking it runs service-job.js "setup" (the job is marked, its one cost centre becomes Disconnection,
 // Reconnection and the sheets are added); refused there once the job has an invoice. A price list job
-// stays one, and shows its card under the type (js/job-service.js) to everyone on the job.
+// stays one: its card with the sheets (js/job-service.js) is in the job's own column, for everyone on it.
 //
 // Change to quote (item 170): beside the type on a job made from a lead by mistake, while nothing is on
 // it. Held for a second (js/hold-confirm.js) it deletes the job and its empty stage (deleteProject), puts

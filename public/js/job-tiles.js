@@ -1,32 +1,39 @@
-// The job card on a phone as slim tiles (item 193): the page's own cards go into closed tiles, so the
-// job is about one screen instead of six. Phones only, up to 900 px; a laptop never fetches this file.
-// A card says which tile it belongs in with data-in="<key>" (project.html, js/project-money.js); a new
-// card with no data-in shows open under the tiles. Every card keeps its ids and buttons: only where it
-// sits changes, and turning a tablet to the laptop layout puts them all back.
-//   jobTiles.draw({ project, m, office })   after each draw of the job (null: Edit stages, no tiles).
+// The job Summary's closed lines (items 193 and 197): one line per thing with what is in it, that opens where
+// it is on a tap. On a phone only booking notes, the clocked in card, the crew lists and the Installer summary
+// stay open; everything else is a line in one card under them, with Needs attention above. On a laptop
+// the last column has them: Needs attention, one line each for the rest, and Latest activity.
+// A card says which line it belongs in with data-in="<key>" (project.html, js/project-money.js); a new card
+// with no data-in shows open in its column. Every card keeps its ids and buttons: only where it sits changes,
+// and turning a tablet round puts them all back.
+//   jobTiles.draw({ project, m, office })   after each draw of the job (null: Edit stages, no lines).
 //                                           m: jobMoney() of js/project-money.js. office: a pricing role
-//                                           A quote still being built gets its steps as tiles too (js/quote-tiles.js)
-//   jobTiles.undo()                         back to plain cards
-//   jobTiles.reveal(el)                     opens the tile el is in, before a jump to it
+//                                           A quote still being built gets its steps as tiles on a phone (js/quote-tiles.js)
+//   jobTiles.reveal(el)                     opens the line el is in, before a jump to it
 // The closed lines are written from what the page has already read (nothing is fetched here) and again
-// whenever a tile's content changes. A read that failed says so, never "none".
-// Who calls it: js/job-quick-bar.js, which fetches it on a phone, for project.html. Needs js/tiles.js and js/quote-tiles.js.
+// whenever a card's content changes. A read that failed says so, never "none".
+// Who calls it: js/job-quick-bar.js, which fetches it, for project.html. Needs js/tiles.js, js/quote-tiles.js, js/job-ccew.js.
 (function () {
   const byId = (id) => document.getElementById(id);
   const all = (sel) => [...document.querySelectorAll(sel)];
-  const set = makeTiles({ name: 'job', anchor: 'data-id' });
-  const ORDER = [ // key, title, title for the crew ('' when the crew does not get it)
-    ['attention', 'Needs attention', ''],
-    ['job', 'The job', 'The job'],
-    ['tasks', 'Tasks', 'Tasks'],
-    ['people', 'Key people', 'Key people'],
-    ['reports', 'Site reports', 'Site reports'],
-    ['ccew', 'CCEW and equipment', 'CCEW and equipment'],
+  const phone = matchMedia('(max-width: 900px)');
+  const set = makeTiles({ name: 'job', anchor: 'data-id', everywhere: true });
+  const LINKED = 'Other jobs, meetings, warranty';
+  const ROWS = [ // key, title, title for the crew ('' when the crew does not get it), where (the order differs)
+    ['job', '', '', 'phone'], // the warranty job's scope, the pre-quote answers: titled by what is in it
+    ['sheets', 'Disconnect and reconnect', 'Disconnect and reconnect', 'phone'], // a job off the price list (js/job-type.js)
+    ['note', 'Job notes', 'Job notes', 'phone'],
+    ['photos', 'Photos today', 'Photos today', 'phone'],
+    ['people', 'Key people', 'Key people', 'phone'],
+    ['reports', 'Site reports', 'Site reports', 'phone'],
+    ['ccew', 'CCEW and equipment', 'CCEW and equipment', 'phone'],
     ['costs', 'Costs and labour', 'Labour'],
-    ['linked', 'Other jobs, meetings, warranty', 'Other jobs and meetings'],
+    ['ccew', 'CCEW and equipment', 'CCEW and equipment', 'laptop'],
+    ['linked', LINKED, 'Other jobs and meetings'],
     ['settings', 'Job settings', ''],
   ];
   const FAILED = '<span class="ht-bad">Could not load. Reload the page.</span>';
+  // Job notes: the first two lines with something on them, as they were typed
+  const noteLines = (text) => String(text || '').split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 2).join('\n');
   let view = null; // what is drawn now
   let first = true;
 
@@ -39,26 +46,18 @@
 
   // ---------- what needs someone, and where it is put right ----------
   function openTasks() {
-    const list = byId('job-tasks-list');
-    const tasks = ((list && list._jt && list._jt.tasks) || []).filter((t) => !t.completed);
-    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
-    const now = tasks.filter((t) => !t.for_next_visit);
-    return {
-      today, now, next: tasks.length - now.length,
-      overdue: now.filter((t) => t.due_date && t.due_date < today),
-      required: now.filter((t) => t.required_before_scheduling),
-    };
+    const { _jt: store } = byId('job-tasks-list');
+    const open = ((store && store.tasks) || []).filter((t) => !t.completed && !t.for_next_visit), today = sydneyDateKey(new Date());
+    return { overdue: open.filter((t) => t.due_date && t.due_date < today), required: open.filter((t) => t.required_before_scheduling) };
   }
-  const ccewMissing = (p) => !!p.job_number && !p.ccew_file_path && !p.ccew_not_required_reason;
   function attention() {
     const { project, m } = view;
     const items = [];
-    const add = (text, key, at = '') => items.push({ text, key, at });
-    if (ccewMissing(project)) add('No CCEW uploaded yet', 'ccew', '#ccew-upload-btn');
+    const add = (text, key, at = '') => items.push({ text, key, at }); // at: what to go to, a selector or for a task its id
+    if (ccewState(project) === 'missing') add('No CCEW uploaded yet', 'ccew', '#ccew-upload-btn');
     const { required, overdue } = openTasks();
-    const taskAt = (t) => `#job-tasks-list .jt-item[data-id="${t.id}"]`;
-    if (required.length) add(`${plural(required.length, 'task')} required before scheduling`, 'tasks', taskAt(required[0]));
-    if (overdue.length) add(`${plural(overdue.length, 'task')} overdue`, 'tasks', taskAt(overdue[0]));
+    if (required.length) add(`${plural(required.length, 'task')} required before scheduling`, 'tasks', required[0].id);
+    if (overdue.length) add(`${plural(overdue.length, 'task')} overdue`, 'tasks', overdue[0].id);
     const poLine = byId('summary-po-line');
     const pos = poLine && poLine._pos;
     if (pos) {
@@ -70,14 +69,14 @@
     } else if (poLine && poLine.querySelector('.error-box')) add('Purchase orders could not be read', 'tab:pos');
     const checks = all('#site-reports-mount .sr-double.check').length;
     if (checks) add(`${plural(checks, 'possible double up')} on the site reports`, 'reports', '#site-reports-mount .sr-double.check');
-    if (m.overBudget) add(`Labour is ${m.budgetPercent - 100}% over the budget`, 'costs');
+    if (m.overBudget && view.office) add(`Labour is ${m.budgetPercent - 100}% over the budget`, 'costs');
     return items;
   }
   function drawAttention() {
     const items = attention();
     const tile = set.tiles.attention;
     tile.hidden = !items.length;
-    const html = items.map((i) => `<button type="button" class="jt-fix" data-key="${i.key}" data-at="${escapeHtml(i.at)}">${i.text}</button>`).join('');
+    const html = items.map((i) => `<button type="button" class="jt-fix" data-key="${i.key}" data-at="${escapeHtml(i.at)}" data-do="${i.key === 'ccew' ? 'Add' : 'See'}">${i.text}</button>`).join('');
     const body = tile.querySelector('.ht-body');
     if (body.dataset.html !== html) { body.dataset.html = html; body.innerHTML = html; }
     set.fill('attention', { count: items.length, late: true, line: items.map((i) => i.text).join(', ') });
@@ -87,7 +86,8 @@
     if (!b) return;
     const [kind, tab] = b.dataset.key.split(':');
     if (tab) { document.querySelector(`#job-tabs .settings-tab[data-panel="${tab}"]`).click(); byId('job-tabs').scrollIntoView({ block: 'nearest' }); return; }
-    const el = (b.dataset.at && document.querySelector(b.dataset.at)) || set.tiles[kind];
+    const { at } = b.dataset;
+    const el = (at && (kind === 'tasks' ? showJobTask(at) : document.querySelector(at))) || set.tiles[kind] || byId('site-reports-mount');
     set.reveal(el);
     el.scrollIntoView({ block: el === set.tiles[kind] ? 'start' : 'center', behavior: 'smooth' });
     el.classList.remove('js-flash');
@@ -107,23 +107,19 @@
       if (!m.isJob) return { line: `${textOf('.job-money .value') || dollars(m.quoted)} quoted, ex GST` };
       return { line: m.quoted > 0 && m.remaining < 0.5 ? `All ${dollars(m.quoted)} invoiced` : `${dollars(m.remaining)} left to invoice of ${dollars(m.quoted)}` };
     },
-    job() {
-      const { project } = view;
-      const answers = Object.keys(project.template_answers || {}).length ? 'Pre-quote answers' : 'No notes or scope of works yet';
-      if (project.warranty_original) return { line: `Warranty job for ${escapeHtml(projectRef(project.warranty_original))}` };
-      const summary = firstLine(project.installer_summary), notes = firstLine(project.notes);
-      return { note: summary && notes ? 'has notes' : '', line: escapeHtml(summary || notes || answers) };
+    job: () => ({ line: view.project.warranty_original ? escapeHtml(`Warranty for ${projectRef(view.project.warranty_original)}`) : 'What was asked before the quote' }),
+    sheets() {
+      const area = byId('job-service-area');
+      if (!area || !area.firstElementChild) return undefined;
+      return { line: area.querySelector(':scope > .error-box') ? FAILED : escapeHtml(textOf('#job-service-area > div > div').replace(/\s+/g, ' ')) };
     },
-    tasks() {
-      const list = byId('job-tasks-list');
-      if (!list._jt) return failed('tasks') || list.querySelector('.error-box') ? { line: FAILED } : undefined;
-      const { today, now, next, overdue, required } = openTasks();
-      const later = next ? `${next} for the next visit` : '';
-      if (!now.length) return { line: later || 'No open tasks' };
-      const top = now.slice().sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999') || Number(b.starred) - Number(a.starred))[0];
-      const day = top.due_date && new Date(`${top.due_date}T12:00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
-      const when = !day ? '' : top.due_date < today ? `, overdue since ${day}` : top.due_date === today ? ', due today' : `, due ${day}`;
-      return { count: now.length, late: !!(overdue.length || required.length), note: later, line: escapeHtml(top.description) + when };
+    note: () => ({ line: byId('job-note-card').dataset.unsaved ? '<span class="ht-bad">Not saved yet, open to see why</span>' : escapeHtml(noteLines(view.project.notes)) || '+ Add a job note' }),
+    photos() {
+      const { photos, error } = window.jobPhotosToday;
+      if (error) return { line: FAILED };
+      if (!photos) return undefined;
+      const pics = photos.filter((p) => !isVideoUrl(p.url)).slice(0, 3);
+      return { line: photos.length ? `${photos.length}${pics.map((p) => ` <img class="ht-pic" src="${escapeHtml(supaImageVariant(p.url, 200, 60))}" alt="" decoding="async" />`).join('')}` : 'None yet' };
     },
     people() {
       const card = byId('job-key-people');
@@ -136,22 +132,22 @@
       if (failed('reports')) return { line: FAILED };
       if (!byId('site-reports-card')) return undefined;
       const day = document.querySelector('#site-reports-card .sr-day');
-      if (!day) return { line: 'None yet' };
+      const happy = document.querySelector('#site-reports-card .hc') ? '<span style="color:var(--green);">Happy client</span>' : ''; // item 223
+      if (!day) return { line: happy || 'None yet' };
       const said = day.children[1] ? firstLine(day.children[1].textContent) : '';
-      return { line: escapeHtml(`${day.children[0].textContent.trim()}${said ? `: ${said}` : ''}`) };
+      return { line: `${happy ? `${happy}, ` : ''}${escapeHtml(`${day.children[0].textContent.trim()}${said ? `: ${said}` : ''}`)}` };
     },
     ccew() {
-      const { project, office } = view;
+      const { project } = view;
       const said = [];
       if (project.job_number) {
-        said.push(ccewMissing(project) ? 'CCEW missing' : project.ccew_file_path ? 'CCEW uploaded' : 'No CCEW needed');
+        said.push({ missing: '<span class="ht-warn">CCEW missing</span>', later: 'CCEW due when the job is complete', ticked: 'CCEW completed online', uploaded: 'CCEW uploaded', not_needed: 'No CCEW needed' }[ccewState(project)]);
         const card = byId('assets-card');
         if (card.querySelector('.load-error')) said.push('equipment could not be read');
         else if (card.firstElementChild) { const n = card.querySelectorAll('.job-asset-edit').length; said.push(n ? `${plural(n, 'item')} of equipment` : 'no equipment recorded'); }
         if (byId('hd-nmi') && !project.nmi) said.push('no NMI');
       } else if (textOf('#plan-schedule-totals')) said.push('Electrical schedule');
-      const missing = ccewMissing(project) && !office; // the office has it under Needs attention
-      return said.length ? { count: missing ? 1 : 0, late: true, line: said.join(', ') } : null;
+      return said.length ? { line: said.join(', ') } : null;
     },
     costs() {
       const { project, m, office } = view;
@@ -185,7 +181,9 @@
   };
   function writeLines() {
     queued = false;
-    if (!view || !set.isPhone()) return;
+    if (!view) return;
+    latestActivity();
+    edges.forEach((check) => check());
     Object.keys(set.tiles).forEach((key) => {
       if (key === 'attention') { drawAttention(); return; }
       const parts = LINES[key]();
@@ -193,11 +191,33 @@
       if (parts) set.fill(key, parts);
     });
   }
+  // A laptop: the newest few, beside the job. See it all puts the whole log in place of that column.
+  function latestActivity() {
+    const el = byId('job-latest'), log = byId('job-activity-log');
+    if (!el || phone.matches || !log) return;
+    const at = (e) => new Date(e.created_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const said = log.querySelector('.error-box') ? `<p>${FAILED}</p>`
+      : (log._lines || []).slice(0, 4).map(({ text, entry }) => `<div class="jl-row"><span>${escapeHtml(text)}</span><small>${escapeHtml(entry.profiles?.full_name || 'Someone')}<br>${escapeHtml(at(entry))}</small></div>`).join('')
+      || `<p class="subtitle">${escapeHtml(log.textContent.trim())}</p>`;
+    const html = `<div class="card"><h2>Latest activity</h2>${said}<button type="button" class="tk-link">See it all</button></div>`;
+    if (el.dataset.html === html) return;
+    el.dataset.html = html;
+    el.innerHTML = html;
+    el.querySelector('button').addEventListener('click', () => wholeLog(true));
+  }
+  function wholeLog(on) {
+    document.querySelector('.job-tab-layout').classList.toggle('log-open', on);
+    if (!on || document.querySelector('.jl-close')) return;
+    // beside the title, not in it: the title is written again on every tab
+    byId('job-activity-title').insertAdjacentHTML('beforebegin', '<button type="button" class="secondary jl-close">Close</button>');
+    document.querySelector('.jl-close').addEventListener('click', () => wholeLog(false));
+  }
+
   let queued = false;
   const changes = new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(writeLines); } });
 
   // ---------- drawing them ----------
-  // The button on a closed tile presses the card's own, which is out of sight in a tile (css/job-tiles.css)
+  // The button on an open line presses the card's own, which is out of sight in there (css/job-tiles.css)
   function sideButton(key, label, press) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -206,44 +226,62 @@
     b.addEventListener('click', () => { const own = byId(press); if (own) own.click(); });
     set.tiles[key].querySelector('.ht-side').append(b);
   }
-  // How tall the quick buttons are now (a photo going up adds a line): an open tile's head sits under them
-  const bar = new ResizeObserver((rows) => document.documentElement.style.setProperty('--jqb-h', `${Math.round(rows[0].target.offsetHeight)}px`));
 
-  function draw(next) {
+  let rows = null; // what the boxes sit in
+  let edges = [];
+  function clear() {
     changes.disconnect();
+    edges = [];
     set.undo();
-    quoteTiles.draw(next && byId('panel-quote') ? next.project : null);
+    if (rows) rows.remove();
+    rows = null;
+  }
+  function draw(next) {
+    clear();
+    const small = phone.matches;
+    quoteTiles.draw(small && next && byId('panel-quote') ? next.project : null);
     view = next;
-    const panel = byId('panel-summary');
-    if (!view || !set.isPhone() || !panel) return;
-    const spare = document.createElement('i'); // where the next tile goes
+    const panel = byId('panel-summary'), office = byId('job-office');
+    if (!view || !panel || !office) return;
+    const spare = document.createElement('i'); // where the next one goes
     const make = (key, title, cards) => {
       set.gather(key, title, cards, spare);
-      changes.observe(set.tiles[key].querySelector('.ht-body'), { childList: true, subtree: true, characterData: true });
+      const body = set.tiles[key].querySelector('.ht-body');
+      if (key !== 'note') edges.push(fadeEdge(body)); // a full one scrolls in its own box (css/job-tiles.css)
+      changes.observe(body, { childList: true, subtree: true, characterData: true });
     };
-    byId('job-tabs').before(spare);
-    if (document.querySelector('.job-money')) make('money', 'Money', [document.querySelector('.job-money')]);
-
-    const top = byId('booking-notes-banner');
-    if (top) top.after(spare); else panel.prepend(spare);
-    ORDER.forEach(([key, office, crew]) => {
-      const title = view.office ? office : crew;
-      const place = (el) => Number(el.dataset.at || 0); // out of page order: the warranty scope first, the pre-quote answers last
+    if (small && document.querySelector('.job-money')) {
+      byId('job-tabs').before(spare);
+      make('money', 'Money', [document.querySelector('.job-money')]);
+    }
+    office.prepend(spare);
+    if (view.project.job_number && (view.office || !small)) make('attention', 'Needs attention', []);
+    rows = document.createElement('div');
+    rows.className = 'card jt-rows';
+    spare.after(rows);
+    rows.append(spare);
+    ROWS.forEach(([key, title, crew, where]) => {
+      if (where && where !== (small ? 'phone' : 'laptop')) return;
+      const place = (el) => Number(el.dataset.at || 0); // out of page order
       const cards = all(`[data-in="${key}"]`).sort((a, b) => place(a) - place(b));
-      if (title && (cards.length || (key === 'attention' && view.project.job_number))) make(key, title, cards);
+      const name = key === 'job' ? (view.project.warranty_original ? 'Original scope' : 'Pre-quote answers') : view.office ? title : crew;
+      if (name && cards.length) make(key, name, cards);
     });
-    byId('job-activity-log').closest('.job-activity-sidebar').prepend(spare);
-    make('activity', 'Activity log', [byId('job-activity-log').closest('.card')]);
+    if (small) {
+      byId('job-activity-log').closest('.job-activity-sidebar').prepend(spare);
+      make('activity', 'Activity log', [byId('job-activity-log').closest('.card')]);
+    } else changes.observe(byId('job-activity-log'), { childList: true, subtree: true });
     spare.remove();
 
     if (set.tiles.attention) {
       set.tiles.attention.querySelector('.ht-body').addEventListener('click', goFix);
       changes.observe(byId('summary-po-line'), { childList: true });
+      changes.observe(byId('job-tasks-list'), { childList: true });
+      changes.observe(byId('site-reports-mount'), { childList: true, subtree: true });
+      changes.observe(byId('ccew-section'), { childList: true });
     }
-    if (set.tiles.tasks) sideButton('tasks', '+ Add', 'add-task-btn');
     if (set.tiles.reports) sideButton('reports', '+ Report', 'site-report-add');
-    bar.disconnect();
-    if (byId('job-quick-bar')) bar.observe(byId('job-quick-bar'));
+    if (set.tiles.photos) sideButton('photos', '+ Photo', 'job-photo-add');
     writeLines();
     if (first) set.back(); else set.again();
     first = false;
@@ -251,7 +289,6 @@
 
   window.jobTiles = {
     draw,
-    undo() { changes.disconnect(); set.undo(); quoteTiles.undo(); },
     reveal(el) { set.reveal(el); quoteTiles.reveal(el); },
   };
 })();
