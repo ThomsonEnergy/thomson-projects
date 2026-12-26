@@ -107,7 +107,7 @@ function mountQuotePictures({ el, project, onSettled }) {
         if (quotePicturesComposing) return;
         quotePicturesComposing = true;
         const picture = list[i];
-        loadJsOnce('/js/photo-compose.js?v=1', () => typeof openPhotoComposer === 'function')
+        loadJsOnce('/js/photo-compose.js?v=2', () => typeof openPhotoComposer === 'function')
           .then(() => openPhotoComposer({ project, baseUrl: picture.url, others: list.filter(p => p !== picture), onSaved: (url) => quotePicturesAdd(url, 'Indicative picture') }))
           .catch((err) => say(friendlyError(err), true))
           .finally(() => { quotePicturesComposing = false; });

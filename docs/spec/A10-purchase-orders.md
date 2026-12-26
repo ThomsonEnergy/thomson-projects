@@ -57,3 +57,17 @@
 - **PO page:** + Add an item is in the Lines heading, beside Gear arrived.
 
 **The rule for every list (item 191):** a list people read through has its add button in the heading or above it. Rows typed one after another keep it at the bottom, where the new row opens (quote lines, items on a new PO). Moved the same day: a job's Invoices tab (+ Add a ServiceM8 invoice), Settings (Billable Rates, Inspection Checklists, Onboarding Documents), Incident Actions, and on a phone Upload on a job's Documents tab and Add a document on the Documents page.
+
+## Moving gear that is billed on an invoice (item 174, 25 Dec 2026, migration 20270304000000)
+
+Before, a PO item on a job could not move once any invoice line pointed at its job cost row, even when that invoice had been credited back (PO2031, SI3034). Now:
+
+- **A credited item is free.** `_po_line_take_back` lets a job cost row give up what is no longer billed (`_po_line_held`): everything once the invoice's materials on that stage are all credited (`_invoice_materials_credited`, labour is never looked at), or the quantity a credit note names (`credit_note_lines`). The PO Log says "... came off J7073: SI3034 was credited back" and both jobs' feeds say "credited on SI3034"; on the new job the item is unbilled, so the next invoice there picks it up at that job's price. SI3034 keeps its lines and prices; only its link to the moved cost row clears.
+- **Move on a billed item opens a panel, not a popup** (`po-send.js`, `po_lines_billed`). It names the invoice, the job and the items, and shows one button:
+  - invoice not in Xero and not paid: **Take them off SI... and move** (`update-invoice-lines.js` with `removeLineIds`, `invoice_take_lines_off`: the lines go, the total drops, no other line is priced again). Admin, Finance and Sales.
+  - in Xero, paid, already carrying a credit note, a part of a line, or an invoice that would be left empty: **Credit $... + GST on SI... and move** (`create-credit-note.js` with `lines`): a credit note for just those items, labour untouched, left as account credit. It waits on the invoice for Push to Xero as any credit note does, and the panel ends on a link to it. Admin and Finance.
+  - The dollars come from what the invoice billed (`_credit_lines_priced`), capped at what the stage still has billed after earlier credit notes.
+- **Ask Finance.** A login that cannot press the button gets **Ask Finance** (`po_lines_ask_finance`): the ask is saved on the PO line (`finance_ask`), the line shows "Waiting on Finance: credit SI... to move this to J...", Admin and Finance get one bell per PO that opens the panel with the place already picked, and the asker gets a bell when it has moved. Nobody can ask twice; the move clears the ask.
+- A line on no invoice moves exactly as before. Undo received, This is a tool and supplier credit notes go through the same rule.
+- Test data for staging: `scripts/staging-demo/item-174.sql` (J9174, J9175, PO 9174, SI9174 to SI9178).
+

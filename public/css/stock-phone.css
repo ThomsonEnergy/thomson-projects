@@ -1,0 +1,70 @@
+/* Stock on a phone (item 197, js/stock-phone.js). stock.html links this file for screens up to 900px
+   only, so nothing here can touch the laptop page. The page keeps its own order for a laptop's two
+   columns; here the cards are lifted out of them and put in the order a person on site needs. */
+
+/* Heading: total cost and below minimum on the same line */
+.page-head { flex-wrap: nowrap; margin-bottom: 10px; }
+.page-head .subtitle, .page-head .stat .label, .st-wide { display: none; }
+.page-head .grid { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 5px; }
+.page-head .stat { display: flex; gap: 5px; background: none; border: 0; padding: 0; color: var(--muted); font-size: 14px; }
+.page-head .stat + .stat::before { content: '\00b7'; }
+.page-head .stat .value { margin: 0; font-size: 14px; font-weight: 400; }
+#stat-total-stock-cost::after { content: ' cost'; }
+#stat-below-minimum::after { content: ' below minimum'; }
+#stat-below-minimum:not([data-count="0"]) { color: var(--red); font-weight: 700; }
+.page-head .grid:has(#stat-below-minimum:not([data-count])) { visibility: hidden; } /* not read yet */
+
+/* Order: search and buttons, Stock checks, Stock purchase orders, then the parts */
+.page-cols { display: flex; flex-direction: column; gap: 8px; }
+.page-col, .st-main { display: contents; }
+.st-tools, #stock-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.st-tools { order: 1; padding: 12px; margin: 0 !important; }
+.wrap .page-cols > .page-col > :is(.te-tile, [data-in]) { order: 2; margin: 0; }
+#stock-list { order: 3; padding: 4px 12px 12px; }
+#stock-list > .error-box, #stock-list > .subtitle { margin: 8px 0 0; }
+.page-cols:has(#stock-search:not(:placeholder-shown)) .card.te-tile { order: 4; } /* searching: what was found comes first */
+
+/* Search, then the big Scan a part */
+#stock-search { max-width: none !important; min-height: 48px; padding: 7px 14px; }
+.st-buttons { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; width: 100%; }
+.st-buttons button { min-height: 48px; justify-content: center; padding: 7px 10px; background: transparent; border: 1px solid var(--border); color: var(--text); }
+#scan-part-btn { order: -2; grid-column: 1 / -1; min-height: 52px; font-size: 16px; background: var(--btn-bg); border-color: transparent; color: var(--accent-contrast); }
+#create-stock-po-btn { order: -1; }
+#add-material-btn, #stock-more-btn { grid-column: 1 / -1; }
+#add-material-btn { order: 1; }
+#stock-more-btn { order: 2; justify-content: space-between; padding: 7px 14px; text-align: left; }
+#suggest-restock-btn, #upload-pricelist-btn { order: 3; }
+#stock-more-btn[aria-expanded="false"] ~ :is(#suggest-restock-btn, #upload-pricelist-btn) { display: none; }
+
+/* One arrow for everything that opens; it turns down when what it opens is in place */
+#stock-more-btn::after, .sp-row::after, .te-tile > .ht-head::after { content: '\203a'; flex: none; color: var(--muted); font-size: 20px; font-weight: 400; line-height: 1; transition: transform .18s ease-out; }
+#stock-more-btn[aria-expanded="true"]::after, .te-tile.open > .ht-head::after { content: '\203a'; transform: rotate(90deg); }
+
+/* Stock checks and Stock purchase orders: the title and what is in it on one line */
+.te-tile > .ht-head { min-height: 50px; padding: 0 12px; }
+.te-tile .ht-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; }
+.te-tile .ht-note { display: none; }
+.te-tile .ht-line { font-size: 14px; white-space: normal; text-align: right; }
+.te-tile .ht-line .te-shimmer { width: 90px; margin: 0; }
+.te-tile .ht-body { padding: 10px 12px 12px; }
+.te-tile .ht-body button { min-height: 44px; flex: none; }
+#stock-pos-list > .subtitle:last-child { margin-bottom: 0; }
+.te-tile #stock-checks h2 { display: none; }
+.te-tile #stock-checks h2 + p { margin-top: 0 !important; }
+#stock-checks summary { padding: 12px 0; margin: 0; }
+
+/* The parts */
+.sp-head { display: flex; align-items: center; justify-content: space-between; min-height: 40px; color: var(--muted); font-size: 14px; }
+.sp-head h2 { margin: 0; color: var(--text); }
+.sp-row { display: flex; width: 100%; min-height: 54px; gap: 10px; padding: 7px 0; background: none; color: var(--text); border-top: 1px solid var(--border); border-radius: 0; text-align: left; font-family: inherit; font-weight: 400; }
+.sp-row:active { background: var(--surface-2); }
+.sp-part { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.sp-name { display: block; font-size: 15px; }
+.sp-where, .sp-words { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.sp-words .badge { background: none; border: 0; padding: 0; margin-right: 8px; font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; white-space: normal; }
+.sp-qty { flex: none; font-size: 16px; font-weight: 700; }
+.sp-low { color: var(--red); }
+#stock-list > div:has(> #not-stocked-toggle) { margin-top: 4px !important; padding-top: 12px !important; }
+#not-stocked-toggle { width: 100%; min-height: 48px; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) { #stock-more-btn::after, .te-tile > .ht-head::after { transition: none; } }
