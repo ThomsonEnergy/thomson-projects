@@ -39,8 +39,9 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   const COLOURS = { '#ef4444': 'Red', '#facc15': 'Yellow', '#22c55e': 'Green', '#3b82f6': 'Blue', '#ffffff': 'White', '#000000': 'Black' };
   // How thick, as a share of the thinnest there used to be. Each step of the slider is the same step to the eye.
   const [THIN, THICK] = [0.6, 8];
-  const thickAt = (v) => THIN * (THICK / THIN) ** (v / 100);
-  const slideAt = (thick) => Math.min(100, Math.max(0, 100 * Math.log(thick / THIN) / Math.log(THICK / THIN)));
+  let range = [THIN, THICK]; // what the ends of the slider mean now: wider for a picked mark (syncSlider)
+  const thickAt = (v) => range[0] * (range[1] / range[0]) ** (v / 100);
+  const slideAt = (thick) => 100 * Math.log(thick / range[0]) / Math.log(range[1] / range[0]);
   const FILLS = ['Outline', 'Solid', 'See through'];
   const WORDS = ['Move here', 'Not in scope', 'Confirm with client', 'Existing', 'New'];
   const $ = (sel) => overlay.querySelector(sel);
@@ -71,6 +72,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   }
 
   let current = null;     // the mark being drawn
+  let still = null;       // where a finger closed the colour and size box: nothing moves until it has gone 6 px
   let press = null;       // a finger down that is not yet a drag: { x, y, cx, cy, moved }
   let dragging = null;    // { shape, x0, y0, orig, before } while a mark is moved
   let resizing = null;    // { shape, orig, handle, anchor, handleOrig, before } while a corner is pulled
@@ -172,10 +174,11 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   // Zoomed in, the pen, arrow, box and text come out finer, so one small label can be circled. The plan tools
   // (cables, measuring, symbols) stay one size over the whole page. Handles and tap areas follow the same way.
   const finer = () => 1 / Math.sqrt(zoom);
-  const symbolSide = () => Math.max(22, W / 45) * pen.thick ** 0.6;
-  // The same the other way round: where the slider sits for a mark already on the page.
+  const sideAt = (thick) => Math.max(22, W / 45) * thick ** 0.6;
+  const symbolSide = () => sideAt(pen.thick);
+  const symbolThick = (side) => (side / Math.max(22, W / 45)) ** (1 / 0.6);
   const PLAN_LINES = ['cable', 'measure', 'scale'];
-  const thickOf = (s) => (s.type === 'symbol' ? (s.side / Math.max(22, W / 45)) ** (1 / 0.6) : s.width / Math.max(3, W / 300) / (PLAN_LINES.includes(s.type) ? 1 : finer()));
+  const fine = (type) => (PLAN_LINES.includes(type) ? 1 : finer());
   const ppm = () => (plan ? scalePxPerMetre(shapes) : null);
   // Grid spacing in canvas pixels: real-world steps once a scale is set
   // (25 cm / 50 cm / 1 m), otherwise fixed fractions of the page width.
@@ -312,10 +315,10 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   // Resize handles: both ends of a line/arrow/measure/scale, otherwise the
   // four corners of its frame (TL, TR, BR, BL).
   const corners = (b) => [[b.x1, b.y1], [b.x2, b.y1], [b.x2, b.y2], [b.x1, b.y2]];
-  // The frame round a picked mark: far enough out that its handles never cover a small one.
+  // The frame round a picked mark: far enough out that its handles never cover a small one, and never off the page.
   function frameOf(s) {
-    const b = shapeBounds(s, false), out = (s.width || 4) * 0.8 + 9 * W / canvas.offsetWidth;
-    return { x1: b.x1 - out, y1: b.y1 - out, x2: b.x2 + out, y2: b.y2 + out };
+    const b = shapeBounds(s, false), u = W / canvas.offsetWidth, out = (s.width || 4) * 0.8 + 9 * u, on = (v, most) => Math.min(most - 6 * u, Math.max(6 * u, v));
+    return { x1: on(b.x1 - out, W), y1: on(b.y1 - out, H), x2: on(b.x2 + out, W), y2: on(b.y2 + out, H) };
   }
   const handlePoints = (s) => (isLineShape(s) ? [[s.x1, s.y1], [s.x2, s.y2]] : corners(frameOf(s)));
   // Dragging a corner scales the shape about the opposite corner (a box just
@@ -385,31 +388,34 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     const to = view.getContext('2d');
     to.clearRect(0, 0, vw, vh);
     drawOn(to, c.width * dpr / W, (c.left - left) * dpr, (c.top - top) * dpr, drawAll);
-    placePop();
     drawSample();
+    placePop();
   }
-  // While the size slider is open: what will be drawn next, at the size it will come out, over the page and never on
-  // it. A picked mark shows its own size, so it gets a sample only when the box with the slider covers it.
+  // Whether the box with the slider hides the middle of this mark, or part of it.
+  function underTray(s, tray) {
+    const c = canvas.getBoundingClientRect(), k = c.width / W, b = shapeBounds(s, false);
+    return c.top + b.y2 * k > tray.offsetTop && c.left + b.x2 * k > tray.offsetLeft && c.left + b.x1 * k < tray.offsetLeft + tray.offsetWidth;
+  }
+  // While the size slider is open: a short sample of what will be drawn next, at the size it will come out, over the
+  // page and never on it. A picked mark shows its own size, so it gets a sample only when that box covers it.
   function drawSample() {
     const el = $('.mu-sample'), tray = $('#mk-look-tray'), bar = $('.mu-top'), k = canvas.offsetWidth / W;
-    el.hidden = tray.hidden || (selected && canvas.getBoundingClientRect().top + shapeBounds(selected, false).y2 * k < tray.offsetTop);
+    el.hidden = tray.hidden || (selected && (selected.type === 'schedule' || !underTray(selected, tray)));
     view.style.opacity = el.hidden ? '' : 0.25; // so it is not mixed up with the marks already there
     if (el.hidden) return;
     const top = bar.offsetHeight > bar.offsetWidth ? 8 : bar.offsetTop + bar.offsetHeight + 8; // on its side the bar is at the edge
     const wide = tray.offsetWidth, tall = Math.max(40, tray.offsetTop - top - 34);
     el.style.cssText = `left:${tray.offsetLeft}px; top:${top}px; width:${wide}px; height:${tray.offsetTop - top - 8}px;`;
-    let s = selected && JSON.parse(JSON.stringify(selected));
-    if (!s) {
-      const u = 1 / k, type = tool === 'measure' ? 'scale' : tool; // a line of the same length on the screen at any zoom
-      s = { type, colour: tool === 'scale' ? '#0ea5e9' : pen.colour, width: baseWidth() * (PLAN_LINES.includes(tool) ? 1 : finer()), x1: 0, y1: 0, x2: 130 * u, y2: type === 'box' ? 70 * u : 0 };
-      if (type === 'pen') s.points = Array.from({ length: 41 }, (_, i) => [i * 4 * u, Math.sin(i / 5) * 18 * u]);
-      if (type === 'cable') s.points = [[0, 0], [65 * u, 24 * u], [130 * u, 0]];
-      if (type === 'box') s.fill = pen.fill;
-      if (type === 'scale') s.metres = 5;
-      if (type === 'symbol') Object.assign(s, { symbolId: currentSymbol, side: symbolSide() });
-      if (type === 'text') { s.text = WORDS[0]; if (shapeBounds(s, false).x2 * k > wide - 16) s.text = 'Aa'; }
-    }
-    const b = shapeBounds(s, false), out = s.type === 'schedule' ? 0 : s.width * ({ arrow: 2.4, scale: 7, measure: 7, cable: 7 }[s.type] || 0.7) + 1;
+    const like = selected || { type: tool, colour: tool === 'scale' ? '#0ea5e9' : pen.colour, width: baseWidth() * fine(tool), fill: pen.fill, text: WORDS[0], symbolId: currentSymbol, side: symbolSide() };
+    const u = 1 / k, type = like.type === 'measure' ? 'scale' : like.type; // the same length on the screen at any zoom
+    const s = { type, colour: like.colour, width: like.width, x1: 0, y1: 0, x2: 130 * u, y2: type === 'box' ? 70 * u : 0 };
+    if (type === 'pen') s.points = Array.from({ length: 41 }, (_, i) => [i * 4 * u, Math.sin(i / 5) * 18 * u]);
+    if (type === 'cable') s.points = [[0, 0], [65 * u, 24 * u], [130 * u, 0]];
+    if (type === 'box') s.fill = like.fill;
+    if (type === 'scale') s.metres = 5;
+    if (type === 'symbol') Object.assign(s, { symbolId: like.symbolId, side: like.side });
+    if (type === 'text') { s.text = like.text; if (shapeBounds(s, false).x2 * k > wide - 16) s.text = 'Aa'; }
+    const b = shapeBounds(s, false), out = s.width * ({ arrow: 2.4, scale: 7, cable: 7 }[s.type] || 0.7) + 1;
     const w = Math.min(wide, (b.x2 - b.x1 + out * 2) * k), h = Math.min(tall, (b.y2 - b.y1 + out * 2) * k), dpr = window.devicePixelRatio || 1;
     const to = el.firstChild;
     to.width = Math.ceil(w * dpr); to.height = Math.ceil(h * dpr);
@@ -453,7 +459,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     $('#mk-look').textContent = COLOURS[pen.colour];
     overlay.querySelectorAll('[data-colour]').forEach((b) => b.classList.toggle('on', b.dataset.colour === look.colour));
     $('.mu-size').hidden = !!selected && selected.type === 'schedule'; // the schedule is sized by its corners
-    if (!sizing) showSize(slideAt(selected ? thickOf(selected) : pen.thick));
+    if (!sizing) syncSlider();
     overlay.querySelectorAll('[data-fill]').forEach((b) => { b.hidden = (selected ? selected.type : tool) !== 'box'; b.classList.toggle('on', Number(b.dataset.fill) === (selected && selected.type === 'box' ? selected.fill || 0 : pen.fill)); });
     $('#mk-undo').disabled = !history.length && !cableDraft;
     if (!plan) return;
@@ -467,6 +473,13 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     $('#mk-symbol-chip').textContent = (ELECTRICAL_SYMBOLS.find((sy) => sy.id === currentSymbol) || {}).name || '';
     overlay.querySelectorAll('[data-symbol]').forEach((b) => b.classList.toggle('on', b.dataset.symbol === currentSymbol));
     if (!$('#mk-plan-tray').hidden) updateCounts();
+  }
+  // Sits the slider at the picked mark's own size, or the pen's. A mark is measured by itself, not by the zoom now, and
+  // the slider reaches as far as the mark does, so touching it never makes the mark jump.
+  function syncSlider() {
+    const s = selected, own = !s ? pen.thick : s.type === 'symbol' ? symbolThick(s.side) : s.width / Math.max(3, W / 300);
+    range = s ? [Math.min(THIN / 5, own), Math.max(THICK, own)] : [THIN, THICK];
+    showSize(slideAt(own));
   }
   function showSize(v) { $('#mk-size').value = v; $('#mk-size').parentElement.style.setProperty('--at', `${v}%`); }
   function updateCounts() {
@@ -488,11 +501,11 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   }
   // The picked mark's bin, words and colour, just above it (or under it at the top of the screen).
   function placePop() {
-    pop.hidden = !selected || !!dragging || !!resizing || !!sizing || !!asking;
+    pop.hidden = !selected || !!dragging || !!resizing || !!sizing || !!asking || !$('.mu-sample').hidden;
     if (pop.hidden) return;
     pop.querySelector('[data-do="edit"]').hidden = !['text', 'symbol', 'scale'].includes(selected.type);
     pop.querySelector('[data-do="look"]').hidden = selected.type === 'scale';
-    const c = canvas.getBoundingClientRect(), b = shapeBounds(selected), k = c.width / W;
+    const c = canvas.getBoundingClientRect(), b = frameOf(selected), k = c.width / W;
     const top = c.top + b.y1 * k - 54, w = pop.offsetWidth;
     const side = overlay.querySelector('.mu-dock').offsetHeight > 100 ? 78 : 8; // on its side the bars are at the edges
     pop.style.left = `${Math.min(innerWidth - w - side, Math.max(side, c.left + (b.x1 + b.x2) / 2 * k - w / 2))}px`;
@@ -513,6 +526,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   }
   function undo() {
     if (asking) { answer(false); return; }
+    if (sizing) endSlide();
     if (cableDraft) { cableDraft.points.pop(); if (!cableDraft.points.length) cableDraft = null; }
     else if (history.length) { shapes.splice(0, shapes.length, ...JSON.parse(history.pop())); selected = null; keep(); }
     refresh(); redraw();
@@ -592,7 +606,14 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     });
   }
 
-  function shutTrays(but = null) { overlay.querySelectorAll('.mu-tray, .mu-symbols, #mk-leave').forEach((t) => { if (t !== but) t.hidden = true; }); }
+  // Also when the box is closed mid slide (Escape), so a new size is always kept and undone on its own.
+  function endSlide() {
+    const before = sizing;
+    sizing = null;
+    rememberPen();
+    if (before) changed(before);
+  }
+  function shutTrays(but = null) { if (sizing) endSlide(); overlay.querySelectorAll('.mu-tray, .mu-symbols, #mk-leave').forEach((t) => { if (t !== but) t.hidden = true; }); }
   function toggle(tray) { const show = tray.hidden; answer(true); shutTrays(); tray.hidden = !show; refresh(); redraw(); }
   function finishCable() {
     if (!cableDraft) return;
@@ -628,31 +649,24 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     shutTrays();
     refresh(); redraw();
   }
-  // The slider. A picked mark grows from its middle, and the whole slide is one Undo.
+  // The slider. A picked mark grows from its middle, and the whole slide is one Undo. What is drawn next follows it.
   $('#mk-size').addEventListener('input', (e) => {
-    const v = Number(e.target.value), sh = selected;
-    pen = { ...pen, thick: thickAt(v) };
+    const v = Number(e.target.value), sh = selected, thick = thickAt(v);
     showSize(v);
+    pen = { ...pen, thick: Math.min(THICK, Math.max(THIN, sh && sh.type !== 'symbol' ? thick / fine(sh.type) : thick)) };
     if (sh) {
       if (!sizing) sizing = snapshot();
-      if (sh.type === 'symbol') { const side = symbolSide(), d = (sh.side - side) / 2; sh.x1 += d; sh.y1 += d; sh.side = side; sh.width = Math.max(1.5, side * 0.06); }
+      if (sh.type === 'symbol') { const side = sideAt(thick), d = (sh.side - side) / 2; sh.x1 += d; sh.y1 += d; sh.side = side; sh.width = Math.max(1.5, side * 0.06); }
       else {
         const a = shapeBounds(sh, false);
-        sh.width = baseWidth() * (PLAN_LINES.includes(sh.type) ? 1 : finer());
+        sh.width = Math.max(3, W / 300) * thick;
         const b = shapeBounds(sh, false);
         if (sh.type === 'text') moveShape(sh, (a.x1 + a.x2 - b.x1 - b.x2) / 2, (a.y1 + a.y2 - b.y1 - b.y2) / 2);
       }
     }
     redraw();
   });
-  $('#mk-size').addEventListener('change', (e) => {
-    const before = sizing;
-    sizing = null;
-    rememberPen();
-    if (before) changed(before);
-    e.target.blur(); // so Delete and undo on a keyboard go to the drawing again
-    redraw();
-  });
+  $('#mk-size').addEventListener('change', () => { endSlide(); redraw(); });
 
   if (plan) {
     overlay.querySelectorAll('.mu-symbols canvas').forEach((cv) => drawSymbolCanvas(cv.getContext('2d'), cv.dataset.id, 8, 8, 80, '#000000', 4));
@@ -683,7 +697,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     change(() => {
       const idx = shapes.findIndex((sh) => sh.type === 'schedule');
       if (idx >= 0) { shapes.splice(idx, 1); selected = null; return; }
-      const side = symbolSide();
+      const side = Math.min(symbolSide(), W / 16); // the table is 13.5 of these wide and has to fit the page
       shapes.push({
         type: 'schedule', colour: pen.colour === '#ffffff' ? '#000000' : pen.colour, side, width: Math.max(1.5, side * 0.06),
         x1: Math.max(10, W - side * 13.5 - 20), y1: 20, allowance, scope: scheduleScope,
@@ -744,6 +758,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     const open = overlay.querySelector('.mu-tray:not([hidden]), .mu-symbols:not([hidden]), #mk-leave:not([hidden])');
     const looking = open && open.id === 'mk-look-tray'; // after choosing a size a drag draws straight away, a tap only closes the box
     if (open) { shutTrays(); refresh(); redraw(); if (!looking) return; }
+    still = looking ? [e.clientX, e.clientY] : null;
     const [x, y] = pos(e);
     canvas.setPointerCapture(e.pointerId);
     if (selected) {
@@ -758,6 +773,8 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     if (tool === 'symbol' || tool === 'cable') showLens(e);
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (still && Math.hypot(e.clientX - still[0], e.clientY - still[1]) <= 6) return;
+    still = null;
     const [rx, ry] = pos(e);
     if (resizing) { overlay.classList.add('mu-busy'); applyResize([rx, ry]); redraw(); showLens(e); return; }
     if (dragging) {
@@ -922,7 +939,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
       else leave();
       return;
     }
-    if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.target && e.target.type !== 'range' && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
     if (e.key === 'Enter' && cableDraft) finishCable();
     else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { e.preventDefault(); actions.bin(); }
     else if (e.key === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undo(); }
