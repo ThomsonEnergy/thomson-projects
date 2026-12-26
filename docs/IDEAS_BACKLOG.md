@@ -90,6 +90,6 @@ Open work only. Read this index, then only the item file being worked on (`docs/
 | 222 | [Happy with that](backlog/222-happy-reason.md) | on staging | Cooper | PR 1390. | `project.html`, `signoff-office.js`, `job-ready-pill.js`, `job-wrapup.js` +5 more |
 | 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 | 227 | [Job rows as boxes](backlog/227-job-page-boxes.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-tiles.css`, `job-quick-bar.js` |
-| 232 | [Quote PDF button](backlog/232-quote-pdf-button.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-summary.js`, `job-tiles.css`, `job-quick-bar.js` |
+| 232 | [Quote PDF button](backlog/232-quote-pdf-button.md) | building | Cooper | Building in `claude/modest-euler-d73puj`. | `project.html`, `job-summary.js`, `job-tiles.css`, `job-quick-bar.js` |
 | 234 | [Safety paperwork](backlog/234-safety-paperwork.md) | waiting on you |  | Planned 26 Dec 2026 (Jasper), waiting on his yes. Not built. | `my-day.html`, `share-licences.html`, `licence-share.js`, `get-licence-share.js` |
 <!-- index:end -->
