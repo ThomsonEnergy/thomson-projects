@@ -1,4 +1,4 @@
-# 197. Job page built around the crew's day: checklist, scope, photos, gear, times
+# 197. Job page built around the crew's day
 
 **Status:** Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release.
 

@@ -7,10 +7,11 @@ Facts the owner has confirmed, which the code and spec depend on. Update here wh
 ## Company history (owner, 26 Dec 2026)
 
 - **2011:** Thomson Solar starts. It was Andrew's business alone.
-- **2020:** Thomson Energy starts, with Andrew and Jasper.
-- **Now:** Thomson Energy Australia Pty Ltd (ABN 88 689 985 831) is the company that contracts and employs. It is Jasper's alone.
-- **So never write "established 2011" or "founded 2011" beside the company name or the ABN:** a client or tender panel can look up the ABN and see a newer company. Say "Thomson Energy since 2020" and, where the longer history helps, "the Thomson family has worked in solar since 2011, first as Thomson Solar".
-- The public website still says "since 2011" in several places (About page, footer, Murwillumbah page, `llms.txt`); it gets the same wording on Jasper's yes.
+- **2020:** the Thomson Energy name starts trading.
+- **August 2025:** Thomson Energy Australia Pty Ltd (ABN 88 689 985 831) is set up. It owns the Thomson Energy business today, contracts and employs, and is Jasper's alone.
+- **So nothing we write gives years in business:** no "established", "founded" or "since 2011" or "since 2020" for the company, on the website, a quote, a tender or a capability statement. A client can look up the ABN and see August 2025. Show the work done and the people who did it. Years on a person ("with us since 2023") or on a job ("Myocum, 2023") are fine.
+- **A form that asks when the company was established** gets August 2025. Jasper answers anything further about the history himself.
+- The public website still says "since 2011" in several places (About page, footer, Murwillumbah page, `llms.txt`); it gets fixed on Jasper's yes.
 
 ## Where we work
 
