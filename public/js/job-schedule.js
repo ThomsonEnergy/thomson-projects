@@ -1,7 +1,8 @@
 // The job page's Schedule tab (docs/PROJECT_SPEC.md A34): bookings by day with "Client informed"
 // badges, Move and Cancel per day, Email client booking, Ask client to pick a time, the time
-// options sent and every schedule email. Loaded by project.html; needs supabase-client.js
-// (supabaseClient, escapeHtml, projectRef, requiredTasksBlockingSchedule, SCHEDULE_AWAY, scheduleAwayLower, confirmClearOfAway) and the page's own
+// options sent and every schedule email. Loaded by project.html, and by js/schedule-find-job.js for the booking
+// email alone (openEmailBookingOverlay); needs supabase-client.js
+// (supabaseClient, escapeHtml, friendlyError, projectRef, requiredTasksBlockingSchedule, loadJsOnce, clearOfAway), js/offer-check.js and the page's own
 // openScheduleStaffPanel(project) for Book people (js/book-people.js, loadBookPeople). Writes go through
 // /.netlify/functions/schedule-client (Admin, Finance, Sales), reads straight from the tables.
 (function () {
@@ -15,7 +16,6 @@
     if (Number.isNaN(h)) return hhmm(t);
     return `${h % 12 === 0 ? 12 : h % 12}:${String(m || 0).padStart(2, '0')}${h >= 12 ? 'pm' : 'am'}`;
   };
-  const toSec = (t) => (String(t).length === 5 ? t + ':00' : String(t));
   const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const isWeekend = (ymd) => [0, 6].includes(new Date(ymd + 'T00:00:00Z').getUTCDay());
   const optionDates = (start, days, weekdaysOnly) => { const out = []; let d = start; while (out.length < Math.max(1, days)) { if (!(weekdaysOnly && isWeekend(d))) out.push(d); d = addDays(d, 1); } return out; };
@@ -87,6 +87,8 @@
     for (const r of rows) { if (!map.has(r.assignment_date)) map.set(r.assignment_date, []); map.get(r.assignment_date).push(r); }
     return [...map.entries()].map(([date, list]) => ({ date, rows: list })).sort((a, b) => a.date.localeCompare(b.date));
   }
+  // The day as the client sees it: the first start to the last finish (people can have different hours, item 204)
+  const daySpan = (rows) => ({ start: rows.map((r) => hhmm(r.start_time)).sort()[0], end: rows.map((r) => hhmm(r.end_time)).sort().pop() });
   const badgeFor = (dayRows, isPast) => {
     const informed = dayRows.filter((r) => r.client_informed_at);
     if (informed.length === dayRows.length) return `<span class="badge accepted" title="Every booking that day">Client informed ${esc(fmtDate(informed[0].client_informed_at))}</span>`;
@@ -283,16 +285,18 @@
     const bodyEl = ov.querySelector('.js-body');
     const subjEl = ov.querySelector('.js-subject');
     const msgEl = ov.querySelector('.js-msg');
-    let edited = false, subjectEdited = false, ready = false, seq = 0;
+    let edited = false, subjectEdited = false, ready = false, writing = false, seq = 0;
     const fixGreeting = greetingFollowsTicks(ov);
     bodyEl.addEventListener('input', () => { edited = true; ready = !!bodyEl.value.trim(); });
     subjEl.addEventListener('input', () => { subjectEdited = true; });
     const refresh = async (force) => {
       if (edited && !force) return;
       const mine = ++seq;
+      ready = false; writing = true; // the old text must not go out while the new one is written
       try {
         const d = await call({ action: 'draft', ...getDraftBody() });
         if (mine !== seq) return; // a later draft is on its way
+        writing = false;
         bodyEl.value = d.body;
         if (!subjectEdited || force) subjEl.value = d.subject;
         edited = false; subjectEdited = subjectEdited && !force; ready = true;
@@ -300,22 +304,26 @@
         if (msgEl) msgEl.innerHTML = '';
       } catch (err) {
         if (mine !== seq) return;
-        ready = false;
+        writing = false;
         if (msgEl) errBox(msgEl, `Could not write the email: ${err.message}. Press "Rewrite from the booking details" to try again.`);
       }
     };
     refresh.isReady = () => ready && !!bodyEl.value.trim();
+    refresh.isWriting = () => writing;
     ov.querySelector('.js-refresh').addEventListener('click', () => refresh(true));
     return refresh;
   }
-  const notReady = (msg) => errBox(msg, 'The email has not been written yet. Press "Rewrite from the booking details", or type it.');
+  const notReady = (msg, refresh) => errBox(msg, refresh.isWriting() ? 'Still writing the email. Try again in a moment.' : 'The email has not been written yet. Press "Rewrite from the booking details", or type it.');
   const readEmail = (ov) => ({ to: toList(ov).join(', '), subject: ov.querySelector('.js-subject').value.trim(), body: ov.querySelector('.js-body').value });
 
   // Email client booking: pick the days, check the text, send. `preselect` are booking ids just made.
-  async function openEmailBookingOverlay(project, preselect) {
+  // Away from the job page (js/schedule-find-job.js) `onSent` runs once it has gone, in place of redrawing the tab.
+  async function openEmailBookingOverlay(project, preselect, onSent) {
+    if (onSent || !S.project || S.project.id !== project.id) { S.rows = []; S.recipient = null; } // never the last job's days or address
     S.project = project;
     if (!S.rows.length || preselect) {
-      const { data } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, client_informed_at, time_offer_id, profiles(full_name)').eq('project_id', project.id).order('assignment_date').order('start_time');
+      const { data, error } = await supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, client_informed_at, time_offer_id, profiles(full_name)').eq('project_id', project.id).order('assignment_date').order('start_time');
+      if (error) { alert(friendlyError(error)); return; }
       S.rows = data || [];
     }
     await ensureRecipient();
@@ -325,9 +333,10 @@
     const pre = new Set(preselect || []);
     const tick = (g) => (pre.size ? g.rows.some((r) => pre.has(r.id)) : g.rows.some((r) => !r.client_informed_at)) || (!pre.size && !groups.some((x) => x.rows.some((r) => !r.client_informed_at)));
     const ov = overlay(`<h2>Email the booking to the client</h2>
+      ${onSent ? `<p style="margin:0 0 4px; font-weight:600;">${esc(projectRef(project))}</p>` : ''}
       <p class="subtitle" style="margin-bottom:10px;">Goes from sales@ in your name with your signature, and is kept on the job. Those days are then marked "Client informed".</p>
       <p class="subtitle" style="margin:0 0 4px; font-weight:600;">Days to include</p>
-      ${groups.map((g) => `<label style="display:flex; align-items:center; gap:8px; margin:0 0 4px; font-weight:400; font-size:13px;"><input type="checkbox" class="js-day" value="${g.date}" ${tick(g) ? 'checked' : ''} style="width:auto;" /> ${esc(fmtDay(g.date))}, ${esc(fmt12(g.rows[0].start_time))} to ${esc(fmt12(g.rows[0].end_time))}: ${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}${g.rows.every((r) => r.client_informed_at) ? ' <span class="badge accepted" style="font-size:9px;">informed</span>' : ''}</label>`).join('')}
+      ${groups.map((g) => `<label style="display:flex; align-items:center; gap:8px; margin:0 0 4px; font-weight:400; font-size:13px;"><input type="checkbox" class="js-day" value="${g.date}" ${tick(g) ? 'checked' : ''} style="width:auto;" /> ${esc(fmtDay(g.date))}, ${esc(fmt12(daySpan(g.rows).start))} to ${esc(fmt12(daySpan(g.rows).end))}: ${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}${g.rows.every((r) => r.client_informed_at) ? ' <span class="badge accepted" style="font-size:9px;">informed</span>' : ''}</label>`).join('')}
       ${emailFields('', 'Tick the days and the email is written from them.')}
       <div class="js-msg"></div>
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-send">Send</button><button type="button" class="secondary js-close">Cancel</button></div>`);
@@ -341,12 +350,12 @@
       const btn = ov.querySelector('.js-send');
       const picked = ids();
       if (!picked.length) { errBox(msg, 'Tick at least one day.'); return; }
-      if (!refresh.isReady()) { notReady(msg); return; }
+      if (!refresh.isReady()) { notReady(msg, refresh); return; }
       btn.disabled = true; btn.textContent = 'Sending...';
       try {
         await call({ action: 'email_booking', assignmentIds: picked, ...readEmail(ov) });
         ov.remove();
-        loadJobSchedule(project);
+        if (onSent) onSent(); else loadJobSchedule(project);
       } catch (err) { errBox(msg, err.message); btn.disabled = false; btn.textContent = 'Send'; }
     });
   }
@@ -365,8 +374,8 @@
       <p class="subtitle" style="margin-bottom:10px;">${esc(g.rows.map((r) => (r.profiles && r.profiles.full_name) || 'Someone').join(', '))}. Everyone booked that day moves together; the staff get a phone notification.</p>
       <div class="grid cols-3">
         <div><label style="margin-top:0;">New date</label><input type="date" class="js-date" value="${g.date}" min="${today()}" /></div>
-        <div><label style="margin-top:0;">Start</label><input type="time" class="js-start" value="${hhmm(g.rows[0].start_time)}" /></div>
-        <div><label style="margin-top:0;">Finish</label><input type="time" class="js-end" value="${hhmm(g.rows[0].end_time)}" /></div>
+        <div><label style="margin-top:0;">Start</label><input type="time" class="js-start" value="${daySpan(g.rows).start}" /></div>
+        <div><label style="margin-top:0;">Finish</label><input type="time" class="js-end" value="${daySpan(g.rows).end}" /></div>
       </div>
       <label style="display:flex; align-items:center; gap:8px; font-weight:400; margin-top:10px;"><input type="checkbox" class="js-email" ${informed ? 'checked' : ''} style="width:auto;" /> Email the client the new time${informed ? ' (they were told the old one)' : ' (they have not been told about this day, so it reads as a first confirmation)'}</label>
       <div class="js-email-box">${emailFields('', 'Pick the new day and the email is written from it.')}</div>
@@ -375,11 +384,20 @@
       <div style="margin-top:14px; display:flex; gap:8px;"><button type="button" class="js-go">Move</button><button type="button" class="secondary js-close">Keep as is</button></div>`);
     const ids = g.rows.map((r) => r.id);
     const move = () => ({ date: ov.querySelector('.js-date').value, start: ov.querySelector('.js-start').value, end: ov.querySelector('.js-end').value });
+    // each person's own times, kept while the boxes still say what they add up to; typed: the times before a fit
+    let own = g.rows, typed = null;
     const refresh = draftKeeper(ov, () => ({ kind: informed ? 'booking_moved' : 'booking_confirmed', assignmentIds: ids, move: move() }));
     const emailBox = ov.querySelector('.js-email-box');
     const emailTick = ov.querySelector('.js-email');
     const syncEmail = () => { emailBox.style.display = emailTick.checked ? '' : 'none'; ov.querySelector('.js-no-email').style.display = emailTick.checked ? 'none' : ''; if (emailTick.checked) refresh(false); };
     emailTick.addEventListener('change', syncEmail);
+    // times fitted to one day are for that day only: another date goes back to what was there before
+    ov.querySelector('.js-date').addEventListener('change', () => {
+      if (own === g.rows) return;
+      const m = move(), fit = daySpan(own);
+      if (m.start === fit.start && m.end === fit.end) { ov.querySelector('.js-start').value = typed.start; ov.querySelector('.js-end').value = typed.end; }
+      own = g.rows;
+    });
     ['.js-date', '.js-start', '.js-end'].forEach((c) => ov.querySelector(c).addEventListener('change', () => { if (emailTick.checked) refresh(false); }));
     syncEmail();
     ov.querySelector('.js-close').addEventListener('click', () => ov.remove());
@@ -388,12 +406,28 @@
       const btn = ov.querySelector('.js-go');
       const m = move();
       if (!m.date || !m.start || !m.end || m.end <= m.start) { errBox(msg, 'Pick the day and a finish after the start.'); return; }
-      if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
+      if (emailTick.checked && !refresh.isReady()) { notReady(msg, refresh); return; }
       // the new day or times landing on someone's grey "Not available" time (item 145) asks first
-      if (!(await confirmClearOfAway(g.rows.map((r) => ({ ...r, assignment_date: m.date, start_time: m.start, end_time: m.end }))))) return;
+      const was = daySpan(own), keep = m.start === was.start && m.end === was.end;
+      const clear = await clearOfAway(own.map((r) => ({ ...r, assignment_date: m.date, start_time: keep ? hhmm(r.start_time) : m.start, end_time: keep ? hhmm(r.end_time) : m.end })));
+      if (!clear) return;
+      // the fix can move one person's times: the client is told when the first starts and the last finishes
+      const { start: first, end: last } = daySpan(clear);
+      if (emailTick.checked && (first !== m.start || last !== m.end)) {
+        ov.querySelector('.js-start').value = first; ov.querySelector('.js-end').value = last;
+        if (own === g.rows || !keep) typed = m;
+        own = clear;
+        btn.disabled = true;
+        await refresh(false);
+        btn.disabled = false;
+        errBox(msg, `The times are now ${fmt12(first)} to ${fmt12(last)}. Check the email says so, then press Move.`);
+        return;
+      }
+      const times = {};
+      clear.forEach((r) => { if (r.start_time !== m.start || r.end_time !== m.end) times[r.id] = { start: r.start_time, end: r.end_time }; });
       btn.disabled = true; btn.textContent = 'Moving...';
       try {
-        await call({ action: 'move', assignmentIds: ids, ...m, email: emailTick.checked, ...(emailTick.checked ? readEmail(ov) : {}) });
+        await call({ action: 'move', assignmentIds: ids, ...m, times, email: emailTick.checked, ...(emailTick.checked ? readEmail(ov) : {}) });
         ov.remove(); loadJobSchedule(S.project);
       } catch (err) { errBox(msg, err.message); btn.disabled = false; btn.textContent = 'Move'; }
     });
@@ -432,45 +466,23 @@
       optionDates: [...ov.querySelectorAll('.js-odate')].map((i) => i.value).filter(Boolean),
     };
   }
-  // greys out an option when someone chosen is already booked, or on approved leave, on one of its
-  // days (the same rule as time_offer_person_busy in the database). excludeIds: bookings about to go.
+  // Greys out a date when someone chosen is not free on it (js/offer-check.js). excludeIds: bookings about to go.
   async function checkOfferAvailability(ov, excludeIds) {
     const o = readOfferForm(ov);
     const rows = [...ov.querySelectorAll('.js-orow')];
-    const note = ov.querySelector('.js-oavail');
-    if (!o.staffIds.length || !o.optionDates.length || !o.start || !o.end) { note.textContent = ''; rows.forEach((r) => { r.querySelector('.js-ostatus').textContent = ''; }); return { clashes: 0 }; }
-    const spans = o.optionDates.map((d) => optionDates(d, o.days, o.weekdaysOnly));
-    const all = spans.flat();
-    const from = all.reduce((a, b) => (a < b ? a : b));
-    const to = all.reduce((a, b) => (a > b ? a : b));
-    const [{ data: existingAll }, { data: leave }] = await Promise.all([
-      supabaseClient.from('schedule_assignments').select('id, staff_id, assignment_date, start_time, end_time, block_type, note, profiles(full_name), projects(name, job_number)').in('staff_id', o.staffIds).gte('assignment_date', from).lte('assignment_date', to),
-      supabaseClient.from('leave_requests').select('staff_id, start_date, end_date, profiles!leave_requests_staff_id_fkey(full_name)').in('staff_id', o.staffIds).eq('status', 'approved').lte('start_date', to).gte('end_date', from),
-    ]);
-    const existing = (existingAll || []).filter((e) => !(excludeIds && excludeIds.has(e.id)));
-    let clashes = 0;
-    rows.forEach((row) => {
-      const d = row.querySelector('.js-odate').value;
-      const st = row.querySelector('.js-ostatus');
-      if (!d) { st.textContent = ''; return; }
-      const ds = optionDates(d, o.days, o.weekdaysOnly);
-      const hits = existing.filter((e) => ds.includes(e.assignment_date) && toSec(e.start_time) < toSec(o.end) && toSec(o.start) < toSec(e.end_time));
-      const away = (leave || []).filter((l) => ds.some((day) => l.start_date <= day && l.end_date >= day));
-      if (hits.length || away.length) {
-        clashes += 1;
-        row.style.opacity = '0.6';
-        const why = hits.length && hits[0].block_type === SCHEDULE_AWAY // grey "Not available" time (item 145)
-          ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'}: ${scheduleAwayLower({ ...hits[0], note: null })} on ${fmtDay(hits[0].assignment_date)}`
-          : hits.length
-          ? `${(hits[0].profiles && hits[0].profiles.full_name) || 'Someone'} is booked ${hhmm(hits[0].start_time)} to ${hhmm(hits[0].end_time)} on ${fmtDay(hits[0].assignment_date)}${hits[0].projects ? ' (' + (hits[0].projects.job_number ? 'J' + hits[0].projects.job_number + ' ' : '') + (hits[0].projects.name || '') + ')' : ''}`
-          : `${(away[0].profiles && away[0].profiles.full_name) || 'Someone'} is on leave ${fmtDay(away[0].start_date)}${away[0].end_date !== away[0].start_date ? ' to ' + fmtDay(away[0].end_date) : ''}`;
-        st.innerHTML = `<span style="color:var(--red);">${esc(why)}</span>`;
-      } else {
-        row.style.opacity = '';
-        st.innerHTML = `<span style="color:var(--green);">free${o.days > 1 ? ', ' + esc(optionLabel(d, o.days, o.weekdaysOnly)) : ''}</span>`;
-      }
+    const loaded = await loadJsOnce('/js/offer-check.js?v=1', () => typeof offerDatesTaken === 'function').then(() => true, () => false); // no signal: sending will say so
+    const ready = loaded && o.staffIds.length && o.optionDates.length && o.start && o.end;
+    const daysOf = (row) => { const d = row.querySelector('.js-odate').value; return ready && d ? optionDates(d, o.days, o.weekdaysOnly) : []; };
+    const taken = ready ? await offerDatesTaken(o, rows.map(daysOf), excludeIds) : [];
+    rows.forEach((row, i) => {
+      const ds = daysOf(row);
+      row.style.opacity = taken[i] ? '0.6' : '';
+      row.querySelector('.js-ostatus').innerHTML = !ds.length ? '' : taken[i]
+        ? `<span style="color:var(--red);">${esc(taken[i])}</span>`
+        : `<span style="color:var(--green);">free${o.days > 1 ? ', ' + esc(optionLabel(ds[0], o.days, o.weekdaysOnly)) : ''}</span>`;
     });
-    note.textContent = clashes ? 'Change or remove the dates in red before sending.' : '';
+    const clashes = taken.filter(Boolean).length;
+    ov.querySelector('.js-oavail').textContent = clashes ? 'Change or remove the dates in red before sending.' : '';
     return { clashes };
   }
   function wireOfferForm(ov, onChange) {
@@ -527,7 +539,7 @@
       if (problem) { errBox(msg, problem); return; }
       const { clashes } = await checkOfferAvailability(ov);
       if (clashes) { errBox(msg, 'One of the dates clashes with a booking or leave. Change or remove it.'); return; }
-      if (!refresh.isReady()) { notReady(msg); return; }
+      if (!refresh.isReady()) { notReady(msg, refresh); return; }
       btn.disabled = true; btn.textContent = 'Sending...';
       try {
         await call({ action: 'offer', offer: o, ...readEmail(ov), toName: S.recipient.name || '' });
@@ -578,7 +590,7 @@
         const { clashes } = await checkOfferAvailability(ov, going);
         if (clashes) { errBox(msg, 'One of the dates clashes with a booking or leave. Change or remove it.'); return; }
       } else if (!emailTick.checked && !confirm(`Cancel ${fmtDay(g.date)} without telling the client?`)) return;
-      if (emailTick.checked && !refresh.isReady()) { notReady(msg); return; }
+      if (emailTick.checked && !refresh.isReady()) { notReady(msg, refresh); return; }
       btn.disabled = true; btn.textContent = 'Cancelling...';
       try {
         await call({ action: 'cancel', assignmentIds: ids, email: emailTick.checked, ...(emailTick.checked ? readEmail(ov) : {}), offer, toName: S.recipient ? S.recipient.name : '' });

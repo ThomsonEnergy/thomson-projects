@@ -1,5 +1,6 @@
 /* Shared motion moves (docs/MOTION.md), written once here and reused by any page that loads this
-   file after style.css. The JS half is public/js/motion.js. Used by build-board.html, home.html and inbox.html.
+   file after style.css. The JS half is public/js/motion.js. Used by build-board.html, home.html,
+   inbox.html, the credit note form (js/invoice-actions.js) and the PO Move panel (js/po-send.js).
    Every move is skipped under prefers-reduced-motion: the result is the same, it just does not move.
    Colours come from the app theme in style.css. */
 
@@ -9,6 +10,13 @@
 .te-pill { position: absolute; background: var(--accent-dim); border-radius: 8px; pointer-events: none; }
 .te-pill.fwd { transition: bottom .2s cubic-bezier(.3,.7,.2,1), right .2s cubic-bezier(.3,.7,.2,1), top .36s cubic-bezier(.3,.7,.2,1), left .36s cubic-bezier(.3,.7,.2,1); }
 .te-pill.back { transition: top .2s cubic-bezier(.3,.7,.2,1), left .2s cubic-bezier(.3,.7,.2,1), bottom .36s cubic-bezier(.3,.7,.2,1), right .36s cubic-bezier(.3,.7,.2,1); }
+/* A small tab bar for the pill, two or three choices in a panel: <div class="te-tabs"><div class="te-pill"></div>
+   and the buttons, on = the chosen one. It works without motion.js (the chosen button is coloured); add
+   glide once motion.js is in and the pill takes over. */
+.te-tabs { position: relative; display: inline-flex; padding: 3px; border-radius: 10px; background: var(--surface-2); }
+.te-tabs button { position: relative; background: none; color: var(--muted); padding: 6px 12px; white-space: nowrap; }
+.te-tabs button.on { background: var(--accent-dim); color: var(--text); }
+.te-tabs.glide button.on { background: none; }
 
 /* Move 5, skeleton handoff: the shimmer itself reveals the content, no hard swap.
    Use: while loading, fill a list with <div class="te-shimmer"></div> rows; when the rows arrive,
@@ -22,6 +30,14 @@
 @keyframes te-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 .te-skel { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(100deg, transparent 30%, var(--surface-2) 50%, transparent 70%) var(--bg); background-size: 220% 100%; animation: te-shimmer 1.4s linear infinite; color: var(--muted); font-size: 13px; transition: opacity .35s ease-out; z-index: 3; }
 .te-skel.gone { opacity: 0; pointer-events: none; animation: none; }
+
+/* Move 6, button to progress: the button becomes the bar, then turns back.
+   Use: const bar = btnProgress(btn) from motion.js puts the class and the two spans in, and takes them
+   out again. The part still to do is a shade over the button that slides off to the right. */
+.te-progress { position: relative; overflow: hidden; justify-content: center; }
+.te-progress:disabled { opacity: 1; cursor: progress; }
+.te-progress-rest { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); transition: transform .3s cubic-bezier(.3,.7,.2,1); }
+.te-progress-text { position: relative; }
 
 /* Move 7, origin-aware menu: a card or menu grows from the point that was tapped.
    Use: give it class te-grow and call growFrom(el, x, y) from motion.js each time it opens
@@ -48,6 +64,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .te-pill, .te-search .te-search-q:not([type=checkbox]), .te-skel { transition: none !important; }
+  .te-pill, .te-progress-rest, .te-search .te-search-q:not([type=checkbox]), .te-skel { transition: none !important; }
   .te-shimmer, .te-reveal > *, .te-skel, .te-grow.in, .te-unroll { animation: none !important; }
 }

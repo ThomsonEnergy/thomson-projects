@@ -13,6 +13,11 @@
 // invoice. Both must be done for the credit to actually reduce what's
 // owed on the invoice in Xero, not just this call.
 
+//
+// A credit note that names its items (credit_note_lines, item 174) lists them on its stage's Materials
+// line ("... Materials credit (SI3034): FAN x1, REDUCER x1"). Still one Materials line a stage: Xero
+// works GST out line by line, so a line an item could put the note a cent off what the app took off.
+
 const { getOrCreateContact } = require('./build-xero-invoice-payload');
 
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
@@ -21,6 +26,9 @@ const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 // get_invoice_balance_due applies it: labour and materials plus GST, less each certificate credit
 // taken back (plus GST for a company client, GST-free for an individual, each credit rounded on its
 // own, bug review M25). Negative means the note would raise what the client owes (bug review M24).
+// "THRU ROOF EXHAUST FAN x1": one named item, for the Xero line and the invoice's history.
+const itemText = (line) => `${String(line.description || 'Item').trim()} x${Number(line.quantity)}`;
+
 function creditNoteTotalIncGst(claims, clientType) {
   const sum = (key) => (claims || []).reduce((s, c) => s + (Number(c[key]) || 0), 0);
   const work = r2(sum('labour_amount') + sum('material_amount'));
@@ -31,7 +39,7 @@ function creditNoteTotalIncGst(claims, clientType) {
 async function buildXeroCreditNotePayload(supabaseAdmin, creditNoteId) {
   const { data: creditNote, error: cnErr } = await supabaseAdmin
     .from('credit_notes')
-    .select('*, credit_note_claims(*, cost_centres(name, sort_order)), invoices(*, cost_centres(*, projects(*, clients(client_type, xero_contact_id))), clients:client_id(name, email, client_type, xero_contact_id), bill_to:bill_to_client_id(id, name, email, client_type, xero_contact_id), project_id)')
+    .select('*, credit_note_claims(*, cost_centres(name, sort_order)), credit_note_lines(cost_centre_id, description, quantity, amount, created_at), invoices(*, cost_centres(*, projects(*, clients(client_type, xero_contact_id))), clients:client_id(name, email, client_type, xero_contact_id), bill_to:bill_to_client_id(id, name, email, client_type, xero_contact_id), project_id)')
     .eq('id', creditNoteId)
     .single();
   if (cnErr || !creditNote) throw new Error('Credit note not found');
@@ -118,8 +126,14 @@ async function buildXeroCreditNotePayload(supabaseAdmin, creditNoteId) {
       });
     }
     if (Number(c.material_amount) > 0) {
+      // the items this credit is for, when it names them; "and other materials" when it also carries dollars typed on the form
+      const named = (creditNote.credit_note_lines || []).filter(l => l.cost_centre_id === c.cost_centre_id);
+      const namedTotal = r2(named.reduce((s, l) => s + Number(l.amount), 0));
+      const items = named.length
+        ? `: ${named.map(itemText).join(', ')}${namedTotal < r2(c.material_amount) - 0.004 ? ' and other materials' : ''}`
+        : '';
       lineItems.push({
-        Description: `${stageName} - Materials credit (${invoice.invoice_number})`,
+        Description: `${stageName} - Materials credit (${invoice.invoice_number})${items}`.slice(0, 3900),
         Quantity: 1,
         UnitAmount: Number(c.material_amount),
         AccountCode: materialsMap.xero_account_code,
@@ -157,4 +171,4 @@ async function buildXeroCreditNotePayload(supabaseAdmin, creditNoteId) {
   return { creditNote, invoice, contactId, reference, lineItems };
 }
 
-module.exports = { buildXeroCreditNotePayload, creditNoteTotalIncGst };
+module.exports = { buildXeroCreditNotePayload, creditNoteTotalIncGst, itemText };

@@ -1,34 +1,159 @@
-/* The job as slim tiles on a phone (item 193, js/job-tiles.js). The tiles themselves are css/tiles.css.
-   Only a phone fetches this file (js/job-quick-bar.js), so what a laptop needs stays in css/job.css. */
-@media (max-width: 900px) {
-  /* an open tile's head sits under the quick buttons */
-  .job-wrap { --tile-top: calc(env(safe-area-inset-top, 0px) + var(--jqb-h, 60px)); }
-  .has-alert-bar .job-wrap { --tile-top: var(--jqb-h, 60px); }
-  #panel-summary.active:has(> .te-tile) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; columns: auto; }
-  #panel-summary.job-card-grid > .te-tile, #panel-summary:has(> .te-tile) > #booking-notes-banner { margin: 0 !important; }
-  #panel-summary:has(> .te-tile) > .job-shell { display: none; } /* what was in it is in the tiles */
-  .te-tile[data-tile="money"] { margin-bottom: 8px; }
-  .te-tile .job-money, .ht-slot > .grid { margin: 0; }
-  .job-tab-layout > .job-activity-sidebar { margin-top: 8px; }
-  .job-activity-sidebar .te-tile .activity-log-scroll { max-height: none; overflow: visible; }
-  .job-side:not(:has(.ht-slot)):has(> #clock-here-card:empty) { margin: 0; }
-  /* a tile of one card: the tile's own head says its title, and has its button */
-  .te-tile[data-tile="tasks"] .ht-slot > .card > div:first-child, #site-reports-card > div:first-of-type,
-  .te-tile[data-tile="activity"] h2, #job-key-people h2 { display: none !important; }
-  .te-tile[data-tile="tasks"] .jt-group:not(:has(.jt-item, .jt-done-toggle)) { display: none; } /* a group with nothing in it */
-  #job-tasks-list:has(.jt-group):not(:has(.jt-item, .jt-done-toggle))::before { content: 'No tasks yet. + Add makes one.'; font-size: 13px; color: var(--muted); }
-  .ht-slot [data-fold]:not(#site-reports-card *) { max-height: none; -webkit-mask-image: none; mask-image: none; } /* opened to be read: all of it */
-  .ht-slot [data-fold]:not(#site-reports-card *) + .fold-btn { display: none; }
-  .ht-slot:has(> :empty) { display: none; } /* nothing in that card */
-  .ht-bad { color: var(--red); }
-  button.jt-fix { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 4px 0; background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; color: var(--text); font-size: 14px; font-weight: 400; text-align: left; }
-  button.jt-fix:last-child { border-bottom: 0; }
-  button.jt-fix::after { content: '\203A'; font-size: 22px; line-height: 1; color: var(--muted); }
+/* The job Summary's closed lines (items 193, 197 and 227, js/job-tiles.js): a box per thing, title on
+   the left, what is in it on the right. The tiles themselves are css/tiles.css, which is phones only, so the
+   lines are written out here for a laptop too. Fetched by js/job-quick-bar.js. */
+.te-tile[hidden], .jt-rows:not(:has(> .te-tile:not([hidden]))) { display: none; }
+.card.jt-rows { display: flex; flex-direction: column; gap: 6px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+.jt-rows > .card.te-tile, .card.te-tile[data-tile="activity"] { padding: 0 14px; margin: 0; border: 1px solid color-mix(in srgb, var(--border) 75%, var(--muted)); border-radius: 10px; box-shadow: none; overflow: clip; }
+.jt-rows > .card.te-tile.open, .card.te-tile[data-tile="activity"].open { border-color: var(--accent); }
+.jt-rows .ht-head, .te-tile[data-tile="activity"] .ht-head { position: relative; top: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 -14px; padding: 0 14px; background: none; }
+.jt-rows .ht-toggle, .te-tile[data-tile="activity"] .ht-toggle { flex: 1; min-width: 0; margin: 0; padding: 0; min-height: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 14px; background: none; border: 0; box-shadow: none; color: var(--text); font-family: inherit; font-weight: 400; text-align: left; }
+.jt-rows .ht-toggle::after { content: ''; position: absolute; inset: 0; } /* the whole line is the tap */
+.jt-rows .ht-title, .te-tile[data-tile="activity"] .ht-title { flex: none; font-size: 15px; font-weight: 600; }
+.jt-rows .ht-note { display: none; }
+.jt-rows .ht-line, .te-tile[data-tile="activity"] .ht-line { flex: 0 1 auto; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.ht-pic { width: 30px; height: 30px; margin-left: 4px; object-fit: cover; border-radius: 6px; vertical-align: middle; }
+.jt-rows .ht-line .te-shimmer { width: 80px; height: 12px; margin: 4px 0; }
+.jt-rows .ht-head::after { content: '\25BE'; color: var(--muted); font-size: 12px; }
+.jt-rows .open > .ht-head::after { content: '\25B4'; }
+.jt-rows .open .ht-line, .jt-rows .te-tile:not(.open) .ht-side, .jt-rows .ht-side:empty { display: none; }
+.jt-rows .ht-side { position: relative; z-index: 1; flex: none; }
+.jt-rows .ht-side button { margin: 0; min-height: 40px; padding: 0 12px; font-size: 13px; }
+.jt-rows .ht-body { display: none; padding: 10px 0 12px; }
+.jt-rows .open > .ht-head, .te-tile[data-tile="activity"].open > .ht-head { border-bottom: 1px solid var(--border); border-radius: 0; }
+/* a full one scrolls in its own box, and at its end the page moves on. Job notes does its own, under its button */
+.jt-rows .te-tile:not([data-tile="note"]) > .ht-body, .te-tile[data-tile="activity"] > .ht-body { max-height: 45dvh; overflow-y: auto; margin: 0 -14px; padding-inline: 14px; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+.jt-rows .open > .ht-body { display: block; animation: jt-open .2s ease-out; }
+@keyframes jt-open { from { opacity: 0; transform: translateY(-6px); } }
+.ht-slot .card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
+.ht-slot > .grid { margin: 0; grid-template-columns: minmax(0, 1fr); }
+.ht-slot:has(> :empty) { display: none; } /* nothing in that card */
+.jt-rows .ht-slot ~ .ht-slot:not(:empty) { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+#panel-summary:has(.te-tile) .job-shell { display: none; } /* what was in it is in the lines */
+.ht-slot [data-fold]:not(#site-reports-card *) { max-height: none; -webkit-mask-image: none; mask-image: none; } /* opened to be read: all of it */
+.ht-slot [data-fold]:not(#site-reports-card *) + .fold-btn { display: none; }
+.ht-bad { color: var(--red); }
+.ht-warn { color: var(--amber); }
+button.jt-fix { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 4px 0; background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; color: var(--text); font-size: 14px; font-weight: 400; text-align: left; }
+button.jt-fix:last-child { border-bottom: 0; }
+button.jt-fix::after { content: attr(data-do); flex: none; padding: 6px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); font-size: 13px; font-weight: 600; }
 
-  /* Building a quote (js/quote-tiles.js): the step buttons stay at the top instead of the quick buttons */
+/* ---------- the cards of js/job-note.js, js/job-summary.js, js/job-onsite.js and the clock card ---------- */
+/* a card's heading with its button beside it */
+.jn-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.jn-head h2 { margin: 0; }
+.jn-head button { flex: none; margin: 0; min-height: 36px; padding: 4px 12px; font-size: 13px; }
+.jn-head + * { margin-top: 8px; }
+
+/* Job notes (js/job-note.js) */
+.jn-text, .jn-theirs { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; }
+.jn-text { cursor: text; }
+textarea.jn-box { width: 100%; min-height: 120px; margin: 0; font-size: 16px; line-height: 1.5; resize: none; }
+/* a long note scrolls in here, and at its end the page moves on: never overscroll-behavior: contain */
+.jn-text, textarea.jn-box { max-height: 40dvh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--muted) transparent; }
+.more-below { -webkit-mask-image: linear-gradient(#000 calc(100% - 44px), transparent); mask-image: linear-gradient(#000 calc(100% - 44px), transparent); }
+#job-note-card.editing { border-color: var(--accent); }
+.jn-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.jn-foot .bad { color: var(--red); }
+.jn-foot [hidden], .is-when:empty { display: none; }
+:is(#installer-summary-card, #clock-here-card, #job-photos-today, #job-gear-today) .subtitle { margin-bottom: 0; }
+.jn-foot button { flex: none; padding: 4px 0; min-height: 32px; font-size: 12px; }
+.jn-both { margin-top: 8px; padding: 10px 12px; border: 2px solid var(--amber); border-radius: 10px; }
+.jn-both p { margin: 0 0 6px; font-size: 13px; }
+.jn-both .jn-theirs, .jn-copy .jn-theirs { padding: 8px 10px; background: var(--surface-2); border-radius: 8px; }
+.jn-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.jn-btns button { flex: 1 1 auto; margin: 0; min-height: 44px; justify-content: center; }
+.jn-copy { padding: 10px 0; border-top: 1px solid var(--border); }
+.jn-copy .subtitle { margin: 0 0 6px; }
+.jn-copy button { margin: 8px 0 0; min-height: 40px; }
+
+/* Installer summary (js/job-summary.js): dots, never ticks, so a tick only means done on a checklist */
+#installer-summary-text h3 { margin: 10px 0 2px; font-size: 14px; }
+#installer-summary-text h3.is-yes { margin-top: 6px; }
+.is-yes { color: var(--green); }
+.is-no { color: var(--red); }
+.is-watch { color: var(--amber); }
+#installer-summary-text ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+#installer-summary-text li::marker { color: var(--muted); }
+#installer-summary-text li.sub { list-style: none; margin-left: -18px; }
+#installer-summary-text li.deep { margin-left: 16px; }
+.is-plain { white-space: pre-wrap; font-size: 14px; }
+.is-when { margin: 6px 0 0; font-size: 11px; color: var(--muted); }
+
+/* The clocked in card, and today on site (js/job-quick-bar.js, js/job-onsite.js) */
+.jc-card.on { border-color: var(--accent); }
+.jc-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.jc-row.line { padding: 8px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.jc-row small { flex: none; font-size: 12px; color: var(--muted); }
+.jc-row span small { display: block; }
+.jc-small { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.jc-doing { margin: 8px 0; }
+.pt-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pt-row img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: pointer; display: block; }
+.gt-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.gt-list li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid var(--border); }
+.gt-list b { flex: none; }
+.gt-wait { margin: 4px 0 0; font-size: 13px; color: var(--amber); }
+.jl-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.4; }
+.jl-row span { min-width: 0; overflow-wrap: anywhere; }
+.jl-row small { flex: none; text-align: right; font-size: 11px; color: var(--muted); }
+
+#jqb-photos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 2px; font-size: 13px; }
+#jqb-photos[hidden] { display: none; }
+#jqb-photos span { flex: 1 1 auto; }
+#jqb-photos .bad { color: var(--red); }
+#jqb-photos button { margin: 0; width: auto; min-height: 40px; padding: 6px 12px; font-size: 13px; }
+#clock-here-btn.danger { background: #c9353a; }
+
+/* the sheet the bar's buttons open (js/job-quick-bar.js) */
+.jqb-sheet { position: fixed; inset: 0; z-index: 260; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.5); }
+.jqb-sheet > div { width: min(560px, 100%); max-height: 88vh; overflow-y: auto; background: var(--surface); border-radius: 16px 16px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); animation: jqb-up .22s cubic-bezier(.3,.7,.2,1); }
+@keyframes jqb-up { from { transform: translateY(40%); opacity: 0; } to { transform: none; opacity: 1; } }
+.jqb-sheet h2 { margin: 0 0 10px; font-size: 17px; }
+.jqb-sheet .jqb-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 10px; width: 100%; min-height: 54px; margin: 0 0 8px; padding: 8px 14px; text-align: left; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); text-decoration: none; box-shadow: none; }
+.jqb-row b { font-size: 15px; overflow-wrap: anywhere; }
+.jqb-row small { grid-row: 2; font-size: 12px; font-weight: 400; color: var(--muted); }
+.jqb-row span { grid-column: 2; grid-row: 1 / span 2; font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
+.jqb-sheet .jqb-go { background: var(--accent); border-color: var(--accent); color: #fff; }
+.jqb-sheet > div > .secondary { width: 100%; min-height: 48px; margin: 4px 0 0; }
+.jqb-post-head { display: flex; justify-content: space-between; align-items: flex-start; }
+.jqb-post-head button { flex: none; margin: 0; width: 44px; height: 44px; min-width: 0; padding: 0; display: grid; place-items: center; font-size: 20px; line-height: 1; }
+
+/* a laptop: Needs attention is read, not opened */
+@media (min-width: 901px) {
+  /* more room than a phone, so what is open or long goes further before it scrolls inside itself */
+  .jt-rows .te-tile:not([data-tile="note"]) > .ht-body, .jn-text, textarea.jn-box { max-height: 70dvh; }
+  .te-tile[data-tile="attention"] { border-color: var(--amber); }
+  .te-tile[data-tile="attention"] .ht-head { display: block; }
+  .te-tile[data-tile="attention"] .ht-toggle { padding: 0; margin: 0; min-height: 0; background: none; border: 0; box-shadow: none; color: var(--text); font-family: inherit; pointer-events: none; }
+  .te-tile[data-tile="attention"] .ht-title { font-size: 18px; font-weight: 700; }
+  .te-tile[data-tile="attention"] :is(.ht-count, .ht-line) { display: none; }
+  .te-tile[data-tile="attention"] .jt-fix { color: var(--amber); }
+}
+@media (max-width: 900px) {
+  .job-wrap { --tile-top: env(safe-area-inset-top, 0px); }
+  .has-alert-bar .job-wrap { --tile-top: 0px; }
+  .te-tile[data-tile="money"] { margin-bottom: 8px; }
+  .te-tile .job-money { margin: 0; }
+  /* open, a line's head stays at the top while what is in it scrolls */
+  .jt-rows .open > .ht-head { position: sticky; top: calc(var(--alert-h, 0px) + var(--tile-top)); background: var(--surface); }
+  /* the Activity log shows on every tab, so it is not in with the rows: on Summary it is the last of them */
+  .job-tab-layout > .job-activity-sidebar { margin-top: 8px; }
+  .job-tab-layout:has(#panel-summary.active .jt-rows) > .job-activity-sidebar { margin-top: 6px; }
+  .job-activity-sidebar .te-tile .activity-log-scroll { max-height: none; overflow: visible; }
+  /* a line of one card: the line itself says its title, and has its button */
+  #site-reports-card > div:first-of-type, .ht-slot > #job-photos-today .jn-head,
+  .te-tile[data-tile="activity"] h2, #job-key-people h2, #job-note-card h2 { display: none !important; }
+  .ht-slot > #job-note-card .jn-head { justify-content: flex-end; }
+  textarea.jn-box { max-height: 30dvh; } /* the box and Done both show above the keyboard */
+  /* a job with a note: its closed line has two lines of it and a thin blue edge */
+  .te-tile[data-tile="note"]:not(.open):has(.jn-text, .jn-box:not(:placeholder-shown)) .ht-toggle { flex-direction: column; align-items: stretch; gap: 2px; padding: 9px 0; }
+  .te-tile[data-tile="note"]:not(.open):has(.jn-text, .jn-box:not(:placeholder-shown)) .ht-title { font-weight: 600; }
+  .te-tile[data-tile="note"]:not(.open):has(.jn-text, .jn-box:not(:placeholder-shown)) .ht-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; text-align: left; }
+  .te-tile[data-tile="note"]:not(.open):has(.jn-text, .jn-box:not(:placeholder-shown)) .ht-head::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+
+  /* Building a quote (js/quote-tiles.js): the step buttons stay at the top */
   #panel-quote.active:has(> #qt-steps) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; --tile-top: calc(env(safe-area-inset-top, 0px) + 56px); }
   .has-alert-bar #panel-quote.active:has(> #qt-steps) { --tile-top: 56px; }
-  .job-wrap:has(#panel-quote.active > #qt-steps) #job-quick-bar { position: static; }
   #panel-quote > .card:has(#quote-steps-bar):not(:has(.error-box)), #quote-steps-bar, .ht-slot > #qstep-client h2, .ht-slot > .card h2[id^="qstep-"] { display: none !important; }
   .cc-row-costs { grid-template-columns: 1fr 1fr !important; } /* four totals across ran off the side */
   #qt-steps { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; gap: 4px; padding: 4px 0; background: var(--bg); }
@@ -40,3 +165,4 @@
   #qt-steps .done b { color: var(--green); }
   #qt-steps [aria-current="step"] { background: var(--accent-dim); }
 }
+@media (prefers-reduced-motion: reduce) { .jt-rows .open > .ht-body, .jqb-sheet > div { animation: none; } }

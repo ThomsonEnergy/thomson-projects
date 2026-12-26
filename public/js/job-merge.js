@@ -1,6 +1,6 @@
 // Merge a client's jobs into one job (docs/IDEAS_BACKLOG.md item 47, spec A13e). Loaded on demand by
-// project.html for the Summary: the "J7010 was merged into this job" note when the page was reached
-// through an old J number (merged_from in the address), the list of jobs already merged in (pricing
+// project.html for the Summary: the "J7010 was merged into this job" note above it (#job-merged-note) when the
+// page was reached through an old J number (merged_from in the address), the list of jobs already merged in (pricing
 // roles, project_merges), and for Admin the "Merge another job into this one" button: pick the
 // client's other jobs, see what will move (project_merge_preview), Merge (project_merge, one
 // database step, all or nothing), then the page reloads. Writes nothing itself.
@@ -27,7 +27,7 @@ async function renderJobMerge(project, containerId) {
     const { data: old } = await supabaseClient.from('projects').select('job_number, name, merged_at').eq('id', mergedFrom).maybeSingle();
     if (old?.merged_at) {
       const when = new Date(old.merged_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Sydney' });
-      parts.push(`<div class="success-box" style="margin-bottom:8px;">J${escapeHtml(old.job_number)} (${escapeHtml(old.name)}) was merged into this job on ${escapeHtml(when)}. Its stages are here as "J${escapeHtml(old.job_number)}: ...".</div>`);
+      document.getElementById('job-merged-note').innerHTML = `<div class="success-box" style="margin:0;">J${escapeHtml(old.job_number)} (${escapeHtml(old.name)}) was merged into this job on ${escapeHtml(when)}. Its stages are here as "J${escapeHtml(old.job_number)}: ...".</div>`;
     }
   }
   if (isPricingRole(role) && project.job_number) {

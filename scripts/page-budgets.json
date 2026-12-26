@@ -27,7 +27,7 @@
     "login.html": 680960,
     "logs.html": 660480,
     "meetings.html": 737280,
-    "my-day.html": 727040,
+    "my-day.html": 768000,
     "new-project.html": 721920,
     "onboarding.html": 686080,
     "ops.html": 665600,
@@ -37,7 +37,7 @@
     "policy-update.html": 665600,
     "prebuilds.html": 680960,
     "price-lists.html": 670720,
-    "project.html": 1628160,
+    "project.html": 1597440,
     "projects.html": 679936,
     "purchase-order.html": 727040,
     "purchase-orders.html": 716800,
@@ -62,7 +62,7 @@
     "support.html": 665600,
     "tasks.html": 675840,
     "team.html": 706560,
-    "timesheets.html": 768000,
+    "timesheets.html": 788480,
     "tools.html": 675840,
     "vehicle-stock.html": 665600
   }
