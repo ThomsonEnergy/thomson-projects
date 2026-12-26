@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Jasper): live (migration 20270307000000): a required policy emails itself to staff from sales@, once a version, and keeps who was sent it and when. Nothing sent yet: the notice is not on the live site. Spec A26, backlog 157 part G.
 - 26 Dec 2026 (Jasper): on forms and tenders, a question about the business (years trading) gets 2020; a question about the company or ABN gets August 2025; give both where there is room. Never 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Cooper): item 232 is on `staging` (PR 1467): View client quote beside Regenerate opens only the PDF already on the quote, never makes one. 10 of 146 live jobs have one. Found, not fixed: PDFs made on the test site come out blank. Spec A53, STAGING.
 - 26 Dec 2026 (Cooper): planned, waiting on his yes: the employee card splits Outstanding from Completed, with a days bubble in the Pipeline's colours and a count on the KPIs tab. No migration. Mock-ups drawn. Backlog 235.
@@ -17,7 +18,6 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 - 26 Dec 2026 (Jasper): new standing rule: nothing we write reads like AI wrote it (app text, customer emails, quotes, agents, website, docs). Rules in `docs/WRITING.md`, one line in `CLAUDE.md`, checked in `/prove` step 5.
 - 26 Dec 2026 (Jasper): capability statements drafted as PDFs (Remote and Industrial, Solar and Electrical, one-page tender summary); source in the website repo, `capability/`. Safety paperwork they rely on is planned, waiting on his yes. Backlog 234.
 - 26 Dec 2026 (Jasper): live: public website reworded so it does not read as AI-written, Winaico warranty now "up to 30 years" (30 BDX, 25 NCX, his answer), wiring animation error fixed. Website repo PR 13. Rules in that repo's `.claude/CLAUDE.md`.
-- 26 Dec 2026 (Jasper): planned, waiting on his yes: a required policy emails itself to staff from sales@ (login email on file), so the notice's 14 days start for everyone at once; Cooper's drafts are the fallback. Backlog 157, part G.
 - 26 Dec 2026 (Jasper): live: a required policy cannot be put off (no Remind me later or Finish later while one is unsigned) and signed PDFs take the Sydney date. Bug fix on his yes. Spec A26, backlog 157 part F.
 - 26 Dec 2026 (Cooper): item 232 approved, ready to build: View client quote PDF on the Installer summary, greyed when there is no quote. Crew see the exact client quote, prices included (his call). Email quote to client is hidden from crew. Backlog 232.
 - 26 Dec 2026 (Jasper): yes to the SQL of item 192 (migration 20270306000000), run on staging. Review fixes in PR 1420: prices save as a patch, a note never reprices a signed line, billing checks the total shown. Older gaps written up as backlog 233. Spec A17.

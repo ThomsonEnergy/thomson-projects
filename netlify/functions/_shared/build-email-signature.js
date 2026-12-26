@@ -191,14 +191,15 @@ async function signatureForUser(supabaseAdmin, user, { email } = {}) {
 }
 
 // The signature for an agent's automatic email (Tally on invoice@, Postie on sales@): the
-// company branding with the agent's name, no photo.
-async function signatureForAgent(supabaseAdmin, { name, jobTitle, email }) {
+// company branding with the agent's name, no photo. credentials is the small line under the name
+// (the policy emails to staff say "Sent to you by TEops").
+async function signatureForAgent(supabaseAdmin, { name, jobTitle, email, credentials = 'Automatic reply from Thomson Energy' }) {
   const { data: company } = await supabaseAdmin.from('company_settings')
     .select('company_name, phone, address, website, licenses, logo_url, social_facebook, social_instagram, social_linkedin')
     .eq('id', 1).single();
   const logo_url = await emailSafeLogoUrl(company?.logo_url);
   return buildSignature({
-    fullName: name, jobTitle, credentials: 'Automatic reply from Thomson Energy', mobile: SIGNATURE_PHONE, email, includePhoto: false,
+    fullName: name, jobTitle, credentials, mobile: SIGNATURE_PHONE, email, includePhoto: false,
   }, { ...(company || {}), logo_url });
 }
 

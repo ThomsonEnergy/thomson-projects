@@ -96,6 +96,11 @@
 [functions.formbay-poll-background]
   schedule = "*/15 * * * *"
 
+# Every 5 minutes: emails each staff member the required policies they have not signed and have
+# not been emailed yet, from sales@ - see sweep-policy-emails.js (item 157 part G).
+[functions.sweep-policy-emails]
+  schedule = "*/5 * * * *"
+
 # Polls sales@thomsonenergy.com.au for new mail every 5 minutes - see
 # sync-gmail.js. The Sync now buttons (Settings, Inbox) call sync-gmail-now.js
 # instead: Netlify does not allow a scheduled function to be called over HTTP.
