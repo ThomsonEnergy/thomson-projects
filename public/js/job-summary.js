@@ -6,9 +6,9 @@
 // NOT INCLUDED / EXCLUDED and WATCH FOR. One without them shows as plain text, never blank. A long one shows
 // the first lines of Included, with Not included and Watch for whole, and Read it all.
 // Beside Regenerate, View client quote (item 232) opens the exact PDF the client has, prices included, for the
-// crew as well as the office. A job with no quote shows it crossed out.
+// crew as well as the office. A job with no quote PDF shows it crossed out.
 // Who calls it: js/job-quick-bar.js, for project.html. Writes projects.installer_summary through that
-// function. Needs supabase-client.js (requestInstallerSummary, logActivity, generateClientPdf, openPdfViewer).
+// function. Needs supabase-client.js (requestInstallerSummary, logActivity, openPdfViewer).
 (function () {
   const FIRST = 5; // lines of Included shown before Read it all
   const PARTS = [
@@ -55,29 +55,6 @@
     return html + (all ? '<button type="button" class="tk-link" data-is="less">Show less</button>' : '');
   }
 
-  // The PDF of the quote the job came from, as the client has it. Once a fixed price variation is signed the
-  // job's own PDF takes over, because it has the variations in it. Before that the job's own is left alone:
-  // Edit stages makes one too, with figures the client never saw. Read on the tap, so it is never an old one;
-  // one that is missing or failed is made now.
-  async function clientQuotePdf(project, making) {
-    const signed = await supabaseClient.from('job_variation_entries').select('id', { count: 'exact', head: true })
-      .eq('project_id', project.id).eq('variation_type', 'fixed').eq('approval_status', 'approved');
-    if (signed.error) throw signed.error;
-    const from = signed.count ? project.id : project.source_quote_id;
-    const read = async () => {
-      const { data, error } = await supabaseClient.from('projects').select('quote_pdf_path, quote_pdf_error').eq('id', from).single();
-      if (error) throw error;
-      return data.quote_pdf_error ? null : data.quote_pdf_path;
-    };
-    const there = await read();
-    if (there) return there;
-    await making();
-    await generateClientPdf('quote', from);
-    const made = await read();
-    if (!made) throw new Error('The quote PDF could not be made. Try again in a moment.');
-    return made;
-  }
-
   function drawInstallerSummary(project) {
     const el = document.getElementById('installer-summary-card');
     if (!el) return;
@@ -93,27 +70,19 @@
       <div id="installer-summary-msg"></div>`;
     const btn = el.querySelector('#installer-summary-btn'), text = el.querySelector('#installer-summary-text');
     const msg = el.querySelector('#installer-summary-msg'), stamp = el.querySelector('#installer-summary-stamp');
+    // Only ever the PDF already on the quote this job came from, the one the client has (Cooper, 26 Dec 2026).
+    // Never one made here, and never the job's own quote_pdf_path: Edit stages remakes that with other figures.
     const quoteBtn = el.querySelector('#client-quote-btn');
-    if (!project.source_quote_id) {
+    const quote = project.source_quote;
+    const unread = project.source_quote_id && !quote; // its read failed: say so on the tap, not "no quote"
+    if (!unread && !(quote && quote.quote_pdf_path)) {
       quoteBtn.disabled = true;
-      quoteBtn.title = 'No quote on this job';
-      quoteBtn.setAttribute('aria-label', 'No quote on this job');
+      quoteBtn.title = 'No quote PDF on this job';
+      quoteBtn.setAttribute('aria-label', quoteBtn.title);
     }
-    quoteBtn.addEventListener('click', async () => {
-      msg.innerHTML = '';
-      quoteBtn.disabled = true;
-      let bar = null;
-      try {
-        const path = await clientQuotePdf(project, async () => {
-          await loadJsOnce('/js/motion.js?v=5', () => typeof btnProgress === 'function').catch(() => {});
-          if (typeof btnProgress === 'function') { bar = btnProgress(quoteBtn); bar.step('Making', 0.6); }
-          msg.innerHTML = '<p class="subtitle">Making the quote PDF, about 15 seconds.</p>';
-        });
-        msg.innerHTML = '';
-        await openPdfViewer(path, `${project.name} - Quote`, { projectId: project.id, folder: 'Marked up' });
-      } catch (err) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; }
-      if (bar) bar.fail(); // puts the button back as it was
-      quoteBtn.disabled = false;
+    quoteBtn.addEventListener('click', () => {
+      if (unread) msg.innerHTML = '<div class="error-box">Could not read the quote. Reload the page and try again.</div>';
+      else openPdfViewer(quote.quote_pdf_path, `Q${quote.quote_number || ''} ${project.name}`, { projectId: project.id, folder: 'Marked up' });
     });
     const show = () => {
       const has = project.installer_summary;

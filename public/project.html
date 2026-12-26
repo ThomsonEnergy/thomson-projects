@@ -188,7 +188,7 @@
       const [accrued, materialCosts, sourceQuote, resultingJob, original, warrantyJobs] = await Promise.all([
         accruedPromise,
         isJob ? supabaseClient.rpc('job_material_costs', { p_project_ids: [projectId] }).then(({ data, error }) => (error ? { error } : (data || []))) : [],
-        project.source_quote_id ? rows(supabaseClient.from('projects').select('id, quote_token, quote_number').eq('id', project.source_quote_id).maybeSingle()) : null,
+        project.source_quote_id ? rows(supabaseClient.from('projects').select('id, quote_token, quote_number, quote_pdf_path').eq('id', project.source_quote_id).maybeSingle()) : null,
         !isJob && project.status === 'approved'
           ? rows(supabaseClient.from('projects').select('id, job_number').eq('source_quote_id', project.id).maybeSingle()) : undefined,
         project.warranty_of_project_id
@@ -3784,7 +3784,7 @@
               ${project.proposal_template !== 'direct_job' && !isStepQuote ? `
               <div class="card">
                 <h2>Client quote link</h2>
-                <p class="subtitle" style="margin-bottom:10px;">The client sees the quote at this link.</p>
+                <p class="subtitle" style="margin-bottom:10px;">The client's quote.</p>
                 <input readonly value="${quoteUrl}" style="margin-bottom:10px;" onclick="this.select()" />
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                   ${pricingVisible ? '<button type="button" class="secondary" id="email-quote-btn">Email quote to client</button>' : ''}
