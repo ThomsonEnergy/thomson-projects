@@ -33,7 +33,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=212"></script>
+  <script src="/js/supabase-client.js?v=213"></script>
   <script src="/js/job-seen.js?v=2"></script>
   <script src="/js/template-questions.js?v=9"></script>
   <script src="/js/solar-roi.js?v=26"></script>
@@ -4035,7 +4035,7 @@
       }
       // Variations (item 192): js/variations-tab.js, downloaded when the tab opens; until then only its count is read
       if (document.getElementById('variations-root')) {
-        tabLoaders.variations = () => loadJsOnce('/js/variations-tab.js?v=2', () => typeof mountVariationsTab === 'function')
+        tabLoaders.variations = () => loadJsOnce('/js/variations-tab.js?v=3', () => typeof mountVariationsTab === 'function')
           .then(() => mountVariationsTab({ el: document.getElementById('variations-root'), project, pricingVisible }))
           .catch(err => { document.getElementById('variations-root').innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
         const varTab = tabStrip.querySelector('[data-panel="variations"]');

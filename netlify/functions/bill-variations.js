@@ -1,5 +1,5 @@
 // POST /.netlify/functions/bill-variations
-// Body: { projectId, items: [{ id }] }
+// Body: { projectId, items: [{ id, total? }] }
 // Pricing roles only. Prices each chosen do-and-charge variation onto its own
 // stage (cost centre, created when the variation was logged - it is what the team
 // clocks time to): the clocked hours (a split entry's share included, the unpaid
@@ -9,7 +9,9 @@
 // invoice page, balance due and the Xero push all work for a variation exactly as
 // they do for any quoted stage. The markup and any changed rate or cost are the ones saved on the
 // Variations tab's worksheet (job_variation_pricing, item 192): a markup or rate sent by the browser
-// is ignored. A variation that comes to less than $0 is a credit (item 136): its
+// is ignored. total is what the invoice panel showed for it: only ever a check, so an invoice is never
+// made for a figure the person did not see (someone changed the worksheet since the panel opened: 409,
+// nothing priced, the panel reads the prices again). A variation that comes to less than $0 is a credit (item 136): its
 // stage is priced below zero and no claim comes back for it, because create-invoice.js takes every
 // waiting credit off the invoice by itself. The stage never appears on the client's quote
 // (only approved fixed-price variations do).
@@ -41,6 +43,11 @@ exports.handler = async (event) => {
     const byId = Object.fromEntries(variations.map(v => [v.id, v]));
 
     const totalOf = (item) => { const v = byId[item.id]; return v && !v.priced ? computeTotals(v.lines, v.overrides, v.markup).total : 0; };
+    const moved = items.map((item) => ({ v: byId[item.id], shown: Number(item.total), now: totalOf(item) }))
+      .find(x => x.v && !x.v.priced && Number.isFinite(x.shown) && Math.abs(x.shown - x.now) > 0.005);
+    if (moved) {
+      return { statusCode: 409, body: JSON.stringify({ ok: false, changed: true, error: `"${moved.v.description}" has changed on the Variations tab since this panel opened: it was $${moved.shown.toFixed(2)}, it is now $${moved.now.toFixed(2)}. Nothing was invoiced. Check the new figure, then create the invoice.` }) };
+    }
     // charges before credits, so a credit is checked against a job that already carries this invoice's work
     const inOrder = items.slice().sort((a, b) => totalOf(b) - totalOf(a));
 

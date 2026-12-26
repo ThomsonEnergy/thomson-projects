@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-61 open items. Next free item number: **232**.
+62 open items. Next free item number: **234**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -73,4 +73,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 217 | [Task lists: fewer, shorter, Before you leave by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built, on `staging`, live with 197. Two steps are Cooper's first. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
 | 229 | [Today's plans open with no signal](backlog/229-plans-with-no-signal.md) | idea |  | Idea, 26 Dec 2026 (Cooper said yes to writing it up). Needs a plan. | `supabase-client.js`, `pdf-viewer.js` |
 | 230 | [Jump straight to a plan page](backlog/230-jump-to-a-plan-page.md) | idea |  | Idea, 26 Dec 2026 (Cooper said yes to writing it up). After item 228. | `pdf-viewer.js` |
+| 233 | [Variations: billing and stock in one database step](backlog/233-variation-billing-one-step.md) | idea |  | Idea, 26 Dec 2026 (Jasper). Found by the review of item 192 (PR 1420). Needs a plan; money and stock, so Jasper's. | `bill-variations.js`, `delete-variation.js`, `create-variation.js`, `variations-worksheet.js` |
 <!-- index:end -->

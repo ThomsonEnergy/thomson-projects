@@ -409,10 +409,11 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
           method: 'POST', headers: authHeaders,
           body: JSON.stringify({
             projectId: project.id,
-            items: chosenVars.map(i => ({ id: i.id })),
+            items: chosenVars.map(i => ({ id: i.id, total: i.total })), // the total is a check only: the server prices it
           }),
         });
         const bdata = await bres.json();
+        if (bdata.changed) await priceVars(); // changed on the worksheet since this panel opened: show the new figures
         if (!bres.ok || !bdata.ok) throw new Error(bdata.error || 'Could not price the variations');
         bdata.claims.forEach((c) => {
           claims.push({ costCentreId: c.costCentreId, labourAmount: c.labourAmount, materialAmount: c.materialAmount, stcAmount: 0, bstcAmount: 0, claimPercent: c.claimPercent });
@@ -464,7 +465,7 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
   }
 
   // Price the logged variations (server side - it needs each person's sell rate).
-  (async () => {
+  async function priceVars() {
     const sec = overlay.querySelector('#inv-variations-section');
     try {
       const { data: { session } } = await supabaseClient.auth.getSession();
@@ -486,5 +487,6 @@ function openInvoiceProjectPanel(project, pricingVisible, opts = {}) {
       sec.innerHTML = `<div class="error-box" style="margin-top:12px;">Couldn't price the logged variations: ${escapeHtml(friendlyError(err))}</div>`;
     }
     refresh();
-  })();
+  }
+  priceVars();
 }

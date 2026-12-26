@@ -12,7 +12,8 @@
 // Each line carries its key (staff:<id>, mat:<row id>, pb:<row id>:<component id>, disc:<row id>,
 // legacy), and totals name the lines with no price yet (missing) and each discount's shares.
 // A line's unitCost is the rate or cost typed on the worksheet when there is one (overridden), else
-// its own (baseCost); markup is the variation's saved one, else the company default (markupSaved null).
+// its own (baseCost); markup is the variation's saved one, else the company default. A prebuild's
+// component (pb:) is priced on the Prebuilds page and takes no typed price.
 
 const { requirePricingRole } = require('./_shared/require-pricing-role');
 const { loadVariationLines, computeTotals } = require('./_shared/variation-lines');
@@ -35,7 +36,7 @@ exports.handler = async (event) => {
         const t = computeTotals(v.lines, v.overrides, v.markup);
         const typed = (l) => (l.itemType !== 'discount' && v.overrides[l.key] != null && v.overrides[l.key] !== '' && !Number.isNaN(Number(v.overrides[l.key])) ? Number(v.overrides[l.key]) : null);
         return {
-          id: v.id, description: v.description, workDate: v.workDate, estimate: v.estimate, signedBy: v.signedBy, markup: v.markup, markupSaved: v.markupSaved,
+          id: v.id, description: v.description, workDate: v.workDate, estimate: v.estimate, signedBy: v.signedBy, markup: v.markup,
           lines: v.lines.map(l => ({ key: l.key, itemType: l.itemType, source: l.source, description: l.description, quantity: l.quantity, unitCost: typed(l) ?? l.unitCost, baseCost: l.unitCost, overridden: typed(l) != null, percent: l.percent ?? null })),
           totals: { labour: t.labour, material: t.material, materialCost: t.materialCost, total: t.total, missing: t.missing.map(l => l.key), discounts: t.discounts },
         };

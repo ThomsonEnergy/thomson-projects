@@ -61,6 +61,12 @@ module.exports = async (page, { shot }) => {
     await row.locator('[data-f="note"]').fill('Client asked for the better one');
     await row.locator('[data-f="note"]').blur();
     await saved();
+    // a cost typed for this variation saves by itself: it never takes the markup back to the company's
+    await row.locator('.vc-cost input').fill('12.5');
+    await row.locator('.vc-cost input').blur();
+    await page.waitForFunction(() => (document.querySelector('.vs-mats tr[data-id] .vc-cost input') || {}).classList?.contains('vs-own'), null, { timeout: 30000 });
+    const kept = await page.evaluate(async (id) => (await supabaseClient.from('job_variation_pricing').select('markup_percent, overrides').eq('variation_id', id).single()).data, made);
+    if (Number(kept.markup_percent) !== 30 || !Object.values(kept.overrides).includes(12.5)) throw new Error(`a typed cost did not save beside the markup: ${JSON.stringify(kept)}`);
     await page.reload({ waitUntil: 'load' });
     await page.click('#job-tabs .settings-tab[data-panel="variations"]');
     await page.waitForFunction(() => (document.querySelector('.var-totals .vs-markup input') || {}).value === '30', null, { timeout: 30000 });

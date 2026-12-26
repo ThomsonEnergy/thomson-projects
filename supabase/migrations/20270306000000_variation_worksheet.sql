@@ -23,7 +23,7 @@ create table if not exists public.job_variation_pricing (
 );
 comment on table public.job_variation_pricing is 'Item 192: the markup and the rates or costs typed on a schedule of rates variation. Pricing roles read it; variation_set_pricing() and the server write it.';
 comment on column public.job_variation_pricing.markup_percent is 'The markup on this variation''s materials. Null means the company default.';
-comment on column public.job_variation_pricing.overrides is 'The rate or cost each typed for a line, by the line key _shared/variation-lines.js gives it: staff:<profile id>, staff:unknown, legacy, mat:<job_variation_materials id>, pb:<job_variation_materials id>:<prebuild_components id>.';
+comment on column public.job_variation_pricing.overrides is 'The rate or cost each typed for a line, by the line key _shared/variation-lines.js gives it: staff:<profile id>, staff:unknown, legacy, mat:<job_variation_materials id>.';
 create index if not exists idx_job_variation_pricing_updated_by on public.job_variation_pricing (updated_by);
 
 alter table public.job_variation_pricing enable row level security;
@@ -37,9 +37,13 @@ create policy "Pricing roles read variation pricing" on public.job_variation_pri
 revoke all on public.job_variation_pricing from anon, authenticated;
 grant select on public.job_variation_pricing to authenticated;
 
--- p_markup is set on every call (null puts the variation back on the company default). p_overrides is a
--- patch: a key with a number saves it, a key with null takes it off, a key left out stays as it is.
-create or replace function public.variation_set_pricing(p_variation_id uuid, p_markup numeric, p_overrides jsonb)
+-- p_patch holds only what was typed, so two people on one variation never save over each other:
+--   {"markup": 30}                      the markup on its materials (null: the company default again)
+--   {"overrides": {"<line key>": 95}}   a rate or cost for a line (null takes it off)
+-- A key left out stays as it is. A prebuild's components are priced on the Prebuilds page, not here.
+-- (The first cut of this function took the markup on every call; it only ever ran on the test site.)
+drop function if exists public.variation_set_pricing(uuid, numeric, jsonb);
+create or replace function public.variation_set_pricing(p_variation_id uuid, p_patch jsonb)
 returns void
 language plpgsql
 security definer
@@ -47,7 +51,8 @@ set search_path = public
 as $$
 declare
   e job_variation_entries;
-  v_patch jsonb := case when p_overrides is null or jsonb_typeof(p_overrides) = 'null' then '{}'::jsonb else p_overrides end;
+  v_overrides jsonb;
+  v_markup numeric;
   v_key text;
   v_val jsonb;
   v_num numeric;
@@ -56,15 +61,23 @@ begin
   if auth.uid() is null or not coalesce(is_pricing_role(), false) then
     raise exception 'Only Admin, Finance or Sales can price a variation.';
   end if;
+  if p_patch is null or jsonb_typeof(p_patch) <> 'object' then
+    raise exception 'The prices were not sent in a form that can be saved.';
+  end if;
+  if p_patch ? 'markup' and jsonb_typeof(p_patch -> 'markup') not in ('number', 'null') then
+    raise exception 'The markup must be a number.';
+  end if;
+  v_markup := (p_patch ->> 'markup')::numeric;
   -- written this way round so a value that is not a real number (NaN) is turned away too
-  if p_markup is not null and not (p_markup >= 0 and p_markup <= 1000) then
+  if v_markup is not null and not (v_markup >= 0 and v_markup <= 1000) then
     raise exception 'The markup must be between 0 and 1000 percent.';
   end if;
-  if jsonb_typeof(v_patch) <> 'object' then
+  v_overrides := case when jsonb_typeof(p_patch -> 'overrides') in ('null') or not p_patch ? 'overrides' then '{}'::jsonb else p_patch -> 'overrides' end;
+  if jsonb_typeof(v_overrides) <> 'object' then
     raise exception 'The rates and costs were not sent in a form that can be saved.';
   end if;
-  for v_key, v_val in select o.key, o.value from jsonb_each(v_patch) o loop
-    if v_key !~ '^(staff:([0-9a-f-]{36}|unknown)|legacy|mat:[0-9a-f-]{36}|pb:[0-9a-f-]{36}:[0-9a-f-]{36})$' then
+  for v_key, v_val in select o.key, o.value from jsonb_each(v_overrides) o loop
+    if v_key !~ '^(staff:([0-9a-f-]{36}|unknown)|legacy|mat:[0-9a-f-]{36})$' then
       raise exception 'A rate or cost was sent for a line that cannot carry one.';
     end if;
     if jsonb_typeof(v_val) = 'null' then continue; end if;
@@ -77,8 +90,7 @@ begin
     end if;
   end loop;
 
-  -- the lock an update takes: it holds off billing, a delete and another save, but not someone adding
-  -- hours or materials to the same variation
+  -- One save at a time on a variation: a second one waits here, then reads what the first saved.
   select * into e from job_variation_entries where id = p_variation_id for no key update;
   if e.id is null then raise exception 'Variation not found.'; end if;
   if e.variation_type <> 'do_and_charge' then
@@ -91,19 +103,18 @@ begin
     raise exception 'This variation has already been priced for an invoice, so its prices cannot change here.';
   end if;
 
-  -- read after the variation is locked, so two saves at once never lose each other's figures
-  v_all := jsonb_strip_nulls(coalesce((select pr.overrides from job_variation_pricing pr where pr.variation_id = e.id), '{}'::jsonb) || v_patch);
+  v_all := jsonb_strip_nulls(coalesce((select pr.overrides from job_variation_pricing pr where pr.variation_id = e.id), '{}'::jsonb) || v_overrides);
   if (select count(*) from jsonb_object_keys(v_all)) > 500 then
     raise exception 'Too many rates and costs are saved on this variation.';
   end if;
   insert into job_variation_pricing (variation_id, markup_percent, overrides, updated_by, updated_at)
-  values (e.id, p_markup, v_all, auth.uid(), now())
+  values (e.id, v_markup, v_all, auth.uid(), now())
   on conflict (variation_id) do update
-    set markup_percent = excluded.markup_percent, overrides = excluded.overrides,
-        updated_by = excluded.updated_by, updated_at = excluded.updated_at;
+    set markup_percent = case when p_patch ? 'markup' then excluded.markup_percent else job_variation_pricing.markup_percent end,
+        overrides = excluded.overrides, updated_by = excluded.updated_by, updated_at = excluded.updated_at;
 end $$;
-revoke execute on function public.variation_set_pricing(uuid, numeric, jsonb) from public, anon;
-grant execute on function public.variation_set_pricing(uuid, numeric, jsonb) to authenticated;
+revoke execute on function public.variation_set_pricing(uuid, jsonb) from public, anon;
+grant execute on function public.variation_set_pricing(uuid, jsonb) to authenticated;
 
 -- 2. A note on a material line, and the quantity changed in one step ------------------------------------
 
@@ -136,11 +147,13 @@ begin
     raise exception 'Enter a quantity up to 1,000,000.';
   end if;
 
-  -- Locks go on in one order everywhere: the Stock item (variation_material_add takes it first), the
-  -- variation, its row (deleting a variation takes them that way round), then the count, so two people on
-  -- one variation can never end up waiting on each other. The first read takes no lock (it only says what
-  -- to lock); the row is read again once everything is held. The variation gets the lock an update takes:
-  -- it holds off billing, a delete and another change here, but not someone adding hours or materials.
+  -- Locks go on in the order variation_material_add takes them: the Stock item, the variation, its row,
+  -- then the count. The first read takes no lock (it only says what to lock); the row is read again once
+  -- everything is held. The variation gets the lock an update takes: one change here at a time, and a
+  -- delete of the variation waits, but not someone adding hours or materials. Two things it does not
+  -- stop (backlog item 233): removing a row of the same Stock item at the same moment takes its locks the
+  -- other way round, so the database may turn one of the two away to try again (nothing half done); and
+  -- an invoice being made for this variation at the same moment reads its lines without waiting here.
   select * into r from job_variation_materials where id = p_id;
   if r.id is null then raise exception 'That material has already been removed.'; end if;
   if r.kind = 'material' and r.stock_deducted and r.material_id is not null then
@@ -161,6 +174,10 @@ begin
   -- a credit line and an Other item carry money typed by the office, as in variation_material_delete
   if (r.quantity < 0 or r.kind = 'other') and not coalesce(is_pricing_role(), false) then
     raise exception 'Only Admin, Finance or Sales can change this line.';
+  end if;
+  -- and a row is its own adder's to change, as it is theirs to remove (the office can change any)
+  if not coalesce(is_pricing_role(), false) and not coalesce(r.created_by = auth.uid(), false) then
+    raise exception 'Only the person who added this, or the office, can change it.';
   end if;
   -- for everyone, pricing roles too: once it is billed its materials are already costed to the job
   if e.status <> 'to_bill' or coalesce(e.variation_type, '') = 'fixed' then

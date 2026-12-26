@@ -1,6 +1,6 @@
 // POST /.netlify/functions/create-variation
 // Body: { projectId, type: 'do_and_charge' | 'fixed', description, workDate?, notes?,
-//         startHours?, reason?, lines?, markupPercent?, entryId?, changeApproved? }
+//         startHours?, reason?, lines?, markupPercent?, entryId?, changeApproved?, lineNotes? }
 // Answers { ok, id, number, lines? } (lines: the priced lines of a fixed-price one or an estimate).
 // Any active staff member can log a "do and charge" variation (work done first,
 // billed for what it took). It gets its own cost centre straight away so the team
@@ -24,7 +24,7 @@
 // sent with no lines (changeApproved) takes the new words and its stage the new name, at the same price.
 
 const { requireActiveUser } = require('./_shared/require-active-user');
-const { priceFixedLines, stageFromFixedLines, r2 } = require('./_shared/fixed-variation-lines');
+const { priceFixedLines, stageFromFixedLines, noteOf, r2 } = require('./_shared/fixed-variation-lines');
 const { checkCreditFits } = require('./_shared/credit-room');
 const { rateCardFor } = require('./_shared/rate-cards');
 // the job plan (item 92) is loaded only when used, inside its own try: it can never stop a variation
@@ -40,7 +40,7 @@ exports.handler = async (event) => {
   const { supabaseAdmin, user } = auth;
 
   try {
-    const { projectId, entryId, type, description, workDate, notes, startHours, reason, lines, markupPercent, changeApproved } = JSON.parse(event.body || '{}');
+    const { projectId, entryId, type, description, workDate, notes, startHours, reason, lines, markupPercent, changeApproved, lineNotes } = JSON.parse(event.body || '{}');
     const desc = description === undefined ? undefined : String(description).trim();
     if (!projectId || (desc === undefined ? !entryId : !desc)) {
       return { statusCode: 400, body: JSON.stringify({ error: 'projectId and a description are required' }) };
@@ -127,6 +127,14 @@ exports.handler = async (event) => {
     if (type === 'fixed' && entryId && !Array.isArray(lines)) {
       const patch = { ...wordsPatch, ...notesPatch };
       const reworded = changeApproved && Object.keys(wordsPatch).length > 0;
+      // lineNotes: the office note of each line of an approved one, in the lines' order. They go onto the
+      // lines as saved, so a note never prices a signed variation again at today's rates.
+      if (changeApproved && Array.isArray(lineNotes)) {
+        const { data: now } = await supabaseAdmin.from('job_variation_entries').select('fixed_lines').eq('id', entryId).eq('project_id', projectId).eq('approval_status', 'approved').maybeSingle();
+        const kept = Array.isArray(now?.fixed_lines) ? now.fixed_lines : null;
+        if (!kept || kept.length !== lineNotes.length) return reply(409, { error: 'This variation\'s lines have changed since it was opened, so the notes were not saved. Reload the page.' });
+        patch.fixed_lines = kept.map(({ note, ...l }, i) => ({ ...l, ...noteOf({ note: lineNotes[i] }) }));
+      }
       const { data: was } = reworded ? await supabaseAdmin.from('job_variation_entries').select('description, reason, work_date').eq('id', entryId).eq('project_id', projectId).maybeSingle() : { data: null };
       if (reworded) Object.assign(patch, { changed_after_approval_at: new Date().toISOString(), changed_after_approval_by: user.id });
       let write = supabaseAdmin.from('job_variation_entries').update(patch).eq('id', entryId).eq('project_id', projectId).eq('variation_type', 'fixed');

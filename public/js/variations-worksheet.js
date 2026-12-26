@@ -67,21 +67,22 @@
   // figures on screen are always the server's, read again after it.
   function savedPrices(s) {
     if (s.prices) return s.prices;
-    let markup; // not set until its box is typed in; then what the box holds (null: the company's own again)
+    // only what was typed since the last save goes: { markup?, overrides? } (null: the company's own again)
     let patch = {};
     const typedNumber = (v, max) => (String(v).trim() === '' || Number.isNaN(parseFloat(v)) ? null : Math.min(max, Math.max(0, r2(parseFloat(v)))));
     const saver = s.saver(async () => {
-      const price = priceOf(s), sending = patch;
+      const sending = patch;
       patch = {};
-      const { error } = await supabaseClient.rpc('variation_set_pricing', { p_variation_id: s.row.id, p_markup: markup !== undefined ? markup : price ? price.markupSaved ?? null : null, p_overrides: sending });
-      if (error && error.code !== 'P0001') { patch = { ...sending, ...patch }; throw error; }
-      if (error) { markup = undefined; showToast(friendlyError(error), { error: true }); } // the database said no: the saved figures come back
+      const { error } = await supabaseClient.rpc('variation_set_pricing', { p_variation_id: s.row.id, p_patch: sending });
+      // not saved (no signal): it goes again with anything typed since on top
+      if (error && error.code !== 'P0001') { patch = { ...sending, ...patch, overrides: { ...sending.overrides, ...patch.overrides } }; throw error; }
+      if (error) showToast(friendlyError(error), { error: true }); // the database said no: the saved figures come back
       await s.priceNow();
       if (error) throw Object.assign(new Error(error.message), { settled: true });
     });
     s.prices = {
-      setMarkup(v) { markup = typedNumber(v, 1000); saver.touch(); },
-      set(key, v) { patch[key] = typedNumber(v, 9999999); saver.touch(); },
+      setMarkup(v) { patch.markup = typedNumber(v, 1000); saver.touch(); },
+      set(key, v) { patch.overrides = { ...patch.overrides, [key]: typedNumber(v, 9999999) }; saver.touch(); },
       flush: () => saver.flush(),
     };
     return s.prices;

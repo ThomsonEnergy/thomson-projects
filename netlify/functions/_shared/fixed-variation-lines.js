@@ -87,4 +87,4 @@ function stageFromFixedLines(lines) {
   return { rows, labour, material, materialCost, markup, total: r2(labour + material) };
 }
 
-module.exports = { priceFixedLines, stageFromFixedLines, r2 };
+module.exports = { priceFixedLines, stageFromFixedLines, noteOf, r2 };

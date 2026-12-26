@@ -73,7 +73,7 @@
     if (extend) { url.searchParams.delete('extend'); history.replaceState(history.state, '', url); } // once: not again when the page draws again
     try {
       await Promise.all([
-        loadJsOnce('/js/variations-worksheet.js?v=2', () => window.variationWorksheet),
+        loadJsOnce('/js/variations-worksheet.js?v=3', () => window.variationWorksheet),
         loadJsOnce('/js/motion.js?v=4', () => typeof growFrom === 'function'),
         loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function'),
         load(),
@@ -494,17 +494,20 @@
 
     // An approved one: its stage takes the new price in one step on the server, then the whole job loads again.
     // Its lines go only when they were changed: changed words alone leave the price as the client signed it.
-    const linesNow = () => JSON.stringify([s.lines.payload(), s.lines.markup()]);
-    const before = approved && pricing ? linesNow() : '';
+    // A line's note is the office's own: it is saved on the line where it sits and never prices anything again.
+    const notesNow = () => s.lines.payload().map(l => l.note || '');
+    const linesNow = () => JSON.stringify([s.lines.payload().map(({ note, ...l }) => l), s.lines.markup()]);
+    const before = approved && pricing ? linesNow() : '', notesBefore = approved && pricing ? JSON.stringify(notesNow()) : '';
     async function saveApproved(btn) {
       const on = pane.querySelector('.var-approved-on').value, keys = [...typed], repriced = linesNow() !== before;
-      const send = { ...body(keys), changeApproved: true, ...(repriced ? { lines: s.lines.payload(), markupPercent: s.lines.markup() } : {}) };
+      const noted = !repriced && JSON.stringify(notesNow()) !== notesBefore;
+      const send = { ...body(keys), changeApproved: true, ...(repriced ? { lines: s.lines.payload(), markupPercent: s.lines.markup() } : noted ? { lineNotes: notesNow() } : {}) };
       const stop = wordsStop(send) || (send.reason === '' ? 'Add the reason, so the client knows why' : '') || (repriced || s.lines.unfinished() ? s.lines.problem() : '') || (/^\d{4}-\d\d-\d\d$/.test(on) ? '' : 'Pick the day it was approved');
       if (stop) { showToast(stop, { error: true }); return; }
       pane.inert = true; // nothing typed while it saves: the page loads again after it
       try {
         await whileBar(btn, async () => {
-          if (keys.length || repriced) await api('/.netlify/functions/create-variation', send);
+          if (keys.length || repriced || noted) await api('/.netlify/functions/create-variation', send);
           if (on !== (row.approved_at ? sydneyDay(row.approved_at) : '')) await api('/.netlify/functions/approval-actions', { kind: 'variation', id: row.id, action: 'set_approved_on', approvedOn: on });
           await notesOnly.flush();
         });
