@@ -102,11 +102,45 @@ async function signIn(page, base, role) {
   ]).catch(() => { throw new Error(`login as ${email} did not leave login.html (wrong password, or the account is not on this site)`); });
   // A test login with a policy still to sign, or its new-hire steps not finished, is sent to that
   // page from every page. Tap its "later" button once so the run sees the app (the banner stays).
+  // A required policy cannot be put off (item 157 part F): the run signs those first.
   for (const [gate, later] of [['/policy-update.html', '#pu-later-btn'], ['/onboarding.html', '#ob-later-btn']]) {
     await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
     if (!new URL(page.url()).pathname.endsWith(gate)) continue;
-    await page.click(later, { timeout: 15000 });
+    if (gate === '/policy-update.html') await signRequiredPolicies(page);
+    else if (!(await page.locator(later).isVisible())) {
+      // A new starter signs in onboarding, but the same policies can be signed on the policy page.
+      await page.goto(`${base}/policy-update.html`, { waitUntil: 'load', timeout: 45000 });
+      await signRequiredPolicies(page);
+      await page.goto(`${base}${gate}`, { waitUntil: 'load', timeout: 45000 });
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    }
+    const out = page.locator(`${later}:visible, #pu-continue-btn`).first();
+    await out.click({ timeout: 15000 }).catch(() => { throw new Error(`${gate} has no way on for this test login: finish its required policies by hand once`); });
     await page.waitForURL((u) => !u.pathname.endsWith(gate), { timeout: 30000 });
+  }
+}
+
+// Signs each required policy on policy-update.html as the test login (a squiggle and its name).
+// Consent forms are left alone: their answer changes what the login can do.
+async function signRequiredPolicies(page) {
+  await page.waitForSelector('.pu-sign-btn, #pu-continue-btn', { timeout: 15000 });
+  for (let i = 0; i < 20 && await page.locator('.pu-sign-btn[data-must]').count(); i++) {
+    const btn = page.locator('.pu-sign-btn[data-must]').first();
+    const id = await btn.getAttribute('data-id');
+    await btn.click();
+    const canvas = page.locator('#sign-canvas');
+    await canvas.scrollIntoViewIfNeeded();
+    const box = await canvas.boundingBox();
+    await page.mouse.move(box.x + 30, box.y + 80);
+    await page.mouse.down();
+    for (let x = 1; x <= 8; x++) await page.mouse.move(box.x + 30 + x * 25, box.y + 80 + (x % 2 ? -30 : 20), { steps: 3 });
+    await page.mouse.up();
+    if (!(await page.inputValue('#sign-name-input'))) await page.fill('#sign-name-input', 'Smoke Test');
+    await page.click('#sign-confirm-btn');
+    await canvas.waitFor({ state: 'detached', timeout: 60000 });
+    // The list is drawn again a moment after the panel closes: wait for this one to leave it.
+    await page.locator(`.pu-sign-btn[data-id="${id}"]`).waitFor({ state: 'detached', timeout: 15000 });
+    await page.waitForSelector('.pu-sign-btn, #pu-continue-btn', { timeout: 15000 });
   }
 }
 

@@ -19,7 +19,7 @@ Split from item 17 on 23 Dec 2026. Numbers are from `docs/UX_REVIEW.md` (its lin
 
 ### Policies and signing
 4. **Read it once (150).** The page lists each document by title with one main button, Read & sign. The panel shows the whole text once, no box inside a box, and scrolls as one page.
-5. **Remind me later goes under the list (154),** and the logo does the same thing, so nobody goes round in a circle. When a policy cannot be put off, neither shows.
+5. **Remind me later goes under the list (154),** and the logo does the same thing, so nobody goes round in a circle. When a policy cannot be put off, neither shows (the rule itself is built, 26 Dec 2026, item 157 part F: a required policy hides the button; this point still moves it and fixes the logo).
 6. **It says so (155).** "Signing..." on the button, then "Signed: <title>" on the list.
 7. **Signatures are not stretched (162).** One signature pad for policies, onboarding, letters and incidents, as wide as the box it is in, that keeps drawing if the finger slides off the edge. Turning the phone keeps what was drawn. Signatures already saved are not touched.
 
