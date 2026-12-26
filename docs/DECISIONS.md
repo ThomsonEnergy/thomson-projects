@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Jasper): Netlify is skipping production deploys on both sites (account credit usage exceeded), found 5:35 pm. Live TEops is still PR 1459; no code is missing yet. A merge to `main` is NOT live until he fixes it: `docs/OWNER_TODOS.md`.
 - 26 Dec 2026 (Jasper): the staff surveillance notice is on the live site as a required policy (he said yes). TEops emailed it to Jasper alone at 5:30 pm; the other 10 are held until he says "send the rest", by Sunday 27 December. Backlog 157 part G.
 - 26 Dec 2026 (Jasper): we write "trading since 2020" (never 2011); the August 2025 company date is given when asked for. Projects are named with place and date, none guessed. Capability statements done; website still says 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Cooper): on `staging`: size in Mark up is a slider with an actual size sample on the page, not three dots. A picked mark changes as you slide, and its corners no longer cover small text. Spec A17.
