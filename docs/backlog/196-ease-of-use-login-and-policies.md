@@ -1,4 +1,4 @@
-# 196. Ease of use: login, policies, signatures and dates
+# 196. Ease of use: login and policies
 
 **Status:** Approved 23 Dec 2026 (Cooper). Ready to build.
 

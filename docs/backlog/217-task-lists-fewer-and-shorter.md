@@ -1,4 +1,4 @@
-# 217. Task lists: fewer, shorter, Before you leave by the AI
+# 217. Task lists: fewer and shorter
 
 **Status:** Built, on `staging`, live with 197. Two steps are Cooper's first.
 

@@ -1,4 +1,4 @@
-# 17. Ease of use: crew details, chat, incidents and office pages
+# 17. Ease of use: office pages
 
 **Status:** Built 24 Dec 2026, on `staging`, waiting for release night (PR 1322). Spec A55.
 

@@ -11,6 +11,8 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 26 Dec 2026
 
 - 26 Dec 2026 (Cooper): item 232 is on `staging` (PR 1467): View client quote beside Regenerate opens only the PDF already on the quote, never makes one. 10 of 146 live jobs have one. Found, not fixed: PDFs made on the test site come out blank. Spec A53, STAGING.
+- 26 Dec 2026 (Cooper): planned, waiting on his yes: the employee card splits Outstanding from Completed, with a days bubble in the Pipeline's colours and a count on the KPIs tab. No migration. Mock-ups drawn. Backlog 235.
+- 26 Dec 2026 (Jasper): nothing we write gives years in business (no "established", "since 2011" or "since 2020"): the company dates from August 2025. Show the work and the people. Capability statements fixed; the website still says since 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Jasper): new standing rule: nothing we write reads like AI wrote it (app text, customer emails, quotes, agents, website, docs). Rules in `docs/WRITING.md`, one line in `CLAUDE.md`, checked in `/prove` step 5.
 - 26 Dec 2026 (Jasper): capability statements drafted as PDFs (Remote and Industrial, Solar and Electrical, one-page tender summary); source in the website repo, `capability/`. Safety paperwork they rely on is planned, waiting on his yes. Backlog 234.
 - 26 Dec 2026 (Jasper): live: public website reworded so it does not read as AI-written, Winaico warranty now "up to 30 years" (30 BDX, 25 NCX, his answer), wiring animation error fixed. Website repo PR 13. Rules in that repo's `.claude/CLAUDE.md`.

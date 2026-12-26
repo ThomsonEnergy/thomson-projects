@@ -36,7 +36,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 202 | [Gear entry: say it, type it or tap it, in the Site report](archive/backlog/202-gear-entry-say-it-type-it-or-tap-it.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A54. Waiting for Cooper's test and his release. |
 | 200 | [Check with the person when a day goes over 12 hours](archive/backlog/200-check-a-day-over-12-hours.md) | Cooper | Waiting on Cooper's test. Built: spec A52. |
 | 199 | [Timesheets: your own week made plain](archive/backlog/199-timesheets-your-own-week-made-plain.md) | Cooper | Waiting on Cooper's test. |
-| 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](archive/backlog/197-job-page-built-around-the-crews-day.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release. |
+| 197 | [Job page built around the crew's day](archive/backlog/197-job-page-built-around-the-crews-day.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release. |
 | 194 | [Show password eye in every password box](archive/backlog/194-show-password-eye.md) | Cooper | Live 23 Dec 2026, straight to the site (Cooper). What was built: spec A51. No migration. |
 | 193 | [Slim tiles on the job card (and the quote) on a phone](archive/backlog/193-job-card-tiles-on-a-phone.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A50. No migration. |
 | 192 | [Variations tab: full page worksheet](archive/backlog/192-variations-worksheet.md) | Jasper | Built, on `staging` 25 Dec 2026 (PRs 1414 and 1420, migration 20270306000000). What was built is in spec A17. Approved 24 Dec 2026 (Jasper). |
@@ -167,7 +167,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 20 | [Company voice, spell check and Polish everywhere (built 19 Oct 2026)](archive/backlog/020-company-voice-spell-check-and-polish-everywhere.md) |  |  |
 | 19 | [Email drafts in the owner's own tone, answers not recaps (built 19 Oct 2026)](archive/backlog/019-email-drafts-in-the-owner-s-own-tone-answers-not.md) |  |  |
 | 18 | [Knowledge Base background reader (built 19 Oct 2026, see PROJECT_SPEC.md A32)](archive/backlog/018-knowledge-base-background-reader.md) |  |  |
-| 17 | [Ease of use: crew details, chat, incidents and office pages](archive/backlog/017-user-friendliness-upgrades-whole-app-review.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night (PR 1322). Spec A55. |
+| 17 | [Ease of use: office pages](archive/backlog/017-user-friendliness-upgrades-whole-app-review.md) | Cooper | Built 24 Dec 2026, on `staging`, waiting for release night (PR 1322). Spec A55. |
 | 16 | [Build rule checks in `npm run check` (decided against 19 Oct 2026, partly reversed 27 Oct 2026)](archive/backlog/016-build-rule-checks-in-npm-run-check.md) |  |  |
 | 14 | [Quotes and variations expire (auto decline) (built 19 Oct 2026)](archive/backlog/014-quotes-and-variations-expire.md) |  |  |
 | 13 | [Approve by phone or email and Decline, for quotes and variations (built 19 Oct 2026)](archive/backlog/013-approve-by-phone-or-email-and-decline-for-quotes.md) |  |  |

@@ -1,4 +1,4 @@
-# 172. Variation approver: the client signs once that a named person can approve
+# 172. Variation approver signed by the client
 
 **Status:** Approved 22 Dec 2026 (Cooper). Ready to build.
 
