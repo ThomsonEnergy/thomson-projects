@@ -86,7 +86,7 @@ Cost: Pro plan branch compute, roughly US$10/month for the persistent staging br
 Each live build costs Netlify credits (15 when checked on 26 Dec 2026). Previews and `staging` builds are free. On 26 Dec 2026, 21 of 30 merges into `main` only changed notes, and the credits ran out for the afternoon.
 
 - **The rule:** before a live build, `scripts/skip-notes-build.js` compares the new commit with the one that is live. If only `docs/`, `CLAUDE.md`, `README.md` or `BUGS_AND_UPDATES.md` changed, the build is skipped. Anything else builds, and so does anything it cannot work out.
-- **What you see:** Netlify lists the skipped deploy as cancelled, and the live site stays on the last commit that changed code.
+- **What you see:** Netlify lists the skipped deploy as cancelled (a chat reading Netlify sees `error`, "Canceled build due to no content change"), and the live site stays on the last commit that changed code.
 - **Which commit is live:** https://projects.thomsonenergy.com.au/live-commit.txt. To check nothing is waiting, run `node scripts/skip-notes-build.js <live commit> origin/main`: "skipped" means only notes are.
 - **Env vars:** after changing one, Trigger deploy in Netlify always builds, unless the newest merge is under 10 minutes old (then wait and press it again).
 - **"Skipped due to account credit usage exceeded"** is a different thing: the credits ran out and nothing goes live until Jasper adds more (Netlify, Billing).
