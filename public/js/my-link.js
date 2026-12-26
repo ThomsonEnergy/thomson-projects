@@ -7,8 +7,8 @@
 // and one button to our Google review box, shown to a customer as a QR code or sent to them. Each
 // open is logged against the person by the server (review_link_taps). The QR maker
 // (js/vendor/qrcode.js) is only fetched when Show QR is pressed.
-// Who calls it: home.html (draws into #my-link-card and shows the card around it); it starts itself once
-// the person is known. On a phone it is a slim tile (js/home-tiles.js, loaded before this): one line of
+// Who calls it: home.html (loadMyLink() draws into #my-link-card and shows the card around it), which
+// fetches it with the other cards, as it is the last one down. On a phone it is a slim tile (js/home-tiles.js, loaded before this): one line of
 // what the link has brought in, and Send.
 // Reads my_staff_link(), staff_lead_stats(), staff_bonuses (their own rows), company_settings and
 // projects; writes nothing (my_staff_link() makes their link the first time).
@@ -104,5 +104,3 @@ async function loadMyLink() {
     }).catch((err) => { box.textContent = `${err.message} Press Show QR again.`; box.style.color = '#1a1a1a'; });
   });
 }
-
-document.addEventListener('DOMContentLoaded', () => { loadMyLink().catch((err) => console.error('my link', err)); });

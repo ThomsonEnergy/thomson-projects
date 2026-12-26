@@ -11,7 +11,7 @@
 # agent prompts live outside the functions folder:
 # make sure the bundler ships them with every function.
 [functions]
-  included_files = ["public/js/template-questions.js", "public/js/solar-roi.js", "public/js/solar-sizing.js", "public/js/plan-calc.js", "public/js/leave-hours.js", "public/js/product-sheets.js", "public/js/quote-option-pick.js", "agents/prompts/*.js"]
+  included_files = ["public/js/template-questions.js", "public/js/solar-roi.js", "public/js/solar-sizing.js", "public/js/plan-calc.js", "public/js/leave-hours.js", "public/js/long-day-check.js", "public/js/product-sheets.js", "public/js/quote-option-pick.js", "agents/prompts/*.js"]
 
 # The Build board (items 149 and 164) reads the backlog docs, the code map and the reports from
 # GitHub on the live site. On the staging site, which has no GITHUB_TOKEN, it reads the files the
@@ -84,6 +84,12 @@
 # and each website call request past its time - see remind-leads.js. Same two runs as above.
 [functions.remind-leads]
   schedule = "20 20,21 * * *"
+
+# Every 15 minutes, 17:00 to 08:45 UTC: 4am to 7:45pm Sydney with daylight saving, 3am to 6:45pm
+# without. Half an hour before each person's first booked job of the day, a notification with the gear still
+# to pack for all of their jobs - see remind-before-leaving.js (items 197 and 217).
+[functions.remind-before-leaving]
+  schedule = "*/15 0-8,17-23 * * *"
 
 # Every 15 minutes: brings each job's Formbay form up to date (stage, NMI, serials, equipment, photos,
 # the CCEW) - see formbay-poll-background.js (item 101). Reads from Formbay only.

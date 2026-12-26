@@ -13,6 +13,7 @@
 
 const P = require('../../../public/js/plan-calc.js');
 const E = require('./schedule-emails');
+const { fetchAllRows } = require('./compute-labour-cost');
 
 const PRICING_ROLES = ['admin', 'finance', 'sales']; // the same roles as is_pricing_role()
 const CONFIRM_TASK = 'Confirm the dates with the client (Schedule, Plan view)';
@@ -227,14 +228,16 @@ async function planReminders(admin) {
   const ids = [...byJob.keys()];
   // no job has a plan row yet: nothing to chase below, and the count of jobs with no dates still runs
   const none = Promise.resolve({ data: [] });
-  const [{ data: pos }, { data: bookings }, { data: shifts }, { data: managerRow }] = await Promise.all([
+  // read to the end, not the first 1,000 rows; null when it could not be read
+  const all = (query) => fetchAllRows(query).catch((err) => { console.error('plan reminders:', err.message); return null; });
+  const [{ data: pos }, bookings, shifts, { data: managerRow }] = await Promise.all([
     ids.length ? admin.from('purchase_orders').select('project_id').in('project_id', ids) : none,
-    // bookings from 90 days back on (a request returns at most 1,000 rows: old bookings are not needed)
-    ids.length ? admin.from('schedule_assignments').select('project_id, assignment_date').in('project_id', ids).eq('block_type', 'job').gte('assignment_date', P.addDays(today, -90)) : none,
-    // only whether a job whose planned start has passed has any shift at all: one row each is enough
+    // bookings from 90 days back on: older ones are not needed
+    ids.length ? all(() => admin.from('schedule_assignments').select('project_id, assignment_date').in('project_id', ids).eq('block_type', 'job').gte('assignment_date', P.addDays(today, -90)).order('id')) : [],
+    // whether a job whose planned start has passed has any shift at all
     (() => {
       const late = [...byJob.entries()].filter(([, g]) => { const sp = P.jobSpan(g.rows); return sp && sp.start < today; }).map(([id]) => id);
-      return late.length ? admin.from('time_entries').select('project_id').in('project_id', late) : none;
+      return late.length ? all(() => admin.from('time_entries').select('project_id').in('project_id', late).order('id')) : [];
     })(),
     admin.from('company_settings').select('ops_manager_user_ids').eq('id', 1).maybeSingle(),
   ]);
@@ -280,10 +283,13 @@ async function planReminders(admin) {
       });
       lines.push(`${title}: dates not confirmed`);
     }
-    if (span.start < today && !booked.length && !hasShift.has(projectId)) {
+    // a booking on a day gone by with no time on the job is not a start (past bookings are kept, Cooper
+    // 24 Dec 2026); one from today on, inside the planned dates or not, means someone is on to it
+    if (span.start < today && bookings && shifts && !hasShift.has(projectId)
+      && !bookings.some((b) => b.project_id === projectId && b.assignment_date >= today)) {
       await notify(admin, [...new Set([...(await chasers(admin, main.quoter_id)), ...managers])], {
         title: `Did not start: ${title}`,
-        body: `Planned to start ${P.fmtDay(span.start)} with nobody booked and no time clocked. Move it on the Plan to when it will run.`,
+        body: `Planned to start ${P.fmtDay(span.start)} with ${booked.length ? 'people booked but' : 'nobody booked and'} no time clocked. Move it on the Plan to when it will run.`,
         projectId, dedupe: `plan-late:${projectId}:${today}`,
       });
       lines.push(`${title}: planned start has passed`);
