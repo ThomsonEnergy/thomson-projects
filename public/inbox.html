@@ -11,8 +11,8 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=30" />
-<link rel="stylesheet" href="/css/motion.css?v=2" />
+<link rel="stylesheet" href="/css/style.css?v=32" />
+<link rel="stylesheet" href="/css/motion.css?v=3" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
   /* Whole screen (owner's rule, 12 Nov 2026): three columns under the top bar, like Team chat.
@@ -241,7 +241,7 @@
     </div>
   </div>
 
-  <script src="/js/supabase-client.js?v=210"></script>
+  <script src="/js/supabase-client.js?v=215"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/email-view.js?v=5"></script>
   <script src="/js/email-compose.js?v=21"></script>
@@ -975,6 +975,7 @@
         supabaseClient.from('emails').select('*').eq('thread_id', threadId).order('sent_at', { ascending: true }),
         supabaseClient.from('email_drafts').select('*').eq('thread_id', threadId).eq('status', 'draft').order('updated_at', { ascending: false }).limit(1),
         emailJobFilesReady().catch(() => null), // Save to job on the attachments (item 53)
+        loadJsOnce('/js/inbox-reply-draft.js?v=1', () => typeof keepInboxReply === 'function').catch(() => null),
       ]);
       if (S.activeThreadId !== threadId) return; // another conversation was opened meanwhile
       if (!thread) { detailEl.innerHTML = '<p class="subtitle" style="padding:16px;">That conversation is not available.</p>'; return; }
@@ -1033,7 +1034,7 @@
             <label class="reply-more">${draft ? (draft.by_ai ? `Reply drafted by ${escapeHtml(S.assistant)}: check it, fill any [gaps], then send` : 'Your draft reply') : 'Reply'}</label>
             <div class="reply-top">
               <textarea id="reply-body" placeholder="Reply${replyName ? ' to ' + escapeHtml(replyName) : ''}...">${escapeHtml(draft ? draft.body_text : '')}</textarea>
-              ${!draft && S.draftingThread !== threadId && (emails || []).some(e => e.direction === 'inbound') ? `<button type="button" class="secondary" id="reply-ai-btn" style="white-space:nowrap; font-size:12px; padding:6px 10px;" title="${escapeHtml(S.assistant)} writes a draft for you to check">Draft reply</button>` : ''}
+              ${!draft && typeof askForReplyDraft === 'function' && S.draftingThread !== threadId && (emails || []).some(e => e.direction === 'inbound') ? `<button type="button" class="secondary" id="reply-ai-btn" style="white-space:nowrap; font-size:12px; padding:6px 10px;" title="${escapeHtml(S.assistant)} writes a draft for you to check">Draft reply</button>` : ''}
             </div>
             <div class="reply-more">
               <div id="reply-attach" style="margin-top:8px;"></div>
@@ -1066,6 +1067,8 @@
       }));
       S.threadJobs = [];
       const replyPicker = S.replyPicker = emailLocalFilePicker(document.getElementById('reply-attach'));
+      // what is typed stays on this device until it is sent, saved or discarded (null: that file did not load)
+      const kept = typeof keepInboxReply === 'function' ? keepInboxReply({ me: S.me.id, threadId, card: replyCard, draft, files: () => replyPicker.files().length + replyPicker.refs().length }) : null;
       loadThreadTags(threadId);
       loadThreadLabels(thread);
       detailEl.querySelectorAll('.inbox-message:not(.folded)').forEach(mountOne);
@@ -1076,7 +1079,7 @@
         .then(() => { if (window.refreshChatBadge) refreshChatBadge(); }, () => {});
       if (!thread.is_read) { setRead(threadId, true).catch(() => {}).then(renderSide); }
 
-      const reload = async (keepOpen) => { await Promise.all([loadLabels(), loadDrafts()]); await renderSide(); await loadList(); if (keepOpen) openThread(threadId); };
+      const reload = async (keepOpen) => { await Promise.all([loadLabels(), loadDrafts()]); await renderSide(); await loadList(); if (keepOpen && S.activeThreadId === threadId) openThread(threadId); };
       document.getElementById('back-btn').addEventListener('click', leaveThread);
       document.getElementById('move-section').addEventListener('change', async (e) => {
         if (!e.target.value) return;
@@ -1098,59 +1101,22 @@
 
       const subject = thread.subject || '';
       document.getElementById('reply-save-btn').addEventListener('click', async () => {
-        const msg = document.getElementById('reply-msg');
+        const msg = document.getElementById('reply-msg'), text = document.getElementById('reply-body').value;
         try {
-          await act('save_draft', { draft_id: draft ? draft.id : undefined, mailbox_id: mb().id, thread_id: threadId, to: replyTo, subject: /^re:/i.test(subject) ? subject : 'Re: ' + subject, body: document.getElementById('reply-body').value });
+          const saved = await act('save_draft', { draft_id: draft ? draft.id : undefined, mailbox_id: mb().id, thread_id: threadId, to: replyTo, subject: /^re:/i.test(subject) ? subject : 'Re: ' + subject, body: text });
+          draft ||= { id: saved.draft_id }; // saved again or sent from here: the same draft
+          kept?.saved(text);
           msg.innerHTML = '<p class="subtitle" style="font-size:12px;">Draft saved' + (canMirror(mb()) ? ', also in Gmail.' : '.') + '</p>';
           await draftsChanged();
         } catch (err) { msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`; }
       });
-      // Draft reply (item 55): Postie only drafts by itself when an email asks for an answer;
-      // for anything else it drafts on request, in the background, and the box fills when ready
       const aiBtn = document.getElementById('reply-ai-btn');
-      if (aiBtn) aiBtn.addEventListener('click', async () => {
-        const msg = () => document.getElementById('reply-msg');
-        // what is in the reply box now (looked up each time: the card may be drawn again meanwhile)
-        const typed = () => {
-          const box = document.getElementById('reply-body'), p = S.replyPicker;
-          return (box ? box.value : '') + '|' + (p ? p.files().length + (p.refs ? p.refs().length : 0) : 0);
-        };
-        const atClick = typed();
-        if (atClick !== '|0' && !confirm('Replace what you have typed or attached with a draft from ' + S.assistant + '?')) return;
-        S.draftingThread = threadId;
-        aiBtn.disabled = true;
-        aiBtn.textContent = 'Drafting...';
-        msg().innerHTML = `<p class="subtitle" style="font-size:12px;">${escapeHtml(S.assistant)} is writing a draft. It takes about a minute and fills in here.</p>`;
-        try {
-          await act('draft_reply', { thread_id: threadId });
-          for (let i = 0; i < 30; i++) {
-            await new Promise(r => setTimeout(r, 3000));
-            if (S.activeThreadId !== threadId) return; // moved on: the draft waits in Drafts
-            const { data } = await supabaseClient.from('email_drafts').select('*').eq('thread_id', threadId).eq('status', 'draft').order('updated_at', { ascending: false }).limit(1);
-            if (!data || !data.length) continue;
-            S.draftingThread = null;
-            if (typed() === atClick) { reload(true); return; }
-            // typed or attached something meanwhile: never wipe it. Save and Send now update and
-            // close this draft, so it is never left open beside the reply.
-            draft = data[0];
-            msg().innerHTML = `<p class="subtitle" style="font-size:12px;">The draft is ready. <a href="#" id="reply-ai-use">Use it</a> (replaces what you have typed), or Save draft to keep yours in its place.</p>`;
-            document.getElementById('reply-ai-use').addEventListener('click', (e) => { e.preventDefault(); reload(true); });
-            document.getElementById('reply-ai-btn')?.remove();
-            return;
-          }
-          throw new Error(`${S.assistant} did not finish a draft. Try again, or write it yourself.`);
-        } catch (err) {
-          S.draftingThread = null;
-          if (S.activeThreadId !== threadId || !msg()) return;
-          msg().innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
-          const b = document.getElementById('reply-ai-btn');
-          if (b) { b.disabled = false; b.textContent = 'Draft reply'; }
-        }
-      });
+      if (aiBtn) aiBtn.addEventListener('click', () => askForReplyDraft({ S, act, threadId, kept, reload, onDraft: (d) => { draft = d; } }));
       const discard = document.getElementById('reply-discard-btn');
       if (discard) discard.addEventListener('click', async () => {
         if (!confirm('Discard this draft?')) return;
         await act('discard_draft', { draft_id: draft.id });
+        kept?.drop();
         reload(true);
       });
       document.getElementById('reply-send-btn').addEventListener('click', async () => {
@@ -1165,12 +1131,17 @@
         if (limit) { msg.innerHTML = `<div class="error-box">${escapeHtml(limit)}</div>`; return; }
         btn.disabled = true;
         btn.textContent = replyPicker.files().length ? 'Uploading...' : 'Sending...';
+        kept?.sending();
         try {
           const uploaded = await emailUploadFiles(replyPicker.files());
           btn.textContent = 'Sending...';
           await emailSendNow({ to: replyTo, subject, bodyText, replyToThreadId: threadId, draftId: draft ? draft.id : undefined, attachments: [...uploaded, ...refs].map(u => ({ bucket: u.bucket, path: u.path, name: u.name })) });
+          kept?.sent();
           reload(true);
         } catch (err) {
+          kept?.failed(err.message);
+          if (S.activeThreadId !== threadId) showToast(`Your reply to "${subject}" may not have gone. Open it to check.`, { error: true });
+          else if (!btn.isConnected) return openThread(threadId); // left and came back meanwhile
           msg.innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
           btn.disabled = false;
           btn.textContent = 'Send reply';
