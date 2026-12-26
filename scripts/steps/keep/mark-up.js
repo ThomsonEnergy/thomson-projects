@@ -1,5 +1,5 @@
 // Lasting check for Mark up (item 228): draw, pick a mark, move it, bin it, undo, leave without saving and find the
-// drawing again, then Done hands it over once and forgets the kept one. Uses a made-up picture, so it saves nothing.
+// drawing again, set the size with the slider (sample and picked mark), then Done hands it over once and forgets the kept one. Uses a made-up picture, so it saves nothing.
 module.exports = async (page, { base, shot }) => {
   const must = (ok, what) => { if (!ok) throw new Error(what); };
   await page.goto(`${base}/home.html`, { waitUntil: 'load' });
@@ -35,6 +35,41 @@ module.exports = async (page, { base, shot }) => {
   await page.click('[data-do="later"]');
   await open();
   await page.waitForSelector('#mk-canvas');
+  // Size: the slider shows a sample at the size the next mark comes out, and never puts it on the page.
+  const slide = (v, let_go = true) => page.evaluate(([v, done]) => { const s = document.querySelector('#mk-size'); s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); if (done) s.dispatchEvent(new Event('change', { bubbles: true })); }, [v, let_go]);
+  const marks = () => page.evaluate(() => JSON.parse(localStorage.getItem('teops-markup:smoke-test')).shapes);
+  const tall = () => page.evaluate(() => document.querySelector('.mu-sample canvas').offsetHeight);
+  await page.click('.mu-dock [data-tool="text"]');
+  await page.click('.mu-dock [data-do="look"]');
+  await slide(10);
+  const small = await tall();
+  await slide(60);
+  const big = await tall();
+  must(await page.isVisible('.mu-sample') && big > small * 2, `the sample should follow the slider: ${small}, ${big}`);
+  must((await marks()).length === 1, 'the sample should not be on the page');
+  await shot('mark-up-size');
+  await page.mouse.click(...at(0.6, 0.15));
+  must(!(await page.isVisible('.mu-sample')) && !(await page.isVisible('form.mu-ask')), 'a tap should only close the box');
+  await page.mouse.click(...at(0.6, 0.15));
+  await page.fill('#mk-ask', 'Cable');
+  await page.keyboard.press('Enter');
+  const words = (await marks())[1], k = c.width / 1600;
+  must(Math.abs(words.width * 7.4 * k - big) < 5, `the words should come out as tall as the sample: ${words.width * 7.4 * k}, ${big}`);
+  await page.click('.mu-pop [data-do="look"]');
+  must(!(await page.isVisible('.mu-sample')), 'a picked mark in view needs no sample');
+  const own = Number(await page.inputValue('#mk-size'));
+  await slide(own);
+  must(Math.abs((await marks())[1].width / words.width - 1) < 0.04, 'touching the slider should not make the mark jump');
+  const steady = (await marks())[1].width;
+  await slide(95, false); await slide(98, false);
+  must(!(await page.isVisible('.mu-pop')), 'nothing should cover the mark while it changes');
+  await shot('mark-up-size-picked');
+  await page.keyboard.press('Escape');
+  must((await marks())[1].width > words.width * 1.5, 'the slider should change the picked mark, and Escape mid slide keep it');
+  await page.click('#mk-undo');
+  must((await marks())[1].width === steady, 'one Undo should put the size back');
+  while ((await marks()).length > 1) await page.click('#mk-undo');
+  await page.click('.mu-dock [data-tool="box"]');
   await page.click('#mk-save');
   await page.waitForSelector('#mk-canvas', { state: 'detached' });
   const saved = await page.evaluate(() => window.markUpTest);
