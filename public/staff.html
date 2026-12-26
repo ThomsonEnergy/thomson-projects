@@ -11,7 +11,7 @@
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#12161c" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<link rel="stylesheet" href="/css/style.css?v=30" />
+<link rel="stylesheet" href="/css/style.css?v=32" />
 <link rel="stylesheet" href="/css/hr.css?v=4" />
 <script src="/js/vendor/supabase-2.js?v=1"></script>
 <style>
@@ -42,7 +42,7 @@
     <div id="content"><p class="subtitle">Loading...</p></div>
   </div>
 
-  <script src="/js/supabase-client.js?v=210"></script>
+  <script src="/js/supabase-client.js?v=215"></script>
   <script src="/js/theme.js?v=2"></script>
   <script src="/js/hr-templates.js?v=3"></script>
   <script src="/js/hr-shared.js?v=4"></script>
@@ -208,6 +208,7 @@
           </div>
         </div>
         <div class="settings-panel" id="panel-kpis">
+          <div id="signoff-record"></div><!-- js/signoff-record.js: item 182 -->
           <div class="card">
             <h2>At a glance</h2>
             <div id="kpi-stats" class="stat-tiles"><p class="subtitle">Loading...</p></div>
@@ -249,7 +250,7 @@
     // Details, rates, allowances, licences, employment terms, onboarding
     // re-issue and the contract (staff-editor.js). Admin only.
     function openEditor() {
-      const reload = async () => { await loadPerson(); renderShell(); refreshAll(); renderEmploymentDocs(); renderHrFiles(); renderPhotos(); loadSignedDocs(); };
+      const reload = async () => { await loadPerson(); renderShell(); showSignoffRecord(); refreshAll(); renderEmploymentDocs(); renderHrFiles(); renderPhotos(); loadSignedDocs(); };
       openStaffEditor(staffId, { onSaved: reload, onClosed: reload });
     }
 
@@ -363,6 +364,7 @@
               <dt>Xero Payroll</dt><dd>${escapeHtml(p.xero_payroll_status || '-')}</dd>
             </dl>
           </div>
+          <div class="card" style="margin:0;" id="regular-hours-card"></div>
           <div class="card" style="margin:0;">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
               <h2 style="margin:0;">Leave</h2>
@@ -396,6 +398,10 @@
         </div>
         </div>`;
       wireContractPdf(document.getElementById('panel-overview'));
+      // item 204: late starts and early finishes, grey on the Schedule every week (js/regular-hours.js)
+      loadJsOnce('/js/regular-hours.js?v=2', () => typeof RegularHours !== 'undefined')
+        .then(() => RegularHours.card(document.getElementById('regular-hours-card'), person, { canEdit: !selfView && person.active }))
+        .catch((err) => { document.getElementById('regular-hours-card').innerHTML = `<h2>Regular hours</h2><div class="error-box">${escapeHtml(friendlyError(err))}</div>`; });
       const leaveBtn = document.getElementById('leave-refresh-btn');
       if (leaveBtn) leaveBtn.addEventListener('click', () => refreshLeaveFromXero(leaveBtn, document.getElementById('leave-msg')));
       document.querySelectorAll('#panel-overview .lic-view').forEach(b => b.addEventListener('click', async () => {
@@ -612,6 +618,9 @@
     }
 
     // ---------- KPIs ----------
+    const showSignoffRecord = () => loadJsOnce('/js/signoff-record.js?v=1', () => !!window.signoffRecord)
+      .then(() => signoffRecord.card(document.getElementById('signoff-record'), personRef(), { manage: !selfView && staffId !== HR.me.id })).catch(() => {});
+
     async function loadKpiStats() {
       const el = document.getElementById('kpi-stats');
       const since90 = new Date(Date.now() - 90 * 86400000);
@@ -735,6 +744,7 @@
         if (!staffId) { content.innerHTML = '<div class="card"><p>No staff member selected. Open someone from the <a href="/team.html">Team</a> page.</p></div>'; return; }
         await Promise.all([loadPerson(), loadEmail()]);
         renderShell();
+        showSignoffRecord();
         await loadRecords();
         refreshAll();
         renderEmploymentDocs();

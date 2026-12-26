@@ -1,17 +1,12 @@
 // Earlier versions of a PDF on a job (item 231): look at one, or put it back. The database keeps the version before
 // each save by itself (project_document_versions), and putting one back keeps the version it replaces the same way,
-// so nothing is ever lost. Fetched by the PDF viewer (openPdfViewer in supabase-client.js) for a job's document.
+// so nothing is ever lost. Fetched by the PDF viewer (js/pdf-viewer.js) for a job's document.
 // Reads project_document_versions and project_documents; writes file_path, page_names and plan_summary on the document.
 
-// The viewer's Earlier versions button, put in its bar once there is one to show.
-async function pdfVersionsButton(overlay, doc, onPutBack) {
-  const bar = overlay.querySelector('#pv-zoom-out').parentElement;
-  const { data } = await supabaseClient.from('project_document_versions').select('id').eq('document_id', doc.id).limit(1);
-  if (!data || !data.length || !bar.isConnected) return;
-  const b = Object.assign(document.createElement('button'), { type: 'button', id: 'pv-versions', className: 'secondary', textContent: 'Earlier versions' });
-  b.style.padding = '6px 12px';
-  b.addEventListener('click', () => openPdfVersions(doc, onPutBack));
-  bar.before(b);
+// Has this document been saved over before?
+async function hasPdfVersions(id) {
+  const { data } = await supabaseClient.from('project_document_versions').select('id').eq('document_id', id).limit(1);
+  return !!(data && data.length);
 }
 
 // doc: { id, path (the file being shown), title }. onPutBack(path, title) runs once it is in place.
