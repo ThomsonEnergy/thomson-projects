@@ -76,7 +76,9 @@ exports.handler = async (event) => {
     }
     const ids = booked.assignment_ids || [];
     const dates = booked.dates || [];
-    const rows = dates.map((d) => ({ assignment_date: d, start_time: offer.start_time, end_time: offer.end_time }));
+    // a later day can start after a meeting (item 205): the client is told when the first person arrives
+    const { data: made } = await admin.from('schedule_assignments').select('assignment_date, start_time').in('id', ids).order('start_time');
+    const rows = dates.map((d) => ({ assignment_date: d, start_time: ((made || []).find((a) => a.assignment_date === d) || offer).start_time, end_time: offer.end_time }));
     const who = await E.whoOn(admin, project.id, dates);
     const phone = await E.companyPhone(admin);
 

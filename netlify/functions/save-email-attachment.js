@@ -3,7 +3,7 @@
 //   photos    -> site-photos/<job id>/<ts>-<name> + a project_photos row, label as the caption
 //   documents -> project-documents/documents/<job id>/<ts>-<name> + a project_documents row in the folder
 // The file comes straight from Gmail on the server, so there is no 4 MB limit as there is for
-// opening one in the browser. Pictures over 1 MB are squashed to 1920 px (the size compressImage()
+// opening one in the browser. Pictures over 1 MB are squashed to 2500 px (the image tools' limit, about the size compressImage()
 // makes in the browser) through Supabase's image tools. The attachment's entry in
 // emails.attachments gets saved_to [{ project_id, kind, id, at }] so the chip shows "On the job".
 // Called by js/email-job-files.js (job Emails tab and the Inbox). Any active staff member who can
@@ -29,14 +29,14 @@ const PHOTO_MIMES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'imag
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json = (statusCode, body) => ({ statusCode, body: JSON.stringify(body) });
 
-// The picture at 1920 px at most: put up for a moment under a temporary name, read back through
+// The picture at 2500 px at most: put up for a moment under a temporary name, read back through
 // the image tools, then removed. The original comes back if the image tools cannot do it.
 async function squashPhoto(admin, buf, mime, projectId) {
   const tmp = `${projectId}/tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   try {
     const { error: upErr } = await admin.storage.from('site-photos').upload(tmp, buf, { contentType: mime });
     if (upErr) return buf;
-    const { data, error } = await admin.storage.from('site-photos').download(tmp, { transform: { width: 1920, height: 1920, resize: 'contain', quality: 82, format: 'origin' } });
+    const { data, error } = await admin.storage.from('site-photos').download(tmp, { transform: { width: 2500, height: 2500, resize: 'contain', quality: 82, format: 'origin' } });
     const smaller = !error && data ? Buffer.from(await data.arrayBuffer()) : null;
     return smaller && smaller.length && smaller.length < buf.length ? smaller : buf;
   } catch (err) {

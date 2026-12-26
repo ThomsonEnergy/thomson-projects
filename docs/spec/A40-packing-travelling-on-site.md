@@ -10,6 +10,8 @@ Built 15 Dec 2026 (item 141, migration 20270115000000), live 16 Dec 2026. Every 
 
 **A tap or a pick (`switch_open_shift(p_activity, p_stage_id)`, one database function, all or nothing, runs as the caller).** Ends the open shift and starts the next on the same job at the same moment, with the new activity or the new stage (the piece that ended keeps what it had). The moment is rounded to the quarter hour like every punch; a change inside the quarter hour the shift started in only changes the open shift, so a mis-tap leaves no zero length shift. A shift with no stage yet (clocked in by Switch job) takes the stage as it is, nothing is cut. A shift that began on an earlier Sydney day is cut at each midnight, as clock-out does. The stage must be one of the job's own.
 
+**Several jobs at one site:** the list under these buttons and Hold to swap are A56.
+
 **Clock-out treats the pieces as one run (`shiftRunRows`, `beforeClockOutSave`, used by `openClockOutModal`).**
 - The unpaid break is asked at clock-out once a shift passes 6 hours and sits on one row, coming off that row's paid hours. The 6 hours now count from the first piece of the run (over midnight too), and the break is saved on the piece it started in when that piece can hold it, else the longest piece. An answer changed after a failed save in the same window takes the first one back off.
 - Earlier pieces with no stage (clocked in by Switch job, which asks for the stage at clock-out) take the stage picked at clock-out.

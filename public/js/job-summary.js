@@ -1,0 +1,103 @@
+// The Installer summary on the job page (item 197): what is and is not included, in plain words for
+// whoever is on site, in #installer-summary-card. Included is green, Not included red and Watch for amber,
+// with plain dots under them, so a green tick only ever means done on a checklist.
+//   drawInstallerSummary(project)    draws it; writes itself when the job has a scope of works and none yet
+// The text is written by AI (netlify/functions/generate-installer-summary.js) under the labels INCLUDED,
+// NOT INCLUDED / EXCLUDED and WATCH FOR. One without them shows as plain text, never blank. A long one shows
+// the first lines of Included, with Not included and Watch for whole, and Read it all.
+// Who calls it: js/job-quick-bar.js, for project.html. Writes projects.installer_summary through that
+// function. Needs supabase-client.js (requestInstallerSummary, logActivity).
+(function () {
+  const FIRST = 5; // lines of Included shown before Read it all
+  const PARTS = [
+    { key: 'yes', title: 'Included', of: /^(?:what'?s )?included?$/i },
+    { key: 'no', title: 'Not included', of: /^(?:(?:what'?s )?not included|excluded|exclusions?)(?: ?(?:\/|or|and) ?(?:excluded|exclusions?|not included))?$/i },
+    { key: 'watch', title: 'Watch for', of: /^watch(?: out)?(?: for)?$/i },
+  ];
+  const bare = (line) => line.replace(/^[\s#*_]+|[\s*_:]+$/g, '');
+  const BULLET = /^\s*(?:[-*\u2022\u2013]|\d+[.)])\s+/;
+
+  // null when it has no Included or Not included heading of its own
+  function partsOf(text) {
+    const parts = [];
+    let at = null;
+    for (const raw of String(text || '').split('\n')) {
+      if (!raw.trim()) continue;
+      // "NOT INCLUDED: patching" is a heading with its first line on it
+      const [, label, rest] = raw.match(/^([^:]*):?(.*)$/);
+      const head = !BULLET.test(raw) && PARTS.find((p) => p.of.test(bare(label)));
+      if (head) {
+        at = { ...head, lines: [] };
+        parts.push(at);
+        const more = bare(rest);
+        if (more) at.lines.push({ text: more });
+        continue;
+      }
+      if (!at) return null;
+      const bullet = BULLET.test(raw);
+      at.lines.push({ text: raw.replace(BULLET, '').replace(/\*\*/g, '').trim(), sub: !bullet, deep: bullet && /^\s{2,}/.test(raw) });
+    }
+    const full = parts.filter((p) => p.lines.length);
+    return full.some((p) => p.key !== 'watch') ? full : null;
+  }
+  function textHtml(text, all) {
+    const parts = partsOf(text);
+    if (!parts) return `<div class="is-plain" data-fold>${escapeHtml(text)}</div>`;
+    let more = 0;
+    const html = parts.map((p) => {
+      const cut = !all && p.key === 'yes' && p.lines.length > FIRST + 2;
+      if (cut) more += p.lines.length - FIRST;
+      const lines = cut ? p.lines.slice(0, FIRST) : p.lines;
+      return `<h3 class="is-${p.key}">${p.title}</h3><ul>${lines.map((l) => `<li class="${l.sub ? 'sub' : l.deep ? 'deep' : ''}">${escapeHtml(l.text)}</li>`).join('')}</ul>${cut ? '<button type="button" class="tk-link" data-is="all">Read it all</button>' : ''}`;
+    }).join('');
+    return html + (all ? '<button type="button" class="tk-link" data-is="less">Show less</button>' : '');
+  }
+
+  function drawInstallerSummary(project) {
+    const el = document.getElementById('installer-summary-card');
+    if (!el) return;
+    const scope = !!(project.sow_text && project.sow_text.trim());
+    let all = false;
+    el.innerHTML = `
+      <div class="jn-head"><h2>Installer summary</h2><button type="button" class="secondary" id="installer-summary-btn"></button></div>
+      <div id="installer-summary-text"></div>
+      <p class="is-when" id="installer-summary-stamp"></p>
+      <div id="installer-summary-msg"></div>`;
+    const btn = el.querySelector('#installer-summary-btn'), text = el.querySelector('#installer-summary-text');
+    const msg = el.querySelector('#installer-summary-msg'), stamp = el.querySelector('#installer-summary-stamp');
+    const show = () => {
+      const has = project.installer_summary;
+      btn.textContent = has ? 'Regenerate' : 'Generate summary';
+      btn.hidden = !scope && !has;
+      text.innerHTML = has ? textHtml(has, all) : `<p class="subtitle">${scope ? 'No summary written yet.' : 'No scope of works on this job yet, so there is nothing to summarise.'}</p>`;
+      stamp.textContent = has && project.installer_summary_generated_at ? `Written ${new Date(project.installer_summary_generated_at).toLocaleString('en-AU', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
+    };
+    text.addEventListener('click', (e) => { const b = e.target.closest('[data-is]'); if (b) { all = b.dataset.is === 'all'; show(); } });
+
+    async function write(quiet) { // quiet: by itself, when there is none yet
+      btn.disabled = true;
+      btn.textContent = 'Writing...';
+      msg.innerHTML = '';
+      if (!project.installer_summary) text.innerHTML = '<div class="te-shimmer"></div><div class="te-shimmer"></div>';
+      let failed = '';
+      try {
+        const data = await requestInstallerSummary(project.id, quiet ? { onlyIfStale: true } : { force: true });
+        if (!data.skipped) {
+          project.installer_summary = data.summary;
+          if (data.generated_at) project.installer_summary_generated_at = data.generated_at;
+          await logActivity('project', project.id, 'installer_summary_generated', 'Generated the installer job summary');
+        }
+      } catch (err) { failed = quiet ? 'Could not write the summary by itself. Press Generate summary to try again.' : friendlyError(err); }
+      btn.disabled = false;
+      show();
+      if (failed) msg.innerHTML = quiet ? `<p class="subtitle">${escapeHtml(failed)}</p>` : `<div class="error-box">${escapeHtml(failed)}</div>`;
+    }
+    btn.addEventListener('click', () => {
+      if (!scope) { msg.innerHTML = '<div class="error-box">This job has no scope of works to summarise yet (it comes from step 4 of the quote).</div>'; return; }
+      write(false);
+    });
+    show();
+    if (!project.installer_summary && scope) write(true);
+  }
+  window.drawInstallerSummary = drawInstallerSummary;
+})();

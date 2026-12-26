@@ -9,9 +9,17 @@
 // (their own token, so the database rules apply exactly as in the app: anyone
 // can make tasks, only admin / finance / sales can change the Schedule).
 
+const { randomUUID } = require('crypto');
 const { prepareOps, executeOps, OPS_TOOLS, OPS_TOOL_NAMES } = require('./ops-actions');
+const LongDay = require('../../../public/js/long-day-check.js'); // the 12 hour question, the same one the pages ask
 
 const TASK_TYPES = ['prejob', 'onsite', 'handover', 'quote'];
+// What the model is told about them, in both tools that take one ('quote' is for the quote pages only)
+const TASK_TYPE_INPUT = {
+  type: 'string', enum: ['prejob', 'onsite', 'handover'],
+  description: 'Which list on the job it goes on. onsite: work to do at the job, and gear to bring ("bring the long ladder", "grab the shed key"): the app picks the gear out of it for the crew\'s Before you leave list by itself, nothing can be put on that list directly. handover: paperwork at the end. prejob: office work before the job, and any task with no job (used when left out).',
+};
+const MAX_SUBTASKS = 30; // the same as the Add task screen's sorting (_shared/job-task-sort.js)
 const BLOCK_KINDS = ['job', 'site_visit', 'quoting', 'admin', 'maintenance', 'tafe', 'training', 'meeting', 'other'];
 // unavailable: grey "Not available" time on the Schedule (item 145). Sparky reads it but cannot book it (not in BLOCK_KINDS).
 const KIND_LABEL = { job: 'on the job', site_visit: 'for a site visit', quoting: 'quoting', admin: 'office / admin', office: 'office / admin', maintenance: 'maintenance', tafe: 'TAFE', training: 'training', meeting: 'a meeting', other: 'other', unavailable: 'not available' };
@@ -56,6 +64,7 @@ function prefillLink(form, data) {
 }
 const QUOTE_TEMPLATES = { new_build: 'New Build', solar: 'Solar Proposal', quick_estimate: 'Quick Estimate', renovation: 'Renovation', service_work: 'Electrical work' };
 const clip = (v, n) => (v === undefined || v === null || v === '' ? undefined : String(v).trim().slice(0, n));
+const textLines = (v) => [].concat(v || []).map((s) => (typeof s === 'string' ? s.trim() : '')).filter(Boolean);
 const jobLabel = (p) => (p.job_number ? `J${p.job_number}` : p.quote_number ? `Q${p.quote_number}` : '') + (p.name ? ` - ${p.name}` : '');
 
 // ---------- lookups ----------
@@ -109,7 +118,12 @@ async function bookingsOn(client, staffId, date, exceptId) {
     .eq('staff_id', staffId).eq('assignment_date', date);
   return (data || []).filter(a => a.id !== exceptId);
 }
-const overlaps = (a, b) => hhmm(a.start_time) < hhmm(b.end_time) && hhmm(b.start_time) < hhmm(a.end_time);
+// a: what they already have, b: the new booking. Grey "Not available" time that is a late start covers
+// everything before it, an early finish everything after it (scheduleAwayOverlaps in the browser).
+const overlaps = (a, b) => {
+  const away = a.block_type === 'unavailable';
+  return ((away && hhmm(a.start_time) <= '07:00') || hhmm(a.start_time) < hhmm(b.end_time)) && ((away && hhmm(a.end_time) >= '15:30') || hhmm(b.start_time) < hhmm(a.end_time));
+};
 const describeBooking = (a) => `${hhmm(a.start_time)}-${hhmm(a.end_time)} ${a.projects ? jobLabel(a.projects) : a.block_type === 'unavailable' ? `not available${a.note ? ` (${a.note})` : ''}` : (a.note || KIND_LABEL[a.block_type] || 'booking')}`;
 
 // ---------- prepare: check + describe one action (no changes made) ----------
@@ -126,7 +140,10 @@ async function prepare(client, type, input, ctx = {}) {
       const recurrence = input.recurrence || null;
       if (recurrence && !['daily', 'weekly', 'monthly'].includes(recurrence)) return { ok: false, error: 'recurrence must be daily, weekly or monthly.' };
       if (recurrence && !input.due_date) return { ok: false, error: 'A repeating task needs a first due date to count forward from.' };
-      const taskType = input.task_type && TASK_TYPES.includes(input.task_type) ? input.task_type : 'prejob';
+      const steps = textLines(input.steps); // its subtasks
+      const taskType = TASK_TYPES.includes(input.task_type) ? input.task_type : 'prejob';
+      if (steps.length > MAX_SUBTASKS) return { ok: false, error: `Keep it to ${MAX_SUBTASKS} steps on one task.` };
+      if (steps.some(t => t.length > 200)) return { ok: false, error: 'Keep each step under 200 characters.' };
       let assignee = null;
       if (input.assignee_id || input.assignee_name) { assignee = await resolveStaff(client, { id: input.assignee_id, name: input.assignee_name }, 'assignee'); if (assignee.error) return { ok: false, error: assignee.error }; }
       let project = null;
@@ -134,9 +151,10 @@ async function prepare(client, type, input, ctx = {}) {
       if (recurrence) warnings.push(`It repeats ${recurrence}: the next one is created when this one is ticked off.`);
       return {
         ok: true, type,
-        edit_link: prefillLink('task', { description, assignee_id: assignee && assignee.id, project_id: project && project.id, project_label: project && jobLabel(project), due_date: input.due_date || undefined, recurrence: recurrence || undefined, task_type: taskType }),
-        params: { description, assignee_id: assignee && assignee.id, assignee_name: assignee && assignee.name, project_id: project && project.id, due_date: input.due_date || null, recurrence, task_type: taskType },
-        summary: `Create the task "${description}"${assignee ? ` for ${assignee.name}` : ' (unassigned, anyone can pick it up)'}${project ? ` on ${jobLabel(project)}` : ''}${input.due_date ? `, due ${fmtDay(input.due_date)}` : ''}${recurrence ? `, repeating ${recurrence}` : ''}`,
+        // the Add task screen cannot be opened with subtasks filled in, so there is no link that would drop them
+        edit_link: steps.length ? undefined : prefillLink('task', { description, assignee_id: assignee && assignee.id, project_id: project && project.id, project_label: project && jobLabel(project), due_date: input.due_date || undefined, recurrence: recurrence || undefined, task_type: taskType }),
+        params: { description, assignee_id: assignee && assignee.id, assignee_name: assignee && assignee.name, project_id: project && project.id, due_date: input.due_date || null, recurrence, task_type: taskType, steps },
+        summary: `Create the task "${description}"${assignee ? ` for ${assignee.name}` : ' (unassigned, anyone can pick it up)'}${project ? ` on ${jobLabel(project)}` : ''}${input.due_date ? `, due ${fmtDay(input.due_date)}` : ''}${recurrence ? `, repeating ${recurrence}` : ''}${steps.length ? `. Steps: ${steps.join('; ')}` : ''}`,
         warnings,
       };
     }
@@ -162,7 +180,11 @@ async function prepare(client, type, input, ctx = {}) {
       if (!isTime(start) || !isTime(end) || start >= end) return { ok: false, error: 'start_time and end_time must be like 07:00 and 15:30, with the end after the start.' };
       let project = null;
       if (input.project_id || input.job) { const r = await resolveJob(client, { id: input.project_id, text: input.job }); if (r.error) return { ok: false, error: r.error }; project = r.project; }
-      const kind = input.kind && BLOCK_KINDS.includes(input.kind) ? input.kind : (project ? 'job' : 'admin');
+      let kind = input.kind && BLOCK_KINDS.includes(input.kind) ? input.kind : (project ? 'job' : null);
+      if (!kind) { // an apprentice's time with no job is Maintenance to begin with, not Admin (item 205)
+        const { data: groups } = await client.rpc('staff_groups');
+        kind = ((groups || []).find(g => g.staff_id === staff.id) || { start_kind: 'admin' }).start_kind;
+      }
       if ((kind === 'job' || kind === 'site_visit') && !project) return { ok: false, error: `A ${kind === 'job' ? 'job booking' : 'site visit'} needs a job. Which job?` };
       if (kind === 'job' && project) {
         const { data: blockers } = await client.from('job_tasks').select('description').eq('project_id', project.id).eq('required_before_scheduling', true).eq('completed', false);
@@ -170,6 +192,9 @@ async function prepare(client, type, input, ctx = {}) {
       }
       const clash = (await bookingsOn(client, staff.id, input.date)).filter(a => overlaps(a, { start_time: start, end_time: end }));
       if (clash.length) warnings.push(`${staff.name} already has: ${clash.map(describeBooking).join('; ')} at that time.`);
+      // a job over a meeting starts when the meeting finishes (item 205): said, so the start can be changed
+      const first = project && clash.find(a => !a.projects && !['unavailable', 'tafe'].includes(a.block_type) && hhmm(a.start_time) <= start && hhmm(a.end_time) < end);
+      if (first) warnings.push(`A job normally starts after it, at ${hhmm(first.end_time)}.`);
       const note = input.note ? String(input.note).trim().slice(0, 200) : null;
       return {
         ok: true, type,
@@ -249,6 +274,14 @@ async function prepare(client, type, input, ctx = {}) {
       const worked = spanMins - breakMins;
       if (forSomeoneElse) warnings.push(`This goes straight onto ${who.name}'s timesheet. Only admin and finance can add time for other people.`);
       if (category === 'job') warnings.push('No stage is set on it. Choose one in Timesheets if the hours should count against a stage.');
+      // over 12 hours for the day, with what is already on it (item 200): the card asks, Confirm is the yes
+      const added = [{ clock_in: startUtc.toISOString(), clock_out: endUtc.toISOString() }];
+      const { data: nearby } = await LongDay.nearby(client, who.id, added);
+      const longDay = LongDay.find(nearby, added);
+      if (longDay) {
+        const { title, times } = LongDay.words(longDay, 'Australia/Sydney');
+        warnings.push(`${title}${forSomeoneElse ? ` for ${who.name}` : ''}, ${times}. Is that right?`);
+      }
       const note = input.note ? String(input.note).trim().slice(0, 150) : null;
       return {
         ok: true, type,
@@ -301,7 +334,7 @@ async function execute(client, userId, type, params) {
   if (type === 'prefill_form') return { ok: false, error: 'That one is opened as a form, not run.' };
   let again;
   if (type === 'book_staff') again = { staff_id: input.staff_id, project_id: input.project_id, date: input.date, start_time: input.start_time, end_time: input.end_time, kind: input.kind, note: input.note };
-  else if (type === 'create_task') again = { description: input.description, assignee_id: input.assignee_id, project_id: input.project_id, due_date: input.due_date, recurrence: input.recurrence, task_type: input.task_type };
+  else if (type === 'create_task') again = { description: input.description, assignee_id: input.assignee_id, project_id: input.project_id, due_date: input.due_date, recurrence: input.recurrence, task_type: input.task_type, steps: input.steps };
   else if (type === 'update_task') {
     again = { task_id: input.task_id };
     if ('description' in input) again.description = input.description;
@@ -327,12 +360,17 @@ async function execute(client, userId, type, params) {
   };
 
   if (type === 'create_task') {
-    const { error } = await client.from('job_tasks').insert({
-      project_id: p.project_id || null, description: p.description, task_type: p.task_type, assigned_to_user_id: p.assignee_id || null,
-      due_date: p.due_date || null, recurrence: p.recurrence || null, created_by: userId,
+    // The same rows js/task-panel.js saves: the task and its subtasks in one insert, all or nothing.
+    const now = Date.now();
+    const row = (i, fields) => ({
+      id: randomUUID(), project_id: p.project_id || null, parent_task_id: null, assigned_to_user_id: null, due_date: null, recurrence: null, sort_order: null,
+      created_by: userId, created_at: new Date(now + i).toISOString(), ...fields,
     });
+    const top = row(0, { description: p.description, task_type: p.task_type, assigned_to_user_id: p.assignee_id || null, due_date: p.due_date || null, recurrence: p.recurrence || null });
+    const under = p.steps.map((description, i) => row(i + 1, { parent_task_id: top.id, description, task_type: p.task_type, sort_order: i + 1 }));
+    const { error } = await client.from('job_tasks').insert([top, ...under]);
     if (error) return { ok: false, error: permissionMessage(error) };
-    await logActivity(p.project_id, 'task_added', `Task added: ${p.description}${p.assignee_name ? ` (assigned to ${p.assignee_name})` : ''}`);
+    await logActivity(p.project_id, 'task_added', `Task added: ${p.description}${under.length ? ` (${under.length} subtask${under.length === 1 ? '' : 's'})` : ''}${p.assignee_name ? ` (assigned to ${p.assignee_name})` : ''}`);
     return { ok: true, message: `Done. Task created${p.assignee_name ? ` for ${p.assignee_name}` : ''}.` };
   }
 
@@ -388,12 +426,13 @@ const PROPOSE_NOTE = ' This only PROPOSES the change: the person sees a summary 
 const ACTION_TOOLS = [
   {
     name: 'create_task',
-    description: 'Propose creating a task (e.g. "take the bins out" for Casey every Wednesday). Optional assignee, job and due date; set recurrence for repeating chores (the first due_date must be the first occurrence).' + PROPOSE_NOTE,
+    description: 'Propose creating a task (e.g. "take the bins out" for Casey every Wednesday). Optional assignee, job and due date; set recurrence for repeating chores (the first due_date must be the first occurrence). For a job, task_type says which list it goes on: work and things to bring are onsite. It can have steps under it, saved as its subtasks.' + PROPOSE_NOTE,
     input_schema: { type: 'object', properties: {
       description: { type: 'string' }, assignee_name: { type: 'string', description: 'Staff member name, e.g. "Casey".' },
       job: { type: 'string', description: 'Job or quote number (e.g. 7004, J7004, Q1002) or words from its name/client. Leave out for an office / general task.' },
       due_date: { type: 'string', description: 'YYYY-MM-DD' }, recurrence: { type: 'string', enum: ['daily', 'weekly', 'monthly'] },
-      task_type: { type: 'string', enum: ['prejob', 'onsite', 'handover'] },
+      task_type: TASK_TYPE_INPUT,
+      steps: { type: 'array', items: { type: 'string' }, description: 'Short steps of this task to tick off one by one, and things to bring for it, one each, only when the person gave them.' },
     }, required: ['description'] },
   },
   {
@@ -440,7 +479,7 @@ const ACTION_TOOLS = [
       client_name: { type: 'string' }, client_email: { type: 'string' }, client_phone: { type: 'string' }, client_address: { type: 'string' },
       notes: { type: 'string', description: 'new_quote: internal notes.' }, scope_brief: { type: 'string', description: 'new_quote: a short description of the work, used to draft the scope of works.' },
       description: { type: 'string', description: 'task: what needs doing.' }, assignee_name: { type: 'string' }, job: { type: 'string', description: 'task / timesheet: job number or words from its name/client.' },
-      due_date: { type: 'string' }, recurrence: { type: 'string', enum: ['daily', 'weekly', 'monthly'] }, task_type: { type: 'string', enum: ['prejob', 'onsite', 'handover'] },
+      due_date: { type: 'string' }, recurrence: { type: 'string', enum: ['daily', 'weekly', 'monthly'] }, task_type: TASK_TYPE_INPUT,
       date: { type: 'string', description: 'timesheet: YYYY-MM-DD' }, start_time: { type: 'string' }, end_time: { type: 'string' },
       category: { type: 'string', enum: TIME_CATEGORIES }, unpaid_break_minutes: { type: 'number' }, break_start: { type: 'string' },
     }, required: ['form'] },
