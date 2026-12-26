@@ -1,5 +1,11 @@
 // POST /api/create-credit-note
-// Body: { invoiceId, reason, refund, refundReference, claims: [{ costCentreId, labourAmount, materialAmount, stcAmount }] }
+// Body: { invoiceId, reason, refund, refundReference, claims: [{ costCentreId, labourAmount, materialAmount, stcAmount }],
+//         lines?: [{ invoiceLineId, quantity? }] }
+//   lines (item 174): the invoice's material lines this credit note is for (Pick items on the form, and
+//   Credit and move on a PO, js/po-send.js). Their dollars are worked out here from what the invoice
+//   billed (_credit_lines_priced, migration 20270304000000), never taken from the page, and go into the
+//   stage's Materials figure; the items are remembered in credit_note_lines, which is what lets a PO
+//   item billed on this invoice move to another job. With lines, claims can be left out.
 // Records a credit note against an already-raised invoice - reduces what's
 // still owed on it (account credit, the default) or, if refund is true,
 // just notes that money was actually sent back to the client outside
@@ -17,9 +23,12 @@
 // Xero" action).
 
 const { requireFinanceRole } = require('./_shared/require-finance-role');
-const { creditNoteTotalIncGst } = require('./_shared/build-xero-credit-note-payload');
+const { creditNoteTotalIncGst, itemText } = require('./_shared/build-xero-credit-note-payload');
 const { logInvoiceEvent, moneyText } = require('./_shared/invoice-events');
 const { stepOff } = require('./_shared/lead-rewards');
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
@@ -36,20 +45,46 @@ exports.handler = async (event) => {
   // amounts, which the Xero push rejects, and no stage amount changed for a note that is not there). Bug review M16.
   const undo = { creditNoteId: null, added: [] };
   try {
-    const { invoiceId, reason, refund, refundReference, claims } = JSON.parse(event.body || '{}');
-    if (!invoiceId || !Array.isArray(claims) || !claims.length) {
-      return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'invoiceId and at least one claim are required' }) };
+    const { invoiceId, reason, refund, refundReference, claims, lines } = JSON.parse(event.body || '{}');
+    // each invoice line once, however many times the page sent it
+    const namedLines = (Array.isArray(lines) ? lines : []).filter((l, i, all) => l && UUID.test(l.invoiceLineId || '')
+      && all.findIndex(x => x && x.invoiceLineId === l.invoiceLineId) === i);
+    if (!UUID.test(invoiceId || '') || (!(Array.isArray(claims) && claims.length) && !namedLines.length)) {
+      return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'invoiceId and at least one claim or line are required' }) };
     }
 
-    const claimRows = claims
+    // Named items: priced by the database from the invoice's own lines, capped at what each stage still has billed.
+    let lineRows = [];
+    if (namedLines.length) {
+      const { data: priced, error: pricedErr } = await supabaseAdmin.rpc('_credit_lines_priced', {
+        p_invoice: invoiceId,
+        p_lines: namedLines.map(l => ({ invoice_line_id: l.invoiceLineId, quantity: Number(l.quantity) > 0 ? Number(l.quantity) : null })),
+      });
+      if (pricedErr) return { statusCode: 400, body: JSON.stringify({ ok: false, error: pricedErr.message }) };
+      lineRows = (priced || []).filter(r => Number(r.amount) > 0);
+      if (!lineRows.length) {
+        return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'Those items are already credited on this invoice.' }) };
+      }
+    }
+    const lineMaterials = r2(lineRows.reduce((s, r) => s + Number(r.amount), 0));
+
+    const claimRows = (Array.isArray(claims) ? claims : [])
       .map(c => ({
         cost_centre_id: c.costCentreId,
         labour_amount: Number(c.labourAmount) || 0,
         material_amount: Number(c.materialAmount) || 0,
         stc_amount: Number(c.stcAmount) || 0,
         bstc_amount: Number(c.bstcAmount) || 0,
-      }))
-      .filter(c => c.cost_centre_id && (c.labour_amount + c.material_amount + c.stc_amount + c.bstc_amount) > 0);
+      }));
+    lineRows.forEach((r) => {
+      let row = claimRows.find(c => c.cost_centre_id === r.cost_centre_id);
+      if (!row) claimRows.push(row = { cost_centre_id: r.cost_centre_id, labour_amount: 0, material_amount: 0, stc_amount: 0, bstc_amount: 0 });
+      row.material_amount = r2(row.material_amount + Number(r.amount));
+    });
+    for (let i = claimRows.length - 1; i >= 0; i--) {
+      const c = claimRows[i];
+      if (!c.cost_centre_id || !((c.labour_amount + c.material_amount + c.stc_amount + c.bstc_amount) > 0)) claimRows.splice(i, 1);
+    }
     if (!claimRows.length) {
       return { statusCode: 400, body: JSON.stringify({ ok: false, error: 'At least one stage needs a non-zero credit amount' }) };
     }
@@ -157,6 +192,12 @@ exports.handler = async (event) => {
       .from('credit_note_claims')
       .insert(claimRows.map(c => ({ ...c, credit_note_id: insertedCreditNote.id })));
     if (claimsErr) throw claimsErr;
+    if (lineRows.length) {
+      const { error: linesErr } = await supabaseAdmin
+        .from('credit_note_lines')
+        .insert(lineRows.map(r => ({ credit_note_id: insertedCreditNote.id, invoice_line_item_id: r.invoice_line_item_id, cost_centre_id: r.cost_centre_id, description: r.description, quantity: r.quantity, amount: r.amount })));
+      if (linesErr) throw linesErr;
+    }
 
     // Taken off each stage in one database step, so a credit note raised beside a progress claim can not
     // lose either side's change.
@@ -170,16 +211,16 @@ exports.handler = async (event) => {
     undo.creditNoteId = null; // done: nothing to take back from here on
     await logInvoiceEvent(supabaseAdmin, {
       invoiceId, kind: 'credit_note', actorId: user.id,
-      detail: `${moneyText(creditTotal)} inc GST${refund ? ', refunded' : ', left as account credit'}${reason ? `: ${String(reason).trim()}` : ''}`,
+      detail: `${moneyText(creditTotal)} inc GST${refund ? ', refunded' : ', left as account credit'}${lineRows.length ? `, for ${lineRows.map(itemText).join(', ')}` : ''}${reason ? `: ${String(reason).trim()}` : ''}`,
     });
 
-    return { statusCode: 200, body: JSON.stringify({ ok: true, creditNoteId: insertedCreditNote.id }) };
+    return { statusCode: 200, body: JSON.stringify({ ok: true, creditNoteId: insertedCreditNote.id, creditTotal, materials: lineMaterials }) };
   } catch (err) {
     console.error('create-credit-note error:', err.message);
     if (undo.creditNoteId) {
       try {
         for (const a of undo.added) await supabaseAdmin.rpc('add_invoiced_amount', { p_centre_id: a.centreId, p_amount: a.amount });
-        await supabaseAdmin.from('credit_note_claims').delete().eq('credit_note_id', undo.creditNoteId);
+        await supabaseAdmin.from('credit_note_claims').delete().eq('credit_note_id', undo.creditNoteId); // its named lines go with the note (cascade)
         await supabaseAdmin.from('credit_notes').delete().eq('id', undo.creditNoteId);
       } catch (undoErr) {
         console.error('create-credit-note: could not take back the part-made credit note', undo.creditNoteId, undoErr.message);
