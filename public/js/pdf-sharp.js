@@ -8,7 +8,6 @@
 function sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked) {
   const MOST = 12e6; // pixels in one drawing: an iPhone gives up on a canvas over 16.7 million
   let sharp = null, task = null, timer = null, turn = 0;
-  holder.style.position = 'relative';
 
   // Safari on an iPhone is slow to give a canvas's memory back, so it is emptied first.
   const drop = (c) => { if (c) { c.width = c.height = 0; c.remove(); } };
