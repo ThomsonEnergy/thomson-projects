@@ -1,6 +1,7 @@
 // The Mark up editor, for a photo or a PDF page. Fetched the first time something is marked up (openPhotoMarkup in
 // supabase-client.js). The page fills the screen: cross, Undo and Done at the top, the tools in one row at the
-// bottom, colour, thickness and fill behind one button (css/mark-up.css has the look, and a phone on its side).
+// bottom, colour, size and fill behind one button (css/mark-up.css has the look, and a phone on its side). The size is
+// a slider, with a sample on the page at the size it will come out; with a mark picked, that mark changes instead.
 //
 // A drag draws. A tap on a mark picks it: drag it, pull a corner, or bin it. Text is typed at the top and shows on
 // the page as it is typed. A round magnifier shows what is under the finger. Two fingers zoom and move the page.
@@ -36,16 +37,19 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   const W = Math.round(bitmap.width * fitted);
   const H = Math.round(bitmap.height * fitted);
   const COLOURS = { '#ef4444': 'Red', '#facc15': 'Yellow', '#22c55e': 'Green', '#3b82f6': 'Blue', '#ffffff': 'White', '#000000': 'Black' };
-  const SIZES = [1, 2, 3.5];
-  const SYMBOL_SIZES = [1, 1.5, 2.2];
+  // How thick, as a share of the thinnest there used to be. Each step of the slider is the same step to the eye.
+  const [THIN, THICK] = [0.6, 8];
+  const thickAt = (v) => THIN * (THICK / THIN) ** (v / 100);
+  const slideAt = (thick) => Math.min(100, Math.max(0, 100 * Math.log(thick / THIN) / Math.log(THICK / THIN)));
   const FILLS = ['Outline', 'Solid', 'See through'];
   const WORDS = ['Move here', 'Not in scope', 'Confirm with client', 'Existing', 'New'];
   const $ = (sel) => overlay.querySelector(sel);
 
-  // The last colour, thickness and fill are remembered on this phone.
-  let pen = { colour: '#ef4444', size: 1, fill: 0 };
-  try { pen = { ...pen, ...JSON.parse(localStorage.getItem('teops-markup-pen') || '{}') }; } catch { /* the usual one */ }
-  if (!COLOURS[pen.colour] || !SIZES[pen.size] || !FILLS[pen.fill]) pen = { colour: '#ef4444', size: 1, fill: 0 };
+  // The last colour, size and fill are remembered on this phone. `size` is the old small, medium or large.
+  const usual = { colour: '#ef4444', thick: 2, fill: 0 };
+  let pen = usual;
+  try { const was = JSON.parse(localStorage.getItem('teops-markup-pen') || '{}'); pen = { colour: was.colour, thick: was.thick || [1, 2, 3.5][was.size], fill: was.fill }; } catch { /* the usual one */ }
+  if (!COLOURS[pen.colour] || !(pen.thick >= THIN && pen.thick <= THICK) || !FILLS[pen.fill]) pen = usual;
   const DRAWS = ['pen', 'arrow', 'box', 'scale', 'measure']; // tools drawn with a drag
   let tool = 'pen';
 
@@ -71,6 +75,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   let dragging = null;    // { shape, x0, y0, orig, before } while a mark is moved
   let resizing = null;    // { shape, orig, handle, anchor, handleOrig, before } while a corner is pulled
   let selected = null;    // the picked mark
+  let sizing = null;      // the drawings as they were, while the slider changes the picked mark
   let asking = null;      // the question at the top: { onDone, onCancel, onInput }
   let cableDraft = null;  // a cable path being tapped out, point by point
   let gridMode = 0;       // 0 off, 1 fine, 2 medium, 3 coarse: symbols and points snap to it
@@ -110,12 +115,12 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     </div>
     <div class="mu-dock">
       ${toolBtn('pen', 'Pen', PENCIL)}${toolBtn('arrow', 'Arrow', '<path d="M5 19L19 5M10 5h9v9"/>')}${toolBtn('box', 'Box', '<rect x="4" y="6" width="16" height="12" rx="1"/>')}${toolBtn('text', 'Text', '<path d="M5 6h14M12 6v13"/>')}
-      <button type="button" class="mu-tool" data-do="look" aria-label="Colour, thickness and fill"><b class="mu-dot"></b><span id="mk-look"></span></button>
+      <button type="button" class="mu-tool" data-do="look" aria-label="Colour, size and fill"><b class="mu-dot"></b><span id="mk-look"></span></button>
       ${plan ? `<button type="button" class="mu-tool" id="mk-plan-btn" data-do="plan">${icon('<circle cx="12" cy="12" r="8"/><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>')}<span>Plan</span></button>` : ''}
     </div>
     <div class="mu-tray" id="mk-look-tray" hidden>
       <div class="mu-row">${Object.entries(COLOURS).map(([c, name]) => `<button type="button" class="mu-colour" data-colour="${c}" aria-label="${name}" style="background:${c};"></button>`).join('')}</div>
-      <div class="mu-row">${[5, 9, 15].map((px, i) => `<button type="button" class="mu-pick" data-size="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><b style="width:${px}px; height:${px}px;"></b></button>`).join('')}</div>
+      <div class="mu-row mu-size"><b style="width:4px; height:4px;"></b><span><i></i><input type="range" id="mk-size" min="0" max="100" step="1" aria-label="Size" /></span><b style="width:18px; height:18px;"></b></div>
       <div class="mu-row">${FILLS.map((f, i) => `<button type="button" class="mu-pick wide fill" data-fill="${i}">${f}</button>`).join('')}</div>
     </div>
     ${plan ? `
@@ -132,10 +137,11 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
       <div class="mu-row"><strong>Pick a symbol</strong><button type="button" data-do="symbols" style="height:40px; padding:0 16px;">Close</button></div>
       <div class="mu-symbols-grid">${ELECTRICAL_SYMBOLS.map((sy) => `<button type="button" data-symbol="${sy.id}" title="${sy.name}"><canvas width="96" height="96" data-id="${sy.id}"></canvas>${sy.name}</button>`).join('')}</div>
     </div>` : ''}
-    <div class="mu-pop" hidden><button type="button" class="mu-icon mu-bin" data-do="bin" aria-label="Delete this mark">${icon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 20)}</button><button type="button" class="mu-icon" data-do="edit" aria-label="Change the words">${icon(PENCIL, 20)}</button><button type="button" class="mu-icon" data-do="look" aria-label="Colour and thickness"><b class="mu-dot"></b></button></div>
+    <div class="mu-pop" hidden><button type="button" class="mu-icon mu-bin" data-do="bin" aria-label="Delete this mark">${icon('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 20)}</button><button type="button" class="mu-icon" data-do="edit" aria-label="Change the words">${icon(PENCIL, 20)}</button><button type="button" class="mu-icon" data-do="look" aria-label="Colour and size"><b class="mu-dot"></b></button></div>
     <form class="mu-ask" hidden><label for="mk-ask"></label><div class="mu-ask-line"><input id="mk-ask" autocomplete="off" enterkeyhint="done" /><button class="mu-main">OK</button></div><div class="mu-chips"></div></form>
     <div class="mu-ask" id="mk-leave" hidden><label>Keep this drawing?</label><div class="mu-row"><button type="button" class="mu-pick wide" data-do="throw" style="color:#fca5a5;">Throw it away</button>${canKeep ? '<button type="button" class="mu-pick wide" data-do="later">Finish later</button>' : ''}<button type="button" class="mu-main" data-do="save" style="flex:1 1 100%; justify-content:center;">Done, save it</button></div></div>
     <canvas class="mu-lens" hidden></canvas>
+    <div class="mu-sample" hidden><canvas></canvas><small>Actual size</small></div>
     <div class="mu-msg" role="status"></div>`;
 
   const canvas = $('#mk-canvas');
@@ -162,11 +168,14 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   // The picture sits under the drawings at its full size, and a PDF page is drawn again as it is zoomed.
   if (extra.page) sharpPdf(extra.page.pdf, extra.page.number, zoomHolder, under);
 
-  const baseWidth = () => Math.max(3, W / 300) * SIZES[pen.size];
+  const baseWidth = () => Math.max(3, W / 300) * pen.thick;
   // Zoomed in, the pen, arrow, box and text come out finer, so one small label can be circled. The plan tools
   // (cables, measuring, symbols) stay one size over the whole page. Handles and tap areas follow the same way.
   const finer = () => 1 / Math.sqrt(zoom);
-  const symbolSide = () => Math.max(22, W / 45) * SYMBOL_SIZES[pen.size];
+  const symbolSide = () => Math.max(22, W / 45) * pen.thick ** 0.6;
+  // The same the other way round: where the slider sits for a mark already on the page.
+  const PLAN_LINES = ['cable', 'measure', 'scale'];
+  const thickOf = (s) => (s.type === 'symbol' ? (s.side / Math.max(22, W / 45)) ** (1 / 0.6) : s.width / Math.max(3, W / 300) / (PLAN_LINES.includes(s.type) ? 1 : finer()));
   const ppm = () => (plan ? scalePxPerMetre(shapes) : null);
   // Grid spacing in canvas pixels: real-world steps once a scale is set
   // (25 cm / 50 cm / 1 m), otherwise fixed fractions of the page width.
@@ -301,21 +310,23 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   }
   const isLineShape = (s) => s.type === 'arrow' || s.type === 'measure' || s.type === 'scale';
   // Resize handles: both ends of a line/arrow/measure/scale, otherwise the
-  // four corners of the shape (TL, TR, BR, BL).
-  function handlePoints(s) {
-    if (isLineShape(s)) return [[s.x1, s.y1], [s.x2, s.y2]];
-    const b = shapeBounds(s, false);
-    return [[b.x1, b.y1], [b.x2, b.y1], [b.x2, b.y2], [b.x1, b.y2]];
+  // four corners of its frame (TL, TR, BR, BL).
+  const corners = (b) => [[b.x1, b.y1], [b.x2, b.y1], [b.x2, b.y2], [b.x1, b.y2]];
+  // The frame round a picked mark: far enough out that its handles never cover a small one.
+  function frameOf(s) {
+    const b = shapeBounds(s, false), out = (s.width || 4) * 0.8 + 9 * W / canvas.offsetWidth;
+    return { x1: b.x1 - out, y1: b.y1 - out, x2: b.x2 + out, y2: b.y2 + out };
   }
+  const handlePoints = (s) => (isLineShape(s) ? [[s.x1, s.y1], [s.x2, s.y2]] : corners(frameOf(s)));
   // Dragging a corner scales the shape about the opposite corner (a box just
   // takes the new corner; lines move the end that was grabbed).
   function applyResize(p) {
-    const { shape: sh, orig, handle, anchor, handleOrig } = resizing;
+    const { shape: sh, orig, handle, anchor, corner, handleOrig } = resizing;
     if (isLineShape(sh)) {
       if (handle === 0) { sh.x1 = p[0]; sh.y1 = p[1]; } else { sh.x2 = p[0]; sh.y2 = p[1]; }
       return;
     }
-    if (sh.type === 'box') { sh.x1 = anchor[0]; sh.y1 = anchor[1]; sh.x2 = p[0]; sh.y2 = p[1]; return; }
+    if (sh.type === 'box') { sh.x1 = anchor[0]; sh.y1 = anchor[1]; sh.x2 = p[0] - handleOrig[0] + corner[0]; sh.y2 = p[1] - handleOrig[1] + corner[1]; return; }
     const d0 = Math.hypot(handleOrig[0] - anchor[0], handleOrig[1] - anchor[1]) || 1;
     const f = Math.max(0.1, Math.hypot(p[0] - anchor[0], p[1] - anchor[1]) / d0);
     const sc = (v, a) => a + (v - a) * f;
@@ -375,6 +386,35 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     to.clearRect(0, 0, vw, vh);
     drawOn(to, c.width * dpr / W, (c.left - left) * dpr, (c.top - top) * dpr, drawAll);
     placePop();
+    drawSample();
+  }
+  // While the size slider is open: what will be drawn next, at the size it will come out, over the page and never on
+  // it. A picked mark shows its own size, so it gets a sample only when the box with the slider covers it.
+  function drawSample() {
+    const el = $('.mu-sample'), tray = $('#mk-look-tray'), bar = $('.mu-top'), k = canvas.offsetWidth / W;
+    el.hidden = tray.hidden || (selected && canvas.getBoundingClientRect().top + shapeBounds(selected, false).y2 * k < tray.offsetTop);
+    view.style.opacity = el.hidden ? '' : 0.25; // so it is not mixed up with the marks already there
+    if (el.hidden) return;
+    const top = bar.offsetHeight > bar.offsetWidth ? 8 : bar.offsetTop + bar.offsetHeight + 8; // on its side the bar is at the edge
+    const wide = tray.offsetWidth, tall = Math.max(40, tray.offsetTop - top - 34);
+    el.style.cssText = `left:${tray.offsetLeft}px; top:${top}px; width:${wide}px; height:${tray.offsetTop - top - 8}px;`;
+    let s = selected && JSON.parse(JSON.stringify(selected));
+    if (!s) {
+      const u = 1 / k, type = tool === 'measure' ? 'scale' : tool; // a line of the same length on the screen at any zoom
+      s = { type, colour: tool === 'scale' ? '#0ea5e9' : pen.colour, width: baseWidth() * (PLAN_LINES.includes(tool) ? 1 : finer()), x1: 0, y1: 0, x2: 130 * u, y2: type === 'box' ? 70 * u : 0 };
+      if (type === 'pen') s.points = Array.from({ length: 41 }, (_, i) => [i * 4 * u, Math.sin(i / 5) * 18 * u]);
+      if (type === 'cable') s.points = [[0, 0], [65 * u, 24 * u], [130 * u, 0]];
+      if (type === 'box') s.fill = pen.fill;
+      if (type === 'scale') s.metres = 5;
+      if (type === 'symbol') Object.assign(s, { symbolId: currentSymbol, side: symbolSide() });
+      if (type === 'text') { s.text = WORDS[0]; if (shapeBounds(s, false).x2 * k > wide - 16) s.text = 'Aa'; }
+    }
+    const b = shapeBounds(s, false), out = s.type === 'schedule' ? 0 : s.width * ({ arrow: 2.4, scale: 7, measure: 7, cable: 7 }[s.type] || 0.7) + 1;
+    const w = Math.min(wide, (b.x2 - b.x1 + out * 2) * k), h = Math.min(tall, (b.y2 - b.y1 + out * 2) * k), dpr = window.devicePixelRatio || 1;
+    const to = el.firstChild;
+    to.width = Math.ceil(w * dpr); to.height = Math.ceil(h * dpr);
+    to.style.cssText = `width:${w}px; height:${h}px;`;
+    drawOn(to.getContext('2d'), k * dpr, w * dpr / 2 - (b.x1 + b.x2) / 2 * k * dpr, h * dpr / 2 - (b.y1 + b.y2) / 2 * k * dpr, () => drawShape(s));
   }
   function drawAll() {
     const g = gridPx();
@@ -390,8 +430,8 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     shapes.forEach(drawShape);
     if (current) drawShape(current);
     if (cableDraft) drawShape(cableDraft);
-    if (selected) {
-      const b = shapeBounds(selected);
+    if (selected && !sizing) { // nothing over it while its size is being judged
+      const b = frameOf(selected);
       const hs = 11 * W / canvas.offsetWidth; // 11 px on the screen, however far in
       ctx.save();
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = Math.max(2, W / 600) * finer(); ctx.setLineDash([8 * finer(), 6 * finer()]);
@@ -410,10 +450,11 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     overlay.querySelectorAll('.mu-dock [data-tool], #mk-plan-tray [data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === tool));
     const look = selected || { colour: pen.colour };
     overlay.querySelectorAll('.mu-dot').forEach((d) => { d.style.background = d.closest('.mu-pop') ? look.colour : pen.colour; });
-    $('#mk-look').textContent = `${COLOURS[pen.colour]}, ${['S', 'M', 'L'][pen.size]}`;
+    $('#mk-look').textContent = COLOURS[pen.colour];
     overlay.querySelectorAll('[data-colour]').forEach((b) => b.classList.toggle('on', b.dataset.colour === look.colour));
-    overlay.querySelectorAll('[data-size]').forEach((b) => b.classList.toggle('on', Number(b.dataset.size) === pen.size));
-    overlay.querySelectorAll('[data-fill]').forEach((b) => { b.hidden = selected ? selected.type !== 'box' : false; b.classList.toggle('on', Number(b.dataset.fill) === (selected && selected.type === 'box' ? selected.fill || 0 : pen.fill)); });
+    $('.mu-size').hidden = !!selected && selected.type === 'schedule'; // the schedule is sized by its corners
+    if (!sizing) showSize(slideAt(selected ? thickOf(selected) : pen.thick));
+    overlay.querySelectorAll('[data-fill]').forEach((b) => { b.hidden = (selected ? selected.type : tool) !== 'box'; b.classList.toggle('on', Number(b.dataset.fill) === (selected && selected.type === 'box' ? selected.fill || 0 : pen.fill)); });
     $('#mk-undo').disabled = !history.length && !cableDraft;
     if (!plan) return;
     const planTool = ['symbol', 'cable', 'measure', 'scale'].includes(tool);
@@ -427,6 +468,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     overlay.querySelectorAll('[data-symbol]').forEach((b) => b.classList.toggle('on', b.dataset.symbol === currentSymbol));
     if (!$('#mk-plan-tray').hidden) updateCounts();
   }
+  function showSize(v) { $('#mk-size').value = v; $('#mk-size').parentElement.style.setProperty('--at', `${v}%`); }
   function updateCounts() {
     const sum = summariseMarkup(shapes);
     const parts = ELECTRICAL_SYMBOLS.filter((sy) => sum.symbols[sy.id]).map((sy) => `${sy.name} x${sum.symbols[sy.id]}`);
@@ -446,7 +488,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
   }
   // The picked mark's bin, words and colour, just above it (or under it at the top of the screen).
   function placePop() {
-    pop.hidden = !selected || !!dragging || !!resizing || !!asking;
+    pop.hidden = !selected || !!dragging || !!resizing || !!sizing || !!asking;
     if (pop.hidden) return;
     pop.querySelector('[data-do="edit"]').hidden = !['text', 'symbol', 'scale'].includes(selected.type);
     pop.querySelector('[data-do="look"]').hidden = selected.type === 'scale';
@@ -573,23 +615,44 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     if (t === 'symbol') $('.mu-symbols').hidden = false;
     refresh(); redraw();
   }
-  // Colour, thickness and fill: for the picked mark when there is one, and for what is drawn next.
+  // Colour, size and fill: for the picked mark when there is one, and for what is drawn next.
+  const rememberPen = () => { try { localStorage.setItem('teops-markup-pen', JSON.stringify(pen)); } catch { /* not remembered */ } };
   function setLook(next) {
     pen = { ...pen, ...next };
-    try { localStorage.setItem('teops-markup-pen', JSON.stringify(pen)); } catch { /* not remembered */ }
+    rememberPen();
     const sh = selected;
     if (sh) change(() => {
       if ('colour' in next) sh.colour = next.colour;
       if ('fill' in next && sh.type === 'box') sh.fill = next.fill;
-      if ('size' in next) {
-        if (sh.type === 'symbol') { const side = symbolSide(), d = (sh.side - side) / 2; sh.x1 += d; sh.y1 += d; sh.side = side; sh.width = Math.max(1.5, side * 0.06); }
-        else if (sh.type !== 'schedule') sh.width = baseWidth() * (['cable', 'measure', 'scale'].includes(sh.type) ? 1 : finer());
-      }
     });
-    if ('fill' in next && !sh) tool = 'box';
     shutTrays();
     refresh(); redraw();
   }
+  // The slider. A picked mark grows from its middle, and the whole slide is one Undo.
+  $('#mk-size').addEventListener('input', (e) => {
+    const v = Number(e.target.value), sh = selected;
+    pen = { ...pen, thick: thickAt(v) };
+    showSize(v);
+    if (sh) {
+      if (!sizing) sizing = snapshot();
+      if (sh.type === 'symbol') { const side = symbolSide(), d = (sh.side - side) / 2; sh.x1 += d; sh.y1 += d; sh.side = side; sh.width = Math.max(1.5, side * 0.06); }
+      else {
+        const a = shapeBounds(sh, false);
+        sh.width = baseWidth() * (PLAN_LINES.includes(sh.type) ? 1 : finer());
+        const b = shapeBounds(sh, false);
+        if (sh.type === 'text') moveShape(sh, (a.x1 + a.x2 - b.x1 - b.x2) / 2, (a.y1 + a.y2 - b.y1 - b.y2) / 2);
+      }
+    }
+    redraw();
+  });
+  $('#mk-size').addEventListener('change', (e) => {
+    const before = sizing;
+    sizing = null;
+    rememberPen();
+    if (before) changed(before);
+    e.target.blur(); // so Delete and undo on a keyboard go to the drawing again
+    redraw();
+  });
 
   if (plan) {
     overlay.querySelectorAll('.mu-symbols canvas').forEach((cv) => drawSymbolCanvas(cv.getContext('2d'), cv.dataset.id, 8, 8, 80, '#000000', 4));
@@ -679,7 +742,8 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     e.preventDefault(); // the box being typed in keeps the keyboard until answer() lets it go
     if (asking) { if (!asking.needed || $('#mk-ask').value.trim()) answer(true); return; } // the length of the scale is needed: the line waits for it
     const open = overlay.querySelector('.mu-tray:not([hidden]), .mu-symbols:not([hidden]), #mk-leave:not([hidden])');
-    if (open) { shutTrays(); refresh(); return; }
+    const looking = open && open.id === 'mk-look-tray'; // after choosing a size a drag draws straight away, a tap only closes the box
+    if (open) { shutTrays(); refresh(); redraw(); if (!looking) return; }
     const [x, y] = pos(e);
     canvas.setPointerCapture(e.pointerId);
     if (selected) {
@@ -687,10 +751,10 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
       const orig = JSON.parse(JSON.stringify(selected)), before = snapshot();
       const near = hs.map(([hx, hy]) => Math.hypot(x - hx, y - hy)), idx = near.indexOf(Math.min(...near));
       const mid = shapeBounds(selected), centre = Math.hypot(x - (mid.x1 + mid.x2) / 2, y - (mid.y1 + mid.y2) / 2); // the middle of a small mark moves it
-      if (near[idx] <= reach && near[idx] < centre) { resizing = { shape: selected, orig, before, handle: idx, anchor: isLineShape(selected) ? null : hs[(idx + 2) % 4], handleOrig: hs[idx] }; return; }
+      if (near[idx] <= reach && near[idx] < centre) { const own = corners(shapeBounds(selected, false)); resizing = { shape: selected, orig, before, handle: idx, anchor: own[(idx + 2) % 4], corner: own[idx], handleOrig: hs[idx] }; return; }
       if (shapeHit(selected, x, y)) { dragging = { shape: selected, x0: x, y0: y, orig, before }; return; }
     }
-    press = { x, y, cx: e.clientX, cy: e.clientY, moved: false };
+    press = { x, y, cx: e.clientX, cy: e.clientY, moved: false, looking };
     if (tool === 'symbol' || tool === 'cable') showLens(e);
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -754,6 +818,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     if (held) { changed(held.before); refresh(); redraw(); return; }
     if (!was) return;
     if (!mark) {
+      if (was.looking && !was.moved) return;
       if (was.moved && tool === 'symbol') placeSymbol(was.x, was.y);
       else if (!was.moved || tool === 'cable') tap(was.x, was.y);
       refresh(); redraw();
@@ -843,7 +908,6 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     if (d.do) actions[d.do]();
     else if (d.tool) setTool(d.tool);
     else if (d.colour) setLook({ colour: d.colour });
-    else if (d.size) setLook({ size: Number(d.size) });
     else if (d.fill) setLook({ fill: Number(d.fill) });
     else if (d.symbol) { currentSymbol = d.symbol; shutTrays(); refresh(); }
     else if (d.word) { $('#mk-ask').value = d.word; answer(true); }
@@ -853,7 +917,7 @@ async function drawOnPhoto(url, onSave, initialShapes = null, extra = {}) {
     if (e.key === 'Escape') {
       e.preventDefault();
       if (asking) answer(false);
-      else if (overlay.querySelector('.mu-tray:not([hidden]), .mu-symbols:not([hidden]), #mk-leave:not([hidden])')) { shutTrays(); refresh(); }
+      else if (overlay.querySelector('.mu-tray:not([hidden]), .mu-symbols:not([hidden]), #mk-leave:not([hidden])')) { shutTrays(); refresh(); redraw(); }
       else if (cableDraft || selected) { cableDraft = selected = null; refresh(); redraw(); }
       else leave();
       return;

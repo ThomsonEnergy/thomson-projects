@@ -527,7 +527,7 @@ function loadCssOnce(href) {
     document.head.appendChild(l);
   });
 }
-const markUpFiles = (src, isLoaded) => Promise.all([loadCssOnce('/css/mark-up.css?v=1'), loadJsOnce(src, isLoaded)]);
+const markUpFiles = (src, isLoaded) => Promise.all([loadCssOnce('/css/mark-up.css?v=2'), loadJsOnce(src, isLoaded)]);
 // The one PDF viewer: quotes, invoices, documents and signed papers (js/pdf-viewer.js, fetched when it is first used).
 // opts: { projectId (can be marked up, the copy goes on this job), folder, onSaved, bucket, startPage }
 async function openPdfViewer(...args) {
@@ -954,7 +954,7 @@ function openPhotoLightbox(urls, startIndex = 0, opts = null) {
 
 // Mark up a photo or a PDF page: the editor is its own file, js/photo-markup.js, fetched when it is first used.
 async function openPhotoMarkup(...args) {
-  try { await markUpFiles('/js/photo-markup.js?v=2', () => typeof drawOnPhoto === 'function'); }
+  try { await markUpFiles('/js/photo-markup.js?v=3', () => typeof drawOnPhoto === 'function'); }
   catch { showToast('Mark up could not open. Check your signal and try again.', { error: true }); return; }
   await drawOnPhoto(...args);
 }
