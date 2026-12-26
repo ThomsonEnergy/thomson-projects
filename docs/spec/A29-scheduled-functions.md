@@ -13,3 +13,4 @@
 | sync-overheads-nightly | daily |
 | remind-client-bookings | 20:05 and 21:05 UTC, works only at 7am Sydney (bookings within 3 days with the client not told, A34) |
 | remind-leads | 20:20 and 21:20 UTC, works only at 7am Sydney (leads still new after 48 hours, call requests past their time, Priority emails waiting a working day on working days, A28) |
+| remind-before-leaving | every 15 minutes, 4am to 7pm Sydney (once a day each, half an hour before the first booked start, when something on Before you leave is not packed, A53) |

@@ -1,0 +1,55 @@
+{
+  "note": "Made-up crews and reports (no real client is in this folder). Each case is the reports two or more people wrote on one job and day. used lines are [quantity, name, place]. doubles lists what the reader must find: drop and keep are line codes (R1L1 is report 1, line 1), either way round is accepted when either is true, sure is what it must say. no_doubles means it must find none. work_once are words the combined work done must hold exactly once.",
+  "cases": [
+    {
+      "id": "i-and-we",
+      "reports": [
+        { "who": "Sam", "work_done": "I ran 20 m of 6mm to the shed.", "used": [[20, "6mm 2C+E orange circular 100m", "Van 1"]] },
+        { "who": "Alex", "work_done": "We ran 20 m of 6mm to the shed and fitted 2 RCBOs in the sub board.", "used": [[20, "6mm 2C+E orange circular 100m", "Van 1"], [2, "RCBO 20A 1P+N 30mA Hager", "Van 1"]] }
+      ],
+      "doubles": [{ "drop": "R1L1", "keep": "R2L1", "sure": true }],
+      "work_once": ["shed"]
+    },
+    {
+      "id": "i-and-i",
+      "reports": [
+        { "who": "Sam", "work_done": "I fitted 2 double GPOs in the kitchen.", "used": [[2, "Double GPO 10A Clipsal", "Van 1"]] },
+        { "who": "Alex", "work_done": "I fitted 2 double GPOs in the garage and a 20A RCBO.", "used": [[2, "Double GPO 10A Clipsal", "Van 2"], [1, "RCBO 20A 1P+N 30mA Hager", "Van 2"]] }
+      ],
+      "no_doubles": true
+    },
+    {
+      "id": "we-and-we",
+      "reports": [
+        { "who": "Sam", "work_done": "We replaced the 35A isolator at the inverter. Tested.", "used": [[1, "35A rotary isolator", "Van 1"]] },
+        { "who": "Alex", "work_done": "We swapped the isolator on the inverter and tested it.", "used": [[1, "35A rotary isolator", "Van 1"]] }
+      ],
+      "doubles": [{ "drop": "R2L1", "keep": "R1L1", "sure": true, "either": true }],
+      "work_once": ["isolator"]
+    },
+    {
+      "id": "bare-lists",
+      "reports": [
+        { "who": "Sam", "work_done": "Ran conduit along the back wall.", "used": [[8, "25mm HD conduit 4m length", "Warehouse"]] },
+        { "who": "Alex", "work_done": "Conduit along back wall, pulled 2.5mm through.", "used": [[8, "25mm HD conduit 4m length", "Warehouse"], [30, "2.5mm TPS twin and earth 100m", "Van 2"]] }
+      ],
+      "doubles": [{ "drop": "R1L1", "keep": "R2L1", "sure": false, "either": true }]
+    },
+    {
+      "id": "we-covers-less",
+      "reports": [
+        { "who": "Sam", "work_done": "I fitted 2 RCBOs.", "used": [[2, "RCBO 20A 1P+N 30mA Hager", "Van 1"]] },
+        { "who": "Alex", "work_done": "We fitted 3 RCBOs in the main board.", "used": [[3, "RCBO 20A 1P+N 30mA Hager", "Van 1"]] }
+      ],
+      "doubles": [{ "drop": "R1L1", "keep": "R2L1", "sure": true }]
+    },
+    {
+      "id": "different-work",
+      "reports": [
+        { "who": "Sam", "work_done": "I ran 15 m of 2.5mm for the new kitchen circuit.", "used": [[15, "2.5mm TPS twin and earth 100m", "Van 1"]] },
+        { "who": "Alex", "work_done": "I mounted the inverter and ran 10 m of 6mm to the switchboard.", "used": [[10, "6mm 2C+E orange circular 100m", "Van 2"]] }
+      ],
+      "no_doubles": true
+    }
+  ]
+}

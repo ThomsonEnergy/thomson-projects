@@ -14,3 +14,7 @@ A case holds the input as the agent would see it (names and private details remo
 Runners are written per agent because each one's inputs differ (an email thread, a chat message, a PDF). Until an agent has a runner, its `cases.json` is still the list a chat checks by hand after a change, and the PR says so.
 
 Sets today: `postie/` (filing and labels: 6 cases, the GCW dispute emails that were right and the 4 that were wrong on 27 Oct 2026, plus one topic label; `run.js` runs the code checks anywhere and the model cases with `ANTHROPIC_API_KEY` set).
+
+`sort-job-task/` (the Add task screen, items 201 and 217): 13 things a person might say, sorted into a task, its subtasks and things to bring. The code checks run anywhere, the model cases with `ANTHROPIC_API_KEY` set.
+
+`job-pack/` (Before you leave, item 217): 78 checklist lines, most of them real ones from the crew's lists, and what to pack from each. Asked 40 at a time, as the function does. A wrong extra is worse than a miss, so those are counted at the end.
