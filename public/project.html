@@ -60,7 +60,7 @@
   <script src="/js/task-core.js?v=5"></script>
   <script src="/js/job-ccew.js?v=1"></script>
   <script src="/js/job-tasks.js?v=4"></script>
-  <script src="/js/job-quick-bar.js?v=11"></script>
+  <script src="/js/job-quick-bar.js?v=12"></script>
   <script src="/js/share-with-client.js?v=2"></script>
   <script src="/js/rate-cards.js?v=2"></script>
   <script src="/js/stage-order.js?v=2"></script>
@@ -3784,10 +3784,10 @@
               ${project.proposal_template !== 'direct_job' && !isStepQuote ? `
               <div class="card">
                 <h2>Client quote link</h2>
-                <p class="subtitle" style="margin-bottom:10px;">Share this link with the client, or email them the quote directly.</p>
+                <p class="subtitle" style="margin-bottom:10px;">The client sees the quote at this link.</p>
                 <input readonly value="${quoteUrl}" style="margin-bottom:10px;" onclick="this.select()" />
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <button type="button" class="secondary" id="email-quote-btn">Email quote to client</button>
+                  ${pricingVisible ? '<button type="button" class="secondary" id="email-quote-btn">Email quote to client</button>' : ''}
                   ${project.quote_pdf_path ? `<button type="button" class="secondary" id="view-quote-pdf-btn">View PDF</button>` : ''}
                   <button type="button" class="secondary" id="generate-quote-pdf-btn" style="${project.quote_pdf_path ? 'font-size:12px; padding:6px 10px;' : ''}">${project.quote_pdf_path ? 'Regenerate' : 'Generate PDF'}</button>
                   ${project.quote_pdf_generated_at ? `<span class="subtitle" style="font-size:11px;">Generated ${new Date(project.quote_pdf_generated_at).toLocaleString('en-AU')}</span>` : ''}

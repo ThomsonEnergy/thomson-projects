@@ -5,8 +5,10 @@
 // The text is written by AI (netlify/functions/generate-installer-summary.js) under the labels INCLUDED,
 // NOT INCLUDED / EXCLUDED and WATCH FOR. One without them shows as plain text, never blank. A long one shows
 // the first lines of Included, with Not included and Watch for whole, and Read it all.
+// Beside Regenerate, View client quote (item 232) opens the exact PDF the client has, prices included, for the
+// crew as well as the office. A job with no quote shows it crossed out.
 // Who calls it: js/job-quick-bar.js, for project.html. Writes projects.installer_summary through that
-// function. Needs supabase-client.js (requestInstallerSummary, logActivity).
+// function. Needs supabase-client.js (requestInstallerSummary, logActivity, generateClientPdf, openPdfViewer).
 (function () {
   const FIRST = 5; // lines of Included shown before Read it all
   const PARTS = [
@@ -53,18 +55,61 @@
     return html + (all ? '<button type="button" class="tk-link" data-is="less">Show less</button>' : '');
   }
 
+  // The job's own PDF (made again when a variation is signed), else the one on the quote it came from, else
+  // that quote's PDF is made now. Read on the tap, so a page left open never shows an old one.
+  async function clientQuotePdf(project, making) {
+    const read = async () => {
+      const { data, error } = await supabaseClient.from('projects').select('id, quote_pdf_path').in('id', [project.id, project.source_quote_id].filter(Boolean));
+      if (error) throw error;
+      const pathOf = (id) => (data.find((row) => row.id === id) || {}).quote_pdf_path;
+      return pathOf(project.id) || pathOf(project.source_quote_id);
+    };
+    const there = await read();
+    if (there) return there;
+    await making();
+    await generateClientPdf('quote', project.source_quote_id || project.id);
+    const made = await read();
+    if (!made) throw new Error('The quote PDF could not be made. Try again in a moment.');
+    return made;
+  }
+
   function drawInstallerSummary(project) {
     const el = document.getElementById('installer-summary-card');
     if (!el) return;
     const scope = !!(project.sow_text && project.sow_text.trim());
     let all = false;
     el.innerHTML = `
-      <div class="jn-head"><h2>Installer summary</h2><button type="button" class="secondary" id="installer-summary-btn"></button></div>
+      <div class="jn-head"><h2>Installer summary</h2><div class="is-btns">
+        <button type="button" class="secondary" id="client-quote-btn" aria-label="View client quote">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h5"/></svg><span class="is-long">View client quote</span><span class="is-short">Quote</span></button>
+        <button type="button" class="secondary" id="installer-summary-btn"></button></div></div>
       <div id="installer-summary-text"></div>
       <p class="is-when" id="installer-summary-stamp"></p>
       <div id="installer-summary-msg"></div>`;
     const btn = el.querySelector('#installer-summary-btn'), text = el.querySelector('#installer-summary-text');
     const msg = el.querySelector('#installer-summary-msg'), stamp = el.querySelector('#installer-summary-stamp');
+    const quoteBtn = el.querySelector('#client-quote-btn');
+    if (!project.source_quote_id && !project.quote_pdf_path) {
+      quoteBtn.disabled = true;
+      quoteBtn.title = 'No quote on this job';
+      quoteBtn.setAttribute('aria-label', 'No quote on this job');
+    }
+    quoteBtn.addEventListener('click', async () => {
+      msg.innerHTML = '';
+      quoteBtn.disabled = true;
+      let bar = null;
+      try {
+        const path = await clientQuotePdf(project, async () => {
+          await loadJsOnce('/js/motion.js?v=5', () => typeof btnProgress === 'function').catch(() => {});
+          if (typeof btnProgress === 'function') { bar = btnProgress(quoteBtn); bar.step('Making', 0.6); }
+          msg.innerHTML = '<p class="subtitle">Making the quote PDF, about 15 seconds.</p>';
+        });
+        msg.innerHTML = '';
+        await openPdfViewer(path, `${project.name} - Quote`, { projectId: project.id, folder: 'Marked up' });
+      } catch (err) { msg.innerHTML = `<div class="error-box">${escapeHtml(friendlyError(err))}</div>`; }
+      if (bar) bar.fail(); // puts the button back as it was
+      quoteBtn.disabled = false;
+    });
     const show = () => {
       const has = project.installer_summary;
       btn.textContent = has ? 'Regenerate' : 'Generate summary';
