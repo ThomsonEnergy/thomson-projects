@@ -227,5 +227,6 @@
 "230": {"files":["public/js/pdf-viewer.js"]},
 "231": {"files":["public/js/pdf-versions.js","public/js/supabase-client.js","20270223200000_document_versions.sql"]},
 "232": {"files":["public/js/job-summary.js","public/css/job-tiles.css","public/js/job-quick-bar.js","public/project.html"],"size":"0.5 to 1 hour, one PR."},
-"233": {"files":["netlify/functions/bill-variations.js","netlify/functions/delete-variation.js","netlify/functions/create-variation.js","public/js/variations-worksheet.js"]}
+"233": {"files":["netlify/functions/bill-variations.js","netlify/functions/delete-variation.js","netlify/functions/create-variation.js","public/js/variations-worksheet.js"]},
+"234": {"files":["public/my-day.html","public/share-licences.html","public/js/licence-share.js","netlify/functions/get-licence-share.js"],"size":"Large, 4 to 6 hours over 2 PRs (part C first, then D). Part A is an hour of the crew's own time, no build."}
 }
