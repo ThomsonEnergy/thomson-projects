@@ -255,6 +255,8 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
 .vs-time .vc-date { width: 140px; } .vs-time .vc-who { width: 170px; } .vs-table .vc-hours { width: 84px; }
 .vs-table .vc-qty { width: 78px; } .vs-table .vc-cost, .vs-table .vc-sell, .vs-time .vc-rate { width: 96px; } .vs-table .vc-markup { width: 66px; } .vs-table .vc-amt { width: 104px; }
 .vs-table .vc-x { width: 44px; text-align: right; }
+.vs-mats .vc-note, .vs-lines .vc-note { width: 170px; }
+.vs-table input.vs-own { border-color: var(--accent); } /* a rate or cost typed for this variation */
 .vs-lines .vc-type { width: 104px; } .vs-lines .vc-rate { width: 190px; text-align: left; }
 .vs-table .vs-x { width: 32px; min-height: 30px; padding: 0; justify-content: center; font-size: 17px; line-height: 1; }
 .vs-table .subtitle { margin: 0; font-size: 12px; }
@@ -308,7 +310,7 @@ button.fold-btn { background: none; border: 0; box-shadow: none; padding: 4px 0;
   .vs-table .vc-x { order: 1; flex: 0 0 40px; }
   .vs-table .vs-x { width: 40px; min-height: 40px; }
   .vs-time .vc-date, .vs-time .vc-who { flex: 1 1 calc(50% - 26px); }
-  .vs-time .vc-note { order: 2; flex: 1 1 100%; }
+  .vs-table .vc-note { order: 2; flex: 1 1 100%; }
   .vs-time :is(.vc-hours, .vc-rate, .vc-amt) { order: 1; }
   .vs-table .vc-item { order: -1; flex: 1 1 100%; }
   .vs-lines .vc-type { order: -2; flex: 1 1 calc(100% - 46px); }

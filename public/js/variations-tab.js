@@ -73,7 +73,7 @@
     if (extend) { url.searchParams.delete('extend'); history.replaceState(history.state, '', url); } // once: not again when the page draws again
     try {
       await Promise.all([
-        loadJsOnce('/js/variations-worksheet.js?v=1', () => window.variationWorksheet),
+        loadJsOnce('/js/variations-worksheet.js?v=3', () => window.variationWorksheet),
         loadJsOnce('/js/motion.js?v=4', () => typeof growFrom === 'function'),
         loadJsOnce('/js/hold-confirm.js?v=1', () => typeof holdToConfirm === 'function'),
         load(),
@@ -293,12 +293,18 @@
           me2.dirty = false;
           me2.error = '';
           showStatus();
-          try { await save(); everSaved = true; } catch (err) {
+          try {
+            await save();
+            everSaved = true;
+            // a "no" from the server that put the old figure back has been said: the next save clears it from the bar
+            savers.forEach((x) => { if (x.settled) Object.assign(x, { settled: false, error: '' }); });
+          } catch (err) {
             if (me2.dropped) return true;
             // settled: the server has said no, and the old words are back. What was typed meanwhile goes
             // next; either way this save did not happen, so nothing that waits on it goes ahead.
             if (err.settled && me2.dirty) continue;
             if (!err.settled) me2.dirty = true;
+            me2.settled = !!err.settled;
             me2.error = friendlyError(err);
             return false;
           }
@@ -340,6 +346,7 @@
       unsaved: () => !!s.waiting() || savers.some(x => x.dirty || x.running),
       errorText: () => savers.find(x => x.error)?.error || 'no answer yet',
       refresh() { [...parts, s.bar].forEach(p => p?.refresh()); },
+      priceNow: () => readPrices(row.id), // the server's figures again, after a saved rate, cost or markup
       // time or materials changed: the list line now, the amounts as soon as the server has priced them
       workChanged() {
         drawRow(row);
@@ -487,17 +494,20 @@
 
     // An approved one: its stage takes the new price in one step on the server, then the whole job loads again.
     // Its lines go only when they were changed: changed words alone leave the price as the client signed it.
-    const linesNow = () => JSON.stringify([s.lines.payload(), s.lines.markup()]);
-    const before = approved && pricing ? linesNow() : '';
+    // A line's note is the office's own: it is saved on the line where it sits and never prices anything again.
+    const notesNow = () => s.lines.payload().map(l => l.note || '');
+    const linesNow = () => JSON.stringify([s.lines.payload().map(({ note, ...l }) => l), s.lines.markup()]);
+    const before = approved && pricing ? linesNow() : '', notesBefore = approved && pricing ? JSON.stringify(notesNow()) : '';
     async function saveApproved(btn) {
       const on = pane.querySelector('.var-approved-on').value, keys = [...typed], repriced = linesNow() !== before;
-      const send = { ...body(keys), changeApproved: true, ...(repriced ? { lines: s.lines.payload(), markupPercent: s.lines.markup() } : {}) };
+      const noted = !repriced && JSON.stringify(notesNow()) !== notesBefore;
+      const send = { ...body(keys), changeApproved: true, ...(repriced ? { lines: s.lines.payload(), markupPercent: s.lines.markup() } : noted ? { lineNotes: notesNow() } : {}) };
       const stop = wordsStop(send) || (send.reason === '' ? 'Add the reason, so the client knows why' : '') || (repriced || s.lines.unfinished() ? s.lines.problem() : '') || (/^\d{4}-\d\d-\d\d$/.test(on) ? '' : 'Pick the day it was approved');
       if (stop) { showToast(stop, { error: true }); return; }
       pane.inert = true; // nothing typed while it saves: the page loads again after it
       try {
         await whileBar(btn, async () => {
-          if (keys.length || repriced) await api('/.netlify/functions/create-variation', send);
+          if (keys.length || repriced || noted) await api('/.netlify/functions/create-variation', send);
           if (on !== (row.approved_at ? sydneyDay(row.approved_at) : '')) await api('/.netlify/functions/approval-actions', { kind: 'variation', id: row.id, action: 'set_approved_on', approvedOn: on });
           await notesOnly.flush();
         });

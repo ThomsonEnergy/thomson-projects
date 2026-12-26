@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Jasper): yes to the SQL of item 192 (migration 20270306000000), run on staging. Review fixes in PR 1420: prices save as a patch, a note never reprices a signed line, billing checks the total shown. Older gaps written up as backlog 233. Spec A17.
 - 26 Dec 2026 (Jasper): notice v4 loaded on `staging` as a required sign-off, signing tested; app copy in `policies/`. Found, not fixed: Remind me later lets people skip it, and signed PDFs take the UTC date. Not on production. Backlog 157.
 - 26 Dec 2026 (Cooper): straight to live: a PDF saved over keeps its earlier versions, to look at or put back (item 231, migration 20270223200000). Spec A17.
 - 26 Dec 2026 (Cooper): on `staging`: simpler Mark up and PDF controls (item 228). One row of tools, tap a mark to change it, a drawing is never lost, Done saves in one step and the original stays clean. Spec A17.
@@ -23,6 +24,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 25 Dec 2026
 
+- 25 Dec 2026 (Jasper): item 192 (Variations tab as a full page worksheet) on `staging`: PR 1414 the page, PR 1420 saved prices, quantity that moves Stock and line notes (migration 20270306000000). Backup before the production migration. Spec A17, built 192.
 - 25 Dec 2026 (Cooper): item 182 staff notice is draft v5: it does not look at anything else on a personal phone, it only uses what is put into TEops. Goes to everyone, Cooper and Jasper too: 11 Gmail drafts, none sent. Backlog 182.
 - 25 Dec 2026 (Cooper): found live, not fixed: crew cannot use "+ New job (no quote)" on My Day, a database rule refuses every one. One line fix, waiting on a yes. Backlog 226.
 - 25 Dec 2026 (Cooper): item 225 is on `staging` (PR 1415, migration 20270305000000), all nine checks passed there. No "Gone quiet" list on Home: the Pipeline's own signs of inactivity cover it. Not live before items 218 and 220. Backlog 225.

@@ -12,21 +12,15 @@
 // Loaded by js/variations-tab.js, which owns the data, the saving and everything else on the tab: each part
 // takes its sheet (s) and gives back { el, refresh() }, refresh() writing the figures again without
 // touching a box someone may be typing in.
-// Writes job_variation_hours (insert, update, delete) and job_variation_materials (a discount or other item;
-// Stock and prebuilds go in with variation_material_add, and every row out with variation_material_delete,
-// which move the Warehouse count in the same step). Reads materials (a Stock item's cost price).
+// Writes job_variation_hours (insert, update, delete) and job_variation_materials (a discount or other item,
+// and a row's note; Stock and prebuilds go in with variation_material_add, a changed quantity through
+// variation_material_set_quantity and every row out with variation_material_delete, which move the Warehouse
+// count in the same step). A schedule of rates variation's markup and any rate or cost typed here are saved
+// with it by variation_set_pricing (job_variation_pricing, pricing roles), so the invoice panel bills the
+// same figures. Reads materials (a Stock item's cost price).
 // Needs supabase-client.js (supabaseClient, escapeHtml, money, friendlyError, showToast, logActivity,
 // projectRef, getPrebuilds, loadStockPicker) and js/hold-confirm.js (holdToConfirm).
 (function () {
-  // PR 2 of item 192 (its database functions and the saved prices) turns these on, each in the one place
-  // it is used below: a quantity box and an office note on a material, a rate box on a person's time and
-  // a markup box on a schedule of rates variation, and an office note on a quoted line.
-  const CAN_SET_QUANTITY = false;
-  const CAN_NOTE_MATERIAL = false;
-  const CAN_SET_RATE = false;
-  const CAN_SET_MARKUP = false;
-  const CAN_NOTE_LINE = false;
-
   const esc = (v) => escapeHtml(v);
   const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
@@ -66,6 +60,45 @@
     const priced = s.tab.priced[s.row.id];
     if (!priced) return null;
     return { ...priced, markup: num(priced.markup ?? s.tab.defaultMarkup), by: Object.fromEntries(priced.lines.map(l => [l.key, l])) };
+  }
+
+  // The saved prices of a schedule of rates variation: its markup on materials, and the rate or cost typed
+  // on a line by the line's key. One save for all of them (variation_set_pricing, one database step); the
+  // figures on screen are always the server's, read again after it.
+  function savedPrices(s) {
+    if (s.prices) return s.prices;
+    // only what was typed since the last save goes: { markup?, overrides? } (null: the company's own again)
+    let patch = {};
+    const typedNumber = (v, max) => (String(v).trim() === '' || Number.isNaN(parseFloat(v)) ? null : Math.min(max, Math.max(0, r2(parseFloat(v)))));
+    const saver = s.saver(async () => {
+      const sending = patch;
+      patch = {};
+      const { error } = await supabaseClient.rpc('variation_set_pricing', { p_variation_id: s.row.id, p_patch: sending });
+      // not saved (no signal): it goes again with anything typed since on top
+      if (error && error.code !== 'P0001') { patch = { ...sending, ...patch, overrides: { ...sending.overrides, ...patch.overrides } }; throw error; }
+      if (error) showToast(friendlyError(error), { error: true }); // the database said no: the saved figures come back
+      await s.priceNow();
+      if (error) throw Object.assign(new Error(error.message), { settled: true });
+    });
+    s.prices = {
+      setMarkup(v) { patch.markup = typedNumber(v, 1000); saver.touch(); },
+      set(key, v) { patch.overrides = { ...patch.overrides, [key]: typedNumber(v, 9999999) }; saver.touch(); },
+      flush: () => saver.flush(),
+    };
+    return s.prices;
+  }
+  // A rate or cost box in a row's cell: made once, then only its figure changes (never while it is typed in).
+  function priceBox(cell, line, label) {
+    let box = cell.querySelector('input');
+    if (!box) {
+      cell.innerHTML = `<input type="number" data-price min="0" step="0.01" inputmode="decimal" aria-label="${label}" />`;
+      box = cell.firstChild;
+    }
+    box.dataset.price = line.key;
+    if (document.activeElement !== box) box.value = line.unitCost ?? '';
+    box.placeholder = line.unitCost == null ? 'no price' : '';
+    box.classList.toggle('vs-own', !!line.overridden);
+    box.title = line.overridden ? `Typed for this variation${line.baseCost == null ? '' : `. Clear the box to go back to ${money(line.baseCost)}`}` : 'Type over it to change it for this variation';
   }
 
   // ---------- Time (schedule of rates) ----------
@@ -160,13 +193,15 @@
       body.querySelectorAll('tr[data-who]').forEach((tr) => {
         const line = price.by[tr.dataset.who], none = line && line.unitCost == null;
         const hours = tr.dataset.k ? num(mine().find(h => h.k === tr.dataset.k)?.hours) : num(tr.dataset.hours);
-        if (!CAN_SET_RATE) tr.querySelector('.vc-rate').innerHTML = !line ? '' : none ? NO_PRICE : money(line.unitCost);
-        tr.querySelector('.vc-amt').innerHTML = !line || none ? '' : money(r2(hours * line.unitCost));
+        // the rate is the person's on this variation: change it on one of their rows and each follows
+        if (line) priceBox(tr.querySelector('.vc-rate'), line, 'Rate an hour'); else tr.querySelector('.vc-rate').innerHTML = '';
+        tr.querySelector('.vc-amt').innerHTML = !line ? '' : none ? NO_PRICE : money(r2(hours * line.unitCost));
       });
     }
 
     el.addEventListener('input', (e) => {
       const tr = e.target.closest('tr[data-k]'), field = e.target.dataset.f;
+      if (e.target.dataset.price) { savedPrices(s).set(e.target.dataset.price, e.target.value); return; }
       if (!tr || !field) return;
       const h = mine().find(x => x.k === tr.dataset.k);
       h[field] = e.target.value;
@@ -179,6 +214,7 @@
       } else s.showStatus();
     });
     el.addEventListener('change', (e) => {
+      if (e.target.dataset.price) { savedPrices(s).flush(); return; }
       const h = mine().find(x => x.k === e.target.closest('tr')?.dataset.k);
       if (h) saverOf.get(h)?.flush();
     });
@@ -258,7 +294,70 @@
       btn.disabled = false;
     }));
 
+    // A quantity or a note typed on a row: kept by the row's id until it is saved (the rows are read again
+    // whenever one is added or removed), each with its own saver.
+    const typed = { quantity: new Map(), note: new Map() }, saverOf = new Map();
+    const SAVE = { quantity: saveQuantity, note: saveNote };
+    function saverFor(field, id) {
+      const key = `${field}:${id}`;
+      if (!saverOf.has(key)) saverOf.set(key, s.saver(() => SAVE[field](id)));
+      return saverOf.get(key);
+    }
+    // One database step: the row's quantity, and for a Stock item the Warehouse count by the difference.
+    async function saveQuantity(id) {
+      const m = mine().find(x => x.id === id), want = typed.quantity.get(id);
+      if (!m || want == null) return;
+      if (want !== Number(m.quantity)) {
+        const { error } = await supabaseClient.rpc('variation_material_set_quantity', { p_id: id, p_quantity: want });
+        if (error && error.code !== 'P0001') throw error;
+        if (error) { // the database said no: nothing moved, and the saved quantity is back in the box
+          typed.quantity.delete(id);
+          draw();
+          showToast(friendlyError(error), { error: true });
+          throw Object.assign(new Error(error.message), { settled: true });
+        }
+        m.quantity = want;
+        s.logSoon(`quantity ${id}`, 'variation_materials_added', () => `${qtyText(m.quantity)} x ${m.description} now on variation: ${row.description}`);
+        s.workChanged();
+      }
+      if (typed.quantity.get(id) === want) typed.quantity.delete(id);
+    }
+    async function saveNote(id) {
+      const m = mine().find(x => x.id === id), note = typed.note.get(id);
+      if (!m || note === undefined) return;
+      const { data, error } = await supabaseClient.from('job_variation_materials').update({ note: note.trim() || null }).eq('id', id).select('id');
+      if (error) throw error;
+      if (!data.length) { typed.note.delete(id); draw(); throw Object.assign(new Error('This note cannot be changed any more'), { settled: true }); }
+      m.note = note.trim() || null;
+      if (typed.note.get(id) === note) typed.note.delete(id);
+    }
+    el.addEventListener('input', (e) => {
+      const id = e.target.closest('tr[data-id]')?.dataset.id, field = e.target.dataset.f;
+      if (e.target.dataset.price) { savedPrices(s).set(e.target.dataset.price, e.target.value); return; }
+      if (!id || !field) return;
+      if (field === 'quantity') {
+        // a credit stays a credit and a charge a charge, whichever sign is typed; an empty box waits
+        const m = mine().find(x => x.id === id), n = Math.abs(num(e.target.value));
+        if (!(n > 0)) { typed.quantity.delete(id); return; }
+        typed.quantity.set(id, Number(m.quantity) < 0 ? -n : n);
+      } else typed.note.set(id, e.target.value);
+      saverFor(field, id).touch();
+    });
+    el.addEventListener('change', (e) => {
+      const id = e.target.closest('tr[data-id]')?.dataset.id, field = e.target.dataset.f;
+      if (e.target.dataset.price) { savedPrices(s).flush(); return; }
+      if (!id || !field) return;
+      if (field === 'quantity') {
+        const m = mine().find(x => x.id === id);
+        if (!typed.quantity.has(id) && num(e.target.value) !== Number(m.quantity)) showToast('Type a quantity. To take the item off, hold its x', { error: true });
+        e.target.value = typed.quantity.get(id) ?? num(m.quantity);
+      }
+      saverOf.get(`${field}:${id}`)?.flush();
+    });
+
     async function remove(m) {
+      // nothing typed on the row is saved after it has gone
+      await Promise.all(['quantity', 'note'].map((field) => { const key = `${field}:${m.id}`, saver = saverOf.get(key); saverOf.delete(key); typed[field].delete(m.id); return saver && saver.drop(); }));
       // Stock goes back on the Warehouse shelf and the row is deleted in one database step, all or nothing.
       const { error } = await supabaseClient.rpc('variation_material_delete', { p_id: m.id });
       if (error) { failed(error, 'Could not remove it, nothing was changed'); return; }
@@ -273,16 +372,19 @@
     }
     function draw() {
       const rows = mine().map((m) => {
-        const off = m.kind === 'discount', canRemove = open && (pricing || m.created_by === tab.me.id);
+        const off = m.kind === 'discount', canChange = open && (pricing || m.created_by === tab.me.id);
+        // the database's own rule (variation_material_set_quantity): a credit or an item not from Stock is the office's
+        const canQty = canChange && !off && (pricing || (Number(m.quantity) > 0 && m.kind !== 'other'));
+        const note = typed.note.get(m.id) ?? m.note ?? '';
         return `<tr data-id="${esc(m.id)}"${off || Number(m.quantity) < 0 ? ' class="vs-red"' : ''}>
-          ${td('qty', 'Qty', off ? '' : CAN_SET_QUANTITY && canRemove ? `<input type="number" data-f="quantity" value="${num(m.quantity)}" aria-label="Quantity" />` : qtyText(m.quantity))}
+          ${td('qty', 'Qty', off ? '' : canQty ? `<input type="number" data-f="quantity" step="any" inputmode="decimal" value="${typed.quantity.get(m.id) ?? num(m.quantity)}" aria-label="Quantity" />` : qtyText(m.quantity))}
           ${td('item', 'Item', itemWords(m))}
           ${pricing ? td('cost', 'Cost each', '') + td('markup', 'Markup', '') + td('sell', 'Sell each', '') + td('amt', 'Amount', '') : ''}
-          ${CAN_NOTE_MATERIAL ? td('note', 'Note', `<input data-f="note" value="${esc(m.note || '')}" aria-label="Note" />`) : ''}
-          ${td('x', '', canRemove ? xButton('Remove this item') : '')}</tr>`;
+          ${td('note', 'Note', canChange ? `<input data-f="note" value="${esc(note)}" maxlength="300" placeholder="Note" aria-label="Note (office only)" />` : esc(note))}
+          ${td('x', '', canChange ? xButton('Remove this item') : '')}</tr>`;
       });
       body.innerHTML = rows.length
-        ? table('mats', [['qty', 'Qty'], ['item', 'Item'], ...(pricing ? [['cost', 'Cost each'], ['markup', 'Markup'], ['sell', 'Sell each'], ['amt', 'Amount']] : []), ...(CAN_NOTE_MATERIAL ? [['note', 'Note']] : []), ['x', '']], rows.join(''))
+        ? table('mats', [['qty', 'Qty'], ['item', 'Item'], ...(pricing ? [['cost', 'Cost each'], ['markup', 'Markup'], ['sell', 'Sell each'], ['amt', 'Amount']] : []), ['note', 'Note'], ['x', '']], rows.join(''))
         : '<p class="subtitle vs-empty">No materials yet.</p>';
       body.querySelectorAll('tr[data-id]').forEach((tr) => {
         const x = tr.querySelector('.vs-x');
@@ -305,8 +407,9 @@
         }
         const own = price.by[`mat:${id}`], parts = price.lines.filter(l => l.key.startsWith(`pb:${id}:`));
         if (!own && !parts.length) return;
-        if (own && own.unitCost == null) { put('amt', NO_PRICE); return; }
-        if (own) { put('cost', money(own.unitCost)); put('markup', `${qtyText(price.markup)}%`); }
+        if (own) priceBox(tr.querySelector('.vc-cost'), own, 'Cost each');
+        if (own && own.unitCost == null) { put('markup', ''); put('sell', ''); put('amt', NO_PRICE); return; }
+        if (own) put('markup', `${qtyText(price.markup)}%`);
         // a prebuild is its components added up: its labour at its own rate, its materials marked up
         const amount = own ? sellOf(own) : r2(parts.reduce((t, l) => t + sellOf(l), 0));
         put('sell', money(own ? own.unitCost * factor : amount / (num(m.quantity) || 1)));
@@ -333,7 +436,7 @@
   // A saved line as the boxes hold it. One saved before 4 Nov 2026 has only { description, item_type,
   // amount }, the amount being the sell price: quantity 1 at that price, materials taken back to cost.
   function loadLine(l, markup) {
-    if (l.item_type === 'discount') return { description: l.description || '', item_type: 'discount', discount_mode: l.discount_percent ? 'percent' : 'dollars', discount_value: l.discount_percent ? num(l.discount_percent) : Math.abs(num(l.amount)) };
+    if (l.item_type === 'discount') return { description: l.description || '', note: l.note || '', item_type: 'discount', discount_mode: l.discount_percent ? 'percent' : 'dollars', discount_value: l.discount_percent ? num(l.discount_percent) : Math.abs(num(l.amount)) };
     if (l.quantity != null) return { ...l, quantity: Math.abs(num(l.quantity)), credit: num(l.quantity) < 0 };
     const amount = num(l.amount);
     return blankLine(l.item_type === 'labour' ? 'labour' : 'material', { description: l.description || '', quantity: 1, unit_cost: l.item_type === 'labour' ? amount : r2(amount / (1 + markup / 100)) });
@@ -375,12 +478,14 @@
     // what each takes off). Keeps the order, so the answer can be read back onto the rows.
     function payload() {
       sent = [...lines.filter(l => l.item_type !== 'discount' && finished(l)), ...lines.filter(l => l.item_type === 'discount' && finished(l))];
+      // a line's note is the office's: the server keeps it on the saved line, and the client's page and PDF never get it
+      const noteOf = (l) => (String(l.note || '').trim() ? { note: String(l.note).trim() } : {});
       return sent.map(l => (l.item_type === 'discount' ? {
-        description: String(l.description || '').trim(), item_type: 'discount',
+        description: String(l.description || '').trim(), item_type: 'discount', ...noteOf(l),
         ...(l.discount_mode === 'percent' ? { discount_percent: Math.min(100, Math.abs(num(l.discount_value))) } : { amount: Math.abs(num(l.discount_value)) }),
       } : {
         description: nameOf(l), item_type: l.item_type, quantity: signedQty(l), unit_cost: r2(l.unit_cost),
-        rate_tier_id: l.rate_tier_id || null, prebuild_group_id: l.prebuild_group_id || null, prebuild_client_description: l.prebuild_client_description || null,
+        rate_tier_id: l.rate_tier_id || null, prebuild_group_id: l.prebuild_group_id || null, prebuild_client_description: l.prebuild_client_description || null, ...noteOf(l),
       }));
     }
     // the lines as the server priced them: its rate and amount go on the rows they came from
@@ -422,11 +527,11 @@
         ${td('qty', labour ? 'Hours' : 'Qty', discount ? '' : box('quantity', l.quantity, `aria-label="${labour ? 'Hours' : 'Quantity'}" placeholder="${labour ? 'Hours' : 'Qty'}"`))}
         ${td('cost', labour ? '$ an hour' : discount ? (percent ? '%' : '$') : 'Cost each', discount ? box('discount_value', l.discount_value, `aria-label="Discount" placeholder="${percent ? '%' : '$'}"`) : box('unit_cost', l.unit_cost, `aria-label="${labour ? 'Rate an hour' : 'Cost each'}" placeholder="${labour ? '$/hr' : 'Cost $'}" ${labour && l.rate_tier_id ? 'readonly' : ''}`))}
         ${td('markup', 'Markup', '')}${td('sell', 'Sell each', '')}${td('amt', 'Amount', '')}
-        ${CAN_NOTE_LINE ? td('note', 'Note', `<input data-f="note" value="${esc(l.note || '')}" aria-label="Note (office only)" ${off} />`) : ''}
+        ${td('note', 'Note', `<input data-f="note" value="${esc(l.note || '')}" maxlength="300" placeholder="${editable ? 'Office only' : ''}" aria-label="Note (office only)" ${off} />`)}
         ${td('x', '', editable ? xButton('Remove this line') : '')}</tr>`;
     }
     function draw() {
-      const heads = [['type', 'Type'], ['item', 'Description'], ['rate', 'Rate'], ['qty', 'Qty'], ['cost', 'Cost each'], ['markup', 'Markup'], ['sell', 'Sell each'], ['amt', 'Amount'], ...(CAN_NOTE_LINE ? [['note', 'Note']] : []), ['x', '']];
+      const heads = [['type', 'Type'], ['item', 'Description'], ['rate', 'Rate'], ['qty', 'Qty'], ['cost', 'Cost each'], ['markup', 'Markup'], ['sell', 'Sell each'], ['amt', 'Amount'], ['note', 'Note'], ['x', '']];
       const at = body.contains(document.activeElement) ? document.activeElement : null, row = at?.closest('tr')?.dataset.i;
       let group = null;
       const rows = lines.map((l, i) => {
@@ -547,17 +652,29 @@
     const el = document.createElement('div');
     el.className = 'var-totals';
     const fixed = row.variation_type === 'fixed';
-    const markupBox = pricing && (fixed || CAN_SET_MARKUP);
+    // A quoted one's markup is its lines' own (onMarkup). A schedule of rates one's is saved with it while it
+    // is still to bill: the box fills in, and opens, once the server's prices are read.
+    const markupBox = pricing && (fixed || row.status === 'to_bill');
     el.innerHTML = `<div class="vt-save"><span class="vt-status" role="status"></span>${save ? '<button type="button" class="vt-save-btn" disabled>Save changes</button>' : ''}</div>
-      ${markupBox ? `<label class="vs-markup">Markup on materials <input type="number" min="0" step="0.1" inputmode="decimal" value="${s.lines.markup()}" ${onMarkup ? '' : 'disabled'} /> %</label>` : ''}
+      ${markupBox ? `<label class="vs-markup">Markup on materials <input type="number" min="0" max="1000" step="0.1" inputmode="decimal" value="${fixed ? s.lines.markup() : ''}" ${fixed && onMarkup ? '' : 'disabled'} /> %</label>` : ''}
       <div class="vt-figures"></div>`;
-    if (markupBox && onMarkup) el.querySelector('.vs-markup input').addEventListener('input', (e) => onMarkup(e.target.value));
+    const markupInput = el.querySelector('.vs-markup input');
+    if (markupInput && fixed && onMarkup) markupInput.addEventListener('input', (e) => onMarkup(e.target.value));
+    if (markupInput && !fixed) {
+      markupInput.addEventListener('input', (e) => savedPrices(s).setMarkup(e.target.value));
+      markupInput.addEventListener('change', () => savedPrices(s).flush());
+    }
     const box = el.querySelector('.vt-figures');
     const figure = (label, value, cls = '') => `<span class="vt-fig ${cls}"><small>${label}</small>${value}</span>`;
 
     function refresh() {
       if (!pricing) { const h = tab.hoursOf(row); box.innerHTML = h ? figure('Hours', qtyText(h), 'vt-total') : ''; return; }
-      const f = figures(s);
+      const f = figures(s), price = !fixed && priceOf(s);
+      if (markupInput && !fixed) {
+        markupInput.disabled = !price; // priced onto its stage for an invoice, or not read yet: nothing to change here
+        if (price && document.activeElement !== markupInput) markupInput.value = price.markup;
+        markupInput.placeholder = String(tab.defaultMarkup); // cleared: the company's own again
+      }
       if (!f) {
         box.innerHTML = `<span class="subtitle">${row.status === 'no_charge' ? 'No charge' : row.status === 'billed' ? 'Marked billed by hand, no price kept' : tab.priceError ? `Prices could not be read: ${esc(tab.priceError)}` : tab.pricesRead ? '' : 'Working out the price...'}</span>`;
         return;
@@ -565,9 +682,7 @@
       // cost as the job's quoted stages show it (js/project-money.js): labour back to cost at the
       // company's own factor, materials at cost
       const cost = r2(f.labourSell / jobMoney(tab.project, overheadRates).labourFactor + f.materialCost), margin = r2(f.total - cost);
-      const price = !fixed && !CAN_SET_MARKUP && priceOf(s);
       box.innerHTML = [
-        price ? `<span class="vt-fig vt-words"><small>Materials markup</small>${qtyText(price.markup)}%</span>` : '',
         figure('Labour', money(f.labour)), figure('Materials', money(f.material)),
         f.discount ? figure('Discount', amountHtml(f.discount)) : '',
         figure('Cost', money(cost)), figure('Margin', `${amountHtml(margin)}${f.total > 0 ? ` <small>${Math.round(margin / f.total * 100)}%</small>` : ''}`),

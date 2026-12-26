@@ -8,7 +8,7 @@ Open work only. This page is the index: read it, then only the item file being w
 - **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-62 open items. Next free item number: **232**.
+62 open items. Next free item number: **234**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -64,7 +64,6 @@ Open work only. This page is the index: read it, then only the item file being w
 | 172 | [Variation approver: the client signs once that a named person can approve](backlog/172-variation-approver-signed-by-the-client.md) | ready to build |  | Approved 22 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `settings.html`, `variation-sign.js` +10 more |
 | 182 | [Job sign-off record](backlog/182-paperwork-follow-ups-and-first-time-score.md) | on staging | Cooper | On `staging` (PR 1389), switched off. Waits for the general surveillance notice (item 6) and its 14 days, then a start date. | `staff.html`, `signoff-record.js`, `site-reports-list.js` |
 | 188 | [Follow up button in Mine: the chase is written for you](backlog/188-follow-up-button-writes-the-chase.md) | waiting on you | Cooper | Built, held back (Cooper). Needs an AI key on staging. | `inbox.html`, `inbox-mine-list.js`, `postie-drafts.js`, `email-actions.js` +4 more |
-| 192 | [Variations tab: full page worksheet](backlog/192-variations-worksheet.md) | building | Jasper | Building in `claude/zealous-curie-f8ffx0` (approved 24 Dec 2026, Jasper). | `project.html`, `job.css`, `variations-tab.js`, `variation-fixed-editor.js` +8 more |
 | 195 | [Money fixes from the ease of use list](backlog/195-money-fixes-from-the-ease-of-use-list.md) | planned |  | For Jasper, on Fable. Not planned yet. | `project.html`, `timesheets.html`, `stcs.html`, `overheads.html` +4 more |
 | 196 | [Ease of use: login, policies, signatures and dates](backlog/196-ease-of-use-login-and-policies.md) | ready to build |  | Approved 23 Dec 2026 (Cooper). Ready to build. | `project.html`, `supabase-client.js`, `style.css`, `login.html` +19 more |
 | 198 | [Edit a saved Site report](backlog/198-edit-a-saved-site-report.md) | waiting on you | Jasper | Planned 23 Dec 2026 (Cooper), for Jasper on Fable. Waiting on his yes. | `project.html`, `supabase-client.js`, `site-report.js`, `site-reports-list.js` +2 more |
@@ -74,4 +73,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 217 | [Task lists: fewer, shorter, Before you leave by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built, on `staging`, live with 197. Two steps are Cooper's first. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
 | 229 | [Today's plans open with no signal](backlog/229-plans-with-no-signal.md) | idea |  | Idea, 26 Dec 2026 (Cooper said yes to writing it up). Needs a plan. | `supabase-client.js`, `pdf-viewer.js` |
 | 230 | [Jump straight to a plan page](backlog/230-jump-to-a-plan-page.md) | idea |  | Idea, 26 Dec 2026 (Cooper said yes to writing it up). After item 228. | `pdf-viewer.js` |
+| 233 | [Variations: billing and stock in one database step](backlog/233-variation-billing-one-step.md) | idea |  | Idea, 26 Dec 2026 (Jasper). Found by the review of item 192 (PR 1420). Needs a plan; money and stock, so Jasper's. | `bill-variations.js`, `delete-variation.js`, `create-variation.js`, `variations-worksheet.js` |
 <!-- index:end -->

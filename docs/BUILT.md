@@ -5,7 +5,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-165 built items, newest number first.
+166 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
@@ -38,6 +38,7 @@ Every backlog item that has been built, one line each. The plan each was built f
 | 197 | [Job page built around the crew's day: checklist, scope, photos, gear, times](archive/backlog/197-job-page-built-around-the-crews-day.md) | Cooper | Built 24 Dec 2026 and on `staging`, spec A53. Waiting for Cooper's test and his release. |
 | 194 | [Show password eye in every password box](archive/backlog/194-show-password-eye.md) | Cooper | Live 23 Dec 2026, straight to the site (Cooper). What was built: spec A51. No migration. |
 | 193 | [Slim tiles on the job card (and the quote) on a phone](archive/backlog/193-job-card-tiles-on-a-phone.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A50. No migration. |
+| 192 | [Variations tab: full page worksheet](archive/backlog/192-variations-worksheet.md) | Jasper | Built, on `staging` 25 Dec 2026 (PRs 1414 and 1420, migration 20270306000000). What was built is in spec A17. Approved 24 Dec 2026 (Jasper). |
 | 191 | [Add buttons at the top of a list, not the bottom](archive/backlog/191-add-buttons-at-the-top-of-a-list.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A10. No migration. |
 | 190 | [Email owners: Send again goes only to the ones that failed](archive/backlog/190-email-owners-send-again-only-to-the-failed.md) | Cooper | Built 23 Dec 2026, straight to `main` (bug fix, no migration), ahead of PR 935 on Cooper's yes. Spec A28. |
 | 189 | [Last 5 jobs in search](archive/backlog/189-recent-jobs-in-the-search-box.md) | Cooper | Live 23 Dec 2026 (release). What was built: spec A49. No migration. |
