@@ -55,4 +55,4 @@ Test on staging: the build chat adds one fake enquiry archived 91 days back (it 
 
 Simpler: nobody decides when to clear the archive or deletes anything by hand; a double is merged in one tap; spam is out of the way in one tap, or a whole spam wave in one go (bulk archive). The one step still by hand is the archive tap, for the reason above.
 
-Best model: Fable 5.2, effort xhigh, because it adds an RLS change, a migration and an automatic delete in one go.
+Best model: Opus 5.5, effort high, because the migration and RLS change are small and fully specified; the automatic delete is checked on staging before release. Cooper can build it in his own chat.
