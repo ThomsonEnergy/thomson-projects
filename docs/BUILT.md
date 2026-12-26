@@ -5,10 +5,11 @@ Every backlog item that has been built, one line each. The plan each was built f
 **The table below is written by `npm run docs`** from the files in `docs/archive/backlog/`. Never edit it by hand.
 
 <!-- index:start (written by npm run docs, do not edit) -->
-166 built items, newest number first.
+167 built items, newest number first.
 
 | # | Item | By | Status |
 |---|------|----|--------|
+| 232 | [Quote PDF button](archive/backlog/232-quote-pdf-button.md) | Cooper | Built 26 Dec 2026, on `staging` (PR 1467). Specs A53, A17. |
 | 231 | [Earlier versions of a PDF](archive/backlog/231-earlier-versions-of-a-pdf.md) | Cooper | Built 26 Dec 2026 and sent straight to live on Cooper's word. What it does is in spec A17. |
 | 228 | [Simpler Mark up and PDF controls](archive/backlog/228-simpler-mark-up-controls.md) | Cooper | Built 26 Dec 2026, on `staging`, goes live at the next release. What it does now is in spec A17. |
 | 227 | [Job rows as boxes](archive/backlog/227-job-page-boxes.md) | Cooper | Built 26 Dec 2026, on `staging`, with the job notes, hold to share and zoom work Cooper asked for in the same chat. Specs A50, A53, A04, A17, A35. |

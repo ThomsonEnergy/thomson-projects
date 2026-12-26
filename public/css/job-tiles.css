@@ -67,6 +67,18 @@ textarea.jn-box { width: 100%; min-height: 120px; margin: 0; font-size: 16px; li
 .jn-copy button { margin: 8px 0 0; min-height: 40px; }
 
 /* Installer summary (js/job-summary.js): dots, never ticks, so a tick only means done on a checklist */
+/* its two buttons, on one line with the heading: a narrow card says Quote, a wide one View client quote */
+#installer-summary-card { container-type: inline-size; }
+.is-btns { display: flex; flex: none; gap: 6px; }
+.is-btns button { padding: 4px 9px; font-size: 12px; }
+.is-btns svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+#client-quote-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-color: var(--accent); background: var(--accent-dim); color: var(--link); }
+#client-quote-btn:disabled { border: 1px dashed var(--border); background: none; color: var(--muted); }
+#client-quote-btn:disabled span { text-decoration: line-through; }
+.is-long { display: none; }
+@container (max-width: 400px) { #installer-summary-card h2 { font-size: 16px; white-space: nowrap; } .jn-head:has(.is-btns) { flex-wrap: wrap; gap: 6px; } }
+@container (max-width: 310px) { .is-btns svg { display: none; } }
+@container (min-width: 440px) { .is-long { display: inline; } .is-short { display: none; } }
 #installer-summary-text h3 { margin: 10px 0 2px; font-size: 14px; }
 #installer-summary-text h3.is-yes { margin-top: 6px; }
 .is-yes { color: var(--green); }

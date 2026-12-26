@@ -5,8 +5,10 @@
 // The text is written by AI (netlify/functions/generate-installer-summary.js) under the labels INCLUDED,
 // NOT INCLUDED / EXCLUDED and WATCH FOR. One without them shows as plain text, never blank. A long one shows
 // the first lines of Included, with Not included and Watch for whole, and Read it all.
+// Beside Regenerate, View client quote (item 232) opens the exact PDF the client has, prices included, for the
+// crew as well as the office. A job with no quote PDF shows it crossed out.
 // Who calls it: js/job-quick-bar.js, for project.html. Writes projects.installer_summary through that
-// function. Needs supabase-client.js (requestInstallerSummary, logActivity).
+// function. Needs supabase-client.js (requestInstallerSummary, logActivity, openPdfViewer).
 (function () {
   const FIRST = 5; // lines of Included shown before Read it all
   const PARTS = [
@@ -59,12 +61,29 @@
     const scope = !!(project.sow_text && project.sow_text.trim());
     let all = false;
     el.innerHTML = `
-      <div class="jn-head"><h2>Installer summary</h2><button type="button" class="secondary" id="installer-summary-btn"></button></div>
+      <div class="jn-head"><h2>Installer summary</h2><div class="is-btns">
+        <button type="button" class="secondary" id="client-quote-btn" aria-label="View client quote">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h7M9 17h5"/></svg><span class="is-long">View client quote</span><span class="is-short">Quote</span></button>
+        <button type="button" class="secondary" id="installer-summary-btn"></button></div></div>
       <div id="installer-summary-text"></div>
       <p class="is-when" id="installer-summary-stamp"></p>
       <div id="installer-summary-msg"></div>`;
     const btn = el.querySelector('#installer-summary-btn'), text = el.querySelector('#installer-summary-text');
     const msg = el.querySelector('#installer-summary-msg'), stamp = el.querySelector('#installer-summary-stamp');
+    // Only ever the PDF already on the quote this job came from, the one the client has (Cooper, 26 Dec 2026).
+    // Never one made here, and never the job's own quote_pdf_path: Edit stages remakes that with other figures.
+    const quoteBtn = el.querySelector('#client-quote-btn');
+    const quote = project.source_quote;
+    const unread = project.source_quote_id && !quote; // its read failed: say so on the tap, not "no quote"
+    if (!unread && !(quote && quote.quote_pdf_path)) {
+      quoteBtn.disabled = true;
+      quoteBtn.title = 'No quote PDF on this job';
+      quoteBtn.setAttribute('aria-label', quoteBtn.title);
+    }
+    quoteBtn.addEventListener('click', () => {
+      if (unread) msg.innerHTML = '<div class="error-box">Could not read the quote. Reload the page and try again.</div>';
+      else openPdfViewer(quote.quote_pdf_path, `Q${quote.quote_number || ''} ${project.name}`, { projectId: project.id, folder: 'Marked up' });
+    });
     const show = () => {
       const has = project.installer_summary;
       btn.textContent = has ? 'Regenerate' : 'Generate summary';
