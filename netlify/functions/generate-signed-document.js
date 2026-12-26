@@ -69,7 +69,7 @@ async function buildDocumentPdf({ title, bodyText, signedByName, signedAt, signa
   await drawCoverPage(pdfDoc, supabaseAdmin, {
     docTitle: title,
     preparedFor: signedByName,
-    dateLabel: `Signed ${new Date(signedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+    dateLabel: `Signed ${new Date(signedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Sydney' })}`,
   });
 
   let page = pdfDoc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
@@ -93,7 +93,7 @@ async function buildDocumentPdf({ title, bodyText, signedByName, signedAt, signa
   y -= 20;
   if (y - 80 < MARGIN) newPage();
   draw(`Signed by: ${signedByName}`, { useFont: boldFont });
-  draw(`Date: ${new Date(signedAt).toLocaleString('en-AU', { dateStyle: 'long', timeStyle: 'short' })}`);
+  draw(`Date: ${new Date(signedAt).toLocaleString('en-AU', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Australia/Sydney' })}`);
   y -= 6;
 
   if (signatureDataUrl && signatureDataUrl.includes(',')) {
@@ -173,7 +173,7 @@ exports.handler = async (event) => {
     if (upErr) throw upErr;
 
     const safeTitle = sig.document_title_snapshot.replace(/[^a-zA-Z0-9._ -]/g, '');
-    const fileName = `${safeTitle} - signed ${new Date(sig.signed_at).toLocaleDateString('en-AU')}.pdf`;
+    const fileName = `${safeTitle} - signed ${new Date(sig.signed_at).toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney' })}.pdf`;
     const { error: updErr } = await supabaseAdmin.from('onboarding_document_signatures')
       .update({ file_path: path, file_name: fileName })
       .eq('id', sig.id);

@@ -55,6 +55,10 @@
     let myName = '';
     let docs = [];
 
+    // A required policy cannot be put off: no "Remind me later" while one is waiting. A consent
+    // form can (I agree and I don't agree are both answers). Item 157 part F.
+    const cannotWait = (d) => d.is_required && !d.consent_type;
+
     async function loadDocs() {
       let ids;
       if (singleDocId) {
@@ -72,8 +76,8 @@
 
     function render() {
       const content = document.getElementById('pu-content');
+      document.getElementById('pu-later-row').style.display = (!singleDocId && docs.length && !docs.some(cannotWait)) ? '' : 'none';
       if (!docs.length) {
-        document.getElementById('pu-later-row').style.display = 'none';
         content.innerHTML = `
           <div class="card">
             <h2>All done</h2>
@@ -91,7 +95,7 @@
               <p style="margin:0 0 8px; font-weight:600;">${escapeHtml(d.title)}</p>
               ${d.consent_type ? `<p class="subtitle" style="margin:0 0 8px;">You choose: I agree or I don't agree. Either answer is fine.</p>` : ''}
               <div class="ob-doc-body">${d.body}</div>
-              <button type="button" class="secondary pu-sign-btn" data-id="${d.id}">${d.consent_type ? 'Review &amp; answer' : 'Review &amp; sign'}</button>
+              <button type="button" class="secondary pu-sign-btn" data-id="${d.id}"${cannotWait(d) ? ' data-must="1"' : ''}>${d.consent_type ? 'Review &amp; answer' : 'Review &amp; sign'}</button>
             </div>`).join('')}
           ${singleDocId ? `<button type="button" class="secondary" id="pu-cancel-btn" style="margin-top:14px;">Cancel</button>` : ''}
         </div>`;
@@ -133,7 +137,6 @@
         document.getElementById('pu-heading').textContent = 'Change your answer';
         document.getElementById('pu-subheading').textContent = 'Read it again, then choose and sign.';
       } else {
-        document.getElementById('pu-later-row').style.display = '';
         document.getElementById('pu-later-btn').addEventListener('click', () => {
           deferPolicyUpdate(session);
           window.location.href = nextUrl;
@@ -143,6 +146,8 @@
       try {
         await loadDocs();
       } catch (err) {
+        // The list could not be read (no signal, say): never lock anyone out over that.
+        if (!singleDocId) document.getElementById('pu-later-row').style.display = '';
         document.getElementById('pu-content').innerHTML = `<div class="error-box">${escapeHtml(err.message)}</div>`;
         return;
       }
