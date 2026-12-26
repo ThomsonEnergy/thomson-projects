@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Cooper): planned, waiting on his yes: the employee card splits Outstanding from Completed, with a days bubble in the Pipeline's colours and a count on the KPIs tab. No migration. Mock-ups drawn. Backlog 235.
 - 26 Dec 2026 (Jasper): never "established 2011" beside the company name or ABN: Thomson Solar 2011 was Andrew's, Thomson Energy began 2020, Thomson Energy Australia is Jasper's. Capability statements fixed; the website still says since 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Jasper): new standing rule: nothing we write reads like AI wrote it (app text, customer emails, quotes, agents, website, docs). Rules in `docs/WRITING.md`, one line in `CLAUDE.md`, checked in `/prove` step 5.
 - 26 Dec 2026 (Jasper): capability statements drafted as PDFs (Remote and Industrial, Solar and Electrical, one-page tender summary); source in the website repo, `capability/`. Safety paperwork they rely on is planned, waiting on his yes. Backlog 234.

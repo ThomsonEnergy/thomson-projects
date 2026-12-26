@@ -223,5 +223,6 @@
 "227": {"files":["public/css/job-tiles.css","public/js/job-quick-bar.js","public/project.html"],"size":"0.5 to 1 hour, one PR."},
 "231": {"files":["public/js/pdf-versions.js","public/js/supabase-client.js","20270223200000_document_versions.sql"]},
 "232": {"files":["public/js/job-summary.js","public/css/job-tiles.css","public/js/job-quick-bar.js","public/project.html"],"size":"0.5 to 1 hour, one PR."},
-"234": {"files":["public/my-day.html","public/share-licences.html","public/js/licence-share.js","netlify/functions/get-licence-share.js"],"size":"Large, 4 to 6 hours over 2 PRs (part C first, then D). Part A is an hour of the crew's own time, no build."}
+"234": {"files":["public/my-day.html","public/share-licences.html","public/js/licence-share.js","netlify/functions/get-licence-share.js"],"size":"Large, 4 to 6 hours over 2 PRs (part C first, then D). Part A is an hour of the crew's own time, no build."},
+"235": {"files":["public/js/signoff-record.js","public/staff.html","public/js/site-reports-list.js"],"size":"0.5 to 1 hour, one PR."}
 }
