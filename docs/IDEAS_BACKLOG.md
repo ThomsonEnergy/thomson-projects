@@ -72,7 +72,7 @@ Open work only. Read this index, then only the item file being worked on (`docs/
 | 217 | [Task lists: fewer, shorter, Before you leave by the AI](backlog/217-task-lists-fewer-and-shorter.md) | on staging | Cooper | Built, on `staging`, live with 197. Two steps are Cooper's first. | `project.html`, `job-tasks.js`, `task-core.js`, `task-panel.js` +24 more |
 | 229 | [Today's plans open with no signal](backlog/229-plans-with-no-signal.md) | idea |  | Idea, 26 Dec 2026 (Cooper said yes to writing it up). Needs a plan. | `supabase-client.js`, `pdf-viewer.js` |
 | 230 | [Jump straight to a plan page](backlog/230-jump-to-a-plan-page.md) | idea |  | Idea, 26 Dec 2026 (Cooper said yes to writing it up). After item 228. | `pdf-viewer.js` |
-| 232 | [Quote PDF button](backlog/232-quote-pdf-button.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-summary.js`, `job-tiles.css`, `job-quick-bar.js` |
+| 232 | [Quote PDF button](backlog/232-quote-pdf-button.md) | building | Cooper | Building in `claude/modest-euler-d73puj`. | `project.html`, `job-summary.js`, `job-tiles.css`, `job-quick-bar.js` |
 | 233 | [Variations: billing and stock in one database step](backlog/233-variation-billing-one-step.md) | idea |  | Idea, 26 Dec 2026 (Jasper). Found by the review of item 192 (PR 1420). Needs a plan; money and stock, so Jasper's. | `bill-variations.js`, `delete-variation.js`, `create-variation.js`, `variations-worksheet.js` |
 | 234 | [Safety paperwork](backlog/234-safety-paperwork.md) | waiting on you |  | Planned 26 Dec 2026 (Jasper), waiting on his yes. Not built. | `my-day.html`, `share-licences.html`, `licence-share.js`, `get-licence-share.js` |
 <!-- index:end -->
