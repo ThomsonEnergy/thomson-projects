@@ -438,8 +438,11 @@ function wirePinchZoom(holder, getEl, { getZoom, setZoom, min = 1, max = 8, drag
     pinch = { dist: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), zoom: getZoom(), spot: spotAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) };
   };
   holder.addEventListener('pointerdown', (e) => {
-    if (e.isPrimary) { pointers.clear(); pinch = drag = null; } // a finger whose lift was never heard
-    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    // A first finger means none was down, so drop any whose lift was never heard. A pen has a first of its own: a
+    // palm landing beside it still counts as the second.
+    if (e.isPrimary) pointers.forEach((at, id) => { if (at[2] === e.pointerType) pointers.delete(id); });
+    if (pointers.size < 2) pinch = null;
+    pointers.set(e.pointerId, [e.clientX, e.clientY, e.pointerType]);
     if (pointers.size === 2) {
       grip();
       drag = null;
@@ -451,7 +454,7 @@ function wirePinchZoom(holder, getEl, { getZoom, setZoom, min = 1, max = 8, drag
   }, true);
   holder.addEventListener('pointermove', (e) => {
     if (!pointers.has(e.pointerId)) return;
-    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    pointers.set(e.pointerId, [e.clientX, e.clientY, e.pointerType]);
     if (pinch && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
       zoomAt(pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.dist, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch.spot);

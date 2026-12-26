@@ -1,5 +1,5 @@
 // Lasting check for zoom in the PDF viewer and Mark up: the spot under two fingers stays there, a zoomed page can be
-// dragged to every edge, a finger left down after a pinch carries on moving it, and a pinch in Mark up never draws.
+// dragged to every edge, a finger left down after a pinch carries on moving it, and a pinch, or a palm beside a pen, never draws in Mark up.
 // Opens J5007's quote PDF on the test site at phone size, with made-up fingers. Changes nothing.
 module.exports = async (page, { base, shot }) => {
   const must = (ok, what) => { if (!ok) throw new Error(what); };
@@ -53,6 +53,14 @@ module.exports = async (page, { base, shot }) => {
   const m = await fingers('#mk-canvas', spread(195, 330, 60, 180));
   must(m.grew > 2 && m.off < 4, `Mark up: the spot under the fingers ends ${Math.round(m.off)} px away`);
   must(await page.isDisabled('#mk-undo'), 'a pinch in Mark up should not draw');
+  await page.evaluate(() => { // a palm landing while a pen draws: the stroke is dropped, not joined to the palm
+    const el = document.querySelector('#mk-canvas');
+    const send = (type, id, kind, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, isPrimary: true, pointerType: kind, button: type === 'pointermove' ? -1 : 0, buttons: 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    send('pointerdown', 70, 'pen', 100, 200); send('pointermove', 70, 'pen', 160, 260);
+    send('pointerdown', 71, 'touch', 300, 600); send('pointermove', 71, 'touch', 305, 610); send('pointermove', 70, 'pen', 180, 280);
+    send('pointerup', 71, 'touch', 305, 610); send('pointerup', 70, 'pen', 180, 280);
+  });
+  must(await page.isDisabled('#mk-undo'), 'a palm beside a pen should not scribble');
   await shot('mark-up-zoom');
   await page.click('[data-do="close"]');
   await page.waitForSelector('#mk-canvas', { state: 'detached' });
