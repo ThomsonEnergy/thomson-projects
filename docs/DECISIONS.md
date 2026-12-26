@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Jasper): a merge into `main` that only changes notes no longer uses a live Netlify build; its deploy shows as cancelled, which is right. The live commit is at `/live-commit.txt`. How it works: `docs/STAGING.md`, "Live builds that Netlify skips".
 - 26 Dec 2026 (Jasper): staff notice version 2 published and emailed to all 11 staff from TEops. It covers all of TEops as it grows and leaves personal phones out; only own Gmail AI, texts and calls AI and location are optional. Sign-off records can start 11 January. Item 157 part G.
 - 26 Dec 2026 (Jasper): Netlify skipped live deploys on both sites from about 4 pm to 7 pm (account credits used up); Jasper fixed it. If a merge to `main` does not go live, look for "Skipped due to account credit usage exceeded" on the project's Deploys page.
 - 26 Dec 2026 (Jasper): the staff surveillance notice is on the live site as a required policy (he said yes). TEops emailed it to Jasper alone at 5:30 pm; the other 10 are held until he says "send the rest", by Sunday 27 December. Backlog 157 part G.
