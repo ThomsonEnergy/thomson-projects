@@ -1,6 +1,6 @@
 // Weekly repeats and meetings on the Schedule (backlog item 125; owner, 2 Dec 2026: "schedule someone
 // to admin without it being a job ... meetings as well as Tafe or training ... recurring each week").
-// Loaded by schedule.html. The rules live in the database (migration 20261228000000): a repeat is one
+// Loaded when needed (loadJsOnce) by schedule.html. The rules live in the database (migration 20261228000000): a repeat is one
 // row in schedule_repeats, the app keeps it booked 8 weeks ahead every night (sweep-schedule-repeats),
 // a public holiday or a full day of approved leave is left out, and the person is told once.
 //   scheduleCategoryOptionsHtml(selected)  the no-job kinds for a booking: the clock's own list plus
