@@ -2682,6 +2682,7 @@
 ["_shared/variation-lines","t:job_variation_entries","r"],
 ["fn accept-variation","t:job_variation_entries","r"],
 ["js/home-attention.js","t:job_variation_entries","r"],
+["js/job-summary.js","t:job_variation_entries","r"],
 ["js/supabase-client.js","t:job_variation_entries","r"],
 ["fn create-variation","t:job_variation_hours","w"],
 ["js/variations-worksheet.js","t:job_variation_hours","w"],

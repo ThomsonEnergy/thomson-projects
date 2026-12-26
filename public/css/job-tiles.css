@@ -76,7 +76,8 @@ textarea.jn-box { width: 100%; min-height: 120px; margin: 0; font-size: 16px; li
 #client-quote-btn:disabled:not(.te-progress) { border: 1px dashed var(--border); background: none; color: var(--muted); }
 #client-quote-btn[title]:disabled span { text-decoration: line-through; }
 .is-long { display: none; }
-@container (max-width: 400px) { #installer-summary-card h2 { font-size: 16px; white-space: nowrap; } .jn-head:has(.is-btns) { gap: 6px; } }
+@container (max-width: 400px) { #installer-summary-card h2 { font-size: 16px; white-space: nowrap; } .jn-head:has(.is-btns) { flex-wrap: wrap; gap: 6px; } }
+@container (max-width: 310px) { .is-btns svg { display: none; } }
 @container (min-width: 440px) { .is-long { display: inline; } .is-short { display: none; } }
 #installer-summary-text h3 { margin: 10px 0 2px; font-size: 14px; }
 #installer-summary-text h3.is-yes { margin-top: 6px; }

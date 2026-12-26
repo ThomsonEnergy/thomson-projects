@@ -17,13 +17,13 @@
 **How it is today (code on `staging`, counts on the live database, 26 Dec 2026):**
 
 - The quote PDF opens only from the Details tab, Client quote link card, which has no office-only check: crew get the link, the PDF and Email quote to client.
-- 146 jobs: 18 have a quote (10 made from a TEops quote, 8 with a quote PDF of their own). The other 128 will show the greyed button. 6 of the 10 have their PDF only on the quote they came from.
+- 146 jobs: 10 were made from a TEops quote. The other 136 will show the greyed button (8 of those have a PDF that Edit stages made, not a quote). 6 of the 10 have their PDF only on the quote they came from.
 
 **What changes:**
 
 1. **The button** is small and sits beside Regenerate in the Installer summary heading (Cooper, 26 Dec 2026). A laptop says "View client quote"; a phone says "Quote", so the heading stays on one line. It opens in the app's PDF viewer (`openPdfViewer`), the same document for crew and office.
-2. **Which PDF:** the job's own (remade when a variation is signed), else the one on the quote it came from. A job made from a quote with neither: the PDF is made on the tap (`generateClientPdf`), the button says so while it works, and a failure shows in plain words.
-3. **No quote:** same place, greyed and crossed out, and a tap does nothing ("No quote on this job" is its hover and screen reader text). A job has a quote when it came from one or has a quote PDF.
+2. **Which PDF (settled in the build, 26 Dec 2026):** the one on the quote the job came from. Once a fixed price variation is signed, the job's own, which has the variations in it. Missing or failed: made on the tap (`generateClientPdf`), the button says so while it works, and a failure shows in plain words.
+3. **No quote:** same place, greyed and crossed out, and a tap does nothing ("No quote on this job" is its hover and screen reader text). A job has a quote when it came from one. A PDF on the job alone does not count: 8 live jobs have one that Edit stages made, never numbered or sent.
 4. **Details:** Email quote to client is hidden from crew, so nobody sends a quote by accident. The link and View PDF stay.
 
 **Watch for:** the My Day card shows the same summary, but the whole card is a link to the job, so the button is on the job page only. `project.html` must not grow.

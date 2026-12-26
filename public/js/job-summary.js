@@ -55,19 +55,24 @@
     return html + (all ? '<button type="button" class="tk-link" data-is="less">Show less</button>' : '');
   }
 
-  // The job's own PDF (made again when a variation is signed), else the one on the quote it came from, else
-  // that quote's PDF is made now. Read on the tap, so a page left open never shows an old one.
+  // The PDF of the quote the job came from, as the client has it. Once a fixed price variation is signed the
+  // job's own PDF takes over, because it has the variations in it. Before that the job's own is left alone:
+  // Edit stages makes one too, with figures the client never saw. Read on the tap, so it is never an old one;
+  // one that is missing or failed is made now.
   async function clientQuotePdf(project, making) {
+    const signed = await supabaseClient.from('job_variation_entries').select('id', { count: 'exact', head: true })
+      .eq('project_id', project.id).eq('variation_type', 'fixed').eq('approval_status', 'approved');
+    if (signed.error) throw signed.error;
+    const from = signed.count ? project.id : project.source_quote_id;
     const read = async () => {
-      const { data, error } = await supabaseClient.from('projects').select('id, quote_pdf_path').in('id', [project.id, project.source_quote_id].filter(Boolean));
+      const { data, error } = await supabaseClient.from('projects').select('quote_pdf_path, quote_pdf_error').eq('id', from).single();
       if (error) throw error;
-      const pathOf = (id) => (data.find((row) => row.id === id) || {}).quote_pdf_path;
-      return pathOf(project.id) || pathOf(project.source_quote_id);
+      return data.quote_pdf_error ? null : data.quote_pdf_path;
     };
     const there = await read();
     if (there) return there;
     await making();
-    await generateClientPdf('quote', project.source_quote_id || project.id);
+    await generateClientPdf('quote', from);
     const made = await read();
     if (!made) throw new Error('The quote PDF could not be made. Try again in a moment.');
     return made;
@@ -89,7 +94,7 @@
     const btn = el.querySelector('#installer-summary-btn'), text = el.querySelector('#installer-summary-text');
     const msg = el.querySelector('#installer-summary-msg'), stamp = el.querySelector('#installer-summary-stamp');
     const quoteBtn = el.querySelector('#client-quote-btn');
-    if (!project.source_quote_id && !project.quote_pdf_path) {
+    if (!project.source_quote_id) {
       quoteBtn.disabled = true;
       quoteBtn.title = 'No quote on this job';
       quoteBtn.setAttribute('aria-label', 'No quote on this job');
