@@ -9,9 +9,10 @@ Facts the owner has confirmed, which the code and spec depend on. Update here wh
 - **2011:** Thomson Solar starts. It was Andrew's business alone.
 - **2020:** the Thomson Energy name starts trading.
 - **August 2025:** Thomson Energy Australia Pty Ltd (ABN 88 689 985 831) is set up. It owns the Thomson Energy business today, contracts and employs, and is Jasper's alone.
-- **So nothing we write gives years in business:** no "established", "founded" or "since 2011" or "since 2020" for the company, on the website, a quote, a tender or a capability statement. A client can look up the ABN and see August 2025. Show the work done and the people who did it. Years on a person ("with us since 2023") or on a job ("Myocum, 2023") are fine.
-- **Forms and tenders: answer the question that is asked (owner, 26 Dec 2026).** About the business (years trading, years of experience, when the business started): 2020. About the company or the ABN (date incorporated, date registered, years under this entity): August 2025. Where there is room, give both in one line: "Thomson Energy has traded since 2020. Thomson Energy Australia Pty Ltd has run the business since August 2025." The company's own accounts start in 2025. Never 2011: Thomson Solar was a different business.
-- The public website still says "since 2011" in several places (About page, footer, Murwillumbah page, `llms.txt`); it gets fixed on Jasper's yes.
+- **What we write says "trading since 2020" (owner, 26 Dec 2026).** Never 2011 (Thomson Solar was a different business), and never "established" or "founded" beside the legal company name or the ABN. Years on a person ("with us since 2023") or on a job ("Goonellabah, October 2024") are fine.
+- **The company date is given when it is asked for.** Brochures, quotes and the website do not bring it up. A person who asks, or a form that asks when the company or the ABN was registered, gets August 2025. A question about the business (years trading, experience) gets 2020.
+- **Projects are named with their place and date** (owner, 26 Dec 2026): "Goonellabah, Lismore NSW, October 2024". No date is guessed: one that is not known is left off until Jasper gives it.
+- The public website still says "since 2011" in several places (About page, footer, Murwillumbah page, `llms.txt`); it changes to "since 2020" on Jasper's yes.
 
 ## Where we work
 

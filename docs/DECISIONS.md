@@ -10,6 +10,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 
 ## 26 Dec 2026
 
+- 26 Dec 2026 (Jasper): we write "trading since 2020" (never 2011); the August 2025 company date is given when asked for. Projects are named with place and date, none guessed. Capability statements done; website still says 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Cooper): on `staging`: size in Mark up is a slider with an actual size sample on the page, not three dots. A picked mark changes as you slide, and its corners no longer cover small text. Spec A17.
 - 26 Dec 2026 (Cooper): fixed on `staging` only (the live viewer never had it): a zoomed PDF could not move up or down and slid away from the fingers. Same fix in Mark up. A lasting check is in `scripts/steps/keep/pdf-zoom.js`. Spec A17.
 - 26 Dec 2026 (Jasper): live (migration 20270223300000): a required policy emails itself to staff from sales@, once a version, and keeps who was sent it and when. Nothing sent yet: the notice is not on the live site. Spec A26, backlog 157 part G.
