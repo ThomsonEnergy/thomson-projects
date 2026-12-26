@@ -11,7 +11,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 26 Dec 2026
 
 - 26 Dec 2026 (Jasper): staff notice version 2 published and emailed to all 11 staff from TEops. It covers all of TEops as it grows and leaves personal phones out; only own Gmail AI, texts and calls AI and location are optional. Sign-off records can start 11 January. Item 157 part G.
-- 26 Dec 2026 (Jasper): Netlify is skipping production deploys on both sites (account credit usage exceeded), found 5:35 pm. Live TEops is still PR 1459; no code is missing yet. A merge to `main` is NOT live until he fixes it: `docs/OWNER_TODOS.md`.
+- 26 Dec 2026 (Jasper): Netlify skipped live deploys on both sites from about 4 pm to 7 pm (account credits used up); Jasper fixed it. If a merge to `main` does not go live, look for "Skipped due to account credit usage exceeded" on the project's Deploys page.
 - 26 Dec 2026 (Jasper): the staff surveillance notice is on the live site as a required policy (he said yes). TEops emailed it to Jasper alone at 5:30 pm; the other 10 are held until he says "send the rest", by Sunday 27 December. Backlog 157 part G.
 - 26 Dec 2026 (Jasper): we write "trading since 2020" (never 2011); the August 2025 company date is given when asked for. Projects are named with place and date, none guessed. Capability statements done; website still says 2011. `docs/BUSINESS_FACTS.md`.
 - 26 Dec 2026 (Jasper): live (migration 20270223300000): a required policy emails itself to staff from sales@, once a version, and keeps who was sent it and when. Nothing sent yet: the notice is not on the live site. Spec A26, backlog 157 part G.
