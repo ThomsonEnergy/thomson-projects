@@ -80,7 +80,7 @@ Chats that cannot write to GitHub (for example Claude Projects): end with a shor
 - **Weekends (owner's rule from 24 Oct 2026):** nobody is on the app on a Saturday or Sunday (Sydney), so a finished build goes straight live when the owner says go: production migration, PR into `main`, merge, confirm the deploy. No staging wait. Weekday builds still go through `staging`.
 - Features that touch the same page: one chat, one branch, one after the other. `npm run docs` puts them in one batch by itself, and a batch that shares a file with something being built shows Hold with whose it is, until that build is on the test site. The four big shared files (`project.html`, `supabase-client.js`, `settings.html`, `style.css`) do not count for either, because most plans name one: `/new-feature` checks those against the branches still building. Plans that depend on each other without sharing a file say so in both plans and are built in one chat. Parallel chats are for separate batches (quotes, stock, inbox).
 - The GitHub Action `check` runs `npm run check` on every PR. GitHub does not enforce it (`main` has no rule, and the Free plan cannot add one to a private repo), so the chat itself waits for the green tick before merging, every time. Nobody approves anything by hand.
-- Docs-only PRs still go straight into `main`, then `main` into `staging`.
+- Docs-only PRs still go straight into `main`, then `main` into `staging`. Netlify skips the live build for them to save credits (26 Dec 2026, `scripts/skip-notes-build.js`), so its deploy shows as cancelled and the live site stays on the last commit that changed code. That is right, not a fault: `docs/STAGING.md`.
 
 ## Software factory (owner's rule from 27 Oct 2026)
 
