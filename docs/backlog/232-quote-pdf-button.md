@@ -1,8 +1,8 @@
 # 232. Quote PDF button
 
-**Status:** Approved 26 Dec 2026 (Cooper). Ready to build.
+**Status:** Building in `claude/modest-euler-d73puj`.
 
-**Stage:** ready to build
+**Stage:** building
 
 **By:** Cooper
 
