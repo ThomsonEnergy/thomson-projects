@@ -11,6 +11,7 @@ Entries up to 3 Dec 2026 were written long and cut short that day: their full te
 ## 26 Dec 2026
 
 - 26 Dec 2026 (Jasper): yes, straight to live: a required policy cannot be put off (no Remind me later or Finish later while one is unsigned) and signed PDFs take the Sydney date. Building in `claude/nice-rubin-6tuis2`. Backlog 157, part F.
+- 26 Dec 2026 (Cooper): item 232 approved, ready to build: View client quote PDF on the Installer summary, greyed when there is no quote. Crew see the exact client quote, prices included (his call). Email quote to client is hidden from crew. Backlog 232.
 - 26 Dec 2026 (Jasper): notice v4 loaded on `staging` as a required sign-off, signing tested; app copy in `policies/`. Found, not fixed: Remind me later lets people skip it, and signed PDFs take the UTC date. Not on production. Backlog 157.
 - 26 Dec 2026 (Cooper): straight to live: a PDF saved over keeps its earlier versions, to look at or put back (item 231, migration 20270223200000). Spec A17.
 - 26 Dec 2026 (Cooper): the closed rows on the job page become separate boxes with a small gap, the open one outlined in blue (mock-up option B). Approved 26 Dec 2026, ready to build. Backlog 227.

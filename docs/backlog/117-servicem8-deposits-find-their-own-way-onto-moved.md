@@ -1,8 +1,10 @@
 # 117. ServiceM8 deposits find their own way onto moved jobs
 
-**Status:** Bug. Step 1 done; steps 2 to 4 waiting on yes.
+**Status:** Bug, step 1 done.
 
 **Stage:** waiting on you
+
+Steps 2 to 4 waiting on yes.
 
 **Was headed:** ServiceM8 deposits find their own way onto moved jobs (bug, planned 24 Nov 2026; step 1 done, steps 2 to 4 waiting on yes)
 
