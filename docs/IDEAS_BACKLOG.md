@@ -1,14 +1,13 @@
 # TEops Ideas Backlog
 
-Open work only. This page is the index: read it, then only the item file being worked on (`docs/backlog/`).
+Open work only. Read this index, then only the item file being worked on (`docs/backlog/`).
 
-- **The table is written by `npm run docs`** from the item files: never edit it by hand.
-- **An item file** is `docs/backlog/<three digit number>-<short-name>.md`: line 1 `# <number>. <title>` (80 characters at most), a `**Status:** ...` line (160 at most), then the plan with its `Touches:` lines (big shared files first).
+- **An item file** is `docs/backlog/<number>-<name>.md`: line 1 `# <number>. <title>` (80 characters at most), a `**Status:** ...` line (160 at most), then the plan with its `Touches:` lines.
 - **A new item** takes the next free number below. **Overlap check:** `grep -l '<file name>' docs/backlog/*.md` for each file a plan touches.
-- **When an item ships:** `git mv` its file to `docs/archive/backlog/` (built items and their plans live there, same numbers) in the same PR; what was built goes in `docs/spec/`, owner-only steps in `docs/OWNER_TODOS.md`.
+- **When an item ships:** `git mv` its file to `docs/archive/backlog/` in the same PR (the rest is in `CLAUDE.md`, "Docs").
 
 <!-- index:start (written by npm run docs, do not edit) -->
-80 open items. Next free item number: **233**.
+81 open items. Next free item number: **234**.
 
 | # | Item | Stage | By | Status | Touches |
 |---|------|-------|----|--------|---------|
@@ -92,4 +91,5 @@ Open work only. This page is the index: read it, then only the item file being w
 | 225 | [Assigned to and a calmer Home](backlog/225-assigned-to.md) | on staging | Cooper | PR 1415. | `project.html`, `settings.html`, `home.css`, `home.html` +12 more |
 | 227 | [Job rows as boxes](backlog/227-job-page-boxes.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-tiles.css`, `job-quick-bar.js` |
 | 232 | [Quote PDF button](backlog/232-quote-pdf-button.md) | ready to build | Cooper | Approved 26 Dec 2026 (Cooper). Ready to build. | `project.html`, `job-summary.js`, `job-tiles.css`, `job-quick-bar.js` |
+| 233 | [Safety paperwork](backlog/233-safety-paperwork.md) | waiting on you |  | Planned 26 Dec 2026 (Jasper), waiting on his yes. Not built. | `my-day.html`, `share-licences.html`, `licence-share.js`, `get-licence-share.js` |
 <!-- index:end -->
