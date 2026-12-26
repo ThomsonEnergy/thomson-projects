@@ -422,26 +422,26 @@ async function renderPdfThumbnail(url, longEdge = 360) {
 // first finger had started. Returns zoomAt / zoomBy for buttons.
 function wirePinchZoom(holder, getEl, { getZoom, setZoom, min = 1, max = 8, dragPans = false, onPinchStart } = {}) {
   const pointers = new Map();
-  let pinch = null; // { dist, zoom } while two fingers are down
+  let pinch = null; // { dist, zoom, spot } while two fingers are down
   let drag = null;  // { x, y, left, top } while one finger / the mouse pans
-  let lastMid = null;
-  const zoomAt = (z, cx, cy) => {
-    z = Math.min(max, Math.max(min, z));
+  // Which spot of the picture is under a point, as a share of its width and height.
+  const spotAt = (cx, cy) => { const r = getEl().getBoundingClientRect(); return [r.width ? (cx - r.left) / r.width : 0.5, r.height ? (cy - r.top) / r.height : 0.5]; };
+  const zoomAt = (z, cx, cy, [fx, fy] = spotAt(cx, cy)) => {
     const el = getEl();
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const fx = r.width ? (cx - r.left) / r.width : 0.5, fy = r.height ? (cy - r.top) / r.height : 0.5;
-    setZoom(z);
+    setZoom(Math.min(max, Math.max(min, z)));
     const n = el.getBoundingClientRect();
     holder.scrollLeft += (n.left + fx * n.width) - cx;
     holder.scrollTop += (n.top + fy * n.height) - cy;
   };
+  const grip = () => {
+    const [a, b] = [...pointers.values()];
+    pinch = { dist: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), zoom: getZoom(), spot: spotAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2) };
+  };
   holder.addEventListener('pointerdown', (e) => {
+    if (e.isPrimary) { pointers.clear(); pinch = drag = null; } // a finger whose lift was never heard
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      pinch = { dist: Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1])), zoom: getZoom() };
-      lastMid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      grip();
       drag = null;
       if (onPinchStart) onPinchStart();
       e.stopPropagation();
@@ -454,11 +454,7 @@ function wirePinchZoom(holder, getEl, { getZoom, setZoom, min = 1, max = 8, drag
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
-      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      holder.scrollLeft -= mid[0] - lastMid[0];
-      holder.scrollTop -= mid[1] - lastMid[1];
-      lastMid = mid;
-      zoomAt(pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.dist, mid[0], mid[1]);
+      zoomAt(pinch.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.dist, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pinch.spot);
       e.stopPropagation();
       e.preventDefault();
     } else if (drag) {
@@ -470,7 +466,12 @@ function wirePinchZoom(holder, getEl, { getZoom, setZoom, min = 1, max = 8, drag
     const wasPinch = !!pinch;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = null;
+    else if (wasPinch) grip(); // a third finger was down: carry on from the two left
     if (!pointers.size) drag = null;
+    else if (wasPinch && !pinch && dragPans) { // the finger still down carries on moving the page
+      const [x, y] = [...pointers.values()][0];
+      drag = { x, y, left: holder.scrollLeft, top: holder.scrollTop };
+    }
     if (wasPinch) e.stopPropagation();
   };
   holder.addEventListener('pointerup', up, true);
@@ -527,7 +528,7 @@ const markUpFiles = (src, isLoaded) => Promise.all([loadCssOnce('/css/mark-up.cs
 // The one PDF viewer: quotes, invoices, documents and signed papers (js/pdf-viewer.js, fetched when it is first used).
 // opts: { projectId (can be marked up, the copy goes on this job), folder, onSaved, bucket, startPage }
 async function openPdfViewer(...args) {
-  try { await markUpFiles('/js/pdf-viewer.js?v=2', () => typeof showPdf === 'function'); }
+  try { await markUpFiles('/js/pdf-viewer.js?v=3', () => typeof showPdf === 'function'); }
   catch { showToast('The PDF could not open. Check your signal and try again.', { error: true }); return; }
   await showPdf(...args);
 }

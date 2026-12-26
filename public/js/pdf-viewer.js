@@ -402,7 +402,7 @@ async function showPdf(path, title, opts = {}) {
 // Returns what stops it (another page is shown in the same picture).
 function sharpPdf(pdf, pageNumber, holder, pageEl, marked) {
   let stop = null, stopped = false;
-  loadJsOnce('/js/pdf-sharp.js?v=2', () => typeof sharpenPdfPage === 'function')
+  loadJsOnce('/js/pdf-sharp.js?v=3', () => typeof sharpenPdfPage === 'function')
     .then(() => { if (!stopped && pageEl.isConnected) stop = sharpenPdfPage(pdf, pageNumber, holder, pageEl, marked); }).catch(() => {});
   return () => { stopped = true; if (stop) stop(); };
 }
